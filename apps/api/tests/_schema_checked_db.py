@@ -24,10 +24,12 @@ HOW TO USE IT
     way it passed in production.
 
 KEEPING REAL_COLUMNS HONEST
-    Every entry is copied from production's information_schema. A double that
-    lags the real schema is worse than none: it would reject a legitimate new
-    query and send someone hunting a bug that is not there. When a migration
-    adds a column, add it here.
+    It is GENERATED (`real_columns`, POST-A-040): production's schema snapshot,
+    then every migration newer than it, in order. A double that lags the real
+    schema is worse than none: it rejects a legitimate new query, or accepts a
+    column production does not have. The hand-kept list this replaced did the
+    second (`users.phone`). Nothing here is edited when a migration adds a
+    column; refreshing the snapshot (docs/schema-drift.md) is the only upkeep.
 """
 from __future__ import annotations
 
@@ -36,77 +38,91 @@ class PhantomColumn(Exception):
     """Stands in for PostgREST's 42703, raised at parse time."""
 
 
-# Verified against production information_schema.
-REAL_COLUMNS: dict[str, set[str]] = {
-    "advance_tax_payments": {
-        "id", "firm_id", "client_id", "financial_year", "installment_number",
-        "due_date", "required_percent", "estimated_tax_paise",
-        "paid_amount_paise", "paid_date", "challan_number", "created_at",
-    },
-    "ai_insights": {
-        "id", "client_id", "insight_type", "severity", "title", "description",
-        "recommended_action", "related_entity_type", "related_entity_id",
-        "status", "resolved_by", "resolved_at", "created_at", "updated_at",
-        "deleted_at", "firm_id", "category",
-    },
-    "client_sales_invoice_lines": {
-        "id", "sales_invoice_id", "description", "hsn_sac", "quantity", "unit",
-        "rate_paise", "taxable_amount_paise", "gst_rate_bps", "cgst_paise",
-        "sgst_paise", "igst_paise", "line_total_paise", "sort_order",
-        "service_catalogue_id",
-    },
-    "document_requests": {
-        "id", "firm_id", "client_id", "requested_by", "title", "description",
-        "is_urgent", "status", "fulfilled_at", "storage_path", "file_name",
-        "created_at",
-        # Migration 450: POST /api/portal/document-requests declared it all along.
-        "due_date",
-    },
-    "entities": {
-        "id", "firm_id", "entity_type", "full_name", "pan", "gstin", "email",
-        "phone", "address", "notes", "is_active", "created_by", "created_at",
-        "updated_at", "date_of_birth",
-    },
-    "notifications": {
-        "id", "firm_id", "user_id", "client_id", "type", "title", "body",
-        "severity", "is_read", "action_url", "created_at", "is_archived",
-        "metadata",
-    },
-    "portal_messages": {
-        "id", "firm_id", "client_id", "sender_type", "sender_name", "body",
-        "is_read", "read_at", "created_at",
-    },
-    # Migration 273. NOT public.loans — that is a client's own borrowings
-    # register (lender_name, account_number, emi_paise) which the browser reads
-    # directly. relationships.py wrote its related-party loans there for a long
-    # time and never once succeeded.
-    "related_party_loans": {
-        "id", "firm_id", "client_id", "entity_id", "loan_type",
-        "principal_paise", "interest_rate", "sanction_date", "due_date",
-        "notes", "section_185_flagged", "section_186_flagged", "created_by",
-        "created_at", "updated_at",
-    },
-    "journal_entries": {
-        "id", "firm_id", "client_id", "entry_date", "reference_no", "narration",
-        "entry_type", "is_posted", "posted_at", "created_by", "created_at",
-        "updated_at", "deleted_at", "status", "reversal_of", "posted_by",
-        "source_type", "source_id", "attachments", "rate_selected_by",
-        "rate_overridden", "rate_selected_at", "is_reversed",
-    },
-    # The borrowings register, listed so a test that confuses it with
-    # related_party_loans fails here rather than silently passing.
-    "loans": {
-        "id", "firm_id", "client_id", "loan_type", "lender_name",
-        "account_number", "principal_paise", "outstanding_paise",
-        "interest_rate_percent", "emi_paise", "disbursement_date",
-        "maturity_date", "status", "notes", "created_at",
-    },
-    "users": {
-        "id", "firm_id", "full_name", "email", "role", "is_active",
-        "auth_user_id", "sessions_revoked_at", "created_at", "updated_at",
-        "deleted_at", "phone",
-    },
-}
+import json
+import re
+from pathlib import Path
+
+_FIXTURES = Path(__file__).resolve().parent / "fixtures"
+_MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
+_COMMENTS = re.compile(r"/\*.*?\*/|--[^\n]*", re.DOTALL)
+_CREATE = re.compile(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:(\w+)\.)?\"?(\w+)\"?\s*\(", re.IGNORECASE)
+_ALTER = re.compile(r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(?:ONLY\s+)?(?:(\w+)\.)?\"?(\w+)\"?\b(.*?);", re.IGNORECASE | re.DOTALL)
+_ADD = re.compile(r"\bADD\s+COLUMN\s+(?:IF\s+NOT\s+EXISTS\s+)?\"?(\w+)", re.IGNORECASE)
+_DROP_COL = re.compile(r"\bDROP\s+COLUMN\s+(?:IF\s+EXISTS\s+)?\"?(\w+)", re.IGNORECASE)
+_RENAME_COL = re.compile(r"\bRENAME\s+COLUMN\s+\"?(\w+)\"?\s+TO\s+\"?(\w+)", re.IGNORECASE)
+_DROP_TABLE = re.compile(r"\bDROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([^;]+);", re.IGNORECASE)
+_NOT_A_COLUMN = {"constraint", "primary", "unique", "foreign", "check", "exclude", "like"}
+
+
+def _body(sql: str, open_paren: int) -> str:
+    depth = 0
+    for i in range(open_paren, len(sql)):
+        if sql[i] == "(":
+            depth += 1
+        elif sql[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return sql[open_paren + 1:i]
+    return sql[open_paren + 1:]
+
+
+def _columns_of(body: str) -> set[str]:
+    out, depth, item = set(), 0, ""
+    for ch in body + ",":
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+        if ch == "," and depth == 0:
+            words = item.split()
+            if words and words[0].lower().strip('"') not in _NOT_A_COLUMN:
+                out.add(words[0].strip('"').lower())
+            item = ""
+        else:
+            item += ch
+    return out
+
+
+def real_columns(fixtures: Path = _FIXTURES, migrations: Path = _MIGRATIONS) -> dict[str, set[str]]:
+    """Every public table and its columns: production's schema snapshot, then what each migration NEWER than the snapshot
+    creates, adds, renames and drops, in order (POST-A-040). Nothing here is typed by hand: a hand-kept list lagged the
+    schema in both directions, and on the day it was replaced it accepted `users.phone`, a column production does not have
+    and no migration creates."""
+    meta_path = sorted(fixtures.glob("production_schema_*.meta.json"))[-1]
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    schema = json.loads(meta_path.with_name(meta_path.name.replace(".meta.json", ".json")).read_text(encoding="utf-8"))
+    tables = {t.lower(): {c.lower() for c in cols} for t, cols in schema.items()}
+    for path in sorted(migrations.glob("[0-9][0-9][0-9]_*.sql")):
+        if path.name.endswith("_rollback.sql") or int(path.name[:3]) <= meta["applied_through_migration"]:
+            continue
+        sql = _COMMENTS.sub(" ", path.read_text(encoding="utf-8"))
+        events = [(m.start(), "create", m) for m in _CREATE.finditer(sql)]
+        events += [(m.start(), "alter", m) for m in _ALTER.finditer(sql)]
+        events += [(m.start(), "drop", m) for m in _DROP_TABLE.finditer(sql)]
+        for _pos, kind, m in sorted(events, key=lambda e: e[0]):
+            if kind == "drop":
+                for part in m.group(1).split(","):
+                    words = part.split()
+                    if words and words[0].lower() not in ("cascade", "restrict"):
+                        tables.pop(words[0].replace('"', "").rpartition(".")[2].lower(), None)
+                continue
+            if m.group(1) and m.group(1).lower() != "public":
+                continue
+            table = m.group(2).lower()
+            if kind == "create":
+                tables.setdefault(table, set()).update(_columns_of(_body(sql, m.end() - 1)))
+                continue
+            body = m.group(3)
+            cols = tables.setdefault(table, set())
+            cols.update(c.lower() for c in _ADD.findall(body))
+            cols.difference_update(c.lower() for c in _DROP_COL.findall(body))
+            for old, new in _RENAME_COL.findall(body):
+                cols.discard(old.lower())
+                cols.add(new.lower())
+    return tables
+
+
+REAL_COLUMNS: dict[str, set[str]] = real_columns()
 
 # Values the CHECK constraints actually permit. Filtering on a literal outside
 # these matches nothing, which is its own silent failure — the health engine
