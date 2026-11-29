@@ -8,6 +8,7 @@ test_purchase_bill_bulk_create.py does.
 """
 import routers.service_catalogue as sc
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "id": "user-1", "auth_user_id": "auth-1", "email": "ca@firma.test", "role": "Partner"}
@@ -35,7 +36,7 @@ def test_create_service_persists_resolved_opening_balance_date(monkeypatch):
         client_id=CLIENT, name="Widget", kind="good",
         opening_qty_units=10, opening_cost_paise=10_000_00,
     )
-    resp = sc.create_service(data, CALLER)
+    resp = answer(sc.create_service, data, CALLER)
 
     assert resp["success"] is True
     assert resp["data"]["opening_balance_date"] == "2025-04-01"
@@ -54,7 +55,7 @@ def test_create_service_honors_explicit_opening_balance_date(monkeypatch):
         opening_qty_units=10, opening_cost_paise=10_000_00,
         opening_balance_date="2026-06-01",
     )
-    resp = sc.create_service(data, CALLER)
+    resp = answer(sc.create_service, data, CALLER)
 
     assert resp["data"]["opening_balance_date"] == "2026-06-01"
     assert db.rows("inventory_stock_ledger")[0]["movement_date"] == "2026-06-01"
@@ -78,7 +79,7 @@ def test_bulk_create_resolves_one_date_per_client_not_per_row(monkeypatch):
          "opening_qty_units": 10, "opening_cost_paise": 10_000_00}
         for i in range(5)
     ]
-    resp = sc.bulk_create_services(_BulkPayload(items), CALLER)
+    resp = answer(sc.bulk_create_services, _BulkPayload(items), CALLER)
 
     assert resp["success"] is True
     assert len(resp["data"]["created"]) == 5
@@ -97,7 +98,7 @@ def test_bulk_create_honors_explicit_batch_opening_balance_date(monkeypatch):
 
     items = [{"client_id": CLIENT, "name": "Widget", "kind": "good",
               "opening_qty_units": 10, "opening_cost_paise": 10_000_00}]
-    resp = sc.bulk_create_services(_BulkPayload(items, opening_balance_date="2026-05-20"), CALLER)
+    resp = answer(sc.bulk_create_services, _BulkPayload(items, opening_balance_date="2026-05-20"), CALLER)
 
     assert resp["data"]["created"][0]["opening_balance_date"] == "2026-05-20"
     assert db.rows("inventory_stock_ledger")[0]["movement_date"] == "2026-05-20"
@@ -108,7 +109,7 @@ def test_bulk_create_service_rows_without_opening_balance_get_no_date(monkeypatc
     db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
 
     items = [{"client_id": CLIENT, "name": "Statutory Audit", "kind": "service"}]
-    resp = sc.bulk_create_services(_BulkPayload(items), CALLER)
+    resp = answer(sc.bulk_create_services, _BulkPayload(items), CALLER)
 
     assert resp["data"]["created"][0].get("opening_balance_date") is None
     assert db.rows("inventory_stock_ledger") == []
@@ -137,9 +138,9 @@ def test_create_service_fails_outright_when_opening_date_falls_in_locked_fy(monk
         client_id=CLIENT, name="Widget", kind="good",
         opening_qty_units=10, opening_cost_paise=10_000_00,
     )
-    resp = sc.create_service(data, CALLER)
+    resp = answer(sc.create_service, data, CALLER)
 
-    assert resp["success"] is False
+    assert resp["success"] is False and resp["status_code"] == 422
     assert "locked financial year" in resp["error"]
     assert db.rows("service_catalogue") == []
     assert db.rows("inventory_stock_ledger") == []
@@ -155,7 +156,7 @@ def test_bulk_create_reports_locked_fy_as_a_per_row_error_not_a_silent_skip(monk
          "opening_qty_units": 10, "opening_cost_paise": 10_000_00},
         {"client_id": CLIENT, "name": "Service Only", "kind": "service"},
     ]
-    resp = sc.bulk_create_services(_BulkPayload(items), CALLER)
+    resp = answer(sc.bulk_create_services, _BulkPayload(items), CALLER)
 
     assert resp["success"] is True  # the batch itself still completes
     created_names = {r["name"] for r in resp["data"]["created"]}
@@ -176,14 +177,14 @@ def test_update_service_seeds_when_patch_only_sends_the_field_missing_from_creat
     db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
 
     from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateIn
-    created = sc.create_service(
+    created = answer(sc.create_service, 
         ServiceCatalogueIn(client_id=CLIENT, name="Widget", kind="good", opening_qty_units=10),
         CALLER,
     )
     service_id = created["data"]["id"]
     assert db.rows("inventory_stock_ledger") == []  # no cost yet on create — nothing seeded
 
-    resp = sc.update_service(service_id, ServiceCatalogueUpdateIn(opening_cost_paise=5_000_00), CALLER)
+    resp = answer(sc.update_service, service_id, ServiceCatalogueUpdateIn(opening_cost_paise=5_000_00), CALLER)
 
     assert resp["success"] is True
     ledger = db.rows("inventory_stock_ledger")
@@ -199,7 +200,7 @@ def test_update_service_never_nulls_existing_opening_date_on_locked_fy_failure(m
     db.seed("clients", {"id": CLIENT, "financial_year_start": "2025-04-01"})
 
     from models.service_catalogue import ServiceCatalogueIn, ServiceCatalogueUpdateIn
-    created = sc.create_service(
+    created = answer(sc.create_service, 
         ServiceCatalogueIn(client_id=CLIENT, name="Widget", kind="good",
                             opening_qty_units=10, opening_cost_paise=10_000_00),
         CALLER,
@@ -208,11 +209,11 @@ def test_update_service_never_nulls_existing_opening_date_on_locked_fy_failure(m
     assert created["data"]["opening_balance_date"] == "2025-04-01"
 
     _block_posting_date(monkeypatch)
-    resp = sc.update_service(
+    resp = answer(sc.update_service, 
         service_id, ServiceCatalogueUpdateIn(opening_qty_units=20, opening_cost_paise=20_000_00), CALLER,
     )
 
-    assert resp["success"] is False
+    assert resp["success"] is False and resp["status_code"] == 422
     row = next(r for r in db.rows("service_catalogue") if r["id"] == service_id)
     assert row["opening_balance_date"] == "2025-04-01"  # untouched
     assert row["opening_qty_units"] == 10  # untouched too — the whole PATCH was rejected

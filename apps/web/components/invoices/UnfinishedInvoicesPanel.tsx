@@ -26,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { useSingleFlight } from "@/lib/async/useSingleFlight";
 import { formatPaise } from "@/lib/money/format";
 import { formatDate } from "@/lib/dates/format";
+import { failureSentence } from "@/lib/api/failureSentence";
 
 type Unposted = { unposted: UnpostedInvoiceRow[]; count: number };
 
@@ -69,8 +70,10 @@ export function UnfinishedInvoicesPanel({
     try {
       const r = await api.salesInvoices.repostJournal(invoiceId);
       if (!r.success) setSaid(r.error || "The entry could not be posted. Nothing was changed.");
-    } catch {
-      setSaid("The entry could not be posted just now. Nothing was changed. Try again in a moment.");
+    } catch (e) {
+      // A refusal arrives as an error status since POST-A-033 and is thrown with the server's sentence (a locked year, an entry that
+      // cannot be reused): say it. Only a request that got no answer at all is told to try again.
+      setSaid(failureSentence(e, "The entry could not be posted just now. Nothing was changed. Try again in a moment."));
     } finally {
       setBusy(null);
       await load();

@@ -33,6 +33,7 @@ import pytest
 
 import routers.firm_hsn_library as hsn
 import routers.service_catalogue as svc
+from tests._route_answer import answer
 
 USER = {"id": "u1", "firm_id": "F1", "role": "Manager"}
 
@@ -174,22 +175,22 @@ def test_the_bulk_delete_blocks_a_used_code_the_caller_cannot_see_used(monkeypat
 def test_a_service_another_clients_issued_invoice_uses_cannot_be_deleted_by_a_manager_who_cannot_see_that_invoice(monkeypatch):
     monkeypatch.setattr(svc, "_assert_service_scope", lambda *_a, **_k: None)     # the scope gate is tested where it lives
     caller, server = _wire(monkeypatch, svc, privileged_sees_the_line=True)
-    out = svc.delete_service("S1", current_user=USER)
-    assert out["success"] is False and "a sales invoice" in out["error"], out
+    out = answer(svc.delete_service, "S1", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 409 and "a sales invoice" in out["error"], out
     assert caller.deleted == [] and server.deleted == []
 
 
 def test_the_same_service_delete_read_as_the_caller_deletes_it_which_is_the_defect(monkeypatch):
     monkeypatch.setattr(svc, "_assert_service_scope", lambda *_a, **_k: None)
     caller, _server = _wire(monkeypatch, svc, privileged_sees_the_line=True, privileged=False)
-    out = svc.delete_service("S1", current_user=USER)
+    out = answer(svc.delete_service, "S1", current_user=USER)
     assert out["success"] is True and caller.deleted == [("service_catalogue", ["S1"])]
 
 
 def test_a_service_nothing_uses_is_deleted_and_the_delete_is_the_callers(monkeypatch):
     monkeypatch.setattr(svc, "_assert_service_scope", lambda *_a, **_k: None)
     caller, server = _wire(monkeypatch, svc, privileged_sees_the_line=True, with_use=False)
-    out = svc.delete_service("S1", current_user=USER)
+    out = answer(svc.delete_service, "S1", current_user=USER)
     assert out["success"] is True and caller.deleted == [("service_catalogue", ["S1"])]
     assert server.deleted == [], "the delete ran with the privileged client"
 
@@ -199,7 +200,7 @@ def test_a_draft_invoice_does_not_block_the_service_delete(monkeypatch):
     monkeypatch.setattr(svc, "_assert_service_scope", lambda *_a, **_k: None)
     caller, server = _wire(monkeypatch, svc, privileged_sees_the_line=True)
     server.rows["client_sales_invoices"] = [{"id": "I1", "status": "draft"}]
-    out = svc.delete_service("S1", current_user=USER)
+    out = answer(svc.delete_service, "S1", current_user=USER)
     assert out["success"] is True and caller.deleted == [("service_catalogue", ["S1"])]
 
 

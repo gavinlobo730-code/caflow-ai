@@ -33,6 +33,8 @@ from models.clearable import clearable_fields
 from models.service_catalogue import ServiceCatalogueUpdateIn
 from routers.firm_hsn_library import MOCK_LIBRARY
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
+from tests._route_answer import from_response
 
 FIRM = "firm-clear-ps"
 USER = {"id": "u-1", "firm_id": FIRM, "role": "Partner", "auth_user_id": "a-1", "email": "p@firm.test"}
@@ -127,15 +129,15 @@ def test_a_cleared_code_is_not_looked_up_and_a_code_that_is_sent_still_is(client
     out = client.patch(f"/api/service-catalogue/{sid}", json={"hsn_sac": None}).json()
     assert out["success"] is True, out
     assert _row(sid)["hsn_sac"] is None
-    refused = client.patch(f"/api/service-catalogue/{sid}", json={"hsn_sac": "7308"}).json()
-    assert refused["success"] is False and "not in your firm's library" in refused["error"]
+    refused = from_response(client.patch(f"/api/service-catalogue/{sid}", json={"hsn_sac": "7308"}))
+    assert refused["status_code"] == 422 and "not in your firm's library" in refused["error"]
     assert _row(sid)["hsn_sac"] is None
 
 
 def test_a_unit_is_not_removed_from_under_an_alternate_unit(client):
     sid = _good(client, alternate_unit="BOX", units_per_alternate=12)
-    refused = client.patch(f"/api/service-catalogue/{sid}", json={"unit": None}).json()
-    assert refused["success"] is False, refused
+    refused = from_response(client.patch(f"/api/service-catalogue/{sid}", json={"unit": None}))
+    assert refused["status_code"] == 422, refused
     assert "An alternate unit needs a primary unit" in refused["error"]
     row = _row(sid)
     assert row["unit"] == "KGS" and row["alternate_unit"] == "BOX" and row["units_per_alternate"] == 12
@@ -174,7 +176,7 @@ def test_the_database_path_writes_null_for_what_was_emptied_and_leaves_the_rest(
     db = _database(monkeypatch)
     body = ServiceCatalogueUpdateIn(description="", category=None, notes="  ", hsn_sac=None, unit=None, purchase_price_paise=None,
                                     reorder_level_units=None)
-    out = sc.update_service("svc-1", body, USER)
+    out = answer(sc.update_service, "svc-1", body, USER)
     assert out["success"] is True, out
     row = db.rows("service_catalogue")[0]
     for key in CLEARED:
@@ -185,10 +187,10 @@ def test_the_database_path_writes_null_for_what_was_emptied_and_leaves_the_rest(
 def test_the_database_path_leaves_an_unsent_field_and_refuses_a_unit_taken_from_under_its_alternate(monkeypatch):
     db = _database(monkeypatch)
     db.rows("service_catalogue")[0].update({"alternate_unit": "BOX", "units_per_alternate": 12})
-    out = sc.update_service("svc-1", ServiceCatalogueUpdateIn(notes="Buy in lots of 100"), USER)
+    out = answer(sc.update_service, "svc-1", ServiceCatalogueUpdateIn(notes="Buy in lots of 100"), USER)
     assert out["success"] is True, out
     row = db.rows("service_catalogue")[0]
     assert row["notes"] == "Buy in lots of 100" and row["description"] == "TMT bar, 12mm" and row["hsn_sac"] == "7214"
-    refused = sc.update_service("svc-1", ServiceCatalogueUpdateIn(unit=None), USER)
+    refused = answer(sc.update_service, "svc-1", ServiceCatalogueUpdateIn(unit=None), USER)
     assert refused["success"] is False and "An alternate unit needs a primary unit" in refused["error"]
     assert db.rows("service_catalogue")[0]["unit"] == "KGS"

@@ -27,7 +27,7 @@ from models.invoices import PurchaseBillIn, PurchaseBillUpdateIn, BillFromDocume
 from core.authz import assert_client_access
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
-from core.exceptions import document_failure_detail, validation_sentence
+from core.exceptions import document_failure_detail, document_failure_status, validation_sentence, unexpected_failure
 from core.permissions import rbac
 from core.storage_door import StoragePathRefused, storage_folder
 from services.audit_service import log_document_edit, log_event
@@ -230,9 +230,11 @@ def list_purchase_bills(
             q = q.lte("bill_date", to_date)
         resp = q.order("bill_date", desc=True).range(offset, offset + limit - 1).execute()
         return api_response(True, resp.data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_purchase_bills: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="list the purchase bills")) from e
 
 
 @router.post("/")
@@ -254,8 +256,7 @@ def create_purchase_bill(
     except Exception as e:
         _logger.error("create_purchase_bill: %s", e)
         capture_soft_failure(e, operation="create_purchase_bill")
-        return api_response(False, None,
-                            document_failure_detail(e, action="create the purchase bill"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the purchase bill")) from e
 
 
 class NearDuplicateProbeIn(BaseModel):
@@ -296,9 +297,11 @@ def probe_near_duplicates(
             bill_no=data.bill_no, bill_date=data.bill_date,
             total_paise=data.total_paise)
         return api_response(True, {"checked": True, "near_duplicates": found})
+    except HTTPException:
+        raise
     except Exception as e:                                      # noqa: BLE001
         _logger.error("probe_near_duplicates: %s", e)
-        return api_response(False, None, "Could not check for similar bills.")
+        raise HTTPException(status_code=500, detail="Could not check for similar bills.") from e
 
 
 @router.get("/vendor-history")
@@ -338,7 +341,7 @@ def vendor_history(
     except Exception as e:                                      # noqa: BLE001
         _logger.error("vendor_history: %s", e)
         # A suggestion that could not be computed is silence, never a blocked bill.
-        return api_response(False, None, "Could not look up this supplier's earlier bills.")
+        raise HTTPException(status_code=500, detail="Could not look up this supplier's earlier bills.") from e
 
 
 @router.post("/tds-preview")
@@ -434,8 +437,7 @@ def preview_purchase_bill_tds(
         raise
     except Exception as e:
         _logger.error("preview_purchase_bill_tds: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="preview the TDS on this bill"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="preview the TDS on this bill")) from e
 
 
 def _duplicate_bill_id(db, client_id: str, vendor_id: str,
@@ -1377,7 +1379,7 @@ def get_purchase_bill(
         raise
     except Exception as e:
         _logger.error("get_purchase_bill: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="read the purchase bill")) from e
 
 
 @router.get("/{bill_id}/document-url")
@@ -1422,7 +1424,7 @@ def get_purchase_bill_document_url(
         raise
     except Exception as e:
         _logger.error("get_purchase_bill_document_url: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="open the bill's document")) from e
 
 
 # Human-readable phrasing for statuses that block deletion.
@@ -1505,7 +1507,7 @@ def delete_purchase_bill(
         raise
     except Exception as e:
         _logger.error("delete_purchase_bill: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="delete the purchase bill")) from e
 
 
 # Once a bill is received, only these fields may still change — mirrors the
@@ -1794,8 +1796,7 @@ def update_purchase_bill(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("update_purchase_bill: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise unexpected_failure(document_failure_detail(e, action="save the purchase bill"), e, logger=_logger, where="update_purchase_bill", status=document_failure_status(e)) from e
 
 
 def _sync_tds_register(db, firm_id: str, bill: dict) -> dict:
@@ -1937,8 +1938,7 @@ def receive_purchase_bill(
                 raise
             _logger.error("receive_purchase_bill: journal posting failed; receipt rolled back: %s", jerr)
             capture_soft_failure(jerr, operation="receive_purchase_bill")
-            return api_response(False, None,
-                                document_failure_detail(jerr, action="receive the purchase bill"))
+            raise HTTPException(status_code=document_failure_status(jerr), detail=document_failure_detail(jerr, action="receive the purchase bill")) from jerr
 
         # Persist the journal link so cancellation can reverse it directly.
         update_header(
@@ -2008,7 +2008,7 @@ def receive_purchase_bill(
         raise
     except Exception as e:
         _logger.error("receive_purchase_bill: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="receive the purchase bill")) from e
 
 
 @router.post("/{bill_id}/cancel")
@@ -2138,7 +2138,7 @@ def cancel_purchase_bill(
         raise
     except Exception as e:
         _logger.error("cancel_purchase_bill: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="cancel the purchase bill")) from e
 
 
 def _match_extracted_vendor(db, firm_id: str, client_id: str, extracted: dict):
@@ -2345,7 +2345,7 @@ def create_bill_from_document(
         raise
     except Exception as e:
         _logger.error("create_bill_from_document: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the bill from the document")) from e
 
 
 class BillFrom2BIn(BaseModel):
@@ -2430,7 +2430,7 @@ def create_bill_from_2b(
     try:
         firm_id = current_user.get("firm_id") or ""
         if _USE_MOCK:
-            return api_response(False, None, (
+            raise HTTPException(status_code=503, detail=(
                 "GSTR-2B reconciliations are kept in the database, and there is "
                 "none here: running without one, so no draft was created."))
         from core.supabase_client import get_supabase
@@ -2523,7 +2523,7 @@ def create_bill_from_2b(
         raise
     except Exception as e:
         _logger.error("create_bill_from_2b: %s", e)
-        return api_response(False, None, f"Unable to complete purchase bill operation: {e}")
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the bill from GSTR-2B")) from e
 
 
 # ── What else the goods cost to get here (AS-2 par. 6, INV-05) ───────────────

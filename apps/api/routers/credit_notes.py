@@ -17,6 +17,7 @@ from models.common import api_response
 from models.invoices import InvoiceLineIn
 from core import db_provider
 from core.authz import assert_client_access, can_access_client
+from core.exceptions import unexpected_failure
 from domain.gst import compensation_cess
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
@@ -275,9 +276,11 @@ def list_credit_notes(
             q = q.eq("customer_id", customer_id)
         resp = q.order("credit_note_date", desc=True).execute()
         return api_response(True, resp.data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_credit_notes: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e
 
 
 @router.post("/")
@@ -505,7 +508,7 @@ def create_credit_note(
         raise
     except Exception as e:
         _logger.error("create_credit_note: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e
 
 
 @router.get("/{cn_id}")
@@ -559,7 +562,7 @@ def get_credit_note(
         raise
     except Exception as e:
         _logger.error("get_credit_note: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e
 
 
 @router.patch("/{cn_id}")
@@ -667,7 +670,7 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
         raise
     except Exception as e:
         _logger.error("update_credit_note: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e
 
 
 @router.post("/{cn_id}/issue")
@@ -834,8 +837,7 @@ def issue_credit_note(
                 _logger.error("issue_credit_note: journal posting failed (HTTP %s); application rolled back: %s",
                                jerr.status_code, jerr.detail)
                 raise
-            _logger.error("issue_credit_note: journal posting failed; application rolled back: %s", jerr)
-            return api_response(False, None, "Unable to issue credit note. Please try again.")
+            raise unexpected_failure("Unable to issue credit note. Please try again.", jerr, logger=_logger, where="issue_credit_note: journal posting failed; application rolled back") from jerr
 
         # ── Mark the credit note issued and record how much was applied to invoices.
         applied = cn_total if (inv_id and cn_total > 0) else 0
@@ -903,8 +905,7 @@ def issue_credit_note(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("issue_credit_note: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise unexpected_failure("Unable to complete credit note operation. Please try again.", e, logger=_logger, where="issue_credit_note") from e
 
 
 # Human-readable phrasing for statuses that block deletion.
@@ -980,4 +981,4 @@ def delete_credit_note(
         raise
     except Exception as e:
         _logger.error("delete_credit_note: %s", e)
-        return api_response(False, None, "Unable to complete credit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete credit note operation. Please try again.") from e

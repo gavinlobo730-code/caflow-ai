@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from models.invoices import PurchasePaymentIn, PurchasePaymentAllocationsUpdateIn
 from models.accounting import JournalReversalIn
-from core.exceptions import document_failure_detail
+from core.exceptions import document_failure_detail, document_failure_status
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
 from domain.accounting.payment_account import (
@@ -226,10 +226,11 @@ def list_purchase_payments(
             rows = [_with_allocated_to(r, purchase_bill_id, allocated_to_bill)
                     for r in rows]
         return api_response(True, _stamp_posting_accounts(rows))
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_purchase_payments error: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="complete the payment"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
 # ---------------------------------------------------------------------------
@@ -248,8 +249,7 @@ def get_purchase_payment(
         raise
     except Exception as e:
         _logger.error("get_purchase_payment error: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="complete the payment"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
 # ---------------------------------------------------------------------------
@@ -459,8 +459,7 @@ def create_purchase_payment(
         raise
     except Exception as e:
         _logger.error("create_purchase_payment error: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="complete the payment"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
 @router.patch("/{payment_id}/allocate")
@@ -493,8 +492,7 @@ def update_purchase_payment_allocations(
         raise
     except Exception as e:
         _logger.error("update_purchase_payment_allocations: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="complete the payment"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
 def _create_foreign_payment(db, firm_id: str, client_id: str, data: dict, actor: dict) -> dict:
@@ -536,5 +534,4 @@ def reverse_purchase_payment(
         raise
     except Exception as e:
         _logger.error("reverse_purchase_payment: %s", e)
-        return api_response(False, None,
-                            document_failure_detail(e, action="reverse the payment"))
+        raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="reverse the payment")) from e

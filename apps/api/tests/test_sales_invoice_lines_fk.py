@@ -20,6 +20,7 @@ from fastapi import HTTPException
 
 from routers import sales_invoices
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn, InvoiceLineIn
+from tests._route_answer import answer
 
 
 # ---------------------------------------------------------------------------
@@ -211,7 +212,7 @@ class TestCreateInvoice:
         recorder, holder = fake_db
         holder["controller"] = _interstate_create_controller
 
-        resp = sales_invoices.create_invoice(self._payload(), _USER)
+        resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
         assert resp["success"] is True
         line_inserts = [e for e in recorder
@@ -225,7 +226,7 @@ class TestCreateInvoice:
         recorder, holder = fake_db
         holder["controller"] = _interstate_create_controller
 
-        resp = sales_invoices.create_invoice(self._payload(), _USER)
+        resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
         assert resp["success"] is True
         header_inserts = [e for e in recorder
@@ -240,7 +241,7 @@ class TestCreateInvoice:
         recorder, holder = fake_db
         holder["controller"] = _interstate_create_controller
 
-        resp = sales_invoices.create_invoice(self._payload(), _USER)
+        resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
         inv = resp["data"]
         # Inter-state: IGST only (CGST Act §8). ₹51.00 taxable + ₹9.18 IGST = ₹60.18.
@@ -272,9 +273,9 @@ class TestCreateInvoice:
 
         holder["controller"] = _failing_controller
 
-        resp = sales_invoices.create_invoice(self._payload(), _USER)
+        resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
-        assert resp["success"] is False, "masked failure response preserved"
+        assert resp["success"] is False and resp["status_code"] == 500, "masked failure response preserved"
         header_deletes = [e for e in recorder
                           if e["table"] == "client_sales_invoices" and e["op"] == "delete"]
         assert len(header_deletes) == 1, "header must be rolled back on line failure"
@@ -287,7 +288,7 @@ class TestCreateInvoice:
         recorder, holder = fake_db
         holder["controller"] = _interstate_create_controller
 
-        resp = sales_invoices.create_invoice(self._payload(), _USER)
+        resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
         assert resp["data"]["lines"][0]["unit"] == "NOS"
         line_inserts = [e for e in recorder
@@ -307,7 +308,7 @@ class TestCreateInvoice:
                 quantity=2, unit="GMS", gst_rate_percent=3.0,
             )],
         )
-        resp = sales_invoices.create_invoice(payload, _USER)
+        resp = answer(sales_invoices.create_invoice, payload, _USER)
 
         assert resp["data"]["lines"][0]["unit"] == "GMS"
         line_inserts = [e for e in recorder
@@ -328,7 +329,7 @@ class TestCreateInvoice:
             reference_no="PO-8891",
             lines=[InvoiceLineIn(service_catalogue_id="SVC-1", description="Consulting", hsn_sac="998311", rate_paise=5100, quantity=1, gst_rate_percent=18.0)],
         )
-        resp = sales_invoices.create_invoice(payload, _USER)
+        resp = answer(sales_invoices.create_invoice, payload, _USER)
 
         assert resp["data"]["reference_no"] == "PO-8891"
         header_inserts = [e for e in recorder if e["table"] == "client_sales_invoices" and e["op"] == "insert"]
@@ -353,7 +354,7 @@ class TestGetInvoice:
             return _Resp(data=[])
 
         holder["controller"] = _controller
-        resp = sales_invoices.get_invoice("INV-1", _USER)
+        resp = answer(sales_invoices.get_invoice, "INV-1", _USER)
 
         assert resp["success"] is True
         line_selects = [e for e in recorder
@@ -385,7 +386,7 @@ class TestUpdateInvoice:
         holder["controller"] = _controller
         upd = SalesInvoiceUpdateIn(lines=[InvoiceLineIn(
             service_catalogue_id="SVC-1", description="Revised line", rate_paise=10000, quantity=1, gst_rate_percent=18.0)])
-        resp = sales_invoices.update_invoice("INV-1", upd, _USER)
+        resp = answer(sales_invoices.update_invoice, "INV-1", upd, _USER)
 
         assert resp["success"] is True
         # Old lines deleted by sales_invoice_id
@@ -420,7 +421,7 @@ class TestUpdateInvoice:
             InvoiceLineIn(service_catalogue_id="SVC-1", description="No unit given", rate_paise=10000, quantity=1, gst_rate_percent=18.0),
             InvoiceLineIn(service_catalogue_id="SVC-1", description="Explicit unit", rate_paise=10000, quantity=1, gst_rate_percent=18.0, unit="HRS"),
         ])
-        resp = sales_invoices.update_invoice("INV-1", upd, _USER)
+        resp = answer(sales_invoices.update_invoice, "INV-1", upd, _USER)
 
         assert resp["success"] is True
         line_inserts = [e for e in recorder
@@ -454,7 +455,7 @@ class TestUpdateInvoice:
             lines=[InvoiceLineIn(service_catalogue_id="SVC-1", description="Consulting", rate_paise=10000,
                                  quantity=1, gst_rate_percent=18.0)],
         )
-        resp = sales_invoices.update_invoice("INV-1", upd, _USER)
+        resp = answer(sales_invoices.update_invoice, "INV-1", upd, _USER)
 
         assert resp["success"] is True
         upd_event = [e for e in recorder
@@ -505,7 +506,7 @@ class TestUpdateInvoice:
 
         holder["controller"] = _controller
         upd = SalesInvoiceUpdateIn(reference_no="PO-9981", notes="Called customer to confirm", due_date="2026-08-01")
-        resp = sales_invoices.update_invoice("INV-1", upd, _USER)
+        resp = answer(sales_invoices.update_invoice, "INV-1", upd, _USER)
 
         assert resp["success"] is True
         upd_event = [e for e in recorder if e["table"] == "client_sales_invoices" and e["op"] == "update"][0]
@@ -531,7 +532,7 @@ class TestUpdateInvoice:
 
         holder["controller"] = _controller
         upd = SalesInvoiceUpdateIn(line_units={"L1": "kgs"})
-        resp = sales_invoices.update_invoice("INV-1", upd, _USER)
+        resp = answer(sales_invoices.update_invoice, "INV-1", upd, _USER)
 
         assert resp["success"] is True
         line_updates = [e for e in recorder if e["table"] == "client_sales_invoice_lines" and e["op"] == "update"]

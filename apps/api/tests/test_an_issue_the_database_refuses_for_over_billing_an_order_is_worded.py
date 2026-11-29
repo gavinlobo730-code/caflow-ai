@@ -11,6 +11,7 @@ import pytest
 
 from domain.accounting import journal_figures
 from services import phase2_journal_service as pjs
+from fastapi import HTTPException
 
 
 class _PgError(Exception):
@@ -52,8 +53,8 @@ def test_the_issue_route_words_the_refusal_and_posts_nothing(monkeypatch):
         raise journal_figures.InvoiceBillsMoreThanItsOrder("order_line_over_billed")
 
     monkeypatch.setattr(pjs.phase2_journal_service, "journal_for_sales_invoice", refused)
-    row, entry, refusal = si._post_and_mark_issued(object(), {"firm_id": "f", "id": "u"}, {"client_id": "c"}, "i")
-    assert row is None and entry is None
-    assert refusal["success"] is False
-    assert "another invoice billing the same sales order line was issued a moment ago" in refusal["error"]
-    assert "remains a draft" in refusal["error"]
+    with pytest.raises(HTTPException) as refused_with:
+        si._post_and_mark_issued(object(), {"firm_id": "f", "id": "u"}, {"client_id": "c"}, "i")
+    assert refused_with.value.status_code == 409
+    assert "another invoice billing the same sales order line was issued a moment ago" in refused_with.value.detail
+    assert "remains a draft" in refused_with.value.detail

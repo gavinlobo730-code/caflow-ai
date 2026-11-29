@@ -42,6 +42,7 @@ from domain.gst import compensation_cess
 from domain.accounting import opening_documents as _opening
 from services.note_target_guard import assert_a_note_can_reach
 from core.authz import assert_client_access, can_access_client
+from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import named_row_ownership
 from services import draft_document_lines
@@ -204,9 +205,11 @@ def list_sales_debit_notes(
         if customer_id:
             q = q.eq("customer_id", customer_id)
         return api_response(True, q.order("debit_note_date", desc=True).execute().data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_sales_debit_notes: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.post("/")
@@ -280,7 +283,7 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict = Depends
         raise
     except Exception as e:
         _logger.error("create_sales_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.get("/{sdn_id}")
@@ -307,7 +310,7 @@ def get_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("account
         raise
     except Exception as e:
         _logger.error("get_sales_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.patch("/{sdn_id}")
@@ -415,7 +418,7 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
         raise
     except Exception as e:
         _logger.error("update_sales_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.post("/{sdn_id}/issue")
@@ -545,8 +548,7 @@ def issue_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("accou
                 _logger.error("issue_sales_debit_note: journal posting failed (HTTP %s); application rolled back: %s",
                                jerr.status_code, jerr.detail)
                 raise
-            _logger.error("issue_sales_debit_note: journal posting failed; application rolled back: %s", jerr)
-            return api_response(False, None, "Unable to issue debit note. Please try again.")
+            raise unexpected_failure("Unable to issue debit note. Please try again.", jerr, logger=_logger, where="issue_sales_debit_note: journal posting failed; application rolled back") from jerr
 
         applied = sdn_total if (inv_id and sdn_total > 0) else 0
         upd = update_header(
@@ -578,8 +580,7 @@ def issue_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("accou
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("issue_sales_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise unexpected_failure("Unable to complete debit note operation. Please try again.", e, logger=_logger, where="issue_sales_debit_note") from e
 
 
 _DELETE_BLOCKED = {"issued": "an issued"}
@@ -634,4 +635,4 @@ def delete_sales_debit_note(sdn_id: str, current_user: dict = Depends(rbac("acco
         raise
     except Exception as e:
         _logger.error("delete_sales_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e

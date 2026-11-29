@@ -59,8 +59,11 @@ def test_listing_another_managers_client_invoices_is_refused(deny):
 
 
 def test_listing_your_own_client_is_unaffected(deny):
-    # The four days are passed as FastAPI would pass absent ones (a direct call that leaves them out hands the handler its Query placeholders).
-    si.list_invoices(client_id=MINE, date_from=None, date_to=None, from_date=None, to_date=None, current_user=USER)
+    # Every optional parameter is passed as FastAPI would pass an absent one (a direct call that leaves them out hands the handler its
+    # Query placeholders, which failed inside the handler and was answered as a 200 until the failure became an error status).
+    out = si.list_invoices(client_id=MINE, customer_id=None, status=None, date_from=None, date_to=None, from_date=None, to_date=None,
+                           search=None, limit=50, offset=0, current_user=USER)
+    assert out["success"] is True
     assert deny == [MINE]
 
 

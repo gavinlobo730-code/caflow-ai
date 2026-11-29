@@ -29,6 +29,7 @@ from domain.inventory import stock_effect as stock_effects
 from domain.accounting import opening_documents as _opening
 from services.note_target_guard import assert_a_note_can_reach
 from core.authz import assert_client_access, can_access_client
+from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import named_row_ownership
 from services import draft_document_lines
@@ -221,9 +222,11 @@ def list_debit_notes(
         if vendor_id:
             q = q.eq("vendor_id", vendor_id)
         return api_response(True, q.order("debit_note_date", desc=True).execute().data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_debit_notes: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.post("/")
@@ -300,7 +303,7 @@ def create_debit_note(data: DebitNoteIn, current_user: dict = Depends(rbac("acco
         raise
     except Exception as e:
         _logger.error("create_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.get("/{dn_id}")
@@ -329,7 +332,7 @@ def get_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting", "
         raise
     except Exception as e:
         _logger.error("get_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.patch("/{dn_id}")
@@ -438,7 +441,7 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
         raise
     except Exception as e:
         _logger.error("update_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.post("/upload")
@@ -467,9 +470,11 @@ def upload_debit_note_document(
         storage_path = f"{firm_id}/{safe_client}/debit_note/{uuid.uuid4()}_{accepted.storage_name}"
         storage_folder(_BUCKET, firm_id, safe_client).upload(storage_path, content, accepted.content_type)
         return api_response(True, {"document_url": storage_path})
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("upload_debit_note_document: %s", e)
-        return api_response(False, None, "Unable to upload attachment. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to upload attachment. Please try again.") from e
 
 
 @router.get("/{dn_id}/document-url")
@@ -509,7 +514,7 @@ def get_debit_note_document_url(dn_id: str, current_user: dict = Depends(rbac("a
         raise
     except Exception as e:
         _logger.error("get_debit_note_document_url: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e
 
 
 @router.post("/{dn_id}/issue")
@@ -639,8 +644,7 @@ def issue_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting",
                 _logger.error("issue_debit_note: journal failed (HTTP %s); application rolled back: %s",
                                jerr.status_code, jerr.detail)
                 raise
-            _logger.error("issue_debit_note: journal failed; application rolled back: %s", jerr)
-            return api_response(False, None, "Unable to issue debit note. Please try again.")
+            raise unexpected_failure("Unable to issue debit note. Please try again.", jerr, logger=_logger, where="issue_debit_note: journal failed; application rolled back") from jerr
 
         applied = dn_total if (bill_id and dn_total > 0) else 0
         upd = update_header(
@@ -720,8 +724,7 @@ def issue_debit_note(dn_id: str, current_user: dict = Depends(rbac("accounting",
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("issue_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise unexpected_failure("Unable to complete debit note operation. Please try again.", e, logger=_logger, where="issue_debit_note") from e
 
 
 # Human-readable phrasing for statuses that block deletion.
@@ -797,4 +800,4 @@ def delete_debit_note(
         raise
     except Exception as e:
         _logger.error("delete_debit_note: %s", e)
-        return api_response(False, None, "Unable to complete debit note operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete debit note operation. Please try again.") from e

@@ -15,6 +15,7 @@ import routers.vendors as ven
 import services.opening_balance_service as obs
 from models.parties import CustomerIn, CustomerUpdateIn, VendorIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa, coa_id, account_balance
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -37,7 +38,7 @@ def _setup(monkeypatch, mods):
 def _create_customer(**over):
     kw = dict(client_id="CLI", name="Acme")
     kw.update(over)
-    return cust.create_customer(CustomerIn(**kw), CALLER)
+    return answer(cust.create_customer, CustomerIn(**kw), CALLER)
 
 
 # ── customers ────────────────────────────────────────────────────────────────
@@ -60,7 +61,7 @@ def test_create_customer_without_opening_balance_posts_nothing(monkeypatch):
 def test_edit_opening_balance_resyncs_gl(monkeypatch):
     db = _setup(monkeypatch, [cust, obs])
     cid = _create_customer(opening_balance_paise=500_000)["data"]["id"]
-    res = cust.update_customer(cid, CustomerUpdateIn(opening_balance_paise=800_000), CALLER)
+    res = answer(cust.update_customer, cid, CustomerUpdateIn(opening_balance_paise=800_000), CALLER)
     assert res["success"] is True
     assert account_balance(db, coa_id(db, FIRM, "ar")) == 800_000
 
@@ -70,7 +71,7 @@ def test_edit_unrelated_field_does_not_regenerate(monkeypatch):
     cid = _create_customer(opening_balance_paise=500_000)["data"]["id"]
     jid_before = next(e["id"] for e in db.rows("journal_entries") if e.get("entry_type") == obs.OPENING_ENTRY_TYPE)
 
-    cust.update_customer(cid, CustomerUpdateIn(email="new@firma.test"), CALLER)
+    answer(cust.update_customer, cid, CustomerUpdateIn(email="new@firma.test"), CALLER)
 
     opening = [e for e in db.rows("journal_entries") if e.get("entry_type") == obs.OPENING_ENTRY_TYPE]
     assert len(opening) == 1 and opening[0]["id"] == jid_before   # untouched → not regenerated
@@ -84,7 +85,7 @@ def test_create_rolls_back_when_autopost_fails(monkeypatch):
         a for a in db.rows("chart_of_accounts") if a.get("account_name") != "Opening Balance Equity"
     ]
     res = _create_customer(opening_balance_paise=500_000)
-    assert res["success"] is False
+    assert res["success"] is False and res["status_code"] == 500
     assert "Unable to save customer" in (res["error"] or "")
     assert not any(c.get("name") == "Acme" for c in db.rows("customers"))   # rolled back
     assert not any(e.get("entry_type") == obs.OPENING_ENTRY_TYPE for e in db.rows("journal_entries"))
@@ -100,7 +101,7 @@ def test_autopost_uses_internal_user_id_not_auth_id(monkeypatch):
     db = _setup(monkeypatch, [cust, obs])
     caller = {"firm_id": FIRM, "id": "internal-uid", "auth_user_id": "auth-sub-xyz",
               "email": "ca@firma.test", "role": "Partner"}
-    res = cust.create_customer(
+    res = answer(cust.create_customer, 
         CustomerIn(client_id="CLI", name="Acme", opening_balance_paise=500_000), caller)
     assert res["success"] is True
     opening = [e for e in db.rows("journal_entries") if e.get("entry_type") == obs.OPENING_ENTRY_TYPE]
@@ -113,7 +114,7 @@ def test_autopost_uses_internal_user_id_not_auth_id(monkeypatch):
 
 def test_create_vendor_with_opening_balance_autoposts(monkeypatch):
     db = _setup(monkeypatch, [ven, obs])
-    res = ven.create_vendor(VendorIn(client_id="CLI", name="Supplier Co",
+    res = answer(ven.create_vendor, VendorIn(client_id="CLI", name="Supplier Co",
                                      opening_balance_paise=200_000), CALLER)
     assert res["success"] is True
     assert account_balance(db, coa_id(db, FIRM, "ap")) == -200_000   # AP credit balance
