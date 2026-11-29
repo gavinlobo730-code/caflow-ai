@@ -29,6 +29,7 @@ from models.invoices import (InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, 
 from models.parties import CustomerIn, VendorIn
 from services import ledger_door
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests._route_answer import answer as route_answer
 
 FIRM = "FIRM-582"
 CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth-u1", "email": "ca@f.test", "role": "Partner"}
@@ -212,8 +213,8 @@ def test_an_error_before_the_receipt_function_ran_is_a_failure_and_nothing_is_st
     db, m = book
     customer, inv = _customer_invoice(m, 500_000, "INV-3")
     _lose_the_answer(db, "settle_receipt_atomic", commit=False)
-    answer = _receive(m, customer, 500_000, [(inv["id"], 500_000)])
-    assert answer["success"] is False and "connection closed" in str(answer["error"]), answer
+    answer = route_answer(_receive, m, customer, 500_000, [(inv["id"], 500_000)])
+    assert answer["success"] is False and answer["status_code"] == 500 and "connection closed" in str(answer["error"]), answer
     assert _rows(db, "receipts") == [] and _rows(db, "receipt_allocations") == []
     assert next(i for i in _rows(db, "client_sales_invoices") if i["id"] == inv["id"]).get("paid_paise", 0) == 0
 

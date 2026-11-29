@@ -24,6 +24,7 @@ from domain.accounting import journal_figures as jf, journal_source as JS
 from domain.sales import issue_readiness as ir
 from models.invoices import InvoiceLineIn, SalesInvoiceIn, SalesInvoiceUpdateIn
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "id": "u", "auth_user_id": "auth", "email": "ca@f.test", "role": "Partner"}
@@ -360,7 +361,7 @@ def _line(rate_paise):
 
 
 def _new_invoice(no="INV-1", rate_paise=100_000):
-    res = si.create_invoice(SalesInvoiceIn(client_id="CLI", customer_id="CUST-CLI", invoice_no=no, invoice_date="2025-06-01",
+    res = answer(si.create_invoice, SalesInvoiceIn(client_id="CLI", customer_id="CUST-CLI", invoice_no=no, invoice_date="2025-06-01",
                                            supply_state_code="27", lines=[_line(rate_paise)]), CALLER)
     assert res["success"] is True, res
     return res["data"]["id"]
@@ -381,7 +382,7 @@ def _as_if_the_preflight_had_said_ready(monkeypatch):
 
 
 def _preflight_codes(invoice_id):
-    res = si.issue_preflight(invoice_id, CALLER)
+    res = answer(si.issue_preflight, invoice_id, CALLER)
     assert res["success"] is True, res
     return [b["code"] for b in res["data"]["blockers"]], res["data"]
 
@@ -411,7 +412,7 @@ def test_an_unchanged_draft_is_issued_against_the_entry_that_is_already_there(mo
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     [left] = _entries(db, "INV-1")
 
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
 
     assert res["success"] is True, res
     assert res["data"]["journal_entry_id"] == left["id"]
@@ -426,13 +427,13 @@ def test_a_draft_changed_after_the_failed_issue_is_not_linked_to_the_old_entry(m
     [left] = _entries(db, "INV-1")
     lines_before = list(db.rows("journal_lines"))
 
-    edited = si.update_invoice(invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
+    edited = answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
     assert edited["success"] is True, edited
     _as_if_the_preflight_had_said_ready(monkeypatch)
 
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
 
-    assert res["success"] is False, "the invoice was issued against an entry that carries the old figures"
+    assert res["success"] is False and res["status_code"] == 409, "the invoice was issued against an entry that carries the old figures"
     assert res["error"].startswith("Cannot issue — An entry for invoice INV-1"), res["error"]
     assert "seed the Chart of Accounts" not in res["error"], "the refusal blamed the chart of accounts"
     assert "₹1,180.00" in res["error"] and "₹2,950.00" in res["error"], res["error"]
@@ -446,13 +447,13 @@ def test_a_draft_whose_number_was_corrected_after_the_failed_issue_is_not_posted
     invoice_id = _new_invoice(no="INV-1")
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     [left] = _entries(db, "INV-1")
-    edited = si.update_invoice(invoice_id, SalesInvoiceUpdateIn(invoice_no="INV-2"), CALLER)
+    edited = answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(invoice_no="INV-2"), CALLER)
     assert edited["success"] is True, edited
     _as_if_the_preflight_had_said_ready(monkeypatch)
 
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
 
-    assert res["success"] is False and "INV-1" in res["error"] and "twice" in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and "INV-1" in res["error"] and "twice" in res["error"], res
     assert "seed the Chart of Accounts" not in res["error"]
     assert _row(db, invoice_id)["status"] == "draft"
     assert [e["id"] for e in db.rows("journal_entries")] == [left["id"]], "a second live entry was posted for the same invoice"
@@ -462,13 +463,13 @@ def test_a_draft_whose_date_was_corrected_after_the_failed_issue_is_not_posted_a
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    edited = si.update_invoice(invoice_id, SalesInvoiceUpdateIn(invoice_date="2025-06-03"), CALLER)
+    edited = answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(invoice_date="2025-06-03"), CALLER)
     assert edited["success"] is True, edited
     _as_if_the_preflight_had_said_ready(monkeypatch)
 
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
 
-    assert res["success"] is False and "2025-06-01" in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and "2025-06-01" in res["error"], res
     assert len(db.rows("journal_entries")) == 1
 
 
@@ -480,7 +481,7 @@ def test_an_unchanged_draft_of_each_shape_is_still_issued_against_its_own_entry(
     if round_off:
         db.seed("chart_of_accounts", {"firm_id": FIRM, "client_id": "CLI", "account_code": "5900", "account_name": "Round Off",
                                       "account_type": "Expense", "is_active": True})
-    res = si.create_invoice(SalesInvoiceIn(client_id="CLI", customer_id="CUST-CLI", invoice_no="INV-9", invoice_date="2025-06-01",
+    res = answer(si.create_invoice, SalesInvoiceIn(client_id="CLI", customer_id="CUST-CLI", invoice_no="INV-9", invoice_date="2025-06-01",
                                            supply_state_code=pos, round_off_enabled=round_off, lines=[_line(123_457)]), CALLER)
     assert res["success"] is True, res
     invoice_id = res["data"]["id"]
@@ -489,7 +490,7 @@ def test_an_unchanged_draft_of_each_shape_is_still_issued_against_its_own_entry(
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     [left] = _entries(db, "INV-9")
 
-    again = si.issue_invoice(invoice_id, CALLER)
+    again = answer(si.issue_invoice, invoice_id, CALLER)
 
     assert again["success"] is True, again
     assert again["data"]["journal_entry_id"] == left["id"] and len(_entries(db, "INV-9")) == 1
@@ -502,7 +503,7 @@ def test_the_preflight_names_an_entry_the_draft_no_longer_matches_before_the_cli
     codes, _ = _preflight_codes(invoice_id)
     assert codes == [], "an unchanged draft with its own entry left behind is ready: the click links it"
 
-    si.update_invoice(invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
+    answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
     lines_before, entries_before = list(db.rows("journal_lines")), list(db.rows("journal_entries"))
     codes, data = _preflight_codes(invoice_id)
 
@@ -524,7 +525,7 @@ def test_the_preflight_names_an_entry_held_under_another_number_or_date(monkeypa
     _route_setup(monkeypatch)
     invoice_id = _new_invoice(no="INV-1")
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    si.update_invoice(invoice_id, SalesInvoiceUpdateIn(invoice_no="INV-2"), CALLER)
+    answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(invoice_no="INV-2"), CALLER)
     codes, data = _preflight_codes(invoice_id)
     assert codes == [ir.ENTRY_ALREADY_IN_LEDGER] and "INV-1" in data["blockers"][0]["message"] and "twice" in data["blockers"][0]["message"]
 
@@ -584,7 +585,7 @@ def test_a_draft_with_a_live_entry_behind_it_cannot_be_deleted_until_the_entry_i
     assert _row(db, invoice_id)["status"] == "draft", "the draft was deleted although the entry is still live"
 
     pjs.phase2_journal_service.reverse_entry(db, FIRM, left["id"], "2025-06-02", created_by=None)
-    done = si.delete_invoice(invoice_id, CALLER)
+    done = answer(si.delete_invoice, invoice_id, CALLER)
     assert done["success"] is True and done["data"]["deleted"] is True
     assert [r for r in db.rows("client_sales_invoices") if r["id"] == invoice_id] == []
 
@@ -592,7 +593,7 @@ def test_a_draft_with_a_live_entry_behind_it_cannot_be_deleted_until_the_entry_i
 def test_a_draft_with_nothing_behind_it_is_deleted_as_it_always_was(monkeypatch):
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
-    done = si.delete_invoice(invoice_id, CALLER)
+    done = answer(si.delete_invoice, invoice_id, CALLER)
     assert done["success"] is True and done["data"]["deleted"] is True
     assert [r for r in db.rows("client_sales_invoices") if r["id"] == invoice_id] == []
 
@@ -623,7 +624,7 @@ def test_the_cost_of_goods_entry_does_not_stop_a_draft_being_deleted(monkeypatch
     db.seed("journal_entries", {"firm_id": FIRM, "client_id": "CLI", "reference_no": "INV-1-COGS", "entry_date": "2025-06-01",
                                 "entry_type": "Journal", "source_type": JS.SALES_INVOICE, "source_id": invoice_id, "is_reversed": False,
                                 "deleted_at": None, "reversal_of": None})
-    assert si.delete_invoice(invoice_id, CALLER)["data"]["deleted"] is True
+    assert answer(si.delete_invoice, invoice_id, CALLER)["data"]["deleted"] is True
 
 
 def test_reversing_the_stranded_entry_clears_the_blocker_and_the_draft_can_be_issued(monkeypatch):
@@ -633,7 +634,7 @@ def test_reversing_the_stranded_entry_clears_the_blocker_and_the_draft_can_be_is
     invoice_id = _new_invoice(rate_paise=100_000)
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     [left] = _entries(db, "INV-1")
-    si.update_invoice(invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
+    answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
     assert _preflight_codes(invoice_id)[0] == [ir.ENTRY_ALREADY_IN_LEDGER]
 
     reversal_id = pjs.phase2_journal_service.reverse_entry(db, FIRM, left["id"], "2025-06-02", created_by=None)
@@ -641,7 +642,7 @@ def test_reversing_the_stranded_entry_clears_the_blocker_and_the_draft_can_be_is
     assert [e for e in db.rows("journal_entries") if e["id"] == reversal_id][0].get("source_id") == invoice_id, \
         "this test's premise: the reversal carries the document's source"
     assert _preflight_codes(invoice_id)[0] == [], "reversing the stranded entry did not clear the blocker"
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     assert res["success"] is True, res
     live = [e for e in _entries(db, "INV-1") if not e.get("is_reversed")]
     assert [e["id"] for e in live] == [res["data"]["journal_entry_id"]] and live[0]["id"] != left["id"]
@@ -670,9 +671,9 @@ def test_a_ledger_that_cannot_be_read_makes_the_preflight_silent_and_the_posting
     monkeypatch.setattr(db, "table", table)
     assert pjs.phase2_journal_service.entry_left_behind_problem(db, FIRM, "CLI", _row(db, invoice_id)) is None
     assert _preflight_codes(invoice_id)[0] == []
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     # A first-ever issue: nothing is in the ledger, so the refusal must not claim an entry is.
-    assert res["success"] is False and "could not be checked" in res["error"] and "already in the ledger" not in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and "could not be checked" in res["error"] and "already in the ledger" not in res["error"], res
     monkeypatch.setattr(db, "table", real_table)
     assert _row(db, invoice_id)["status"] == "draft" and _entries(db, "INV-1") == []
 
@@ -698,10 +699,10 @@ def test_each_read_the_check_makes_is_silent_in_the_preflight_and_refuses_in_the
     monkeypatch.setattr(db, "table", table)
     assert pjs.phase2_journal_service.entry_left_behind_problem(db, FIRM, "CLI", _row(db, invoice_id)) is None
     entries_reads["n"] = 0
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     # Unreadable LINES of an entry that is known to be there say so; a failed lookup says only that the ledger could not be checked.
     words = "could not be read" if which == "the entry's lines" else "could not be checked"
-    assert res["success"] is False and words in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and words in res["error"], res
 
 
 def test_a_clean_draft_costs_the_preflight_two_ledger_reads_and_no_chart_lookups(monkeypatch):
@@ -725,7 +726,7 @@ def test_the_preflight_and_the_issue_agree_about_a_corrected_date(monkeypatch):
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    si.update_invoice(invoice_id, SalesInvoiceUpdateIn(invoice_date="2025-06-03"), CALLER)
+    answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(invoice_date="2025-06-03"), CALLER)
     codes, data = _preflight_codes(invoice_id)
     assert codes == [ir.ENTRY_ALREADY_IN_LEDGER] and "2025-06-01" in data["blockers"][0]["message"]
     with pytest.raises(HTTPException) as refused:
@@ -738,13 +739,13 @@ def test_an_issued_invoice_with_no_link_is_not_reposted_onto_an_entry_with_other
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice(rate_paise=100_000)
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    si.update_invoice(invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
+    answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)
     row = _row(db, invoice_id)
     row["status"], row["journal_entry_id"] = "issued", None
 
-    res = si.repost_journal(invoice_id, CALLER)
+    res = answer(si.repost_journal, invoice_id, CALLER)
 
-    assert res["success"] is False and res["error"].startswith("Cannot repost — An entry for invoice INV-1"), res
+    assert res["success"] is False and res["status_code"] == 409 and res["error"].startswith("Cannot repost — An entry for invoice INV-1"), res
     assert "Seed the Chart of Accounts" not in res["error"], "the refusal blamed the chart of accounts"
     assert "issue the draft again" not in res["error"], "an issued invoice was told to issue the draft"
     assert "Someone who may approve Accounting can reverse that entry" in res["error"]
@@ -806,12 +807,12 @@ def test_an_issue_whose_status_write_fails_leaves_no_entry_and_a_draft(monkeypat
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
     db.fail_issue_after_posting = True
-    res = si.issue_invoice(invoice_id, CALLER)
-    assert res["success"] is False, res
+    res = answer(si.issue_invoice, invoice_id, CALLER)
+    assert res["success"] is False and res["status_code"] == 500, res
     assert _row(db, invoice_id)["status"] == "draft" and not _row(db, invoice_id).get("journal_entry_id")
     assert _entries(db, "INV-1") == [], "an entry was left behind a draft"
     db.fail_issue_after_posting = False
-    assert si.issue_invoice(invoice_id, CALLER)["success"] is True
+    assert answer(si.issue_invoice, invoice_id, CALLER)["success"] is True
     assert len(_entries(db, "INV-1")) == 1
 
 
@@ -820,13 +821,13 @@ def test_a_second_issue_of_an_invoice_the_first_just_issued_is_refused_and_does_
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
     real_blockers = si.issue_readiness_service.blockers_for_sales_invoice
-    assert si.issue_invoice(invoice_id, CALLER)["success"] is True
+    assert answer(si.issue_invoice, invoice_id, CALLER)["success"] is True
     entries_after_first = list(db.rows("journal_entries"))
     # the second click read the row while it was still a draft, so the route's own status check passes; only the lock can refuse it
     monkeypatch.setattr(si.issue_readiness_service, "blockers_for_sales_invoice", lambda *a, **k: [])
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     monkeypatch.setattr(si.issue_readiness_service, "blockers_for_sales_invoice", real_blockers)
-    assert res["success"] is False and "no longer a draft" in res["error"], res
+    assert res["success"] is False and res["status_code"] == 409 and "no longer a draft" in res["error"], res
     assert db.rows("journal_entries") == entries_after_first
 
 
@@ -843,7 +844,7 @@ def test_the_two_statement_issue_is_used_only_when_the_function_is_missing_and_s
         return real_fn(fn, params)
 
     monkeypatch.setattr(db, "rpc", rpc)
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     assert res["success"] is True, res
     assert _row(db, invoice_id)["status"] == "issued" and len(_entries(db, "INV-1")) == 1
     assert any("migration 577 is not applied" in r.getMessage() for r in caplog.records)
@@ -860,8 +861,8 @@ def test_a_refusal_of_the_function_itself_does_not_fall_back_to_the_two_statemen
         return real_fn(fn, params)
 
     monkeypatch.setattr(db, "rpc", rpc)
-    res = si.issue_invoice(invoice_id, CALLER)
-    assert res["success"] is False, res
+    res = answer(si.issue_invoice, invoice_id, CALLER)
+    assert res["success"] is False and res["status_code"] == 500, res
     assert _row(db, invoice_id)["status"] == "draft" and _entries(db, "INV-1") == []
 
 
@@ -870,9 +871,9 @@ def test_the_list_of_posted_drafts_names_a_draft_with_a_live_entry_and_what_stan
     stranded = _new_invoice("INV-1")
     clean = _new_invoice("INV-2")
     issued = _new_invoice("INV-3")
-    assert si.issue_invoice(issued, CALLER)["success"] is True
+    assert answer(si.issue_invoice, issued, CALLER)["success"] is True
     entry_id = _issue_that_fails_after_posting(monkeypatch, stranded)["entry_id"]
-    res = si.list_posted_drafts(None, CALLER)
+    res = answer(si.list_posted_drafts, None, CALLER)
     assert res["success"] is True, res
     data = res["data"]
     assert [d["invoice_id"] for d in data["drafts"]] == [stranded] and data["count"] == 1
@@ -881,17 +882,17 @@ def test_the_list_of_posted_drafts_names_a_draft_with_a_live_entry_and_what_stan
     assert row["blockers"] == [], "a draft whose entry carries its figures is ready to finish"
     assert clean not in [d["invoice_id"] for d in data["drafts"]] and issued not in [d["invoice_id"] for d in data["drafts"]]
     # issuing it again finishes it against the entry that is there, and it leaves the list
-    assert si.issue_invoice(stranded, CALLER)["success"] is True
+    assert answer(si.issue_invoice, stranded, CALLER)["success"] is True
     assert len(_entries(db, "INV-1")) == 1
-    assert si.list_posted_drafts(None, CALLER)["data"]["drafts"] == []
+    assert answer(si.list_posted_drafts, None, CALLER)["data"]["drafts"] == []
 
 
 def test_a_stranded_draft_that_was_edited_is_listed_with_the_blocker_that_names_the_entry(monkeypatch):
     _route_setup(monkeypatch)
     invoice_id = _new_invoice(rate_paise=100_000)
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    assert si.update_invoice(invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)["success"] is True
-    [row] = si.list_posted_drafts(None, CALLER)["data"]["drafts"]
+    assert answer(si.update_invoice, invoice_id, SalesInvoiceUpdateIn(lines=[_line(250_000)]), CALLER)["success"] is True
+    [row] = answer(si.list_posted_drafts, None, CALLER)["data"]["drafts"]
     assert row["blockers"] and any("INV-1" in b["message"] for b in row["blockers"]), row
 
 
@@ -900,7 +901,7 @@ def test_the_list_of_posted_drafts_is_the_callers_clients_only(monkeypatch):
     invoice_id = _new_invoice()
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
     other_firm = {**CALLER, "firm_id": "FIRM-B"}
-    assert si.list_posted_drafts(None, other_firm)["data"]["drafts"] == []
+    assert answer(si.list_posted_drafts, None, other_firm)["data"]["drafts"] == []
 
 
 def _issued_without_an_entry(db, no, *, opening):
@@ -916,7 +917,7 @@ def test_a_carried_over_opening_invoice_is_not_listed_as_issued_without_an_entry
     db = _route_setup(monkeypatch)
     opening = _issued_without_an_entry(db, "OLD/1", opening=True)
     real = _issued_without_an_entry(db, "INV-9", opening=False)
-    listed = si.list_unposted("CLI", CALLER)
+    listed = answer(si.list_unposted, "CLI", CALLER)
     assert listed["success"] is True, listed
     assert [r["id"] for r in listed["data"]["unposted"]] == [real["id"]] and listed["data"]["count"] == 1
     with pytest.raises(HTTPException) as refused:
@@ -943,7 +944,7 @@ def test_an_issue_whose_read_back_fails_still_records_the_stock_and_the_audit_ro
     monkeypatch.setattr(db, "table", table)
     audited = []
     monkeypatch.setattr(si, "log_event", lambda *a, **k: audited.append(a[3]))
-    res = si.issue_invoice(invoice_id, CALLER)
+    res = answer(si.issue_invoice, invoice_id, CALLER)
     assert res["success"] is True and res["data"]["status"] == "issued", res
     assert reads["after"] >= 1 and "status_change" in audited
 
@@ -952,9 +953,9 @@ def test_a_posted_drafts_list_leaves_out_a_removed_draft(monkeypatch):
     db = _route_setup(monkeypatch)
     invoice_id = _new_invoice()
     _issue_that_fails_after_posting(monkeypatch, invoice_id)
-    assert len(si.list_posted_drafts(None, CALLER)["data"]["drafts"]) == 1
+    assert len(answer(si.list_posted_drafts, None, CALLER)["data"]["drafts"]) == 1
     _row(db, invoice_id)["deleted_at"] = "2026-11-01T00:00:00+00:00"
-    assert si.list_posted_drafts(None, CALLER)["data"]["drafts"] == []
+    assert answer(si.list_posted_drafts, None, CALLER)["data"]["drafts"] == []
 
 
 def test_the_function_s_refusal_is_told_by_its_code_and_not_by_digits_in_the_text():

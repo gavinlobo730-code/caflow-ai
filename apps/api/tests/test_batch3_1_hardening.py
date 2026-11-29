@@ -12,6 +12,7 @@ from services.phase2_journal_service import phase2_journal_service
 from routers.sales_invoices import (
     MOCK_SALES_INVOICES, issue_invoice, list_unposted, repost_journal,
 )
+from tests._route_answer import answer
 
 PARTNER = {"firm_id": "F1", "role": "Partner", "auth_user_id": "p", "email": "p@f"}
 STAFF = {"firm_id": "F1", "role": "Executive", "auth_user_id": "s", "email": "s@f"}
@@ -58,7 +59,7 @@ def _draft(invoice_id="inv1", client_id="C1"):
 
 def test_atomic_issue_succeeds_and_links_journal():
     _draft()
-    resp = issue_invoice("inv1", PARTNER)
+    resp = answer(issue_invoice, "inv1", PARTNER)
     assert resp["success"] is True
     assert resp["data"]["status"] == "issued"
     assert resp["data"]["journal_entry_id"]  # journal linked
@@ -71,15 +72,15 @@ def test_missing_coa_leaves_invoice_retryable_draft(monkeypatch):
         raise ValueError("Required account not found: %Trade Receivable%.")
     monkeypatch.setattr(phase2_journal_service, "journal_for_sales_invoice", _raise)
 
-    resp = issue_invoice("inv1", PARTNER)
-    assert resp["success"] is False
+    resp = answer(issue_invoice, "inv1", PARTNER)
+    assert resp["success"] is False and resp["status_code"] == 422
     inv = next(i for i in MOCK_SALES_INVOICES if i["id"] == "inv1")
     assert inv["status"] == "draft", "posting failure must leave the invoice a DRAFT"
     assert not inv.get("journal_entry_id"), "no journal link on failed issue"
 
     # After CoA is fixed (monkeypatch removed), the same invoice issues cleanly.
     monkeypatch.undo()
-    resp2 = issue_invoice("inv1", PARTNER)
+    resp2 = answer(issue_invoice, "inv1", PARTNER)
     assert resp2["success"] is True and resp2["data"]["status"] == "issued"
 
 
@@ -91,13 +92,13 @@ def test_detect_and_remediate_issued_but_unposted():
         "sgst_paise": 9000, "igst_paise": 0, "total_paise": 118000, "paid_paise": 0,
         "status": "issued", "journal_entry_id": None,
     })
-    found = list_unposted(client_id=None, current_user=PARTNER)["data"]
+    found = answer(list_unposted, client_id=None, current_user=PARTNER)["data"]
     assert found["count"] == 1 and found["unposted"][0]["id"] == "legacy1"
 
-    rep = repost_journal("legacy1", PARTNER)
+    rep = answer(repost_journal, "legacy1", PARTNER)
     assert rep["success"] is True and rep["data"]["journal_entry_id"]
 
-    after = list_unposted(client_id=None, current_user=PARTNER)["data"]
+    after = answer(list_unposted, client_id=None, current_user=PARTNER)["data"]
     assert after["count"] == 0, "remediated invoice no longer unposted"
 
 
@@ -107,7 +108,7 @@ def test_repost_idempotent():
         "invoice_date": "2026-05-01", "total_paise": 118000, "status": "issued",
         "journal_entry_id": "JE-EXISTING",
     })
-    rep = repost_journal("inv2", PARTNER)
+    rep = answer(repost_journal, "inv2", PARTNER)
     assert rep["data"]["already_posted"] is True
     assert rep["data"]["journal_entry_id"] == "JE-EXISTING"
 
@@ -124,4 +125,4 @@ def test_repost_internal_client_partner_only(monkeypatch):
         repost_journal("inv3", STAFF)
     assert ei.value.status_code == 404
     # Partner can.
-    assert repost_journal("inv3", PARTNER)["success"] is True
+    assert answer(repost_journal, "inv3", PARTNER)["success"] is True

@@ -10,7 +10,6 @@ routers/ai_insights.py | 4
 routers/audit.py | 2
 routers/banking.py | 3
 routers/client_gst_registrations.py | 1
-routers/credit_notes.py | 7
 routers/customers.py | 17
 routers/debit_notes.py | 9
 routers/demo_request.py | 4
@@ -40,10 +39,7 @@ routers/practice.py | 5
 routers/purchase_bills.py | 15
 routers/purchase_credit_notes.py | 9
 routers/purchase_payments.py | 5
-routers/receipts.py | 5
 routers/reconciliation.py | 4
-routers/sales_debit_notes.py | 7
-routers/sales_invoices.py | 26
 routers/service_catalogue.py | 16
 routers/vendors.py | 18
 routers/workload.py | 1

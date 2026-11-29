@@ -41,6 +41,7 @@ import core.supabase_client as sc
 import services.document_header_writer as door
 from tests._table_uses import WRITE_VERBS, sources
 from tests.e2e_harness import FakeDB, _Query, seed_standard_coa, wire_e2e
+from tests._route_answer import answer
 
 API_ROOT = Path(__file__).resolve().parents[1]
 DOOR = "services/document_header_writer.py"
@@ -488,11 +489,11 @@ def world(monkeypatch):
         spec = KINDS[kind]
         if spec["side"] == "customer":
             party = cu.create_customer(CustomerIn(client_id="CLI", name="Acme", state_code="27"), CALLER)["data"]
-            doc = si.create_invoice(SalesInvoiceIn(client_id="CLI", customer_id=party["id"], invoice_date="2026-06-01",
+            doc = answer(si.create_invoice, SalesInvoiceIn(client_id="CLI", customer_id=party["id"], invoice_date="2026-06-01",
                                                    invoice_no="INV-1", lines=[InvoiceLineIn(
                                                        service_catalogue_id="SVC-1", description="Svc", hsn_sac="9982", quantity=1,
                                                        rate_paise=doc_total, gst_rate_percent=0.0)]), CALLER)["data"]
-            si.issue_invoice(doc["id"], CALLER)
+            answer(si.issue_invoice, doc["id"], CALLER)
         else:
             party = ve.create_vendor(VendorIn(client_id="CLI", name="Acme Supplies", state_code="27"), CALLER)["data"]
             doc = pb.create_purchase_bill(PurchaseBillIn(client_id="CLI", vendor_id=party["id"], bill_date="2026-06-01", bill_no="B-1",
@@ -505,10 +506,10 @@ def world(monkeypatch):
             row = db.table(spec["doc"]).select("*").eq("id", doc["id"]).execute().data[0]
             db.table(spec["doc"]).update({"status": "paid", "paid_paise": row.get("net_payable_paise") or row["total_paise"]}).eq("id", doc["id"]).execute()
         if kind == "credit_note":
-            made = cn.create_credit_note(cn.CreditNoteIn(client_id="CLI", customer_id=party["id"], sales_invoice_id=doc["id"],
+            made = answer(cn.create_credit_note, cn.CreditNoteIn(client_id="CLI", customer_id=party["id"], sales_invoice_id=doc["id"],
                                                          credit_note_date="2026-06-10", reason="Return", lines=[line(note_total)]), CALLER)
         elif kind == "sales_debit_note":
-            made = sdn.create_sales_debit_note(sdn.SalesDebitNoteIn(client_id="CLI", customer_id=party["id"], sales_invoice_id=doc["id"],
+            made = answer(sdn.create_sales_debit_note, sdn.SalesDebitNoteIn(client_id="CLI", customer_id=party["id"], sales_invoice_id=doc["id"],
                                                                     debit_note_date="2026-06-10", reason="Undercharge",
                                                                     lines=[line(note_total)]), CALLER)
         elif kind == "debit_note":
@@ -598,6 +599,11 @@ def test_issuing_a_note_writes_the_document_and_the_note_as_the_api_names_the_fi
     assert audited[(spec["note_entity"], note["id"])]["new_data"]["status"] == "issued"
 
 
+#: What each issue door answers a failure with: a 500 since the sales side became error statuses (POST-A-033); the purchase side still
+#: answers 200 with success false (no status) until its own tranche.
+FAILURE_STATUS = {"credit_note": 500, "sales_debit_note": 500, "debit_note": None, "purchase_credit_note": None}
+
+
 @pytest.mark.parametrize("kind", sorted(KINDS))
 def test_a_posting_that_fails_rolls_the_document_back_through_the_door_and_says_why(monkeypatch, world, two_clients, kind):
     db, build, issue, journal = world
@@ -611,8 +617,8 @@ def test_a_posting_that_fails_rolls_the_document_back_through_the_door_and_says_
     def boom(*a, **k):
         raise RuntimeError("journal down")
     monkeypatch.setattr(phase2_journal_service, journal[kind], boom)
-    result = issue[kind](note["id"], CALLER)
-    assert result["success"] is False
+    result = answer(issue[kind], note["id"], CALLER)
+    assert result["success"] is False and result.get("status_code") == FAILURE_STATUS[kind]
     assert attempts == []
     assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 0
     assert _row(db, spec["doc"], doc["id"])["status"] == before_status
@@ -638,8 +644,8 @@ def test_an_application_that_cannot_be_recorded_rolls_the_document_back_through_
     doc, note = build(kind)
     before_status = _row(db, spec["doc"], doc["id"])["status"]
     install(fail_tables=(spec["allocations"],))
-    result = issue[kind](note["id"], CALLER)
-    assert result["success"] is False                                 # the route answers its failure in words and does not raise
+    result = answer(issue[kind], note["id"], CALLER)
+    assert result["success"] is False and result.get("status_code") == FAILURE_STATUS[kind]   # the route answers its failure in words
     assert attempts == []
     assert _row(db, spec["doc"], doc["id"])[spec["col"]] == 0
     assert _row(db, spec["doc"], doc["id"])["status"] == before_status
@@ -663,7 +669,7 @@ def _draft_invoice():
     from models.invoices import InvoiceLineIn, SalesInvoiceIn
     from models.parties import CustomerIn
     party = cu.create_customer(CustomerIn(client_id="CLI", name="Acme", state_code="27"), CALLER)["data"]
-    made = si.create_invoice(SalesInvoiceIn(
+    made = answer(si.create_invoice, SalesInvoiceIn(
         client_id="CLI", customer_id=party["id"], invoice_date="2026-06-01", invoice_no="INV-331-2",
         lines=[InvoiceLineIn(service_catalogue_id="SVC-1", description="Svc", hsn_sac="9982", quantity=1,
                              rate_paise=500_000, gst_rate_percent=0.0)]), CALLER)
@@ -702,7 +708,7 @@ def test_issuing_an_invoice_marks_it_issued_inside_the_database_function_and_not
     statements, attempts, audit_calls, install = two_clients
     si, inv = _draft_invoice()
     install()
-    result = si.issue_invoice(inv["id"], CALLER)
+    result = answer(si.issue_invoice, inv["id"], CALLER)
     assert result["success"] is True, result
     assert attempts == []
     assert _header_writes(statements, "client_sales_invoices") == [], "the issue wrote the invoice header in a second statement"
@@ -717,9 +723,9 @@ def test_cancelling_an_invoice_writes_its_status_as_the_api_and_audits_it(world,
     db = world[0]
     statements, attempts, audit_calls, install = two_clients
     si, inv = _draft_invoice()
-    assert si.issue_invoice(inv["id"], CALLER)["success"] is True
+    assert answer(si.issue_invoice, inv["id"], CALLER)["success"] is True
     install()
-    result = si.cancel_invoice(inv["id"], CALLER)
+    result = answer(si.cancel_invoice, inv["id"], CALLER)
     assert result["success"] is True, result
     assert attempts == []
     (write,) = _header_writes(statements, "client_sales_invoices")
@@ -735,10 +741,10 @@ def test_reposting_an_invoice_writes_its_journal_link_as_the_api_and_audits_it(w
     db = world[0]
     statements, attempts, audit_calls, install = two_clients
     si, inv = _draft_invoice()
-    assert si.issue_invoice(inv["id"], CALLER)["success"] is True
+    assert answer(si.issue_invoice, inv["id"], CALLER)["success"] is True
     db.table("client_sales_invoices").update({"journal_entry_id": None}).eq("id", inv["id"]).execute()
     install()
-    result = si.repost_journal(inv["id"], CALLER)
+    result = answer(si.repost_journal, inv["id"], CALLER)
     assert result["success"] is True and result["data"]["already_posted"] is False, result
     assert attempts == []
     (write,) = _header_writes(statements, "client_sales_invoices")
@@ -833,11 +839,11 @@ def _issued_invoice(currency="INR", rate=None, total=500_000, no="INV-331-3"):
     from models.parties import CustomerIn
     party = cu.create_customer(CustomerIn(client_id="CLI", name="Acme " + no, state_code="27"), CALLER)["data"]
     extra = {"currency": currency, "exchange_rate": rate} if rate else {}
-    inv = si.create_invoice(SalesInvoiceIn(
+    inv = answer(si.create_invoice, SalesInvoiceIn(
         client_id="CLI", customer_id=party["id"], invoice_date="2026-06-01", invoice_no=no, **extra,
         lines=[InvoiceLineIn(service_catalogue_id="SVC-1", description="Svc", hsn_sac="9982", quantity=1,
                              rate_paise=total, gst_rate_percent=0.0)]), CALLER)["data"]
-    assert si.issue_invoice(inv["id"], CALLER)["success"] is True
+    assert answer(si.issue_invoice, inv["id"], CALLER)["success"] is True
     return party, inv
 
 
@@ -891,7 +897,7 @@ def test_a_foreign_receipt_settles_its_invoice_inside_the_database_function_and_
     statements, attempts, _audit_calls, install = two_clients
     party, inv = _issued_invoice("USD", "80.0", 100_000, "USD-INV-3")
     install()
-    made = rc.create_receipt(ReceiptIn(
+    made = answer(rc.create_receipt, ReceiptIn(
         client_id="CLI", customer_id=party["id"], receipt_date="2026-06-10", amount_paise=100_000, currency="USD",
         exchange_rate="83.0", allocations=[ReceiptAllocationIn(sales_invoice_id=inv["id"], allocated_paise=100_000)]), CALLER)
     assert made["success"] is True, made
@@ -1054,13 +1060,13 @@ def test_re_allocating_a_receipt_adjusts_the_invoice_as_the_api_and_audits_both_
     db = world[0]
     statements, attempts, audit_calls, install = two_clients
     party, inv = _issued_invoice(total=500_000, no="INV-331-8")
-    made = rc.create_receipt(ReceiptIn(
+    made = answer(rc.create_receipt, ReceiptIn(
         client_id="CLI", customer_id=party["id"], receipt_date="2026-06-10", amount_paise=200_000,
         allocations=[ReceiptAllocationIn(sales_invoice_id=inv["id"], allocated_paise=200_000)]), CALLER)
     assert made["success"] is True, made
     receipt_id = made["data"]["id"]
     install()
-    result = rc.update_allocations(receipt_id, ReceiptAllocationsUpdateIn(
+    result = answer(rc.update_allocations, receipt_id, ReceiptAllocationsUpdateIn(
         allocations=[ReceiptAllocationIn(sales_invoice_id=inv["id"], allocated_paise=50_000)]), CALLER)
     assert result["success"] is True, result
     assert attempts == []
@@ -1109,12 +1115,12 @@ def test_reversing_a_receipt_gives_the_invoice_its_money_back_as_the_api_and_aud
     db = world[0]
     statements, attempts, audit_calls, install = two_clients
     party, inv = _issued_invoice(total=500_000, no="INV-331-10")
-    made = rc.create_receipt(ReceiptIn(
+    made = answer(rc.create_receipt, ReceiptIn(
         client_id="CLI", customer_id=party["id"], receipt_date="2026-06-10", amount_paise=200_000,
         allocations=[ReceiptAllocationIn(sales_invoice_id=inv["id"], allocated_paise=200_000)]), CALLER)
     assert made["success"] is True, made
     install()
-    result = rc.reverse_receipt(made["data"]["id"], JournalReversalIn(reversal_date="2026-06-20"), CALLER)
+    result = answer(rc.reverse_receipt, made["data"]["id"], JournalReversalIn(reversal_date="2026-06-20"), CALLER)
     assert result["success"] is True, result
     assert attempts == []
     (write,) = _header_writes(statements, "client_sales_invoices")

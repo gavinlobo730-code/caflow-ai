@@ -236,6 +236,24 @@ def document_failure_detail(exc: Exception, *, action: str) -> str:
            f"Could not {action}. Please try again."
 
 
+def unexpected_failure(sentence: str, exc: Exception, *, logger, where: str):
+    """The 500 a door answers for a failure nobody anticipated (POST-A-033), after logging it with its cause through the door's own
+    logger as `"<where>: <exc>"`. One call where a handler had a log line and a return, so converting a refusal to an error status
+    does not lengthen a route that is already long (ruff counts a `raise` as two statements and a `return` as one). The caller
+    raises what this returns, `from` the cause."""
+    from fastapi import HTTPException
+    logger.error("%s: %s", where, exc, exc_info=exc)
+    return HTTPException(status_code=500, detail=sentence)
+
+
+def document_failure_status(exc: Exception) -> int:
+    """The status that goes with `document_failure_detail`'s sentence (POST-A-033): the one `unhandled_failure` gives the same
+    exception where the database refused what was asked (a duplicate 409, a rule or a constraint 400, a row of another firm 404),
+    else 500. A refusal is an error status; the sentence is still the document door's own."""
+    spoken = unhandled_failure(exc)
+    return spoken[0] if spoken else 500
+
+
 # ── Why a request failed when no router said ─────────────────────────────────
 
 # What each SQLSTATE means for the CALLER, and therefore what status it is.

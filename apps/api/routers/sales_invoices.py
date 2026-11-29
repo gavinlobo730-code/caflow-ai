@@ -40,7 +40,7 @@ from services.timeline_service import timeline_service
 from services.internal_client_service import is_internal_client, assert_partner_for_internal_id, is_partner
 from services.email_service import GENERIC_SEND_FAILURE_MESSAGE
 from core.ist_clock import ist_fy_label, ist_today
-from core.exceptions import validation_sentence
+from core.exceptions import validation_sentence, unexpected_failure
 from core.query_day import query_day
 from domain.gst import invoice_series
 from services import sales_numbering_service
@@ -380,9 +380,11 @@ def get_outstanding(
             for r in (resp.data or [])
         )
         return api_response(True, {"client_id": client_id, "outstanding_paise": outstanding})
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("get_outstanding: %s", e)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 @router.get("/credit-position")
@@ -539,9 +541,11 @@ def hsn_suggestions(
             if len(out) >= limit:
                 break
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("hsn_suggestions: %s", e)
-        return api_response(False, None, "Unable to fetch HSN suggestions. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to fetch HSN suggestions. Please try again.") from e
 
 
 @router.get("/")
@@ -625,9 +629,10 @@ def list_invoices(
 
         return api_response(True, invoices)
     except Exception as e:
-        # Full exception + traceback go to server logs only; client sees a generic message.
+        # Full exception + traceback go to server logs only; client sees a generic message. Nothing in the `try` raises an error
+        # status of its own (the client is asked before it), so this is the one answer a failure here can have.
         _logger.error("list_invoices failed: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 _DEFAULT_CREDIT_DAYS = 30  # fallback when neither invoice nor customer sets terms (mirrors collections_service)
@@ -710,7 +715,7 @@ def create_invoice(
     except Exception as e:
         # Full exception + traceback go to server logs only; client sees a generic message.
         _logger.error("create_invoice failed: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to create invoice. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to create invoice. Please try again.") from e
 
 
 def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
@@ -1761,7 +1766,7 @@ def get_invoice(
     except Exception as e:
         # Full exception + traceback go to server logs only; client sees a generic message.
         _logger.error("get_invoice failed: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 # Once an invoice is issued, only these fields may still change — none of
@@ -2172,8 +2177,7 @@ def update_invoice(
         raise
     except Exception as e:
         # Full exception + traceback go to server logs only; client sees a generic message.
-        _logger.error("update_invoice failed: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise unexpected_failure("Unable to complete invoice operation. Please try again.", e, logger=_logger, where="update_invoice failed") from e
 
 
 @router.get("/{invoice_id}/issue-preflight")
@@ -2205,7 +2209,7 @@ def issue_preflight(
 
 def _post_and_mark_issued(db, current_user: dict, inv: dict, invoice_id: str):
     """Post the invoice's entry AND mark it issued, linked to the entry, in ONE database transaction (`issue_sales_invoice_atomic`,
-    migration 577; POST-A-092). Returns `(the issued row, the entry id, None)`, or `(None, None, the refusal to return)`.
+    migration 577; POST-A-092). Returns `(the issued row, the entry id)`, or raises the refusal as an error status (POST-A-033).
 
     A failure anywhere in the function (the lines, a closed year, the status) undoes the entry as well, so a draft with an entry behind it is
     no longer something an issue can leave. If the Chart of Accounts is not set up this refuses and the invoice stays a draft (CGST Act §9)."""
@@ -2225,27 +2229,27 @@ def _post_and_mark_issued(db, current_user: dict, inv: dict, invoice_id: str):
             issued_by_one_transaction = False
             journal_id = phase2_journal_service.journal_for_sales_invoice(
                 invoice=inv, firm_id=firm_id, client_id=client_id, created_by=current_user.get("id"))
-    except journal_figures.InvoiceNoLongerADraft:
+    except journal_figures.InvoiceNoLongerADraft as gone:
         # Another click or session issued, cancelled or removed it between the read and the database's lock. Nothing was posted.
-        return None, None, api_response(
-            False, None, "Cannot issue — this invoice is no longer a draft (it was issued or changed a moment ago). "
-                         "Reload the invoice to see where it stands.")
-    except journal_figures.InvoiceBillsMoreThanItsOrder:
+        raise HTTPException(
+            status_code=409, detail="Cannot issue — this invoice is no longer a draft (it was issued or changed a moment ago). "
+                                    "Reload the invoice to see where it stands.") from gone
+    except journal_figures.InvoiceBillsMoreThanItsOrder as over:
         # The database holds what issued invoices bill against an order line (migration 650, POST-A-440): another invoice billing the
         # same line was issued between this route's check and the database's lock. Nothing was posted.
-        return None, None, api_response(
-            False, None, "Cannot issue — another invoice billing the same sales order line was issued a moment ago, and together they "
-                         "would bill more than was ordered. Nothing was posted and this invoice remains a draft. Reload the order to "
-                         "see what is left to bill.")
+        raise HTTPException(
+            status_code=409, detail="Cannot issue — another invoice billing the same sales order line was issued a moment ago, and "
+                                    "together they would bill more than was ordered. Nothing was posted and this invoice remains a draft. "
+                                    "Reload the order to see what is left to bill.") from over
     except journal_figures.EntryCannotBeReused as ve:
         # An entry from an earlier issue that did not finish is in the ledger and the draft no longer matches it (POST-A-092).
         # The sentence is whole, and the advice to seed the chart of accounts would be wrong here.
-        return None, None, api_response(False, None, f"Cannot issue — {ve}")
+        raise HTTPException(status_code=409, detail=f"Cannot issue — {ve}") from ve
     except ValueError as ve:
-        return None, None, api_response(
-            False, None, f"Cannot issue — {ve} Invoice remains a draft; seed the Chart of Accounts and retry.")
+        raise HTTPException(
+            status_code=422, detail=f"Cannot issue — {ve} Invoice remains a draft; seed the Chart of Accounts and retry.") from ve
     if not journal_id:
-        return None, None, api_response(False, None, "Cannot issue — journal posting failed. Invoice remains a draft; retry.")
+        raise HTTPException(status_code=500, detail="Cannot issue — journal posting failed. Invoice remains a draft; retry.")
 
     if issued_by_one_transaction:
         # The invoice IS issued and committed by now, so a read that fails here must not end the request: the stock effect, the
@@ -2256,13 +2260,13 @@ def _post_and_mark_issued(db, current_user: dict, inv: dict, invoice_id: str):
         except Exception as read_error:
             _logger.error("issue_invoice: the issued row of %s could not be read back: %s", invoice_id, read_error)
             reread = None
-        return (reread[0] if reread else {**inv, "status": "issued", "issued_at": now_iso, "journal_entry_id": journal_id}), journal_id, None
+        return (reread[0] if reread else {**inv, "status": "issued", "issued_at": now_iso, "journal_entry_id": journal_id}), journal_id
     upd = update_header(
         db, "client_sales_invoices", invoice_id,
         {"status": "issued", "issued_at": now_iso, "journal_entry_id": journal_id},
         firm_id=current_user.get("firm_id"), client_id=inv.get("client_id"), actor=current_user,
         before={"status": inv.get("status"), "issued_at": inv.get("issued_at"), "journal_entry_id": inv.get("journal_entry_id")})
-    return (upd.data[0] if upd.data else {**inv, "status": "issued", "journal_entry_id": journal_id}), journal_id, None
+    return (upd.data[0] if upd.data else {**inv, "status": "issued", "journal_entry_id": journal_id}), journal_id
 
 
 @router.post("/{invoice_id}/issue")
@@ -2295,8 +2299,8 @@ def issue_invoice(
                         jid = phase2_journal_service.journal_for_sales_invoice(
                             inv, current_user.get("firm_id", ""), inv["client_id"], created_by=current_user.get("id"))
                     except ValueError as ve:
-                        return api_response(False, None,
-                                            f"Cannot issue — {ve} Invoice remains a draft; retry after setup.")
+                        raise HTTPException(status_code=422,
+                                            detail=f"Cannot issue — {ve} Invoice remains a draft; retry after setup.") from ve
                     MOCK_SALES_INVOICES[i]["status"] = "issued"
                     MOCK_SALES_INVOICES[i]["issued_at"] = datetime.now(timezone.utc).isoformat()
                     MOCK_SALES_INVOICES[i]["journal_entry_id"] = jid or "mock-journal"
@@ -2317,9 +2321,7 @@ def issue_invoice(
         blockers = issue_readiness_service.blockers_for_sales_invoice(db, current_user.get("firm_id") or "", inv, first_only=True)
         if blockers:
             return issue_readiness_service.refuse(blockers[0])
-        updated_inv, journal_id, refusal = _post_and_mark_issued(db, current_user, inv, invoice_id)
-        if refusal is not None:
-            return refusal
+        updated_inv, journal_id = _post_and_mark_issued(db, current_user, inv, invoice_id)
 
         log_event(
             current_user.get("firm_id", ""), "sales_invoice", invoice_id,
@@ -2377,7 +2379,7 @@ def issue_invoice(
         # the full traceback so an operator can diagnose, while the CA sees a safe
         # generic message and the invoice remains a re-tryable draft (nothing posted).
         _logger.error("issue_invoice: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 def _release_billed_time(db, firm_id: str, invoice_id: str, client_id) -> Optional[int]:
@@ -2515,7 +2517,7 @@ def cancel_invoice(
         raise
     except Exception as e:
         _logger.error("cancel_invoice: %s", e)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 # Human-readable phrasing for statuses that block deletion.
@@ -2612,7 +2614,7 @@ def delete_invoice(
         raise
     except Exception as e:
         _logger.error("delete_invoice: %s", e)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 # ---------------------------------------------------------------------------
@@ -2657,9 +2659,11 @@ def list_unposted(
         if not partner:
             rows = [r for r in rows if not is_internal_client(r.get("client_id"), firm_id)]
         return api_response(True, {"unposted": rows, "count": len(rows)})
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_unposted: %s", e)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 _OPENING_DOCUMENT_POSTS_NOTHING = ("This invoice was carried over from the books the client kept before. It posts no journal entry by design: its "
@@ -2744,7 +2748,7 @@ def list_posted_drafts(
         raise
     except Exception as e:
         _logger.error("list_posted_drafts: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 def _assert_repostable(inv: dict) -> None:
@@ -2801,11 +2805,11 @@ def repost_journal(
             journal_id = phase2_journal_service.journal_for_sales_invoice(
                 inv, firm_id, inv.get("client_id", ""), created_by=current_user.get("id"))
         except journal_figures.EntryCannotBeReused as ve:
-            return api_response(False, None, f"Cannot repost — {ve}")
+            raise HTTPException(status_code=409, detail=f"Cannot repost — {ve}") from ve
         except ValueError as ve:
-            return api_response(False, None, f"Cannot repost — {ve} Seed the Chart of Accounts and retry.")
+            raise HTTPException(status_code=422, detail=f"Cannot repost — {ve} Seed the Chart of Accounts and retry.") from ve
         if not journal_id:
-            return api_response(False, None, "Cannot repost — journal posting failed. Retry after setup.")
+            raise HTTPException(status_code=500, detail="Cannot repost — journal posting failed. Retry after setup.")
 
         update_header(
             db, "client_sales_invoices", invoice_id, {"journal_entry_id": journal_id},
@@ -2819,7 +2823,7 @@ def repost_journal(
         raise
     except Exception as e:
         _logger.error("repost_journal: %s", e)
-        return api_response(False, None, "Unable to complete invoice operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete invoice operation. Please try again.") from e
 
 
 # ---------------------------------------------------------------------------
@@ -2846,6 +2850,8 @@ def download_sales_invoice_pdf(
         pdf_bytes, filename = get_sales_invoice_pdf(invoice_id, firm_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e)) from e
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("download_sales_invoice_pdf %s: %s", invoice_id, e)
         raise HTTPException(status_code=500, detail="PDF generation failed") from e
@@ -2904,6 +2910,8 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     try:
         from email_validator import validate_email as _ve
         _ve(to_email, check_deliverability=False)
+    except HTTPException:
+        raise
     except Exception as _cause:
         raise HTTPException(status_code=422, detail=f"Invalid email address: {to_email}") from _cause
 
@@ -2926,6 +2934,8 @@ def _do_send_invoice(invoice_id: str, body: _SendInvoiceBody, current_user: dict
     # 6. Generate PDF
     try:
         pdf_bytes, pdf_filename = get_sales_invoice_pdf(invoice_id, firm_id)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("PDF gen failed for invoice %s: %s", invoice_id, e)
         db.table("invoice_deliveries").update({
@@ -3022,7 +3032,7 @@ def send_invoice(
         raise
     except Exception as e:
         _logger.error("send_invoice %s: %s", invoice_id, e)
-        return api_response(False, None, "Unable to send invoice. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to send invoice. Please try again.") from e
 
 
 @router.post("/{invoice_id}/resend")
@@ -3041,7 +3051,7 @@ def resend_invoice(
         raise
     except Exception as e:
         _logger.error("resend_invoice %s: %s", invoice_id, e)
-        return api_response(False, None, "Unable to resend invoice. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to resend invoice. Please try again.") from e
 
 
 @router.get("/{invoice_id}/deliveries")
@@ -3080,7 +3090,7 @@ def list_invoice_deliveries(
         raise
     except Exception as e:
         _logger.error("list_invoice_deliveries %s: %s", invoice_id, e)
-        return api_response(False, None, "Unable to fetch delivery history. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to fetch delivery history. Please try again.") from e
 
 
 # ---------------------------------------------------------------------------
@@ -3109,7 +3119,7 @@ def remind_invoice(
         raise
     except Exception as e:
         _logger.error("remind_invoice %s: %s", invoice_id, e)
-        return api_response(False, None, "Unable to send reminder. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to send reminder. Please try again.") from e
 
 
 @router.get("/{invoice_id}/reminders")
@@ -3129,4 +3139,4 @@ def list_invoice_reminders(
         raise
     except Exception as e:
         _logger.error("list_invoice_reminders %s: %s", invoice_id, e)
-        return api_response(False, None, "Unable to fetch reminder history. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to fetch reminder history. Please try again.") from e

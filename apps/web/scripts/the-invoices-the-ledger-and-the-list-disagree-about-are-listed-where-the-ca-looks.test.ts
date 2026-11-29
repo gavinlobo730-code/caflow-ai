@@ -82,4 +82,7 @@ test("the one write goes through the shared single-flight button", () => {
 test("the server's refusal of a repost is shown as the server said it", () => {
   const src = code(PANEL);
   assert.match(src, /setSaid\(r\.error \|\|/);
+  // the route refuses with an error status since POST-A-033, which `request` throws with the sentence: the catch says it, and only
+  // a request that got no answer is told to try again
+  assert.match(src, /\} catch \(e\) \{[\s\S]{0,400}?setSaid\(failureSentence\(e, /, "the repost's catch drops the server's sentence");
 });

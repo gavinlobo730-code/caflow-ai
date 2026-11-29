@@ -18,7 +18,7 @@ WHY A LIST AND NOT A SWEEP
 WHAT IS COUNTED
     A call `api_response(False, ...)` whose first argument is the literal False, anywhere in a module under `routers/`. A
     refusal built some other way (a helper that returns the dict, `JSONResponse(status_code=200, ...)`) is not seen; the
-    count has a floor, so a change that made the scan see nothing fails rather than passes.
+    count is exact per file both ways, so a change that made the scan see nothing fails rather than passes.
 """
 from __future__ import annotations
 
@@ -71,9 +71,12 @@ def test_no_router_adds_a_refusal_that_answers_200_and_a_converted_one_leaves_th
 
 
 def test_the_count_cannot_go_blind():
-    """339 when the list was written. A scan that stopped finding them would pass every file; it must still see most."""
-    assert sum(counted().values()) >= 250
+    """339 when the list was written, and it only shrinks, so a fixed floor would have to follow it down. A scan that stopped finding
+    them would read every listed file as converted, which the exact comparison above fails; what is left to hold is the scan itself,
+    on a sample of each shape it must see and must not, and that it still sees every file the list names."""
+    assert set(counted()) == set(listed()), "the scan and the list name different files"
     assert soft_refusals("def f():\n    return api_response(False, None, 'no')\n") == 1
+    assert soft_refusals("def f():\n    return api_response(\n        False, None,\n        'no')\n") == 1
     assert soft_refusals("def f():\n    return models.api_response(False, None, 'no')\n") == 1
     assert soft_refusals("def f():\n    return api_response(True, {}, None)\n") == 0
 
