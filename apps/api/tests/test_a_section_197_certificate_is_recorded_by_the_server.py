@@ -35,6 +35,7 @@ from domain.tds import lower_deduction, screen_counts
 from domain.tds.section_rates import TDS_RATES_BY_FY, parent_of
 from services import lower_deduction_certificate_service as svc
 from tests.e2e_harness import FakeDB
+from tests._route_answer import answer
 
 FIRM, CLIENT, OTHER_CLIENT, VENDOR = "FIRM-A", "CLIENT-1", "CLIENT-2", "VENDOR-1"
 CALLER = {"firm_id": FIRM, "id": "internal-user", "auth_user_id": "auth-user", "email": "ca@f.test", "role": "Executive"}
@@ -90,7 +91,7 @@ def test_a_section_that_cannot_carry_a_certificate_is_refused_in_its_own_words(s
 
 
 def test_a_section_typed_in_lower_case_is_recorded_as_the_registry_spells_it(database):
-    tw.record_lower_deduction_certificate(_body(section=" 194i(a) "), current_user=CALLER)
+    answer(tw.record_lower_deduction_certificate, _body(section=" 194i(a) "), current_user=CALLER)
     assert database.rows("tds_lower_deduction_certificates")[0]["section"] == "194I(A)"
 
 
@@ -125,7 +126,7 @@ def test_a_refused_certificate_is_a_422_with_the_sentence_and_nothing_is_written
 def test_a_certificate_is_written_with_the_privileged_client_naming_the_firm_the_client_and_the_person(database, monkeypatch):
     asked = []
     monkeypatch.setattr(svc, "privileged_for", lambda db: (asked.append("privileged"), db)[1])
-    out = tw.record_lower_deduction_certificate(_body(), current_user=CALLER)
+    out = answer(tw.record_lower_deduction_certificate, _body(), current_user=CALLER)
     assert out["success"] is True and asked == ["privileged"]
     (row,) = database.rows("tds_lower_deduction_certificates")
     assert (row["firm_id"], row["client_id"], row["vendor_id"], row["created_by"]) == (FIRM, CLIENT, VENDOR, "internal-user")
@@ -142,12 +143,12 @@ def test_a_supplier_of_another_client_is_a_missing_row(database):
 
 
 def test_the_same_number_for_the_same_supplier_and_section_is_a_409_and_a_different_one_is_not(database):
-    assert tw.record_lower_deduction_certificate(_body(), current_user=CALLER)["success"] is True
+    assert answer(tw.record_lower_deduction_certificate, _body(), current_user=CALLER)["success"] is True
     with pytest.raises(HTTPException) as dup:
         tw.record_lower_deduction_certificate(_body(), current_user=CALLER)
     assert dup.value.status_code == 409 and dup.value.detail == svc.DUPLICATE
-    assert tw.record_lower_deduction_certificate(_body(section="194J"), current_user=CALLER)["success"] is True
-    assert tw.record_lower_deduction_certificate(_body(certificate_no="LDC/2026/2"), current_user=CALLER)["success"] is True
+    assert answer(tw.record_lower_deduction_certificate, _body(section="194J"), current_user=CALLER)["success"] is True
+    assert answer(tw.record_lower_deduction_certificate, _body(certificate_no="LDC/2026/2"), current_user=CALLER)["success"] is True
     assert len(database.rows("tds_lower_deduction_certificates")) == 3
 
 
@@ -175,8 +176,8 @@ def test_any_other_failure_is_said_in_a_sentence_and_not_as_the_database_s_own_w
         def table(self, name):
             raise RuntimeError('relation "tds_lower_deduction_certificates" column "section" violates ...')
     monkeypatch.setattr(svc, "privileged_for", lambda db: Broken())
-    out = tw.record_lower_deduction_certificate(_body(), current_user=CALLER)
-    assert out["success"] is False and "violates" not in str(out["error"]) and "§197" in out["error"]
+    out = answer(tw.record_lower_deduction_certificate, _body(), current_user=CALLER)
+    assert out["success"] is False and out["status_code"] == 500 and "violates" not in str(out["error"]) and "§197" in out["error"]
 
 
 # ── the list ─────────────────────────────────────────────────────────────────
@@ -190,12 +191,12 @@ def test_the_list_is_a_window_in_a_stated_order_for_this_firm_and_client_only(da
                                                        "section": "194C", "certificate_no": "X", "valid_from": "2026-04-01"})
     database.seed("tds_lower_deduction_certificates", {"id": "alien", "firm_id": "FIRM-B", "client_id": CLIENT, "vendor_id": VENDOR,
                                                        "section": "194C", "certificate_no": "Y", "valid_from": "2026-04-01"})
-    out = tw.list_lower_deduction_certificates(client_id=CLIENT, limit=2, offset=0, current_user=CALLER)["data"]
+    out = answer(tw.list_lower_deduction_certificates, client_id=CLIENT, limit=2, offset=0, current_user=CALLER)["data"]
     assert [r["certificate_no"] for r in out["lower_deduction_certificates"]] == ["NEWER", "NEW"] or \
         [r["certificate_no"] for r in out["lower_deduction_certificates"]] == ["NEW", "NEWER"]
     assert out["has_more"] is True and out["limit"] == 2 and out["max_limit"] == tw.TDS_LIST_MAX
     assert out["vendors"] == [{"id": VENDOR, "name": "Roadways"}], "the form offers this client's active suppliers and nobody else's"
-    rest = tw.list_lower_deduction_certificates(client_id=CLIENT, limit=2, offset=2, current_user=CALLER)["data"]
+    rest = answer(tw.list_lower_deduction_certificates, client_id=CLIENT, limit=2, offset=2, current_user=CALLER)["data"]
     assert [r["certificate_no"] for r in rest["lower_deduction_certificates"]] == ["OLD"] and rest["has_more"] is False
 
 
@@ -215,7 +216,7 @@ def test_the_dashboard_answers_four_figures_over_every_row_of_this_client_and_no
     database.seed("tds_returns", {"id": "r-1", "firm_id": FIRM, "client_id": CLIENT})
     database.seed("tds_returns", {"id": "r-2", "firm_id": FIRM, "client_id": CLIENT})
     database.seed("tds_certificates", {"id": "c-1", "firm_id": FIRM, "client_id": CLIENT})
-    out = tw.tds_dashboard(client_id=CLIENT, current_user=CALLER)
+    out = answer(tw.tds_dashboard, client_id=CLIENT, current_user=CALLER)
     assert out["success"] is True
     assert out["data"] == {"summary": {"total_challans": 3, "total_deposited_paise": 6000, "total_returns": 2, "total_certificates": 1}}
 
@@ -228,13 +229,13 @@ def test_mock_mode_records_lists_and_refuses_a_duplicate_without_a_database(monk
     monkeypatch.setattr(tw, "log_event", lambda *a, **k: None)
     tw._MOCK_LOWER_DEDUCTION.clear()
     try:
-        assert tw.record_lower_deduction_certificate(_body(), current_user=CALLER)["success"] is True
+        assert answer(tw.record_lower_deduction_certificate, _body(), current_user=CALLER)["success"] is True
         with pytest.raises(HTTPException) as dup:
             tw.record_lower_deduction_certificate(_body(), current_user=CALLER)
         assert dup.value.status_code == 409
-        out = tw.list_lower_deduction_certificates(client_id=CLIENT, limit=50, offset=0, current_user=CALLER)["data"]
+        out = answer(tw.list_lower_deduction_certificates, client_id=CLIENT, limit=50, offset=0, current_user=CALLER)["data"]
         assert [r["certificate_no"] for r in out["lower_deduction_certificates"]] == ["LDC/2026/1"]
-        assert tw.list_lower_deduction_certificates(client_id=OTHER_CLIENT, limit=50, offset=0, current_user=CALLER)["data"][
+        assert answer(tw.list_lower_deduction_certificates, client_id=OTHER_CLIENT, limit=50, offset=0, current_user=CALLER)["data"][
             "lower_deduction_certificates"] == []
     finally:
         tw._MOCK_LOWER_DEDUCTION.clear()

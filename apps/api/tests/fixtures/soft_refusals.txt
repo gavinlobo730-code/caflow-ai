@@ -45,6 +45,5 @@ routers/reconciliation.py | 4
 routers/sales_debit_notes.py | 7
 routers/sales_invoices.py | 26
 routers/service_catalogue.py | 16
-routers/tds_workspace.py | 18
 routers/vendors.py | 18
 routers/workload.py | 1

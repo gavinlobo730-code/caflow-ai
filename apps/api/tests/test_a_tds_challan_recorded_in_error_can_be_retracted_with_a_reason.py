@@ -162,14 +162,14 @@ def test_a_challan_of_another_firm_is_not_found_and_is_not_touched(world):
 
     r = _retract(client, row)
 
-    assert r.status_code == 200 and r.json()["success"] is False and r.json()["error"] == "Not found"
+    assert r.status_code == 404 and r.json()["detail"] == "Not found"
     assert len(db.rows("tds_challans")) == 1 and db.rows("audit_log") == []
 
 
 def test_a_challan_that_does_not_exist_is_not_found(world):
     client, _db, _state, _tw, _mp = world
     r = client.post("/api/tds-workspace/challans/nope/retract", json={"reason": "x"})
-    assert r.json()["success"] is False and r.json()["error"] == "Not found"
+    assert r.status_code == 404 and r.json()["detail"] == "Not found"
 
 
 # ── the lock, the audit refusal and the race ─────────────────────────────────
@@ -211,7 +211,7 @@ def test_a_second_request_for_a_challan_already_retracted_is_told_it_is_not_ther
     assert _retract(client, row).json()["success"] is True
     second = _retract(client, row)
 
-    assert second.json()["success"] is False and second.json()["error"] == "Not found"
+    assert second.status_code == 404 and second.json()["detail"] == "Not found"
     assert len(db.rows("audit_log")) == 1, "the second request must not add a second 'retract' entry"
 
 

@@ -42,6 +42,7 @@ from routers.tds_workspace import (
 )
 from services import obligation_closure
 from services import tds_return_closes_obligation as closes
+from tests._route_answer import answer
 
 FIRM, CLIENT = "firm-1", "client-1"
 PARTNER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "a1", "email": "ca@f.test", "role": "Partner"}
@@ -79,7 +80,7 @@ def _now(rec):
 
 def _statement(return_type="26Q", quarter="Q2", fy=FY, client=CLIENT):
     """A computed statement with one deductee, which is what the 'Compute from Books' save sends."""
-    out = create_return(CreateReturnRequest(
+    out = answer(create_return, CreateReturnRequest(
         client_id=client, return_type=return_type, quarter=quarter, financial_year=fy,
         deductee_details=[{"deductee_pan": "ABCDE1234F", "section": "194C", "tds_paise": 20000}],
         total_deductions_paise=20000, total_deposits_paise=20000, deductee_count=1, validation_errors=[]), PARTNER)
@@ -88,7 +89,7 @@ def _statement(return_type="26Q", quarter="Q2", fy=FY, client=CLIENT):
 
 
 def _approve(row, **extra):
-    out = update_return_status(row["id"], UpdateReturnStatusRequest(status="ca_approved", ca_approved=True, **extra), PARTNER)
+    out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(status="ca_approved", ca_approved=True, **extra), PARTNER)
     assert out["success"] is True, out
 
 
@@ -96,7 +97,7 @@ def _file(row, *, day=STATED, prn=PRN, approved=True, **extra):
     """Mark the statement filed, approving it first (a statement is filed from CA approved) unless told it already is."""
     if approved and tw._MOCK_RETURNS[row["id"]]["status"] in ("pending", "prepared"):
         _approve(row, acknowledge_incomplete=extra.get("acknowledge_incomplete", False))
-    return update_return_status(row["id"], UpdateReturnStatusRequest(
+    return answer(update_return_status, row["id"], UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=prn, ack_number="ACK-1", filing_date=day, **extra), PARTNER)
 
 
@@ -114,7 +115,7 @@ def test_a_date_that_is_not_a_date_is_refused_in_the_doors_own_words_and_nothing
     row = _statement()
     obligation = _obligation()
     out = _file(row, day=day)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
     assert "The filing date is not a date: write it as YYYY-MM-DD." in out["error"] and "receipt" in out["error"]
     assert "filed_date" not in out["error"].replace("filing_date", "")
     stored = tw._MOCK_RETURNS[row["id"]]
@@ -125,7 +126,7 @@ def test_a_date_that_is_not_a_date_is_refused_in_the_doors_own_words_and_nothing
 def test_a_filing_date_in_the_future_is_refused_in_the_doors_own_words():
     row = _statement()
     out = _file(row, day="2999-01-01")
-    assert out["success"] is False and "is after today's date in India" in out["error"] and "filing_date" not in out["error"]
+    assert out["success"] is False and out["status_code"] == 422 and "is after today's date in India" in out["error"] and "filing_date" not in out["error"]
     assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved"
     assert not tw._MOCK_RETURNS[row["id"]].get("filed_at")
 
@@ -151,9 +152,9 @@ def test_marking_a_statement_filed_without_a_date_is_refused_and_nothing_is_file
     row = _statement()
     _approve(row)
     obligation = _obligation()
-    out = update_return_status(row["id"], UpdateReturnStatusRequest(
+    out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN), PARTNER)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
     assert "date the statement was filed" in out["error"] and "never defaulted" in out["error"]
     assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved" and not tw._MOCK_RETURNS[row["id"]].get("prn")
     assert _now(obligation)["status"] == "Not Started"
@@ -162,7 +163,7 @@ def test_marking_a_statement_filed_without_a_date_is_refused_and_nothing_is_file
 def test_a_date_is_not_needed_for_the_steps_before_filing():
     row = _statement()
     for step in ("prepared", "ca_approved"):
-        out = update_return_status(row["id"], UpdateReturnStatusRequest(status=step, ca_approved=True), PARTNER)
+        out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(status=step, ca_approved=True), PARTNER)
         assert out["success"] is True and out["data"]["status"] == step
         assert "compliance_obligation" not in out["data"], "only a filing is answered with the calendar"
 
@@ -179,7 +180,7 @@ def test_a_statement_cannot_have_been_filed_before_its_quarter_ended():
     row = _statement()                                   # Q2 ends on 30 September 2025
     obligation = _obligation()
     out = _file(row, day="2025-09-29")
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409
     assert "before the quarter ended on 2025-09-30" in out["error"] and "Q2" in out["error"]
     assert tw._MOCK_RETURNS[row["id"]]["status"] == "ca_approved" and not tw._MOCK_RETURNS[row["id"]].get("prn")
     assert _now(obligation)["status"] == "Not Started"
@@ -192,9 +193,9 @@ def test_the_last_day_of_the_quarter_is_not_before_it_ended():
 def test_a_quarter_that_has_not_ended_is_still_refused_in_the_words_it_always_was():
     row = _statement(quarter="Q4", fy="2099-00")             # a quarter that cannot have ended yet
     _approve(row, acknowledge_incomplete=True)               # approving it needed the override too
-    out = update_return_status(row["id"], UpdateReturnStatusRequest(
+    out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date="2025-10-28"), PARTNER)
-    assert out["success"] is False and "has not ended yet" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and "has not ended yet" in out["error"]
 
 
 def test_the_override_records_a_statement_the_product_would_hold_back_and_leaves_the_calendar_alone():
@@ -215,10 +216,10 @@ def test_the_override_records_a_statement_the_product_would_hold_back_and_leaves
 def test_a_statement_that_was_never_approved_cannot_be_marked_filed(before):
     row = _statement()
     if before == "prepared":
-        update_return_status(row["id"], UpdateReturnStatusRequest(status="prepared"), PARTNER)
+        answer(update_return_status, row["id"], UpdateReturnStatusRequest(status="prepared"), PARTNER)
     obligation = _obligation()
     out = _file(row, approved=False)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409
     assert "CA approved" in out["error"] and before in out["error"]
     stored = tw._MOCK_RETURNS[row["id"]]
     assert stored["status"] == before and not stored.get("prn") and not stored.get("ca_approved_by")
@@ -238,9 +239,9 @@ def test_a_filed_statement_cannot_be_moved_back(step):
     row = _statement()
     assert _file(row)["success"] is True
     before = dict(tw._MOCK_RETURNS[row["id"]])
-    out = update_return_status(row["id"], UpdateReturnStatusRequest(status=step, ca_approved=True,
+    out = answer(update_return_status, row["id"], UpdateReturnStatusRequest(status=step, ca_approved=True,
                                                                     acknowledge_incomplete=True), PARTNER)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409
     assert f"PRN {PRN}" in out["error"] and "correction statement on TRACES" in out["error"]
     assert tw._MOCK_RETURNS[row["id"]] == before
 
@@ -249,7 +250,7 @@ def test_a_second_filed_is_still_the_duplicate_it_was():
     row = _statement()
     _file(row)
     out = _file(row, prn="ANOTHER-PRN", day="2025-10-29")
-    assert out["success"] is False and "already been filed" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and "already been filed" in out["error"]
     assert tw._MOCK_RETURNS[row["id"]]["prn"] == PRN
 
 
@@ -308,9 +309,9 @@ def test_an_update_that_matched_no_row_is_a_refusal_and_writes_nothing(monkeypat
     monkeypatch.setattr(tw, "log_event", lambda *a, **k: written.append(("audit", a)))
     monkeypatch.setattr(tw.timeline_service, "log_timeline_event", lambda *a, **k: written.append(("timeline", k)))
     obligation = _obligation()
-    out = update_return_status("r-1", UpdateReturnStatusRequest(
+    out = answer(update_return_status, "r-1", UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date=STATED), PARTNER)
-    assert out["success"] is False and "Nothing was changed" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and "Nothing was changed" in out["error"]
     assert "changed by someone else" in out["error"]
     assert db.updates, "the update was attempted"
     assert written == [], "no audit row and no timeline entry for a change that never happened"
@@ -320,7 +321,7 @@ def test_an_update_that_matched_no_row_is_a_refusal_and_writes_nothing(monkeypat
 def test_an_update_that_matched_a_row_files_it_and_closes_the_obligation(monkeypatch):
     db = _against_a_database(monkeypatch, update_matches=True)
     obligation = _obligation()
-    out = update_return_status("r-1", UpdateReturnStatusRequest(
+    out = answer(update_return_status, "r-1", UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date=STATED), PARTNER)
     assert out["success"] is True
     assert out["data"]["compliance_obligation"]["state"] == "closed"
@@ -330,7 +331,7 @@ def test_an_update_that_matched_a_row_files_it_and_closes_the_obligation(monkeyp
 
 def test_the_live_update_is_conditional_on_the_status_that_was_read_so_a_double_click_cannot_overwrite_the_prn(monkeypatch):
     db = _against_a_database(monkeypatch, update_matches=True)
-    update_return_status("r-1", UpdateReturnStatusRequest(
+    answer(update_return_status, "r-1", UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date=STATED), PARTNER)
     # The privileged client writes the return (POST-A-443), so the update names the row's own client as well as the firm.
     assert dict(db.update_filters) == {"id": "r-1", "firm_id": FIRM, "client_id": "client-1", "status": "ca_approved"}
@@ -341,7 +342,7 @@ def test_the_live_read_asks_for_every_column_the_checks_and_the_closer_use(monke
     """Dropping `quarter`, `financial_year`, `return_type` or `prn` from the select would not fail a mock-mode test: the
     sentence would read "A statement for None FY None" and the closer would match nothing, in production only."""
     db = _against_a_database(monkeypatch, update_matches=True)
-    update_return_status("r-1", UpdateReturnStatusRequest(
+    answer(update_return_status, "r-1", UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date=STATED), PARTNER)
     asked = {c.strip() for c in db.selected[0].split(",")}
     assert {"status", "client_id", "deductee_count", "quarter_end", "return_type", "quarter", "financial_year",
@@ -557,6 +558,6 @@ def test_a_partner_still_files_it(monkeypatch):
     import services.internal_client_service as ics
     db = _against_a_database(monkeypatch, update_matches=True)
     monkeypatch.setattr(ics, "get_internal_client_id", lambda firm_id: CLIENT if firm_id == FIRM else None)
-    out = update_return_status("r-1", UpdateReturnStatusRequest(
+    out = answer(update_return_status, "r-1", UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn=PRN, filing_date=STATED), PARTNER)
     assert out["success"] is True and db.updates

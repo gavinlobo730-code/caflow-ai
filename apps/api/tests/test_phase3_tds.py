@@ -79,14 +79,14 @@ def test_tds_return_status_transitions(client):
     # filed without flag — should fail
     r3 = client.patch(f"/api/tds-workspace/returns/{return_id}/status",
                       json={"status": "filed", "ca_approved": False}, headers=_HEADERS)
-    assert r3.json()["success"] is False
+    assert r3.status_code == 422
 
     # filed from PREPARED — refused: a statement is filed from CA approved, so the approval is on record.
     r3b = client.patch(f"/api/tds-workspace/returns/{return_id}/status",
                        json={"status": "filed", "ca_approved": True, "prn": "PRN2526Q1000001",
                              "filing_date": "2025-07-20", "acknowledge_incomplete": True},
                        headers=_HEADERS)
-    assert r3b.json()["success"] is False and "CA approved" in r3b.json()["error"]
+    assert r3b.status_code == 409 and "CA approved" in r3b.json()["detail"]
 
     r3c = client.patch(f"/api/tds-workspace/returns/{return_id}/status",
                        json={"status": "ca_approved", "ca_approved": True, "acknowledge_incomplete": True},
@@ -116,7 +116,7 @@ def test_tds_return_status_transitions(client):
     rid2 = resp2.json()["data"]["id"]
     r5 = client.patch(f"/api/tds-workspace/returns/{rid2}/status",
                       json={"status": "filed", "ca_approved": True}, headers=_HEADERS)
-    assert r5.json()["success"] is False
+    assert r5.status_code == 422, r5.text       # no PRN: refused on the request's face
 
 
 def test_certificate_generation_draft_only(client):
@@ -158,8 +158,8 @@ def test_return_approval_requires_manager_role(client):
     r_exec = client.patch(f"/api/tds-workspace/returns/{return_id}/status",
                           json={"status": "ca_approved", "ca_approved": True},
                           headers=exec_headers)
-    assert r_exec.json()["success"] is False
-    assert "someone who may approve TDS" in r_exec.json()["error"]
+    assert r_exec.status_code == 403
+    assert "someone who may approve TDS" in r_exec.json()["detail"]
 
     r_mgr = client.patch(f"/api/tds-workspace/returns/{return_id}/status",
                          json={"status": "ca_approved", "ca_approved": True,

@@ -148,7 +148,10 @@ test("the three client compliance pages hand a refusal back in the envelope ever
     const code = read(rel);
     // (the GST and TDS pages' helper also takes `asked`: the word a caller gives for an estimator that persists nothing, POST-A-406)
     const helper = bodyOf(code, /async function apiFetch\(path: string, opts\?: RequestInit(?:, asked\?: Doing)?\) \{/);
-    assert.match(helper, /if \(!res\.ok\)\s*return \{\s*success: false,\s*data: null,\s*error: await errorMessage\(res\)\s*\}/,
+    // The TDS page's refusal also carries what its detail says beside the sentence (the marker that the CA may record a held-back
+    // statement anyway), which its status change reads as `data` since the door answers a 409 (POST-A-033); the other two carry none.
+    const data = rel === TDS ? "await refusalData\\(res\\)" : "null";
+    assert.match(helper, new RegExp(`if \\(!res\\.ok\\)\\s*return \\{\\s*success: false,\\s*data: ${data},\\s*error: await errorMessage\\(res\\)\\s*\\}`),
       `${rel}: apiFetch does not return a refusal as { success: false, error } through errorMessage: every \`r.error ?? "…"\` on the page shows the fallback over the server's sentence`);
     assert.match(code, /import \{[^}]*\berrorMessage\b[^}]*\} from "@\/lib\/api"/, `${rel} does not import errorMessage`);
   }

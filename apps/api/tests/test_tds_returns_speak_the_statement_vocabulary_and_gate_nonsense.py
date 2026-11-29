@@ -24,6 +24,7 @@ from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, _statement_label,
     create_return, list_returns, update_return_status,
 )
+from tests._route_answer import answer
 
 PARTNER = {"firm_id": "F1", "id": "u1", "auth_user_id": "a1", "role": "Partner"}
 CLIENT = "C1"
@@ -50,8 +51,8 @@ def _computed(**over) -> CreateReturnRequest:
 # ── (a) list_returns carries the translated form ─────────────────────────────
 
 def test_list_returns_carries_the_statement_form():
-    create_return(_computed(financial_year="2025-26"), PARTNER)
-    result = list_returns(client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)
+    answer(create_return, _computed(financial_year="2025-26"), PARTNER)
+    result = answer(list_returns, client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)
     assert result["success"] is True
     row = result["data"]["returns"][0]
     assert row["statement_form"] == _statement_label("26Q", "2025-26")
@@ -60,8 +61,8 @@ def test_list_returns_carries_the_statement_form():
 
 
 def test_list_returns_translates_the_2026_fork():
-    create_return(_computed(financial_year="2026-27"), PARTNER)
-    result = list_returns(client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)
+    answer(create_return, _computed(financial_year="2026-27"), PARTNER)
+    result = answer(list_returns, client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)
     row = result["data"]["returns"][0]
     assert row["statement_form"] == "Form 140 (26Q)", \
         "an FY2026-27+ 26Q is Form 140 under the Income-tax Act 2025 fork"
@@ -75,8 +76,8 @@ def test_the_raw_routing_key_alone_is_no_longer_all_the_screen_gets():
     """Negative-control shape: this is what the screen saw before the fix —
     proving the field the fix adds is genuinely new, not already there under
     another name."""
-    create_return(_computed(financial_year="2026-27"), PARTNER)
-    row = list_returns(client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)["data"]["returns"][0]
+    answer(create_return, _computed(financial_year="2026-27"), PARTNER)
+    row = answer(list_returns, client_id=CLIENT, limit=50, offset=0, current_user=PARTNER)["data"]["returns"][0]
     assert row["return_type"] != row["statement_form"], \
         "a 2026-27 26Q's raw key and its statement form must differ"
 
@@ -84,48 +85,49 @@ def test_the_raw_routing_key_alone_is_no_longer_all_the_screen_gets():
 # ── (b) the ca_approved/filed guard ───────────────────────────────────────────
 
 def _approve(return_id, status="ca_approved", **over):
-    return update_return_status(return_id, UpdateReturnStatusRequest(
+    return answer(update_return_status, return_id, UpdateReturnStatusRequest(
         status=status, ca_approved=True, **over), PARTNER)
 
 
 def test_an_empty_statement_cannot_be_approved():
-    rid = create_return(_computed(
+    rid = answer(create_return, _computed(
         deductee_details=[], total_deductions_paise=0,
         total_deposits_paise=0, deductee_count=0), PARTNER)["data"]["id"]
 
     result = _approve(rid)
 
-    assert result["success"] is False
+    assert result["success"] is False and result["status_code"] == 409
     assert "no deductees" in result["error"]
     assert tw._MOCK_RETURNS[rid]["status"] != "ca_approved"
 
 
 def test_a_return_whose_quarter_has_not_ended_cannot_be_approved():
     # Q4 of FY2026-27 runs Jan-Mar 2027 — well after "today" in this test run.
-    rid = create_return(_computed(quarter="Q4", financial_year="2026-27"),
+    rid = answer(create_return, _computed(quarter="Q4", financial_year="2026-27"),
                         PARTNER)["data"]["id"]
 
     result = _approve(rid)
 
-    assert result["success"] is False
+    assert result["success"] is False and result["status_code"] == 409
     assert "quarter has not ended" in result["error"]
     assert tw._MOCK_RETURNS[rid]["status"] != "ca_approved"
 
 
 def test_filing_is_gated_too_not_only_ca_approved():
-    rid = create_return(_computed(quarter="Q4", financial_year="2026-27"),
+    rid = answer(create_return, _computed(quarter="Q4", financial_year="2026-27"),
                         PARTNER)["data"]["id"]
 
     result = _approve(rid, status="filed", prn="123456789012345")
 
-    assert result["success"] is False
+    # No filing date is asked first (422), ahead of the statement's own state.
+    assert result["success"] is False and result["status_code"] == 422
     assert tw._MOCK_RETURNS[rid]["status"] != "filed"
 
 
 def test_a_genuinely_ready_return_still_approves_with_no_flag_needed():
     """The guard must not become a second, redundant confirmation for the
     ordinary case: a non-empty statement whose quarter has already closed."""
-    rid = create_return(_computed(quarter="Q1", financial_year="2025-26"),
+    rid = answer(create_return, _computed(quarter="Q1", financial_year="2025-26"),
                         PARTNER)["data"]["id"]
 
     result = _approve(rid)
@@ -135,13 +137,13 @@ def test_a_genuinely_ready_return_still_approves_with_no_flag_needed():
 
 
 def test_the_named_override_lets_a_ca_record_it_anyway():
-    rid = create_return(_computed(
+    rid = answer(create_return, _computed(
         deductee_details=[], total_deductions_paise=0,
         total_deposits_paise=0, deductee_count=0,
         quarter="Q4", financial_year="2026-27"), PARTNER)["data"]["id"]
 
     refused = _approve(rid)
-    assert refused["success"] is False
+    assert refused["success"] is False and refused["status_code"] == 409
 
     overridden = _approve(rid, acknowledge_incomplete=True)
     assert overridden["success"] is True
@@ -160,11 +162,11 @@ def test_moving_a_draft_to_prepared_is_not_gated_by_this_at_all():
     """The guard is about APPROVAL/FILING on facts that look wrong — an
     ordinary pending -> prepared transition on an empty statement is routine
     and must not start failing."""
-    rid = create_return(_computed(
+    rid = answer(create_return, _computed(
         deductee_details=[], total_deductions_paise=0,
         total_deposits_paise=0, deductee_count=0), PARTNER)["data"]["id"]
 
-    result = update_return_status(
+    result = answer(update_return_status, 
         rid, UpdateReturnStatusRequest(status="prepared"), PARTNER)
 
     assert result["success"] is True

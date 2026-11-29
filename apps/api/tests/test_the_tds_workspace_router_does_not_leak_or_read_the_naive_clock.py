@@ -39,6 +39,7 @@ import pytest
 import core.supabase_client as supabase_client
 import domain.income_tax.computation_workspace as cw
 import routers.tds_workspace as tw
+from tests._route_answer import answer
 
 API = Path(__file__).resolve().parents[1]
 ROUTER = API / "routers" / "tds_workspace.py"
@@ -232,7 +233,7 @@ def _call(name):
             valid_from=date(2026, 4, 1), valid_to=date(2027, 3, 31), ceiling_paise=100000),
             current_user=USER),
     }
-    return calls[name]()
+    return answer(calls[name])
 
 
 SITES = {
@@ -258,7 +259,7 @@ def test_a_failing_handler_names_the_action_and_carries_none_of_the_error(
     _wire(monkeypatch, name)
     with caplog.at_level(logging.ERROR, logger="caflow.tds_workspace"):
         out = _call(name)
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 500, out
     said = str(out["error"])
     assert action in said, said
     for leaked in (SECRET, "hunter2", "10.0.0.7", "{'code'", "details"):
@@ -277,7 +278,7 @@ def test_a_database_refusal_a_ca_can_act_on_is_still_worded(monkeypatch):
         raise _PgError("23505", 'duplicate key value violates unique constraint "tds_challans_key"')
     monkeypatch.setattr(tw.period_validation_service, "validate_posting_date", dup)
     out = _call("create_challan")
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 409, out
     assert "already exists" in out["error"]
     assert SECRET not in out["error"] and "{'code'" not in out["error"]
 

@@ -19,12 +19,18 @@ import { CLIENT_ID } from "../fixtures.mjs";
 
 export const group = "held-back-statement";
 
-/** What the status door says for a prepared statement that holds no deductees (routers/tds_workspace.py `_the_refusal`): an HTTP 200 with success false and the marker. */
+/** What the status door says for a prepared statement that holds no deductees (routers/tds_workspace.py `_the_refusal`): an HTTP 409 whose detail carries the sentence and the marker (`heldBack` below). */
 const HELD_BACK_APPROVAL = "This return cannot be recorded as CA approved because it has no deductees recorded.";
 const HELD_BACK_FILING = "This return cannot be recorded as filed because it has no deductees recorded.";
 const MARKER = { can_record_anyway: true, incomplete: ["it has no deductees recorded"] };
 /** A refusal that offers no way on (the door's sentence for a statement that is already filed). */
 const ALREADY_FILED = "This return has already been filed.";
+/** The door's refusals as the server gives them since POST-A-033: a 409 whose detail is the sentence, or, where the CA may record the statement
+ *  anyway, `{ message, can_record_anyway, incomplete }`, which the two TDS fetch readers hand back as the refusal's `data`. */
+const heldBack = (sentence) => ({ detail: { message: sentence, ...MARKER } });
+const refused = (sentence) => ({ detail: sentence });
+/** 409 unless the request carries the CA's confirmation. */
+const refusedUnlessConfirmed = (_req, raw) => (JSON.parse(raw).acknowledge_incomplete === true ? 200 : 409);
 const GSTIN_OF_THE_CLIENT = "27AAACA1234A1ZK";
 /** What a person is told when the server's answer was not the product's own, for a request that only ASKS (lib/api/failureSentence `NOT_OURS_READ`, pinned to it by that module's unit test): a compute from the books persists nothing, so it says that no
  *  result came back and not that something may have been recorded. The browser's own words for it ("Unexpected token '<'… is not valid JSON") are not said (POST-A-406). */
@@ -59,10 +65,10 @@ async function atTdsWithAPreparedReturn(env) {
 
 /** The status door as the server answers a statement with no deductees: the question the first time, the recording when the CA's confirmation is in the request. */
 const heldBackUnlessConfirmed = (sentence, finalStatus) => ({
-  method: "PATCH", re: STATUS_ROUTE,
+  method: "PATCH", re: STATUS_ROUTE, status: refusedUnlessConfirmed,
   reply: (_req, raw) => {
     const b = JSON.parse(raw);
-    return b.acknowledge_incomplete === true ? ok({ id: "tr-1", status: finalStatus }) : { success: false, data: MARKER, error: sentence };
+    return b.acknowledge_incomplete === true ? ok({ id: "tr-1", status: finalStatus }) : heldBack(sentence);
   },
 });
 
@@ -125,13 +131,13 @@ const clientTabOtherRefusals = {
     const approve = page.getByRole("button", { name: "CA Approve", exact: true });
     const record = page.getByRole("button", { name: "Record it anyway", exact: true });
     // 1. a refusal nothing may be recorded over: an error, and no question
-    stub.route({ method: "PATCH", re: STATUS_ROUTE, reply: () => ({ success: false, data: null, error: ALREADY_FILED }) });
+    stub.route({ method: "PATCH", re: STATUS_ROUTE, status: 409, reply: () => refused(ALREADY_FILED) });
     await approve.click();
     await page.getByRole("alert").filter({ hasText: exactly(ALREADY_FILED) }).first().waitFor({ timeout: 4000 });
     assert.equal(await record.count(), 0, "a refusal with no way on was drawn with a Record it anyway");
     // 2. a question whose confirmation is then refused: the sentence of the refusal is said and the question is not left standing
-    stub.route({ method: "PATCH", re: STATUS_ROUTE, reply: (_req, raw) => (JSON.parse(raw).acknowledge_incomplete === true
-      ? { success: false, data: null, error: ALREADY_FILED } : { success: false, data: MARKER, error: HELD_BACK_APPROVAL }) });
+    stub.route({ method: "PATCH", re: STATUS_ROUTE, status: 409, reply: (_req, raw) => (JSON.parse(raw).acknowledge_incomplete === true
+      ? refused(ALREADY_FILED) : heldBack(HELD_BACK_APPROVAL)) });
     await approve.click();
     await record.waitFor({ timeout: 4000 });
     assert.equal(await page.getByRole("alert").filter({ hasText: exactly(ALREADY_FILED) }).count(), 0, "the last error was still on the screen over the new question");
@@ -164,10 +170,10 @@ const firmPageAsks = {
   async run(env) {
     const { page, stub } = env;
     await atFirmReturnsPageWithAComputedStatement(env);
-    stub.route({ method: "PATCH", re: STATUS_ROUTE, reply: (_req, raw) => {
+    stub.route({ method: "PATCH", re: STATUS_ROUTE, status: refusedUnlessConfirmed, reply: (_req, raw) => {
       const b = JSON.parse(raw);
       if (b.acknowledge_incomplete === true) return ok({ id: "tr-1", status: b.status });
-      return { success: false, data: MARKER, error: b.status === "filed" ? HELD_BACK_FILING : HELD_BACK_APPROVAL };
+      return heldBack(b.status === "filed" ? HELD_BACK_FILING : HELD_BACK_APPROVAL);
     } });
     stub.forgetWrites();
     const approve = page.getByRole("button", { name: "CA Approve", exact: true });
@@ -267,7 +273,7 @@ const lateRefusal = {
   async run(env) {
     const { page, stub } = env;
     await atFirmReturnsPageWithAComputedStatement(env);
-    stub.route({ method: "PATCH", re: STATUS_ROUTE, delay: 1500, reply: () => ({ success: false, data: MARKER, error: HELD_BACK_APPROVAL }) });
+    stub.route({ method: "PATCH", re: STATUS_ROUTE, delay: 1500, status: 409, reply: () => heldBack(HELD_BACK_APPROVAL) });
     stub.forgetWrites();
     await page.getByRole("button", { name: "CA Approve", exact: true }).click();
     await page.getByLabel("Quarter", { exact: true }).selectOption("Q3");              // the statement is gone while its refusal is still out

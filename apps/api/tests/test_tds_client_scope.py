@@ -36,6 +36,7 @@ from fastapi import HTTPException
 
 import routers.tds_workspace as tw
 import routers.tds as td
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -88,9 +89,9 @@ def test_naming_a_client_you_are_not_on_is_refused(fn, kw, deny):
 
 @pytest.mark.parametrize("fn,kw", NAMED, ids=[f[0] for f in NAMED])
 def test_the_refusal_is_not_swallowed_into_a_200(fn, kw, deny):
-    """Every handler here ends in `except Exception: return api_response(False,
-    ...)`. A guard inside that block would turn a 404 into a 200 body nobody
-    checks the status of. This test is the reason the guards sit before the
+    """Every handler here ends in a broad `except Exception` that answers a
+    generic failure. A guard inside that block would turn a 404 into a failure
+    that tells the caller to retry something that can never succeed. This test is the reason the guards sit before the
     `try` — it fails the moment one moves back inside.
     """
     try:
@@ -102,7 +103,7 @@ def test_the_refusal_is_not_swallowed_into_a_200(fn, kw, deny):
 
 @pytest.mark.parametrize("fn,kw", NAMED, ids=[f[0] for f in NAMED])
 def test_naming_a_client_you_are_on_still_works(fn, kw, deny):
-    out = getattr(tw, fn)(client_id=MINE, current_user=USER, **kw)
+    out = answer(getattr(tw, fn), client_id=MINE, current_user=USER, **kw)
     assert out["success"] is True
     assert deny == [MINE]
 
@@ -173,8 +174,8 @@ def rows(monkeypatch):
     ("get_challan", "CH-THEIRS"),
 ])
 def test_a_row_belonging_to_another_client_reads_as_not_found(fn, rid, rows, deny):
-    out = getattr(tw, fn)(rid, current_user=USER)
-    assert out["success"] is False
+    out = answer(getattr(tw, fn), rid, current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Not found"
 
 
@@ -184,8 +185,8 @@ def test_a_row_belonging_to_another_client_reads_as_not_found(fn, rid, rows, den
 def test_forbidden_and_nonexistent_are_byte_for_byte_identical(fn, mine, missing,
                                                                rows, deny):
     """If they differed, the response itself would confirm which ids are real."""
-    forbidden = getattr(tw, fn)(mine.replace("MINE", "THEIRS"), current_user=USER)
-    absent = getattr(tw, fn)(missing, current_user=USER)
+    forbidden = answer(getattr(tw, fn), mine.replace("MINE", "THEIRS"), current_user=USER)
+    absent = answer(getattr(tw, fn), missing, current_user=USER)
     assert forbidden == absent
 
 
@@ -193,7 +194,7 @@ def test_forbidden_and_nonexistent_are_byte_for_byte_identical(fn, mine, missing
     ("get_challan", "CH-MINE"),
 ])
 def test_your_own_row_still_reads(fn, rid, rows, deny):
-    out = getattr(tw, fn)(rid, current_user=USER)
+    out = answer(getattr(tw, fn), rid, current_user=USER)
     assert out["success"] is True
     assert out["data"]["id"] == rid
 
@@ -214,8 +215,8 @@ def test_another_clients_return_cannot_be_marked_filed(rows, deny, monkeypatch):
     """A PRN is the government's proof-of-filing record. Writing one onto
     another client's return is the worst thing this router can do."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = tw.update_return_status("R-THEIRS", _file_it("R-THEIRS"), current_user=USER)
-    assert out["success"] is False
+    out = answer(tw.update_return_status, "R-THEIRS", _file_it("R-THEIRS"), current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Not found"
     assert tw._MOCK_RETURNS["R-THEIRS"].get("prn") is None, "the PRN was written anyway"
     assert tw._MOCK_RETURNS["R-THEIRS"]["status"] == "ca_approved"
@@ -223,7 +224,7 @@ def test_another_clients_return_cannot_be_marked_filed(rows, deny, monkeypatch):
 
 def test_your_own_return_can_still_be_marked_filed(rows, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = tw.update_return_status("R-MINE", _file_it("R-MINE"), current_user=USER)
+    out = answer(tw.update_return_status, "R-MINE", _file_it("R-MINE"), current_user=USER)
     assert out["success"] is True
     assert tw._MOCK_RETURNS["R-MINE"]["prn"] == "PRN-999"
 
@@ -231,8 +232,8 @@ def test_your_own_return_can_still_be_marked_filed(rows, deny, monkeypatch):
 def test_a_return_that_does_not_exist_looks_the_same_as_a_forbidden_one(rows, deny,
                                                                         monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    forbidden = tw.update_return_status("R-THEIRS", _file_it("x"), current_user=USER)
-    absent = tw.update_return_status("R-NOPE", _file_it("x"), current_user=USER)
+    forbidden = answer(tw.update_return_status, "R-THEIRS", _file_it("x"), current_user=USER)
+    absent = answer(tw.update_return_status, "R-NOPE", _file_it("x"), current_user=USER)
     assert forbidden == absent
 
 
@@ -298,8 +299,8 @@ def live_db(monkeypatch):
 
 def test_the_live_query_asks_for_the_column_the_guard_needs(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = tw.update_return_status("R-THEIRS", _file_it("x"), current_user=USER)
-    assert out["success"] is False and out["error"] == "Not found"
+    out = answer(tw.update_return_status, "R-THEIRS", _file_it("x"), current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404 and out["error"] == "Not found"
     assert [op for _n, op, _c in live_db.log] == ["select"], \
         "the update ran despite the refusal"
     assert deny == [THEIRS], \
@@ -308,7 +309,7 @@ def test_the_live_query_asks_for_the_column_the_guard_needs(live_db, deny, monke
 
 def test_the_live_path_still_files_your_own_return(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = tw.update_return_status("R-MINE", _file_it("x"), current_user=USER)
+    out = answer(tw.update_return_status, "R-MINE", _file_it("x"), current_user=USER)
     assert out["success"] is True
     assert "update" in [op for _n, op, _c in live_db.log]
 

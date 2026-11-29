@@ -1219,7 +1219,7 @@ const PT_STATE_CODE_SENTENCE = 'State must be the two-letter code, e.g. "GJ".';
 const PT_BAND_COMMA_SENTENCE = "Band 1: the amounts must be plain figures in rupees (commas only where an amount is usually grouped, as in 1,25,000).";
 /** What the MCA door says for the one refusal a CA meets in the ordinary course, adding a director twice (routers/mca_workspace.py `create_director`, migration 038's UNIQUE (client_id, din)): an HTTP 200 with success:false. */
 const MCA_DUPLICATE_DIN_SENTENCE = "This DIN is already recorded for this client.";
-/** What the TDS door says for a failure nobody anticipated, here the challan (routers/tds_workspace.py `_could_not`): an HTTP 200 with success:false. */
+/** What the TDS door says for a failure nobody anticipated, here the challan (routers/tds_workspace.py `_could_not`): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const TDS_COULD_NOT_CHALLAN_SENTENCE = "Could not record the TDS challan. The cause has been logged; please try again, and report it if it keeps failing.";
 /** What a box that refuses a date after today says about 15 October 2026 at the pinned clock (8 October 2026). */
 const AFTER_TODAY_SENTENCE = "15 Oct 2026 is after today's date in India, 08 Oct 2026.";
