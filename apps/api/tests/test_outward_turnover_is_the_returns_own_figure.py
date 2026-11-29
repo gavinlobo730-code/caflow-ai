@@ -192,10 +192,11 @@ def test_E_is_exactly_the_untaxed_supply_types_the_rest_of_the_engine_knows():
     make it."""
     from domain.gst.supply_classification import UNTAXED_SUPPLY_TYPES
     assert UNTAXED_SUPPLY_TYPES == {"nil_rated", "exempt", "non_gst"}
-    # …and the computer buckets exactly those three into the two fields E sums.
+    # …and the computer buckets exactly those three into the two fields E sums. The bucketing is the computer's Table 3.1
+    # step since it was split into one step per table (POST-A-031).
     import inspect
     src = inspect.getsource(__import__("domain.gst.gstr3b_computer",
-                                       fromlist=["x"]).compute_gstr3b)
+                                       fromlist=["x"])._outward_supplies)
     assert 'if s.supply_type in ("nil_rated", "exempt"):' in src
     assert 'elif s.supply_type == "non_gst":' in src
     assert 'elif s.supply_type == "zero_rated":' in src

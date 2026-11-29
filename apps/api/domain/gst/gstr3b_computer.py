@@ -1047,43 +1047,8 @@ def _period_at_or_after(period: str, month: int, year: int) -> bool:
     return (int(p[2:]), int(p[:2])) >= (year, month)
 
 
-def compute_gstr3b(
-    sales: Sequence[SalesTransaction],
-    purchases: Sequence[PurchaseTransaction],
-    gstr2a_records: Sequence[GSTR2ARecord],
-    reversals: Sequence[ITCReversal] = (),
-    reclaims: Sequence[ITCReversal] = (),
-    have_2b: Optional[bool] = None,
-    advances: Optional[AdvanceTaxOnReceipts] = None,
-    imports_of_goods: Sequence[ImportOfGoods] = (),
-    two_b_by_document: Optional[dict] = None,
-    opening_credit: "Optional[CreditBalance]" = None,
-) -> GSTR3BResult:
-    """Compute GSTR-3B figures from transaction data.
-
-    Args:
-        sales: Posted sales invoices and credit/debit notes for the period.
-        purchases: Posted purchase invoices for the period.
-        gstr2a_records: Supplier-filed records from GSTR-2A for the period.
-        imports_of_goods: Bills of entry assessed in the period (PUR-18). IGST
-            and cess paid at customs — Table 4(A)(1), and credit in its own
-            right rather than a subset of any purchase. Defaulted empty so
-            every existing caller is unaffected.
-        advances: GSTR-1 Table 11's two figures for this period, in paise —
-            what GSTR-1 declares on advances, which 3.1(a) has to pay. None,
-            the default, is a client with no Table 11 at all, which is most of
-            them (Notification 66/2017-CT). See AdvanceTaxOnReceipts.
-        opening_credit: What the electronic credit ledger held per head when this
-            return's window opened (gst-06) — spent FIRST, with this return's own
-            4(C), under the s.49(5) order. None, the default, is a nil opening,
-            which is what every caller predating the ledger meant. The caller
-            owns saying whether nil was KNOWN (domain/gst/credit_ledger).
-
-    Returns:
-        GSTR3BResult with all table values computed in paise.
-    """
-    result = GSTR3BResult()
-
+def _outward_supplies(result: GSTR3BResult, sales: Sequence[SalesTransaction]) -> None:
+    """Table 3.1: what the period supplied, net of its credit notes, and Table 3.2's inter-state rows."""
     # ── Table 3.1: Outward supplies ──────────────────────────────────────────
     # GSTR-3B instructions: report NET values — credit notes reduce output tax.
     # txval is the taxable VALUE (H7 fix — previously the payload summed tax heads).
@@ -1132,6 +1097,9 @@ def compute_gstr3b(
                     row["txval"] += sign * s.taxable_amount_paise
                     row["iamt"] += sign * s.igst_paise
 
+
+def _advances_on_receipts(result: GSTR3BResult, advances: Optional[AdvanceTaxOnReceipts]) -> None:
+    """3.1(a)'s share of GSTR-1 Table 11: the advances received less those adjusted (GST-15)."""
     # ── 3.1(a) also carries GSTR-1 Table 11 (GST-15) ─────────────────────────
     # 11A received less 11B adjusted, per head. Applied here rather than inside
     # the loop because it is not a transaction — it is the period's own netted
@@ -1154,6 +1122,9 @@ def compute_gstr3b(
         result.outward_taxable_cgst += result.advance_cgst
         result.outward_taxable_sgst += result.advance_sgst
 
+
+def _reverse_charge_inward(result: GSTR3BResult, purchases: Sequence[PurchaseTransaction]) -> None:
+    """Table 3.1(d): the tax the client self-assesses on its reverse-charge purchases, and the imported services among them."""
     # ── Table 3.2: Reverse charge INWARD supplies ────────────────────────────
     # C5 fix: RCM liability arises on INWARD supplies (purchases), not on sales.
     # The recipient self-assesses and pays this tax; the supplier never does.
@@ -1179,6 +1150,11 @@ def compute_gstr3b(
                 result.imps_sgst += p.sgst_paise
                 result.imps_cess += p.cess_paise
 
+
+def _credit_available(result: GSTR3BResult, purchases: Sequence[PurchaseTransaction],
+                      gstr2a_records: Sequence[GSTR2ARecord], have_2b: Optional[bool],
+                      imports_of_goods: Sequence[ImportOfGoods], two_b_by_document: Optional[dict]) -> None:
+    """Table 4(A): the credit the period's purchases and bills of entry carry, after s.17(5) and Rule 36(4)."""
     # ── Table 4: ITC available ───────────────────────────────────────────────
     # C4 fix: each purchase's tax is counted ONCE. RCM ITC is already included in
     # the sum over all purchases (the recipient books the self-assessed tax as
@@ -1358,6 +1334,9 @@ def compute_gstr3b(
         capped_i or capped_c or capped_s
         or bool(result.rule_36_4.withheld_total_paise))
 
+
+def _credit_reversed(result: GSTR3BResult, reversals: Sequence[ITCReversal]) -> None:
+    """Table 4(B): credit given back this period, permanent or reclaimable."""
     # ── Table 4(B): credit given back this period ────────────────────────────
     # Split by whether it can ever come back, which is the only question the
     # return asks: 4(B)(1) permanent, 4(B)(2) reclaimable. See ITCReversal.
@@ -1373,6 +1352,9 @@ def compute_gstr3b(
             result.itc_rev_perm_sgst += rv.sgst_paise
             result.itc_rev_perm_cess += rv.cess_paise
 
+
+def _credit_reclaimed(result: GSTR3BResult, reclaims: Sequence[ITCReversal]) -> None:
+    """Table 4(D)(1): credit reversed in an earlier period and taken back now."""
     # ── Table 4(D)(1): credit reversed earlier and taken back now ────────────
     # Reported, never netted here. The credit itself re-enters through 4(A)(5)
     # — it is part of the period's availed ITC — and 4(D)(1) only discloses
@@ -1383,6 +1365,9 @@ def compute_gstr3b(
         result.itc_reclaimed_sgst += rc.sgst_paise
         result.itc_reclaimed_cess += rc.cess_paise
 
+
+def _set_off(result: GSTR3BResult, opening_credit: "Optional[CreditBalance]") -> None:
+    """Table 6: the s.49 set-off of the liability against the credit ledger, and what the ledger is left holding."""
     # ── Table 6: Net tax payable ─────────────────────────────────────────────
     #
     # WHAT IS SET OFF. The credit spent here is Table 4(C) — what is left AFTER
@@ -1513,4 +1498,49 @@ def compute_gstr3b(
     result.net_cess = max(0, result.liability_cess - pool_cess)
     result.closing_cess = max(0, pool_cess - result.liability_cess)
 
+
+
+def compute_gstr3b(
+    sales: Sequence[SalesTransaction],
+    purchases: Sequence[PurchaseTransaction],
+    gstr2a_records: Sequence[GSTR2ARecord],
+    reversals: Sequence[ITCReversal] = (),
+    reclaims: Sequence[ITCReversal] = (),
+    have_2b: Optional[bool] = None,
+    advances: Optional[AdvanceTaxOnReceipts] = None,
+    imports_of_goods: Sequence[ImportOfGoods] = (),
+    two_b_by_document: Optional[dict] = None,
+    opening_credit: "Optional[CreditBalance]" = None,
+) -> GSTR3BResult:
+    """Compute GSTR-3B figures from transaction data.
+
+    Args:
+        sales: Posted sales invoices and credit/debit notes for the period.
+        purchases: Posted purchase invoices for the period.
+        gstr2a_records: Supplier-filed records from GSTR-2A for the period.
+        imports_of_goods: Bills of entry assessed in the period (PUR-18). IGST
+            and cess paid at customs — Table 4(A)(1), and credit in its own
+            right rather than a subset of any purchase. Defaulted empty so
+            every existing caller is unaffected.
+        advances: GSTR-1 Table 11's two figures for this period, in paise —
+            what GSTR-1 declares on advances, which 3.1(a) has to pay. None,
+            the default, is a client with no Table 11 at all, which is most of
+            them (Notification 66/2017-CT). See AdvanceTaxOnReceipts.
+        opening_credit: What the electronic credit ledger held per head when this
+            return's window opened (gst-06) — spent FIRST, with this return's own
+            4(C), under the s.49(5) order. None, the default, is a nil opening,
+            which is what every caller predating the ledger meant. The caller
+            owns saying whether nil was KNOWN (domain/gst/credit_ledger).
+
+    Returns:
+        GSTR3BResult with all table values computed in paise.
+    """
+    result = GSTR3BResult()
+    _outward_supplies(result, sales)
+    _advances_on_receipts(result, advances)
+    _reverse_charge_inward(result, purchases)
+    _credit_available(result, purchases, gstr2a_records, have_2b, imports_of_goods, two_b_by_document)
+    _credit_reversed(result, reversals)
+    _credit_reclaimed(result, reclaims)
+    _set_off(result, opening_credit)
     return result
