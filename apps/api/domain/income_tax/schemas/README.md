@@ -68,7 +68,7 @@ Each schema fixes `ItrFilingDueDate` to a literal, and they do not all agree:
 | ITR-3, ITR-5, ITR-6, ITR-7 | not pinned |
 
 31 July is the §139(1) default and is what
-`services/compliance_engine.itr_due_date` returns. ITR-4 alone says 31 August.
+`domain/compliance_engine.itr_due_date` returns. ITR-4 alone says 31 August.
 
 `compliance_engine` is deliberately NOT changed to match. A pattern in a schema
 file is not a CBDT notification, and two of the three forms that pin a date

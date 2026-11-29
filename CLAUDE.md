@@ -860,7 +860,7 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
 - GSTR-1 due date: 11th of the following month
 - GSTR-3B due date: 20th of the following month
 - GSTR-9 (annual): 31st December
-- TDS return (24Q salary / 26Q residents / 27Q non-residents — Rule 31A(2) sets one due date per quarter regardless of form): Q1 31 Jul, Q2 31 Oct, Q3 31 Jan, Q4 31 May. Q4 is the exception — it is NOT the end of the month following quarter end (that would be 30 Apr). services/compliance_engine.py::tds_return_due_date is the authority; keep any prose in step with it. **The DUE DATES above survive the 2025 Act unchanged. The FORM AND SECTION NUMBERS do not — see the next bullet.**
+- TDS return (24Q salary / 26Q residents / 27Q non-residents — Rule 31A(2) sets one due date per quarter regardless of form): Q1 31 Jul, Q2 31 Oct, Q3 31 Jan, Q4 31 May. Q4 is the exception — it is NOT the end of the month following quarter end (that would be 30 Apr). domain/compliance_engine.py::tds_return_due_date is the authority; keep any prose in step with it. **The DUE DATES above survive the 2025 Act unchanged. The FORM AND SECTION NUMBERS do not — see the next bullet.**
 - **An estimated Cost Inflation Index says so, and is not written into the
   register.** The CII for a year is notified partway through it, usually around
   June, so `cii_for` legitimately falls back for a sale in the first weeks of a
@@ -1134,7 +1134,7 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   to each other by a parity test.
 - Never auto-submit anything to any government portal — always require explicit CA confirmation click
 
-`services/compliance_engine.py` is the single source for every due date above. If prose
+`domain/compliance_engine.py` is the single source for every due date above. If prose
 and that module disagree, the module wins and the prose gets fixed.
 
 _Longer design records for this area were moved to `docs/design-record/tax-tds.md`, `docs/design-record/tax-income-tax.md`, `docs/design-record/payroll.md`, `docs/design-record/fixed-assets-and-inventory.md`, `docs/design-record/documents-sales-purchase.md`, `docs/design-record/tax-gst.md`, `docs/design-record/filing-and-compliance.md`; see the Design record index._
@@ -1307,7 +1307,7 @@ earlier years' Finance Acts are added.
 
 Recorded so nobody goes looking:
 
-- **Due dates.** `services/compliance_engine.py` derives every one from the FY
+- **Due dates.** `domain/compliance_engine.py` derives every one from the FY
   by rule, not from a table. It needs touching only when a date is *changed* —
   a CBDT or CBIC extension notification — never as routine.
 - **GST rate slabs.** Rates are per-line on the document, not a central table.

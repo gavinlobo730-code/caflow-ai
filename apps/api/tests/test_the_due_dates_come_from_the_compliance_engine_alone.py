@@ -58,3 +58,26 @@ class TestMcaDueDatesShareOneOffsetTable:
         by_type = {s["obligation_type"]: s["due_date"] for s in specs}
         assert by_type["MCA_AOC4"] == mca_due_date(date(2026, 8, 15), "AOC-4").isoformat()
         assert by_type["MCA_MGT7"] == mca_due_date(date(2026, 8, 15), "MGT-7").isoformat()
+
+
+def test_the_engine_has_one_home_and_the_old_name_is_the_same_module():
+    """POST-A-032: the engine lives in `domain/compliance_engine.py` and `services.compliance_engine` is the SAME module object,
+    not a copy or a re-export. A second module would let a patch on one name miss the code the other runs, and a function defined
+    in one would not be the function in the other; the five domain modules that need a due date import it without reaching up."""
+    import sys
+    from pathlib import Path
+
+    import domain.compliance_engine as home
+    import services.compliance_engine as old_name
+    from services import compliance_engine as from_the_package
+
+    assert old_name is home and from_the_package is home and sys.modules["services.compliance_engine"] is home
+    assert home.itr_due_date is old_name.itr_due_date
+    api = Path(__file__).resolve().parents[1]
+    shim = (api / "services" / "compliance_engine.py").read_text(encoding="utf-8")
+    assert "def " not in shim, "the old name holds a definition of its own again: it would be a second engine"
+    for rel in ("domain/dpdp/retention.py", "domain/gst/correction_window.py", "domain/gst/credit_note_window.py",
+                "domain/gst/gstr3b_computer.py", "domain/income_tax/regime_election.py"):
+        src = (api / rel).read_text(encoding="utf-8")
+        assert "from services.compliance_engine" not in src and "from domain.compliance_engine import" in src, rel
+

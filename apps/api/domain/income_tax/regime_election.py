@@ -97,13 +97,13 @@ def form_10iea_due_date(
     has_transfer_pricing_report: bool = False,
 ) -> date:
     """Rule 21AGA ties Form 10-IEA to the §139(1) due date, so this defers to
-    services.compliance_engine.itr_due_date rather than restating it.
+    domain.compliance_engine.itr_due_date rather than restating it.
 
     CLAUDE.md names compliance_engine as the single source for every due date
     in the product; a second copy here would be the thing that drifts when a
     year's dates are extended by circular.
     """
-    from services.compliance_engine import itr_due_date
+    from domain.compliance_engine import itr_due_date
     return itr_due_date(financial_year_end, is_audit=is_audit,
                         has_transfer_pricing_report=has_transfer_pricing_report)
 

@@ -182,7 +182,7 @@ def test_the_year_end_pack_is_dated_in_ist():
 def test_the_business_date_services_ask_the_ist_clock():
     """The sites moved on 19 Sep 2026, stated as the property rather than as a
     count, so a file that reverts one fails by name."""
-    for name in ("compliance_engine.py", "collections_service.py",
+    for name in ("collections_service.py",
                  "invoice_lifecycle_service.py", "task_service.py",
                  "billing_service.py", "escalation_service.py",
                  "timeline_service.py", "bank_exception_service.py",
@@ -194,3 +194,7 @@ def test_the_business_date_services_ask_the_ist_clock():
         assert not _NAIVE.search(src), (
             f"{name} reads the server's clock again — its 'today' is a CA's")
         assert "ist_today" in src, f"{name} no longer asks core.ist_clock"
+    # The compliance date engine moved to the domain layer on 29-11-2026 (POST-A-032); it is held to the same rule there.
+    engine = _code(API / "domain" / "compliance_engine.py")
+    assert not _NAIVE.search(engine), "the compliance engine reads the server's clock again"
+    assert "ist_today" in engine, "the compliance engine no longer asks core.ist_clock"

@@ -262,7 +262,7 @@ def _interest_5_1(result: "GSTR3BResult", period: str,
     zeros = {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
     if filed_on is None or len(period) != 6 or not period.isdigit():
         return zeros
-    from services.compliance_engine import gstr3b_due_date
+    from domain.compliance_engine import gstr3b_due_date
     from domain.gst.late_filing import interest_on_late_return
 
     due = gstr3b_due_date(int(period[2:]), int(period[:2]))
