@@ -71,8 +71,9 @@ WHAT THIS DOES NOT SEE (and says so rather than implying it does)
       having come out of a scoped read (that is the class of the inventory fix, which this
       guard did NOT flag); a call handed `firm_id` or `current_user` vouches for its return
       value even when the callee queries nothing; a non-ownership `assert_*` that names
-      `firm_id` counts as a gate; a gate whose result is ignored still counts (a gate that sits on an
-      optional path or under a swallowed `except` no longer does: CLOSED 29-11-2026, the shape controls below). An allowlist
+      `firm_id` counts as a gate. CLOSED 29-11-2026 (the shape controls below): a gate that sits on an
+      optional path or under a swallowed `except`, a yes-or-no gate whose answer nothing acts on, and a value from a scoped
+      read bound only on a path the later read is not on, no longer count. An allowlist
       line WAS bound to (file, function, table, operation, count) and not to the chain's
       content, so a predicate could change under a standing key: CLOSED on 28-11-2026
       (POST-A-019, (3)), every line carries `chain=` and the guard below holds it. Smaller, and CLOSED on
@@ -876,6 +877,14 @@ _GATE_SHAPES = {
     "the read is in the same try as the gate":
         (f"def show(db, current_user, client_id, flag):\n    try:\n        {_GATE}\n        return {_READ}\n"
          "    except Exception:\n        return None\n", True),
+    "a yes-or-no gate whose answer is thrown away":
+        (f"def show(db, current_user, client_id, flag):\n    can_access_client(current_user, client_id)\n    return {_READ}\n", False),
+    "a yes-or-no gate whose answer is kept and never read":
+        (f"def show(db, current_user, client_id, flag):\n    ok = can_access_client(current_user, client_id)\n    return {_READ}\n",
+         False),
+    "a yes-or-no gate whose kept answer is acted on":
+        ("def show(db, current_user, client_id, flag):\n    ok = can_access_client(current_user, client_id)\n    if not ok:\n"
+         f"        raise PermissionError(\"no\")\n    return {_READ}\n", True),
     "the gate is in a function that is only defined":
         (f"def show(db, current_user, client_id, flag):\n    def later():\n        {_GATE}\n    return {_READ}\n", False),
 }
@@ -884,11 +893,37 @@ _GATE_SHAPES = {
 @pytest.mark.parametrize("shape", sorted(_GATE_SHAPES))
 def test_a_gate_counts_only_when_the_read_cannot_run_without_it(shape):
     """The reader used to clear a read keyed on an id a gate had been handed anywhere earlier in the function, so a gate in
-    a branch the read is not in, a swallowed refusal or a function that is never called counted. Measured on 29-11-2026:
+    a branch the read is not in, a swallowed refusal, a function that is never called, and a yes-or-no gate whose answer
+    nothing acts on, all counted. Measured on 29-11-2026:
     six chains in the tree rested on such a gate; five are cleared by other evidence now and the sixth reads `firms`, which
     is not judged."""
     source, cleared = _GATE_SHAPES[shape]
     found = _unscoped_in("routers/_a_control.py", _HEAD + source)
+    key = ("routers/_a_control.py", "show", "customers", "read")
+    assert (key not in found) is cleared, f"{shape}: {found}"
+
+
+_SCOPED_READ = 'db.table("customers").select("*").eq("id", customer_id).eq("firm_id", firm_id).execute().data[0]'
+_KEYED_ON_IT = 'db.table("customers").select("*").eq("id", parent["id"]).execute().data'
+
+#: (a shape, whether the second read is cleared). A value that came out of a scoped read vouches for a later read only when
+#: the statement that bound it runs on every path to that read; a failure a handler swallows does not break it (POST-A-019, (2)).
+_FLOW_SHAPES = {
+    "the value is read on every path":
+        (f"def show(db, firm_id, customer_id, flag):\n    parent = {_SCOPED_READ}\n    return {_KEYED_ON_IT}\n", True),
+    "the value is read only in a branch the later read is not in":
+        (f"def show(db, firm_id, customer_id, flag):\n    parent = {{}}\n    if flag:\n        parent = {_SCOPED_READ}\n"
+         f"    return {_KEYED_ON_IT}\n", False),
+    "the value is read in a try whose handler carries on":
+        (f"def show(db, firm_id, customer_id, flag):\n    parent = None\n    try:\n        parent = {_SCOPED_READ}\n"
+         f"    except Exception:\n        parent = None\n    if not parent:\n        return None\n    return {_KEYED_ON_IT}\n", True),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_FLOW_SHAPES))
+def test_a_value_from_a_scoped_read_vouches_only_on_the_paths_it_was_read_on(shape):
+    source, cleared = _FLOW_SHAPES[shape]
+    found = _unscoped_in("routers/_a_control.py", source)
     key = ("routers/_a_control.py", "show", "customers", "read")
     assert (key not in found) is cleared, f"{shape}: {found}"
 

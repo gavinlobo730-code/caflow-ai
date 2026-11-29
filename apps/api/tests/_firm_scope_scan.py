@@ -106,6 +106,10 @@ _GATE_DEF_TEXT = re.compile(
 
 PRINCIPAL_NAMES = frozenset({"current_user", "user", "principal"})
 
+# A gate that ANSWERS rather than refuses: `can_access_client` returns True or False and `_load_x_or_none` returns the row or None.
+# Its call proves nothing unless something acts on the answer (POST-A-019, (2): "a gate whose result is ignored still counts").
+ANSWERING_GATE_RE = re.compile(r"^(can_[a-z_0-9]+|_?load_[a-z_0-9]*_or_none)$")
+
 SKIP_DIRS = {"tests", "__pycache__", "venv", ".venv", "migrations"}
 
 
@@ -1197,7 +1201,8 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
             if isinstance(c, ast.Call):
                 f = c.func
                 nm = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-                if nm and GATE_RE.match(nm) and (allowed_gates is None or nm in allowed_gates):
+                if nm and GATE_RE.match(nm) and (allowed_gates is None or nm in allowed_gates) \
+                        and (not ANSWERING_GATE_RE.match(nm) or _answer_is_used(c, parent, nodes)):
                     args = [ast.unparse(a) for a in c.args] + [ast.unparse(k.value) for k in c.keywords]
                     gate_calls.append((c.lineno, nm, set(args),
                                        list(c.args) + [k.value for k in c.keywords], c))
@@ -1402,6 +1407,8 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                                 break
                     if how is None and any(
                             isinstance(n, ast.Name) and n.id in verified
+                            and any(b is None or _gate_dominates(b, raw.top, parent, swallow_breaks=False)
+                                    for b in verified[n.id])
                             for n in ast.walk(f.value)):
                         how = "flow"
                     if how is None and root in PRINCIPAL_NAMES:
@@ -1492,6 +1499,23 @@ _BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.BoolOp, as
 _SWALLOWABLE = {"Exception", "BaseException", "HTTPException"}
 
 
+def _answer_is_used(call: ast.Call, parent: dict, nodes: list) -> bool:
+    """Is the answer of an answering gate acted on? A bare statement throws it away. An assignment counts only when the name
+    is read again later in the function (in a test, a comparison, a return or anything else); every other position (a
+    test, `not`, `and`/`or`, a comparison, a return, an argument, a lambda's body) uses it where it stands."""
+    p = parent.get(call)
+    if isinstance(p, ast.Expr):
+        return False
+    if isinstance(p, (ast.Assign, ast.AnnAssign)):
+        targets = p.targets if isinstance(p, ast.Assign) else [p.target]
+        names = {t.id for t in targets if isinstance(t, ast.Name)}
+        if not names:
+            return True
+        return any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in names
+                   and getattr(n, "lineno", 0) > call.lineno for n in nodes)
+    return True
+
+
 def _falls_through(handler: ast.ExceptHandler) -> bool:
     """A broad handler whose body can end without raising, returning or leaving the loop: a refusal it catches is lost."""
     name = ast.unparse(handler.type) if handler.type is not None else "bare"
@@ -1502,7 +1526,7 @@ def _falls_through(handler: ast.ExceptHandler) -> bool:
     return not isinstance(last, (ast.Raise, ast.Return, ast.Continue, ast.Break))
 
 
-def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
+def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict, swallow_breaks: bool = True) -> bool:
     """Can the chain run WITHOUT the gate having run and passed? (POST-A-019, (2))
 
     A gate counts as evidence only when every path to the chain goes through it. It does not when, on the gate's side of
@@ -1510,7 +1534,11 @@ def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
     expression, a nested function), or inside a `try` whose broad handler falls through while the chain is outside it.
     At the shared node: a gate in an `if`'s test or a loop's iterable runs before either branch; a gate in a `try` body
     vouches for its `else` and nothing after a handler; anything else is read in source order, which the caller has already
-    asked of the line numbers. Name-based like the rest of this reader: it says the gate RAN first, not that it refuses."""
+    asked of the line numbers. Name-based like the rest of this reader: it says the gate RAN first, not that it refuses.
+
+    `swallow_breaks=False` is for a VALUE rather than a gate (a name bound from a scoped read): a failure a handler swallows
+    leaves the name unbound or holding what it held before (in the tree, `None` set first or set again in the handler, then
+    tested), never a value from somewhere else, so only the branch rule applies to it."""
     chain_path: dict[int, ast.AST] = {}
     below = None
     n = chain
@@ -1530,7 +1558,7 @@ def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
                 pass
             else:
                 return False
-        if isinstance(n, ast.Try) and child in n.body and any(_falls_through(h) for h in n.handlers):
+        if swallow_breaks and isinstance(n, ast.Try) and child in n.body and any(_falls_through(h) for h in n.handlers):
             return False
         child, n = n, parent.get(n)
     if n is None:
@@ -1653,7 +1681,7 @@ def _binding_facts(nodes: list) -> list:
         elif isinstance(target, ast.Starred):
             bound(target.value, out)
 
-    def of(expr: ast.AST, targets: list) -> None:
+    def of(expr: ast.AST, targets: list, stmt: ast.AST) -> None:
         names: set[str] = set()
         call_ids: set[int] = set()
         handed = False
@@ -1666,7 +1694,7 @@ def _binding_facts(nodes: list) -> list:
                         and _handed_the_firm(n):
                     handed = True
         if targets:
-            facts.append((targets, names, call_ids, handed))
+            facts.append((targets, names, call_ids, handed, stmt))
 
     for n in nodes:
         out: list = []
@@ -1676,40 +1704,45 @@ def _binding_facts(nodes: list) -> list:
                 and isinstance(n.value.func.value, ast.Name) and n.value.args:
             # `movement_ids.append(movement["id"])`: the list holds what came out
             # of a call that was handed the firm.
-            of(n.value.args[0], [n.value.func.value.id])
+            of(n.value.args[0], [n.value.func.value.id], n)
         elif isinstance(n, ast.Assign):
             for t in n.targets:
                 bound(t, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, ast.AnnAssign) and n.value is not None:
             bound(n.target, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, ast.NamedExpr):
             bound(n.target, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, (ast.For, ast.AsyncFor, ast.comprehension)):
             bound(n.target, out)
-            of(n.iter, out)
+            of(n.iter, out, n)
         elif isinstance(n, ast.withitem) and n.optional_vars is not None:
             bound(n.optional_vars, out)
-            of(n.context_expr, out)
+            of(n.context_expr, out, n)
     if len(_FACTS) > 4000:
         _FACTS.clear()
     _FACTS[id(nodes)] = (nodes, facts)
     return facts
 
 
-def _verified_names(nodes: list, scoped_tops: set[int], scoped_vars: set[str]) -> set[str]:
-    """Names holding something that came out of a scoped chain in this scope."""
-    verified = set(scoped_vars)
+def _verified_names(nodes: list, scoped_tops: set[int], scoped_vars: set[str]) -> dict[str, list]:
+    """Names holding something that came out of a scoped chain in this scope, each with the statements that bound it so
+    (POST-A-019, (2)) a chain can ask whether one of them runs on every path to it. A name the scoped chain itself was assigned
+    to has no separate statement (`None`): the chain that verified it is the assignment."""
+    verified: dict[str, list] = {v: [None] for v in scoped_vars}
     facts = _binding_facts(nodes)
     for _ in range(3):
-        before = len(verified)
-        for targets, names, call_ids, handed in facts:
+        before = sum(len(v) for v in verified.values())
+        for targets, names, call_ids, handed, stmt in facts:
             if handed or (scoped_tops and not call_ids.isdisjoint(scoped_tops)) \
-                    or not names.isdisjoint(verified):
-                verified.update(targets)
-        if len(verified) == before:
+                    or any(nm in verified for nm in names):
+                for t in targets:
+                    bound_by = verified.setdefault(t, [])
+                    if not any(b is stmt for b in bound_by):
+                        bound_by.append(stmt)
+        if sum(len(v) for v in verified.values()) == before:
             break
     return verified
 
