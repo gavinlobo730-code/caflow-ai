@@ -32,12 +32,12 @@ import ast
 import inspect
 
 import pytest
-from fastapi import HTTPException
 
 import routers.mca_workspace as mw
 from mock_data import MOCK_COMPLIANCE_RECORDS
 from repositories.compliance_records_repository import compliance_records_repo
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -75,13 +75,13 @@ def _obligation(otype="MCA_AOC4", start="2025-04-01", end="2026-03-31", status="
 
 
 def _choices(form="AOC-4", client=CLIENT, user=USER):
-    out = mw.filing_choices(client_id=client, form_type=form, current_user=user)
+    out = answer(mw.filing_choices, client_id=client, form_type=form, current_user=user)
     assert out["success"] is True, out
     return out["data"]
 
 
 def _create(company=None, form="AOC-4", fy="2025-26", client=CLIENT):
-    return mw.create_filing(mw.CreateFilingRequest(client_id=client, company_id=company, form_type=form, financial_year=fy,
+    return answer(mw.create_filing, mw.CreateFilingRequest(client_id=client, company_id=company, form_type=form, financial_year=fy,
                                                    due_date="2026-10-30"), current_user=USER)
 
 
@@ -183,9 +183,8 @@ def test_an_inactive_company_does_not_count_and_one_active_company_needs_no_choi
 def test_a_company_that_is_not_the_clients_is_a_404_and_nothing_is_stored(world):
     _company(world, "Alpha Pvt Ltd"), _company(world, "Beta Pvt Ltd")
     theirs = _company(world, "Not Ours Pvt Ltd", client="client-2")
-    with pytest.raises(HTTPException) as exc:
-        _create(company=theirs["id"])
-    assert exc.value.status_code == 404 and exc.value.detail == "That company was not found."
+    refused = _create(company=theirs["id"])
+    assert refused["status_code"] == 404 and refused["error"] == "That company was not found."
     assert world.rows("mca_filings") == []
 
 
@@ -223,7 +222,7 @@ def test_a_company_named_stores_its_own_cin_in_both_columns(world):
 # ── the verification the ledger asked for ───────────────────────────────────
 
 def _file(filing_id, day="2026-06-15", srn="T12345678"):
-    return mw.update_filing_status(filing_id, mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=srn,
+    return answer(mw.update_filing_status, filing_id, mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=srn,
                                                                            filing_date=day), current_user=USER)
 
 
@@ -267,9 +266,8 @@ def test_mock_mode_offers_the_active_companies_of_this_client_and_refuses_a_fili
     assert _create(company=None)["success"] is False and mw._MOCK_FILINGS == {}
     made = _create(company="m1")["data"]
     assert made["company_cin"] == "CM1" and mw._MOCK_FILINGS[made["id"]]["company_id"] == "m1"
-    with pytest.raises(HTTPException) as exc:                 # another client's company: mock mode asks the same question
-        _create(company="m4")
-    assert exc.value.status_code == 404 and exc.value.detail == "That company was not found."
+    refused = _create(company="m4")                          # another client's company: mock mode asks the same question
+    assert refused["status_code"] == 404 and refused["error"] == "That company was not found."
     assert _create(company="m3")["success"] is False           # an inactive one
 
 

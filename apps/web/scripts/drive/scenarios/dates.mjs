@@ -1200,14 +1200,14 @@ export async function openRecurringJournalTemplate(env) {
 const GSTIN_OF_THE_CLIENT = "27AAACA1234A1ZK";
 const GSTR_FILED_SENTENCE = (form) => `Say the date this ${form} was filed on the portal. Recording it closes the period for new entries, and the lock message quotes the date — so it is asked for, not assumed.`;
 
-/** A refusal as the GST workspace gives one: a 200 with `success: false` and a sentence. */
+/** A refusal inside a 200 with `success: false` and a sentence: the shape the GST workspace gave until POST-A-033 and other doors still give, which a screen must say. */
 const refusal = (error) => ({ success: false, data: null, error });
 /** The sentence the route says for a date filed before the period it declares had ended (`checked_filed_date`). Pinned to the Python by
  *  tests/test_the_drives_filing_sentences_are_the_servers.py, so a reworded server sentence fails there and not in a browser nobody runs. */
 const GSTR_BEFORE_PERIOD_SENTENCE = (filed, end) => `A return cannot have been filed on ${filed}, before the period it declares ended on ${end}.`;
 /** The MCA door's answer to a filing date before the financial year it declares has ended (routers/mca_workspace.py); an HTTP 200 with success:false. */
 const MCA_BEFORE_YEAR_SENTENCE = "An AOC-4 for FY 2025-26 cannot have been filed before the year ended on 2026-03-31. Check the filing date. Nothing was changed.";
-/** What the MCA door says when its insert fails (routers/mca_workspace.py, create_company and create_filing): an HTTP 200 with success:false. */
+/** What the MCA door says when its insert fails (routers/mca_workspace.py, create_company and create_filing): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 /** What an MCA door says when its write fails in a way nobody anticipated: `_could_not` in routers/mca_workspace.py, naming the door's own action (POST-A-392). */
 const MCA_COULD_NOT_SENTENCE = (action) => `Could not ${action}. The cause has been logged; please try again, and report it if it keeps failing.`;
 /** What `assert_client_access` raises (HTTP 404, core/authz.py) for a client the caller is not assigned to; the create doors of the client MCA and TDS tabs re-raise it. */

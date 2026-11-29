@@ -28,6 +28,7 @@ from fastapi import HTTPException
 
 import routers.gst_workspace as gw
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 CLIENT = "client-1"
@@ -91,8 +92,8 @@ def _row(db, table, return_id):
 
 
 def _approve(fn, return_id, user):
-    return fn(return_id, gw.UpdateStatusRequest(status="ca_approved", ca_approved=True, acknowledge_stale=True),
-              current_user=user)
+    return answer(fn, return_id, gw.UpdateStatusRequest(status="ca_approved", ca_approved=True, acknowledge_stale=True),
+                  current_user=user)
 
 
 @pytest.fixture(params=ROUTES, ids=[r[0] for r in ROUTES])
@@ -116,9 +117,9 @@ def test_an_executive_cannot_reopen_an_approved_return(world, route):
     before = dict(_row(world, table, rid))
 
     for target in ("draft", "validated", "ca_approved"):
-        out = status_fn(rid, gw.UpdateStatusRequest(status=target, ca_approved=True, acknowledge_stale=True),
-                        current_user=EXEC)
-        assert out["success"] is False, target
+        out = answer(status_fn, rid, gw.UpdateStatusRequest(status=target, ca_approved=True, acknowledge_stale=True),
+                     current_user=EXEC)
+        assert out["success"] is False and out["status_code"] == 403, (target, out)
     assert _row(world, table, rid) == before
 
 
@@ -138,9 +139,9 @@ def test_an_executive_cannot_delete_an_approved_return(world, route):
     _kind, _status, table, delete = route
     rid = _an_approved_return(world, route)
 
-    out = delete(rid, current_user=EXEC)
+    out = answer(delete, rid, current_user=EXEC)
 
-    assert out["success"] is False and "may approve" in out["error"]
+    assert out["success"] is False and out["status_code"] == 403 and "may approve" in out["error"]
     assert _row(world, table, rid)["status"] == "ca_approved"
 
 
@@ -148,9 +149,9 @@ def test_an_executive_cannot_recompute_an_approved_return(world):
     saved = _save("gstr3b", EXEC)
     _approve(gw.update_gstr3b_status, saved["id"], MANAGER)
 
-    out = gw.recompute_gstr3b(saved["id"], dry_run=False, current_user=EXEC)
+    out = answer(gw.recompute_gstr3b, saved["id"], dry_run=False, current_user=EXEC)
 
-    assert out["success"] is False and "may approve" in out["error"]
+    assert out["success"] is False and out["status_code"] == 403 and "may approve" in out["error"]
     row = _row(world, "gstr3b_returns", saved["id"])
     assert row["status"] == "ca_approved" and row["ca_approved_by"] == "mgr"
 
@@ -192,7 +193,7 @@ def test_an_executive_cannot_approve(world, route):
 
     out = _approve(status_fn, saved["id"], EXEC)
 
-    assert out["success"] is False and "someone who may approve GST returns" in out["error"]
+    assert out["success"] is False and out["status_code"] == 403 and "someone who may approve GST returns" in out["error"]
     assert _row(world, table, saved["id"])["status"] == "draft"
 
 
@@ -208,7 +209,7 @@ def test_the_grid_decides_per_person_in_both_directions(world, route):
     denied = _user("Manager", "mgr2", permission_overrides={"gst:approve": False})
     again = _save(kind, MANAGER)                       # a Manager voids it, then asks a second Manager
     out = _approve(status_fn, again["id"], denied)
-    assert out["success"] is False and "someone who may approve GST returns" in out["error"]
+    assert out["success"] is False and out["status_code"] == 403 and "someone who may approve GST returns" in out["error"]
     assert _row(world, table, again["id"])["status"] == "draft"
 
 
@@ -237,7 +238,7 @@ def test_a_refused_update_is_not_read_as_success(world, route, monkeypatch):
 
     out = _approve(status_fn, saved["id"], MANAGER)
 
-    assert out["success"] is False and "not changed" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and "not changed" in out["error"]
 
 
 # ── the annual return ────────────────────────────────────────────────────────

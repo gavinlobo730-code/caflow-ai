@@ -2,6 +2,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from tests._route_answer import from_response
+
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
 # rather than globally — see the fixture docstring in conftest.py.
@@ -135,7 +137,7 @@ def test_filing_status_transition_requires_ca_approval(client):
     # filed without flag — should fail (CA REVIEW REQUIRED)
     r3 = client.patch(f"/api/mca-workspace/filings/{filing_id}/status",
                       json={"status": "filed", "ca_approved": False}, headers=_HEADERS)
-    assert r3.json()["success"] is False
+    assert r3.status_code == 422 and from_response(r3)["success"] is False
 
     # filed with flag + SRN + filing_date — should succeed
     r4 = client.patch(f"/api/mca-workspace/filings/{filing_id}/status",
@@ -200,4 +202,4 @@ def test_invalid_form_type_rejected(client):
         "financial_year": "2025-26",
         "due_date": "2026-10-30",
     }, headers=_HEADERS)
-    assert resp.json()["success"] is False
+    assert resp.status_code == 422 and from_response(resp)["success"] is False

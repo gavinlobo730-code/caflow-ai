@@ -40,7 +40,8 @@ export function useFilingChoices(clientId: string, formType: string, fetcher: Fe
         const choices = res?.success ? readFilingChoices(res.data) : null;
         setState(choices ? { kind: "read", choices } : unreadable(res?.success ? null : res?.error));
       })
-      .catch(() => { if (run === latest.current) setState(unreadable()); });
+      // A refusal is an error status the shared client throws with the server's sentence (POST-A-033): that sentence is kept.
+      .catch((e: unknown) => { if (run === latest.current) setState(unreadable(e instanceof Error ? e.message : null)); });
   }, [clientId, formType, attempt]);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
   return { state, retry };

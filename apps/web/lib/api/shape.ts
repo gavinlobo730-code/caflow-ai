@@ -16,9 +16,9 @@
  * THIS IS NOT ONLY A TEST-HARNESS PROBLEM. Three production paths deliver a
  * body without the expected fields:
  *
- *   * the GST workspace router answers a refusal as HTTP 200 with
- *     `{success: false}` — CLAUDE.md records a screen that showed "Filed" for
- *     a request the server had declined;
+ *   * a router not yet converted (POST-A-033) answers a refusal as HTTP 200
+ *     with `{success: false}` — CLAUDE.md records a screen that showed "Filed"
+ *     for a request the server had declined;
  *   * `lib/api` aborts at 45 seconds and deliberately never retries;
  *   * Render's free tier cold-starts, so the first call after a sleep can
  *     return before the app is ready.

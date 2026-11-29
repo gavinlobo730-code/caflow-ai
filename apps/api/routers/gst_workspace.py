@@ -549,9 +549,9 @@ def gst_dashboard(
                 "current_period": current_period,
             },
         })
-    except Exception:
+    except Exception as exc:
         _logger.exception("gst_dashboard error")
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 def _latest_first(rows):
@@ -665,8 +665,8 @@ def list_returns(
         # The totals are the client's, not the page's: a screen that shows `limit` rows must be able to say "of N".
         return api_response(True, {"gstr1": _ranked(g1), "gstr3b": _ranked(g3b),
                                    "gstr1_total": n1, "gstr3b_total": n3b})
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.post("/gstr1")
@@ -756,8 +756,8 @@ def save_gstr1(
         # actionable message the CA needs — collapsing it into "Please try again" is
         # actively misleading, since retrying identical input will never succeed.
         raise
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.patch("/gstr1/{return_id}/status")
@@ -774,12 +774,11 @@ def update_gstr1_status(
         firm_id = current_user["firm_id"]
         allowed = {"draft", "validated", "ca_approved", "submitted"}
         if body.status not in allowed:
-            return api_response(False, None, f"Invalid status. Allowed: {allowed}")
+            raise HTTPException(status_code=422, detail=f"Invalid status. Allowed: {allowed}")
 
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         if body.status in ("ca_approved", "submitted") and not body.ca_approved:
-            return api_response(False, None,
-                "Explicit ca_approved=true required for ca_approved/submitted status. CA must confirm.")
+            raise HTTPException(status_code=422, detail="Explicit ca_approved=true required for ca_approved/submitted status. CA must confirm.")
 
         # CGST Act §37: only Manager+ can approve/submit a GSTR-1 return —
         # ca_approved=true alone is a caller-supplied flag, not proof of role.
@@ -787,19 +786,18 @@ def update_gstr1_status(
         # `my_permission`, so a Partner's grid decision has to be the answer in both places.
         if body.status in ("ca_approved", "submitted"):
             if not can_user(current_user, "gst", "approve"):
-                return api_response(False, None,
-                    "Only someone who may approve GST returns can approve or submit a GST return.")
+                raise HTTPException(status_code=403, detail="Only someone who may approve GST returns can approve or submit a GST return.")
 
         # Read first. Moving a return to "submitted" is the write this router
         # exists to gate (CGST §37/§39) — a check that happens after it has
         # already moved is not a check.
         existing = _load_return_or_none(current_user, "gstr1_returns", _MOCK_GSTR1, return_id)
         if existing is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         # Moving an approved or filed return to ANY status, draft included, is a reopening.
         refusal = _approval_needed_to_change(current_user, existing)
         if refusal:
-            return api_response(False, None, refusal)
+            raise HTTPException(status_code=403, detail=refusal)
 
         # PRE-A-007: the date it was filed on the portal is the CA's to state
         # and is refused before anything moves. Asked after the read, so a
@@ -807,7 +805,7 @@ def update_gstr1_status(
         filed_date, refusal, _reg = _filed_date_or_refusal(
             body.status, firm_id, FILING_TYPE_GSTR1, body.filed_date, existing)
         if refusal:
-            return api_response(False, None, refusal)
+            raise HTTPException(status_code=422, detail=refusal)
 
         # Record WHAT was filed, not merely that the status moved. submitted_at,
         # the approver and the ARN are columns migration 036 created and nothing
@@ -819,7 +817,7 @@ def update_gstr1_status(
         )
         rec = _write_gstr1_status(firm_id, return_id, patch)
         if rec is None:
-            return api_response(False, None, _NOT_CHANGED)
+            raise HTTPException(status_code=409, detail=_NOT_CHANGED)
 
         # The filings row. This is what journal_period_lock_reason (migration
         # 266) reads to refuse an edit inside a filed period — and until now
@@ -862,8 +860,10 @@ def update_gstr1_status(
             )
         return api_response(True, _answered_with_the_obligation(
             current_user, "GSTR1", rec, body.status, filed_date, body.arn, _reg))
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.post("/gstr3b")
@@ -988,8 +988,8 @@ def save_gstr3b(
         # actionable message the CA needs — collapsing it into "Please try again" is
         # actively misleading, since retrying identical input will never succeed.
         raise
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.get("/gstr3b/{return_id}")
@@ -1005,11 +1005,26 @@ def get_gstr3b(return_id: str, current_user: dict = Depends(rbac("gst", "read"))
             rec = rows[0] if rows else None
         rec = _visible_or_none(current_user, rec)
         if not rec:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
 
         return api_response(True, rec)
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
+
+
+def _refuse_a_gstr3b_status_request_on_its_face(body: UpdateStatusRequest) -> None:
+    """Refuse what is wrong with a GSTR-3B status request on its face (the status and the CA's confirmation), or return.
+    Moved out of `update_gstr3b_status` unchanged when its refusals became error statuses (POST-A-033), which took it
+    past the complexity limit. The permission is asked in the route itself, where a reader of the route sees it."""
+    allowed = {"draft", "validated", "ca_approved", "submitted"}
+    if body.status not in allowed:
+        raise HTTPException(status_code=422, detail=f"Invalid status. Allowed: {allowed}")
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    if body.status in ("ca_approved", "submitted") and not body.ca_approved:
+        raise HTTPException(status_code=422, detail="Explicit ca_approved=true required for ca_approved/submitted status. CA must confirm.")
 
 
 @router.patch("/gstr3b/{return_id}/status")
@@ -1024,28 +1039,19 @@ def update_gstr3b_status(
     """
     try:
         firm_id = current_user["firm_id"]
-        allowed = {"draft", "validated", "ca_approved", "submitted"}
-        if body.status not in allowed:
-            return api_response(False, None, f"Invalid status. Allowed: {allowed}")
-
-        # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
-        if body.status in ("ca_approved", "submitted") and not body.ca_approved:
-            return api_response(False, None,
-                "Explicit ca_approved=true required for ca_approved/submitted status. CA must confirm.")
+        _refuse_a_gstr3b_status_request_on_its_face(body)
 
         # CGST Act §39: only Manager+ can approve/submit a GSTR-3B return —
         # ca_approved=true alone is a caller-supplied flag, not proof of role. Per person: see update_gstr1_status.
-        if body.status in ("ca_approved", "submitted"):
-            if not can_user(current_user, "gst", "approve"):
-                return api_response(False, None,
-                    "Only someone who may approve GST returns can approve or submit a GST return.")
+        if body.status in ("ca_approved", "submitted") and not can_user(current_user, "gst", "approve"):
+            raise HTTPException(status_code=403, detail="Only someone who may approve GST returns can approve or submit a GST return.")
 
         # Read first. Moving a return to "submitted" is the write this router
         # exists to gate (CGST §37/§39) — a check that happens after it has
         # already moved is not a check.
         existing = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
         if existing is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         # PRE-A-007: the date it was filed on the portal is the CA's to state
         # and is refused before anything moves, ahead of the more expensive
         # checks below.
@@ -1053,10 +1059,12 @@ def update_gstr3b_status(
             body.status, firm_id, FILING_TYPE_GSTR3B, body.filed_date, existing)
         # GST-20 follows, and only when the date was acceptable. Moving an approved or filed return to ANY status,
         # draft included, is a reopening, and it is the first thing asked.
-        refusal = (_approval_needed_to_change(current_user, existing) or refusal
-                   or _registration_refusal(body.status, firm_id, existing))
+        approval = _approval_needed_to_change(current_user, existing)
+        if approval:
+            raise HTTPException(status_code=403, detail=approval)
+        refusal = refusal or _registration_refusal(body.status, firm_id, existing)
         if refusal:
-            return api_response(False, None, refusal)
+            raise HTTPException(status_code=422, detail=refusal)
 
         # ── The books may have moved since this return was computed ──────────
         #
@@ -1086,8 +1094,7 @@ def update_gstr3b_status(
                 f"{k.replace('_paise', '').replace('_', ' ')} "
                 f"{rupees_paise(v['saved_paise'])} -> {rupees_paise(v['books_paise'])}"
                 for k, v in d.items())
-            return api_response(False, None,
-                "The books have changed since this return was computed, so these "
+            raise HTTPException(status_code=409, detail="The books have changed since this return was computed, so these "
                 f"figures no longer match them ({parts}). Recompute it before "
                 "approving, or delete it and compute again.")
 
@@ -1101,7 +1108,7 @@ def update_gstr3b_status(
         )
         rec = _write_gstr3b_status(firm_id, return_id, patch)
         if rec is None:
-            return api_response(False, None, _NOT_CHANGED)
+            raise HTTPException(status_code=409, detail=_NOT_CHANGED)
 
         # The filings row. This is what journal_period_lock_reason (migration
         # 266) reads to refuse an edit inside a filed period — and until now
@@ -1158,8 +1165,10 @@ def update_gstr3b_status(
         out = {**rec, "stale_at_submission": stale_state["differences"] if submitted_stale else None}
         return api_response(True, _answered_with_the_obligation(
             current_user, "GSTR3B", out, body.status, filed_date, body.arn, _reg))
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.get("/filing-history")
@@ -1197,8 +1206,8 @@ def filing_history(
 
         return api_response(True, {"gstr1_filed": _ranked(g1), "gstr3b_filed": _ranked(g3b),
                                    "gstr1_filed_total": n1, "gstr3b_filed_total": n3b})
-    except Exception:
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 def _txval_to_paise(txval) -> int:
@@ -1330,10 +1339,10 @@ def upload_gstr2b(
     except ValueError as e:
         # A bad period is the caller's mistake and its message is useful.
         raise HTTPException(status_code=422, detail=str(e)) from e
-    except Exception:
+    except Exception as exc:
         _logger.exception("gstr2b reconciliation failed for %s %s",
                           body.client_id, body.period)
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.post("/gstr2b/inspect")
@@ -1382,9 +1391,9 @@ def inspect_gstr2b(
         })
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("gstr2b inspect failed for %s", body.client_id)
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.post("/gstr2b/bulk")
@@ -1434,7 +1443,7 @@ def bulk_gstr2b(
                 record_db, firm_id=firm_id, member_id=current_user.get("id"),
                 drop_id=str(body.drop_id) if body.drop_id else None)
         except gst_2b_drop_record.DropRefused as refused:
-            return api_response(False, None, str(refused))
+            raise HTTPException(status_code=409, detail=str(refused)) from refused
         try:
             out = gst_2b_bulk_service.process(
                 get_supabase(), firm_id=firm_id, files=files,
@@ -1454,9 +1463,9 @@ def bulk_gstr2b(
         return api_response(True, out)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("gstr2b bulk reconciliation failed")
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.get("/gstr2b/bulk/drops")
@@ -1482,9 +1491,9 @@ def read_gstr2b_bulk_drops(current_user: dict = Depends(rbac("gst", "read"))):
             may_see=lambda cid: can_access_client(current_user, cid)))
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("gstr2b bulk drops read failed")
-        return api_response(False, None, "The record of your GSTR-2B drops could not be read. Please try again.")
+        raise HTTPException(status_code=503, detail="The record of your GSTR-2B drops could not be read. Please try again.") from exc
 
 
 @router.get("/gstr2b/reconciliation")
@@ -1921,7 +1930,7 @@ def save_gstr9(
         raise
     except Exception as e:
         _logger.error("save_gstr9: %s", e)
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from e
 
 
 @router.get("/gstr9")
@@ -1966,7 +1975,7 @@ def get_gstr9(
         raise
     except Exception as e:
         _logger.error("get_gstr9: %s", e)
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from e
 
 
 # `GET /gstr2b/{upload_id}` (read one GSTR-2B upload) was deleted on 21-11-2026 (POST-A-547): no screen opened it. The reconciliation a CA
@@ -2114,9 +2123,9 @@ def itc_time_bar(
             client_id=client_id, as_of=ist_today()))
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("itc time bar failed for %s", client_id)
-        return api_response(False, None, "Unable to complete GST operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
 @router.get("/itc/register")
@@ -2443,19 +2452,18 @@ def _delete_return(current_user: dict, table: str, mock_store: dict,
     if rec is None:
         rec = _load_return_or_none(current_user, table, mock_store, return_id)
     if rec is None:
-        return api_response(False, None, "Not found")
+        raise HTTPException(status_code=404, detail="Not found")
 
     status = rec.get("status") or "draft"
     if status not in _DELETABLE_STATUSES:
-        return api_response(False, None,
-            f"This {kind} is marked {status} and cannot be deleted. A filed return "
+        raise HTTPException(status_code=409, detail=f"This {kind} is marked {status} and cannot be deleted. A filed return "
             "carries its ARN and the filing record that locks the period; removing "
             "it would unlock a period already filed with the government. If it was "
             "not actually filed, correct the status first.")
 
     refusal = _approval_needed_to_change(current_user, rec)
     if refusal:
-        return api_response(False, None, refusal)
+        raise HTTPException(status_code=403, detail=refusal)
 
     firm_id = current_user["firm_id"]
     # Logged BEFORE the delete and with the whole row, so what was removed is
@@ -2487,7 +2495,7 @@ def _delete_return(current_user: dict, table: str, mock_store: dict,
             # a table this helper has never been reviewed against, and a delete
             # is not the operation to be permissive about.
             _logger.error("refusing to delete from unexpected table %r", table)
-            return api_response(False, None, "Unable to complete GST operation. Please try again.")
+            raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.")
     return api_response(True, {"deleted": True, "id": return_id,
                                "period": rec.get("period")})
 
@@ -2563,7 +2571,7 @@ def delete_gstr3b(return_id: str,
     """Delete an unfiled GSTR-3B. Refused once submitted — see the block above."""
     rec = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
     if rec is None:
-        return api_response(False, None, "Not found")
+        raise HTTPException(status_code=404, detail="Not found")
     return _delete_return(current_user, "gstr3b_returns", _MOCK_GSTR3B,
                           return_id, "GSTR-3B", rec)
 
@@ -2574,7 +2582,7 @@ def delete_gstr1(return_id: str,
     """Delete an unfiled GSTR-1. Refused once submitted."""
     rec = _load_return_or_none(current_user, "gstr1_returns", _MOCK_GSTR1, return_id)
     if rec is None:
-        return api_response(False, None, "Not found")
+        raise HTTPException(status_code=404, detail="Not found")
     return _delete_return(current_user, "gstr1_returns", _MOCK_GSTR1,
                           return_id, "GSTR-1", rec)
 
@@ -2594,9 +2602,9 @@ def recompute_gstr3b(return_id: str,
     """
     rec = _load_return_or_none(current_user, "gstr3b_returns", _MOCK_GSTR3B, return_id)
     if rec is None:
-        return api_response(False, None, "Not found")
+        raise HTTPException(status_code=404, detail="Not found")
     if _USE_MOCK:
-        return api_response(False, None, "Recompute needs a live database.")
+        raise HTTPException(status_code=503, detail="Recompute needs a live database.")
 
     fresh = _books_now(current_user, rec)
     state = _staleness(rec, fresh)
@@ -2608,14 +2616,12 @@ def recompute_gstr3b(return_id: str,
     # Recomputing voids an approval, which is the approver's to void.
     refusal = _approval_needed_to_change(current_user, rec)
     if refusal:
-        return api_response(False, None, refusal)
+        raise HTTPException(status_code=403, detail=refusal)
 
     if (rec.get("status") or "draft") not in _DELETABLE_STATUSES:
-        return api_response(False, None,
-            "This return is submitted. A filed return's figures are fixed — a "
+        raise HTTPException(status_code=409, detail="This return is submitted. A filed return's figures are fixed — a "
             "correction is declared in a later period's amendment tables "
             "(CGST §37(3), §39(9)), not by rewriting what was filed.")
-
     from core.supabase_client import get_supabase
     # Written as a literal rather than built into a variable and passed in.
     # tests/_backend_query_parser reads the keys of an inline dict and checks

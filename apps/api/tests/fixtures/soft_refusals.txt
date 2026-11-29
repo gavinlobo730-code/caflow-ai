@@ -27,13 +27,11 @@ routers/firm_hsn_library.py | 9
 routers/firm_hsn_rate_history.py | 4
 routers/fx_reports.py | 1
 routers/fx_revaluation.py | 2
-routers/gst_workspace.py | 41
 routers/hsn.py | 1
 routers/income_tax.py | 5
 routers/insights.py | 3
 routers/inventory.py | 20
 routers/itr_workspace.py | 2
-routers/mca_workspace.py | 20
 routers/onboarding.py | 1
 routers/party_credits.py | 3
 routers/payroll.py | 5

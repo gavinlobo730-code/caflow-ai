@@ -660,9 +660,9 @@ function CorrectAssetDrawer({ asset, onClose, onSaved }: { asset: Asset; onClose
       const j = await request<ApiEnvelope>(`/api/fixed-assets/${asset.id}`, {
         method: "PATCH", body: JSON.stringify(body),
       });
-      // The GST workspace answers refusals as HTTP 200 with success:false, and
-      // so does this router — an unchecked call would show "saved" for a
-      // request the server declined.
+      // This router may answer a refusal as HTTP 200 with success:false (it is
+      // not yet converted, POST-A-033): an unchecked call would show "saved"
+      // for a request the server declined.
       if (!j.success) throw new Error(refusalMessage(j, "Could not correct the asset."));
       onSaved(); onClose();
     } catch (e: unknown) {

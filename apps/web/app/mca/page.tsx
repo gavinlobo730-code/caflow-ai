@@ -326,9 +326,9 @@ function AddFilingModal({ clients, onClose, onAdded }: {
       let calendar: string | undefined;
       if (status === "Filed") {
         // CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this records a filing the CA made on MCA21.
-        // The door answers a date it refuses as HTTP 200 with success false, and answers 403 to a caller who may not approve MCA filings, which the API client
-        // RAISES. Either way the row exists and is pending: it is added as it is and the sentence is said, and the dialog does not stay open over a row that
-        // now exists (the next Save would insert it again).
+        // The door answers a refusal with an error status (422 for a date it refuses, 403 for a caller who may not approve MCA filings, POST-A-033), which the
+        // API client RAISES. Either way the row exists and is pending: it is added as it is and the sentence is said, and the dialog does not stay open over a
+        // row that now exists (the next Save would insert it again).
         let declined: string | null = null;
         try {
           const res = await api.mca.setFilingStatus(filing.id, {
@@ -543,7 +543,7 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
         try {
           if (!tableError && firmId) {
             // CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Through the API (POST-A-225): the route asks for Manager
-            // and above and the CA's confirmation, and answers a refusal as HTTP 200 with { success: false }.
+            // and above and the CA's confirmation, and answers a refusal with an error status, which the API client throws.
             const res = await api.mca.setFilingStatus(f.id, {
               status: "filed", ca_approved: true, srn, filing_date: filedDate,
             });

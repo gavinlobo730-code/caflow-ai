@@ -22,6 +22,7 @@ from __future__ import annotations
 import pytest
 
 from routers import gst_workspace as gw
+from tests._route_answer import answer
 
 
 # ── The staleness comparison ────────────────────────────────────────────────
@@ -114,8 +115,8 @@ def test_a_submitted_return_is_refused_and_told_why(monkeypatch, store):
     """The one that matters. Deleting this would unlock a filed period."""
     _seed(store, "submitted")
     monkeypatch.setattr(gw, "log_event", lambda *a, **k: None)
-    r = gw._delete_return(CALLER, "gstr3b_returns", store, "R1", "GSTR-3B")
-    assert r["success"] is False
+    r = answer(gw._delete_return, CALLER, "gstr3b_returns", store, "R1", "GSTR-3B")
+    assert r["success"] is False and r["status_code"] == 409
     assert "cannot be deleted" in r["error"]
     assert "locks the period" in r["error"], (
         "the refusal has to say WHY, or it reads as an arbitrary block"
@@ -144,8 +145,8 @@ def test_the_whole_row_is_written_to_the_audit_log_before_it_goes(monkeypatch, s
 
 def test_deleting_something_that_is_not_there_is_a_clean_not_found(monkeypatch, store):
     monkeypatch.setattr(gw, "log_event", lambda *a, **k: None)
-    r = gw._delete_return(CALLER, "gstr3b_returns", store, "NOPE", "GSTR-3B")
-    assert r["success"] is False
+    r = answer(gw._delete_return, CALLER, "gstr3b_returns", store, "NOPE", "GSTR-3B")
+    assert r["success"] is False and r["status_code"] == 404
     assert r["error"] == "Not found"
 
 

@@ -22,6 +22,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.mca_workspace as mw
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -87,7 +88,7 @@ def test_the_refusal_is_not_swallowed_into_a_200(fn, kw, deny):
 
 @pytest.mark.parametrize("fn,kw", NAMED, ids=[f[0] for f in NAMED])
 def test_naming_a_client_you_are_on_still_works(fn, kw, deny):
-    out = getattr(mw, fn)(client_id=MINE, current_user=USER, **kw)
+    out = answer(getattr(mw, fn), client_id=MINE, current_user=USER, **kw)
     assert out["success"] is True
     assert deny == [MINE]
 
@@ -101,7 +102,7 @@ def test_the_calendar_is_guarded_even_though_it_reads_nothing(deny):
     stored data here."""
     with pytest.raises(HTTPException):
         mw.mca_calendar(client_id=THEIRS, agm_date="2026-09-30", current_user=USER)
-    out = mw.mca_calendar(client_id=MINE, agm_date="2026-09-30", current_user=USER)
+    out = answer(mw.mca_calendar, client_id=MINE, agm_date="2026-09-30", current_user=USER)
     assert [e["form_type"] for e in out["data"]["calendar"]] == \
         ["ADT-1", "AOC-4", "MGT-7"]
 
@@ -155,7 +156,7 @@ READS = [("get_company", "CO", "Company not found"),
 
 @pytest.mark.parametrize("fn,pfx,msg", READS, ids=[r[0] for r in READS])
 def test_a_row_belonging_to_another_client_reads_as_not_found(fn, pfx, msg, rows, deny):
-    out = getattr(mw, fn)(f"{pfx}-THEIRS", current_user=USER)
+    out = answer(getattr(mw, fn), f"{pfx}-THEIRS", current_user=USER)
     assert out["success"] is False
     assert out["error"] == msg
 
@@ -163,14 +164,14 @@ def test_a_row_belonging_to_another_client_reads_as_not_found(fn, pfx, msg, rows
 @pytest.mark.parametrize("fn,pfx,msg", READS, ids=[r[0] for r in READS])
 def test_forbidden_and_nonexistent_are_byte_for_byte_identical(fn, pfx, msg, rows, deny):
     """If they differed, the response itself would confirm which ids are real."""
-    forbidden = getattr(mw, fn)(f"{pfx}-THEIRS", current_user=USER)
-    absent = getattr(mw, fn)(f"{pfx}-NOPE", current_user=USER)
+    forbidden = answer(getattr(mw, fn), f"{pfx}-THEIRS", current_user=USER)
+    absent = answer(getattr(mw, fn), f"{pfx}-NOPE", current_user=USER)
     assert forbidden == absent
 
 
 @pytest.mark.parametrize("fn,pfx,msg", READS, ids=[r[0] for r in READS])
 def test_your_own_row_still_reads(fn, pfx, msg, rows, deny):
-    out = getattr(mw, fn)(f"{pfx}-MINE", current_user=USER)
+    out = answer(getattr(mw, fn), f"{pfx}-MINE", current_user=USER)
     assert out["success"] is True
     assert out["data"]["id"] == f"{pfx}-MINE"
 
@@ -181,7 +182,7 @@ def test_the_directors_ride_along_on_the_companys_own_check(rows, deny, monkeypa
     company check actually runs before they are gathered."""
     monkeypatch.setitem(mw._MOCK_DIRECTORS, "D-IN-CO",
                         {"id": "D-IN-CO", "client_id": MINE, "company_id": "CO-MINE"})
-    out = mw.get_company("CO-MINE", current_user=USER)
+    out = answer(mw.get_company, "CO-MINE", current_user=USER)
     assert [d["id"] for d in out["data"]["directors"]] == ["D-IN-CO"]
 
 
@@ -189,7 +190,7 @@ def test_the_directors_ride_along_on_the_companys_own_check(rows, deny, monkeypa
 
 def test_another_clients_director_cannot_be_updated(rows, deny):
     """KYC status and cessation dates on a real person's DIN."""
-    out = mw.update_director("DIR-THEIRS",
+    out = answer(mw.update_director, "DIR-THEIRS",
                              mw.UpdateDirectorRequest(kyc_status="verified"),
                              current_user=USER)
     assert out["success"] is False
@@ -199,7 +200,7 @@ def test_another_clients_director_cannot_be_updated(rows, deny):
 
 
 def test_your_own_director_can_still_be_updated(rows, deny):
-    out = mw.update_director("DIR-MINE",
+    out = answer(mw.update_director, "DIR-MINE",
                              mw.UpdateDirectorRequest(kyc_status="verified"),
                              current_user=USER)
     assert out["success"] is True
@@ -214,7 +215,7 @@ def _filed():
 def test_another_clients_filing_cannot_be_marked_filed(rows, deny, monkeypatch):
     """The SRN is MCA21's proof-of-filing receipt. Companies Act §92/§137/§139."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.update_filing_status("FIL-THEIRS", _filed(), current_user=USER)
+    out = answer(mw.update_filing_status, "FIL-THEIRS", _filed(), current_user=USER)
     assert out["success"] is False
     assert out["error"] == "Filing not found"
     assert mw._MOCK_FILINGS["FIL-THEIRS"]["status"] == "not_started"
@@ -223,15 +224,15 @@ def test_another_clients_filing_cannot_be_marked_filed(rows, deny, monkeypatch):
 
 def test_your_own_filing_can_still_be_marked_filed(rows, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.update_filing_status("FIL-MINE", _filed(), current_user=USER)
+    out = answer(mw.update_filing_status, "FIL-MINE", _filed(), current_user=USER)
     assert out["success"] is True
     assert mw._MOCK_FILINGS["FIL-MINE"]["srn"] == "R99999999"
 
 
 def test_a_missing_filing_looks_the_same_as_a_forbidden_one(rows, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    forbidden = mw.update_filing_status("FIL-THEIRS", _filed(), current_user=USER)
-    absent = mw.update_filing_status("FIL-NOPE", _filed(), current_user=USER)
+    forbidden = answer(mw.update_filing_status, "FIL-THEIRS", _filed(), current_user=USER)
+    absent = answer(mw.update_filing_status, "FIL-NOPE", _filed(), current_user=USER)
     assert forbidden == absent
 
 
@@ -241,7 +242,7 @@ def test_the_complete_shortcut_inherits_the_guard(rows, deny, monkeypatch):
     delegation that stopped delegating would be a hole, so it is checked
     directly rather than trusted."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.complete_filing("FIL-THEIRS", _filed(), current_user=USER)
+    out = answer(mw.complete_filing, "FIL-THEIRS", _filed(), current_user=USER)
     assert out["success"] is False
     assert out["error"] == "Filing not found"
     assert mw._MOCK_FILINGS["FIL-THEIRS"]["status"] == "not_started"
@@ -304,7 +305,7 @@ def live_db(monkeypatch):
 
 def test_the_live_read_happens_before_the_update(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.update_filing_status("FIL-THEIRS", _filed(), current_user=USER)
+    out = answer(mw.update_filing_status, "FIL-THEIRS", _filed(), current_user=USER)
     assert out["success"] is False and out["error"] == "Filing not found"
     assert [op for _n, op in live_db.log] == ["select"], \
         "the update ran despite the refusal"
@@ -317,7 +318,7 @@ def test_another_firms_filing_is_not_reachable_on_the_live_path(live_db, deny,
     """Tenancy is not left to the client check to catch — the firm filter is on
     the same query. The mock store has none, so only the live path shows this."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.update_filing_status("FIL-ALIEN", _filed(), current_user=USER)
+    out = answer(mw.update_filing_status, "FIL-ALIEN", _filed(), current_user=USER)
     assert out["success"] is False and out["error"] == "Filing not found"
     assert [op for _n, op in live_db.log] == ["select"]
     assert deny == [], "the client guard was reached for another firm's row"
@@ -325,6 +326,6 @@ def test_another_firms_filing_is_not_reachable_on_the_live_path(live_db, deny,
 
 def test_the_live_path_still_files_your_own(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = mw.update_filing_status("FIL-MINE", _filed(), current_user=USER)
+    out = answer(mw.update_filing_status, "FIL-MINE", _filed(), current_user=USER)
     assert out["success"] is True
     assert "update" in [op for _n, op in live_db.log]

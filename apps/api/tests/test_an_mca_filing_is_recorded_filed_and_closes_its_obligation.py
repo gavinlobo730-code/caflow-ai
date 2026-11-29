@@ -27,7 +27,6 @@ from __future__ import annotations
 import inspect
 
 import pytest
-from fastapi import HTTPException
 
 import routers.mca_workspace as mw
 from domain import compliance_record_service as crs
@@ -37,6 +36,7 @@ from services import compliance_obligation_service as cos
 from services import mca_filing_closes_obligation as closes
 from services import obligation_closure
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -94,7 +94,7 @@ def _filing(db, *, form="AOC-4", fy=FY, company=None, client=CLIENT, firm=FIRM, 
 
 
 def _file(filing, *, day=STATED, srn=SRN, user=None):
-    return mw.update_filing_status(
+    return answer(mw.update_filing_status, 
         filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=srn, filing_date=day),
         current_user=user or USER)
 
@@ -165,7 +165,7 @@ def test_an_adt1_closes_an_adt1_obligation_when_the_calendar_has_one_and_says_so
 def test_the_complete_route_closes_it_too(world):
     obligation = _obligation()
     f = _filing(world)
-    out = mw.complete_filing(f["id"], mw.UpdateFilingStatusRequest(
+    out = answer(mw.complete_filing, f["id"], mw.UpdateFilingStatusRequest(
         status="filed", ca_approved=True, srn=SRN, filing_date=STATED), current_user=USER)
     assert _answer(out)["closed"] is True and _now(obligation)["filed_date"] == STATED
 
@@ -213,7 +213,7 @@ def test_mgt7a_is_asked_about_and_matched_to_nothing_while_an_event_form_is_not_
 def test_a_status_other_than_filed_closes_nothing_and_adds_no_block(world, status):
     obligation = _obligation()
     f = _filing(world)
-    out = mw.update_filing_status(f["id"], mw.UpdateFilingStatusRequest(status=status, ca_approved=True), current_user=USER)
+    out = answer(mw.update_filing_status, f["id"], mw.UpdateFilingStatusRequest(status=status, ca_approved=True), current_user=USER)
     assert out["success"] is True and "compliance_obligation" not in out["data"]
     assert _now(obligation)["status"] == OPEN
 
@@ -322,16 +322,14 @@ def test_a_filing_the_caller_may_not_record_closes_nothing(world):
     obligation = _obligation()
     f = _filing(world)
     executive = {**USER, "id": "u2", "role": "Executive"}
-    with pytest.raises(HTTPException) as refused:
-        _file(f, user=executive)
-    assert refused.value.status_code == 403
+    assert _file(f, user=executive)["status_code"] == 403
     assert _now(obligation)["status"] == OPEN
 
 
 def test_a_filing_without_the_cas_confirmation_closes_nothing(world):
     obligation = _obligation()
     f = _filing(world)
-    out = mw.update_filing_status(f["id"], mw.UpdateFilingStatusRequest(status="filed", filing_date=STATED), current_user=USER)
+    out = answer(mw.update_filing_status, f["id"], mw.UpdateFilingStatusRequest(status="filed", filing_date=STATED), current_user=USER)
     assert out["success"] is False
     assert _now(obligation)["status"] == OPEN
 
@@ -340,7 +338,7 @@ def test_moving_a_filing_back_out_of_filed_does_not_reopen_the_obligation(world)
     obligation = _obligation()
     f = _filing(world)
     _file(f)
-    out = mw.update_filing_status(f["id"], mw.UpdateFilingStatusRequest(status="in_progress", ca_approved=True), current_user=USER)
+    out = answer(mw.update_filing_status, f["id"], mw.UpdateFilingStatusRequest(status="in_progress", ca_approved=True), current_user=USER)
     assert out["success"] is True and out["data"]["status"] == "in_progress"
     assert _now(obligation)["status"] == "Filed", "reopening is the CA's decision, as with the GST and ITR workspaces"
 
@@ -691,7 +689,7 @@ def test_the_complete_route_stamps_today_on_the_filing_itself_so_the_calendar_ca
     monkeypatch.setattr(mw, "ist_today", lambda: date(2026, 6, 18))
     obligation = _obligation()
     f = _filing(world)
-    out = mw.complete_filing(f["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=SRN),
+    out = answer(mw.complete_filing, f["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn=SRN),
                              current_user=USER)
     assert out["data"]["filed_date"] == "2026-06-18"
     assert _answer(out)["closed"] is True and _now(obligation)["filed_date"] == "2026-06-18"

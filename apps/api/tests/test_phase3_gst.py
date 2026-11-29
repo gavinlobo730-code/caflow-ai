@@ -2,6 +2,7 @@
 import pytest
 from fastapi import HTTPException
 from fastapi.testclient import TestClient
+from tests._route_answer import from_response
 
 # These tests authenticate with X-User-Role / X-Firm-Id headers, which
 # core.auth only honours in the documented dev/test mode. Opt in per module
@@ -64,7 +65,7 @@ def test_gstr1_status_transition(client):
     # ca_approved requires explicit flag
     resp3 = client.patch(f"/api/gst-workspace/gstr1/{return_id}/status",
                          json={"status": "ca_approved", "ca_approved": False}, headers=_HEADERS)
-    assert resp3.json()["success"] is False
+    assert resp3.status_code == 422 and from_response(resp3)["success"] is False
 
     # With flag — OK
     resp4 = client.patch(f"/api/gst-workspace/gstr1/{return_id}/status",
@@ -147,8 +148,8 @@ def test_gstr1_approval_requires_manager_role(client):
     r_exec = client.patch(f"/api/gst-workspace/gstr1/{return_id}/status",
                           json={"status": "ca_approved", "ca_approved": True},
                           headers=exec_headers)
-    assert r_exec.json()["success"] is False
-    assert "someone who may approve GST returns" in r_exec.json()["error"]
+    assert r_exec.status_code == 403
+    assert "someone who may approve GST returns" in from_response(r_exec)["error"]
 
     r_mgr = client.patch(f"/api/gst-workspace/gstr1/{return_id}/status",
                          json={"status": "ca_approved", "ca_approved": True},
@@ -170,8 +171,8 @@ def test_gstr3b_approval_requires_manager_role(client):
     r_exec = client.patch(f"/api/gst-workspace/gstr3b/{return_id}/status",
                           json={"status": "ca_approved", "ca_approved": True},
                           headers=exec_headers)
-    assert r_exec.json()["success"] is False
-    assert "someone who may approve GST returns" in r_exec.json()["error"]
+    assert r_exec.status_code == 403
+    assert "someone who may approve GST returns" in from_response(r_exec)["error"]
 
     r_mgr = client.patch(f"/api/gst-workspace/gstr3b/{return_id}/status",
                          json={"status": "ca_approved", "ca_approved": True},

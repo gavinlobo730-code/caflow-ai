@@ -133,6 +133,9 @@ HELPERS = {
     # database with the six triggers off, through this one helper, and two modules that roll a table back to an older column shape drop
     # them first. It names only the six trigger names 565 creates; the triggers themselves are measured by test_565_*_pg.py.
     "_cross_tenant_rows.py",
+    # POST-A-033. A refusal is an error status with its sentence; the GST workspace's tests read a route's refusal and its success into
+    # one envelope through this, so they keep their wording checks and gain the status.
+    "_route_answer.py",
     # POST-A-339, migration 550. The same device for the bank tables and the two bank reports: 550 takes every signed-in privilege
     # on the eight `bank_` tables and EXECUTE on `bank_register` and `bank_reconciling_items`, and the modules that measure the
     # row policies of those tables as a signed-in member give the privilege back in their own throwaway database through this one

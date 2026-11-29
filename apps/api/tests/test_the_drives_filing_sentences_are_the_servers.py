@@ -87,19 +87,23 @@ MCA_WRITE_DOORS = {"create_company": "save the company", "create_filing": "save 
 
 
 def test_the_mca_door_says_what_the_drive_says_when_its_insert_fails():
-    """A client's MCA tab creates a company and a filing through doors that answer a failed insert with a sentence naming the action (an HTTP 200 with
-    success false), which the forms show: `_could_not`'s, the same speaker the TDS doors use."""
+    """A client's MCA tab creates a company and a filing through doors that answer a failed insert with a sentence naming the action (an HTTP 500
+    since POST-A-033), which the forms show: `_could_not`'s, the same speaker the TDS doors use."""
     import inspect
+
+    from fastapi import HTTPException
+
     from routers import mca_workspace
     for name, action in MCA_WRITE_DOORS.items():
-        answer = mca_workspace._could_not(RuntimeError("something nobody anticipated"), action)
-        assert answer["success"] is False and answer["error"] == _mca_could_not(action)
+        with pytest.raises(HTTPException) as refused:
+            mca_workspace._could_not(RuntimeError("something nobody anticipated"), action)
+        assert refused.value.status_code == 500 and refused.value.detail == _mca_could_not(action)
         assert f'_could_not(e, "{action}")' in inspect.getsource(getattr(mca_workspace, name)), f"{name} no longer names its action"
     assert 'api_response(False, None, "Unable to complete MCA operation' not in inspect.getsource(mca_workspace)
 
 
 def test_the_mca_door_says_what_the_drive_says_when_a_director_is_added_twice():
-    """The ordinary refusal of the Add Director form (migration 038's UNIQUE (client_id, din)): an HTTP 200 with success false, shown in the form."""
+    """The ordinary refusal of the Add Director form (migration 038's UNIQUE (client_id, din)): an HTTP 409, shown in the form."""
     import inspect
     from routers import mca_workspace
     assert f'"{_literal("MCA_DUPLICATE_DIN_SENTENCE")}"' in inspect.getsource(mca_workspace.create_director)
@@ -156,12 +160,12 @@ def test_the_compliance_drive_modules_not_found_sentence_is_the_one_the_client_c
 
 
 def test_the_gst_doors_that_save_a_return_say_what_the_drive_says_when_they_fail():
-    """Creating a GSTR-1 or a GSTR-3B, and saving one computed from the books, go through these two doors, which answer a failure with this sentence (an HTTP 200 with success false)."""
+    """Creating a GSTR-1 or a GSTR-3B, and saving one computed from the books, go through these two doors, which answer a failure with this sentence (an HTTP 500 since POST-A-033; it was a 200 with success false, and the drive tries both shapes)."""
     import inspect
     from routers import gst_workspace
     sentence = _compliance_literal("GST_COULD_NOT_SENTENCE")
     for door in (gst_workspace.save_gstr1, gst_workspace.save_gstr3b):
-        assert f'api_response(False, None, "{sentence}")' in inspect.getsource(door), f"{door.__name__} no longer answers a failure with the drive's sentence"
+        assert f'raise HTTPException(status_code=500, detail="{sentence}")' in inspect.getsource(door), f"{door.__name__} no longer answers a failure with the drive's sentence"
 
 
 def test_the_tds_doors_say_what_the_drive_says_when_a_status_change_or_a_save_fails():

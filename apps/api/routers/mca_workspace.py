@@ -188,12 +188,11 @@ _COMPANY_TYPE_MAP = {"PVT": "Private Limited", "PUB": "Public Limited"}
 # directors and DINs, and every MCA filing with its SRN.
 #
 # Same two answers as tds_workspace and gst_workspace:
-#   * NAMED client  → assert_client_access (404), placed BEFORE the `try`, since
-#     every handler ends in a bare `except Exception: return api_response(False,
-#     ...)` that would otherwise swallow the refusal into a 200.
-#   * ROW id → `_load_or_none`, because a missing row here is a 200 carrying
-#     {"success": false, "error": "... not found"}; a 404 refusal would make the
-#     status code an oracle for which ids are real.
+#   * NAMED client  → assert_client_access (404), placed BEFORE the `try`; every
+#     broad handler here also lets an HTTPException through (POST-A-033).
+#   * ROW id → `_load_or_none`, so a row of another client and a missing row are
+#     the same 404 with the same sentence ("... not found"): the status code is
+#     no oracle for which ids are real, because both answers are identical.
 
 def _could_not(exc: Exception, action: str):
     """The answer for a handler whose body raised something nobody anticipated (POST-A-392).
@@ -207,8 +206,9 @@ def _could_not(exc: Exception, action: str):
     _logger.error("caflow.mca_workspace: could not %s", action, exc_info=exc)
     from core.exceptions import unhandled_failure
     spoken = unhandled_failure(exc)
-    return api_response(False, None, spoken[1] if spoken else (
-        f"Could not {action}. The cause has been logged; please try again, and report it if it keeps failing."))
+    spoken_detail = spoken[1] if spoken else (
+        f"Could not {action}. The cause has been logged; please try again, and report it if it keeps failing.")
+    raise HTTPException(status_code=spoken[0] if spoken else 500, detail=spoken_detail)
 
 
 def _visible_or_none(current_user: dict, rec: Optional[dict]) -> Optional[dict]:
@@ -257,6 +257,8 @@ def list_companies(
             from core.supabase_client import get_supabase
             rows = get_supabase().table("mca_companies").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the client's companies")
 
@@ -317,7 +319,7 @@ def get_company(company_id: str, current_user: dict = Depends(rbac("mca", "read"
         company = _load_or_none(current_user, "mca_companies", _MOCK_COMPANIES,
                                 company_id)
         if not company:
-            return api_response(False, None, "Company not found")
+            raise HTTPException(status_code=404, detail="Company not found")
         # The directors ride along on the company's own check — same client by
         # construction, and the query is scoped to this company and this firm.
         if _USE_MOCK:
@@ -328,6 +330,8 @@ def get_company(company_id: str, current_user: dict = Depends(rbac("mca", "read"
             directors = get_supabase().table("mca_directors").select("*").eq("company_id", company_id).eq("firm_id", firm_id).execute().data or []
 
         return api_response(True, {**company, "directors": directors})
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the company")
 
@@ -347,6 +351,8 @@ def list_directors(
             from core.supabase_client import get_supabase
             rows = get_supabase().table("mca_directors").select("*").eq("firm_id", firm_id).eq("client_id", client_id).execute().data or []
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the directors")
 
@@ -415,8 +421,7 @@ def create_director(
         # always means this DIN.
         from core.exceptions import _sqlstate
         if _sqlstate(e) == "23505":
-            return api_response(False, None,
-                                "This DIN is already recorded for this client.")
+            raise HTTPException(status_code=409, detail="This DIN is already recorded for this client.") from e
         # Anything else is logged, and said as the database's own sentence where it names one (a CHECK on kyc_status, say),
         # rather than as "please try again", which cannot fix a value the database refuses.
         return _could_not(e, "save the director")
@@ -433,13 +438,13 @@ def update_director(
         firm_id = current_user["firm_id"]
         updates = {k: v for k, v in body.model_dump().items() if v is not None}
         if not updates:
-            return api_response(False, None, "No update fields provided")
+            raise HTTPException(status_code=422, detail="No update fields provided")
 
         # Read first: this writes KYC status and cessation dates onto a named
         # director (Companies Act §164/§167). A check after the write is none.
         if _load_or_none(current_user, "mca_directors", _MOCK_DIRECTORS,
                          director_id) is None:
-            return api_response(False, None, "Director not found")
+            raise HTTPException(status_code=404, detail="Director not found")
 
         if _USE_MOCK:
             _MOCK_DIRECTORS[director_id].update(updates)
@@ -452,6 +457,8 @@ def update_director(
         log_event(firm_id, "mca_director", director_id, "update",
                   actor_id=current_user.get("auth_user_id"), new_data=updates)
         return api_response(True, rec)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "update the director")
 
@@ -492,6 +499,8 @@ def list_filings(
             rows = q.range(offset, offset + limit - 1).execute().data or []
 
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the MCA filings")
 
@@ -568,9 +577,9 @@ def filing_choices(
                                    "periods": periods, "periods_note": note})
     except HTTPException:
         raise
-    except Exception:
+    except Exception as exc:
         _logger.exception("filing choices could not be read")
-        return api_response(False, None, "The client's companies and open years could not be read. Please try again.")
+        raise HTTPException(status_code=500, detail="The client's companies and open years could not be read. Please try again.") from exc
 
 
 @router.post("/filings")
@@ -592,7 +601,7 @@ def create_filing(
             named_row_ownership.mca_company_is_the_clients(get_supabase(), firm_id, body.client_id, body.company_id)
         valid_forms = _ANNUAL_FORMS | _EVENT_FORMS
         if body.form_type not in valid_forms:
-            return api_response(False, None, f"Invalid form_type. Must be one of: {sorted(valid_forms)}")
+            raise HTTPException(status_code=422, detail=f"Invalid form_type. Must be one of: {sorted(valid_forms)}")
 
         # WHICH COMPANY (POST-A-291). A filing on MCA21 is one company's, and the calendar's obligation is the client's: with
         # several active companies a filing that names none can never be placed, so it is refused here rather than accepted
@@ -606,17 +615,17 @@ def create_filing(
         if company is not None and not _is_active(company):
             # The closer counts only ACTIVE companies, so a filing for an inactive one could never be placed among several, and
             # with one active company it would close the client's obligation although that company has not filed.
-            return api_response(False, None, f"{company.get('company_name') or 'That company'} is not an active company of this "
+            raise HTTPException(status_code=422, detail=f"{company.get('company_name') or 'That company'} is not an active company of this "
                                              f"client. Choose one of its active companies.")
         active = _active(companies)
         if company is None and len(active) > 1:
-            return api_response(False, None, f"This client has {len(active)} active companies. Choose the company this "
+            raise HTTPException(status_code=422, detail=f"This client has {len(active)} active companies. Choose the company this "
                                              f"filing is for.")
         from services import mca_filing_closes_obligation as closes
         if closes.has_an_obligation(body.form_type) and closes.filing_year(
                 {"financial_year": body.financial_year, "period": body.period}) is None:
             # A filing of a form that stands for an obligation, with no year, can never close it (`filing_year` answers None).
-            return api_response(False, None, f"{body.form_type}: say the financial year this filing is for. Without a year it "
+            raise HTTPException(status_code=422, detail=f"{body.form_type}: say the financial year this filing is for. Without a year it "
                                              f"can never close its obligation on the compliance calendar.")
         cin = (str(company.get("cin") or "").strip().upper() or None) if company else None
         if cin is None and (body.cin or "").strip():
@@ -625,7 +634,7 @@ def create_filing(
             typed = body.cin.strip().upper()
             problem = validate_cin(typed)
             if problem:
-                return api_response(False, None, problem)
+                raise HTTPException(status_code=422, detail=problem)
             cin = typed
         client_name = _client_name(firm_id, body.client_id)
 
@@ -803,12 +812,11 @@ def update_filing_status(
         firm_id = current_user["firm_id"]
         allowed = {"not_started", "in_progress", "filed", "overdue"}
         if body.status not in allowed:
-            return api_response(False, None, f"Invalid status. Allowed: {allowed}")
+            raise HTTPException(status_code=422, detail=f"Invalid status. Allowed: {allowed}")
 
         # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         if body.status == "filed" and not body.ca_approved:
-            return api_response(False, None,
-                "Explicit ca_approved=true required for filed status. CA must confirm.")
+            raise HTTPException(status_code=422, detail="Explicit ca_approved=true required for filed status. CA must confirm.")
 
         # # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
         # Companies Act §92/137/139: Only Manager+ can mark filing as filed.
@@ -822,16 +830,15 @@ def update_filing_status(
         # acknowledgement onto it (Companies Act §92/§137/§139).
         existing = _load_or_none(current_user, "mca_filings", _MOCK_FILINGS, filing_id)
         if existing is None:
-            return api_response(False, None, "Filing not found")
+            raise HTTPException(status_code=404, detail="Filing not found")
         filing_date, refusal = _judged_filing_date(existing, body.filing_date)
         if refusal:
-            return api_response(False, None, refusal)
+            raise HTTPException(status_code=422, detail=refusal)
         updates = _status_updates(body, filing_date)
         # A filing recorded as filed is reopened or rewritten only by someone who may approve MCA filings
         # (migration 493 says the same to the database), whatever status it is being moved to.
         if existing.get("status") == "filed" and not can_user(current_user, "mca", "approve"):
-            return api_response(False, None,
-                "This filing is recorded as filed, so only someone who may approve MCA filings can change or reopen it.")
+            raise HTTPException(status_code=403, detail="This filing is recorded as filed, so only someone who may approve MCA filings can change or reopen it.")
 
         if _USE_MOCK:
             _MOCK_FILINGS[filing_id].update(updates)
@@ -852,7 +859,7 @@ def update_filing_status(
             if not rows:
                 # A refused UPDATE affects zero rows without an error; reading that as success would tell the CA a
                 # filing was recorded when the database declined to move it.
-                return api_response(False, None, "The filing was not changed. Check that you may approve MCA filings.")
+                raise HTTPException(status_code=409, detail="The filing was not changed. Check that you may approve MCA filings.")
             rec = rows[0]
 
         log_event(firm_id, "mca_filing", filing_id, "status_change",
@@ -878,8 +885,10 @@ def get_filing(filing_id: str, current_user: dict = Depends(rbac("mca", "read"))
     try:
         rec = _load_or_none(current_user, "mca_filings", _MOCK_FILINGS, filing_id)
         if not rec:
-            return api_response(False, None, "Filing not found")
+            raise HTTPException(status_code=404, detail="Filing not found")
         return api_response(True, rec)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the filing")
 
@@ -1029,11 +1038,11 @@ def mca_calendar(
     assert_client_access(current_user, client_id)
     try:
         try:
-            # The shared rule (POST-A-380): a real day, its canonical form kept; this door answers in its own envelope and sentence.
+            # The shared rule (POST-A-380): a real day, its canonical form kept, refused in the shared sentence (POST-A-033).
             agm_date = a_real_date(agm_date, "agm_date")
             agm_dt = date.fromisoformat(agm_date)
-        except ValueError:
-            return api_response(False, None, "Invalid agm_date format. Use YYYY-MM-DD.")
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
         today = ist_today()
 
@@ -1081,9 +1090,11 @@ def mca_calendar(
             "client_id": client_id,
             "calendar": calendar,
         })
-    except Exception:
+    except HTTPException:
+        raise
+    except Exception as exc:
         _logger.exception("mca_calendar error")
-        return api_response(False, None, "Unable to compute MCA calendar. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to compute MCA calendar. Please try again.") from exc
 
 
 @router.get("/filing-history")
@@ -1105,5 +1116,7 @@ def filing_history(
             from core.supabase_client import get_supabase
             rows = get_supabase().table("mca_filings").select("*").eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "filed").range(offset, offset + limit - 1).execute().data or []
         return api_response(True, rows)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the filing history")

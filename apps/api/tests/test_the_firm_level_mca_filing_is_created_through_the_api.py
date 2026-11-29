@@ -25,6 +25,7 @@ from pydantic import ValidationError
 import routers.mca_workspace as mw
 from tests import _privileged_write_sites as pw
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -48,7 +49,7 @@ def world(monkeypatch):
 
 def _create(**kw):
     body = {"client_id": CLIENT, "form_type": "AOC-4", "financial_year": "2025-26", "due_date": "2026-10-30", **kw}
-    return mw.create_filing(mw.CreateFilingRequest(**body), current_user=USER)
+    return answer(mw.create_filing, mw.CreateFilingRequest(**body), current_user=USER)
 
 
 def test_mgt_7a_is_created_as_an_annual_filing_with_no_year_asked(world):
