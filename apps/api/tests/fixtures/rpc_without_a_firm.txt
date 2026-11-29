@@ -1,0 +1,23 @@
+# Every call to a database function that hands over no firm by name, and why that is all right (POST-A-019).
+# Read tests/test_every_database_function_call_names_its_firm.py before touching this file. Exact both ways: a new call without its
+# firm fails until it passes the firm or is written here, and a line whose call has gone or now passes the firm must come off.
+#
+#   file | enclosing function | database function | reason | note
+#
+# reason is one of: no-tenant (takes no firm or client, and nobody signed in may run it), catalogue (reads only the database's
+# own catalogue), database-asks-the-caller (its latest
+# definition calls assert_caller_acts_for), payload-of-the-caller (the argument is a parameter of the enclosing function).
+core/audit_actor_probe.py | run | audit_actor_probe | no-tenant | Reads who the database believes is acting, to prove the edit log names the person; it reads no firm's rows.
+core/schema_guard.py | live_columns | get_public_schema_columns | catalogue | The schema guard's read of the column catalogue at boot; it holds no tenant's data.
+core/schema_guard.py | live_functions | get_public_schema_functions | catalogue | The schema guard's read of the function catalogue at boot; it holds no tenant's data.
+jobs/claims.py | renew | renew_scheduler_claim | no-tenant | The scheduler's lease on one job run, keyed on the claim's own id; a job runs across every firm by design.
+jobs/claims.py | finish | finish_scheduler_claim | no-tenant | The scheduler's lease on one job run, keyed on the claim's own id; a job runs across every firm by design.
+jobs/claims.py | prune | prune_scheduler_claims | no-tenant | Deletes the scheduler's own old lease rows by age; it reads and writes no firm's records.
+services/email_outbox_service.py | claim_due | claim_email_outbox | no-tenant | The mail worker's claim on the next due messages of every firm, by design; each message carries its own firm.
+services/ledger_door.py | ledger_rpc | settle_receipt_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.
+services/ledger_door.py | ledger_rpc | post_journal_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.
+services/ledger_door.py | ledger_rpc | issue_sales_invoice_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.
+services/ledger_door.py | ledger_rpc | settle_payment_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.
+services/numbering.py | insert_numbered_document_with_lines | numbered_document_atomic | database-asks-the-caller | The header it is handed names the firm and client, and the function refuses a pair the caller may not act for.
+repositories/ai_copilot_repository.py | add_message | increment_message_count | database-asks-the-caller | Keyed on the conversation's id; the function asks whose conversation it is before it counts a message.
+services/delivery_challan_writes.py | create | create_delivery_challan_atomic | payload-of-the-caller | The header is built by the challan service from the route's own firm and client; the function sets them on every line.
