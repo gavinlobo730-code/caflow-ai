@@ -19,6 +19,7 @@ from fastapi import HTTPException
 
 import routers.gst_workspace as gw
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 CLIENT = "client-1"
@@ -76,7 +77,7 @@ def _approve(db, return_id, status="ca_approved", acknowledge_stale=True):
     # file is about, and a test asserting only "refused" would pass for the
     # wrong reason.
     filed_date = "2026-07-11" if status == "submitted" else None
-    return gw.update_gstr3b_status(
+    return answer(gw.update_gstr3b_status,
         return_id, gw.UpdateStatusRequest(
             status=status, ca_approved=True, acknowledge_stale=acknowledge_stale,
             filed_date=filed_date),
@@ -128,7 +129,7 @@ def test_approving_a_return_whose_registration_has_since_gone_is_refused(db):
 
     result = _approve(db, saved["id"])
 
-    assert result["success"] is False
+    assert result["success"] is False and result["status_code"] == 422
     assert PRIMARY in result["error"]
     row = [r for r in db.rows("gstr3b_returns") if r["id"] == saved["id"]][0]
     assert row["status"] == "draft", "the row must not have moved to ca_approved"
@@ -148,7 +149,7 @@ def test_submitting_is_checked_too_not_only_ca_approved(db):
 
     result = _approve(db, saved["id"], status="submitted")
 
-    assert result["success"] is False
+    assert result["success"] is False and result["status_code"] == 422
     assert PRIMARY in result["error"], \
         "refused for the registration, and not for some other reason"
     row = [r for r in db.rows("gstr3b_returns") if r["id"] == saved["id"]][0]

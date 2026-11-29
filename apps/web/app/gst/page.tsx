@@ -737,7 +737,7 @@ export default function GSTPage() {
         filed_date: filedForm.filed_date,
         arn: filedForm.arn.trim(),
       });
-      // The GST workspace router answers refusals as HTTP 200 with
+      // The compliance router may answer a refusal as HTTP 200 with
       // {success:false}; an unchecked call would show "Filed" for a request
       // the server declined.
       if (!res.success) throw new Error(res.error ?? "Failed to update status");

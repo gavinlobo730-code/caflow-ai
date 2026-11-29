@@ -394,7 +394,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
     }
   }
 
-  // THE ANSWER IS READ (POST-A-391). It was awaited and dropped, so a refusal (the router answers one as HTTP 200 with success false, or as a 4xx) changed
+  // THE ANSWER IS READ (POST-A-391). It was awaited and dropped, so a refusal (an error status, which this page's fetch turns into success false) changed
   // nothing on the screen and the KYC looked unchanged for no reason. The sentence is said above the table, where the button that raised it is.
   async function updateKYC(id: string, kyc_status: string) {
     setKycError(null);

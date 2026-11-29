@@ -5232,8 +5232,8 @@ export const api = {
      * Record an MCA filing's status through the route that asks `mca:approve` (Manager and above) for "filed" and
      * the CA's explicit confirmation (POST-A-225). The screen used to write `status: "filed"` with the SRN and date
      * straight into `mca_filings`, so an Executive could record a statutory filing as done, the confirmation and
-     * the audit event never ran, and the date was whatever the page supplied. The route answers a refusal as HTTP
-     * 200 with `{ success: false, error }`: check it.
+     * the audit event never ran, and the date was whatever the page supplied. The route answers a refusal with an
+     * error status since POST-A-033, which `request` throws with the server's sentence.
      *
      * # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: this records a filing the CA made on MCA21, it files nothing.
      */

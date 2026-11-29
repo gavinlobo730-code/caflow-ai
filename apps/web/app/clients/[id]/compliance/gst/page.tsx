@@ -562,7 +562,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
   const [computeResult, setComputeResult] = useState<Record<string, unknown> | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
   const [savingComputed, setSavingComputed] = useState(false);
-  // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answers one as HTTP 200 with success false)
+  // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answered one as HTTP 200 with success false until POST-A-033)
   // closed the dialog and read as a return that was saved. Each sentence is said inside the dialog, beside the button that raised it.
   const [newError, setNewError] = useState<string | null>(null);
   const [saveComputedError, setSaveComputedError] = useState<string | null>(null);
@@ -645,10 +645,9 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
     }
   }
 
-  // res.success IS CHECKED. The GST workspace router answers a refusal as
-  // HTTP 200 with {success: false} — a Manager-or-above check on approval, a
-  // books-check on a stale return — so an unchecked call showed the CA a
-  // status change the server had declined.
+  // res.success IS CHECKED. The GST workspace refuses with an error status since POST-A-033 (a permission check on approval, a
+  // books-check on a stale return), which `apiFetch` turns into success false with the server's sentence; an unchecked call once
+  // showed the CA a status change the server had declined.
   async function updateStatus(id: string, status: string,
                               extra?: { arn?: string; filed_date?: string }) {
     setRowError(null);
@@ -1106,7 +1105,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
   const [computeResult, setComputeResult] = useState<Record<string, unknown> | null>(null);
   const [computeError, setComputeError] = useState<string | null>(null);
   const [savingComputed, setSavingComputed] = useState(false);
-  // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answers one as HTTP 200 with success false)
+  // THE ANSWERS ARE READ (POST-A-391). Creating a return and saving a computed one were awaited and dropped, so a refusal (this router answered one as HTTP 200 with success false until POST-A-033)
   // closed the dialog and read as a return that was saved. Each sentence is said inside the dialog, beside the button that raised it.
   const [newError, setNewError] = useState<string | null>(null);
   const [saveComputedError, setSaveComputedError] = useState<string | null>(null);

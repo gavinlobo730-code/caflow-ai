@@ -36,6 +36,7 @@ from domain.gst.gstr2b import parse_gstr2b
 from domain.gst.gstr2b_routing import Holder, route
 from services import gst_2b_bulk_service as bulk
 from services import gst_2b_reconciliation_service as recon
+from tests._route_answer import answer
 
 FIRM, OTHER_FIRM = "firm-1", "firm-2"
 
@@ -686,7 +687,7 @@ def live(monkeypatch):
 
 
 def _post(files, drop_id=None, user=None):
-    return gw.bulk_gstr2b(gw.GSTR2BBulkRequest(
+    return answer(gw.bulk_gstr2b, gw.GSTR2BBulkRequest(
         files=[gw.GSTR2BBulkFile(name=f["name"], raw_data=f["raw"]) for f in files],
         drop_id=drop_id), user or MANAGER)
 
@@ -724,7 +725,7 @@ def test_a_drop_that_is_not_the_callers_touches_no_file(live):
     written = db.clients_written()
     other = {**MANAGER, "id": "someone-else"}
     out = _post([_file("c.json", CLIENTS["c3"][1])], drop_id=first["drop_id"], user=other)
-    assert out["success"] is False and "not one of yours" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and "not one of yours" in out["error"]
     assert db.clients_written() == written
 
 

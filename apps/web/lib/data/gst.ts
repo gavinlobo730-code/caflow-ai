@@ -1183,8 +1183,8 @@ export async function approveGSTR3B(
     status: "ca_approved",
     ca_approved: true,
   });
-  // This router answers a refusal as HTTP 200 with { success: false, error },
-  // so an unchecked call reports "approved" for a request the server declined.
+  // A refusal is an error status since POST-A-033, which the shared client throws with the server's sentence; `success` is still
+  // read, because an unchecked call once reported "approved" for a request the server had declined.
   if (!res.success) throw new Error(res.error ?? "Failed to approve GSTR-3B");
 }
 
@@ -1547,8 +1547,8 @@ export async function markGSTR3BFiled(
     arn,
     filed_date: filedDate,
   });
-  // This router answers a refusal as HTTP 200 with { success: false, error },
-  // so an unchecked call reports "filed" for a request the server declined.
+  // A refusal is an error status since POST-A-033, which the shared client throws with the server's sentence; `success` is still
+  // read, because an unchecked call once reported "filed" for a request the server had declined.
   if (!res.success) throw new Error(res.error ?? "Failed to mark GSTR-3B as filed");
   return obligationNote((res as { data?: unknown }).data);
 }

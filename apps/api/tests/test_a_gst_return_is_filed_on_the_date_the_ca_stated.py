@@ -52,6 +52,7 @@ from services.gst_filing_record_service import (
     FiledDateRefused, record_filing,
 )
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 CLIENT = "client-1"
@@ -225,7 +226,7 @@ def _save(kind):
 
 
 def _submit(fn, return_id, **kw):
-    return fn(return_id, gw.UpdateStatusRequest(
+    return answer(fn, return_id, gw.UpdateStatusRequest(
         status="submitted", ca_approved=True, acknowledge_stale=True, **kw),
         current_user=USER)
 
@@ -240,7 +241,7 @@ def test_submitting_without_a_date_is_refused_and_nothing_moves(world, kind, fn,
 
     out = _submit(fn, saved["id"], arn="AA270626123456A")
 
-    assert out["success"] is False
+    assert out["success"] is False and out["status_code"] == 422
     assert "Say the date" in out["error"] and ftype in out["error"]
     row = _row(world, table, saved["id"])
     assert row["status"] == "draft", "the status moved on a refused request"
@@ -277,7 +278,7 @@ def test_a_date_that_cannot_be_true_is_refused_before_the_status_moves(
 
     out = _submit(fn, saved["id"], filed_date=bad)
 
-    assert out["success"] is False and fragment in out["error"]
+    assert out["success"] is False and out["status_code"] == 422 and fragment in out["error"]
     assert _row(world, table, saved["id"])["status"] == "draft"
     assert world.rows("filings") == []
 
@@ -317,7 +318,7 @@ def test_a_return_the_caller_may_not_see_is_not_found_before_the_date_is_asked(
     as 'Not found' whatever the request carried."""
     out = _submit(fn, "no-such-return")
 
-    assert out == {"success": False, "data": None, "error": "Not found"}
+    assert out == {"success": False, "data": None, "error": "Not found", "status_code": 404}
 
 
 @pytest.mark.parametrize("kind,fn,table,ftype", ROUTES, ids=[r[0] for r in ROUTES])
@@ -332,7 +333,7 @@ def test_the_refusal_is_the_same_in_mock_mode(monkeypatch, kind, fn, table, ftyp
     monkeypatch.setattr(gw, "_visible_or_none", lambda user, rec: rec)
 
     refused = _submit(fn, "R1")
-    assert refused["success"] is False and "Say the date" in refused["error"]
+    assert refused["success"] is False and refused["status_code"] == 422 and "Say the date" in refused["error"]
     assert store["R1"]["status"] == "ca_approved"
 
     filed = _submit(fn, "R1", filed_date="2026-07-11")
@@ -352,7 +353,7 @@ def test_a_qrmp_return_is_judged_on_its_quarter_through_the_route(world):
         current_user=USER)["data"]
 
     early = _submit(gw.update_gstr1_status, saved["id"], filed_date="2025-05-20")
-    assert early["success"] is False and "2025-06-30" in early["error"]
+    assert early["success"] is False and early["status_code"] == 422 and "2025-06-30" in early["error"]
     assert _row(world, "gstr1_returns", saved["id"])["status"] == "draft"
 
     ok = _submit(gw.update_gstr1_status, saved["id"], filed_date="2025-07-13")

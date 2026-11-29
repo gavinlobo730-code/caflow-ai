@@ -25,6 +25,7 @@ from domain import compliance_record_service as crs
 from core.ist_clock import ist_today
 from mock_data import MOCK_COMPLIANCE_RECORDS
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM, CLIENT = "firm-1", "client-1"
 USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@f.test", "role": "Partner"}
@@ -57,7 +58,7 @@ def _filing(db, *, form="AOC-4", fy=FY, period=None, status="in_progress"):
 
 
 def _file(filing, day):
-    return mw.update_filing_status(
+    return answer(mw.update_filing_status, 
         filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn="T1", filing_date=day), current_user=USER)
 
 
@@ -133,14 +134,14 @@ def test_the_date_that_is_stored_is_the_cleaned_one(world):
 
 def test_a_status_change_without_a_date_is_untouched(world):
     filing = _filing(world, status="not_started")
-    out = mw.update_filing_status(filing["id"], mw.UpdateFilingStatusRequest(status="in_progress", ca_approved=True), current_user=USER)
+    out = answer(mw.update_filing_status, filing["id"], mw.UpdateFilingStatusRequest(status="in_progress", ca_approved=True), current_user=USER)
     assert out["success"] is True and out["data"]["status"] == "in_progress"
 
 
 def test_the_complete_route_stamps_today_and_is_judged_like_any_other_date(world):
     """`PUT .../complete` fills in today when none is given, so a filing for a year that has not ended is refused there too."""
     filing = _filing(world, fy="2030-31")
-    out = mw.complete_filing(filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn="T1"), current_user=USER)
+    out = answer(mw.complete_filing, filing["id"], mw.UpdateFilingStatusRequest(status="filed", ca_approved=True, srn="T1"), current_user=USER)
     assert out["success"] is False and "cannot have been filed before the year ended on 2031-03-31" in out["error"], out
 
 

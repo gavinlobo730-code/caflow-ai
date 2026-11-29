@@ -245,9 +245,9 @@ export default function RisksPage() {
     setLoading(true);
     setPageError(null);
     try {
-      // The GST workspace router answers a refusal as HTTP 200 with
-      // `{success: false}`, so an unchecked call renders an empty register as
-      // though it were a clean one. Check it.
+      // A router may answer a refusal as HTTP 200 with `{success: false}`
+      // (those not yet converted, POST-A-033), so an unchecked call renders an
+      // empty register as though it were a clean one. Check it.
       const res = (await api.risks.register()) as
         { success: boolean; data: RegisterPayload | null; error?: string | null };
       if (!res.success || !res.data) {

@@ -2133,9 +2133,9 @@ writes the real ARN, the filing date, and the **`public.filings`** row that
 screen called that endpoint: `lib/data/gst.ts` wrote `status: "submitted"`
 straight into `gstr3b_returns` over PostgREST, so `rbac()` never ran, the
 backend's `record_filing` never ran either, and **a filed return did not lock
-its period**. It now PATCHes, and checks `res.success` — the GST workspace
-router answers refusals as HTTP 200 with `{success: false}`, so an unchecked
-call showed "Filed" for a request the server had declined.
+its period**. It now PATCHes and checks `res.success`: the GST workspace
+answered a refusal as HTTP 200 until POST-A-033 made it an error status, so an
+unchecked call had shown "Filed" for a request the server declined.
 
 ### Live bank feeds
 

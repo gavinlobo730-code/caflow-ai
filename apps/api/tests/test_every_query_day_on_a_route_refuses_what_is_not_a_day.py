@@ -11,8 +11,8 @@ WHY THIS AND NOT ONLY THE GUARD
 
 WHAT IS NOT CALLED, AND WHY
     `MOCK_RETURNS_FIRST` names the handlers whose mock-mode early return comes before the day is judged, because the access check they make first needs the database: in production
-    the day is judged after it. The set is asserted EXACTLY, so a handler that starts returning early cannot drop out of the test unseen. Two doors answer a refusal in their own
-    `{success: false}` envelope by design (`ENVELOPE`), and are asked for that instead.
+    the day is judged after it. The set is asserted EXACTLY, so a handler that starts returning early cannot drop out of the test unseen. One door answers a refusal in its own
+    `{success: false}` envelope by design (`ENVELOPE`), and is asked for that instead.
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ MOCK_RETURNS_FIRST = {
     "routers/fixed_assets.py::preview_disposal",
 }
 #: Doors that answer a refusal in the `{success: false}` envelope, as their own tests pin.
-ENVELOPE = {"routers/income_tax.py::regime_election", "routers/mca_workspace.py::mca_calendar"}
+ENVELOPE = {"routers/income_tax.py::regime_election"}
 #: Doors judged by the earlier slices, outside this batch.
 EARLIER = {"recurring_invoices", "recurring_purchase_bills", "recurring_journals", "late_interest"}
 

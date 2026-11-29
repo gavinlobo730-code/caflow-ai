@@ -19,10 +19,10 @@ WHAT THIS ASSERTS
 from __future__ import annotations
 
 import pytest
-from fastapi import HTTPException
 
 import routers.mca_workspace as mw
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 CLIENT = "client-1"
@@ -54,7 +54,7 @@ def _row(db):
 
 
 def _status(user, status, **kw):
-    return mw.update_filing_status(
+    return answer(mw.update_filing_status, 
         FILING, mw.UpdateFilingStatusRequest(status=status, ca_approved=True, **kw), current_user=user)
 
 
@@ -65,9 +65,7 @@ def _a_filed_filing(world):
 
 
 def test_an_executive_cannot_record_a_filing_as_filed(world):
-    with pytest.raises(HTTPException) as e:
-        _status(EXEC, "filed", srn="SRN1", filing_date="2026-10-20")
-    assert e.value.status_code == 403
+    assert _status(EXEC, "filed", srn="SRN1", filing_date="2026-10-20")["status_code"] == 403
     assert _row(world)["status"] == "not_started" and _row(world)["srn"] is None
 
 
@@ -81,7 +79,7 @@ def test_an_executive_cannot_reopen_or_rewrite_a_filed_filing(world):
     before = dict(_row(world))
     for target in ("not_started", "in_progress", "overdue"):
         out = _status(EXEC, target, srn="SRN-ALTERED")
-        assert out["success"] is False and "may approve MCA filings" in out["error"], target
+        assert out["status_code"] == 403 and "may approve MCA filings" in out["error"], target
     assert _row(world) == before
 
 
@@ -103,11 +101,9 @@ def test_the_grid_decides_per_person_in_both_directions(world):
     assert _row(world)["status"] == "filed"
 
     denied = _user("Manager", "mgr2", permission_overrides={"mca:approve": False})
-    with pytest.raises(HTTPException) as e:
-        _status(denied, "filed", srn="SRN10", filing_date="2026-06-22")
-    assert e.value.status_code == 403
+    assert _status(denied, "filed", srn="SRN10", filing_date="2026-06-22")["status_code"] == 403
     out = _status(denied, "in_progress")          # a filed filing is the approver's to reopen
-    assert out["success"] is False and _row(world)["status"] == "filed"
+    assert out["status_code"] == 403 and _row(world)["status"] == "filed"
 
 
 def test_a_refused_update_is_not_read_as_success(world, monkeypatch):
@@ -132,4 +128,4 @@ def test_a_refused_update_is_not_read_as_success(world, monkeypatch):
 
     out = _status(MANAGER, "filed", srn="SRN1", filing_date="2026-10-20")
 
-    assert out["success"] is False and "not changed" in out["error"]
+    assert out["status_code"] == 409 and "not changed" in out["error"]

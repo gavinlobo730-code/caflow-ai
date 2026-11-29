@@ -27,6 +27,7 @@ import routers.gst_workspace as gw
 import routers.gst_portal as gp
 import routers.gst as g
 from domain.gst import registrations
+from tests._route_answer import answer
 
 FIRM = "firm-1"
 MINE, THEIRS = "client-mine", "client-theirs"
@@ -169,22 +170,22 @@ READS = [("get_gstr3b", "G3")]
 
 @pytest.mark.parametrize("fn,pfx", READS, ids=[r[0] for r in READS])
 def test_a_return_belonging_to_another_client_reads_as_not_found(fn, pfx, rows, deny):
-    out = getattr(gw, fn)(f"{pfx}-THEIRS", current_user=USER)
-    assert out["success"] is False
+    out = answer(getattr(gw, fn), f"{pfx}-THEIRS", current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Not found"
 
 
 @pytest.mark.parametrize("fn,pfx", READS, ids=[r[0] for r in READS])
 def test_forbidden_and_nonexistent_are_byte_for_byte_identical(fn, pfx, rows, deny):
     """If they differed, the response itself would confirm which ids are real."""
-    forbidden = getattr(gw, fn)(f"{pfx}-THEIRS", current_user=USER)
-    absent = getattr(gw, fn)(f"{pfx}-NOPE", current_user=USER)
+    forbidden = answer(getattr(gw, fn), f"{pfx}-THEIRS", current_user=USER)
+    absent = answer(getattr(gw, fn), f"{pfx}-NOPE", current_user=USER)
     assert forbidden == absent
 
 
 @pytest.mark.parametrize("fn,pfx", READS, ids=[r[0] for r in READS])
 def test_your_own_return_still_reads(fn, pfx, rows, deny):
-    out = getattr(gw, fn)(f"{pfx}-MINE", current_user=USER)
+    out = answer(getattr(gw, fn), f"{pfx}-MINE", current_user=USER)
     assert out["success"] is True
     assert out["data"]["id"] == f"{pfx}-MINE"
 
@@ -210,8 +211,8 @@ def test_another_clients_return_cannot_be_submitted(fn, store, pfx, rows, deny,
     """These endpoints had NO read before the update — they fired it and used
     whatever came back, which is too late to refuse anything."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = getattr(gw, fn)(f"{pfx}-THEIRS", _submit(), current_user=USER)
-    assert out["success"] is False
+    out = answer(getattr(gw, fn), f"{pfx}-THEIRS", _submit(), current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404
     assert out["error"] == "Not found"
     assert store[f"{pfx}-THEIRS"]["status"] == "draft", "the return moved anyway"
 
@@ -220,7 +221,7 @@ def test_another_clients_return_cannot_be_submitted(fn, store, pfx, rows, deny,
 def test_your_own_return_can_still_be_submitted(fn, store, pfx, rows, deny,
                                                 monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = getattr(gw, fn)(f"{pfx}-MINE", _submit(), current_user=USER)
+    out = answer(getattr(gw, fn), f"{pfx}-MINE", _submit(), current_user=USER)
     assert out["success"] is True
     assert store[f"{pfx}-MINE"]["status"] == "submitted"
 
@@ -229,8 +230,8 @@ def test_your_own_return_can_still_be_submitted(fn, store, pfx, rows, deny,
 def test_a_missing_return_looks_the_same_as_a_forbidden_one(fn, store, pfx, rows,
                                                             deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    forbidden = getattr(gw, fn)(f"{pfx}-THEIRS", _submit(), current_user=USER)
-    absent = getattr(gw, fn)(f"{pfx}-NOPE", _submit(), current_user=USER)
+    forbidden = answer(getattr(gw, fn), f"{pfx}-THEIRS", _submit(), current_user=USER)
+    absent = answer(getattr(gw, fn), f"{pfx}-NOPE", _submit(), current_user=USER)
     assert forbidden == absent
 
 
@@ -299,8 +300,8 @@ def live_db(monkeypatch):
 
 def test_the_live_read_happens_before_the_update(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = gw.update_gstr1_status("G1-THEIRS", _submit(), current_user=USER)
-    assert out["success"] is False and out["error"] == "Not found"
+    out = answer(gw.update_gstr1_status, "G1-THEIRS", _submit(), current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404 and out["error"] == "Not found"
     assert [op for _n, op, _c in live_db.log] == ["select"], \
         "the update ran despite the refusal"
     assert deny == [THEIRS], \
@@ -313,15 +314,15 @@ def test_another_firms_return_is_not_reachable_on_the_live_path(live_db, deny,
     the same query, and the mock store has no firm filter at all — so this can
     only be tested on the live path."""
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = gw.update_gstr1_status("G1-OTHER-FIRM", _submit(), current_user=USER)
-    assert out["success"] is False and out["error"] == "Not found"
+    out = answer(gw.update_gstr1_status, "G1-OTHER-FIRM", _submit(), current_user=USER)
+    assert out["success"] is False and out["status_code"] == 404 and out["error"] == "Not found"
     assert [op for _n, op, _c in live_db.log] == ["select"]
     assert deny == [], "the client guard was reached for another firm's row"
 
 
 def test_the_live_path_still_submits_your_own_return(live_db, deny, monkeypatch):
     monkeypatch.setattr("core.permissions.can", lambda *a, **k: True)
-    out = gw.update_gstr1_status("G1-MINE", _submit(), current_user=USER)
+    out = answer(gw.update_gstr1_status, "G1-MINE", _submit(), current_user=USER)
     assert out["success"] is True
     assert "update" in [op for _n, op, _c in live_db.log]
 

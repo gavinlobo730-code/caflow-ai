@@ -28,6 +28,7 @@ from pydantic import ValidationError
 import core.supabase_client as sc
 import routers.mca_workspace as mw
 from routers.mca_workspace import CreateDirectorRequest, create_director
+from tests._route_answer import answer
 
 PARTNER = {"firm_id": "F-mca", "id": "u1", "auth_user_id": "a1", "role": "Partner"}
 
@@ -73,7 +74,7 @@ def test_a_malformed_date_is_refused_naming_the_field(bad):
 # ── The handler ─────────────────────────────────────────────────────────────
 
 def test_a_director_with_no_appointment_date_is_added():
-    res = create_director(_req(), PARTNER)
+    res = answer(create_director, _req(), PARTNER)
     assert res["success"] is True, res
     assert res["data"]["date_of_appointment"] is None
 
@@ -115,8 +116,8 @@ def against(monkeypatch):
 def test_the_insert_carries_iso_text_or_null_never_a_date_object(against):
     import json
     db = against(_DB())
-    create_director(_req(date_of_appointment="2024-04-01"), PARTNER)
-    create_director(_req(din="07654321"), PARTNER)
+    answer(create_director, _req(date_of_appointment="2024-04-01"), PARTNER)
+    answer(create_director, _req(din="07654321"), PARTNER)
     first, second = db.inserted
     assert first["date_of_appointment"] == "2024-04-01"
     assert second["date_of_appointment"] is None
@@ -126,7 +127,7 @@ def test_the_insert_carries_iso_text_or_null_never_a_date_object(against):
 def test_a_din_already_on_file_says_so(against):
     against(_DB(_PgError("23505", 'duplicate key value violates unique '
                                   'constraint "mca_directors_client_id_din_key"')))
-    res = create_director(_req(), PARTNER)
+    res = answer(create_director, _req(), PARTNER)
     assert res["success"] is False
     assert res["error"] == "This DIN is already recorded for this client."
 
@@ -134,7 +135,7 @@ def test_a_din_already_on_file_says_so(against):
 def test_another_refusal_the_database_names_is_said_rather_than_retried(against):
     against(_DB(_PgError("23514", 'new row for relation "mca_directors" violates '
                                   'check constraint "mca_directors_kyc_status_check"')))
-    res = create_director(_req(kyc_status="expired"), PARTNER)
+    res = answer(create_director, _req(kyc_status="expired"), PARTNER)
     assert res["success"] is False
     assert "try again" not in res["error"].lower()
     assert "not allowed" in res["error"]
