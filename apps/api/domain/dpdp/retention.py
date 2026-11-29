@@ -147,7 +147,7 @@ from datetime import date
 from enum import Enum
 
 from core.ist_clock import ist_fy_label, ist_today, normalise_fy_label
-from services.compliance_engine import gstr9_due_date
+from domain.compliance_engine import gstr9_due_date
 
 # Whose duty the retention is. Not decoration: it decides what the refusal
 # sentence can honestly say (see the module docstring).

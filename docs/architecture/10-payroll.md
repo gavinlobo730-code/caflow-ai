@@ -427,7 +427,7 @@ never a redesign: it was the wrong numbers, and every item was verified above.
 | 8 | Salary structures wired, so a named structure applies to an employee and a revision records the structure that produced it | `domain/payroll/salary_structure.py`; migration 330 |
 | 9 | Month-end pack: the salary register and every payslip in one zip, built by the server | `GET /api/payroll/runs/{run_id}/payslips.zip` |
 | 10 | One payroll surface: the 13th top-level workspace, six screens (`/payroll`, `/payroll/people`, `/payroll/declarations`, `/payroll/statutory`, `/payroll/reports`, `/payroll/attendance`) | `components/panels/PayrollPanel.tsx`; `lib/workspace/workspaceConfig.ts` |
-| 11 | Payroll dates in the deadline view, and a payroll column on the client list | `services/compliance_engine.py::payroll_deposit_due_dates`; `payroll_enabled` in `apps/web/app/clients/page.tsx` |
+| 11 | Payroll dates in the deadline view, and a payroll column on the client list | `domain/compliance_engine.py::payroll_deposit_due_dates`; `payroll_enabled` in `apps/web/app/clients/page.tsx` |
 | 12 | Per-client payroll enablement, the cost brake | migration 332; `payroll:enable` in `core/permissions.py` |
 
 Shipped beyond the twelve: the client-month queue on `/payroll`

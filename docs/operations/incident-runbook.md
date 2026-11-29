@@ -56,7 +56,7 @@ Where the incident note is kept, and the chat or call everyone joins: [FILL IN: 
 **A deadline raises a level.** PracticeSync prepares returns and never files them, so an outage by itself
 cannot make a client miss a filing; the CA can still file on the portal. What an outage costs is the
 preparation, and that costs most on the days the work is due: the 7th (TDS deposit), the 11th (GSTR-1), the
-20th (GSTR-3B), the advance-tax dates and 31 July (ITR). `apps/api/services/compliance_engine.py` is the
+20th (GSTR-3B), the advance-tax dates and 31 July (ITR). `apps/api/domain/compliance_engine.py` is the
 authority for every date. **Raise any incident by one level when the broken workflow is due that day.**
 
 The response goals are the owner's to ratify. They are an internal on-call target and not a service level:

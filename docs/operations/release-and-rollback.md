@@ -49,7 +49,7 @@ None of this is enforced; it is what to do on purpose.
    say what the owner is accepting.
 4. **Do not merge it on a deadline day** if it can wait: the 7th, the 11th and the 20th of the month, the
    advance-tax dates and 31 July are the days a CA is working in the product
-   (`apps/api/services/compliance_engine.py` is the authority for every date). A recommendation, not a rule.
+   (`apps/api/domain/compliance_engine.py` is the authority for every date). A recommendation, not a rule.
 5. **After it merges**, watch the migration job, then `/health` and `/ready`, then run the API smoke by hand
    (Actions, API smoke, Run workflow). The smoke run **skips green** when its secrets are not set, so check its
    log says it ran.

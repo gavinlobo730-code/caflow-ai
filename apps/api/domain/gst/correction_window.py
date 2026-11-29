@@ -36,7 +36,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
-from services.compliance_engine import correction_window_closes, november_30_cutoff
+from domain.compliance_engine import correction_window_closes, november_30_cutoff
 
 # How far ahead a window starts being called out. A month is roughly the time
 # needed to find the drift, decide the treatment, and get it into a return that

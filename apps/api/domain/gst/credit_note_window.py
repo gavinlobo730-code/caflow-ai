@@ -56,12 +56,12 @@ def window_closes(supply_date: date, annual_return_filed_on: Optional[date] = No
     """The last day a credit note against this supply can carry tax.
 
     Delegates the "whichever is earlier" to
-    `services/compliance_engine.correction_window_closes`, which is the one
+    `domain/compliance_engine.correction_window_closes`, which is the one
     place that knows an early GSTR-9 shuts the window early (GST-09). Written
     as a delegation rather than a `date(y, 11, 30)` so a change to that rule
     reaches this one.
     """
-    from services.compliance_engine import correction_window_closes
+    from domain.compliance_engine import correction_window_closes
     return correction_window_closes(_fy_end_year(supply_date), annual_return_filed_on)
 
 

@@ -66,7 +66,7 @@ All builders are pure: they take rows and return a payload plus **gaps** — a p
 
 ## Statutory due dates (domain rules)
 
-`services/compliance_engine.py` is the single source. GSTR-1: 11th of the following month (13th after the quarter for a QRMP filer) · GSTR-3B: 20th of the following month (22nd or 24th after the quarter, by the State of registration) · IFF: 13th, optional · GSTR-9 (annual): 31 December.
+`domain/compliance_engine.py` is the single source. GSTR-1: 11th of the following month (13th after the quarter for a QRMP filer) · GSTR-3B: 20th of the following month (22nd or 24th after the quarter, by the State of registration) · IFF: 13th, optional · GSTR-9 (annual): 31 December.
 
 ## All amounts are INR
 

@@ -50,13 +50,8 @@ domain must not import services | domain.compliance_record_service | services.ti
 domain must not import services | domain.currency.document_currency | services.phase2_journal_service | 1
 domain must not import services | domain.currency.fx_revaluation_service | services.period_validation_service | 1
 domain must not import services | domain.currency.fx_revaluation_service | services.phase2_journal_service | 1
-domain must not import services | domain.dpdp.retention | services.compliance_engine | 1
-domain must not import services | domain.gst.correction_window | services.compliance_engine | 1
-domain must not import services | domain.gst.credit_note_window | services.compliance_engine | 1
-domain must not import services | domain.gst.gstr3b_computer | services.compliance_engine | 1
 domain must not import services | domain.income_tax.assessee | services.compliance_obligation_service | 1
 domain must not import services | domain.income_tax.form26as_service | services.timeline_service | 1
-domain must not import services | domain.income_tax.regime_election | services.compliance_engine | 1
 domain must not import services | domain.inventory_service | services.itc_register_service | 1
 domain must not import services | domain.inventory_service | services.phase2_journal_service | 13
 domain must not import services | domain.reporting.fixed_asset_movement | services.phase2_journal_service | 1
