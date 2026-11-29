@@ -4,6 +4,8 @@ Taken by Claude under the owner's standing instructions in `CLAUDE.md` (three te
 
 The ids are the ledger's. `D1`-`D15` are the owner decisions in `decisions-and-strategy.md`; `CKPT-1`-`CKPT-9` are the checkpoint note's. A decision here is a record, not a promise of a date: **build** means it is now Claude-alone work (whatever its id letter says), taken in the order of impact in the plan (security gaps first, then anything false on a screen, then statutory correctness, then the rest).
 
+**Changed by the owner on 29 November 2026 (in chat):** the rows for POST-B-171, POST-B-196, POST-B-217, POST-B-280, POST-B-323, POST-B-324 and POST-B-325 no longer hold. The owner's decision is written on each item's ledger line (POST-B-323's closure is in `checked-closed.md`), and that line wins over the row below.
+
 **Counts:** 131 to build, 20 decided but waiting on something only the owner can supply, 97 to wait until someone asks, 57 to keep as they are. Rows that depend on money, on the owner, or on a statutory or legal reading are in `owner-list.md`.
 
 ## 1. Decided: build
