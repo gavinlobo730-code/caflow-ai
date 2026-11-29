@@ -71,7 +71,8 @@ WHAT THIS DOES NOT SEE (and says so rather than implying it does)
       having come out of a scoped read (that is the class of the inventory fix, which this
       guard did NOT flag); a call handed `firm_id` or `current_user` vouches for its return
       value even when the callee queries nothing; a non-ownership `assert_*` that names
-      `firm_id` counts as a gate; a gate whose result is ignored still counts. An allowlist
+      `firm_id` counts as a gate; a gate whose result is ignored still counts (a gate that sits on an
+      optional path or under a swallowed `except` no longer does: CLOSED 29-11-2026, the shape controls below). An allowlist
       line WAS bound to (file, function, table, operation, count) and not to the chain's
       content, so a predicate could change under a standing key: CLOSED on 28-11-2026
       (POST-A-019, (3)), every line carries `chain=` and the guard below holds it. Smaller, and CLOSED on
@@ -849,6 +850,67 @@ def test_a_query_that_is_gated_not_filtered_survives_losing_its_filter_by_design
     needle = '.eq("firm_id", current_user.get("firm_id")).eq("client_id", client_id))'
     assert src.count(needle) == 1
     assert _newly_unscoped(rel, src, src.replace(needle, '.eq("client_id", client_id))')) == []
+
+
+_HEAD = "from core.authz import assert_client_access, can_access_client\n\n"
+_READ = 'db.table("customers").select("*").eq("client_id", client_id).execute().data'
+_GATE = "assert_client_access(current_user, client_id)"
+
+#: (a shape, whether the read is cleared). A gate counts only when the read cannot run without it having run (POST-A-019, (2)).
+_GATE_SHAPES = {
+    "the gate runs first, on every path":
+        (f"def show(db, current_user, client_id, flag):\n    {_GATE}\n    return {_READ}\n", True),
+    "the gate sits in an if the read is not in":
+        (f"def show(db, current_user, client_id, flag):\n    if flag:\n        {_GATE}\n    return {_READ}\n", False),
+    "the gate is an if's own test":
+        ("def show(db, current_user, client_id, flag):\n    if not can_access_client(current_user, client_id):\n"
+         f"        raise PermissionError(\"no\")\n    return {_READ}\n", True),
+    "the gate is in a loop the read comes after":
+        (f"def show(db, current_user, client_id, items):\n    for _i in items:\n        {_GATE}\n    return {_READ}\n", False),
+    "a broad handler swallows the gate's refusal and the read is after it":
+        (f"def show(db, current_user, client_id, flag):\n    try:\n        {_GATE}\n    except Exception:\n        pass\n"
+         f"    return {_READ}\n", False),
+    "the handler raises again":
+        (f"def show(db, current_user, client_id, flag):\n    try:\n        {_GATE}\n    except Exception:\n        raise\n"
+         f"    return {_READ}\n", True),
+    "the read is in the same try as the gate":
+        (f"def show(db, current_user, client_id, flag):\n    try:\n        {_GATE}\n        return {_READ}\n"
+         "    except Exception:\n        return None\n", True),
+    "the gate is in a function that is only defined":
+        (f"def show(db, current_user, client_id, flag):\n    def later():\n        {_GATE}\n    return {_READ}\n", False),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_GATE_SHAPES))
+def test_a_gate_counts_only_when_the_read_cannot_run_without_it(shape):
+    """The reader used to clear a read keyed on an id a gate had been handed anywhere earlier in the function, so a gate in
+    a branch the read is not in, a swallowed refusal or a function that is never called counted. Measured on 29-11-2026:
+    six chains in the tree rested on such a gate; five are cleared by other evidence now and the sixth reads `firms`, which
+    is not judged."""
+    source, cleared = _GATE_SHAPES[shape]
+    found = _unscoped_in("routers/_a_control.py", _HEAD + source)
+    key = ("routers/_a_control.py", "show", "customers", "read")
+    assert (key not in found) is cleared, f"{shape}: {found}"
+
+
+def test_the_six_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
+    """The tightening reddened nothing in the tree: each of the six measured chains is cleared by evidence that does not
+    rest on a gate it could run without. Pinned so a change that takes that evidence away is seen here, with its name."""
+    by_key = {}
+    for ch in scan()[0]:
+        by_key.setdefault((ch.file, ch.function, ch.table), []).append(ch.scoped_by or "")
+    expected = {
+        ("routers/customers.py", "bulk_create_customers", "call:post_opening_balances"),
+        ("routers/purchase_bills.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),
+        ("services/receipt_service.py", "create_receipt_core", "call:journal_for_receipt"),
+        ("services/stock_count_service.py", "post_session", "call:resolve_costing_policy"),
+    }
+    for key in expected:
+        assert key in by_key, f"{key} is no longer a chain the reader finds: re-measure"
+        assert all(by_key[key]), f"{key} lost its evidence: {by_key[key]}"
+        assert not any(v.startswith("gate:") and v in ("gate:assert_open", "gate:can_access_client",
+                                                        "gate:_assert_the_customer_and_the_account_are_the_clients")
+                       for v in by_key[key]), f"{key} still rests on the branch gate: {by_key[key]}"
 
 
 def test_a_new_query_on_customers_with_no_firm_scope_fails():

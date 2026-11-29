@@ -1200,7 +1200,7 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                 if nm and GATE_RE.match(nm) and (allowed_gates is None or nm in allowed_gates):
                     args = [ast.unparse(a) for a in c.args] + [ast.unparse(k.value) for k in c.keywords]
                     gate_calls.append((c.lineno, nm, set(args),
-                                       list(c.args) + [k.value for k in c.keywords]))
+                                       list(c.args) + [k.value for k in c.keywords], c))
         got = {"nodes": nodes, "gates": gate_calls}
         scope_cache[id(outer)] = got
         return got
@@ -1372,16 +1372,16 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                     vtext = ast.unparse(f.value)
                     root = _root_name(f.value)
                     how = None
-                    for ln, gname, args, _argnodes in inf["gates"]:
-                        if ln < ch.line and vtext in args:
+                    for ln, gname, args, _argnodes, gnode in inf["gates"]:
+                        if ln < ch.line and vtext in args and _gate_dominates(gnode, raw.top, parent):
                             how = f"gate:{gname}"
                             break
                     if how is None:
                         vref = _field_ref(f.value) or _alias_ref(inf["nodes"], f.value, ch.line)
                         if vref is not None:
                             derived = _derives_from(inf["nodes"], vref[0])
-                            for ln, gname, _args, argnodes in inf["gates"]:
-                                if ln >= ch.line:
+                            for ln, gname, _args, argnodes, gnode in inf["gates"]:
+                                if ln >= ch.line or not _gate_dominates(gnode, raw.top, parent):
                                     continue
                                 if any((ar := _field_ref(an)) is not None and ar[1] == vref[1]
                                        and (ar[0] == vref[0] or ar[0] in derived)
@@ -1455,7 +1455,7 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                     if root in _fn_params(raw.outer) and root not in ("db", "firm_id", "self", "cls"):
                         ch.payload_param = root
 
-    gate_names = sorted({gname for inf in scope_cache.values() for _l, gname, _a, _n in inf["gates"]})
+    gate_names = sorted({gname for inf in scope_cache.values() for _l, gname, _a, _n, _c in inf["gates"]})
     return chains + unresolved, gate_names
 
 
@@ -1487,6 +1487,69 @@ def _pass_through(idx: _Index, raw: _Raw, ch: Chain, filters: list, targets: "Ca
         ch.scoped_by = "pass-through"
 
 
+_BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.BoolOp, ast.comprehension, ast.ExceptHandler,
+             ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef, ast.Match, ast.match_case)
+_SWALLOWABLE = {"Exception", "BaseException", "HTTPException"}
+
+
+def _falls_through(handler: ast.ExceptHandler) -> bool:
+    """A broad handler whose body can end without raising, returning or leaving the loop: a refusal it catches is lost."""
+    name = ast.unparse(handler.type) if handler.type is not None else "bare"
+    caught = {n.strip() for n in name.strip("()").split(",")}
+    if not (caught & (_SWALLOWABLE | {"bare"})):
+        return False
+    last = handler.body[-1] if handler.body else None
+    return not isinstance(last, (ast.Raise, ast.Return, ast.Continue, ast.Break))
+
+
+def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
+    """Can the chain run WITHOUT the gate having run and passed? (POST-A-019, (2))
+
+    A gate counts as evidence only when every path to the chain goes through it. It does not when, on the gate's side of
+    the lowest node the two share, it sits in a branch (an `if`, a loop body, an `except`, a comprehension, a conditional
+    expression, a nested function), or inside a `try` whose broad handler falls through while the chain is outside it.
+    At the shared node: a gate in an `if`'s test or a loop's iterable runs before either branch; a gate in a `try` body
+    vouches for its `else` and nothing after a handler; anything else is read in source order, which the caller has already
+    asked of the line numbers. Name-based like the rest of this reader: it says the gate RAN first, not that it refuses."""
+    chain_path: dict[int, ast.AST] = {}
+    below = None
+    n = chain
+    while n is not None:
+        chain_path[id(n)] = below
+        below, n = n, parent.get(n)
+    child, n = gate, parent.get(gate)
+    while n is not None and id(n) not in chain_path:
+        if isinstance(n, _BRANCHES):
+            if isinstance(n, (ast.If, ast.While)) and child is n.test:
+                pass
+            elif isinstance(n, (ast.For, ast.AsyncFor)) and child is n.iter:
+                pass
+            elif isinstance(n, ast.BoolOp) and child is n.values[0]:
+                pass
+            elif isinstance(n, ast.IfExp) and child is n.test:
+                pass
+            else:
+                return False
+        if isinstance(n, ast.Try) and child in n.body and any(_falls_through(h) for h in n.handlers):
+            return False
+        child, n = n, parent.get(n)
+    if n is None:
+        return True
+    chain_child = chain_path[id(n)]
+    if isinstance(n, ast.Try):
+        return child in n.body and chain_child in n.body or (child in n.body and chain_child in n.orelse)
+    if isinstance(n, (ast.If, ast.IfExp)):
+        return child is n.test or ((child in getattr(n, "body", []) or child is getattr(n, "body", None))
+                                   == (chain_child in getattr(n, "body", []) or chain_child is getattr(n, "body", None)))
+    if isinstance(n, (ast.For, ast.AsyncFor)):
+        return child is n.iter or (child in n.body and chain_child in n.body)
+    if isinstance(n, ast.While):
+        return child is n.test or (child in n.body and chain_child in n.body)
+    if isinstance(n, ast.BoolOp):
+        return n.values.index(child) < n.values.index(chain_child) if child in n.values and chain_child in n.values else True
+    return True
+
+
 def _wrapping_gate(top: ast.AST, parent: dict, allowed: set[str] | None) -> str | None:
     """`_assert_engagement_scope(user, repo.find_by_id(id))`: the read is an
     argument of the gate, which sees what it returned and refuses it."""
@@ -1516,7 +1579,7 @@ def _reads_firm_of_result(nodes: list, raw: "_Raw", gates: list, line: int, pare
     """
     seeds = {raw.assigned_to} if raw.assigned_to else set()
     names = _verified_names(nodes, {id(raw.top)}, seeds)
-    for ln, _nm, args, _argnodes in gates:
+    for ln, _nm, args, _argnodes, _gnode in gates:
         # A CLIENT gate is not a check of the row it is handed the client of:
         # `can_access_client(user, None)` is True (a firm-level row has no client
         # scope), so a row with no client_id passes it whoever's it is. It vouches
