@@ -1014,10 +1014,10 @@ def get_gstr3b(return_id: str, current_user: dict = Depends(rbac("gst", "read"))
         raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
 
 
-def _refuse_a_gstr3b_status_request_on_its_face(body: UpdateStatusRequest, current_user: dict) -> None:
-    """Refuse what is wrong with a GSTR-3B status request before any row is read, or return. Moved out of
-    `update_gstr3b_status` unchanged when its refusals became error statuses (POST-A-033), which took it past the
-    complexity limit."""
+def _refuse_a_gstr3b_status_request_on_its_face(body: UpdateStatusRequest) -> None:
+    """Refuse what is wrong with a GSTR-3B status request on its face (the status and the CA's confirmation), or return.
+    Moved out of `update_gstr3b_status` unchanged when its refusals became error statuses (POST-A-033), which took it
+    past the complexity limit. The permission is asked in the route itself, where a reader of the route sees it."""
     allowed = {"draft", "validated", "ca_approved", "submitted"}
     if body.status not in allowed:
         raise HTTPException(status_code=422, detail=f"Invalid status. Allowed: {allowed}")
@@ -1025,11 +1025,6 @@ def _refuse_a_gstr3b_status_request_on_its_face(body: UpdateStatusRequest, curre
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     if body.status in ("ca_approved", "submitted") and not body.ca_approved:
         raise HTTPException(status_code=422, detail="Explicit ca_approved=true required for ca_approved/submitted status. CA must confirm.")
-
-    # CGST Act §39: only Manager+ can approve/submit a GSTR-3B return —
-    # ca_approved=true alone is a caller-supplied flag, not proof of role. Per person: see update_gstr1_status.
-    if body.status in ("ca_approved", "submitted") and not can_user(current_user, "gst", "approve"):
-        raise HTTPException(status_code=403, detail="Only someone who may approve GST returns can approve or submit a GST return.")
 
 
 @router.patch("/gstr3b/{return_id}/status")
@@ -1044,7 +1039,12 @@ def update_gstr3b_status(
     """
     try:
         firm_id = current_user["firm_id"]
-        _refuse_a_gstr3b_status_request_on_its_face(body, current_user)
+        _refuse_a_gstr3b_status_request_on_its_face(body)
+
+        # CGST Act §39: only Manager+ can approve/submit a GSTR-3B return —
+        # ca_approved=true alone is a caller-supplied flag, not proof of role. Per person: see update_gstr1_status.
+        if body.status in ("ca_approved", "submitted") and not can_user(current_user, "gst", "approve"):
+            raise HTTPException(status_code=403, detail="Only someone who may approve GST returns can approve or submit a GST return.")
 
         # Read first. Moving a return to "submitted" is the write this router
         # exists to gate (CGST §37/§39) — a check that happens after it has
