@@ -71,11 +71,13 @@ WHAT THIS DOES NOT SEE (and says so rather than implying it does)
       having come out of a scoped read (that is the class of the inventory fix, which this
       guard did NOT flag); a call handed `firm_id` or `current_user` vouches for its return
       value even when the callee queries nothing; a non-ownership `assert_*` that names
-      `firm_id` counts as a gate. CLOSED 29-11-2026 (the shape controls below): a gate that sits on an
+      `firm_id` counted as a gate. CLOSED 29-11-2026 (the shape controls below): a gate that sits on an
       optional path or under a swallowed `except`, a yes-or-no gate whose answer nothing acts on, and a value from a scoped
       read bound only on a path the later read is not on, no longer count; and a reference read off ANOTHER row vouches
       only when the database ties that column to the tenant (a client, customer, supplier or member, migrations 565 and
-      566, the row's firm or its own id), so the inventory fix's class is now found. An allowlist
+      566, the row's firm or its own id), so the inventory fix's class is now found; and a gate counts only when it REFUSES
+      what it did not find under the firm (a period lock, a role check or a check that a value was sent names the firm and
+      vouches for nothing). An allowlist
       line WAS bound to (file, function, table, operation, count) and not to the chain's
       content, so a predicate could change under a standing key: CLOSED on 28-11-2026
       (POST-A-019, (3)), every line carries `chain=` and the guard below holds it. Smaller, and CLOSED on
@@ -968,12 +970,33 @@ def test_a_reference_off_a_firms_row_vouches_only_when_the_database_ties_it_to_t
     assert (key not in found) is cleared, f"{shape}: {found}"
 
 
+def test_a_period_lock_or_a_role_check_is_not_an_ownership_check_in_the_tree():
+    """Measured on 29-11-2026: of the 88 gate names that counted, 18 named the firm without refusing what they did not find
+    under it (period locks, currency and numbering checks, the partner-only checks, the item-ownership check of a line), and
+    one chain rested on one of them (the receipt's no-database branch, now listed with its true reason). Pinned both ways on
+    names that matter, so a change to the rule that lets a lock vouch again, or stops a real ownership check, is seen here."""
+    verified = S.verified_gates(API)
+    for name in ("assert_open", "assert_partner_for_internal_id", "_assert_open_where_a_receipt_feeds_a_return",
+                 "assert_not_closed", "assert_payroll_enabled"):
+        assert name not in verified, f"{name} does not refuse what it did not find under the firm, and must not vouch"
+    for name in ("assert_client_access", "can_access_client", "_assert_owns_template", "_assert_owns_run",
+                 "_assert_tasks_in_firm", "_load_article_or_404", "_assert_via_parent", "_load_return_or_none"):
+        assert name in verified, f"{name} is an ownership check and stopped counting"
+
+
 def test_the_six_chains_that_rested_on_a_gate_in_a_branch_are_cleared_by_something_else():
     """The tightening reddened nothing in the tree: each of the six measured chains is cleared by evidence that does not
-    rest on a gate it could run without. Pinned so a change that takes that evidence away is seen here, with its name."""
+    rest on a gate it could run without. Pinned so a change that takes that evidence away is seen here, with its name.
+
+    One of the receipt's two journal calls, the one in the branch with no database, was cleared until 29-11-2026 by the
+    portal-lock check, which is not an ownership check (POST-A-019, the last part). It is on the list now with the reason
+    that holds: the route asks `assert_client_access` of the client before it hands the payload on, as the supplier
+    payment's twin does."""
+    listed = {(k[0], k[1], k[2]) for k in allowlist()}
     by_key = {}
     for ch in scan()[0]:
-        by_key.setdefault((ch.file, ch.function, ch.table), []).append(ch.scoped_by or "")
+        by_key.setdefault((ch.file, ch.function, ch.table), []).append(
+            ch.scoped_by or ("listed" if (ch.file, ch.function, ch.table) in listed else ""))
     expected = {
         ("routers/customers.py", "bulk_create_customers", "call:post_opening_balances"),
         ("routers/purchase_bills.py", "receive_purchase_bill", "call:journal_for_purchase_bill"),

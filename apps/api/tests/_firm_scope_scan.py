@@ -2049,6 +2049,109 @@ def _code_mentions_firm(node: ast.AST) -> bool:
     return False
 
 
+def _mentions_firm(expr: ast.AST) -> bool:
+    for n in ast.walk(expr):
+        if isinstance(n, ast.Name) and n.id == "firm_id":
+            return True
+        if isinstance(n, ast.Attribute) and n.attr == "firm_id":
+            return True
+        if isinstance(n, ast.Constant) and n.value == "firm_id":
+            return True
+        if isinstance(n, ast.keyword) and n.arg == "firm_id":
+            return True
+    return False
+
+
+def _params(node: ast.AST) -> set[str]:
+    a = node.args
+    return {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs} | {x.arg for x in (a.vararg, a.kwarg) if x}
+
+
+def _value_root(expr: ast.AST) -> str | None:
+    while isinstance(expr, (ast.Attribute, ast.Subscript)):
+        expr = expr.value
+    if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute):
+        return _value_root(expr.func.value)
+    return expr.id if isinstance(expr, ast.Name) else None
+
+
+def _absence_atom(test: ast.AST, params: set[str], ownership: set[str]) -> bool:
+    """Is `test` a question about whether the thing asked for was FOUND? `not rows`, `found is None`, `len(rows) != len(ids)`,
+    a firm compared and found different, or a negated call that is handed the firm or is itself an ownership check. A
+    parameter negated (`not date`) asks whether the caller sent something, which is not ownership."""
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        inner = test.operand
+        if isinstance(inner, ast.Call):
+            f = inner.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            return name in ownership or _mentions_firm(inner)
+        root = _value_root(inner)
+        return root is not None and root not in params
+    if isinstance(test, ast.Compare) and len(test.ops) == 1:
+        op, left, right = test.ops[0], test.left, test.comparators[0]
+        if isinstance(op, (ast.Is, ast.Eq)) and isinstance(right, ast.Constant) and right.value in (None, 0):
+            root = _value_root(left.args[0] if isinstance(left, ast.Call) and left.args else left)
+            return root is not None and root not in params
+        if isinstance(op, ast.NotEq):
+            if _mentions_firm(left) or _mentions_firm(right):
+                return True
+            return all(isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == "len" for x in (left, right))
+    return False
+
+
+def _refuses(body: list[ast.stmt], answering: bool, helpers: dict) -> bool:
+    for stmt in body:
+        for n in ast.walk(stmt):
+            if isinstance(n, ast.Raise):
+                return True
+            if answering and isinstance(n, ast.Return) and (n.value is None or (
+                    isinstance(n.value, ast.Constant) and n.value.value in (None, False))):
+                return True
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in helpers:
+                if any(isinstance(m, ast.Raise) for m in ast.walk(helpers[n.func.id])):
+                    return True
+    return False
+
+
+def _refused_when_absent(helper: ast.AST) -> list[int]:
+    """The positions of a helper's parameters whose ABSENCE it refuses (`if not rows: raise`), so a gate that hands it what it
+    read (`_refuse_unowned(firm_id, "run", instance_id, rows)`) is asking whether that was found."""
+    params = [x.arg for x in helper.args.posonlyargs + helper.args.args]
+    out = []
+    for n in ast.walk(helper):
+        if isinstance(n, ast.If) and any(isinstance(m, ast.Raise) for st in n.body for m in ast.walk(st)):
+            alts = n.test.values if isinstance(n.test, ast.BoolOp) and isinstance(n.test.op, ast.Or) else [n.test]
+            for t in alts:
+                if isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not) and isinstance(t.operand, ast.Name) \
+                        and t.operand.id in params:
+                    out.append(params.index(t.operand.id))
+    return out
+
+
+def _refuses_on_absence(node: ast.AST, helpers: dict, ownership: set[str]) -> bool:
+    """Does the definition REFUSE when what it looked for under the firm is not there? That is what makes a check an
+    ownership check. A period lock names the firm too, and refuses when a lock IS there; a role check refuses on who the
+    caller is. Neither says the row is the firm's, so neither vouches for a read (POST-A-019, (2), the last part)."""
+    params = _params(node)
+    answering = bool(ANSWERING_GATE_RE.match(node.name))
+    for n in ast.walk(node):
+        if isinstance(n, ast.If):
+            alts = n.test.values if isinstance(n.test, ast.BoolOp) and isinstance(n.test.op, ast.Or) else [n.test]
+            if any(_absence_atom(t, params, ownership) for t in alts) and _refuses(n.body, answering, helpers):
+                return True
+        if isinstance(n, ast.Return) and isinstance(n.value, ast.Compare) and _mentions_firm(n.value):
+            return True
+        if answering and isinstance(n, ast.IfExp) and isinstance(n.orelse, ast.Constant) \
+                and n.orelse.value in (None, False) and (_value_root(n.test) or "") not in params | {""}:
+            return True                     # `rows[0] if rows else None`: nothing found is the answer None
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in helpers:
+            for i in _refused_when_absent(helpers[n.func.id]):
+                root = _value_root(n.args[i]) if i < len(n.args) else None
+                if root is not None and root not in params:
+                    return True
+    return False
+
+
 @functools.lru_cache(maxsize=8)
 def gate_verdicts(api_root: Path) -> dict[str, tuple[bool, list[str]]]:
     """gate name -> (verified, [files of the definitions that are not]).
@@ -2059,36 +2162,37 @@ def gate_verdicts(api_root: Path) -> dict[str, tuple[bool, list[str]]]:
     nothing must not be vouched for by the one that does.
     """
     defs = gate_definitions(api_root)
-    roots: dict[tuple[str, int], bool] = {}
+    names_firm: dict[tuple[str, int], bool] = {}
     called: dict[tuple[str, int], set[str]] = {}
+    helpers: dict[str, dict] = {}
     for items in defs.values():
         for f, node, _src in items:
-            roots[(f, node.lineno)] = _code_mentions_firm(node)
+            names_firm[(f, node.lineno)] = _code_mentions_firm(node)
             called[(f, node.lineno)] = _called_names(node)
+            if f not in helpers:
+                tree = ast.parse((api_root / f).read_text(encoding="utf-8"))
+                helpers[f] = {n.name: n for n in ast.walk(tree) if isinstance(n, FN) and not GATE_RE.match(n.name)}
     verified_names: set[str] = set()
+
+    def ok_def(name: str, f: str, node: ast.AST) -> bool:
+        key = (f, node.lineno)
+        if names_firm[key] and _refuses_on_absence(node, helpers[f], verified_names):
+            return True
+        return any(c in verified_names and c != name for c in called[key])
+
     for _ in range(8):
         grew = False
         for name, items in defs.items():
             if name in verified_names:
                 continue
-            ok = True
-            for f, node, _src in items:
-                key = (f, node.lineno)
-                if roots[key]:
-                    continue
-                if any(c in verified_names and c != name for c in called[key]):
-                    continue
-                ok = False
-            if ok:
+            if all(ok_def(name, f, node) for f, node, _src in items):
                 verified_names.add(name)
                 grew = True
         if not grew:
             break
     out: dict[str, tuple[bool, list[str]]] = {}
     for name, items in defs.items():
-        bad = [f for f, node, _s in items
-               if not roots[(f, node.lineno)]
-               and not any(c in verified_names and c != name for c in called[(f, node.lineno)])]
+        bad = [f for f, node, _s in items if not ok_def(name, f, node)]
         out[name] = (name in verified_names, bad)
     return out
 

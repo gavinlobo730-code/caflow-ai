@@ -21,6 +21,8 @@ a negative control found:
 from __future__ import annotations
 
 import sys
+
+import pytest
 import textwrap
 from pathlib import Path
 
@@ -239,6 +241,85 @@ def test_a_gate_name_is_verified_only_if_every_definition_carrying_it_is(tmp_pat
         "def _assert_scope(u, r):\n    return r\n", encoding="utf-8")
     ok, bad = S.gate_verdicts(tmp_path)["_assert_scope"]
     assert ok is False and bad == ["routers/b.py"]
+
+
+#: (a gate's definition, whether it is an ownership check). Naming the firm is not enough: the check must REFUSE when what it
+#: looked for under the firm is not there. A period lock refuses when a lock IS there, a role check on who the caller is, and
+#: a check that a value was sent on the caller's own argument; none says a row is the firm's (POST-A-019, the last part).
+_OWNERSHIP_SHAPES = {
+    "a read under the firm that refuses when it finds nothing": ("""
+        def _assert_owned(db, firm_id, row_id):
+            rows = db.table("customers").select("id").eq("id", row_id).eq("firm_id", firm_id).execute().data
+            if not rows:
+                raise ValueError("not found")
+    """, True),
+    "a read handed to a helper that refuses when it is empty": ("""
+        def _refuse_unowned(firm_id, what, row_id, rows):
+            if not rows:
+                raise ValueError(what)
+        def _assert_owned(db, firm_id, row_id):
+            rows = db.table("customers").select("id").eq("id", row_id).eq("firm_id", firm_id).execute().data
+            _refuse_unowned(firm_id, "row", row_id, rows)
+    """, True),
+    "fewer rows found under the firm than were named": ("""
+        def _assert_owned(db, firm_id, ids):
+            rows = db.table("tasks").select("id").in_("id", ids).eq("firm_id", firm_id).execute().data
+            if len(rows) != len(ids):
+                raise ValueError("not found")
+    """, True),
+    "a yes-or-no load that answers None when nothing is found": ("""
+        def _load_owned_or_none(db, firm_id, row_id):
+            rows = db.table("customers").select("*").eq("id", row_id).eq("firm_id", firm_id).execute().data
+            return rows[0] if rows else None
+    """, True),
+    "a period lock that names the firm and refuses when a lock is there": ("""
+        def _assert_owned(db, firm_id, client_id, day):
+            reason = lock_reason(db, firm_id, client_id, day)
+            if reason:
+                raise ValueError(reason)
+    """, False),
+    "a role check that hands the firm to a lookup": ("""
+        def _assert_owned(client_id, current_user):
+            if is_internal(client_id, current_user["firm_id"]) and not is_partner(current_user):
+                raise ValueError("not found")
+    """, False),
+    "a check that the caller sent a firm at all": ("""
+        def _assert_owned(firm_id, row_id):
+            if not firm_id:
+                raise ValueError("name the firm")
+    """, False),
+    "a read under the firm whose empty answer is let through": ("""
+        def _assert_owned(db, firm_id, client_id):
+            rows = db.table("clients").select("flag").eq("id", client_id).eq("firm_id", firm_id).execute().data
+            if not rows:
+                return
+            check_the_flag(rows[0])
+    """, False),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_OWNERSHIP_SHAPES))
+def test_a_gate_is_verified_only_when_it_refuses_what_it_did_not_find_under_the_firm(tmp_path, shape):
+    source, ownership = _OWNERSHIP_SHAPES[shape]
+    (tmp_path / "routers").mkdir()
+    (tmp_path / "routers" / "g.py").write_text(textwrap.dedent(source), encoding="utf-8")
+    verdicts = S.gate_verdicts(tmp_path)
+    name = next(n for n in verdicts if n.startswith(("_assert_owned", "_load_owned")))
+    assert verdicts[name][0] is ownership, f"{shape}: {verdicts[name]}"
+
+
+def test_a_gate_that_only_delegates_to_a_period_lock_is_not_an_ownership_check(tmp_path):
+    (tmp_path / "routers").mkdir()
+    (tmp_path / "routers" / "g.py").write_text(textwrap.dedent("""
+        def assert_open(db, firm_id, client_id, day):
+            reason = lock_reason(db, firm_id, client_id, day)
+            if reason:
+                raise ValueError(reason)
+        def _assert_owned(db, firm_id, client_id, day):
+            assert_open(db, firm_id, client_id, day)
+    """), encoding="utf-8")
+    verdicts = S.gate_verdicts(tmp_path)
+    assert verdicts["assert_open"][0] is False and verdicts["_assert_owned"][0] is False
 
 
 # ── a parent, a flow, the caller ─────────────────────────────────────────────
