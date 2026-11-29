@@ -614,6 +614,18 @@ def test_the_summary_step_builds_its_table_from_the_live_artifacts_in_the_window
     assert "| accounting/profit-loss | 2 |" in summary, "exactly the two live artifacts in the window"
 
 
+def test_the_table_is_printed_to_the_log_as_well_as_written_to_the_summary(step_env):
+    """The summary page of a run cannot be read by a person or a tool that has only the log, and the thirty-day reading POST-A-025 waits
+    on is taken from the log. The step copies the table to both, the same text."""
+    step_env.add(31, "smoke-timings-live-1-1", 1)
+    step_env.add(32, "smoke-timings-live-2-1", 2)
+    proc, summary = step_env.run()
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert "### Smoke timings, last 30 days" in proc.stdout
+    assert "| accounting/profit-loss | 2 |" in proc.stdout
+    assert summary.strip() in proc.stdout, "the log holds the whole table the summary holds"
+
+
 def test_an_artifact_that_will_not_download_is_left_out_and_named_not_fatal(step_env):
     step_env.add(21, "smoke-timings-live-1-1", 1)
     step_env.add(22, "smoke-timings-live-2-1", 2)

@@ -157,4 +157,6 @@ jobs:
           done < history/ids.txt
           # This run's own file too, in case the listing does not show it yet; the report
           # counts one run once.
-          python3 scripts/smoke_timings_report.py history timings --days 30 >> "${GITHUB_STEP_SUMMARY}"
+          # `tee`, not `>>`: the table also goes to the log, because a run's summary page cannot be read by a person or a tool that has
+          # only the log (POST-A-025: the thirty-day reading is taken from here).
+          python3 scripts/smoke_timings_report.py history timings --days 30 | tee -a "${GITHUB_STEP_SUMMARY}"
