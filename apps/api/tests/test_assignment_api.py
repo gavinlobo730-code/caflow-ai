@@ -129,9 +129,12 @@ def test_list_views():
     assert c.get("/api/assignments/clients/C1").json()["data"]["user_ids"] == ["e"]
 
 
-def test_remove_missing_returns_false():
+def test_removing_an_assignment_that_is_not_there_is_refused_with_a_not_found():
+    """A refusal is an error status carrying its sentence (POST-A-033). It was a 200 with success false, which the Team screen
+    never read, so a removal that had not happened showed as done."""
     r = _client(PARTNER).delete("/api/assignments?user_id=e&client_id=C1")
-    assert r.json()["success"] is False
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Assignment not found"
 
 
 # ── Lifecycle → authorization (access granted/revoked; powers search/notif/AI) ──

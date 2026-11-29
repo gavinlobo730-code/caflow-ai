@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from core.permissions import rbac
 from typing import Any
@@ -26,7 +26,8 @@ def toggle(rule_id: str, enabled: bool = True, current_user: dict = Depends(rbac
     firm_id = current_user.get("firm_id")
     rule = automation_repo.toggle_rule(rule_id, enabled, firm_id=firm_id)
     if rule is None:
-        return api_response(False, None, "Rule not found")
+        # A refusal is an error status carrying its sentence (POST-A-033).
+        raise HTTPException(status_code=404, detail="Rule not found")
     return api_response(True, rule)
 
 

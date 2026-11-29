@@ -19,6 +19,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { errorMessage } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -33,6 +34,9 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<{ success:
       ...(init?.headers ?? {}),
     },
   }, doing);
+  // A refusal is an error status carrying the server's sentence (POST-A-033): say it, as the shared client does, rather
+  // than read a body that has no `success` and fall back to a sentence of our own.
+  if (!res.ok) throw new Error(await errorMessage(res));
   return jsonPlain<UntypedJson>(res, doing);
 }
 
