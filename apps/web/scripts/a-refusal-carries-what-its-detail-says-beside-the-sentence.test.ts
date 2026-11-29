@@ -54,3 +54,14 @@ test("both TDS fetch readers hand an error status's marker to the screen as the 
     "the TDS data layer's fetch drops what a refusal's detail carries, so the firm-level returns page never asks the question");
   assert.match(code("lib/api/index.ts"), /export \{ refusalData \} from "@\/lib\/api\/refusal";/, "lib/api does not offer the one reader");
 });
+
+test("the supplier statement says the server's sentence when its read or its download is refused", () => {
+  // The statement door refuses with an error status since POST-A-033; the tab read the body without looking at the status, so a
+  // refusal reached its fixed "Could not generate the statement." instead of the server's sentence.
+  const tab = code("components/purchases/VendorStatementsTab.tsx");
+  const generate = tab.slice(tab.indexOf("const generate = useCallback("), tab.indexOf("async function download("));
+  assert.match(generate, /if \(!res\.ok\) throw new Error\(await errorMessage\(res\)\);\s*const json = await jsonPlain/,
+    "the statement is parsed before the status is looked at, so a refusal shows the tab's own sentence");
+  const download = tab.slice(tab.indexOf("async function download("));
+  assert.match(download, /if \(!res\.ok\) throw new Error\(await errorMessage\(res\)\);/, "a refused download says a fixed sentence");
+});

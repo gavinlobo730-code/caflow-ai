@@ -16,7 +16,7 @@ from models.common import api_response
 from models.clearable import drop_empty, patch_dict, removed_identifier_problem
 from models.parties import CUSTOMER_IDENTIFIERS, CustomerIn, CustomerUpdateIn
 from core.authz import assert_client_access, can_access_client
-from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs
+from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import rbac
 from services import party_erasure
 from services.audit_service import log_event
@@ -247,9 +247,11 @@ def list_customers(
             q = q.eq("is_active", True)
         resp = q.execute()
         return api_response(True, resp.data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_customers: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.post("/")
@@ -351,7 +353,8 @@ def create_customer(
                     db.table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="customer.create_rollback", firm_id=firm_id, customer_id=customer_id)
-                return api_response(False, None, "Unable to save customer. Please try again.")
+                # a deliberate refusal (a closed year) keeps its own status and sentence; the customer is rolled back first
+                refuse_after_rollback(sync_err, "Unable to save customer. Please try again.")
 
         log_event(
             data["firm_id"], "customer", customer_id,
@@ -383,16 +386,16 @@ def create_customer(
             err.get("msg", str(err)) for err in e.errors()
         )
         _logger.warning("create_customer validation: %s", msgs)
-        return api_response(False, None, msgs)
+        raise HTTPException(status_code=422, detail=msgs) from e
     except Exception as e:
         err_str = str(e)
         _logger.error("create_customer: %s", err_str)
         # Surface DB constraint violations (duplicate GSTIN, missing FK, etc.)
         if "duplicate" in err_str.lower() or "unique" in err_str.lower():
-            return api_response(False, None, "A customer with this GSTIN already exists.")
+            raise HTTPException(status_code=409, detail="A customer with this GSTIN already exists.") from e
         if "foreign key" in err_str.lower() or "violates" in err_str.lower():
-            return api_response(False, None, "Invalid client reference. Please refresh and try again.")
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+            raise HTTPException(status_code=422, detail="Invalid client reference. Please refresh and try again.") from e
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 class CustomerBulkIn(BaseModel):
@@ -597,8 +600,7 @@ def bulk_create_customers(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("bulk_create_customers: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise unexpected_failure("Unable to complete customer operation. Please try again.", e, logger=_logger, where="bulk_create_customers") from e
 
 
 @router.get("/recent")
@@ -620,9 +622,11 @@ def recent_customers(
     try:
         return api_response(True, read_recent(get_supabase(), "customers",
                                               current_user.get("firm_id"), client_id, limit))
+    except HTTPException:
+        raise
     except Exception as e:  # a failed read is said, never answered as "nobody used recently"
         _logger.error("recent_customers: %s", e)
-        return api_response(False, None, "The recently used customers could not be read.")
+        raise HTTPException(status_code=500, detail="The recently used customers could not be read.") from e
 
 
 @router.get("/outstanding")
@@ -670,9 +674,11 @@ def get_outstanding_summary(
 
         total = sum(r["outstanding_paise"] for r in result)
         return api_response(True, {"client_id": client_id, "total_outstanding_paise": total, "customers": result})
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("get_outstanding_summary: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.get("/ar-aging")
@@ -699,7 +705,7 @@ def ar_aging(
         raise
     except Exception as e:
         _logger.error("ar_aging: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.get("/{customer_id}")
@@ -714,7 +720,7 @@ def get_customer(
         raise
     except Exception as e:
         _logger.error("get_customer: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.patch("/{customer_id}")
@@ -780,7 +786,8 @@ def update_customer(
                     db.table("customers").update({k: prior.get(k) for k in data.keys()}).eq("id", customer_id).eq("firm_id", firm_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="customer.update_rollback", firm_id=firm_id, customer_id=customer_id)
-                return api_response(False, None, "Unable to save customer. Please try again.")
+                # a deliberate refusal (a closed year) keeps its own status and sentence; the edit is put back first
+                refuse_after_rollback(sync_err, "Unable to save customer. Please try again.")
 
         log_event(
             current_user.get("firm_id", ""), "customer", customer_id,
@@ -792,7 +799,7 @@ def update_customer(
         raise
     except Exception as e:
         _logger.error("update_customer: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.get("/{customer_id}/dependencies")
@@ -814,7 +821,8 @@ def get_customer_dependencies(
             from core.supabase_client import get_supabase
             deps = _customer_dependencies(get_supabase(), customer_id, opening)
         if deps.get("unreadable"):
-            return api_response(False, None, party_erasure.unreadable_refusal(party_erasure.CUSTOMER, deps["unreadable"]))
+            # A count that could not be taken is a reason to stop, and one to try again in a moment (POST-A-334): 503.
+            raise HTTPException(status_code=503, detail=party_erasure.unreadable_refusal(party_erasure.CUSTOMER, deps["unreadable"]))
         return api_response(True, {
             "can_delete": not deps["has_any"],
             "dependencies": deps["counts"],
@@ -824,7 +832,7 @@ def get_customer_dependencies(
         raise
     except Exception as e:
         _logger.error("get_customer_dependencies: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.delete("/{customer_id}")
@@ -921,7 +929,7 @@ def delete_customer(
         raise
     except Exception as e:
         _logger.error("delete_customer: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e
 
 
 @router.get("/{customer_id}/outstanding")
@@ -982,4 +990,4 @@ def get_customer_outstanding(
         raise
     except Exception as e:
         _logger.error("get_customer_outstanding: %s", e)
-        return api_response(False, None, "Unable to complete customer operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete customer operation. Please try again.") from e

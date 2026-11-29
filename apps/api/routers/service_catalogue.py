@@ -41,6 +41,7 @@ from core import db_provider
 from core.permissions import rbac
 from services.audit_service import audited
 from core.authz import assert_client_access, can_access_client
+from core.exceptions import unexpected_failure
 from core.ist_clock import ist_today
 from services.period_validation_service import period_validation_service
 from domain.inventory import costing
@@ -385,9 +386,11 @@ def list_services(
         )
         rows = _rank_services(term, rows) if term else rows
         return api_response(True, rows[:limit])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_services: %s", e)
-        return api_response(False, None, "Unable to load the service catalogue. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to load the service catalogue. Please try again.") from e
 
 
 def _matches(term: str, row: dict) -> bool:
@@ -415,10 +418,10 @@ def create_service(
         payload = data.model_dump()
         client_id = payload["client_id"]
         if payload.get("hsn_sac") and not _hsn_in_library(firm_id, payload["hsn_sac"]):
-            return api_response(
-                False, None,
-                "That HSN/SAC code is not in your firm's library. Add it under "
-                "Settings > Firm HSN/SAC Library, then create this product.",
+            raise HTTPException(
+                status_code=422, detail=(
+                    "That HSN/SAC code is not in your firm's library. Add it under "
+                    "Settings > Firm HSN/SAC Library, then create this product."),
             )
         payload["firm_id"] = firm_id
         payload["is_active"] = True
@@ -469,7 +472,7 @@ def create_service(
                 db, firm_id, client_id, payload.get("opening_balance_date"),
             )
             if date_error:
-                return api_response(False, None, date_error)
+                raise HTTPException(status_code=422, detail=date_error)
         payload["opening_balance_date"] = resolved_opening_date
 
         resp = db.table("service_catalogue").insert(payload).execute()
@@ -498,9 +501,11 @@ def create_service(
                 qty=payload.get("opening_qty_units"), cost_paise=payload.get("opening_cost_paise"))}
 
         return api_response(True, created)
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("create_service: %s", e)
-        return api_response(False, None, "Unable to create the service. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to create the service. Please try again.") from e
 
 
 class ServiceBulkIn(BaseModel):
@@ -744,8 +749,7 @@ def bulk_create_services(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("bulk_create_services: %s", e)
-        return api_response(False, None, "Unable to complete product/service import. Please try again.")
+        raise unexpected_failure("Unable to complete product/service import. Please try again.", e, logger=_logger, where="bulk_create_services") from e
 
 
 def _alternate_unit_problem(data, existing: dict) -> "tuple[dict, str | None]":
@@ -806,10 +810,10 @@ def update_service(
         if not patch and "alternate_unit" not in data.model_fields_set:
             raise HTTPException(status_code=422, detail="No fields to update.")
         if patch.get("hsn_sac") and not _hsn_in_library(firm_id, patch["hsn_sac"]):
-            return api_response(
-                False, None,
-                "That HSN/SAC code is not in your firm's library. Add it under "
-                "Settings > Firm HSN/SAC Library, then create this product.",
+            raise HTTPException(
+                status_code=422, detail=(
+                    "That HSN/SAC code is not in your firm's library. Add it under "
+                    "Settings > Firm HSN/SAC Library, then create this product."),
             )
         patch["updated_at"] = datetime.now(timezone.utc).isoformat()
 
@@ -827,10 +831,10 @@ def update_service(
                     and s.get("is_active", True) and _norm_name(s.get("name")) == key
                 )
                 if clash:
-                    return api_response(False, None, "Another active service already uses that name.")
+                    raise HTTPException(status_code=409, detail="Another active service already uses that name.")
             extra, problem = _alternate_unit_problem(data, row)
             if problem:
-                return api_response(False, None, problem)
+                raise HTTPException(status_code=422, detail=problem)
             patch.update(extra)
             row.update(patch)
             return api_response(True, row)
@@ -847,12 +851,12 @@ def update_service(
                       .eq("firm_id", firm_id).eq("client_id", owned[0]["client_id"]).eq("is_active", True)
                       .execute().data or [])
             if any(o for o in others if o["id"] != service_id and _norm_name(o.get("name")) == key):
-                return api_response(False, None, "Another active service already uses that name.")
+                raise HTTPException(status_code=409, detail="Another active service already uses that name.")
 
         owned_row = owned[0]
         extra, problem = _alternate_unit_problem(data, owned_row)
         if problem:
-            return api_response(False, None, problem)
+            raise HTTPException(status_code=422, detail=problem)
         patch.update(extra)
         # Effective (patch-or-existing) values — a PATCH that only sends ONE
         # of opening_qty_units/opening_cost_paise (the other already set from
@@ -876,7 +880,7 @@ def update_service(
                 db, firm_id, owned_row["client_id"], patch.get("opening_balance_date"),
             )
             if date_error:
-                return api_response(False, None, date_error)
+                raise HTTPException(status_code=422, detail=date_error)
             patch["opening_balance_date"] = resolved_opening_date
         elif "opening_balance_date" in patch:
             # Meaningless for a service — never persist a stray, unvalidated date.
@@ -896,7 +900,7 @@ def update_service(
         raise
     except Exception as e:
         _logger.error("update_service: %s", e)
-        return api_response(False, None, "Unable to update the service. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to update the service. Please try again.") from e
 
 
 
@@ -1117,7 +1121,7 @@ def delete_service(
                 raise HTTPException(status_code=404, detail="Service not found.")
             used_in = _find_service_usage_mock(service_id)
             if used_in:
-                return api_response(False, None, _service_blocked_message(used_in))
+                raise HTTPException(status_code=409, detail=_service_blocked_message(used_in))
             MOCK_SERVICES.remove(row)
             return api_response(True, {"id": service_id})
 
@@ -1129,14 +1133,14 @@ def delete_service(
             raise HTTPException(status_code=404, detail="Service not found.")
         used_in = _find_service_usage(_usage_db(db), service_id)
         if used_in:
-            return api_response(False, None, _service_blocked_message(used_in))
+            raise HTTPException(status_code=409, detail=_service_blocked_message(used_in))
         db.table("service_catalogue").delete().eq("id", service_id).eq("firm_id", firm_id).execute()
         return api_response(True, {"id": service_id})
     except HTTPException:
         raise
     except Exception as e:
         _logger.error("delete_service: %s", e)
-        return api_response(False, None, "Unable to delete the service. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to delete the service. Please try again.") from e
 
 
 @router.post("/{service_id}/used")
@@ -1176,4 +1180,4 @@ def record_service_used(
         raise
     except Exception as e:
         _logger.error("record_service_used: %s", e)
-        return api_response(False, None, "Unable to record service usage. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to record service usage. Please try again.") from e

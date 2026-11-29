@@ -10,7 +10,6 @@ routers/ai_insights.py | 4
 routers/audit.py | 2
 routers/banking.py | 3
 routers/client_gst_registrations.py | 1
-routers/customers.py | 17
 routers/demo_request.py | 4
 routers/document_intelligence.py | 3
 routers/document_intelligence_v1.py | 1
@@ -36,6 +35,4 @@ routers/payroll.py | 5
 routers/portal.py | 4
 routers/practice.py | 5
 routers/reconciliation.py | 4
-routers/service_catalogue.py | 16
-routers/vendors.py | 18
 routers/workload.py | 1

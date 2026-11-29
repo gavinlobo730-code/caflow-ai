@@ -1,5 +1,6 @@
 """Domain exceptions for CAflow AI."""
 import re
+from typing import NoReturn
 
 
 class CAflowError(Exception):
@@ -244,6 +245,16 @@ def unexpected_failure(sentence: str, exc: Exception, *, logger, where: str, sta
     from fastapi import HTTPException
     logger.error("%s: %s", where, exc, exc_info=exc)
     return HTTPException(status_code=status, detail=sentence)
+
+
+def refuse_after_rollback(exc: Exception, sentence: str) -> "NoReturn":
+    """Raise the answer for a write whose follow-on step failed and was rolled back (POST-A-033): a deliberate refusal raised by that
+    step (an error status, such as a closed year) keeps its own status and sentence; anything else is a 500 with `sentence`. Call it
+    after the rollback, as the handler's last statement."""
+    from fastapi import HTTPException
+    if isinstance(exc, HTTPException):
+        raise exc
+    raise HTTPException(status_code=500, detail=sentence) from exc
 
 
 def document_failure_status(exc: Exception) -> int:

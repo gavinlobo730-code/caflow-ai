@@ -13,6 +13,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { DateInput } from "@/components/ui/date-input";
 import { formatDate } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
+import { errorMessage } from "@/lib/api";
 
 /**
  * The supplier's account, as the client's books have it.
@@ -137,9 +138,10 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
         { headers: token ? { Authorization: `Bearer ${token}` } : {} },
         "read",
       );
+      // A refusal is an error status with the server's sentence (POST-A-033): said as the server wrote it, not as a fixed line.
+      if (!res.ok) throw new Error(await errorMessage(res));
       const json = await jsonPlain<UntypedJson>(res, "read");
-      // The envelope before the payload, and the payload before it is mapped
-      // over — this router answers its own failures as HTTP 200.
+      // The envelope before the payload, and the payload before it is mapped over.
       if (!json?.success) {
         setError(json?.error || "Could not generate the statement.");
         return;
@@ -166,7 +168,7 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
         "read",
         LONG_REQUEST_BOUND_MS, // a statement over a whole period, drawn as a PDF: an export, so the long bound (POST-A-470)
       );
-      if (!res.ok) throw new Error("Could not download the statement.");
+      if (!res.ok) throw new Error(await errorMessage(res));
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");

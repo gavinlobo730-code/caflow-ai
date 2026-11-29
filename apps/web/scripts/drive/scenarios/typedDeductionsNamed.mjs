@@ -331,9 +331,9 @@ const SECTIONS = { fy: "2026-27", sections: [
   { section: "194H", label: "Commission or brokerage", vendor_eligible: true },
 ] };
 
-async function openWithSuppliers(env, vendorsReply = () => ok([KAPOOR, TARA])) {
+async function openWithSuppliers(env, vendorsReply = () => ok([KAPOOR, TARA]), vendorsStatus = undefined) {
   const { stub } = env;
-  stub.route({ method: "GET", re: /api\/vendors\/\?/, reply: vendorsReply });
+  stub.route({ method: "GET", re: /api\/vendors\/\?/, reply: vendorsReply, ...(vendorsStatus ? { status: vendorsStatus } : {}) });
   stub.route({ method: "GET", re: /api\/tds\/sections/, reply: () => ok(SECTIONS) });
   const previews = [];
   stub.route({ method: "POST", re: PREVIEW, reply: (_req, raw) => { const sent = JSON.parse(raw); previews.push(sent); return ok(supplierAnswer(sent)); } });
@@ -413,7 +413,8 @@ const typedFormSaysTheSuppliersCouldNotBeRead = {
   id: "a-typed-deduction-form-says-when-the-clients-suppliers-could-not-be-read",
   title: "TDS > Add Deduction: a supplier list the server refused is said in words, with the server's reason, and the form still quotes the payment",
   async run(env) {
-    const { form } = await openWithSuppliers(env, () => ({ success: false, data: null, error: "Unable to complete vendor operation. Please try again." }));
+    // As the list door answers a failure nobody anticipated since POST-A-033: a 500 whose detail is its sentence.
+    const { form } = await openWithSuppliers(env, () => ({ detail: "Unable to complete vendor operation. Please try again." }), 500);
     await form.getByText(/The client's suppliers could not be read, so none can be picked here: Unable to complete vendor operation\. Please try again\./).waitFor({ timeout: 4000 });
     await form.getByLabel("PAN of Party", { exact: true }).fill(KAPOOR.pan);
     await form.getByText(COUNTED(KAPOOR.name, true), { exact: true }).waitFor({ timeout: 4000 });

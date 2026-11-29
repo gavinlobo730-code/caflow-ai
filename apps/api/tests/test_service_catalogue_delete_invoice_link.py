@@ -16,6 +16,7 @@ mock), since the link has to survive both an initial create AND an edit
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn, InvoiceLineIn
 from models.service_catalogue import ServiceCatalogueIn
 from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
+from tests._route_answer import answer
 
 FIRM = "FIRM-A"
 CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
@@ -35,7 +36,7 @@ def _setup(monkeypatch):
 
 
 def _create_service(sc, name="Steel Rod 12mm"):
-    resp = sc.create_service(ServiceCatalogueIn(client_id="CLI", name=name), CALLER)
+    resp = answer(sc.create_service, ServiceCatalogueIn(client_id="CLI", name=name), CALLER)
     return resp["data"]["id"]
 
 
@@ -59,7 +60,7 @@ def test_delete_allowed_when_only_used_on_a_draft_invoice(monkeypatch):
     linked = db.table("client_sales_invoice_lines").select("*").eq("service_catalogue_id", sid).execute().data
     assert len(linked) == 1
 
-    resp = sc.delete_service(sid, CALLER)
+    resp = answer(sc.delete_service, sid, CALLER)
     assert resp["success"] is True
 
 
@@ -73,8 +74,8 @@ def test_delete_blocked_after_invoice_is_issued(monkeypatch):
     ), CALLER)
     si.issue_invoice(created["data"]["id"], CALLER)
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "archive" in resp["error"].lower()
     assert "sales invoice" in resp["error"].lower()
 
@@ -82,7 +83,7 @@ def test_delete_blocked_after_invoice_is_issued(monkeypatch):
 def test_delete_allowed_before_any_invoice_uses_it(monkeypatch):
     si, sc, db = _setup(monkeypatch)
     sid = _create_service(sc)
-    resp = sc.delete_service(sid, CALLER)
+    resp = answer(sc.delete_service, sid, CALLER)
     assert resp["success"] is True
 
 
@@ -103,8 +104,8 @@ def test_link_survives_a_no_op_invoice_edit(monkeypatch):
 
     si.update_invoice(invoice_id, SalesInvoiceUpdateIn(notes="edited"), CALLER)
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
 
 
 # ── The other three document types (migration 189) also block deletion —
@@ -120,8 +121,8 @@ def test_delete_blocked_when_used_on_an_issued_purchase_bill(monkeypatch):
     db.seed("purchase_bills", {"id": "PB-1", "status": "received"})
     db.seed("purchase_bill_lines", {"bill_id": "PB-1", "service_catalogue_id": sid})
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "purchase bill" in resp["error"].lower()
 
 
@@ -131,7 +132,7 @@ def test_delete_allowed_when_only_used_on_a_draft_purchase_bill(monkeypatch):
     db.seed("purchase_bills", {"id": "PB-1", "status": "draft"})
     db.seed("purchase_bill_lines", {"bill_id": "PB-1", "service_catalogue_id": sid})
 
-    resp = sc.delete_service(sid, CALLER)
+    resp = answer(sc.delete_service, sid, CALLER)
     assert resp["success"] is True
 
 
@@ -141,8 +142,8 @@ def test_delete_blocked_when_used_on_an_issued_credit_note(monkeypatch):
     db.seed("credit_notes", {"id": "CN-1", "status": "issued"})
     db.seed("credit_note_lines", {"credit_note_id": "CN-1", "service_catalogue_id": sid})
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "credit note" in resp["error"].lower()
 
 
@@ -152,8 +153,8 @@ def test_delete_blocked_when_used_on_an_issued_debit_note(monkeypatch):
     db.seed("debit_notes", {"id": "DN-1", "status": "issued"})
     db.seed("debit_note_lines", {"debit_note_id": "DN-1", "service_catalogue_id": sid})
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "debit note" in resp["error"].lower()
 
 
@@ -165,6 +166,6 @@ def test_delete_blocked_when_inventory_has_stock_movements(monkeypatch):
     sid = _create_service(sc)
     db.seed("inventory_stock_ledger", {"service_catalogue_id": sid, "movement_type": "purchase"})
 
-    resp = sc.delete_service(sid, CALLER)
-    assert resp["success"] is False
+    resp = answer(sc.delete_service, sid, CALLER)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "inventory" in resp["error"].lower()

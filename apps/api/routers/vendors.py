@@ -20,7 +20,7 @@ from domain.tds.residency import NON_RESIDENT
 from domain.tds.section_rates import threshold_class_problem
 from domain.tds.no_pe_declaration import declarant_write
 from core.authz import assert_client_access, can_access_client
-from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs
+from core.exceptions import ROW_NOT_CONFIRMED, confirmed_pairs, refuse_after_rollback, unexpected_failure
 from core.permissions import can_user, rbac
 from services import party_erasure
 from services.audit_service import log_event
@@ -231,9 +231,11 @@ def list_vendors(
             q = q.eq("is_active", True)
         resp = q.execute()
         return api_response(True, resp.data or [])
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.error("list_vendors: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.post("/")
@@ -343,7 +345,8 @@ def create_vendor(
                     db.table("vendors").delete().eq("id", vendor_id).eq("firm_id", payload["firm_id"]).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="vendor.create_rollback", firm_id=payload['firm_id'], vendor_id=vendor_id)
-                return api_response(False, None, "Unable to save vendor. Please try again.")
+                # a deliberate refusal (a closed year) keeps its own status and sentence; the supplier is rolled back first
+                refuse_after_rollback(sync_err, "Unable to save vendor. Please try again.")
 
         log_event(
             payload["firm_id"], "vendor", vendor_id,
@@ -375,12 +378,12 @@ def create_vendor(
         # Classify into a user-safe message; never echo raw DB internals (M11).
         msg = str(e).lower()
         if "duplicate" in msg or "unique" in msg:
-            return api_response(False, None, "A vendor with this GSTIN or PAN already exists for this client.")
+            raise HTTPException(status_code=409, detail="A vendor with this GSTIN or PAN already exists for this client.") from e
         if "foreign key" in msg or "violates" in msg:
-            return api_response(False, None, "Vendor creation failed due to a data constraint.")
+            raise HTTPException(status_code=422, detail="Vendor creation failed due to a data constraint.") from e
         if "not-null" in msg or "null value" in msg:
-            return api_response(False, None, "Vendor creation failed — a required field is missing.")
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+            raise HTTPException(status_code=422, detail="Vendor creation failed — a required field is missing.") from e
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 class VendorBulkIn(BaseModel):
@@ -642,8 +645,7 @@ def create_vendors_bulk(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_vendors_bulk: %s", e, exc_info=True)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise unexpected_failure("Unable to complete vendor operation. Please try again.", e, logger=_logger, where="create_vendors_bulk") from e
 
 
 # REGISTERED BEFORE `/{vendor_id}`, and it has to be: Starlette matches in
@@ -669,9 +671,11 @@ def recent_vendors(
     try:
         return api_response(True, read_recent(get_supabase(), "vendors",
                                               current_user.get("firm_id"), client_id, limit))
+    except HTTPException:
+        raise
     except Exception as e:  # a failed read is said, never answered as "nobody used recently"
         _logger.error("recent_vendors: %s", e)
-        return api_response(False, None, "The recently used suppliers could not be read.")
+        raise HTTPException(status_code=500, detail="The recently used suppliers could not be read.") from e
 
 
 @router.get("/ap-aging")
@@ -702,7 +706,7 @@ def ap_aging(
         raise
     except Exception as e:
         _logger.error("ap_aging: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 def _declarant(current_user: dict, member_id: str) -> dict:
@@ -737,7 +741,7 @@ def get_vendor(
         raise
     except Exception as e:
         _logger.error("get_vendor: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 def _merged_residency_problem(sent: dict, stored: dict) -> Optional[str]:
@@ -834,7 +838,8 @@ def update_vendor(
                     db.table("vendors").update({k: prior.get(k) for k in data.keys()}).eq("id", vendor_id).eq("firm_id", firm_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="vendor.update_rollback", firm_id=firm_id, vendor_id=vendor_id)
-                return api_response(False, None, "Unable to save vendor. Please try again.")
+                # a deliberate refusal (a closed year) keeps its own status and sentence; the edit is put back first
+                refuse_after_rollback(sync_err, "Unable to save vendor. Please try again.")
 
         log_event(
             current_user.get("firm_id", ""), "vendor", vendor_id,
@@ -846,7 +851,7 @@ def update_vendor(
         raise
     except Exception as e:
         _logger.error("update_vendor: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.get("/{vendor_id}/dependencies")
@@ -868,7 +873,8 @@ def get_vendor_dependencies(
             from core.supabase_client import get_supabase
             deps = _vendor_dependencies(get_supabase(), vendor_id, opening)
         if deps.get("unreadable"):
-            return api_response(False, None, party_erasure.unreadable_refusal(party_erasure.VENDOR, deps["unreadable"]))
+            # A count that could not be taken is a reason to stop, and one to try again in a moment (POST-A-334): 503.
+            raise HTTPException(status_code=503, detail=party_erasure.unreadable_refusal(party_erasure.VENDOR, deps["unreadable"]))
         return api_response(True, {
             "can_delete": not deps["has_any"],
             "dependencies": deps["counts"],
@@ -878,7 +884,7 @@ def get_vendor_dependencies(
         raise
     except Exception as e:
         _logger.error("get_vendor_dependencies: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.delete("/{vendor_id}")
@@ -971,7 +977,7 @@ def delete_vendor(
         raise
     except Exception as e:
         _logger.error("delete_vendor: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.get("/{vendor_id}/outstanding")
@@ -1030,7 +1036,7 @@ def get_vendor_outstanding(
         raise
     except Exception as e:
         _logger.error("get_vendor_outstanding: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.get("/{vendor_id}/statement")
@@ -1060,7 +1066,7 @@ def vendor_statement(
         raise
     except Exception as e:
         _logger.error("vendor_statement: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e
 
 
 @router.get("/{vendor_id}/statement/pdf")
@@ -1101,4 +1107,4 @@ def vendor_statement_pdf(
         raise
     except Exception as e:
         _logger.error("vendor_statement_pdf: %s", e)
-        return api_response(False, None, "Unable to complete vendor operation. Please try again.")
+        raise HTTPException(status_code=500, detail="Unable to complete vendor operation. Please try again.") from e

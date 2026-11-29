@@ -17,6 +17,7 @@ import routers.sales_invoices as si
 import routers.credit_notes as cn
 from models.parties import VendorIn
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 # Firm A is the attacker; firm B owns the data. Firm B's client id is "known/guessed".
 A = {"firm_id": "FIRM-A", "id": "ua", "auth_user_id": "aa", "email": "a@x.test", "role": "Partner"}
@@ -48,14 +49,14 @@ def _setup(monkeypatch):
 def test_list_customers_cross_tenant_blocked(monkeypatch):
     _setup(monkeypatch)
     assert ve is not None
-    assert cu.list_customers(CLI_B, True, A)["data"] == []          # firm A sees nothing
-    assert any(c["id"] == "CUST-B" for c in cu.list_customers(CLI_B, True, B)["data"])  # firm B sees it
+    assert answer(cu.list_customers, CLI_B, True, A)["data"] == []          # firm A sees nothing
+    assert any(c["id"] == "CUST-B" for c in answer(cu.list_customers, CLI_B, True, B)["data"])  # firm B sees it
 
 
 def test_list_vendors_cross_tenant_blocked(monkeypatch):
     _setup(monkeypatch)
-    assert ve.list_vendors(CLI_B, True, A)["data"] == []
-    assert any(v["id"] == "VEND-B" for v in ve.list_vendors(CLI_B, True, B)["data"])
+    assert answer(ve.list_vendors, CLI_B, True, A)["data"] == []
+    assert any(v["id"] == "VEND-B" for v in answer(ve.list_vendors, CLI_B, True, B)["data"])
 
 
 def test_list_invoices_cross_tenant_blocked(monkeypatch):
@@ -79,7 +80,7 @@ def test_vendor_outstanding_cross_tenant_404(monkeypatch):
         ve.get_vendor_outstanding("VEND-B", A)
     assert ex.value.status_code == 404
     # Firm B gets its real outstanding (bill 5000, no payments).
-    out = ve.get_vendor_outstanding("VEND-B", B)
+    out = answer(ve.get_vendor_outstanding, "VEND-B", B)
     assert out["data"]["outstanding_paise"] == 5000
 
 
@@ -98,7 +99,7 @@ def test_create_vendor_does_not_leak_db_error(monkeypatch):
         return q
     monkeypatch.setattr(db, "table", boom)
 
-    resp = ve.create_vendor(VendorIn(client_id=CLI_B, name="X", gstin="27AAAAA0000A1Z2"), A)
-    assert resp["success"] is False
+    resp = answer(ve.create_vendor, VendorIn(client_id=CLI_B, name="X", gstin="27AAAAA0000A1Z2"), A)
+    assert resp["success"] is False and resp["status_code"] == 409
     assert "SECRET" not in (resp["error"] or "")          # raw DB text not disclosed
     assert "constraint" not in (resp["error"] or "").lower() or "data constraint" in (resp["error"] or "").lower()

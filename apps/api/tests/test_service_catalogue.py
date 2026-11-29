@@ -31,6 +31,7 @@ from routers.service_catalogue import router as sc_router, _rank_services, MOCK_
 from routers.firm_hsn_library import MOCK_LIBRARY
 from routers.sales_invoices import MOCK_SALES_INVOICE_LINES, MOCK_SALES_INVOICES
 from core.auth import get_current_user
+from tests._route_answer import from_response
 
 USER = {"id": "u-1", "firm_id": "firm-sc-1", "role": "Partner"}
 CLIENT_A = "client-a-1"
@@ -222,8 +223,8 @@ def test_delete_blocked_when_linked_to_an_issued_invoice_line(client):
     sid = _create(client, name="Picked Once").json()["data"]["id"]
     _link_to_invoice_line(sid, status="issued")
     resp = client.delete(f"/api/service-catalogue/{sid}")
-    body = resp.json()
-    assert body["success"] is False
+    body = from_response(resp)
+    assert body["success"] is False and body["status_code"] == 409
     assert "archive" in body["error"].lower()
     # Still there — a rejected delete must not remove the row.
     assert len(_list(client, include_archived="true").json()["data"]) == 1
@@ -251,7 +252,7 @@ def test_delete_blocked_even_when_archived_if_linked(client):
     _link_to_invoice_line(sid, status="issued")
     client.patch(f"/api/service-catalogue/{sid}", json={"is_active": False})
     resp = client.delete(f"/api/service-catalogue/{sid}")
-    assert resp.json()["success"] is False
+    assert resp.status_code == 409
 
 
 def test_delete_allowed_when_only_picked_but_never_saved_to_an_invoice(client):
@@ -374,8 +375,8 @@ def test_hsn_not_in_library_is_rejected(client):
         "client_id": CLIENT_A, "name": "Unlisted Service", "hsn_sac": "997199",
         "gst_rate_bps": 1800, "default_rate_paise": 1000,
     })
-    body = r.json()
-    assert body["success"] is False
+    body = from_response(r)
+    assert body["success"] is False and body["status_code"] == 422
     assert "library" in body["error"].lower()
     assert _list(client).json()["data"] == []
 
@@ -396,13 +397,13 @@ def test_retired_library_code_is_rejected_on_new_create(client):
         "client_id": CLIENT_A, "name": "GST Return Filing", "hsn_sac": "998231",
         "gst_rate_bps": 1800, "default_rate_paise": 500000,
     })
-    assert r.json()["success"] is False
+    assert r.status_code == 422
 
 
 def test_editing_hsn_sac_also_validated_against_library(client):
     sid = _create(client).json()["data"]["id"]  # seeded with 998221
     r = client.patch(f"/api/service-catalogue/{sid}", json={"hsn_sac": "999999"})
-    assert r.json()["success"] is False
+    assert r.status_code == 422
     # Unchanged on rejection.
     assert _list(client).json()["data"][0]["hsn_sac"] == "998221"
 

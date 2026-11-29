@@ -22,6 +22,7 @@ import routers.customers as cu
 import routers.vendors as vn
 from services import party_erasure
 from tests.e2e_harness import FakeDB, wire_e2e
+from tests._route_answer import answer
 
 FIRM = "11111111-1111-1111-1111-111111111111"
 CLIENT = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
@@ -88,8 +89,8 @@ def test_a_cheque_and_a_certificate_block_a_vendors_permanent_delete(monkeypatch
 
 def test_a_party_with_nothing_on_record_is_still_deleted(monkeypatch):
     db = _world(monkeypatch)
-    assert cu.delete_customer("cust-1", PARTNER, permanent=True)["data"]["deleted"] is True
-    assert vn.delete_vendor("vend-1", PARTNER, permanent=True)["data"]["deleted"] is True
+    assert answer(cu.delete_customer, "cust-1", PARTNER, permanent=True)["data"]["deleted"] is True
+    assert answer(vn.delete_vendor, "vend-1", PARTNER, permanent=True)["data"]["deleted"] is True
     assert db.rows("customers") == [] and db.rows("vendors") == []
 
 
@@ -114,18 +115,18 @@ def test_an_unreadable_table_stops_a_vendors_permanent_delete_in_words(monkeypat
 
 def test_the_dependency_read_the_dialog_opens_with_says_it_could_not_check_and_not_that_there_is_nothing(monkeypatch):
     _world(monkeypatch, unreadable="receipts")
-    out = cu.get_customer_dependencies("cust-1", PARTNER)
-    assert out["success"] is False and "Could not check" in out["error"] and "receipts" in out["error"]
+    out = answer(cu.get_customer_dependencies, "cust-1", PARTNER)
+    assert out["success"] is False and out["status_code"] == 503 and "Could not check" in out["error"] and "receipts" in out["error"]
     _world(monkeypatch, unreadable="debit_notes")
-    out = vn.get_vendor_dependencies("vend-1", PARTNER)
-    assert out["success"] is False and "Could not check" in out["error"] and "debit notes" in out["error"]
+    out = answer(vn.get_vendor_dependencies, "vend-1", PARTNER)
+    assert out["success"] is False and out["status_code"] == 503 and "Could not check" in out["error"] and "debit notes" in out["error"]
 
 
 def test_a_readable_world_still_answers_the_dependency_read_as_before(monkeypatch):
     _world(monkeypatch)
-    out = cu.get_customer_dependencies("cust-1", PARTNER)
+    out = answer(cu.get_customer_dependencies, "cust-1", PARTNER)
     assert out["success"] is True and out["data"]["can_delete"] is True and out["data"]["dependencies"]["cheques"] == 0
-    out = vn.get_vendor_dependencies("vend-1", PARTNER)
+    out = answer(vn.get_vendor_dependencies, "vend-1", PARTNER)
     assert out["success"] is True and out["data"]["dependencies"]["certificates"] == 0
 
 
