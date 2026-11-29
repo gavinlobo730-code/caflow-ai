@@ -316,13 +316,24 @@ TAG_ROWS = [
     {"firm_id": FIRM, "task_id": "T-THEIRS", "tag": "acme-merger"},
     {"firm_id": "firm-2", "task_id": "T-OTHER-FIRM", "tag": "someone-else"},
 ]
-TASK_ROWS = [{"id": t["id"], "client_id": t["client_id"]} for t in TASKS.values()]
+TASK_ROWS = [{"id": t["id"], "firm_id": t["firm_id"], "client_id": t["client_id"]} for t in TASKS.values()]
 
 
 def test_get_firm_tags_hides_tags_typed_on_clients_you_are_not_on(fake_db):
     fake_db({"task_tags": TAG_ROWS, "tasks": TASK_ROWS})
     repo = TaskExtrasRepository()
     assert repo.get_firm_tags(FIRM, allowed_client_ids={MINE}) == ["gst"]
+
+
+def test_a_tag_naming_another_firms_task_does_not_read_that_task(fake_db):
+    """`task_tags.task_id` has no foreign key, so a tag row of this firm can name a task of another firm. The task is read under
+    the firm as well as by id, so that task's client is never consulted and its tag is not offered (POST-A-019, (1))."""
+    rows = TAG_ROWS + [{"firm_id": FIRM, "task_id": "T-ELSEWHERE", "tag": "not-ours"}]
+    tasks = TASK_ROWS + [{"id": "T-ELSEWHERE", "firm_id": "firm-2", "client_id": MINE}]
+    db = fake_db({"task_tags": rows, "tasks": tasks})
+    assert TaskExtrasRepository().get_firm_tags(FIRM, allowed_client_ids={MINE}) == ["gst"]
+    task_reads = [f for name, f in db.log if name == "tasks"]
+    assert task_reads and all(("eq", "firm_id", FIRM) in f for f in task_reads), task_reads
 
 
 def test_get_firm_tags_unnarrowed_keeps_the_single_query_path(fake_db):

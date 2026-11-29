@@ -106,6 +106,28 @@ _GATE_DEF_TEXT = re.compile(
 
 PRINCIPAL_NAMES = frozenset({"current_user", "user", "principal"})
 
+# A REFERENCE a row holds, read off a value that came out of a scoped read, vouches for a later read keyed on it only when the
+# DATABASE refuses a row whose reference crosses a tenant (POST-A-019, (1)): migration 565 for a client of the row's own firm and
+# a customer or supplier of the row's own client, migration 566 for a member of the row's own firm; a row read under the firm
+# carries that firm in its own `firm_id`. The row's own `id` vouches
+# as before. Any other reference (an item, a document, a ledger entry) is only as good as whoever wrote it, so it does not.
+TENANT_GUARDED_REFERENCES = frozenset({
+    "firm_id", "client_id", "customer_id", "vendor_id",
+    "created_by", "updated_by", "assigned_to", "reviewed_by", "approved_by", "user_id", "posted_by", "uploaded_by",
+    # A member's own sign-in id, read off the member's `users` row under the firm, IS that member.
+    "auth_user_id",
+})
+_PERSON_REFERENCES = frozenset({"created_by", "updated_by", "assigned_to", "reviewed_by", "approved_by", "posted_by", "uploaded_by"})
+
+
+def _is_reference(key: str) -> bool:
+    """A key that names another row (`service_catalogue_id`, `task_id`, `created_by`), as against data (`month`, `status`)."""
+    return key == "id" or key.endswith("_id") or key in _PERSON_REFERENCES
+
+# A gate that ANSWERS rather than refuses: `can_access_client` returns True or False and `_load_x_or_none` returns the row or None.
+# Its call proves nothing unless something acts on the answer (POST-A-019, (2): "a gate whose result is ignored still counts").
+ANSWERING_GATE_RE = re.compile(r"^(can_[a-z_0-9]+|_?load_[a-z_0-9]*_or_none)$")
+
 SKIP_DIRS = {"tests", "__pycache__", "venv", ".venv", "migrations"}
 
 
@@ -1197,7 +1219,8 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
             if isinstance(c, ast.Call):
                 f = c.func
                 nm = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
-                if nm and GATE_RE.match(nm) and (allowed_gates is None or nm in allowed_gates):
+                if nm and GATE_RE.match(nm) and (allowed_gates is None or nm in allowed_gates) \
+                        and (not ANSWERING_GATE_RE.match(nm) or _answer_is_used(c, parent, nodes)):
                     args = [ast.unparse(a) for a in c.args] + [ast.unparse(k.value) for k in c.keywords]
                     gate_calls.append((c.lineno, nm, set(args),
                                        list(c.args) + [k.value for k in c.keywords], c))
@@ -1402,7 +1425,10 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                                 break
                     if how is None and any(
                             isinstance(n, ast.Name) and n.id in verified
-                            for n in ast.walk(f.value)):
+                            and any(b is None or _gate_dominates(b, raw.top, parent, swallow_breaks=False)
+                                    for b in verified[n.id])
+                            for n in ast.walk(f.value)) \
+                            and not (_references_read_off(f.value, verified) - {"id"} - TENANT_GUARDED_REFERENCES):
                         how = "flow"
                     if how is None and root in PRINCIPAL_NAMES:
                         how = "principal"
@@ -1492,6 +1518,65 @@ _BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.BoolOp, as
 _SWALLOWABLE = {"Exception", "BaseException", "HTTPException"}
 
 
+def _value_parts(expr: ast.AST):
+    """The sub-expressions whose value can BECOME the value of `expr`: a comprehension's element and not its conditions, a
+    conditional's two branches and not its test, and nothing inside a comparison (a comparison yields True or False, never
+    a reference). `[r["id"] for r in runs if r["month"] < month]` carries `id`; `month` only chose which rows."""
+    stack = [expr]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, ast.Compare):
+            continue
+        yield n
+        if isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            stack.append(n.elt)
+            stack.extend(g.iter for g in n.generators)
+        elif isinstance(n, ast.DictComp):
+            stack.extend([n.key, n.value])
+            stack.extend(g.iter for g in n.generators)
+        elif isinstance(n, ast.IfExp):
+            stack.extend([n.body, n.orelse])
+        else:
+            stack.extend(ast.iter_child_nodes(n))
+
+
+def _references_read_off(expr: ast.AST, names) -> set[str]:
+    """The keys `expr` reads off a name in `names` where the key's value can become the value of `expr`:
+    `row["service_catalogue_id"]`, `row.get("client_id")`."""
+    keys: set[str] = set()
+    # A comprehension's own variable walks the verified rows it iterates: `[l["item_id"] for l in lines]` reads off `lines`.
+    names = set(names)
+    for n in ast.walk(expr):
+        if isinstance(n, ast.comprehension) and any(isinstance(x, ast.Name) and x.id in names for x in ast.walk(n.iter)):
+            names.update(t.id for t in ast.walk(n.target) if isinstance(t, ast.Name))
+    for n in _value_parts(expr):
+        if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id in names \
+                and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+            keys.add(n.slice.value)
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get" \
+                and isinstance(n.func.value, ast.Name) and n.func.value.id in names and n.args \
+                and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+            keys.add(n.args[0].value)
+    return {k for k in keys if _is_reference(k)}
+
+
+def _answer_is_used(call: ast.Call, parent: dict, nodes: list) -> bool:
+    """Is the answer of an answering gate acted on? A bare statement throws it away. An assignment counts only when the name
+    is read again later in the function (in a test, a comparison, a return or anything else); every other position (a
+    test, `not`, `and`/`or`, a comparison, a return, an argument, a lambda's body) uses it where it stands."""
+    p = parent.get(call)
+    if isinstance(p, ast.Expr):
+        return False
+    if isinstance(p, (ast.Assign, ast.AnnAssign)):
+        targets = p.targets if isinstance(p, ast.Assign) else [p.target]
+        names = {t.id for t in targets if isinstance(t, ast.Name)}
+        if not names:
+            return True
+        return any(isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id in names
+                   and getattr(n, "lineno", 0) > call.lineno for n in nodes)
+    return True
+
+
 def _falls_through(handler: ast.ExceptHandler) -> bool:
     """A broad handler whose body can end without raising, returning or leaving the loop: a refusal it catches is lost."""
     name = ast.unparse(handler.type) if handler.type is not None else "bare"
@@ -1502,7 +1587,7 @@ def _falls_through(handler: ast.ExceptHandler) -> bool:
     return not isinstance(last, (ast.Raise, ast.Return, ast.Continue, ast.Break))
 
 
-def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
+def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict, swallow_breaks: bool = True) -> bool:
     """Can the chain run WITHOUT the gate having run and passed? (POST-A-019, (2))
 
     A gate counts as evidence only when every path to the chain goes through it. It does not when, on the gate's side of
@@ -1510,7 +1595,11 @@ def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
     expression, a nested function), or inside a `try` whose broad handler falls through while the chain is outside it.
     At the shared node: a gate in an `if`'s test or a loop's iterable runs before either branch; a gate in a `try` body
     vouches for its `else` and nothing after a handler; anything else is read in source order, which the caller has already
-    asked of the line numbers. Name-based like the rest of this reader: it says the gate RAN first, not that it refuses."""
+    asked of the line numbers. Name-based like the rest of this reader: it says the gate RAN first, not that it refuses.
+
+    `swallow_breaks=False` is for a VALUE rather than a gate (a name bound from a scoped read): a failure a handler swallows
+    leaves the name unbound or holding what it held before (in the tree, `None` set first or set again in the handler, then
+    tested), never a value from somewhere else, so only the branch rule applies to it."""
     chain_path: dict[int, ast.AST] = {}
     below = None
     n = chain
@@ -1530,7 +1619,7 @@ def _gate_dominates(gate: ast.AST, chain: ast.AST, parent: dict) -> bool:
                 pass
             else:
                 return False
-        if isinstance(n, ast.Try) and child in n.body and any(_falls_through(h) for h in n.handlers):
+        if swallow_breaks and isinstance(n, ast.Try) and child in n.body and any(_falls_through(h) for h in n.handlers):
             return False
         child, n = n, parent.get(n)
     if n is None:
@@ -1653,7 +1742,7 @@ def _binding_facts(nodes: list) -> list:
         elif isinstance(target, ast.Starred):
             bound(target.value, out)
 
-    def of(expr: ast.AST, targets: list) -> None:
+    def of(expr: ast.AST, targets: list, stmt: ast.AST) -> None:
         names: set[str] = set()
         call_ids: set[int] = set()
         handed = False
@@ -1666,7 +1755,7 @@ def _binding_facts(nodes: list) -> list:
                         and _handed_the_firm(n):
                     handed = True
         if targets:
-            facts.append((targets, names, call_ids, handed))
+            facts.append((targets, names, call_ids, handed, stmt, expr))
 
     for n in nodes:
         out: list = []
@@ -1676,40 +1765,56 @@ def _binding_facts(nodes: list) -> list:
                 and isinstance(n.value.func.value, ast.Name) and n.value.args:
             # `movement_ids.append(movement["id"])`: the list holds what came out
             # of a call that was handed the firm.
-            of(n.value.args[0], [n.value.func.value.id])
+            of(n.value.args[0], [n.value.func.value.id], n)
+        elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                and isinstance(n.targets[0], (ast.Tuple, ast.List)) and isinstance(n.value, (ast.Tuple, ast.List)) \
+                and len(n.targets[0].elts) == len(n.value.elts):
+            # `a, b = x["client_id"], x["total"]`: each name takes its own element, so what one reads does not taint another.
+            for t, v in zip(n.targets[0].elts, n.value.elts, strict=True):
+                pair: list = []
+                bound(t, pair)
+                of(v, pair, n)
         elif isinstance(n, ast.Assign):
             for t in n.targets:
                 bound(t, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, ast.AnnAssign) and n.value is not None:
             bound(n.target, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, ast.NamedExpr):
             bound(n.target, out)
-            of(n.value, out)
+            of(n.value, out, n)
         elif isinstance(n, (ast.For, ast.AsyncFor, ast.comprehension)):
             bound(n.target, out)
-            of(n.iter, out)
+            of(n.iter, out, n)
         elif isinstance(n, ast.withitem) and n.optional_vars is not None:
             bound(n.optional_vars, out)
-            of(n.context_expr, out)
+            of(n.context_expr, out, n)
     if len(_FACTS) > 4000:
         _FACTS.clear()
     _FACTS[id(nodes)] = (nodes, facts)
     return facts
 
 
-def _verified_names(nodes: list, scoped_tops: set[int], scoped_vars: set[str]) -> set[str]:
-    """Names holding something that came out of a scoped chain in this scope."""
-    verified = set(scoped_vars)
+def _verified_names(nodes: list, scoped_tops: set[int], scoped_vars: set[str]) -> dict[str, list]:
+    """Names holding something that came out of a scoped chain in this scope, each with the statements that bound it so
+    (POST-A-019, (2)) a chain can ask whether one of them runs on every path to it. A name the scoped chain itself was assigned
+    to has no separate statement (`None`): the chain that verified it is the assignment."""
+    verified: dict[str, list] = {v: [None] for v in scoped_vars}
     facts = _binding_facts(nodes)
     for _ in range(3):
-        before = len(verified)
-        for targets, names, call_ids, handed in facts:
-            if handed or (scoped_tops and not call_ids.isdisjoint(scoped_tops)) \
-                    or not names.isdisjoint(verified):
-                verified.update(targets)
-        if len(verified) == before:
+        before = sum(len(v) for v in verified.values())
+        for targets, names, call_ids, handed, stmt, expr in facts:
+            # A name built by reading a reference the database does not tie to the tenant off a verified value (a line's
+            # `service_catalogue_id`) is not verified by it (POST-A-019, (1)).
+            carried = any(nm in verified for nm in names) \
+                and not (_references_read_off(expr, verified) - {"id"} - TENANT_GUARDED_REFERENCES)
+            if handed or (scoped_tops and not call_ids.isdisjoint(scoped_tops)) or carried:
+                for t in targets:
+                    bound_by = verified.setdefault(t, [])
+                    if not any(b is stmt for b in bound_by):
+                        bound_by.append(stmt)
+        if sum(len(v) for v in verified.values()) == before:
             break
     return verified
 
@@ -1944,6 +2049,109 @@ def _code_mentions_firm(node: ast.AST) -> bool:
     return False
 
 
+def _mentions_firm(expr: ast.AST) -> bool:
+    for n in ast.walk(expr):
+        if isinstance(n, ast.Name) and n.id == "firm_id":
+            return True
+        if isinstance(n, ast.Attribute) and n.attr == "firm_id":
+            return True
+        if isinstance(n, ast.Constant) and n.value == "firm_id":
+            return True
+        if isinstance(n, ast.keyword) and n.arg == "firm_id":
+            return True
+    return False
+
+
+def _params(node: ast.AST) -> set[str]:
+    a = node.args
+    return {x.arg for x in a.posonlyargs + a.args + a.kwonlyargs} | {x.arg for x in (a.vararg, a.kwarg) if x}
+
+
+def _value_root(expr: ast.AST) -> str | None:
+    while isinstance(expr, (ast.Attribute, ast.Subscript)):
+        expr = expr.value
+    if isinstance(expr, ast.Call) and isinstance(expr.func, ast.Attribute):
+        return _value_root(expr.func.value)
+    return expr.id if isinstance(expr, ast.Name) else None
+
+
+def _absence_atom(test: ast.AST, params: set[str], ownership: set[str]) -> bool:
+    """Is `test` a question about whether the thing asked for was FOUND? `not rows`, `found is None`, `len(rows) != len(ids)`,
+    a firm compared and found different, or a negated call that is handed the firm or is itself an ownership check. A
+    parameter negated (`not date`) asks whether the caller sent something, which is not ownership."""
+    if isinstance(test, ast.UnaryOp) and isinstance(test.op, ast.Not):
+        inner = test.operand
+        if isinstance(inner, ast.Call):
+            f = inner.func
+            name = f.id if isinstance(f, ast.Name) else f.attr if isinstance(f, ast.Attribute) else None
+            return name in ownership or _mentions_firm(inner)
+        root = _value_root(inner)
+        return root is not None and root not in params
+    if isinstance(test, ast.Compare) and len(test.ops) == 1:
+        op, left, right = test.ops[0], test.left, test.comparators[0]
+        if isinstance(op, (ast.Is, ast.Eq)) and isinstance(right, ast.Constant) and right.value in (None, 0):
+            root = _value_root(left.args[0] if isinstance(left, ast.Call) and left.args else left)
+            return root is not None and root not in params
+        if isinstance(op, ast.NotEq):
+            if _mentions_firm(left) or _mentions_firm(right):
+                return True
+            return all(isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == "len" for x in (left, right))
+    return False
+
+
+def _refuses(body: list[ast.stmt], answering: bool, helpers: dict) -> bool:
+    for stmt in body:
+        for n in ast.walk(stmt):
+            if isinstance(n, ast.Raise):
+                return True
+            if answering and isinstance(n, ast.Return) and (n.value is None or (
+                    isinstance(n.value, ast.Constant) and n.value.value in (None, False))):
+                return True
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in helpers:
+                if any(isinstance(m, ast.Raise) for m in ast.walk(helpers[n.func.id])):
+                    return True
+    return False
+
+
+def _refused_when_absent(helper: ast.AST) -> list[int]:
+    """The positions of a helper's parameters whose ABSENCE it refuses (`if not rows: raise`), so a gate that hands it what it
+    read (`_refuse_unowned(firm_id, "run", instance_id, rows)`) is asking whether that was found."""
+    params = [x.arg for x in helper.args.posonlyargs + helper.args.args]
+    out = []
+    for n in ast.walk(helper):
+        if isinstance(n, ast.If) and any(isinstance(m, ast.Raise) for st in n.body for m in ast.walk(st)):
+            alts = n.test.values if isinstance(n.test, ast.BoolOp) and isinstance(n.test.op, ast.Or) else [n.test]
+            for t in alts:
+                if isinstance(t, ast.UnaryOp) and isinstance(t.op, ast.Not) and isinstance(t.operand, ast.Name) \
+                        and t.operand.id in params:
+                    out.append(params.index(t.operand.id))
+    return out
+
+
+def _refuses_on_absence(node: ast.AST, helpers: dict, ownership: set[str]) -> bool:
+    """Does the definition REFUSE when what it looked for under the firm is not there? That is what makes a check an
+    ownership check. A period lock names the firm too, and refuses when a lock IS there; a role check refuses on who the
+    caller is. Neither says the row is the firm's, so neither vouches for a read (POST-A-019, (2), the last part)."""
+    params = _params(node)
+    answering = bool(ANSWERING_GATE_RE.match(node.name))
+    for n in ast.walk(node):
+        if isinstance(n, ast.If):
+            alts = n.test.values if isinstance(n.test, ast.BoolOp) and isinstance(n.test.op, ast.Or) else [n.test]
+            if any(_absence_atom(t, params, ownership) for t in alts) and _refuses(n.body, answering, helpers):
+                return True
+        if isinstance(n, ast.Return) and isinstance(n.value, ast.Compare) and _mentions_firm(n.value):
+            return True
+        if answering and isinstance(n, ast.IfExp) and isinstance(n.orelse, ast.Constant) \
+                and n.orelse.value in (None, False) and (_value_root(n.test) or "") not in params | {""}:
+            return True                     # `rows[0] if rows else None`: nothing found is the answer None
+        if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in helpers:
+            for i in _refused_when_absent(helpers[n.func.id]):
+                root = _value_root(n.args[i]) if i < len(n.args) else None
+                if root is not None and root not in params:
+                    return True
+    return False
+
+
 @functools.lru_cache(maxsize=8)
 def gate_verdicts(api_root: Path) -> dict[str, tuple[bool, list[str]]]:
     """gate name -> (verified, [files of the definitions that are not]).
@@ -1954,36 +2162,37 @@ def gate_verdicts(api_root: Path) -> dict[str, tuple[bool, list[str]]]:
     nothing must not be vouched for by the one that does.
     """
     defs = gate_definitions(api_root)
-    roots: dict[tuple[str, int], bool] = {}
+    names_firm: dict[tuple[str, int], bool] = {}
     called: dict[tuple[str, int], set[str]] = {}
+    helpers: dict[str, dict] = {}
     for items in defs.values():
         for f, node, _src in items:
-            roots[(f, node.lineno)] = _code_mentions_firm(node)
+            names_firm[(f, node.lineno)] = _code_mentions_firm(node)
             called[(f, node.lineno)] = _called_names(node)
+            if f not in helpers:
+                tree = ast.parse((api_root / f).read_text(encoding="utf-8"))
+                helpers[f] = {n.name: n for n in ast.walk(tree) if isinstance(n, FN) and not GATE_RE.match(n.name)}
     verified_names: set[str] = set()
+
+    def ok_def(name: str, f: str, node: ast.AST) -> bool:
+        key = (f, node.lineno)
+        if names_firm[key] and _refuses_on_absence(node, helpers[f], verified_names):
+            return True
+        return any(c in verified_names and c != name for c in called[key])
+
     for _ in range(8):
         grew = False
         for name, items in defs.items():
             if name in verified_names:
                 continue
-            ok = True
-            for f, node, _src in items:
-                key = (f, node.lineno)
-                if roots[key]:
-                    continue
-                if any(c in verified_names and c != name for c in called[key]):
-                    continue
-                ok = False
-            if ok:
+            if all(ok_def(name, f, node) for f, node, _src in items):
                 verified_names.add(name)
                 grew = True
         if not grew:
             break
     out: dict[str, tuple[bool, list[str]]] = {}
     for name, items in defs.items():
-        bad = [f for f, node, _s in items
-               if not roots[(f, node.lineno)]
-               and not any(c in verified_names and c != name for c in called[(f, node.lineno)])]
+        bad = [f for f, node, _s in items if not ok_def(name, f, node)]
         out[name] = (name in verified_names, bad)
     return out
 

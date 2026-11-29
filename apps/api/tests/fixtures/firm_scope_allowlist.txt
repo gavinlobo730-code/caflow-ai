@@ -96,6 +96,7 @@ routers/portal_employee.py | employee_portal_access | call:get_current_portal_em
 routers/portal_self.py | _is_a_staff_sign_in | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=2159616477
 routers/portal_self.py | portal_memberships | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
 routers/purchase_payments.py | create_purchase_payment | call:create_payment_core | read | 1 | gated-in-function | gate=assert_client_access chain=e7e7629277
+routers/receipts.py | create_receipt | call:create_receipt_core | read | 1 | gated-in-function | gate=assert_client_access chain=fb38ed5334
 routers/service_catalogue.py | _default_opening_balance_date | clients | read | 1 | helper-of-allowlisted-call | chain=427127a7da
 routers/service_catalogue.py | _resolve_opening_balance_date | call:_default_opening_balance_date | read | 1 | helper-of-allowlisted-call | chain=d3119c287e
 routers/service_catalogue.py | bulk_create_services | call:_resolve_opening_balance_date | read | 1 | gated-in-function | gate=_assert_batch_scope chain=8b7decfa31
@@ -138,6 +139,7 @@ services/payment_service.py | process_webhook | call:_resolve_payment | read | 1
 services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note via=assert_open chain=0ba6d36b11
 services/phase2_journal_service.py | Phase2JournalService._currency_kwargs | clients | read | 1 | helper-of-allowlisted-call | chain=642feb22c7
 services/phase2_journal_service.py | Phase2JournalService.journal_for_purchase_payment | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=20c9769976
+services/phase2_journal_service.py | Phase2JournalService.journal_for_receipt | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=c3ab704eba
 services/portal_access_service.py | _bind | client_portal_users | update | 1 | helper-of-allowlisted-call | chain=c02e1e9400
 services/portal_access_service.py | _find_all_active_by_auth | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=fcff8b79ef
 services/portal_access_service.py | _find_by_invite_token | client_portal_users | read | 1 | bearer-token | token=invite_token chain=f899e520df
@@ -146,3 +148,4 @@ services/portal_access_service.py | accept_portal_invite | call:_bind | update |
 services/portal_access_service.py | list_portal_memberships | call:_find_all_active_by_auth | read | 1 | principal-lookup | chain=f16b811c6e
 services/portal_access_service.py | list_portal_memberships | call:_legacy_client | read | 1 | principal-lookup | chain=c4f8ce2c19
 services/purchase_payment_service.py | create_payment_core | call:journal_for_purchase_payment | read | 1 | gated-by-route | route=routers/purchase_payments.py::create_purchase_payment via=create_payment_core chain=92785ebd21
+services/receipt_service.py | create_receipt_core | call:journal_for_receipt | read | 1 | helper-of-allowlisted-call | chain=06c10cbd29
