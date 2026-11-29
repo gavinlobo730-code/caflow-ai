@@ -1,7 +1,7 @@
 # Service levels — what we aim for, what is measured, and how a budget gets tighter
 
 Written 01-10-2026 for ops-12. **The targets below are proposed, not ratified: a target is a product
-decision and the owner confirms or changes each number.** **No thirty-day reading exists yet.** The history
+decision and the owner confirms or changes each number.** **The first thirty-day reading was taken on 29-11-2026 (POST-A-025): every endpoint within its target except the cash-flow report, 3.62 s at the 95th percentile against 3 s, and 69 answered samples against the 100 section 5 asks for, so nothing was tightened.** The history
 starts accumulating from the first scheduled run after `.github/workflows/smoke.yml` carries this change
 to `main`, and the table in §4 will say how many days it covers until it covers thirty.
 
@@ -29,7 +29,7 @@ twice its target. **Change the code and this table in one commit.**
 | `identity/permissions` | 2 | 8 | 0.89 s |
 | `clients/obligations` | 3 | 15 | 1.01 s |
 | `accounting/profit-loss` | 3 | 20 | 1.50 s |
-| `accounting/cash-flow` | 3 | 20 | **10.41 s: not met on that reading** |
+| `accounting/cash-flow` | 3 | 20 | **10.41 s on 15-08-2026, before the SQL function; since then 3.62 s at the 95th percentile over 30 days to 29-11-2026: not met, though close** |
 | `accounting/trial-balance` | 3 | 20 | 1.31 s |
 | `currencies/policy` | 2 | 8 | 1.14 s |
 
