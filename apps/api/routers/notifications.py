@@ -144,7 +144,8 @@ def read_one(notification_id: str, current_user: dict = Depends(rbac("notificati
     # M2: scope to the recipient so a user cannot mark another user's notification.
     notif = notifications_repo.mark_read(notification_id, firm_id=firm_id, user_id=current_user.get("id"))
     if notif is None:
-        return api_response(False, None, "Notification not found")
+        # A refusal is an error status carrying its sentence (POST-A-033), never a 200 the screen must remember to check.
+        raise HTTPException(status_code=404, detail="Notification not found")
     return api_response(True, notif)
 
 
@@ -153,7 +154,7 @@ def archive_one(notification_id: str, current_user: dict = Depends(rbac("notific
     firm_id = current_user.get("firm_id")
     notif = notifications_repo.archive(notification_id, firm_id=firm_id, user_id=current_user.get("id"))
     if notif is None:
-        return api_response(False, None, "Notification not found")
+        raise HTTPException(status_code=404, detail="Notification not found")
     return api_response(True, notif)
 
 

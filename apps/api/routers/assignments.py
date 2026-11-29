@@ -108,7 +108,9 @@ def remove_assignment(
     assert_client_access(current_user, client_id)
     removed = assignment_repo.remove(firm_id, user_id, client_id)
     if not removed:
-        return api_response(False, None, "Assignment not found")
+        # A refusal is an error status carrying its sentence (POST-A-033). The Team screen never read `success` on this
+        # call, so a 200 refusal showed a removal that had not happened as done.
+        raise HTTPException(status_code=404, detail="Assignment not found")
     log_event(firm_id, "user_client_assignment", client_id, "delete",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data={"user_id": user_id, "client_id": client_id})

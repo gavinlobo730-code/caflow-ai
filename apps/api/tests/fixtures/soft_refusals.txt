@@ -1,0 +1,52 @@
+# Every router file that still answers a refusal as HTTP 200 with success false, and how many times (POST-A-033).
+# Read tests/test_a_refusal_is_an_error_status.py before touching this file. The figure is an EXACT equality both ways:
+# a new soft refusal fails until it is an error status, and a converted one must come off here in the same commit.
+#
+#   file | count
+#
+routers/accounting.py | 2
+routers/ai_copilot.py | 3
+routers/ai_insights.py | 4
+routers/audit.py | 2
+routers/banking.py | 3
+routers/client_gst_registrations.py | 1
+routers/credit_notes.py | 7
+routers/customers.py | 17
+routers/debit_notes.py | 9
+routers/demo_request.py | 4
+routers/document_intelligence.py | 3
+routers/document_intelligence_v1.py | 1
+routers/document_intelligence_v2.py | 15
+routers/documents.py | 1
+routers/einvoice.py | 1
+routers/engagement_letters.py | 3
+routers/engagement_sign_public.py | 7
+routers/eway_bill.py | 1
+routers/filing_demo.py | 5
+routers/firm_hsn_library.py | 9
+routers/firm_hsn_rate_history.py | 4
+routers/fx_reports.py | 1
+routers/fx_revaluation.py | 2
+routers/gst_workspace.py | 41
+routers/hsn.py | 1
+routers/income_tax.py | 5
+routers/insights.py | 3
+routers/inventory.py | 20
+routers/itr_workspace.py | 2
+routers/mca_workspace.py | 20
+routers/onboarding.py | 1
+routers/party_credits.py | 3
+routers/payroll.py | 5
+routers/portal.py | 4
+routers/practice.py | 5
+routers/purchase_bills.py | 15
+routers/purchase_credit_notes.py | 9
+routers/purchase_payments.py | 5
+routers/receipts.py | 5
+routers/reconciliation.py | 4
+routers/sales_debit_notes.py | 7
+routers/sales_invoices.py | 26
+routers/service_catalogue.py | 16
+routers/tds_workspace.py | 18
+routers/vendors.py | 18
+routers/workload.py | 1
