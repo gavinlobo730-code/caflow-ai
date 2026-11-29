@@ -236,14 +236,14 @@ def document_failure_detail(exc: Exception, *, action: str) -> str:
            f"Could not {action}. Please try again."
 
 
-def unexpected_failure(sentence: str, exc: Exception, *, logger, where: str):
-    """The 500 a door answers for a failure nobody anticipated (POST-A-033), after logging it with its cause through the door's own
-    logger as `"<where>: <exc>"`. One call where a handler had a log line and a return, so converting a refusal to an error status
-    does not lengthen a route that is already long (ruff counts a `raise` as two statements and a `return` as one). The caller
-    raises what this returns, `from` the cause."""
+def unexpected_failure(sentence: str, exc: Exception, *, logger, where: str, status: int = 500):
+    """The error status a door answers for a failure nobody anticipated (POST-A-033; 500 unless the door knows better, such as
+    `document_failure_status`), after logging it with its cause through the door's own logger as `"<where>: <exc>"`. One call where
+    a handler had a log line and a return, so converting a refusal to an error status does not lengthen a route that is already
+    long (ruff counts a `raise` as two statements and a `return` as one). The caller raises what this returns, `from` the cause."""
     from fastapi import HTTPException
     logger.error("%s: %s", where, exc, exc_info=exc)
-    return HTTPException(status_code=500, detail=sentence)
+    return HTTPException(status_code=status, detail=sentence)
 
 
 def document_failure_status(exc: Exception) -> int:

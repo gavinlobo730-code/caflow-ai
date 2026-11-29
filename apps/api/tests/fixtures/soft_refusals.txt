@@ -11,7 +11,6 @@ routers/audit.py | 2
 routers/banking.py | 3
 routers/client_gst_registrations.py | 1
 routers/customers.py | 17
-routers/debit_notes.py | 9
 routers/demo_request.py | 4
 routers/document_intelligence.py | 3
 routers/document_intelligence_v1.py | 1
@@ -36,9 +35,6 @@ routers/party_credits.py | 3
 routers/payroll.py | 5
 routers/portal.py | 4
 routers/practice.py | 5
-routers/purchase_bills.py | 15
-routers/purchase_credit_notes.py | 9
-routers/purchase_payments.py | 5
 routers/reconciliation.py | 4
 routers/service_catalogue.py | 16
 routers/vendors.py | 18

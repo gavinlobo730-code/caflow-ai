@@ -167,9 +167,9 @@ def test_an_error_before_the_payment_function_ran_is_a_failure_and_nothing_is_st
     db, m = book
     vendor, bill = _vendor_bill(m, 500_000, "B-4")
     _lose_the_answer(db, "settle_payment_atomic", commit=False)
-    # the route answers an unexpected error in its own envelope: a failure, and nothing recorded
-    answer = _pay(m, vendor, 200_000, purchase_bill_id=bill["id"])
-    assert answer["success"] is False and "connection closed" in str(answer["error"]), answer
+    # the route answers an unexpected error with an error status (POST-A-033): a failure, and nothing recorded
+    answer = route_answer(_pay, m, vendor, 200_000, purchase_bill_id=bill["id"])
+    assert answer["success"] is False and answer["status_code"] == 500 and "connection closed" in str(answer["error"]), answer
     assert _rows(db, "purchase_payments") == [] and _rows(db, "purchase_payment_allocations") == []
     assert next(b for b in _rows(db, "purchase_bills") if b["id"] == bill["id"]).get("paid_paise", 0) == 0
 

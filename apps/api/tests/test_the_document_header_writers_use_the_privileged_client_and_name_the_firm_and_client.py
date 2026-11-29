@@ -599,9 +599,8 @@ def test_issuing_a_note_writes_the_document_and_the_note_as_the_api_names_the_fi
     assert audited[(spec["note_entity"], note["id"])]["new_data"]["status"] == "issued"
 
 
-#: What each issue door answers a failure with: a 500 since the sales side became error statuses (POST-A-033); the purchase side still
-#: answers 200 with success false (no status) until its own tranche.
-FAILURE_STATUS = {"credit_note": 500, "sales_debit_note": 500, "debit_note": None, "purchase_credit_note": None}
+#: What each issue door answers a failure with: a 500, on the sales side and the purchase side alike, since each became error statuses (POST-A-033).
+FAILURE_STATUS = {"credit_note": 500, "sales_debit_note": 500, "debit_note": 500, "purchase_credit_note": 500}
 
 
 @pytest.mark.parametrize("kind", sorted(KINDS))
@@ -785,8 +784,8 @@ def test_a_bill_whose_journal_cannot_be_posted_goes_back_to_a_draft_through_the_
     def boom(*a, **k):
         raise RuntimeError("journal down")
     monkeypatch.setattr(phase2_journal_service, "journal_for_purchase_bill", boom)
-    result = pb.receive_purchase_bill(bill["id"], CALLER)
-    assert result["success"] is False
+    result = answer(pb.receive_purchase_bill, bill["id"], CALLER)
+    assert result["success"] is False and result["status_code"] == 500
     assert attempts == []
     writes = _header_writes(statements, "purchase_bills")
     assert [w["payload"].get("status") for w in writes] == ["received", "draft"], writes

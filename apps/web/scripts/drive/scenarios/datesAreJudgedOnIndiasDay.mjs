@@ -19,8 +19,10 @@
  */
 import assert from "node:assert/strict";
 import { TZ_MATRIX, pick, until } from "../kit.mjs";
-import { ok } from "../stub.mjs";
+import { ok, refuse } from "../stub.mjs";
 import { VENDOR } from "../fixtures.mjs";
+/** What the bill TDS preview door says when it fails in a way nobody anticipated (routers/purchase_bills.py `preview_purchase_bill_tds`, `document_failure_detail`). */
+const TDS_PREVIEW_FAILED_SENTENCE = "Could not preview the TDS on this bill. Please try again.";
 
 export const group = "dates";
 
@@ -422,9 +424,11 @@ export const scenarios = [
 
       // The reading FAILS after the acknowledgement was typed (a line changes and the preview cannot be worked out): the block and what is in it stay, and the bill is saved with it.
       await open();
-      stub.route({ method: "POST", re: /purchase-bills\/tds-preview/, reply: () => ({ success: false, data: null, error: "The TDS on this bill could not be computed." }) });
+      // As the door answers a failure nobody anticipated since POST-A-033: an error status whose detail is its sentence, which differs from the hook's own
+      // fallback, so the screen is seen to say the server's.
+      stub.route({ method: "POST", re: /purchase-bills\/tds-preview/, ...refuse(TDS_PREVIEW_FAILED_SENTENCE, 500) });
       await page.getByLabel("Line 1 rate", { exact: true }).fill("1100");
-      await page.getByText("The TDS on this bill could not be computed.").first().waitFor({ timeout: 6000 });
+      await page.getByText(TDS_PREVIEW_FAILED_SENTENCE).first().waitFor({ timeout: 6000 });
       const ackBox = page.getByLabel("Form 15CA acknowledgement no.");
       assert.equal(await ackBox.inputValue(), "ACK-777", "a failed reading took the block (and the acknowledgement typed in it) away");
       // The next edit starts a NEW reading (the preview clears its error when it starts again, and its answer is already gone): the block must not vanish while that reading is out...

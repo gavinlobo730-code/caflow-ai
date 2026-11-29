@@ -207,3 +207,16 @@ def test_the_held_back_statement_sentences_and_marker_are_what_the_tds_door_says
     assert approval.detail() == {"message": approval.sentence, **approval.marker()} and already.detail() == already.sentence
     assert "const heldBack = (sentence) => ({ detail: { message: sentence, ...MARKER } });" in _text(HELD_BACK_DRIVE), \
         "the drive no longer answers the held-back statement the way the door does"
+
+
+def test_the_bill_tds_preview_failure_the_drive_answers_is_the_doors():
+    """The bill form's TDS preview: the drive answers its failure as the door does since POST-A-033 (an error status whose detail is
+    `document_failure_detail`'s sentence for the door's action), so the screen is seen to say the server's sentence and not its own."""
+    import inspect
+
+    from core.exceptions import document_failure_detail, document_failure_status
+    from routers.purchase_bills import preview_purchase_bill_tds
+    sentence = _literal("TDS_PREVIEW_FAILED_SENTENCE", path=SCENARIOS / "datesAreJudgedOnIndiasDay.mjs")
+    assert document_failure_detail(RuntimeError(), action="preview the TDS on this bill") == sentence
+    assert document_failure_status(RuntimeError()) == 500
+    assert 'document_failure_detail(e, action="preview the TDS on this bill")' in inspect.getsource(preview_purchase_bill_tds)
