@@ -74,8 +74,10 @@ class TaskExtrasRepository(BaseRepository[dict]):
             task_ids = sorted({r["task_id"] for r in rows if r.get("task_id")})
             visible = set()
             if task_ids:
+                # Under the firm as well as by id: `task_tags.task_id` has no foreign key and no database rule ties it to the
+                # firm, so a tag row's task id vouches for nothing (POST-A-019, (1)).
                 owners = (_get_db().table("tasks").select("id, client_id")
-                          .in_("id", task_ids).execute().data) or []
+                          .eq("firm_id", firm_id).in_("id", task_ids).execute().data) or []
                 visible = {t["id"] for t in owners
                            if t.get("client_id") in allowed_client_ids}
             rows = [r for r in rows if r.get("task_id") in visible]

@@ -106,6 +106,24 @@ _GATE_DEF_TEXT = re.compile(
 
 PRINCIPAL_NAMES = frozenset({"current_user", "user", "principal"})
 
+# A REFERENCE a row holds, read off a value that came out of a scoped read, vouches for a later read keyed on it only when the
+# DATABASE refuses a row whose reference crosses a tenant (POST-A-019, (1)): migration 565 for a client of the row's own firm and
+# a customer or supplier of the row's own client, migration 566 for a member of the row's own firm; a row read under the firm
+# carries that firm in its own `firm_id`. The row's own `id` vouches
+# as before. Any other reference (an item, a document, a ledger entry) is only as good as whoever wrote it, so it does not.
+TENANT_GUARDED_REFERENCES = frozenset({
+    "firm_id", "client_id", "customer_id", "vendor_id",
+    "created_by", "updated_by", "assigned_to", "reviewed_by", "approved_by", "user_id", "posted_by", "uploaded_by",
+    # A member's own sign-in id, read off the member's `users` row under the firm, IS that member.
+    "auth_user_id",
+})
+_PERSON_REFERENCES = frozenset({"created_by", "updated_by", "assigned_to", "reviewed_by", "approved_by", "posted_by", "uploaded_by"})
+
+
+def _is_reference(key: str) -> bool:
+    """A key that names another row (`service_catalogue_id`, `task_id`, `created_by`), as against data (`month`, `status`)."""
+    return key == "id" or key.endswith("_id") or key in _PERSON_REFERENCES
+
 # A gate that ANSWERS rather than refuses: `can_access_client` returns True or False and `_load_x_or_none` returns the row or None.
 # Its call proves nothing unless something acts on the answer (POST-A-019, (2): "a gate whose result is ignored still counts").
 ANSWERING_GATE_RE = re.compile(r"^(can_[a-z_0-9]+|_?load_[a-z_0-9]*_or_none)$")
@@ -1409,7 +1427,8 @@ def scan_source(source: str, relpath: str, firm_tables: set[str],
                             isinstance(n, ast.Name) and n.id in verified
                             and any(b is None or _gate_dominates(b, raw.top, parent, swallow_breaks=False)
                                     for b in verified[n.id])
-                            for n in ast.walk(f.value)):
+                            for n in ast.walk(f.value)) \
+                            and not (_references_read_off(f.value, verified) - {"id"} - TENANT_GUARDED_REFERENCES):
                         how = "flow"
                     if how is None and root in PRINCIPAL_NAMES:
                         how = "principal"
@@ -1497,6 +1516,48 @@ def _pass_through(idx: _Index, raw: _Raw, ch: Chain, filters: list, targets: "Ca
 _BRANCHES = (ast.If, ast.For, ast.AsyncFor, ast.While, ast.IfExp, ast.BoolOp, ast.comprehension, ast.ExceptHandler,
              ast.Lambda, ast.FunctionDef, ast.AsyncFunctionDef, ast.Match, ast.match_case)
 _SWALLOWABLE = {"Exception", "BaseException", "HTTPException"}
+
+
+def _value_parts(expr: ast.AST):
+    """The sub-expressions whose value can BECOME the value of `expr`: a comprehension's element and not its conditions, a
+    conditional's two branches and not its test, and nothing inside a comparison (a comparison yields True or False, never
+    a reference). `[r["id"] for r in runs if r["month"] < month]` carries `id`; `month` only chose which rows."""
+    stack = [expr]
+    while stack:
+        n = stack.pop()
+        if isinstance(n, ast.Compare):
+            continue
+        yield n
+        if isinstance(n, (ast.ListComp, ast.SetComp, ast.GeneratorExp)):
+            stack.append(n.elt)
+            stack.extend(g.iter for g in n.generators)
+        elif isinstance(n, ast.DictComp):
+            stack.extend([n.key, n.value])
+            stack.extend(g.iter for g in n.generators)
+        elif isinstance(n, ast.IfExp):
+            stack.extend([n.body, n.orelse])
+        else:
+            stack.extend(ast.iter_child_nodes(n))
+
+
+def _references_read_off(expr: ast.AST, names) -> set[str]:
+    """The keys `expr` reads off a name in `names` where the key's value can become the value of `expr`:
+    `row["service_catalogue_id"]`, `row.get("client_id")`."""
+    keys: set[str] = set()
+    # A comprehension's own variable walks the verified rows it iterates: `[l["item_id"] for l in lines]` reads off `lines`.
+    names = set(names)
+    for n in ast.walk(expr):
+        if isinstance(n, ast.comprehension) and any(isinstance(x, ast.Name) and x.id in names for x in ast.walk(n.iter)):
+            names.update(t.id for t in ast.walk(n.target) if isinstance(t, ast.Name))
+    for n in _value_parts(expr):
+        if isinstance(n, ast.Subscript) and isinstance(n.value, ast.Name) and n.value.id in names \
+                and isinstance(n.slice, ast.Constant) and isinstance(n.slice.value, str):
+            keys.add(n.slice.value)
+        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "get" \
+                and isinstance(n.func.value, ast.Name) and n.func.value.id in names and n.args \
+                and isinstance(n.args[0], ast.Constant) and isinstance(n.args[0].value, str):
+            keys.add(n.args[0].value)
+    return {k for k in keys if _is_reference(k)}
 
 
 def _answer_is_used(call: ast.Call, parent: dict, nodes: list) -> bool:
@@ -1694,7 +1755,7 @@ def _binding_facts(nodes: list) -> list:
                         and _handed_the_firm(n):
                     handed = True
         if targets:
-            facts.append((targets, names, call_ids, handed, stmt))
+            facts.append((targets, names, call_ids, handed, stmt, expr))
 
     for n in nodes:
         out: list = []
@@ -1705,6 +1766,14 @@ def _binding_facts(nodes: list) -> list:
             # `movement_ids.append(movement["id"])`: the list holds what came out
             # of a call that was handed the firm.
             of(n.value.args[0], [n.value.func.value.id], n)
+        elif isinstance(n, ast.Assign) and len(n.targets) == 1 \
+                and isinstance(n.targets[0], (ast.Tuple, ast.List)) and isinstance(n.value, (ast.Tuple, ast.List)) \
+                and len(n.targets[0].elts) == len(n.value.elts):
+            # `a, b = x["client_id"], x["total"]`: each name takes its own element, so what one reads does not taint another.
+            for t, v in zip(n.targets[0].elts, n.value.elts, strict=True):
+                pair: list = []
+                bound(t, pair)
+                of(v, pair, n)
         elif isinstance(n, ast.Assign):
             for t in n.targets:
                 bound(t, out)
@@ -1735,9 +1804,12 @@ def _verified_names(nodes: list, scoped_tops: set[int], scoped_vars: set[str]) -
     facts = _binding_facts(nodes)
     for _ in range(3):
         before = sum(len(v) for v in verified.values())
-        for targets, names, call_ids, handed, stmt in facts:
-            if handed or (scoped_tops and not call_ids.isdisjoint(scoped_tops)) \
-                    or any(nm in verified for nm in names):
+        for targets, names, call_ids, handed, stmt, expr in facts:
+            # A name built by reading a reference the database does not tie to the tenant off a verified value (a line's
+            # `service_catalogue_id`) is not verified by it (POST-A-019, (1)).
+            carried = any(nm in verified for nm in names) \
+                and not (_references_read_off(expr, verified) - {"id"} - TENANT_GUARDED_REFERENCES)
+            if handed or (scoped_tops and not call_ids.isdisjoint(scoped_tops)) or carried:
                 for t in targets:
                     bound_by = verified.setdefault(t, [])
                     if not any(b is stmt for b in bound_by):

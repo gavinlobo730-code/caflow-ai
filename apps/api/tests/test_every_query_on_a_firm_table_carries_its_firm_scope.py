@@ -73,7 +73,9 @@ WHAT THIS DOES NOT SEE (and says so rather than implying it does)
       value even when the callee queries nothing; a non-ownership `assert_*` that names
       `firm_id` counts as a gate. CLOSED 29-11-2026 (the shape controls below): a gate that sits on an
       optional path or under a swallowed `except`, a yes-or-no gate whose answer nothing acts on, and a value from a scoped
-      read bound only on a path the later read is not on, no longer count. An allowlist
+      read bound only on a path the later read is not on, no longer count; and a reference read off ANOTHER row vouches
+      only when the database ties that column to the tenant (a client, customer, supplier or member, migrations 565 and
+      566, the row's firm or its own id), so the inventory fix's class is now found. An allowlist
       line WAS bound to (file, function, table, operation, count) and not to the chain's
       content, so a predicate could change under a standing key: CLOSED on 28-11-2026
       (POST-A-019, (3)), every line carries `chain=` and the guard below holds it. Smaller, and CLOSED on
@@ -925,6 +927,44 @@ def test_a_value_from_a_scoped_read_vouches_only_on_the_paths_it_was_read_on(sha
     source, cleared = _FLOW_SHAPES[shape]
     found = _unscoped_in("routers/_a_control.py", source)
     key = ("routers/_a_control.py", "show", "customers", "read")
+    assert (key not in found) is cleared, f"{shape}: {found}"
+
+
+_A_LINE = 'db.table("credit_note_lines").select("*").eq("id", line_id).eq("firm_id", firm_id).execute().data[0]'
+
+#: (a shape, whether the second read is cleared). A reference read off a row the firm owns vouches only when the DATABASE ties it
+#: to the same tenant (migrations 565 and 566): a client, a customer, a supplier, a member, the row's firm or its own id. An item
+#: reference (the inventory lookups' `service_catalogue_id`, the class of that fix) does not (POST-A-019, (1)).
+_REFERENCE_SHAPES = {
+    "the row's client":
+        (f"def show(db, firm_id, line_id):\n    line = {_A_LINE}\n"
+         '    return db.table("customers").select("*").eq("client_id", line["client_id"]).execute().data\n', True),
+    "the row's item":
+        (f"def show(db, firm_id, line_id):\n    line = {_A_LINE}\n"
+         '    return db.table("service_catalogue").select("*").eq("id", line["service_catalogue_id"]).execute().data\n', False),
+    "a list of the rows' items":
+        ("def show(db, firm_id, note_id):\n"
+         '    lines = db.table("credit_note_lines").select("*").eq("note_id", note_id).eq("firm_id", firm_id).execute().data\n'
+         '    ids = [l["service_catalogue_id"] for l in lines]\n'
+         '    return db.table("service_catalogue").select("*").in_("id", ids).execute().data\n', False),
+    "a list of the rows' own ids, chosen by another column":
+        ("def show(db, firm_id, note_id, month):\n"
+         '    lines = db.table("credit_note_lines").select("*").eq("note_id", note_id).eq("firm_id", firm_id).execute().data\n'
+         '    ids = [l["id"] for l in lines if l["month"] < month]\n'
+         '    return db.table("customers").select("*").in_("id", ids).execute().data\n', True),
+    "two names bound in one line take their own element":
+        (f"def show(db, firm_id, line_id):\n    line = {_A_LINE}\n"
+         '    client_id, item_id = line["client_id"], line["service_catalogue_id"]\n'
+         '    return db.table("customers").select("*").eq("client_id", client_id).execute().data\n', True),
+}
+
+
+@pytest.mark.parametrize("shape", sorted(_REFERENCE_SHAPES))
+def test_a_reference_off_a_firms_row_vouches_only_when_the_database_ties_it_to_the_tenant(shape):
+    source, cleared = _REFERENCE_SHAPES[shape]
+    found = _unscoped_in("routers/_a_control.py", source)
+    table = "service_catalogue" if "service_catalogue\")" in source.split("return")[-1] else "customers"
+    key = ("routers/_a_control.py", "show", table, "read")
     assert (key not in found) is cleared, f"{shape}: {found}"
 
 
