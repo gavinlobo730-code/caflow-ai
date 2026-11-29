@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from routers.tds_workspace import UpdateReturnStatusRequest, _why_this_status_cannot_be_recorded
+from tests._route_answer import answer as route_answer
 from services.gst_filing_record_service import FILING_TYPE_GSTR1, FILING_TYPE_GSTR3B, FiledDateRefused, checked_filed_date
 
 SCENARIOS = Path(__file__).resolve().parents[3] / "apps" / "web" / "scripts" / "drive" / "scenarios"
@@ -111,8 +112,8 @@ def test_the_mca_door_says_what_the_drive_says_when_a_director_is_added_twice():
 
 def test_the_tds_door_says_what_the_drive_says_for_a_challan_nobody_anticipated():
     from routers.tds_workspace import _could_not
-    answer = _could_not(RuntimeError("something nobody anticipated"), "record the TDS challan")
-    assert answer["error"] == _literal("TDS_COULD_NOT_CHALLAN_SENTENCE")
+    refused = route_answer(_could_not, RuntimeError("something nobody anticipated"), "record the TDS challan")
+    assert refused["status_code"] == 500 and refused["error"] == _literal("TDS_COULD_NOT_CHALLAN_SENTENCE")
 
 
 def test_the_404_the_client_forms_are_refused_with_is_what_the_client_scope_check_raises():
@@ -172,7 +173,8 @@ def test_the_tds_doors_say_what_the_drive_says_when_a_status_change_or_a_save_fa
     """A TDS return's status change is worded by `_could_not`; the save of a quarter's statement (a new return, or one computed from the books) by `create_return`'s own fallback."""
     import inspect
     from routers.tds_workspace import _could_not, _statement_label, create_return, update_return_status
-    assert _could_not(RuntimeError("something nobody anticipated"), "update the TDS return status")["error"] == _compliance_literal("TDS_COULD_NOT_STATUS_SENTENCE")
+    refused = route_answer(_could_not, RuntimeError("something nobody anticipated"), "update the TDS return status")
+    assert refused["status_code"] == 500 and refused["error"] == _compliance_literal("TDS_COULD_NOT_STATUS_SENTENCE")
     # …and the status door is the one that speaks it, with that action (a hard-coded call above would pass whatever the door did)
     assert '_could_not(e, "update the TDS return status")' in inspect.getsource(update_return_status), "update_return_status no longer answers a failure with _could_not and the action the drive speaks"
     label = _statement_label("26Q", "2025-26")
@@ -201,3 +203,7 @@ def test_the_held_back_statement_sentences_and_marker_are_what_the_tds_door_says
     # …and a refusal that offers no way on has no marker at all, which is what the drive's ALREADY_FILED stub answers
     already = _the_refusal(UpdateReturnStatusRequest(status="filed", ca_approved=True, prn="1", filing_date="2026-10-07"), {**current, "status": "filed"}, "2026-10-07")
     assert already.sentence == _literal("ALREADY_FILED", path=HELD_BACK_DRIVE) and already.marker() is None
+    # the door answers both as a 409 (POST-A-033): the sentence alone, or the sentence as `message` beside the marker, which is how the drive's stub builds it
+    assert approval.detail() == {"message": approval.sentence, **approval.marker()} and already.detail() == already.sentence
+    assert "const heldBack = (sentence) => ({ detail: { message: sentence, ...MARKER } });" in _text(HELD_BACK_DRIVE), \
+        "the drive no longer answers the held-back statement the way the door does"

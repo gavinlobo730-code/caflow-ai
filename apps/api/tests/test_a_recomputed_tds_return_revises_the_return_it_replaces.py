@@ -36,6 +36,7 @@ from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, create_return,
     update_return_status,
 )
+from tests._route_answer import answer
 
 PARTNER = {"firm_id": "F-rev", "id": "u-partner", "auth_user_id": "a1",
            "role": "Partner"}
@@ -62,7 +63,7 @@ def _computed(**over) -> CreateReturnRequest:
 
 
 def _approve(return_id: str) -> None:
-    res = update_return_status(return_id, UpdateReturnStatusRequest(
+    res = answer(update_return_status, return_id, UpdateReturnStatusRequest(
         status="ca_approved", ca_approved=True), PARTNER)
     assert res["success"] is True, res
 
@@ -70,8 +71,8 @@ def _approve(return_id: str) -> None:
 # ── Mock store: the behaviour ───────────────────────────────────────────────
 
 def test_a_second_save_revises_the_same_row_and_keeps_its_id():
-    first = create_return(_computed(), PARTNER)["data"]["id"]
-    second = create_return(_computed(total_deductions_paise=35000,
+    first = answer(create_return, _computed(), PARTNER)["data"]["id"]
+    second = answer(create_return, _computed(total_deductions_paise=35000,
                                      total_deposits_paise=30000), PARTNER)
     assert second["success"] is True
     assert second["data"]["id"] == first
@@ -82,11 +83,11 @@ def test_a_second_save_revises_the_same_row_and_keeps_its_id():
 
 
 def test_recomputing_an_approved_return_clears_the_approval():
-    rid = create_return(_computed(), PARTNER)["data"]["id"]
+    rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     _approve(rid)
     assert tw._MOCK_RETURNS[rid]["ca_approved_by"] == PARTNER["id"]
 
-    create_return(_computed(total_deductions_paise=35000), PARTNER)
+    answer(create_return, _computed(total_deductions_paise=35000), PARTNER)
     row = tw._MOCK_RETURNS[rid]
     assert row["status"] == "pending"
     assert row["ca_approved_by"] is None
@@ -94,8 +95,8 @@ def test_recomputing_an_approved_return_clears_the_approval():
 
 
 def test_the_deductee_lines_are_replaced_an_empty_list_included():
-    rid = create_return(_computed(), PARTNER)["data"]["id"]
-    create_return(_computed(deductee_details=[], total_deductions_paise=0,
+    rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
+    answer(create_return, _computed(deductee_details=[], total_deductions_paise=0,
                             total_deposits_paise=0, deductee_count=0), PARTNER)
     row = tw._MOCK_RETURNS[rid]
     assert row["fvu_json"] == {"deductees": []}
@@ -103,9 +104,9 @@ def test_the_deductee_lines_are_replaced_an_empty_list_included():
 
 
 def test_a_filed_return_is_refused_and_left_as_it_was():
-    rid = create_return(_computed(), PARTNER)["data"]["id"]
+    rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     _approve(rid)
-    filed = update_return_status(rid, UpdateReturnStatusRequest(
+    filed = answer(update_return_status, rid, UpdateReturnStatusRequest(
         status="filed", ca_approved=True, prn="123456789012345", filing_date="2025-10-30"), PARTNER)
     assert filed["success"] is True
     before = copy.deepcopy(tw._MOCK_RETURNS[rid])
@@ -119,11 +120,11 @@ def test_a_filed_return_is_refused_and_left_as_it_was():
 
 
 def test_the_quick_create_form_opens_the_existing_return_as_it_stands():
-    rid = create_return(_computed(), PARTNER)["data"]["id"]
+    rid = answer(create_return, _computed(), PARTNER)["data"]["id"]
     _approve(rid)
     before = copy.deepcopy(tw._MOCK_RETURNS[rid])
 
-    res = create_return(CreateReturnRequest(
+    res = answer(create_return, CreateReturnRequest(
         client_id=CLIENT, return_type="26Q", quarter="Q2",
         financial_year="2025-26"), PARTNER)
     assert res["success"] is True
@@ -134,8 +135,8 @@ def test_the_quick_create_form_opens_the_existing_return_as_it_stands():
 
 
 def test_a_different_quarter_is_still_its_own_return():
-    q2 = create_return(_computed(), PARTNER)["data"]["id"]
-    q3 = create_return(_computed(quarter="Q3"), PARTNER)["data"]["id"]
+    q2 = answer(create_return, _computed(), PARTNER)["data"]["id"]
+    q3 = answer(create_return, _computed(quarter="Q3"), PARTNER)["data"]["id"]
     assert q2 != q3
     assert len(tw._MOCK_RETURNS) == 2
 
@@ -227,7 +228,7 @@ def _stored(**over):
 
 def test_against_a_database_the_existing_id_is_updated_not_inserted(against):
     db = against(_DB([_stored()]))
-    res = create_return(_computed(total_deductions_paise=35000), PARTNER)
+    res = answer(create_return, _computed(total_deductions_paise=35000), PARTNER)
     assert res["success"] is True
     assert res["data"]["id"] == "R-1"
     ops = [c[0] for c in db.calls]
@@ -264,7 +265,7 @@ def test_a_unique_violation_that_still_gets_through_is_a_sentence(against):
 
 def test_any_other_failure_is_a_sentence_and_not_the_exception_text(against):
     against(_DB([], insert_error=RuntimeError("pool exhausted at 10.1.2.3")))
-    res = create_return(_computed(), PARTNER)
-    assert res["success"] is False
+    res = answer(create_return, _computed(), PARTNER)
+    assert res["success"] is False and res["status_code"] == 500
     assert "10.1.2.3" not in res["error"]
     assert "Could not save Form 26Q for Q2 FY 2025-26" in res["error"]

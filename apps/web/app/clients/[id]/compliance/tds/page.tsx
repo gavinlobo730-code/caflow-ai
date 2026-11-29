@@ -9,7 +9,7 @@ import { useClientNav } from "@/lib/workspace/ClientNavContext";
 // The year picker comes from the clock, never a literal list (CLAUDE.md).
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, refusalData } from "@/lib/api";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type Doing, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import type { CalendarAnswer } from "@/lib/data/tds";
 import { Callout } from "@/components/ui/callout";
@@ -54,7 +54,9 @@ async function apiFetch(path: string, opts?: RequestInit, asked?: Doing) {
       ...(opts?.headers ?? {}),
     },
   }, doing);
-  if (!res.ok) return { success: false, data: null, error: await errorMessage(res) };
+  // A refusal is said as the server's sentence, and what its detail carries beside it (the marker that the CA may record a held-back statement anyway) is
+  // its `data`, which `updateStatus` reads (POST-A-033).
+  if (!res.ok) return { success: false, data: await refusalData(res), error: await errorMessage(res) };
   return jsonPlain<UntypedJson>(res, doing);
 }
 
@@ -1221,10 +1223,11 @@ function CertificatesTab({ clientId }: { clientId: string }) {
       toast({ title: "TDS amount must be a non-negative amount in rupees, e.g. 12450 or 12450.50.", variant: "destructive" });
       return;
     }
-    // CHECK res.success. This router answers a refusal as HTTP 200 with
-    // {success: false, error}, so an unchecked call closes the panel and
-    // reloads an unchanged list — which is exactly how a constraint violation
-    // looked like a successful save for as long as this screen has existed.
+    // CHECK res.success. This router answered a refusal as HTTP 200 with
+    // {success: false, error} until POST-A-033, and this page's fetch still
+    // hands an error status back in that shape, so an unchecked call closes the
+    // panel and reloads an unchanged list — which is exactly how a constraint
+    // violation looked like a successful save for as long as this screen existed.
     setSaveError(null);
     try {
       const res = await apiFetch("/api/tds-workspace/certificates", {

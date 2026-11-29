@@ -17,6 +17,7 @@ from routers.tds_workspace import (
     CreateReturnRequest, UpdateReturnStatusRequest, _the_refusal, _what_is_incomplete, _why_this_status_cannot_be_recorded,
     create_return, update_return_status,
 )
+from tests._route_answer import answer
 
 USER = {"firm_id": "firm-1", "id": "u1", "auth_user_id": "a1", "role": "partner"}
 CLIENT = "client-1"
@@ -132,7 +133,7 @@ def _status_changes(calls):
 
 
 def _shell(deductee_count=0):
-    out = create_return(CreateReturnRequest(client_id=CLIENT, return_type="26Q", quarter="Q1", financial_year="2025-26",
+    out = answer(create_return, CreateReturnRequest(client_id=CLIENT, return_type="26Q", quarter="Q1", financial_year="2025-26",
                                             deductee_count=deductee_count), USER)
     assert out["success"] is True, out
     return out["data"]["id"]
@@ -141,8 +142,8 @@ def _shell(deductee_count=0):
 def test_the_door_answers_the_refusal_with_the_marker_and_changes_nothing(mock_store):
     rid = _shell()
     tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
-    out = update_return_status(rid, _ask(), USER)
-    assert out["success"] is False
+    out = answer(update_return_status, rid, _ask(), USER)
+    assert out["success"] is False and out["status_code"] == 409
     assert out["error"] == "This return cannot be recorded as CA approved because it has no deductees recorded."
     assert out["data"] == {"can_record_anyway": True, "incomplete": ["it has no deductees recorded"]}
     assert tds_ws._MOCK_RETURNS[rid]["status"] == "prepared"
@@ -151,15 +152,15 @@ def test_the_door_answers_the_refusal_with_the_marker_and_changes_nothing(mock_s
 
 def test_a_refusal_with_no_way_on_answers_no_marker():
     rid = _shell(deductee_count=2)
-    out = update_return_status(rid, UpdateReturnStatusRequest(status="filed", ca_approved=True, prn="123456789012345",
+    out = answer(update_return_status, rid, UpdateReturnStatusRequest(status="filed", ca_approved=True, prn="123456789012345",
                                                               filing_date="2025-07-20"), USER)
-    assert out["success"] is False and out["data"] is None and "approve it first" in out["error"]
+    assert out["success"] is False and out["status_code"] == 409 and out["data"] is None and "approve it first" in out["error"]
 
 
 def test_the_second_confirmation_records_it_and_the_audit_row_says_what_it_was_recorded_over(mock_store):
     rid = _shell()
     tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
-    out = update_return_status(rid, _ask(acknowledge_incomplete=True), USER)
+    out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), USER)
     assert out["success"] is True and out["data"]["status"] == "ca_approved"
     (args, kwargs), = _status_changes(mock_store)
     assert args[:4] == ("firm-1", "tds_return", rid, "status_change")
@@ -170,7 +171,7 @@ def test_a_complete_statement_recorded_with_the_flag_leaves_no_recorded_over(moc
     """The flag is a confirmation of what was incomplete. Where nothing was, the row says nothing was recorded over."""
     rid = _shell(deductee_count=3)
     tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
-    out = update_return_status(rid, _ask(acknowledge_incomplete=True), USER)
+    out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), USER)
     assert out["success"] is True
     (_, kwargs), = _status_changes(mock_store)
     assert kwargs["new_data"] == {"status": "ca_approved"}
@@ -179,7 +180,7 @@ def test_a_complete_statement_recorded_with_the_flag_leaves_no_recorded_over(moc
 def test_a_complete_statement_recorded_without_the_flag_is_audited_as_before(mock_store):
     rid = _shell(deductee_count=3)
     tds_ws._MOCK_RETURNS[rid]["status"] = "prepared"
-    assert update_return_status(rid, _ask(), USER)["success"] is True
+    assert answer(update_return_status, rid, _ask(), USER)["success"] is True
     (_, kwargs), = _status_changes(mock_store)
     assert kwargs["new_data"] == {"status": "ca_approved"}
 
@@ -201,12 +202,12 @@ def test_nobody_without_the_approval_of_tds_records_over_the_refusal(who):
     """The gate asks the PERSON (a per-person row wins, the role decides where there is none), so a Manager whose approval of TDS the Team grid
     switched off no longer records over a refusal, and neither does anyone below Manager."""
     rid = _prepared_shell()
-    out = update_return_status(rid, _ask(acknowledge_incomplete=True), who)
-    assert out["success"] is False and out["error"] == "Only someone who may approve TDS can approve or file a TDS return."
+    out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), who)
+    assert out["success"] is False and out["status_code"] == 403 and out["error"] == "Only someone who may approve TDS can approve or file a TDS return."
     assert tds_ws._MOCK_RETURNS[rid]["status"] == "prepared"
 
 
 def test_a_member_the_grid_has_given_the_approval_of_tds_can():
     rid = _prepared_shell()
-    out = update_return_status(rid, _ask(acknowledge_incomplete=True), _person("Executive", **{"tds:approve": True}))
+    out = answer(update_return_status, rid, _ask(acknowledge_incomplete=True), _person("Executive", **{"tds:approve": True}))
     assert out["success"] is True and out["data"]["status"] == "ca_approved"

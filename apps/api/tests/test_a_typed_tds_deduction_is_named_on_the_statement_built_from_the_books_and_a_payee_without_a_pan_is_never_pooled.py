@@ -34,6 +34,7 @@ from domain.tds.manual_register import (
     GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN, GAP_MESSAGES, GAP_NO_SUPPLIER, usable_pan_key,
 )
 from tests.e2e_harness import FakeDB
+from tests._route_answer import from_response
 
 FIRM = "F1"
 CLIENT = "C1"
@@ -354,10 +355,10 @@ def test_the_correct_and_remove_doors_refuse_a_row_an_advance_wrote(app_db):
     db.seed("tds_deductions", _register_row("D-adv", purchase_payment_id="p1"))
     app.dependency_overrides[get_current_user] = lambda: MANAGER
     client = TestClient(app, raise_server_exceptions=False)
-    patched = client.patch("/api/tds-workspace/deductions/D-adv", json={"payment_amount_paise": 1}).json()
-    assert patched["success"] is False and patched["error"] == "This deduction came from a vendor payment (an advance). It follows the payment and cannot be changed here."
-    removed = client.delete("/api/tds-workspace/deductions/D-adv").json()
-    assert removed["success"] is False and removed["error"] == "This deduction came from a vendor payment (an advance). It follows the payment and cannot be removed here."
+    patched = from_response(client.patch("/api/tds-workspace/deductions/D-adv", json={"payment_amount_paise": 1}))
+    assert patched["status_code"] == 409 and patched["error"] == "This deduction came from a vendor payment (an advance). It follows the payment and cannot be changed here."
+    removed = from_response(client.delete("/api/tds-workspace/deductions/D-adv"))
+    assert removed["status_code"] == 409 and removed["error"] == "This deduction came from a vendor payment (an advance). It follows the payment and cannot be removed here."
     assert len(db.rows("tds_deductions")) == 1 and db.rows("tds_deductions")[0]["payment_amount_paise"] == 1_00_000_00
 
 
@@ -366,9 +367,9 @@ def test_the_two_doors_keep_their_words_for_a_bill_and_still_change_a_typed_row(
     db.seed("tds_deductions", _register_row("D-bill", purchase_bill_id="B1"))
     app.dependency_overrides[get_current_user] = lambda: MANAGER
     client = TestClient(app, raise_server_exceptions=False)
-    assert client.patch("/api/tds-workspace/deductions/D-bill", json={"payment_amount_paise": 1}).json()["error"] == (
+    assert from_response(client.patch("/api/tds-workspace/deductions/D-bill", json={"payment_amount_paise": 1}))["error"] == (
         "This deduction came from a purchase bill. Edit the bill instead — the register is rebuilt from it on every receive.")
-    assert client.delete("/api/tds-workspace/deductions/D-bill").json()["error"] == "This deduction came from a purchase bill. Cancel or edit the bill instead."
+    assert from_response(client.delete("/api/tds-workspace/deductions/D-bill"))["error"] == "This deduction came from a purchase bill. Cancel or edit the bill instead."
     typed = _post(app, section="194H", payment_amount_paise=1_00_000_00).json()["data"]
     app.dependency_overrides[get_current_user] = lambda: MANAGER                  # _post spoke as an Executive; removing a register row is a Manager's
     assert client.patch(f"/api/tds-workspace/deductions/{typed['id']}", json={"payment_amount_paise": 2_00_000_00}).json()["success"] is True
@@ -393,8 +394,8 @@ def test_a_row_a_live_advance_wrote_is_still_refused_and_kept(app_db):
     db.seed("purchase_payments", {"id": "p1", "firm_id": FIRM, "client_id": CLIENT, "is_reversed": False, "tds_paise": 10_000_00, "tds_base_paise": 1_00_000_00})
     db.seed("tds_deductions", _register_row("D-adv", purchase_payment_id="p1"))
     app.dependency_overrides[get_current_user] = lambda: MANAGER
-    out = TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-adv").json()
-    assert out["success"] is False and out["error"].endswith("It follows the payment and cannot be removed here.")
+    out = from_response(TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-adv"))
+    assert out["status_code"] == 409 and out["error"].endswith("It follows the payment and cannot be removed here.")
     assert len(db.rows("tds_deductions")) == 1
 
 
@@ -404,7 +405,7 @@ def test_a_payment_of_another_client_does_not_release_the_row(app_db):
     db.seed("purchase_payments", {"id": "p1", "firm_id": FIRM, "client_id": "C-other", "is_reversed": True})
     db.seed("tds_deductions", _register_row("D-adv", purchase_payment_id="p1"))
     app.dependency_overrides[get_current_user] = lambda: MANAGER
-    assert TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-adv").json()["success"] is False
+    assert TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-adv").status_code == 409
     assert len(db.rows("tds_deductions")) == 1
 
 
@@ -415,11 +416,11 @@ def test_a_bills_row_is_removed_only_when_the_bill_has_left_the_books(app_db, st
     db.seed("purchase_bills", {"id": "B1", "firm_id": FIRM, "client_id": CLIENT, "status": status, "deleted_at": deleted_at, "tds_paise": 10_000_00})
     db.seed("tds_deductions", _register_row("D-bill", purchase_bill_id="B1"))
     app.dependency_overrides[get_current_user] = lambda: MANAGER
-    out = TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-bill").json()
+    out = from_response(TestClient(app, raise_server_exceptions=False).delete("/api/tds-workspace/deductions/D-bill"))
     assert out["success"] is removed
     assert (db.rows("tds_deductions") == []) is removed
     if not removed:
-        assert out["error"] == "This deduction came from a purchase bill. Cancel or edit the bill instead."
+        assert out["status_code"] == 409 and out["error"] == "This deduction came from a purchase bill. Cancel or edit the bill instead."
 
 
 def test_the_register_list_names_the_rows_their_document_left_behind_and_only_those(app_db):

@@ -7,6 +7,8 @@ import { doingOf, errorPageSentence, fetchPlain, REQUEST_BOUND_MS, jsonPlain, lo
 import { fetchUpload, type UploadProgress } from "@/lib/api/uploadWithProgress";
 import { exportQuery, type ExportFormat, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 import { recordsUrl } from "@/lib/einvoice/invoiceRecords";
+// What a refusal carries beside its sentence (POST-A-033), for a page with its own fetch; `errorMessage` below says the sentence.
+export { refusalData } from "@/lib/api/refusal";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 

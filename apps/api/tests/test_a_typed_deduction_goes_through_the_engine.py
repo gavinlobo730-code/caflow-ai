@@ -352,8 +352,8 @@ def test_a_bill_sourced_row_is_not_editable_here(app_db):
 
     r = _client(app, EXEC).patch("/api/tds-workspace/deductions/D9",
                                  json={"payment_amount_paise": 1})
-    assert r.status_code == 200 and r.json()["success"] is False
-    assert "purchase bill" in r.json()["error"]
+    assert r.status_code == 409
+    assert "purchase bill" in r.json()["detail"]
     assert db.rows("tds_deductions")[0]["payment_amount_paise"] == 1_00_000_00
 
 
@@ -378,7 +378,7 @@ def test_another_firms_row_is_not_found(app_db):
                                "payment_amount_paise": 1, "tds_paise": 0,
                                "tds_rate_pct": 0, "transaction_date": "2026-06-15"})
     r = _client(app, MANAGER).delete("/api/tds-workspace/deductions/D8")
-    assert r.json()["success"] is False
+    assert r.status_code == 404 and r.json()["detail"] == "Not found"
     assert len(db.rows("tds_deductions")) == 1
 
 

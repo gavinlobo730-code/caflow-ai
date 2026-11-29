@@ -70,16 +70,16 @@ _MOCK_DEDUCTIONS: dict[str, dict] = {}
 #
 #   * Endpoints that NAME a client (`client_id` query param) get
 #     `assert_client_access`, which raises 404 -- the same answer every other
-#     audited router gives. It goes BEFORE the `try`, because every handler
-#     here ends in a bare `except Exception: return api_response(False, ...)`
-#     that would otherwise swallow the refusal into a 200.
+#     audited router gives. It goes BEFORE the `try`, and every handler's broad
+#     `except Exception` is preceded by `except HTTPException: raise`, so the
+#     refusal is never swallowed into a generic failure.
 #
-#   * Endpoints addressed by a ROW id report a missing row as a 200 carrying
-#     `{"success": false, "error": "Not found"}`, not a 404. Raising a 404 for
-#     the refusal would make the STATUS CODE the oracle: 404 = the id is real
-#     and belongs to someone else, 200 = it does not exist. So those go through
-#     `_visible_or_none`, which sends the refusal down the router's own
-#     not-found path byte for byte.
+#   * Endpoints addressed by a ROW id answer a missing row with a 404 "Not
+#     found" (a 200 carrying success false until POST-A-033). A row of another
+#     client must give the SAME answer, or the status code would be the oracle
+#     (one answer for "the id is real and belongs to someone else", another for
+#     "it does not exist"). So those go through `_visible_or_none`, which sends
+#     the refusal down the router's own not-found path byte for byte.
 
 def _visible_or_none(current_user: dict, rec: Optional[dict]) -> Optional[dict]:
     """`rec` if the caller may see its client, otherwise None.
@@ -122,8 +122,9 @@ def _could_not(exc: Exception, action: str):
         twelve logged the cause at all.
 
     WHAT IT DOES
-        Logs the exception with its traceback (every site, now) and answers with
-        a sentence naming the ACTION. A database refusal a CA can act on — a
+        Logs the exception with its traceback (every site, now) and RAISES an
+        error status (500, or the status the shared speaker gives; a 200 with
+        success false until POST-A-033) with a sentence naming the ACTION. A database refusal a CA can act on — a
         duplicate, a value the schema forbids — is worded by
         `core.exceptions.unhandled_failure`, the same speaker `create_return`
         already uses and `main.py` applies to every uncaught exception, which
@@ -133,9 +134,9 @@ def _could_not(exc: Exception, action: str):
     _logger.error("caflow.tds_workspace: could not %s", action, exc_info=exc)
     from core.exceptions import unhandled_failure
     spoken = unhandled_failure(exc)
-    return api_response(False, None, spoken[1] if spoken else (
+    raise HTTPException(status_code=spoken[0] if spoken else 500, detail=spoken[1] if spoken else (
         f"Could not {action}. The cause has been logged; please try again, "
-        f"and report it if it keeps failing."))
+        f"and report it if it keeps failing.")) from exc
 
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -553,6 +554,8 @@ def tds_dashboard(
                 "total_deposited_paise": challan_figures["total_paise"],
             },
         })
+    except HTTPException:
+        raise
     except Exception as e:
         _logger.exception("tds_dashboard error")
         return _could_not(e, "load the TDS dashboard")
@@ -591,6 +594,8 @@ def list_deductions(
                 _logger.warning("tds.register.left_behind_unread: %s", exc)
                 out["left_behind_checked"] = False
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the TDS deductions")
 
@@ -1060,7 +1065,7 @@ def create_deduction(
         raise
     except Exception as e:                                        # noqa: BLE001
         _logger.error("create_deduction failed: %s", e)
-        return api_response(False, None, "Could not record the deduction.")
+        raise HTTPException(status_code=500, detail="Could not record the deduction.") from e
 
 
 @router.post("/deductions/preview")
@@ -1136,7 +1141,7 @@ def update_deduction(
         if _USE_MOCK:
             rec = _visible_or_none(current_user, _MOCK_DEDUCTIONS.get(deduction_id))
             if rec is None:
-                return api_response(False, None, "Not found")
+                raise HTTPException(status_code=404, detail="Not found")
             merged = _correction_of(rec, sent)
             resolved = _resolve_manual_deduction(None, firm_id, rec["client_id"], merged,
                                                  exclude_id=deduction_id, current_user=current_user)
@@ -1149,12 +1154,12 @@ def update_deduction(
                .eq("id", deduction_id).eq("firm_id", firm_id).limit(1).execute().data) or []
         rec = _visible_or_none(current_user, got[0] if got else None)
         if rec is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         # The firm's own practice is a Partner's (G1, migration 074's `_internal_partner_only` policy on this table): the router's guard reads a
         # client id off the request, and this one names a row, so the row's client is asked here before the privileged client writes (POST-A-443).
         assert_partner_for_internal_id(rec.get("client_id"), current_user)
         if manual_register.written_by_a_document(rec):
-            return api_response(False, None, _not_typed_here(rec, removing=False))
+            raise HTTPException(status_code=409, detail=_not_typed_here(rec, removing=False))
         merged = _correction_of(rec, sent)
         resolved = _resolve_manual_deduction(db, firm_id, rec["client_id"], merged,
                                              exclude_id=deduction_id, current_user=current_user)
@@ -1190,7 +1195,7 @@ def update_deduction(
         raise
     except Exception as e:                                        # noqa: BLE001
         _logger.error("update_deduction failed: %s", e)
-        return api_response(False, None, "Could not update the deduction.")
+        raise HTTPException(status_code=500, detail="Could not update the deduction.") from e
 
 
 @router.delete("/deductions/{deduction_id}")
@@ -1211,7 +1216,7 @@ def delete_deduction(
         if _USE_MOCK:
             rec = _visible_or_none(current_user, _MOCK_DEDUCTIONS.get(deduction_id))
             if rec is None:
-                return api_response(False, None, "Not found")
+                raise HTTPException(status_code=404, detail="Not found")
             _MOCK_DEDUCTIONS.pop(deduction_id, None)
             return api_response(True, {"deleted": deduction_id})
 
@@ -1221,12 +1226,12 @@ def delete_deduction(
                .eq("id", deduction_id).eq("firm_id", firm_id).limit(1).execute().data) or []
         rec = _visible_or_none(current_user, got[0] if got else None)
         if rec is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         assert_partner_for_internal_id(rec.get("client_id"), current_user)   # G1, as on the correction above (POST-A-443)
         if manual_register.written_by_a_document(rec):
             why = _remove_what_its_document_left_behind(db, firm_id, rec)
             if why is None:
-                return api_response(False, None, _not_typed_here(rec, removing=True))
+                raise HTTPException(status_code=409, detail=_not_typed_here(rec, removing=True))
             log_event(firm_id, "tds_deduction", deduction_id, "delete",
                       actor_id=current_user.get("auth_user_id"),
                       actor_email=current_user.get("email"), new_data={**dict(rec), "removed_because": why})
@@ -1241,7 +1246,7 @@ def delete_deduction(
         raise
     except Exception as e:                                        # noqa: BLE001
         _logger.error("delete_deduction failed: %s", e)
-        return api_response(False, None, "Could not delete the deduction.")
+        raise HTTPException(status_code=500, detail="Could not delete the deduction.") from e
 
 
 # ── What is due for deposit this month ───────────────────────────────────────
@@ -1348,6 +1353,8 @@ def list_challans(
             out = lists.challans(get_supabase(), firm_id, client_id, from_date=from_date, to_date=to_date,
                                  limit=limit, offset=offset)
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the TDS challans")
 
@@ -1377,6 +1384,8 @@ def list_unlinked_challans(
             from core.supabase_client import get_supabase
             out = lists.unlinked_challans(get_supabase(), firm_id, client_ids=scope, client_id=client_id, limit=limit, offset=offset)
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the TDS challans that are tied to no ledger entry")
 
@@ -1526,7 +1535,7 @@ def retract_challan(
                     .eq("id", challan_id).eq("firm_id", firm_id).limit(1).execute().data) or []
             rec = _visible_or_none(current_user, rows[0] if rows else None)
         if rec is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         challan_retraction.clean_reason(body.reason)               # a refusal in words before anything else is touched
         # The same lock that stops a challan being recorded in a closed year stops one being taken out of it.
         period_validation_service.validate_posting_date(firm_id or "", str(rec.get("payment_date") or "")[:10])
@@ -1663,8 +1672,10 @@ def get_challan(challan_id: str, current_user: dict = Depends(rbac("tds", "read"
             rec = rows[0] if rows else None
         rec = _visible_or_none(current_user, rec)
         if not rec:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         return api_response(True, rec)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "read the TDS challan")
 
@@ -1700,6 +1711,8 @@ def list_returns(
             r["statement_form"] = _statement_label(
                 r.get("return_type") or "", r.get("financial_year") or "")
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the TDS returns")
 
@@ -1982,10 +1995,10 @@ def create_return(
                 f"by another request at the same moment. Reload the returns "
                 f"and save again to revise it.")) from e
         spoken = unhandled_failure(e)
-        return api_response(False, None, spoken[1] if spoken else (
+        raise HTTPException(status_code=spoken[0] if spoken else 500, detail=spoken[1] if spoken else (
             f"Could not save {label} for {body.quarter} FY "
             f"{body.financial_year}. The cause has been logged; please try "
-            f"again, and report it if it keeps failing."))
+            f"again, and report it if it keeps failing.")) from e
 
 
 def _the_filing_date(body: UpdateReturnStatusRequest) -> tuple[Optional[str], Optional[str]]:
@@ -2016,6 +2029,12 @@ class _Refusal:
         """What the answer carries beside the sentence so a screen can offer the CA's own second confirmation (POST-A-402), or
         None for a refusal that offers none. The flag itself is never sent for the CA."""
         return {"can_record_anyway": True, "incomplete": list(self.incomplete)} if self.incomplete else None
+
+    def detail(self) -> "str | dict":
+        """The 409's `detail` (POST-A-033): the sentence alone, or, where the CA may record over it, `{message, can_record_anyway,
+        incomplete}`, which the browser's error reader says as the message and the two TDS fetch readers hand back as `data`."""
+        marker = self.marker()
+        return {"message": self.sentence, **marker} if marker else self.sentence
 
 
 def _the_quarter_has_not_ended(current: dict) -> Optional[str]:
@@ -2125,26 +2144,27 @@ def _close_the_obligation(current_user: dict, row: dict, body: UpdateReturnStatu
                            "Mark the obligation filed from Compliance."}
 
 
-def _status_request_refusal(body: "UpdateReturnStatusRequest", current_user: dict) -> Optional[str]:
-    """What is wrong with a status request on its face, before any row is read, or None. Moved out of `update_return_status` unchanged when that
-    route gained its own refusal for the firm's own practice (POST-A-443), which took it past the complexity limit."""
+def _status_request_refusal(body: "UpdateReturnStatusRequest", current_user: dict) -> Optional[tuple[int, str]]:
+    """What is wrong with a status request on its face, before any row is read, as (status, sentence), or None: 403 for a person
+    who may not approve, 422 for anything else (POST-A-033). Moved out of `update_return_status` unchanged when that route gained
+    its own refusal for the firm's own practice (POST-A-443), which took it past the complexity limit."""
     allowed = {"pending", "prepared", "ca_approved", "filed"}
     if body.status not in allowed:
-        return f"Invalid status. Allowed: {allowed}"
+        return 422, f"Invalid status. Allowed: {allowed}"
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     if body.status in ("ca_approved", "filed") and not body.ca_approved:
-        return "Explicit ca_approved=true required for ca_approved/filed status. CA must confirm."
+        return 422, "Explicit ca_approved=true required for ca_approved/filed status. CA must confirm."
 
     # IT Act §200/§203: only Manager+ can approve/file a TDS return —
     # ca_approved=true alone is a caller-supplied flag, not proof of role.
     # Asked of the PERSON (`can_user`: a per-person row wins, the role decides where there is none), not of the role template: a Manager whose
     # approval of TDS the Team grid switched off still approved, filed and could record over a refusal, and an Executive it had granted it to could not.
     if body.status in ("ca_approved", "filed") and not can_user(current_user, "tds", "approve"):
-        return "Only someone who may approve TDS can approve or file a TDS return."
+        return 403, "Only someone who may approve TDS can approve or file a TDS return."
 
     if body.status == "filed" and not (body.prn or "").strip():
-        return "PRN (Provisional Receipt Number) is required to mark a return as filed."
+        return 422, "PRN (Provisional Receipt Number) is required to mark a return as filed."
     return None
 
 
@@ -2162,10 +2182,10 @@ def update_return_status(
         firm_id = current_user["firm_id"]
         why_not = _status_request_refusal(body, current_user)
         if why_not:
-            return api_response(False, None, why_not)
+            raise HTTPException(status_code=why_not[0], detail=why_not[1])
         filed_on, why_not_this_date = _the_filing_date(body)
         if why_not_this_date:
-            return api_response(False, None, why_not_this_date)
+            raise HTTPException(status_code=422, detail=why_not_this_date)
 
         if _USE_MOCK:
             current = _MOCK_RETURNS.get(return_id)
@@ -2185,11 +2205,11 @@ def update_return_status(
         # statutory return FILED. A refusal that arrives afterwards is not one.
         current = _visible_or_none(current_user, current)
         if current is None:
-            return api_response(False, None, "Not found")
+            raise HTTPException(status_code=404, detail="Not found")
         assert_partner_for_internal_id(current.get("client_id"), current_user)   # G1: the request names a return, not a client (POST-A-443)
         refusal = _the_refusal(body, current, filed_on)
         if refusal:
-            return api_response(False, refusal.marker(), refusal.sentence)
+            raise HTTPException(status_code=409, detail=refusal.detail())
 
         now_iso = datetime.now(timezone.utc).isoformat()
         update_payload: dict = {"status": body.status}
@@ -2219,9 +2239,9 @@ def update_return_status(
                 # The row was removed or changed between the read and the write: PostgREST answers both with an empty list (the
                 # privileged client writes it since POST-A-443, so row security is no longer a third reason). It used to be answered
                 # `{}` as a success, with the audit row and the timeline entry written for a change that never happened.
-                return api_response(False, None,
+                raise HTTPException(status_code=409, detail=(
                     "Could not update this TDS return: it was removed or changed by someone else in the meantime. "
-                    "Nothing was changed. Reload the returns and try again.")
+                    "Nothing was changed. Reload the returns and try again."))
             rec = rows[0]
 
         # THE OVERRIDE IS WRITTEN TO THE AUDIT LOG (POST-A-402): a statement recorded over what was incomplete about it says so, with what it
@@ -2275,6 +2295,8 @@ def list_certificates(
                                                             str(r.get("financial_year") or ""))}
                                for r in out["certificates"]]
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the TDS certificates")
 
@@ -2375,6 +2397,8 @@ def list_lower_deduction_certificates(
             from core.supabase_client import get_supabase
             out = lists.lower_deduction_certificates(get_supabase(), firm_id, client_id, limit=limit, offset=offset)
         return api_response(True, out)
+    except HTTPException:
+        raise
     except Exception as e:
         return _could_not(e, "list the §197 certificates")
 

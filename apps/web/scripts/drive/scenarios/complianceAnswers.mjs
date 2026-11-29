@@ -24,9 +24,9 @@ export const group = "compliance-answers";
 const MCA_COULD_NOT_SENTENCE = (action) => `Could not ${action}. The cause has been logged; please try again, and report it if it keeps failing.`;
 /** What the GST doors say when their body fails (routers/gst_workspace.py): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const GST_COULD_NOT_SENTENCE = "Unable to complete GST operation. Please try again.";
-/** What the TDS doors say for a failure nobody anticipated (routers/tds_workspace.py `_could_not`): an HTTP 200 with success false. */
+/** What the TDS doors say for a failure nobody anticipated (routers/tds_workspace.py `_could_not`): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const TDS_COULD_NOT_STATUS_SENTENCE = "Could not update the TDS return status. The cause has been logged; please try again, and report it if it keeps failing.";
-/** What the TDS door says when the save of a quarter's statement fails (routers/tds_workspace.py `create_return`): an HTTP 200 with success false. */
+/** What the TDS door says when the save of a quarter's statement fails (routers/tds_workspace.py `create_return`): an HTTP 500 since POST-A-033; the drive also answers it inside a 200, which the screen must say too. */
 const TDS_COULD_NOT_SAVE_SENTENCE = "Could not save Form 26Q for Q1 FY 2025-26. The cause has been logged; please try again, and report it if it keeps failing.";
 /** What `assert_client_access` raises (HTTP 404, core/authz.py) for a client the caller is not assigned to. */
 const CLIENT_NOT_FOUND_SENTENCE = "Not found";

@@ -15,7 +15,7 @@ import { getFirmId } from "./getFirmId";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { todayIstISO } from "@/lib/dates/format";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
-import { errorMessage } from "@/lib/api";
+import { errorMessage, refusalData } from "@/lib/api";
 import { doingOf, fetchBounded, jsonPlain, type Doing, type UntypedJson } from "@/lib/api/failureSentence";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
@@ -334,9 +334,10 @@ async function authedFetch<T>(path: string, init?: RequestInit, asked?: Doing): 
     return { success: false, data: null as unknown as T, error: body.detail };
   }
   // A `detail` that is a validation list (a request model's own refusal: a six-digit BSR code, a date after today) was left as the list, which no caller reads as a sentence;
-  // `errorMessage` flattens it into the sentences it holds (POST-A-382).
+  // `errorMessage` flattens it into the sentences it holds (POST-A-382). A `detail` that is `{ message, ... }` is said as its message, and what it carries beside it
+  // (the marker that the CA may record a held-back statement anyway) is handed back as `data`, where `refusalOf` reads it (POST-A-033).
   if (!res.ok && body && typeof body === "object" && !("success" in body)) {
-    return { success: false, data: null as unknown as T, error: await errorMessage(res) };
+    return { success: false, data: (await refusalData(res)) as unknown as T, error: await errorMessage(res) };
   }
   return body;
 }
