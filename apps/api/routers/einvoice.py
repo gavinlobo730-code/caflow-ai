@@ -256,8 +256,8 @@ def invoices_that_owe_an_irn_and_have_none(
     is OWED; the IRP's thirty-day limit, for ₹10 crore and over, decides whether
     there is a CLOCK. So an in-scope invoice of a smaller client is listed with
     no deadline rather than dropped or given one nobody imposes. The window's
-    figures are [S]-graded named constants (`VERIFIED` is False), and the answer
-    says so.
+    figures are named constants read from GSTN's advisory of 05-11-2024, and
+    the answer says so.
 
     FIRM-WIDE, a client with no recorded turnover is NAMED and not assessed —
     strict-reading every B2B invoice of every unrecorded client would bury the
