@@ -17,10 +17,10 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 15 Nov | 464 | 8 | 0 | 34 | 17 | 2 |
 | 16 Nov | 455 | 9 | 0 | 30 | 18 | 22 |
 | 27 Nov | 577 | 0 | 0 | 43 | 2 | 8 |
-| 30 Nov | 547 | 23 | 0 | 59 | 15 | 0 |
+| 30 Nov | 547 | 23 | 0 | 60 | 16 | 0 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
 - "Closed" counts a line that left the open files that day, closed or parked. A large item closes on the day its last slice merges, so a day with a big closure is not comparable with a day without one: 5 and 6 November were the end of the date-box sweep (PRE-A-015), which closed as one line after eighteen slices.
 - 6 November's 29 new findings are the lines `POST-A-381` to `POST-A-409`: 11 were fixed the same day, 18 were still open at its end. "Fixed" counts any new finding closed that day, whenever it was found.
-- The backlog's Claude-alone items that can be built now are counted in the README ("so N can be built now"); that is the number that says how much of the backlog is Claude's to finish.
+- The Claude-alone items are counted in the README ("WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP"). Until 30 November 2026 the A files also held lines that waited on the owner and the README said "72 are Claude's, of which 33 need no help"; the owner asked for the true number only, those lines moved to the B files (ids unchanged) and the headline is the count of what needs no one.

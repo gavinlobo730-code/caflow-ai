@@ -23,11 +23,11 @@ START = "<!-- counts:start -->"
 END = "<!-- counts:end -->"
 
 SECTIONS = [
-    ("pre-demo-A-mine.md", "before the demo: Claude can do alone"),
-    ("pre-demo-B-ours.md", "before the demo: owner decides, or a live session"),
+    ("pre-demo-A-mine.md", "before the demo: Claude can do alone, with no one's help"),
+    ("pre-demo-B-ours.md", "before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner"),
     ("pre-demo-C-yours.md", "before the demo: only the owner can do"),
-    ("post-demo-A-mine.md", "after the demo: Claude can do alone"),
-    ("post-demo-B-ours.md", "after the demo: owner decides first, then Claude builds"),
+    ("post-demo-A-mine.md", "after the demo: Claude can do alone, with no one's help"),
+    ("post-demo-B-ours.md", "after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner"),
     ("post-demo-C-yours.md", "after the demo: only the owner or outsiders can do"),
 ]
 NEW_FINDINGS = ("new-findings.md", "everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total")
@@ -97,86 +97,117 @@ def depends_on_something(ledger: Path = LEDGER) -> set[str]:
     return set(re.findall(r"^\|\s*((?:PRE|POST)-[A-Z]-\d+)\s*\|", path.read_text(encoding="utf-8"), re.M))
 
 
+def bucket_of(name: str, head: str) -> str:
+    """Where a line stands NOW, one of four, decided by the file it sits in and never by its id's letter (ids are never renumbered, so a line born
+    `POST-A` may sit in a B file because it waits on someone). `alone` is the only bucket that needs no one's help:
+
+        alone     the A files, and a new finding lettered A that carries none of the three tokens
+        own       Claude's own build (born A) that waits on the owner for a document, a reading, a decision or a working session, or is held
+        decide    lettered B: the owner decides, or approves a spend, first
+        yours     lettered C: only the owner or someone outside this container can do it
+    """
+    id_letter = re.search(r"-([ABC])-", head)[1]
+    if name == NEW_FINDINGS[0]:
+        if id_letter == "A":
+            return "alone" if kind_of_a_line(head) == "alone" else "own"
+        return "decide" if id_letter == "B" else "yours"
+    file_letter = re.search(r"-([ABC])-", name)[1]
+    if file_letter == "A":
+        return "alone"
+    if file_letter == "B":
+        return "own" if id_letter == "A" else "decide"
+    return "yours"
+
+
+def a_file_problems(ledger: Path = LEDGER) -> list[str]:
+    """Lines in an A file that are not Claude-alone: a help token on the header, or an id that was not born A. The A files hold only what Claude can do
+    with no one's help (the owner's rule of 30-11-2026); the test fails a line that does not."""
+    bad = []
+    for name in ("pre-demo-A-mine.md", "post-demo-A-mine.md"):
+        for line, m in read_items(ledger / name):
+            head = line.split(" — **", 1)[0]
+            if kind_of_a_line(head) != "alone":
+                bad.append(f"{name}: {head[:40]} carries a token that says it waits on someone: it belongs in the B file")
+            if not re.search(r"-A-", head):
+                bad.append(f"{name}: {head[:40]} is not an A id")
+    return bad
+
+
 def render_block(ledger: Path = LEDGER) -> str:
     waiting = depends_on_something(ledger)
+    zero = lambda: {"alone": 0, "own": 0, "decide": 0, "yours": 0}  # noqa: E731
+    back, new, before = zero(), zero(), zero()
     alone_ids: set[str] = set()
-    new_alone_ids: set[str] = set()
     rows, total, pre, high, unsure = [], 0, 0, 0, 0
-    before_kinds = {"alone": 0, "documents": 0, "hands": 0, "held": 0, "B": 0, "C": 0}
-    before_new = 0
-    by_letter = {"A": 0, "B": 0, "C": 0}
-    a_kinds = {"alone": 0, "documents": 0, "hands": 0, "held": 0}
     for name, desc in SECTIONS:
         n = 0
-        letter = re.search(r"-([ABC])-", name)[1]
         for line, m in read_items(ledger / name):
             n += 1
+            head = line.split(" — **", 1)[0]
+            b = bucket_of(name, head)
+            back[b] += 1
             if m and m["prio"] == "high" and name.startswith("post-"):
                 high += 1
-            head = line.split(" — **", 1)[0]
             if " · UNSURE" in head:
                 unsure += 1
-            if letter == "A":
-                a_kinds[kind_of_a_line(head)] += 1
-                if kind_of_a_line(head) == "alone" and _ID.match(head):
-                    alone_ids.add(_ID.match(head)[1])
+            if b == "alone" and _ID.match(head):
+                alone_ids.add(_ID.match(head)[1])
             if is_before_demo(name, head):
                 pre += 1
-                before_kinds[kind_of_a_line(head) if letter == "A" else letter] += 1
+                before[b] += 1
         total += n
-        by_letter[letter] += n
         rows.append(f"| [{name}]({name}) | {n} | {desc} |")
     new_total, new_pre, new_high, new_unsure = 0, 0, 0, 0
-    new_a_kinds = {"alone": 0, "documents": 0, "hands": 0, "held": 0}
-    new_by_letter = {"A": 0, "B": 0, "C": 0}
+    new_alone_ids: set[str] = set()
     for line, m in read_items(ledger / NEW_FINDINGS[0]):
         new_total += 1
         head = line.split(" — **", 1)[0]
-        letter = re.search(r"-([ABC])-", head)[1]
-        new_by_letter[letter] += 1
+        b = bucket_of(NEW_FINDINGS[0], head)
+        new[b] += 1
         if is_before_demo(NEW_FINDINGS[0], head):
             new_pre += 1
-            before_new += 1
-            before_kinds[kind_of_a_line(head) if letter == "A" else letter] += 1
+            before[b] += 1
         if m and m["prio"] == "high":
             new_high += 1
         if " · UNSURE" in head:
             new_unsure += 1
-        if letter == "A":
-            new_a_kinds[kind_of_a_line(head)] += 1
-            if kind_of_a_line(head) == "alone" and _ID.match(head):
-                new_alone_ids.add(_ID.match(head)[1])
-    blocked, new_blocked = len(alone_ids & waiting), len(new_alone_ids & waiting)
+        if b == "alone" and _ID.match(head):
+            new_alone_ids.add(_ID.match(head)[1])
+    queued, new_queued = len(alone_ids & waiting), len(new_alone_ids & waiting)
+    alone = back["alone"] + new["alone"]
+    queued_all = queued + new_queued
+    both = {k: back[k] + new[k] for k in back}
+    every = total + new_total
     rows.append(f"| [{NEW_FINDINGS[0]}]({NEW_FINDINGS[0]}) | {new_total} | {NEW_FINDINGS[1]} |")
     parked = sum(1 for _ in read_items(ledger / PARKED[0]))
     parked_text = PARKED[1] if parked else "retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file"
     rows.append(f"| [{PARKED[0]}]({PARKED[0]}) | {parked} | {parked_text} |")
     for name, desc in OTHERS:
         rows.append(f"| [{name}]({name}) | — | {desc} |")
+
+    def table_row(label: str, d: dict) -> str:
+        return f"| {label} | {d['alone']} | {d['own']} | {d['decide']} | {d['yours']} | {sum(d.values())} |"
+
     lines = [START, "", "| file | items | what it holds |", "|---|---|---|", *rows, "",
              f"**THE BACKLOG: {total} open items** ({pre} before the demo, {total - pre} after); {high} after-demo items are `high` priority; {unsure} are UNSURE. "
              + (f"A further **{parked} items are parked** (not counted above)." if parked else "Nothing is parked."),
              "",
-             f"**Who must act (backlog).** {by_letter['A']} items are Claude's by their letter. Of those, **{a_kinds['alone']} need no help and can be built now**; "
-             f"{a_kinds['documents']} wait on the owner for a document, a statutory reading or a decision of theirs (written in [owner-list.md](owner-list.md)), "
-             f"{a_kinds['hands']} need the owner's hands (a real browser or phone, a step on the live database, a working session with the owner, or something this container is refused) "
-             f"and {a_kinds['held']} are held by the owner's own rule. "
-             f"**Of the {a_kinds['alone']} that need no help, {blocked} are listed in [depends-on-something.md](depends-on-something.md) because they wait on time, another item or an owner's choice, "
-             f"so {a_kinds['alone'] - blocked} can be started today.** "
-             f"{by_letter['B']} need the owner to decide first and {by_letter['C']} only the owner "
-             f"or someone outside this container can do. In all **{by_letter['B'] + by_letter['C'] + a_kinds['documents'] + a_kinds['hands'] + a_kinds['held']} of the {total} need the owner.**",
+             f"**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: {alone} of the {every} open items** ({back['alone']} in the backlog, {new['alone']} in the new findings). "
+             f"Only these are in the A files: a line that waits on anyone is not there. {alone - queued_all} can be started today and {queued_all} wait their turn behind something else "
+             f"(listed in [depends-on-something.md](depends-on-something.md)). **The other {every - alone} need the owner**: {both['own']} are Claude's own builds that start the moment "
+             f"the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), {both['decide']} wait for the owner to decide "
+             f"or approve a spend first, and {both['yours']} only the owner or someone outside this container can do.",
              "",
-             f"**NEW FINDINGS: {new_total} open** ({new_pre} before the demo, {new_total - new_pre} after; {new_high} `high` priority; {new_unsure} UNSURE), counted apart from the backlog. "
-             f"{new_by_letter['A']} are Claude's by their letter (**{new_a_kinds['alone']} need no help and can be built now**, {new_a_kinds['documents']} wait on a document or reading, "
-             f"{new_a_kinds['hands']} need the owner's hands, {new_a_kinds['held']} are held; **of the {new_a_kinds['alone']} that need no help, {new_blocked} wait on something "
-             f"in [depends-on-something.md](depends-on-something.md), so {new_a_kinds['alone'] - new_blocked} can be started today**), "
-             f"{new_by_letter['B']} need the owner to decide first and {new_by_letter['C']} only the owner or someone outside this container can do. "
-             f"The day by day numbers are in [progress.md](progress.md).",
+             "| open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |",
+             "|---|---:|---:|---:|---:|---:|",
+             table_row("backlog", back), table_row("new findings", new), table_row("**both**", both), "",
+             f"**NEW FINDINGS: {new_total} open** ({new_pre} before the demo, {new_total - new_pre} after; {new_high} `high` priority; {new_unsure} UNSURE), counted apart from the backlog "
+             f"and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).",
              "",
              f"**BEFORE THE DEMO (the list to start from).** {pre + new_pre} open items are before the demo ({pre} of the backlog, {new_pre} of the new findings; "
              f"the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). "
-             f"Of these, **{before_kinds['alone']} Claude can do alone**, {before_kinds['documents']} are Claude's but wait on the owner for a document or reading, "
-             f"{before_kinds['hands']} need the owner's hands, {before_kinds['held']} are held, {before_kinds['B']} need the owner to decide first and {before_kinds['C']} only the owner or someone outside this container can do. "
+             f"Of these, **{before['alone']} Claude can do alone**, {before['own']} are Claude's own builds waiting on the owner for a document, a reading or a working session, "
+             f"{before['decide']} need the owner to decide first and {before['yours']} only the owner or someone outside this container can do. "
              f"To list them: every line of the three `pre-demo-` files, and `grep -n \"· before demo\" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.",
              "", END]
     return "\n".join(lines)

@@ -48,6 +48,10 @@ SECTIONS = {
 NEW_FINDINGS_FILE = "new-findings.md"
 #: The ids the backlog held on the evening of 5 November 2026 (IST): the only ids a backlog file or the parked file may hold.
 BASELINE = REPO / "apps" / "api" / "tests" / "fixtures" / "ledger_backlog_baseline.txt"
+#: A line born `POST-A`/`PRE-A` that waits on someone lives in the B file of its phase (the owner's rule of 30-11-2026: the A files hold only what Claude can do
+#: with no one's help). Its id keeps the letter it was born with because ids are never renumbered, so the B files accept A ids and the A files accept nothing else.
+BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A",)}
+
 #: The parked file holds after-demo items of any letter, never a pre-demo one (README, "post-demo-parked.md").
 PARKED_FILE = "post-demo-parked.md"
 PARKED_PREFIXES = {"POST-A", "POST-B", "POST-C"}
@@ -101,7 +105,7 @@ def test_every_bullet_in_a_section_file_is_a_well_formed_item_in_the_right_file(
         elif name == PARKED_FILE:
             if m["prefix"] not in PARKED_PREFIXES:
                 bad.append(f"{name}:{n} carries id {m['id']}: a pre-demo item is never parked")
-        elif m["prefix"] != SECTIONS[name]:
+        elif m["prefix"] != SECTIONS[name] and m["prefix"] not in BORN_A_IN_B.get(name, ()):
             bad.append(f"{name}:{n} carries id {m['id']} but this file holds {SECTIONS[name]}-NNN")
         if m["theme"] not in THEMES:
             bad.append(f"{name}:{n} {m['id']} has unknown theme `{m['theme']}`")
@@ -109,6 +113,19 @@ def test_every_bullet_in_a_section_file_is_a_well_formed_item_in_the_right_file(
             bad.append(f"{name}:{n} {m['id']} has no bold `Title.` after the em dash")
     assert seen_any > 0, "no items found at all: the collector is broken"
     assert not bad, "\n".join(bad[:25])
+
+
+def test_the_a_files_hold_only_what_claude_can_do_with_no_ones_help():
+    """The owner's rule of 30-11-2026. A line lettered A that waits on the owner for a document, a reading or a decision (`waits on owner`), needs the owner's hands
+    (`live session`) or is `held` is not in an A file: it is in the B file of its phase, still carrying its A id. A count of 'Claude can do alone' that included them
+    read 72 and was true of 33; the README reports the true number, so a line that waits must not drift back."""
+    spec = importlib.util.spec_from_file_location("open_items_counts", REPO / "scripts" / "open_items_counts.py")
+    mod = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(mod)
+    assert mod.a_file_problems(LEDGER) == []
+    a_lines = sum(1 for _ in mod.read_items(LEDGER / "post-demo-A-mine.md"))
+    assert a_lines > 0, "the A file is empty: the collector is broken"
 
 
 def test_the_backlog_does_not_grow_a_finding_made_since_5_november_goes_to_the_new_findings_file():
