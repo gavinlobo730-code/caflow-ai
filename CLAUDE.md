@@ -79,8 +79,7 @@ asked for again. Where one of them differs from a default, this section wins.
   read; the `[S]` and `[P]` grades in this file record what was read and are not a licence to
   assume. A mechanism that holds no statutory figure of its own (an empty table the owner
   fills) is fine; if unsure whether even that embeds an assumption, ask first.
-- **A feature the law requires is built, and Claude approves it without asking** (the owner, 30 November 2026: "our platform must be capable to do everything abiding the law"). A statutory return, form, computation or register the law asks of a client or a practice is not put to the owner as a build-or-wait question; it is built, in order of impact, and the rule it rests on is still read from the primary text first (the bullet above is not relaxed). The software files everything the government allows software to file and gives a guide only where it does not. Convenience features no law requires are still put to the owner.
-- **Website and marketing are a separate group, after the platform** (30 November 2026). Nothing is done on the public site, its pricing page or its positioning until the owner says; the open items of that group are listed in `docs/open-items/README.md`.
+- **A feature the law requires is built without asking, its primary text still read first; website and marketing wait for the owner** (30-11-2026, `docs/open-items/owner-list.md` 0h). Convenience features are still asked.
 - **Before or after the demo.** The demo has no date, so everything is built now, in order of
   impact: security gaps, privacy-law deadlines, anything false on a screen and statutory
   correctness first, then the other recommended builds by impact, then the small tail. An item
@@ -2282,11 +2281,6 @@ services onto the shared builder left them with no literal, so the guard read
 them as headerless and failed them for carrying `repeatRows=1` — their header
 rows had not moved. It follows a call into `pdf_style` now. That is the rule
 this file keeps having to record: **write the rule, not a spelling of it.**
-
-**Three dead constants went with the conversion** — `_SUBHEAD_BG`, `_BLACK` and
-`_DRAFT_RED` in the year-end service, none of them read by anything. The last
-is the one worth naming: a constant called DRAFT_RED reads as though the pack
-stamps a draft, and it never has.
 
 ## Money in the browser — one parser, and only one
 
