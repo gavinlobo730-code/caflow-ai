@@ -177,16 +177,20 @@ def test_the_kind_of_goods_is_REFUSED_and_named_never_defaulted():
 
 
 def test_moulds_dies_jigs_fixtures_and_tools_have_NO_period():
-    """The second proviso to s.143(1). Named as its own answer rather than
-    modelled as a period of None, because "no clock" and "a clock nobody
-    computed" must not look the same on a screen."""
+    """s.143(1)(a) and (b) and s.143(4): capital goods "other than moulds and
+    dies, jigs and fixtures, or tools" (read 30-11-2026; the SECOND proviso is
+    the Commissioner's extension, which an earlier text cited here by mistake).
+    Named as its own answer rather than modelled as a period of None, because
+    "no clock" and "a clock nobody computed" must not look the same on a
+    screen."""
     c = dc.deemed_supply_clock(reason=dc.REASON_JOB_WORK,
                                challan_date="2020-01-01", as_at="2026-09-14",
                                goods_kind=dc.GOODS_KIND_EXCLUDED)
     assert c.applies is False
     assert c.months is None
     assert c.overdue is None
-    assert "second proviso" in c.consequence
+    assert "s.143(1)(a) and (b) and s.143(4)" in c.consequence
+    assert "second proviso" not in c.consequence
     assert not c.gaps, "this is a settled answer, not a gap"
 
 

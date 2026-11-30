@@ -3,11 +3,12 @@ Does the GSTR-3B this product built say what the filed GSTR-1 said? (GST-07)
 
 WHAT WAS WRONG
 
-    From the JULY 2025 tax period the outward tables of GSTR-3B — 3.1(a), (b),
-    (c), (e) and 3.2 — are filled in BY THE PORTAL from the period's GSTR-1,
-    GSTR-1A or IFF and cannot be edited (GSTN advisory 606 of 07-06-2025; the
-    filing walk-through in `services/filing_demo/gstr1.py` carries the same
-    citation). This product builds the same figures from the BOOKS. So an
+    From the JULY 2025 tax period the liability GSTR-3B auto-populates from
+    the period's GSTR-1, GSTR-1A or IFF cannot be edited (GSTN advisory 606 of
+    07-06-2025: "from July,2025 tax period ... such auto populated liability
+    will become non editable"), and Table 3.2 followed from the NOVEMBER 2025
+    period (GSTN news 640 of 05-12-2025). An earlier version of this text put
+    3.2 in the July lock; nothing compared 3.2, so no figure was affected. This product builds the same figures from the BOOKS. So an
     invoice raised after the GSTR-1 was filed makes the books-built 3B differ
     from the 3B the portal will show — and the CA finds that out while filing,
     when the only remaining routes are GSTR-1A (before the 3B is filed) or a
@@ -70,11 +71,15 @@ WHAT IS NOT IN GSTR-1 AT ALL
     feature does not get a permanent "difference" that no filing can close.
     Which means the portal's 3.1(a) will NOT show them, and that is said too.
 
-⚠️  GRADING. The July 2025 lock and the GSTR-1A mechanics are `[S]` — secondary
-    sources and the repo's own filing walk-through, nothing read off the
-    advisory itself — so `VERIFIED` is False and both are named constants, not
-    inline literals. The comparison arithmetic is not `[S]`: it is a total of
-    figures this product computed.
+GRADING. Read on 30-11-2026 (POST-C-033): advisory 606's July 2025 date, news
+    640's November 2025 date for Table 3.2, and the GSTR-1A route in
+    Notification 12/2024-Central Tax of 10-07-2024 (the proviso it inserts in
+    rule 59(1): after GSTR-1 "but before filing of return in FORM GSTR-3B for
+    the said tax period, at his own option"). `VERIFIED` stays False for one
+    reason: the advisory says "auto populated liability" and lists no rows, so
+    which sub-rows of 3.1 the lock reaches is this module's reading, not
+    GSTN's words. The comparison arithmetic is a total of figures this product
+    computed.
 """
 from __future__ import annotations
 
@@ -84,12 +89,12 @@ from typing import Any, Iterable, Optional
 from domain.gst import amendments as _amendments
 from domain.gst.gstr9_builder import paise_of
 
-#: Everything below that reads as a statutory claim about the PORTAL is written
-#: from secondary sources. The arithmetic is not.
+#: False only because the advisory names no rows (see GRADING above); the
+#: dates and the GSTR-1A route were read on 30-11-2026.
 VERIFIED = False
 
-#: The first tax period whose GSTR-3B outward tables the portal fills in and
-#: locks (GSTN advisory 606, 07-06-2025). `[S]`. A period before it keeps the
+#: The first tax period whose GSTR-3B auto-populated liability the portal locks
+#: (GSTN advisory 606, 07-06-2025; read 30-11-2026). A period before it keeps the
 #: editable form, so a difference there is still a mismatch the department can
 #: see but is not one the portal will overwrite.
 OUTWARD_TABLES_LOCKED_FROM = "2025-07-01"
@@ -97,14 +102,14 @@ OUTWARD_TABLES_LOCKED_FROM = "2025-07-01"
 ADVISORY_606 = "GSTN advisory 606 of 07-06-2025"
 
 #: The only route that changes what the portal puts in a locked 3.1 BEFORE the
-#: 3B is filed. Optional (Notification 12/2024-Central Tax, 10-07-2024), opens
-#: once the period's GSTR-1 is filed and closes when its GSTR-3B is. `[S]`,
-#: from `services/filing_demo/gstr1.py`.
+#: 3B is filed. Optional (Notification 12/2024-Central Tax, 10-07-2024, the
+#: proviso to rule 59(1); read 30-11-2026), opens once the period's GSTR-1 is
+#: filed and closes when its GSTR-3B is.
 GSTR_1A_ROUTE = (
     "GSTR-1A for this period — the only route that changes what the portal "
     "puts in Table 3.1 before the GSTR-3B is filed. It opens once this "
     "period's GSTR-1 is filed and closes the moment its GSTR-3B is "
-    "(Notification 12/2024-Central Tax; [S]-graded here)."
+    "(Notification 12/2024-Central Tax, the proviso to rule 59(1))."
 )
 AMENDMENT_ROUTE = (
     "A later period's GSTR-1: an invoice the filed return never carried is "

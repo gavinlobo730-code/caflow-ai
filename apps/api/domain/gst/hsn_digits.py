@@ -48,13 +48,21 @@ THE TWO TABLES, AND WHY BOTH ARE KEPT
     migration" shape as `domain/tds/vocabulary` and the 23-07-2024 capital-gains
     fork. `COMMENCEMENT` is the boundary and is named rather than inlined.
 
-⚠️  BOTH TABLES ARE [S]-GRADED. Every `.gov.in` is refused at this
-    environment's egress proxy, so the thresholds and digit counts are written
-    from knowledge and pinned exactly by
-    `tests/test_how_many_hsn_digits_a_return_must_carry.py`. The error
-    direction is benign in one place and not the other, which is why nothing
-    here truncates: reporting a requirement a CA does not owe costs them a
-    glance, while filing a code the portal rejects costs them the return.
+BOTH TABLES WERE READ ON 30-11-2026 (POST-C-059), in CBIC's own copies of the
+    two notifications (gstcouncil.gov.in and cbic-gst.gov.in): 12/2017 "Upto
+    rupees one crore fifty lakhs | Nil", "more than rupees one crore fifty lakhs
+    and upto rupees five crores | 2", "more than rupees five crores | 4"; and
+    78/2020, "with effect from the 01st day of April, 2021", "Up to rupees five
+    crores | 4", "more than rupees five crores | 6", with the proviso that a
+    person up to five crores "may not mention the number of digits ... in
+    respect of supplies made to unregistered persons". Both are made under the
+    first proviso to rule 46 and so govern the TAX INVOICE; GSTN applies
+    78/2020 to GSTR-1 Table 12 in its own words (news 415 and 597: "it is
+    mandatory for the taxpayers to report minimum 4 digits or 6 digits of HSN
+    Code in table-12 of GSTR-1"). The numbers are pinned exactly by
+    `tests/test_how_many_hsn_digits_a_return_must_carry.py`. Nothing here
+    truncates: reporting a requirement a CA does not owe costs them a glance,
+    while filing a code the portal rejects costs them the return.
 
 AGGREGATE TURNOVER IS THE PRECEDING YEAR'S, AND NOBODY HERE HOLDS IT
 
@@ -90,9 +98,9 @@ AATO_5CR_PAISE = 5_00_00_000_00
 #: and NOT because it still governs anything current.
 AATO_1_5CR_PAISE = 1_50_00_000_00
 
-#: Everything in this module is written from knowledge rather than read off the
-#: notification, because egress is refused here. A test pins each number.
-VERIFIED = False
+#: Read on 30-11-2026 against both notifications (see the module docstring).
+#: A test pins each number.
+VERIFIED = True
 
 
 @dataclass(frozen=True)

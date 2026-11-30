@@ -52,8 +52,10 @@ WHAT IS REFUSED, AND NAMED ON THE ANSWER
     * Tables 5B (goods sent from one job worker to another) and 5C (goods
       supplied from a job worker's premises): this product records neither
       movement. A nil there would declare that none happened.
-    * Moulds, dies, jigs, fixtures and tools. §143(1)'s second proviso puts them
-      outside both periods; the form's own two types of goods do not name them,
+    * Moulds, dies, jigs, fixtures and tools. §143(1)(a) and (b) and §143(4)
+      take them out of the capital goods' three years ("other than moulds and
+      dies, jigs and fixtures, or tools"; read 30-11-2026; the second proviso is
+      the Commissioner's extension); the form's own two types of goods do not name them,
       so which the CA reports them as is not guessed here.
     * Whether goods lost or wasted count as "received back" for §143. They are
       recorded, shown and NEVER subtracted from the balance — the larger balance
@@ -127,10 +129,10 @@ TAX_ON_DEEMED_SUPPLY_NOT_COMPUTED = (
     "value of the supply."
 )
 MOULDS_NOT_NAMED_BY_THE_FORM = (
-    "Moulds, dies, jigs, fixtures and tools are outside CGST s.143's one-year "
-    "and three-year periods (second proviso to s.143(1)), and the form's two "
-    "types of goods do not name them. Which type the CA reports them as is not "
-    "guessed here."
+    "Moulds, dies, jigs, fixtures and tools are outside the three-year period "
+    "CGST s.143(1)(a) and (b) and s.143(4) set for capital goods, and the "
+    "form's two types of goods do not name them. Which type the CA reports "
+    "them as is not guessed here."
 )
 NOTHING_IS_FILED = (
     "ITC-04 is furnished on the GST portal by the principal. This reports the "

@@ -812,3 +812,10 @@ def test_two_withheld_bills_of_one_number_in_the_same_year_still_join_nothing():
     bills = [{**bill, "document_id": "b-1"}, {**bill, "document_id": "b-2", "document_date": "2025-07-01"}]
     rows, unbooked = bar.join_furnished_later(bills, [doc], {"b-1": (SUPPLIER, "15"), "b-2": (SUPPLIER, "15")})
     assert [r["kind"] for r in rows] == [bar.KIND_WITHHELD, bar.KIND_WITHHELD] and unbooked == [doc]
+
+
+def test_the_2b_day_is_the_fourteenth_rule_60_8_and_gstn_give():
+    """POST-C-061, read 30-11-2026: rule 60(8) makes GSTR-2B available a day
+    after the later of the IFF and GSTR-1 due dates, the IFF running to the
+    13th, and GSTN says it is generated on the 14th of every month."""
+    assert bar.GSTR2B_GENERATED_ON_DAY == 14

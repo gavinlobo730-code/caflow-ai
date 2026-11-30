@@ -32,17 +32,20 @@ THE RULE
     every bill and understates it on none — the direction that gets a lorry
     detained.
 
-⚠️  GRADE [S] — WRITTEN FROM KNOWLEDGE, NOT FROM THE RULE ITSELF.
-    This environment's egress proxy refuses cbic.gov.in and every .gov.in
-    (see docs/audits/2026-09-07-market-research/), so the 200 km slab, the
-    20 km ODC slab and the midnight Explanation could not be read from the
-    source. They are stated here in one place, with the notification that
-    changed them, precisely so a single edit corrects them if any is wrong —
-    and `validity_source` is returned beside every answer so a screen can say
-    the figure is computed rather than authoritative. The pre-2021 slab was
-    100 km, so a wrong reading here fails in a KNOWN direction: too generous,
-    never too strict. Verify against Rule 138(10) before relying on it for a
-    consignment.
+READ ON 30-11-2026 (POST-C-071), in CBIC's own copy of Notification
+    94/2020-Central Tax ("in rule 138, in sub-rule (10), with effect from the
+    1st day of January, 2021 ... for the figures and letters '100 km.', the
+    figures and letters '200 km.' shall be substituted", in serial numbers 1
+    and 2) and in Rule 138(10) as consolidated to 01-06-2021 by the GST Council
+    Secretariat: serial numbers 3 and 4 give "Upto 20 km" and "every 20 km. or
+    part thereof" to "Over Dimensional Cargo [or multimodal shipment in which
+    at least one leg involves transport by ship]" (inserted by 31/2019-CT), and
+    Explanation 1 counts "each day ... as the period expiring at midnight of
+    the day immediately following the date of generation". Every figure here
+    matched. The consolidation says it has no legal force, so a later
+    amendment to the rule would not show in it; `validity_source` is still
+    returned beside every answer, because the portal's own validity date is the
+    authority for a consignment and this is a computation of it.
 
 WHAT THIS DELIBERATELY DOES NOT DO
     It does not decide whether an e-way bill is REQUIRED — that is

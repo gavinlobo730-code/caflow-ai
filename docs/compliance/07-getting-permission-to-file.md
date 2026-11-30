@@ -256,7 +256,11 @@ other on it: one says direct taxpayer API access starts at **₹500 crore** with
 another says ₹5–10 crore got access from 1 January 2023. `[S]`/`[U]` **That
 conflict does not block us**, because the ERP category is a different door — but
 it does mean the client-facing copy must not state a threshold from this
-document.
+document. **Settled on 30-11-2026 (POST-C-069):** no notification governs it.
+GSTN's own table "as on 29-11-2023" shows it as each IRP's policy: NIC and
+Cygnet give direct API access at ₹100 crore or more, IRIS and Clear to all
+e-invoicing taxpayers. So it is an IRP's commercial term, three years old, and
+never law; a screen may not present it as a legal threshold.
 
 Separately: **TLS 1.2 minimum**, adherence to GoI IT security standards and the
 IT Act 2000, and NIC reserves the right to block or suspend for malicious

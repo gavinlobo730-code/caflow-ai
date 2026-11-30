@@ -81,9 +81,49 @@ def test_the_revised_window_shuts_on_31_december_of_the_assessment_year():
     assert w.is_open is True
 
 
-def test_the_revised_window_is_shut_the_day_after():
-    assert RT.revised_return_window("2026-27", as_at=date(2026, 12, 31)).is_open
-    assert not RT.revised_return_window("2026-27", as_at=date(2027, 1, 1)).is_open
+def test_the_revised_window_is_shut_the_day_after_for_a_year_before_the_fee():
+    """AY 2025-26 is before the fee CBDT's AY 2026-27 rules charge, so its
+    window shuts on 31 December 2025, and the answer says closed (`is False`,
+    not merely falsy: None means something else)."""
+    assert RT.revised_return_window("2025-26", as_at=date(2025, 12, 31)).is_open is True
+    shut = RT.revised_return_window("2025-26", as_at=date(2026, 1, 1))
+    assert shut.is_open is False
+    assert not any("234-I" in c for c in shut.caveats + shut.gaps)
+
+
+def test_from_ay_2026_27_the_day_after_31_december_is_not_settled_rather_than_closed():
+    """POST-A-594. CBDT's own validation rules for AY 2026-27 charge a fee
+    under s. 234-I on a revised return filed "after 31/12/2026", so the portal
+    takes one after that day. The Act behind it is not read here, so the
+    answer stops calling the window closed and says why, without stating a
+    new last day or holding the fee as law. Calling it closed would refuse a
+    return the portal accepts."""
+    on_31 = RT.revised_return_window("2026-27", as_at=date(2026, 12, 31))
+    assert on_31.is_open is True
+    after = RT.revised_return_window("2026-27", as_at=date(2027, 1, 1))
+    assert after.is_open is None
+    assert after.closes_on == "2026-12-31"
+    assert after.alternative_closes_on is None
+    assert any("after 31/12/2026" in c and "234-I" in c for c in after.caveats)
+    assert any("has passed" in g and "not settled" in g for g in after.gaps)
+    assert any("COMPLETION OF THE ASSESSMENT" in g for g in after.gaps)
+
+
+def test_the_fee_evidence_is_on_the_answer_before_31_december_too():
+    """A CA planning a revision in November needs to know the portal's rule
+    as much as one in January does."""
+    w = RT.revised_return_window("2026-27", as_at=date(2026, 11, 30))
+    assert w.is_open is True
+    assert any("234-I" in c for c in w.caveats)
+    assert not any("has passed" in g for g in w.gaps)
+
+
+def test_a_later_year_is_treated_the_same_until_the_text_is_read():
+    """Nothing read says the change was for AY 2026-27 only, so a later year
+    is not called closed after its 31 December either."""
+    w = RT.revised_return_window("2027-28", as_at=date(2028, 1, 1))
+    assert w.is_open is None
+    assert w.closes_on == "2027-12-31"
 
 
 def test_the_revised_answer_names_the_limb_this_product_cannot_see():

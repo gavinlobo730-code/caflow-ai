@@ -257,17 +257,22 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "under §9(3)/(4) and pays in cash — §49(4) does not let the credit "
         "ledger discharge it — and the credit for it comes back in Table "
         "4(A)(3). "
-        # GSTN advisory 606 of 07-06-2025, live from the JULY 2025 tax period.
-        # Worth stating on the screen rather than in a comment: a CA who last
-        # filed before it still expects to be able to type over these boxes,
-        # and the answer to "the figure is wrong" is now GSTR-1A, not this
-        # table. Grade [S] — docs/audits/2026-09-07-market-research/
-        # gst-primary.md §3c, secondary sources only.
+        # GSTN advisory 606 of 07-06-2025, live from the JULY 2025 tax period,
+        # and Table 3.2 from the NOVEMBER 2025 period (GSTN news 640 of
+        # 05-12-2025); both read on 30-11-2026. This sentence used to put 3.2
+        # in the July lock. Worth stating on the screen rather than in a
+        # comment: a CA who last filed before it still expects to be able to
+        # type over these boxes, and the answer to "the figure is wrong" is
+        # now GSTR-1A, not this table. The advisory says "auto populated
+        # liability" and lists no rows; the rows named are the ones the portal
+        # fills from GSTR-1.
         "ON THE PORTAL THESE ROWS ARE NOT EDITABLE. Rows (a), (b), (c) and (e) "
-        "and Table 3.2 are auto-populated from the period's GSTR-1 / GSTR-1A / "
-        "IFF and locked (GSTN advisory 606 of 07-06-2025, from the July 2025 "
-        "tax period). A wrong outward figure is corrected by filing GSTR-1A "
-        "for the same period BEFORE this return — not by editing it here.",
+        "are auto-populated from the period's GSTR-1 / GSTR-1A / IFF and "
+        "locked from the July 2025 tax period (GSTN advisory 606 of "
+        "07-06-2025), and Table 3.2 from the November 2025 period (GSTN "
+        "advisory of 05-12-2025). A wrong outward figure is corrected by "
+        "filing GSTR-1A for the same period BEFORE this return — not by "
+        "editing it here.",
         ["", "Taxable value", "IGST", "CGST", "SGST"],
         [
             [{"text": "(a) Outward taxable supplies (other than zero rated, "

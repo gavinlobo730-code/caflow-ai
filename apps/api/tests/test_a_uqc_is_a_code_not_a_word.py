@@ -25,6 +25,7 @@ import pytest
 from domain.gst import uqc
 from domain.gst.classifier import GSTInvoiceCategory
 from domain.gst.gstr1_builder import (
+    GAP_HSN_TABLE_12_NOT_SPLIT,
     InvoiceForGSTR1,
     InvoiceLine,
     _build_hsn_summary,
@@ -194,8 +195,13 @@ def _kinds(payload):
 
 
 def test_a_clean_return_reports_NOTHING():
+    """Nothing about its units or codes. A June 2026 return does carry ONE
+    notice, and it is about the table, not a line: from the May 2025 period
+    the portal takes Table 12 in two tabs and this summary is one
+    (POST-A-602). Named exactly, so any other gap still fails this test."""
     out = _build([_invoice("INV/1", [_line(unit="PCS", qty=15.0)])])
-    assert out.gaps == []
+    assert _kinds(out) == {GAP_HSN_TABLE_12_NOT_SPLIT}
+    assert len(out.gaps) == 1
     assert out.payload["hsn"]["data"][0]["uqc"] == "PCS"
 
 
@@ -293,7 +299,7 @@ def test_a_credit_notes_lines_are_reported_too():
 
 def test_case_and_whitespace_alone_are_not_a_gap():
     out = _build([_invoice("INV/1", [_line(unit=" pcs ")])])
-    assert out.gaps == []
+    assert _kinds(out) == {GAP_HSN_TABLE_12_NOT_SPLIT}, "only the table's notice"
 
 
 def test_the_rows_only_wrapper_still_answers_a_plain_list():

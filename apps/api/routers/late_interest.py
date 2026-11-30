@@ -4,7 +4,7 @@ THIN, BY DESIGN. The rule is `domain/sales/late_interest.py` and the fetching an
 the draft are `services/late_interest_service.py`; this module decides only who
 may ask and what shape the request has. Read the domain header for the
 convention (simple, actual/365, half rounds up), what the balance is, and the
-one statutory reading it carries (CGST Act s.15(2)(d), graded `[S]`).
+one statutory reading it carries (CGST Act s.15(2)(d), graded `[P]`, read 30-11-2026).
 
 NOTHING HERE POSTS, ISSUES OR EMAILS. `GET /preview` reads. `POST /drafts` makes
 an ordinary DRAFT sales invoice through the sales engine, which posts no journal

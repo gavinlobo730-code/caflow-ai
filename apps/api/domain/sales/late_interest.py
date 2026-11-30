@@ -13,8 +13,9 @@ WHAT IT IS, AND WHAT IT IS NOT
     the same reason: a later reader looking for the section number will not
     find one because there is not one.
 
-    Two sentences ARE statutory and are carried on every answer, graded `[S]`
-    because egress is refused here and they could not be read against the Act:
+    One sentence IS statutory and is carried on every answer, graded `[P]`: it
+    was read on 30-11-2026 in the CGST Act as published on India Code
+    (POST-C-057), where clause (d) of s.15(2) stands unamended:
 
     CGST Act s.15(2)(d) — "interest or late fee or penalty for delayed payment
     of any consideration for any supply" is INCLUDED in the value of that
@@ -394,15 +395,16 @@ def caveat_balance_is_todays(untied: int = 0, unread: int = 0) -> str:
 
 STATUTORY_READING = {
     "section": "CGST Act s.15(2)(d)",
-    "grade": "[S]",
+    "grade": "[P]",
     "text": (
         "Interest charged for delayed payment of consideration forms part of "
         "the value of the supply it arises from, so GST is chargeable on it at "
         "the rate of that supply. The draft therefore carries the GST rate of "
         "the invoice it relates to. Whether to raise it as an invoice or as a "
-        "debit note, and its time of supply, are the CA's decisions. The "
-        "section has not been read against the Act itself; check it before "
-        "raising the document."),
+        "debit note, and its time of supply, are the CA's decisions. Read in "
+        "the CGST Act as published on India Code (s.15(2)(d): \"interest or "
+        "late fee or penalty for delayed payment of any consideration for any "
+        "supply\" is included in the value of supply)."),
 }
 CAVEAT_NOT_POSTED = (
     "Nothing here is posted or invoiced. A prepared draft is an ordinary draft "
@@ -594,7 +596,7 @@ def block_reason(doc: ChargeableDoc) -> Optional[tuple[str, str]]:
         return (BLOCK_NOT_REGULAR,
                 f"Invoice {doc.invoice_no} is not an ordinary domestic taxable supply "
                 "(export, SEZ, exempt, nil-rated or reverse charge). Interest follows the "
-                "treatment of the supply it arises from (CGST Act s.15(2)(d) [S]), which a "
+                "treatment of the supply it arises from (CGST Act s.15(2)(d)), which a "
                 "draft cannot reproduce — raise it by hand.")
     if doc.rate_state == "mixed":
         return (BLOCK_MIXED_RATE,

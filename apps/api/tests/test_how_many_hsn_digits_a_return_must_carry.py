@@ -14,11 +14,11 @@ WHAT WAS WRONG
     2-digit HSN at ₹10 crore came back unchanged, was filed, and appeared in no
     gap list.
 
-⚠️  EVERY THRESHOLD AND DIGIT COUNT BELOW IS PINNED EXACTLY, because
-    `hsn_digits` is `[S]`-graded — every `.gov.in` is refused at this
-    environment's egress proxy, so the two tables are written from knowledge.
-    A test that merely re-ran the module's own arithmetic would prove nothing;
-    these assert the NUMBERS, so changing one is a deliberate act.
+EVERY THRESHOLD AND DIGIT COUNT BELOW IS PINNED EXACTLY. They were written
+    from knowledge and read against Notifications 12/2017 and 78/2020-Central
+    Tax on 30-11-2026, when every one matched. A test that merely re-ran the
+    module's own arithmetic would prove nothing; these assert the NUMBERS, so
+    changing one is a deliberate act.
 """
 from __future__ import annotations
 
@@ -39,6 +39,12 @@ PRE = "2019-06-01"       # before it
 
 def test_the_commencement_is_the_notifications_own_date():
     assert h.COMMENCEMENT == "2021-04-01"
+
+
+def test_both_tables_are_marked_read_from_the_notifications():
+    """POST-C-059: Notifications 12/2017 and 78/2020-Central Tax were read on
+    30-11-2026 and every number pinned below matched them."""
+    assert h.VERIFIED is True
 
 
 def test_the_five_crore_threshold_is_five_crore_in_paise():

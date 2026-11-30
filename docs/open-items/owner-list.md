@@ -17,7 +17,7 @@ Smaller, whenever convenient: the Render setting called PORTAL_BASE_URL has stil
 
 ## 0i. THE WEEKEND LIST (written 30-11-2026, IST): documents only you can fetch, and what each unlocks
 
-On 30 November I read every official text this environment can reach: the GST portal's advisories, the CGST Act and Companies Act on India Code, the income-tax site's schemas and validation rules, Protean's TDS file formats, the RBI and the Labour Ministry's FAQs. Five figures were corrected the same day. The texts below sit on sites that refuse this environment (the Gazette, the Income Tax Department's main site, CBIC's tax-information site, EPFO, ESIC, the state tax sites), so a person with an ordinary browser has to fetch them. **The easiest way: download the PDFs on your laptop and either attach them in this chat or put them in one Google Drive folder and tell me its name.** I read each one, mark what it confirms, and fix what it shows wrong. Most useful first:
+On 30 November I read every official text this environment can reach: the GST portal's advisories, the CGST Act and Companies Act on India Code, the income-tax site's schemas and validation rules, Protean's TDS file formats, the RBI and the Labour Ministry's FAQs. Five figures were corrected the same day. The texts below sit on sites that refuse this environment (the Gazette, the Income Tax Department's main site, CBIC's tax-information site, EPFO, ESIC, the state tax sites), so a person with an ordinary browser has to fetch them. **Rows 1 and 18 are the most urgent. The easiest way: download the PDFs on your laptop and either attach them in this chat or put them in one Google Drive folder and tell me its name.** I read each one, mark what it confirms, and fix what it shows wrong. Most useful first:
 
 | # | Document | Usually found at | What it unlocks |
 |---|---|---|---|
@@ -38,6 +38,7 @@ On 30 November I read every official text this environment can reach: the GST po
 | 15 | **Maharashtra professional tax Rule 11(3) amendment of 28 February 2026**; **West Bengal and Tamil Nadu** professional tax schedules | the state tax sites | the Maharashtra return date, and two more states' deductions |
 | 16 | **State minimum-wage notifications**, Maharashtra first; the **bonus notifications of 25 August 2026** | the state labour sites and the Gazette | the minimum-wage check and the bonus forms (POST-B-162) |
 | 17 | A **CSI file** from a deductor's TIN login, and **Protean's answer on the FVU licence** | the TIN site, by login | testing the TDS statement file end to end |
+| 18 | A **GSTR-1 file downloaded from the GST portal** for any client and any return period from May 2025 (the figures and GSTINs may be blanked out; only the layout matters) | the GST portal, from that period's GSTR-1 | the exact names of Table 12's two new tabs, B2B and B2C, so the product can split the HSN summary itself (POST-A-602) |
 
 Not needed from you, already read: the CGST Act, the Companies Act's Schedules II and III, the Code on Wages and the Social Security Code as enacted, the Maharashtra and Karnataka professional tax Acts and Rules, Notifications 12/2024, 14/2022, 08/2025, 23/2024 and 21/2021-Central Tax, the Taxation and Other Laws (Amendment) Act 2026, this year's ITR schemas (unchanged), and the TDS file formats.
 

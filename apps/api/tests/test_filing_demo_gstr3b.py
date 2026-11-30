@@ -341,6 +341,16 @@ def test_table_31_says_the_outward_rows_are_locked_on_the_portal():
     assert "606" in note
 
 
+def test_table_3_2_is_said_to_lock_from_november_2025_not_july():
+    """GSTN news 640 of 05-12-2025, read 30-11-2026: "from November-2025 tax
+    period onwards, value of supplies auto-populated in Table 3.2 of GSTR-3B
+    ... shall be made non-editable". The note used to put 3.2 in advisory
+    606's July lock."""
+    note = _stage(_build(), "Table 3.1")["note"]
+    assert "Table 3.2 from the November 2025 period" in note
+    assert "and Table 3.2 are auto-populated" not in note
+
+
 def test_the_payment_stage_is_the_last_step_before_the_ceremony():
     """On the portal, PROCEED TO PAYMENT comes before PROCEED TO FILE — the
     liability is settled and only then is the return signed. A payment stage

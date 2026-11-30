@@ -16,9 +16,10 @@ THE REAL CHANNEL THIS MIMICS
     cannot be filed until that period's GSTR-1 is (CGST Act §39(10)). So the
     returns interlock in both directions and one missed month stops the next.
 
-    GSTR-1A. Since the outward-liability tables of GSTR-3B (3.1(a),(b),(c),(e)
-    and 3.2) became non-editable and auto-populated — GSTN advisory 606 of
-    07-06-2025, live from the JULY 2025 tax period — GSTR-1A is the ONLY route
+    GSTR-1A. Since the outward-liability rows of GSTR-3B (3.1(a),(b),(c),(e))
+    became non-editable and auto-populated — GSTN advisory 606 of 07-06-2025,
+    live from the JULY 2025 tax period, with Table 3.2 following from the
+    NOVEMBER 2025 period (GSTN news 640) — GSTR-1A is the ONLY route
     that corrects a period's outward supplies BEFORE its GSTR-3B is filed. It
     is optional (Notification 12/2024-Central Tax, 10-07-2024), opens once
     GSTR-1 for the period is filed, and closes the moment GSTR-3B for that

@@ -165,7 +165,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   prepared it (the `domain/tds/deductor.resolve` shape) and REFUSED where
   nobody holds it. ⚠️ **The two windows and §140B's bands are `[S]`**: §139(5)
   is 31 December of the AY and NAMES the completion-of-assessment limb it
-  cannot see, §139(8A) reports BOTH the 48-month (Finance Act 2025) and
+  cannot see (from AY 2026-27 the portal takes a revised return after that
+  day for a s.234-I fee, per CBDT's own validation rules read on 30-11-2026,
+  so after 31 December such a year answers `is_open = None` with the rule
+  quoted, not closed; POST-A-594), §139(8A) reports BOTH the 48-month (Finance Act 2025) and
   24-month dates and answers `is_open = None` where they disagree about today,
   and §140B's 25/50/60/70 table is `verified=False` throughout and **REFUSES an
   assessment year it does not hold** rather than falling back — the trap the
