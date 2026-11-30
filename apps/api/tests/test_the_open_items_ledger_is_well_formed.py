@@ -50,7 +50,9 @@ NEW_FINDINGS_FILE = "new-findings.md"
 BASELINE = REPO / "apps" / "api" / "tests" / "fixtures" / "ledger_backlog_baseline.txt"
 #: A line born `POST-A`/`PRE-A` that waits on someone lives in the B file of its phase (the owner's rule of 30-11-2026: the A files hold only what Claude can do
 #: with no one's help). Its id keeps the letter it was born with because ids are never renumbered, so the B files accept A ids and the A files accept nothing else.
-BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A",)}
+BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A",),
+               # and the mirror image, 30-11-2026: a line born B that the owner decided to build, with nothing more needed from anyone, is in the A file
+               "pre-demo-A-mine.md": ("PRE-B",), "post-demo-A-mine.md": ("POST-B",)}
 
 #: The parked file holds after-demo items of any letter, never a pre-demo one (README, "post-demo-parked.md").
 PARKED_FILE = "post-demo-parked.md"

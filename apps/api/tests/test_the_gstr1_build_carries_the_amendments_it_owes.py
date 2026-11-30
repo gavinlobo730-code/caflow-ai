@@ -35,6 +35,8 @@ WHAT IS ASSERTED
 """
 from __future__ import annotations
 
+from datetime import date
+
 import pytest
 from fastapi import HTTPException
 
@@ -42,7 +44,15 @@ import routers.gst as gst_router
 import services.gst_amendment_service as svc
 import services.gst_return_service as grs
 from tests.test_gstr1_amendments_reach_the_payload import (  # noqa: F401  (db is a fixture)
+
     CALLER, CLIENT, FIRM, GSTIN, _drifted_june, _file, _invoice, db)
+
+
+@pytest.fixture(autouse=True)
+def _the_clock_is_inside_the_correction_window(monkeypatch):
+    """FY 2025-26's correction window closes 30 November 2026 and these tests file June 2025, so against the real clock they failed from 1 December 2026
+    (IST). The clock the amendment service reads is pinned inside the window (found 30-11-2026 at 18:34 UTC)."""
+    monkeypatch.setattr(svc, "ist_today", lambda: date(2026, 9, 1))
 
 
 def _build(period="072025", **over):

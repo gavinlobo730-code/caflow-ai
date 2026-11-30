@@ -44,6 +44,17 @@ CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth",
           "email": "ca@f.test", "role": "Partner"}
 
 
+#: THE DAY THIS FILE IS ABOUT. Its fixtures file June 2025, FY 2025-26, whose correction window closes 30 November 2026; it
+#: ran against the real clock, so from 1 December 2026 (IST) every test here failed with "the fixture produced no amendment"
+#: (found 30-11-2026 at 18:34 UTC, when the Indian day turned). The clock the amendment service reads is pinned inside the window.
+A_DAY_INSIDE_THE_WINDOW = date(2026, 9, 1)
+
+
+@pytest.fixture(autouse=True)
+def _the_clock_is_inside_the_correction_window(monkeypatch):
+    monkeypatch.setattr(svc, "ist_today", lambda: A_DAY_INSIDE_THE_WINDOW)
+
+
 @pytest.fixture
 def db(monkeypatch):
     d = FakeDB()
