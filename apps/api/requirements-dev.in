@@ -26,7 +26,7 @@ pytest>=9.2.0
 #                 (tests/test_the_type_checker_finds_nothing_new.py), and a newer release finds new things in code
 #                 that did not change. Bump it by hand, together with the baseline (POST-A-035).
 ruff==0.17.6
-hypothesis==6.170.16
+hypothesis==6.170.17
 pytest-cov==7.1.0
 pytest-xdist==3.8.0
-mypy==2.3.1
+mypy==2.4.1
