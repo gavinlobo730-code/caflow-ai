@@ -10,4 +10,5 @@
 | POST-A-200 | weeks | A workflow builder screen and the starter templates | POST-A-204 (its trigger picker may offer only triggers that fire) | POST-A-204 built |
 | POST-A-201 | weeks | Client-facing proposals with price acceptance | Only its payment-link half: it needs a payment-gateway registration, which is the owner's. The rest has no dependency | The gateway registration for the payment-link half |
 | POST-A-206 | weeks | Turn each compliance obligation into staged work on the preparer's list | POST-A-199 (task checklists) first | POST-A-199 built |
+| POST-B-087 | weeks | Natural-language requests that create draft documents | POST-B-082, the assistant's read-only tools over the books, which it is built on top of (its tool layer) | POST-B-082 built |
 | POST-A-399 | weeks | The last cases of an emptied box on an edit saying "saved" while the old value stays | The remaining cases have no screen that edits them yet; each is converted when such a screen is built | A screen that edits that text is built |

@@ -59,6 +59,9 @@ WAITS_ON_OWNER = " · waits on owner"
 NEEDS_HANDS = " · live session"
 #: A line lettered A that the owner has told Claude to leave until later (until the demo is final, or until a firm asks).
 HELD = " · held"
+#: A line born B whose question the owner has ANSWERED with build (30-11-2026 on). It is no longer waiting for the owner to decide: it is Claude's, and it is alone
+#: unless one of the three tokens above says something else is still needed (a document, a reading, a registration, money, a working session).
+DECIDED = " · decided"
 
 
 #: An item that carries a POST- or new-finding id but is before the demo. Ids are never renumbered, so the 15 items triaged on
@@ -98,38 +101,41 @@ def depends_on_something(ledger: Path = LEDGER) -> set[str]:
 
 
 def bucket_of(name: str, head: str) -> str:
-    """Where a line stands NOW, one of four, decided by the file it sits in and never by its id's letter (ids are never renumbered, so a line born
-    `POST-A` may sit in a B file because it waits on someone). `alone` is the only bucket that needs no one's help:
+    """Where a line stands NOW, one of four, decided by the file it sits in (and, in the one mixed file, by its tokens) and never by its id's letter, because ids
+    are never renumbered: a line born `POST-A` may sit in a B file because it waits on someone, and a line born `POST-B` may sit in an A file because the owner has
+    decided and nothing more is needed. `alone` is the only bucket that needs no one's help:
 
-        alone     the A files, and a new finding lettered A that carries none of the three tokens
-        own       Claude's own build (born A) that waits on the owner for a document, a reading, a decision or a working session, or is held
-        decide    lettered B: the owner decides, or approves a spend, first
+        alone     the A files; and, in the new findings, a line lettered A, or lettered B and `decided`, that carries none of the three help tokens
+        own       Claude's own build that waits on the owner for a document, a reading, a decision, a registration, money or a working session, or is held:
+                  a line born A in a B file, or a line born B with the `decided` token still waiting on something
+        decide    lettered B and not yet decided by the owner
         yours     lettered C: only the owner or someone outside this container can do it
     """
     id_letter = re.search(r"-([ABC])-", head)[1]
+    decided = DECIDED in head
     if name == NEW_FINDINGS[0]:
-        if id_letter == "A":
+        if id_letter == "A" or (id_letter == "B" and decided):
             return "alone" if kind_of_a_line(head) == "alone" else "own"
         return "decide" if id_letter == "B" else "yours"
     file_letter = re.search(r"-([ABC])-", name)[1]
     if file_letter == "A":
         return "alone"
     if file_letter == "B":
-        return "own" if id_letter == "A" else "decide"
+        return "own" if (id_letter == "A" or decided) else "decide"
     return "yours"
 
 
 def a_file_problems(ledger: Path = LEDGER) -> list[str]:
-    """Lines in an A file that are not Claude-alone: a help token on the header, or an id that was not born A. The A files hold only what Claude can do
-    with no one's help (the owner's rule of 30-11-2026); the test fails a line that does not."""
+    """Lines in an A file that are not Claude-alone: a help token on the header. The A files hold only what Claude can do with no one's help (the owner's rule of
+    30-11-2026); an id born B may be there once the owner decided and nothing else is needed, an id born C may not. The test fails a line that does not fit."""
     bad = []
     for name in ("pre-demo-A-mine.md", "post-demo-A-mine.md"):
         for line, m in read_items(ledger / name):
             head = line.split(" — **", 1)[0]
             if kind_of_a_line(head) != "alone":
                 bad.append(f"{name}: {head[:40]} carries a token that says it waits on someone: it belongs in the B file")
-            if not re.search(r"-A-", head):
-                bad.append(f"{name}: {head[:40]} is not an A id")
+            if re.search(r"-C-", head):
+                bad.append(f"{name}: {head[:40]} is born C: only the owner can do it")
     return bad
 
 

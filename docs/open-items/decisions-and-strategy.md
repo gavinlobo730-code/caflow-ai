@@ -60,13 +60,13 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** A client cannot upload because granting a portal user storage write is a decision about size limits, file types, scanning and what lands in the CA's audit file. Automatic client reminders were removed on purpose; if rebuilt, they must be opt-in, capped and visible.
 - **Cost or time:** No cash cost for the policy; scanning service cost: unsure. Time: a short decision, then weeks.
 - **Roadmap points it unlocks:** practice_management-01, practice_management-05, ai-21, ai-22 later
-- **Open ledger items carrying them:** POST-B-327, POST-C-183, POST-B-196, POST-B-083
+- **Open ledger items carrying them:** POST-B-327, POST-C-183, POST-B-083
 
 ### Decision 10. Recruit 3 to 5 pilot firms in one city, set a founding price, and name a practising CA adviser
 - **Why it matters:** The trust score cannot pass about 6 without firms that will take a reference call. The site currently bans customer counts and testimonials until they are real, and that guard should stay. Check ICAI's rules on members endorsing vendors before naming anyone publicly.
 - **Cost or time:** Founder time, discounted licences, support time. Founding price: decide with pilots; do not publish a list price until Tally import and filing gaps close. Time: 3 to 9 months to a first reference.
 - **Roadmap points it unlocks:** market_and_trust-26, accounting-26, payroll-12, references, real accuracy data for the AI, every moat below
-- **Open ledger items carrying them:** POST-B-262, POST-C-131, POST-C-002
+- **Open ledger items carrying them:** POST-C-131, POST-C-002
 
 ### Decision 11. Choose the surviving fee-billing path and the surviving deadline table, and the maker-checker policy
 - **Why it matters:** Two billing systems and two deadline stores are live, so screens disagree and some fee income never reaches the firm's own books or GST return. Dropping an old table is a production migration.
