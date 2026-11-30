@@ -580,8 +580,8 @@ def test_the_freeze_warning_names_the_correction_route_and_its_early_close():
 
 def test_the_freeze_warning_also_carries_the_three_year_bar():
     """CGST §37(5)/§39(11)/§44(2) (Finance Act 2023, in force 01-10-2023,
-    implemented on the portal from the July 2025 tax period and rolling
-    monthly): past three years from its due date a return cannot be furnished
+    implemented on the portal from the November 2025 tax period, GSTN's
+    advisory of 29-10-2025, and rolling monthly): past three years from its due date a return cannot be furnished
     at all. That is a different failure from a shut correction window — the
     period stops being late and becomes unfileable — and a CA looking at an
     old unfiled month needs to know which one they are in."""

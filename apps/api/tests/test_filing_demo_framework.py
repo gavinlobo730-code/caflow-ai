@@ -321,3 +321,13 @@ def test_the_preview_endpoint_names_its_client_scope_check():
     scope check is visible in the endpoint's own source, not a call deep."""
     src = inspect.getsource(fd_router.preview)
     assert "assert_client_access(current_user, body.client_id)" in src
+
+
+def test_the_three_year_bar_names_the_portal_date_gstn_gave_last():
+    """GSTN's advisory of 29-10-2025 (news 633): "The said restriction will be
+    implemented on the GST portal from November 2025 Tax period", barred
+    w.e.f. 1 December 2025. Two earlier advisories named 2025 generally and
+    then the July 2025 period; the walk-throughs said July until 30-11-2026."""
+    from services.filing_demo import common
+    assert "November 2025 tax period" in common.THREE_YEAR_BAR
+    assert "July 2025" not in common.THREE_YEAR_BAR

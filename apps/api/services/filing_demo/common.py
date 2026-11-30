@@ -225,21 +225,28 @@ def result_stage(authority: str, reference_label: str, specimen: str,
 
 # CGST Act §37(5), §39(11) and §44(2) (inserted by the Finance Act 2023, in
 # force 01-10-2023): a statement or return may not be furnished after three
-# years from its due date. GSTN implemented it on the portal from the JULY
-# 2025 tax period, not at commencement, and it now rolls forward monthly —
-# so the sentence below is deliberately relative ("three years") rather than
-# naming a barred period, which would go stale within the month.
+# years from its due date. GSTN put it on the portal from the NOVEMBER 2025
+# tax period, not at commencement, with returns barred from 1 December 2025:
+# its advisory of 29-10-2025 (www.gst.gov.in, news 633) says "The said
+# restriction will be implemented on the GST portal from November 2025 Tax
+# period" and heads its table "Barred Period (w.e.f. 1st December,2025)". Two
+# earlier advisories had named 2025 generally (29-10-2024) and the July 2025
+# period (07-06-2025, news 607); this sentence said July until 30-11-2026. It
+# now rolls forward monthly, so the sentence below stays relative ("three
+# years") rather than naming a barred period, which would go stale.
 #
 # The proviso lets the Government allow a late furnishing by notification, so
 # the bar is hard on the portal without being absolute in law; the wording
 # says "cannot be furnished on the portal" rather than "is time-barred".
-# Grade [S] on the go-live date — docs/audits/2026-09-07-market-research/
-# gst-primary.md §5; the section numbers themselves are [S-gov].
+# The go-live date is read from GSTN's advisory (above); the sections and
+# their commencement were read on 30-11-2026 in the CGST Act on India Code
+# ("Ins. by Act 8 of 2023, s. 143 (w.e.f. 1-10-2023)") and Notification
+# 28/2023-Central Tax.
 THREE_YEAR_BAR = (
     " Separately, and regardless of the correction window: a GST return more "
     "than THREE YEARS past its own due date can no longer be furnished on the "
-    "portal at all (CGST Act §37(5)/§39(11)/§44(2), live from the July 2025 "
-    "tax period and rolling forward every month). A period left unfiled long "
+    "portal at all (CGST Act §37(5)/§39(11)/§44(2), live on the portal from "
+    "the November 2025 tax period and rolling forward every month). A period left unfiled long "
     "enough stops being a late filing and becomes one that cannot be made.")
 
 
