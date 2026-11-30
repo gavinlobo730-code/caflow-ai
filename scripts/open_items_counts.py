@@ -31,6 +31,12 @@ SECTIONS = [
     ("post-demo-C-yours.md", "after the demo: only the owner or outsiders can do"),
 ]
 NEW_FINDINGS = ("new-findings.md", "everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total")
+#: The owner's two set-aside groups (30-11-2026): money, and marketing and website. Each holds lines of any letter, with their ids; they are counted on their own and are NOT
+#: part of the open numbers, and nothing in them is worked or asked about until the owner says.
+LATER = [
+    ("money-later.md", "SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers"),
+    ("marketing-website-later.md", "SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers"),
+]
 PARKED = ("post-demo-parked.md", "after the demo: parked until someone asks or the work is sized down; NOT counted as open")
 OTHERS = [
     ("decisions-and-strategy.md", "the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap"),
@@ -185,6 +191,10 @@ def render_block(ledger: Path = LEDGER) -> str:
     both = {k: back[k] + new[k] for k in back}
     every = total + new_total
     rows.append(f"| [{NEW_FINDINGS[0]}]({NEW_FINDINGS[0]}) | {new_total} | {NEW_FINDINGS[1]} |")
+    later_counts = {}
+    for lname, ldesc in LATER:
+        later_counts[lname] = sum(1 for _ in read_items(ledger / lname))
+        rows.append(f"| [{lname}]({lname}) | {later_counts[lname]} | {ldesc} |")
     parked = sum(1 for _ in read_items(ledger / PARKED[0]))
     parked_text = PARKED[1] if parked else "retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file"
     rows.append(f"| [{PARKED[0]}]({PARKED[0]}) | {parked} | {parked_text} |")
@@ -196,7 +206,8 @@ def render_block(ledger: Path = LEDGER) -> str:
 
     lines = [START, "", "| file | items | what it holds |", "|---|---|---|", *rows, "",
              f"**THE BACKLOG: {total} open items** ({pre} before the demo, {total - pre} after); {high} after-demo items are `high` priority; {unsure} are UNSURE. "
-             + (f"A further **{parked} items are parked** (not counted above)." if parked else "Nothing is parked."),
+             + (f"A further **{parked} items are parked** (not counted above)." if parked else "Nothing is parked.")
+             + f" The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.",
              "",
              f"**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: {alone} of the {every} open items** ({back['alone']} in the backlog, {new['alone']} in the new findings). "
              f"Only these are in the A files: a line that waits on anyone is not there. {alone - queued_all} can be started today and {queued_all} wait their turn behind something else "
@@ -207,6 +218,13 @@ def render_block(ledger: Path = LEDGER) -> str:
              "| open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |",
              "|---|---:|---:|---:|---:|---:|",
              table_row("backlog", back), table_row("new findings", new), table_row("**both**", both), "",
+             "| set aside by the owner, for later, when he says | items |",
+             "|---|---:|",
+             f"| Money | {later_counts['money-later.md']} |",
+             f"| Marketing and website | {later_counts['marketing-website-later.md']} |",
+             f"| **both groups** | {sum(later_counts.values())} |", "",
+             f"**All together the ledger holds {every + sum(later_counts.values())} items**: {every} active (the table above) and {sum(later_counts.values())} set aside in the two groups.",
+             "",
              f"**NEW FINDINGS: {new_total} open** ({new_pre} before the demo, {new_total - new_pre} after; {new_high} `high` priority; {new_unsure} UNSURE), counted apart from the backlog "
              f"and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).",
              "",

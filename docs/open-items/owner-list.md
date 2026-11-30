@@ -306,6 +306,8 @@ What stays with the owner or a CA: the documents from the sites that refuse or d
 
 ## 2. Money: yours to decide, with my recommendation
 
+**Set aside (30-11-2026):** every ledger line that is a spend now sits in `money-later.md`, out of the open numbers, taken up only when the owner says. The table below stays as the owner's reference.
+
 None of these is decided by me. Prices are what the repository's own notes say, not re-checked today.
 
 **Reviewed by the owner 30-11-2026 (afternoon, in chat): every row is 'later' and nothing is approved.** Row 1 (database backups, of which there are none today) is the one to settle before any real client data goes in; row 5 (the staging copy) was explained and is set up just before the first firm brings real data, starting on free plans where they allow it.
