@@ -269,16 +269,22 @@ def _assert_slip_scope(db, current_user: dict, slip_id: str) -> Optional[str]:
 # Karnataka Tax on Professions, Trades, Callings and Employments (Amendment)
 # Act, 2023 (Governor's assent 13 Mar 2023; in force w.e.f. 1 April 2023).
 # The amendment raised the exemption ceiling from ₹15,000 to ₹25,000 and
-# collapsed the earlier graduated ₹150/₹200 tiers into a single flat rate:
+# collapsed the earlier graduated ₹150/₹200 tiers into a single rate:
 #     gross monthly salary/wage  < ₹25,000  → Nil
-#                               ≥ ₹25,000  → ₹200/month
-# Karnataka levies no February differential (unlike Maharashtra); annual
-# maximum is ₹2,400. Anyone earning < ₹25,000/month (the old code taxed them
-# from ₹15,000) must not have PT withheld post-01-Apr-2023.
-_PT_SLABS_KA = [
-    (0,        24999_99,  0),        # gross < ₹25,000 → Nil
-    (25000_00, None,     200_00),    # gross ≥ ₹25,000 → ₹200/month
-]
+#                               ≥ ₹25,000  → ₹200/month (₹2,400 a year)
+# FROM 01-04-2025 KARNATAKA HAS A FEBRUARY DIFFERENTIAL TOO. Karnataka Act 33
+# of 2025 ("to increase rate of tax from rupees 2400 to rupees 2500 per
+# annum"; "It shall come into force with effect from the first day of April,
+# 2025") substituted the entry: "(i) Rs.200-00 per month (except for the
+# month of February); (ii) Rs.300-00 for the month of February". Read on
+# 30-11-2026 in the Act as consolidated through Act 22 of 2026 on India Code.
+# Until then this file said "Karnataka levies no February differential" and
+# under-deducted ₹100 every February from FY 2025-26. _compute_pt_ka applies
+# it by the run month's date, so a February 2025 run keeps the flat ₹200.
+_KA_NIL_BELOW        = 25000_00    # < this → Nil
+_KA_TOP_TAX          = 200_00
+_KA_TOP_TAX_FEBRUARY = 300_00
+_KA_FEBRUARY_FROM    = date(2025, 4, 1)
 
 # West Bengal: The West Bengal State Tax on Professions, Trades, Callings and
 # Employments Act, 1979, Schedule (salary & wage earners). A 5-tier monthly
@@ -338,7 +344,6 @@ _PT_SLABS_TN_HALF_YEARLY = [
 
 # States whose PT is a plain monthly-gross → monthly-tax slab.
 _PT_SLABS_BY_STATE = {
-    "KA": _PT_SLABS_KA,
     "WB": _PT_SLABS_WB,
 }
 
@@ -367,6 +372,17 @@ def _compute_pt_mh(gross_paise: int, month: Optional[int], gender: Optional[str]
     return top
 
 
+def _compute_pt_ka(gross_paise: int, month: Optional[int], on: Optional[date]) -> int:
+    """Karnataka PT (Act 1976, Schedule entry 1, as substituted by Act 33 of
+    2025) — see the _KA_* constants above. A run with no date is taken as
+    current law, which has the February differential."""
+    if gross_paise < _KA_NIL_BELOW:
+        return 0
+    if month == 2 and (on is None or on >= _KA_FEBRUARY_FROM):
+        return _KA_TOP_TAX_FEBRUARY
+    return _KA_TOP_TAX
+
+
 def _compute_pt_tn(gross_paise: int, month: Optional[int]) -> int:
     """Tamil Nadu PT — half-yearly levy deducted in Sep (month 9) and Mar (month
     3) only; nil in the other months. Half-yearly income ≈ 6 × monthly gross."""
@@ -388,9 +404,10 @@ def _compute_pt(gross_paise: int, state: Optional[str] = None,
                 on: Optional[date] = None) -> int:
     """Professional Tax for the run month in paise. IT Act §16(iii) — PT actually
     paid is deductible from salary income; the PT liability itself is fixed by
-    the employee's state. KA/WB are plain monthly slabs; MH and TN have their
-    own rules (February differential + women's exemption / half-yearly levy) and
-    take the payroll `month` (1-12) and, for MH, the employee `gender`. An unset
+    the employee's state. WB is a plain monthly slab; MH, KA and TN have their
+    own rules (MH and, from 01-04-2025, KA charge more in February; MH exempts
+    women up to ₹25,000; TN is half-yearly) and take the payroll `month`
+    (1-12), for KA the run date `on`, and for MH the employee `gender`. An unset
     or unrecognised state returns 0 rather than falling back to any one state's
     rate — the CA must set pt_state explicitly for PT to be withheld."""
     code = (state or "").strip().upper()
@@ -398,6 +415,8 @@ def _compute_pt(gross_paise: int, state: Optional[str] = None,
         return _compute_pt_mh(gross_paise, month, gender)
     if code == "TN":
         return _compute_pt_tn(gross_paise, month)
+    if code == "KA":
+        return _compute_pt_ka(gross_paise, month, on)
     if code in _PT_SLABS_BY_STATE:
         return _slab_lookup(_PT_SLABS_BY_STATE[code], gross_paise)
 
@@ -429,8 +448,8 @@ def _annual_pt_paise(*, monthly_gross_paise: int, run_month_gross_paise: int,
     times the months employed — and for a full-year employee that is bit-for-bit
     `pt * 12`, which is why the earlier change from `* 12` to `* months_in_year`
     looked like a fix and was not. It is only right where the levy is a flat
-    monthly slab, which is Karnataka and West Bengal. It is wrong for the other
-    two, in both directions:
+    monthly slab, which is West Bengal (and Karnataka before 01-04-2025). It is
+    wrong for the others, in both directions:
 
       * TAMIL NADU is a HALF-YEARLY levy, deducted in September and March and
         nil in the other ten months (_compute_pt_tn). So `pt * 12` in September
