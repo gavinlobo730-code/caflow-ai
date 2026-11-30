@@ -24,6 +24,13 @@ CALLER = {"firm_id": FIRM, "id": "u1", "auth_user_id": "auth",
           "email": "ca@f.test", "role": "Partner"}
 
 
+@pytest.fixture(autouse=True)
+def _the_clock_is_inside_the_correction_window(monkeypatch):
+    """FY 2025-26's correction window closes 30 November 2026 and these tests file June 2025, so against the real clock they failed from 1 December 2026
+    (IST). The clock the amendment service reads is pinned inside the window (found 30-11-2026 at 18:34 UTC)."""
+    monkeypatch.setattr(svc, "ist_today", lambda: date(2026, 9, 1))
+
+
 @pytest.fixture
 def db(monkeypatch):
     d = FakeDB()
