@@ -146,12 +146,15 @@ def test_table9_sums_only_its_own_table_ref():
     assert len(stmt.table9.lines) == 1
 
 
-def test_table9_declared_tax_paid_reads_9d():
+def test_table9q_reads_the_tax_payable_as_the_forms_instruction_says_not_the_cash():
+    """GSTR-9C instruction for 9Q: "The amount payable as declared in Table 9
+    of the Annual Return (GSTR9) shall be declared here." Reading the cash row
+    left out tax paid through credit."""
     stmt = _compute(gstr9_tables={"9": [
         _gstr9_row("9a", txval=1_00_000), _gstr9_row("9b", txval=40_000),
         _gstr9_row("9c", txval=60_000), _gstr9_row("9d", txval=60_000),
     ]})
-    assert stmt.table9.declared_tax_paid_paise == 60_000
+    assert stmt.table9.declared_tax_paid_paise == 1_00_000
     assert stmt.table9.declared["9a"] == 1_00_000
     assert g9c.GAP_DECLARED_PAID_BINDING in stmt.gaps
 
@@ -192,13 +195,18 @@ def test_table12d_is_a_plus_b_minus_c_once_all_three_are_recorded():
     assert stmt.table12.audited_adjusted_paise == 10_50_000
 
 
-def test_table12e_reads_gstr9s_own_6o_not_7j():
+def test_table12e_reads_gstr9s_7j_as_the_forms_instruction_says_and_serves_6o_beside_it():
+    """GSTR-9C instructions: "Net ITC available for utilization as declared in
+    Table 7J of Annual Return (GSTR9) shall be declared here". 7J carries its
+    figure in the tax heads (the builder leaves its taxable value at zero), so
+    both rows are read by head; the comparison used to read 7J's taxable value
+    and was always nil on a real return."""
     stmt = _compute(gstr9_tables={
         "6": [_gstr9_row("6O", igst=1_000, cgst=2_000, sgst=2_000, cess=0)],
-        "7": [_gstr9_row("7J", txval=3_999)],
+        "7": [_gstr9_row("7J", txval=0, igst=900, cgst=1_500, sgst=1_500, cess=99)],
     })
-    assert stmt.table12.itc_claim_paise == 5_000
-    assert stmt.table12.itc_claim_alternate_paise == 3_999
+    assert stmt.table12.itc_claim_paise == 3_999
+    assert stmt.table12.itc_claim_alternate_paise == 5_000
     assert g9c.GAP_ITC_CLAIM_BINDING in stmt.gaps
 
 
@@ -212,7 +220,7 @@ def test_table12f_is_a_plain_subtraction_once_12d_is_known():
         reconciliation=_recon(itc_per_audited_fs_paise=10_00_000,
                               itc_booked_earlier_fy_claimed_this_fy_paise=0,
                               itc_booked_this_fy_claimed_later_fy_paise=0),
-        gstr9_tables={"6": [_gstr9_row("6O", igst=9_00_000)]},
+        gstr9_tables={"7": [_gstr9_row("7J", igst=9_00_000)]},
     )
     assert stmt.table12.audited_adjusted_paise == 10_00_000
     assert stmt.table12.unreconciled_paise == 1_00_000
@@ -226,7 +234,7 @@ def test_table14_sums_only_what_was_typed():
             g9c.ExpenseLine(expense_head="Freight", value_paise=10_000,
                             total_itc_paise=1_800, eligible_itc_availed_paise=1_500)]
     stmt = _compute(expense_lines=lines,
-                    gstr9_tables={"6": [_gstr9_row("6O", igst=19_500)]})
+                    gstr9_tables={"7": [_gstr9_row("7J", igst=19_500)]})
     assert stmt.table14.total_value_paise == 1_10_000
     assert stmt.table14.total_eligible_itc_availed_paise == 19_500
     assert stmt.table14.unreconciled_paise == 0

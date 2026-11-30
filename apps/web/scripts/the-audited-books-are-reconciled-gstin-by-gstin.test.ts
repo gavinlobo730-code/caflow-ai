@@ -50,9 +50,9 @@ test("5R, 7G, 12F and 14T are read off the statement, never re-derived", () => {
 
 test("the two [S]-graded bindings are shown, not silently substituted", () => {
   const src = code(PANEL);
-  assert.match(src, /GSTR-9 Table 6O/);
-  assert.match(src, /GSTR-9 Table 7J \(Net ITC available\)/);
-  assert.match(src, /row 9d/);
+  assert.match(src, /12E · ITC claimed per Annual Return \(GSTR-9 Table 7J\)/);
+  assert.match(src, /for comparison: GSTR-9 Table 6O \(Total ITC availed\)/);
+  assert.match(src, /9Q · amount payable, as declared \(GSTR-9 Table 9, tax payable\)/);
 });
 
 test("gaps reach a renderer", () => {

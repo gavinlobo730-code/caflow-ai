@@ -95,11 +95,11 @@ def test_a_maharashtra_woman_under_the_ceiling_is_exempt_all_year():
 
 # ── The flat-slab states are unchanged, which is the control ────────────────
 
-@pytest.mark.parametrize("state,monthly", [("KA", 200_00), ("WB", 200_00)])
+@pytest.mark.parametrize("state,monthly", [("WB", 200_00)])
 def test_a_flat_monthly_state_is_exactly_twelve_times_the_month(state, monthly):
-    """Karnataka and West Bengal ARE plain monthly slabs, so summing the months
-    has to give what multiplying gave. If this moved, the fix broke the two
-    states that were right."""
+    """West Bengal IS a plain monthly slab, so summing the months has to give
+    what multiplying gave. If this moved, the fix broke the state that was
+    right. (Karnataka was flat until 31-03-2025; its own tests follow.)"""
     assert _compute_pt(50_000 * 100, state, month=7) == monthly
     assert _pt_year(state, 50_000 * 100, run_month=7) == monthly * 12
     assert _pt_year(state, 50_000 * 100, run_month=7, months=6) == monthly * 6
@@ -167,3 +167,28 @@ def test_the_september_slip_still_deducts_the_half_year_from_the_payslip():
     oct_ = _compute_slip(_tn_employee(), fy=FY, pt_month=10, months_employed_in_fy=12)
     assert sep["pt_paise"] == 1_250 * 100
     assert oct_["pt_paise"] == 0
+
+
+# ── Karnataka: a February differential from 01-04-2025 (Act 33 of 2025) ─────
+# The Act as substituted: "(i) Rs.200-00 per month (except for the month of
+# February); (ii) Rs.300-00 for the month of February", for a salary of
+# "Rs. 25,000-00 and above", "with effect from the first day of April, 2025".
+
+from datetime import date as _date
+
+
+def test_karnataka_charges_300_in_february_from_fy_2025_26():
+    assert _compute_pt(50_000 * 100, "KA", month=2, on=_date(2026, 2, 28)) == 300_00
+    assert _compute_pt(50_000 * 100, "KA", month=7, on=_date(2025, 7, 31)) == 200_00
+
+
+def test_karnataka_february_2025_is_still_the_flat_200():
+    """February 2025 falls in FY 2024-25, before the amendment."""
+    assert _compute_pt(50_000 * 100, "KA", month=2, on=_date(2025, 2, 28)) == 200_00
+
+
+def test_karnataka_year_is_2500_and_below_25000_is_nil():
+    assert _pt_year("KA", 50_000 * 100, run_month=7) == 2_500_00
+    assert _pt_year("KA", 50_000 * 100, run_month=7, months=6) == 5 * 200_00 + 300_00
+    assert _compute_pt(24_999 * 100, "KA", month=2, on=_date(2026, 2, 28)) == 0
+    assert _compute_pt(25_000 * 100, "KA", month=2, on=_date(2026, 2, 28)) == 300_00

@@ -48,21 +48,24 @@ THE REPORTING WINDOW IS NOT RULE 48(4) AND IS KEPT APART FROM IT
     clock from exactly the client nobody has looked at. `irn_scope.assess` takes
     the same strict reading for the same reason, and it costs a glance.
 
-DAYS, COUNTED INCLUSIVELY
+DAYS, COUNTED AS GSTN'S OWN EXAMPLE COUNTS THEM
 
-    "Older than thirty days" is read as: an invoice dated on day D can still be
-    reported on D + 30 and not on D + 31. So `deadline = D + 30`, `days_left` is
-    `deadline - today` (a 29-day-old invoice has one day left, a 30-day-old one has
-    none and is on its LAST day, a 31-day-old one is past). The boundary is the
-    one place the figure could be off by a day, and the error is stated: it fails
-    toward telling the CA sooner, which is the direction that costs a glance.
+    GSTN's advisory of 05-11-2024 (www.gst.gov.in, news 543) gives the count in
+    an example: "if an invoice is dated 1st April 2025, it cannot be reported
+    after 30th April 2025". So an invoice dated on day D can be reported up to
+    and including D + 29, and `deadline = D + (REPORTING_WINDOW_DAYS - 1)`:
+    a 28-day-old invoice has one day left, a 29-day-old one is on its LAST day,
+    a 30-day-old one is past. Until 30-11-2026 this read "D + 30" from a
+    secondary note and told a CA an invoice was on its last day when the IRP
+    was already refusing it.
 
-⚠️  GRADING. The thirty days, the ₹10 crore floor and the 01-04-2025 start are all
-    `[S]` — the repo's own note in `routers/einvoice.py` and secondary sources,
-    nothing read off the IRP's advisory (every `.gov.in` is refused at this
-    environment's proxy). They are NAMED CONSTANTS with `VERIFIED = False`, never
-    inline figures, and `tests/test_the_invoices_that_owe_an_irn_and_have_none_are_listed.py`
-    pins each so a later correction is deliberate. The turnover that decides
+GRADING. The thirty days, the ₹10 crore floor ("AATO of 10 crores and above")
+    and the 01-04-2025 start were read on 30-11-2026 from that advisory, which
+    is GSTN's own text: the limit is an IRP validation and no notification
+    carries it. `VERIFIED` is True for those three. They stay NAMED CONSTANTS,
+    never inline figures, and `tests/test_the_invoices_that_owe_an_irn_and_have_none_are_listed.py`
+    pins each so a later change (the advisory says "as of now" of the floor)
+    is deliberate. The turnover that decides
     whether the floor is met is the HIGHEST recorded across `irn_scope`'s own
     qualifying years — the same figure the Rule 48(4) limb uses, which is an
     assumption about which AATO the portal reads and is named as one.
@@ -81,18 +84,19 @@ from typing import Iterable, Optional
 
 from domain.gst import irn_scope, treatment as _treatment
 
-#: Everything about the reporting window is `[S]`: see the header.
-VERIFIED = False
+#: The window's three figures were read from GSTN's advisory of 05-11-2024: see the header.
+VERIFIED = True
 
-#: The IRP refuses to register an invoice older than this. `[S]`.
+#: The IRP refuses to register an invoice older than this (advisory of 05-11-2024).
 REPORTING_WINDOW_DAYS = 30
 
-#: The window has been enforced from this date. `[S]`.
+#: The window has been enforced from this date (advisory of 05-11-2024).
 WINDOW_IN_FORCE_FROM = "2025-04-01"
 
 #: It binds a taxpayer whose aggregate turnover is at or above this — ₹10 crore.
 #: Deliberately its own constant and NOT `irn_scope.THRESHOLDS`: Rule 48(4)'s
-#: ₹5 crore and the IRP's ₹10 crore are different instruments. `[S]`.
+#: ₹5 crore and the IRP's ₹10 crore are different instruments. Read from the
+#: advisory of 05-11-2024: "taxpayers with an AATO of 10 crores and above".
 WINDOW_TURNOVER_FLOOR_PAISE = 10_00_00_000_00
 
 #: How far back the worklist looks unless asked for more. An unbounded look-back
@@ -112,10 +116,11 @@ IRN_RECORD_PREPARED = "record_prepared_not_generated"
 IRN_CANCELLED = "irn_cancelled"
 
 WINDOW_SOURCE = (
-    "The thirty-day limit, its ₹10 crore floor and its 01-04-2025 start are "
-    "[S]-graded here — taken from the e-invoice router's own note and secondary "
-    "sources, not read off the IRP's advisory. The IRP is authoritative: an "
-    "invoice this list calls within the window may already be refused there."
+    "The thirty-day limit, its ₹10 crore floor and its 01-04-2025 start are read "
+    "from GSTN's advisory of 5 November 2024, which counts the days with an "
+    "example: an invoice dated 1 April cannot be reported after 30 April. The "
+    "IRP is authoritative and the advisory says the floor applies 'as of now', "
+    "so check the portal for an invoice near its last day."
 )
 WINDOW_TURNOVER_BASIS = (
     "Whether the ₹10 crore floor is met is judged on the highest aggregate "
@@ -183,7 +188,9 @@ def reporting_window(invoice_date: str, highest_aato_paise: Optional[int],
     if in_force and as_at < in_force:
         base["status"] = NOT_IN_FORCE
         return base
-    deadline = issued + timedelta(days=REPORTING_WINDOW_DAYS)
+    # The last day the IRP accepts it: D + 29 for a thirty-day window, as the
+    # advisory's own example counts (dated 1 April, not after 30 April).
+    deadline = issued + timedelta(days=REPORTING_WINDOW_DAYS - 1)
     left = (deadline - as_at).days
     base["deadline"] = deadline.isoformat()
     base["days_left"] = left

@@ -25,7 +25,7 @@ WHAT THIS ASSERTS
       attempted";
     * the read is proportional to the answer, tenanted by firm, and scoped to the
       caller's own clients;
-    * the window's figures are named, [S]-graded constants — not inline literals.
+    * the window's figures are named constants read from GSTN's advisory of 05-11-2024 — not inline literals.
 """
 from __future__ import annotations
 
@@ -99,19 +99,19 @@ def _by_no(out):
 def test_the_two_invoices_without_an_irn_are_listed_and_the_late_one_is_flagged(db):
     with_irn = _invoice(db, "INV-WITH-IRN", 10)
     _record(db, with_irn)
-    _invoice(db, "INV-29", 29)
-    _invoice(db, "INV-31", 31)
+    _invoice(db, "INV-28", 28)
+    _invoice(db, "INV-30", 30)
     _invoice(db, "INV-B2C", 5, customer="CUST-B2C")          # out of scope
 
     out = _list(db)
 
     rows = _by_no(out)
-    assert set(rows) == {"INV-29", "INV-31"}, (
+    assert set(rows) == {"INV-28", "INV-30"}, (
         "the invoice with an IRN and the B2C invoice must not be listed")
-    assert rows["INV-29"]["window"]["status"] == "within_window"
-    assert rows["INV-29"]["window"]["days_left"] == 1
-    assert rows["INV-31"]["window"]["status"] == "past_window"
-    assert rows["INV-31"]["window"]["days_left"] == -1
+    assert rows["INV-28"]["window"]["status"] == "within_window"
+    assert rows["INV-28"]["window"]["days_left"] == 1
+    assert rows["INV-30"]["window"]["status"] == "past_window"
+    assert rows["INV-30"]["window"]["days_left"] == -1
     assert out["counts"]["within_window"] == 1
     assert out["counts"]["past_window"] == 1
     assert out["counts"]["total"] == 2
@@ -125,12 +125,22 @@ def test_oldest_first(db):
         "INV-OLD", "INV-MID", "INV-NEW"]
 
 
-def test_the_thirtieth_day_is_the_last_day_and_is_its_own_state(db):
-    _invoice(db, "INV-30", 30)
-    row = _by_no(_list(db))["INV-30"]
+def test_the_last_day_is_the_one_gstns_own_example_gives_and_is_its_own_state(db):
+    """GSTN's advisory of 05-11-2024: "if an invoice is dated 1st April 2025, it
+    cannot be reported after 30th April 2025" - so the last day is the date plus
+    twenty-nine days, and a thirty-day-old invoice is already past."""
+    _invoice(db, "INV-29", 29)
+    row = _by_no(_list(db))["INV-29"]
     assert row["window"]["status"] == "last_day"
     assert row["window"]["days_left"] == 0
     assert row["window"]["deadline"] == TODAY.isoformat()
+
+
+def test_the_advisorys_own_example_dated_1_april_is_past_on_1_may():
+    on_30_april = wl.reporting_window("2025-04-01", 20_00_00_000_00, date(2025, 4, 30))
+    on_1_may = wl.reporting_window("2025-04-01", 20_00_00_000_00, date(2025, 5, 1))
+    assert on_30_april["status"] == wl.LAST_DAY and on_30_april["deadline"] == "2025-04-30"
+    assert on_1_may["status"] == wl.PAST_WINDOW
 
 
 # ── what is in scope ─────────────────────────────────────────────────────────
@@ -350,11 +360,11 @@ def test_a_bad_since_is_a_422_at_the_door(monkeypatch, db):
 
 # ── the window's figures are named, graded constants ─────────────────────────
 
-def test_the_reporting_window_is_a_named_unverified_constant():
+def test_the_reporting_window_is_a_named_constant_read_from_the_advisory():
     assert wl.REPORTING_WINDOW_DAYS == 30
     assert wl.WINDOW_IN_FORCE_FROM == "2025-04-01"
     assert wl.WINDOW_TURNOVER_FLOOR_PAISE == 10_00_00_000_00
-    assert wl.VERIFIED is False
+    assert wl.VERIFIED is True
 
 
 def test_the_two_thresholds_are_two_instruments():
@@ -373,7 +383,7 @@ def test_the_window_before_it_was_in_force_is_not_a_deadline():
 def test_every_answer_says_what_it_cannot_see(db):
     out = _list(db)
     text = " ".join(out["caveats"])
-    assert "[S]-graded" in text
+    assert "advisory of 5 November 2024" in text
     assert "Credit notes and debit notes are not listed" in text
     assert out["verified"] is False and out["ca_review_required"] is True
 

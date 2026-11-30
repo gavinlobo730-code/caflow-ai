@@ -150,10 +150,14 @@ class TestPT:
         assert _compute_pt(1200000, "TN", month=9) == 102500  # ₹12,000 → ₹72,000 → ₹1,025
         assert _compute_pt(1500000, "TN", month=9) == 125000  # ₹15,000 → ₹90,000 → ₹1,250
 
-    def test_pt_ka_wb_ignore_month_and_gender(self):
-        """KA/WB are plain monthly slabs — the month and gender arguments must
-        never change their result."""
-        assert _compute_pt(3000000, "KA", month=2, gender="female") == 20000
+    def test_pt_ka_wb_ignore_gender_and_only_ka_feels_february(self):
+        """WB is a plain monthly slab and KA has no gender rule, so gender never
+        changes either. KA's February is ₹300 from 01-04-2025 (Karnataka Act 33
+        of 2025); before that it was the flat ₹200."""
+        from datetime import date
+        assert _compute_pt(3000000, "KA", month=2, gender="female", on=date(2026, 2, 28)) == 30000
+        assert _compute_pt(3000000, "KA", month=2, gender="female", on=date(2025, 2, 28)) == 20000
+        assert _compute_pt(3000000, "KA", month=7, gender="female", on=date(2025, 7, 31)) == 20000
         assert _compute_pt(1200000, "WB", month=2, gender="female") == 11000
 
     def test_pt_unrecognised_state_is_zero_not_karnataka(self):

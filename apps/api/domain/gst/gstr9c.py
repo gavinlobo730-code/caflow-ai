@@ -63,20 +63,26 @@ WHAT IS DELIBERATELY NEVER DERIVED, AND REFUSED RATHER THAN GUESSED
       it is a CA judgement every time, named as a gap rather than split by an
       invented "reasonable basis."
 
-TWO BINDINGS TO THE DECLARED SIDE ARE `[S]`-GRADED ASSUMPTIONS, NOT CONFIRMED
-FORM INSTRUCTIONS, AND ARE NAMED AS SUCH ON EVERY STATEMENT THAT USES THEM
-    - `itc_claim_paise` (Table 12E / 14S, "ITC claimed per Annual Return")
-      reads GSTR-9's own Table 6O ("Total ITC availed"). The alternative
-      candidate, Table 7J ("Net ITC available for utilisation"), is also
-      served on the statement so a CA can see both and pick the one their own
-      copy of the form asks for.
-    - `declared_tax_paid_paise` (Table 9's own "amount paid as declared in
-      Annual Return") reads GSTR-9's Table 9 row `9d` ("Paid in cash"). GSTR-9
-      table 9 rows 9a-9d are a single aggregate figure each (liability / ITC
-      / net / cash) rather than rate-wise or per-head, which this product's
-      GSTR-9 builder does not compute any other way — so this binding is the
-      closest single figure available, not a confirmed match to the notified
-      form's own row.
+THE TWO BINDINGS TO THE DECLARED SIDE, AND HOW FAR EACH IS READ
+    - `itc_claim_paise` (Table 12E, "ITC claimed per Annual Return") reads
+      GSTR-9's Table 7J ("Net ITC available for utilisation"), the row the
+      form's own instruction names: "Net ITC available for utilization as
+      declared in Table 7J of Annual Return (GSTR9) shall be declared here"
+      (GSTR-9C instructions, CGST Rules Part B as consolidated to 18-05-2021),
+      and GSTN's FAQ of 04-12-2025 for FY 2024-25 ("12E auto-populated from 7J
+      of 9"). Read on 30-11-2026. Until then it read Table 6O ("Total ITC
+      availed") as an [S]-graded guess and served 7J beside it for comparison,
+      reading 7J's taxable-value column, which the builder leaves at zero, so
+      the comparison was always nil. 6O is now the figure served beside it.
+    - `declared_tax_paid_paise` (Table 9Q) reads GSTR-9's Table 9 row `9a`
+      ("Tax payable"), because the form's instruction for 9Q says "The amount
+      payable as declared in Table 9 of the Annual Return (GSTR9) shall be
+      declared here. It should also contain any differential tax paid on
+      Table 10 or 11" (same consolidation, read 30-11-2026). It read `9d`
+      ("Paid in cash") until then, which left out tax paid through credit and
+      made every 9P-to-9Q comparison show a false difference. Tables 10 and 11
+      of GSTR-9 are not built here, so their differential tax is not added,
+      and the statement says so.
     Neither binding changes the underlying GSTR-9 figures; both are pinned
     exactly by tests so a future correction is a one-line diff.
 
@@ -126,9 +132,13 @@ THRESHOLD_TABLE = (
 #: up to its own FY list. Treated as the permanent, current-law position.
 SELF_CERTIFICATION_FROM_FY = "2020-21"
 
+#: Read from the form's instruction for 12E — see the module docstring's
+#: "two bindings" section. Table 7, row 7J.
+ITC_CLAIM_BINDING_ROW = "7J"          # "Net ITC available for utilisation" — Table 12E
+#: Served beside it for comparison: Table 6, row 6O.
+ITC_CLAIM_COMPARISON_ROW = "6O"       # "Total ITC availed"
 #: [S]-graded — see the module docstring's "two bindings" section.
-ITC_CLAIM_BINDING_ROW = "6O"          # "Total ITC availed" — Table 12E / 14S
-DECLARED_TAX_PAID_BINDING_ROW = "9d"  # "Paid in cash" — Table 9's declared side
+DECLARED_TAX_PAID_BINDING_ROW = "9a"  # "Tax payable" — the form's instruction for 9Q
 
 GAP_5P_NOT_RECORDED = (
     "Turnover after adjustments (5P) is not recorded, so the un-reconciled "
@@ -156,16 +166,18 @@ GAP_MULTI_GSTIN_APPORTIONMENT = (
     "formula apportions Table 5A's turnover across several GSTINs — record "
     "this registration's own share directly.")
 GAP_ITC_CLAIM_BINDING = (
-    f"ITC claimed per Annual Return (12E/14S) is read from GSTR-9 Table "
-    f"{ITC_CLAIM_BINDING_ROW} (\"Total ITC availed\") — an [S]-graded "
-    f"assumption, not a confirmed form instruction. Table 7J (\"Net ITC "
-    f"available for utilisation\") is served alongside for comparison.")
+    f"ITC claimed per Annual Return (12E) is read from GSTR-9 Table "
+    f"{ITC_CLAIM_BINDING_ROW} (\"Net ITC available for utilisation\"), as the "
+    f"form's instruction for 12E says; Table {ITC_CLAIM_COMPARISON_ROW} "
+    f"(\"Total ITC availed\") is served alongside for comparison. The "
+    f"instruction was read in the consolidation of the forms to 18-05-2021 and "
+    f"GSTN's FAQ for FY 2024-25; check your copy of the form if it differs.")
 GAP_DECLARED_PAID_BINDING = (
-    f"Amount paid as declared in the Annual Return (Table 9's own declared "
-    f"side) is read from GSTR-9 Table 9 row {DECLARED_TAX_PAID_BINDING_ROW} "
-    f"(\"Paid in cash\") — an [S]-graded assumption. GSTR-9's own Table 9 "
-    f"carries no rate-wise or per-head split to compare against more "
-    f"precisely.")
+    f"The amount payable as declared in the Annual Return (9Q) is read from "
+    f"GSTR-9 Table 9 row {DECLARED_TAX_PAID_BINDING_ROW} (\"Tax payable\"), as "
+    f"the form's instruction for 9Q says. The instruction also adds any "
+    f"differential tax paid in GSTR-9 Tables 10 and 11; those tables are not "
+    f"built in this product, so add that tax yourself if any was paid.")
 
 
 @dataclass(frozen=True)
@@ -431,9 +443,11 @@ def compute_gstr9c(*, financial_year: str, gstin: str,
         audited_adjusted = (r.itc_per_audited_fs_paise
                             + r.itc_booked_earlier_fy_claimed_this_fy_paise
                             - r.itc_booked_this_fy_claimed_later_fy_paise)
-    itc_claim = sum(int(_row(gstr9_tables, "6", ITC_CLAIM_BINDING_ROW).get(k) or 0)
-                    for k in ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise"))
-    itc_claim_alt = int(_row(gstr9_tables, "7", "7J").get("txval_paise") or 0)
+    heads = ("igst_paise", "cgst_paise", "sgst_paise", "cess_paise")
+    itc_claim = sum(int(_row(gstr9_tables, "7", ITC_CLAIM_BINDING_ROW).get(k) or 0)
+                    for k in heads)
+    itc_claim_alt = sum(int(_row(gstr9_tables, "6", ITC_CLAIM_COMPARISON_ROW).get(k) or 0)
+                        for k in heads)
     table12_unrec = (None if audited_adjusted is None else audited_adjusted - itc_claim)
     table12 = Table12(
         itc_per_audited_fs_paise=r.itc_per_audited_fs_paise,

@@ -46,7 +46,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [pre-demo-C-yours.md](pre-demo-C-yours.md) | 3 | before the demo: only the owner can do |
 | [post-demo-A-mine.md](post-demo-A-mine.md) | 70 | after the demo: Claude can do alone |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 273 | after the demo: owner decides first, then Claude builds |
-| [post-demo-C-yours.md](post-demo-C-yours.md) | 210 | after the demo: only the owner or outsiders can do |
+| [post-demo-C-yours.md](post-demo-C-yours.md) | 206 | after the demo: only the owner or outsiders can do |
 | [new-findings.md](new-findings.md) | 49 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
 | [decisions-and-strategy.md](decisions-and-strategy.md) | — | the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap |
@@ -55,9 +55,9 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 568 open items** (39 before the demo, 529 after); 11 after-demo items are `high` priority; 23 are UNSURE. Nothing is parked.
+**THE BACKLOG: 564 open items** (39 before the demo, 525 after); 11 after-demo items are `high` priority; 23 are UNSURE. Nothing is parked.
 
-**Who must act (backlog).** 72 items are Claude's by their letter. Of those, **33 need no help and can be built now**; 24 wait on the owner for a document, a statutory reading or a decision of theirs (written in [owner-list.md](owner-list.md)), 11 need the owner's hands (a real browser or phone, a step on the live database, a working session with the owner, or something this container is refused) and 4 are held by the owner's own rule. **Of the 33 that need no help, 12 are listed in [depends-on-something.md](depends-on-something.md) because they wait on time, another item or an owner's choice, so 21 can be started today.** 283 need the owner to decide first and 213 only the owner or someone outside this container can do. In all **535 of the 568 need the owner.**
+**Who must act (backlog).** 72 items are Claude's by their letter. Of those, **33 need no help and can be built now**; 24 wait on the owner for a document, a statutory reading or a decision of theirs (written in [owner-list.md](owner-list.md)), 11 need the owner's hands (a real browser or phone, a step on the live database, a working session with the owner, or something this container is refused) and 4 are held by the owner's own rule. **Of the 33 that need no help, 12 are listed in [depends-on-something.md](depends-on-something.md) because they wait on time, another item or an owner's choice, so 21 can be started today.** 283 need the owner to decide first and 209 only the owner or someone outside this container can do. In all **531 of the 564 need the owner.**
 
 **NEW FINDINGS: 49 open** (10 before the demo, 39 after; 8 `high` priority; 6 UNSURE), counted apart from the backlog. 37 are Claude's by their letter (**10 need no help and can be built now**, 17 wait on a document or reading, 10 need the owner's hands, 0 are held; **of the 10 that need no help, 1 wait on something in [depends-on-something.md](depends-on-something.md), so 9 can be started today**), 8 need the owner to decide first and 4 only the owner or someone outside this container can do. The day by day numbers are in [progress.md](progress.md).
 
