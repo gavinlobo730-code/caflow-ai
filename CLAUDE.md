@@ -79,6 +79,7 @@ asked for again. Where one of them differs from a default, this section wins.
   read; the `[S]` and `[P]` grades in this file record what was read and are not a licence to
   assume. A mechanism that holds no statutory figure of its own (an empty table the owner
   fills) is fine; if unsure whether even that embeds an assumption, ask first.
+- **A feature the law requires is built without asking, its primary text still read first; website and marketing wait for the owner** (30-11-2026, `docs/open-items/owner-list.md` 0h). Convenience features are still asked.
 - **Before or after the demo.** The demo has no date, so everything is built now, in order of
   impact: security gaps, privacy-law deadlines, anything false on a screen and statutory
   correctness first, then the other recommended builds by impact, then the small tail. An item
@@ -2280,11 +2281,6 @@ services onto the shared builder left them with no literal, so the guard read
 them as headerless and failed them for carrying `repeatRows=1` — their header
 rows had not moved. It follows a call into `pdf_style` now. That is the rule
 this file keeps having to record: **write the rule, not a spelling of it.**
-
-**Three dead constants went with the conversion** — `_SUBHEAD_BG`, `_BLACK` and
-`_DRAFT_RED` in the year-end service, none of them read by anything. The last
-is the one worth naming: a constant called DRAFT_RED reads as though the pack
-stamps a draft, and it never has.
 
 ## Money in the browser — one parser, and only one
 
