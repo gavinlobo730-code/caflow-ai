@@ -15,6 +15,32 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller, whenever convenient: the Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment). It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0i. THE WEEKEND LIST (written 30-11-2026, IST): documents only you can fetch, and what each unlocks
+
+On 30 November I read every official text this environment can reach: the GST portal's advisories, the CGST Act and Companies Act on India Code, the income-tax site's schemas and validation rules, Protean's TDS file formats, the RBI and the Labour Ministry's FAQs. Five figures were corrected the same day. The texts below sit on sites that refuse this environment (the Gazette, the Income Tax Department's main site, CBIC's tax-information site, EPFO, ESIC, the state tax sites), so a person with an ordinary browser has to fetch them. **The easiest way: download the PDFs on your laptop and either attach them in this chat or put them in one Google Drive folder and tell me its name.** I read each one, mark what it confirms, and fix what it shows wrong. Most useful first:
+
+| # | Document | Usually found at | What it unlocks |
+|---|---|---|---|
+| 1 | **Finance Act 2026** (the whole Act as passed) | the Gazette, or the Income Tax Department's site under Acts | this year's tax rates and limits (POST-C-072), and whether a revised return for AY 2026-27 may be filed after 31 December 2026 (POST-A-594: the income-tax site's own rules already charge a fee for filing one after that date, so this one is urgent before 1 January) |
+| 2 | **Income-tax Act 1961 as amended to 31 March 2026** (the Department's consolidated text) | the Income Tax Department's site | about a dozen sections the product quotes from summaries (new regime, AMT, capital gains, interest, deduction limits) |
+| 3 | **Income-tax Act 2025** as published, with the Department's table matching old sections to new | the Gazette or the Department's site | the new section numbers on every TDS screen from 1 April 2026 |
+| 4 | **Income-tax Rules 1962**, Appendix I (depreciation blocks) and Appendix II (Form 3CD) | the Department's site | the tax-audit report clauses and which asset falls in which block |
+| 5 | **Income-tax Rules 2026**: Form 26, Rule 215, Form 121, Forms 123 and 124 | the Department's site | the TDS certificate, the no-deduction declaration and the new salary forms |
+| 6 | CBDT notifications of the **Cost Inflation Index** for 2025-26 and 2026-27, and the **salary TDS circular** for FY 2026-27 | the Department's site | marking the two index figures as read; this year's salary withholding |
+| 7 | Forms **141, 26QB, 26QC and 26QD** as notified | the Department's site | the property, rent and contractor challan-statements (POST-A-592) |
+| 8 | CBIC central tax notifications **13/2025 and 15/2025** | CBIC's tax-information site | the current GSTR-9 form and the Rs 2 crore annual-return exemption |
+| 9 | CBIC central tax notifications **01/2022, 17/2022, 10/2023 and 15/2024**, and whichever notification changed how often **ITC-04** is filed | CBIC's tax-information site | the e-invoice turnover steps (Rs 20, 10 and 5 crore), the e-commerce TCS rate, the job-work return's frequency |
+| 10 | The **GST rate and compensation cess notifications of 22 September 2025** | CBIC's tax-information site | the 5%, 18% and 40% rates and which goods still carry 28% and cess |
+| 11 | A **consolidated CGST Rules** later than June 2021, and the **GSTR-9 offline utility** | CBIC or the GST portal | every rule read in one current text instead of notification by notification |
+| 12 | The **EPF Scheme 2026** (wage ceiling, joint request, admin charge) | EPFO's site or the Gazette | PF figures under the Social Security Code |
+| 13 | The **Social Security (Central) Rules 2026** and ESIC's circular on the Code | the Gazette and ESIC's site | the ESI contribution base and periods (the old ESI rules lapsed on 20 November 2026) |
+| 14 | **S.O. 1420(E) of 29 March 2018** and any later gratuity-ceiling notification; the **commencement notifications of 21 November 2025** | the Gazette | the gratuity ceiling and the Codes' start date |
+| 15 | **Maharashtra professional tax Rule 11(3) amendment of 28 February 2026**; **West Bengal and Tamil Nadu** professional tax schedules | the state tax sites | the Maharashtra return date, and two more states' deductions |
+| 16 | **State minimum-wage notifications**, Maharashtra first; the **bonus notifications of 25 August 2026** | the state labour sites and the Gazette | the minimum-wage check and the bonus forms (POST-B-162) |
+| 17 | A **CSI file** from a deductor's TIN login, and **Protean's answer on the FVU licence** | the TIN site, by login | testing the TDS statement file end to end |
+
+Not needed from you, already read: the CGST Act, the Companies Act's Schedules II and III, the Code on Wages and the Social Security Code as enacted, the Maharashtra and Karnataka professional tax Acts and Rules, Notifications 12/2024, 14/2022, 08/2025, 23/2024 and 21/2021-Central Tax, the Taxation and Other Laws (Amendment) Act 2026, this year's ITR schemas (unchanged), and the TDS file formats.
+
 ## 0h. THE SESSION RECORD: 30 November 2026 (IST), questions answered from the owner's phone
 
 1. **A standing rule, in the owner's words: "Any law-related feature we need it, no need to ask, you can yourself approve it... our platform must be capable to do everything abiding the law."** Every feature the law requires is built, and Claude approves it; the rule it rests on is still read from the primary text first (it is in CLAUDE.md's standing instructions). A second principle the same morning: the software files everything the government allows software to file, and gives a guide only where it does not.
