@@ -20,7 +20,7 @@ WHAT ELSE IS HELD HERE
     starts where a standing draft stopped, a deleted or cancelled draft releases
     its period, and an interest invoice is never the base of the next one.
   * A draft is an ORDINARY DRAFT through the sales engine: no journal, the GST
-    rate of the invoice it relates to (CGST s.15(2)(d) [S]), and a refusal NAMED
+    rate of the invoice it relates to (CGST s.15(2)(d), read 30-11-2026), and a refusal NAMED
     for each kind of document it cannot reproduce the treatment of.
   * Nothing here posts, issues or emails.
 """
@@ -181,7 +181,7 @@ def test_the_convention_is_stated_on_every_answer_and_the_balance_caveat_with_it
     assert any("Nothing here is posted" in cv for cv in out["caveats"])
     # The statutory reading is carried, graded, and says it is not the Act's text.
     assert out["statutory_reading"]["section"] == "CGST Act s.15(2)(d)"
-    assert out["statutory_reading"]["grade"] == "[S]"
+    assert out["statutory_reading"]["grade"] == "[P]"
 
 
 def test_a_party_with_overdue_invoices_and_no_rate_is_named_with_no_figure():
@@ -254,7 +254,7 @@ def test_each_document_a_draft_cannot_follow_is_named_with_its_own_reason():
     # Three DIFFERENT sentences: what a CA does next differs for each.
     reasons = {b["reason_code"]: b["reason"] for b in blocked}
     assert len(set(reasons.values())) == 3
-    assert "s.15(2)(d) [S]" in reasons[L.BLOCK_NOT_REGULAR]
+    assert "s.15(2)(d)" in reasons[L.BLOCK_NOT_REGULAR]
 
 
 def test_a_draft_line_names_the_invoice_the_days_and_the_rate_and_has_no_rupee_sign():
@@ -688,7 +688,7 @@ def test_an_export_is_named_while_an_ordinary_invoice_beside_it_is_drafted(monke
     assert len(out["drafts"]) == 1
     assert [b["reason_code"] for b in out["not_drafted"]] == [L.BLOCK_NOT_REGULAR]
     assert out["drafts"][0]["invoice_nos"] == ["INV/2026-27/0001"]
-    assert out["statutory_reading"]["grade"] == "[S]"
+    assert out["statutory_reading"]["grade"] == "[P]"
 
 
 def test_every_line_names_a_service_item_created_once_and_never_a_stocked_good(monkeypatch):
@@ -928,7 +928,7 @@ def test_interest_is_not_a_statutory_module_and_says_so():
     head = (API / "domain" / "sales" / "late_interest.py").read_text().split('"""')[1]
     assert "NOT A STATUTORY RULE" in head.upper().replace("THIS ONE IS NOT", "NOT A STATUTORY RULE") \
         or "COMMERCIAL" in head
-    assert "s.15(2)(d)" in head and "[S]" in head
+    assert "s.15(2)(d)" in head and "[P]" in head and "30-11-2026" in head
 
 
 def test_the_router_is_mounted_behind_the_client_guard():

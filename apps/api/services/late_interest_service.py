@@ -3,7 +3,7 @@
 
 The rule is `domain/sales/late_interest.py` — read its header first: the
 convention (simple, actual/365, half-up), what the balance is, and the one
-statutory reading it carries (CGST s.15(2)(d), `[S]`). This module FETCHES the
+statutory reading it carries (CGST s.15(2)(d), `[P]`, read 30-11-2026). This module FETCHES the
 inputs and, on a click, hands a draft to the sales engine; it decides nothing
 the domain module decides.
 

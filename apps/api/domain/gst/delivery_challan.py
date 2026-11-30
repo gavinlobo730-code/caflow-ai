@@ -44,12 +44,20 @@ WHAT THIS MODULE REFUSES TO DECIDE
       derivation: `received_back_on` is a column, and a challan with none is
       reported as outstanding rather than as a supply.
 
-⚠️ GRADING. Rule 55's own text, s.143's periods and s.31(7)'s six months are
-`[S]` — written from knowledge, because every `.gov.in` is refused at this
-environment's egress proxy. Each figure is pinned by a test so a later change
-is deliberate, and the directions are stated: an expiry computed EARLY puts
-the item in front of the CA sooner, which is the safe direction for a deemed
-supply.
+GRADING. Read on 30-11-2026 (POST-C-156): s.143 and s.31(7) in the CGST Act
+on India Code, and Rule 55 as consolidated to 01-06-2021 by the GST Council
+Secretariat. s.143(1)(a) and (b): "inputs ... or capital goods, other than
+moulds and dies, jigs and fixtures, or tools, within one year and three years,
+respectively, of their being sent out"; its second proviso (inserted by Act 31
+of 2018 from 1-2-2019): "the period of one year and three years may, on
+sufficient cause being shown, be extended by the Commissioner for a further
+period not exceeding one year and two years respectively"; s.143(3) and (4)
+deem the supply "on the day when the said inputs [or capital goods] were sent
+out"; s.31(7): "six months from the date of removal". Rule 55(1) lists nine
+particulars, (2) the three copy markings and (5) the four steps for goods in
+semi or completely knocked-down condition or in batches or lots. Every figure
+matched. ITC-04's periodicity above is still NOT read. Each figure is pinned
+by a test so a later change is deliberate.
 """
 from __future__ import annotations
 
@@ -265,21 +273,23 @@ def _tax_summary(rows: list) -> Optional[str]:
 
 # ── The clocks ───────────────────────────────────────────────────────────────
 
-#: s.143(1): inputs back within ONE year. `[S]`.
+#: s.143(1)(a): inputs back within ONE year. Read 30-11-2026.
 JOB_WORK_INPUT_MONTHS = 12
-#: s.143(1): capital goods within THREE years. `[S]`.
+#: s.143(1)(a): capital goods within THREE years. Read 30-11-2026.
 JOB_WORK_CAPITAL_GOODS_MONTHS = 36
-#: s.31(7): six months from removal, for goods sent on approval. `[S]`.
+#: s.31(7): six months from removal, for goods sent on approval. Read 30-11-2026.
 ON_APPROVAL_MONTHS = 6
 
-#: s.143(1)'s second proviso puts these outside both periods entirely. Named
+#: s.143(1)(a) and (b), and s.143(4), take these out of the capital goods'
+#: three years ("other than moulds and dies, jigs and fixtures, or tools"). Named
 #: rather than modelled as a period of `None`, because "no clock" and "a clock
 #: nobody computed" must not look the same on a screen.
 JOB_WORK_EXCLUDED = ("moulds", "dies", "jigs", "fixtures", "tools")
 JOB_WORK_EXCLUSION = (
-    "CGST Act s.143(1), second proviso: moulds and dies, jigs and fixtures, or "
-    "tools sent to a job worker are outside the one-year and three-year "
-    "periods, so no deemed supply arises on them however long they stay out."
+    "CGST Act s.143(1)(a) and (b) and s.143(4): capital goods sent to a job "
+    "worker are deemed supplied after three years \"other than moulds and "
+    "dies, jigs and fixtures, or tools\", so no deemed supply arises on these "
+    "however long they stay out."
 )
 
 #: What is sent out, because the two periods differ by a factor of three.

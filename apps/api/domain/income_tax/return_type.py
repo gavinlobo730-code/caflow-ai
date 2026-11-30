@@ -91,6 +91,29 @@ def validated_return_type(value: Optional[str]) -> str:
 #: whichever is EARLIER". Three months before 31 March is 31 December.
 REVISED_RETURN_MONTH, REVISED_RETURN_DAY = 12, 31
 
+#: FROM AY 2026-27 THE PORTAL TAKES A REVISED RETURN AFTER 31 DECEMBER, FOR A
+#: FEE, and the Act that changed it has not been read here (POST-A-594). CBDT's
+#: own e-Filing validation rules for AY 2026-27 (ITR-1 "Version 1.0, 15th May
+#: 2026", and the same rule in ITR-2, 3, 5 and 6), read on 30-11-2026 at
+#: www.incometax.gov.in: "Fees for furnishing revised return under 234-I shall
+#: be equal to Rs. 1000 if ITR is filed after 31/12/2026 and filing section is
+#: 139(5) and total income does not exceed Rs. 5lakh" (Rs 5,000 above). A
+#: validation rule is the portal's reading of the Act, not the Act, so no new
+#: last day and no fee is held as law: after 31 December the answer for such a
+#: year is NOT SETTLED rather than closed, which is what the filing screen
+#: shows for `is_open is None`. Calling it closed would refuse a return the
+#: portal accepts. Later years are treated the same until the text is read,
+#: because the change is not known to have been for one year only.
+REVISED_RETURN_FEE_FROM_AY = "2026-27"
+REVISED_RETURN_FEE_EVIDENCE = (
+    "CBDT's e-Filing validation rules for AY 2026-27 (Version 1.0 of 15 May "
+    "2026) charge a fee under s. 234-I on a revised return under s. 139(5) "
+    "filed after 31/12/2026: Rs 1,000 where total income does not exceed "
+    "Rs 5 lakh, Rs 5,000 above. So the portal accepts a revised return after "
+    "31 December for this year. The amending Act has not been read here, so "
+    "no other last day is stated."
+)
+
 #: §139(8A) as amended by the Finance Act 2025: forty-eight months from the end
 #: of the relevant assessment year. It was TWENTY-FOUR before that, and which
 #: applies to an assessment year whose 24-month window had already closed by
@@ -156,26 +179,40 @@ def revised_return_window(assessment_year: str, *,
     every answer rather than ignored. That matters because it can only make the
     window shut EARLIER: an answer of "open" here means "open unless the
     assessment is complete", and the caveat says so.
+
+    From AY 2026-27 the portal takes a revised return after 31 December for a
+    fee (`REVISED_RETURN_FEE_EVIDENCE`), so after that day the answer is NOT
+    SETTLED rather than closed, until the amending Act is read.
     """
     label = normalise_fy_label(assessment_year, field="assessment year")
     closes = date(int(label[:4]), REVISED_RETURN_MONTH, REVISED_RETURN_DAY)
     today = as_at or ist_today()
+    fee_year = label >= REVISED_RETURN_FEE_FROM_AY
+    past_31_december = today > closes
+    is_open: Optional[bool] = not past_31_december
+    if fee_year and past_31_december:
+        is_open = None
     return ReturnWindow(
         return_type="revised",
         assessment_year=label,
-        is_open=today <= closes,
+        is_open=is_open,
         closes_on=closes.isoformat(),
         caveats=(
             "s. 139(5) (Finance Act 2021): three months before the end of the "
             "assessment year, which is 31 December. [S] — read from knowledge, "
             "not confirmed against the bare Act here.",
-        ),
+        ) + ((REVISED_RETURN_FEE_EVIDENCE,) if fee_year else ()),
         gaps=(
             "s. 139(5) also shuts the window on the COMPLETION OF THE "
             "ASSESSMENT, whichever is earlier. No assessment order is recorded "
             "against a client here, so this date is the outer limit only — "
             "check whether the assessment for this year is complete.",
-        ),
+        ) + ((
+            f"31 December {closes.year} has passed, and the portal's own rules "
+            f"still accept a revised return for AY {label}, for a fee. Whether "
+            f"it can still be filed, and until when, is not settled until the "
+            f"amending Act is read: check on the portal before preparing one.",
+        ) if fee_year and past_31_december else ()),
     )
 
 

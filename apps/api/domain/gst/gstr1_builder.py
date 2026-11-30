@@ -276,6 +276,7 @@ def build_gstr1(
     # is invisible in the figure: "15" reads as a quantity whether or not it
     # added boxes to pieces.
     gaps.extend(hsn_uqc_gaps)
+    gaps.extend(_table_12_split_notice(hsn, period))
     # TABLE 13's CANCELLED COUNT, when nobody supplied one (GST-18). A nil that
     # means "we did not look" is not a nil that means "none were cancelled",
     # and the table declares exactly that difference: a cancelled number was
@@ -819,6 +820,29 @@ GAP_HSN_DIGITS = "hsn_digits_below_requirement"
 GAP_HSN_NOT_A_CODE = "hsn_is_not_a_code"
 #: The requirement rests on an aggregate turnover nobody has recorded.
 GAP_HSN_TURNOVER_NOT_RECORDED = "hsn_aggregate_turnover_not_recorded"
+#: TABLE 12 IS TWO TABS FROM THE MAY 2025 RETURN PERIOD, AND THIS BUILD GIVES
+#: ONE SUMMARY (POST-A-602). GSTN's advisory of 25-04-2025 (tutorial.gst.gov.in,
+#: "updated_advisory_hsn_table12_25042025", read on 30-11-2026): Phase 3 "is
+#: being implemented from May 2025 return period"; "Table 12 of GSTR-1/1A is now
+#: bifurcated into two tabs, namely, 'B2B Supplies' & 'B2C Supplies'"; and "in
+#: case B2B supplies are reported in other tables of GSTR-1, in that case B2B
+#: table of Table-12 cannot be left empty". The advisory lists which tables'
+#: supplies go in each tab (exports, Table 6A and 9A export, in B2C). It does
+#: NOT give the two tabs' names in the upload file, and neither GSTN's developer
+#: site nor its offline tool is reachable from here, so the split is NOT built
+#: on a guessed field name: the return says, once, that its single summary must
+#: be split on the portal. Reported, not withheld: the rows are all filed.
+GAP_HSN_TABLE_12_NOT_SPLIT = "hsn_table_12_not_split_by_recipient"
+TABLE_12_SPLIT_FROM = "2025-05-01"
+TABLE_12_NOT_SPLIT_REASON = (
+    "From the May 2025 return period the portal takes Table 12 in two tabs, "
+    "'B2B Supplies' and 'B2C Supplies' (GSTN's advisory of 25 April 2025), and "
+    "the B2B tab may not be left empty where B2B supplies are reported "
+    "elsewhere in the return. This preparation gives one HSN summary for the "
+    "period, so split it on the portal before filing: supplies to registered "
+    "recipients (Tables 4A, 4B, 6B, 6C and their amendments) in B2B, and the "
+    "rest, exports included, in B2C."
+)
 
 #: THE TWO KINDS OF GAP, AND WHY A READER HAS TO TELL THEM APART.
 #:
@@ -841,6 +865,7 @@ REPORTED_NOT_WITHHELD = frozenset({
     GAP_RETURN_CAVEAT,
     GAP_HSN_TURNOVER_NOT_RECORDED,
     GAP_CANCELLED_NOT_READ,
+    GAP_HSN_TABLE_12_NOT_SPLIT,
     uqc.GAP_UQC_NOT_RECORDED,
     uqc.GAP_UQC_NOT_A_CODE,
     uqc.GAP_UQC_MIXED_FOR_ONE_HSN,
@@ -894,6 +919,18 @@ def _build_hsn_summary(invoices: Sequence[InvoiceForGSTR1],
     only the rows should not have to unpack a tuple.
     """
     return _hsn_summary_and_gaps(invoices, turnover_paise, period_start)[0]
+
+
+def _table_12_split_notice(hsn: list[dict], period: str) -> list[dict]:
+    """TABLE 12's TWO TABS (POST-A-602): said once, where there is a summary to
+    split and the period is one the portal splits (`TABLE_12_SPLIT_FROM`)."""
+    if not hsn or _period_start(period) < TABLE_12_SPLIT_FROM:
+        return []
+    return [{
+        "kind": GAP_HSN_TABLE_12_NOT_SPLIT,
+        "reference_no": "",
+        "reason": TABLE_12_NOT_SPLIT_REASON,
+    }]
 
 
 def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],

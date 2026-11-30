@@ -20,10 +20,11 @@ the computed one reports the disagreement without refusing it. The PORTAL stays
 authoritative throughout — every answer carries `source`, and a missing
 distance returns a gap rather than a guess.
 
-⚠️  The 200 km slab, the 20 km ODC slab and the midnight Explanation are graded
-[S] in the module: this environment's egress proxy refuses every .gov.in, so
-they were written from knowledge. These tests pin the ARITHMETIC and the
-WIRING, which is all a test can pin — they cannot confirm the slab.
+The 200 km slab, the 20 km slab for over-dimensional cargo and a ship leg,
+and the midnight Explanation were read on 30-11-2026 in Notification
+94/2020-Central Tax and Rule 138(10) as consolidated to 01-06-2021, and every
+figure matched. These tests pin the ARITHMETIC and the WIRING, and the two
+slabs exactly, so changing one is a deliberate act.
 """
 from datetime import datetime, timezone
 
@@ -217,3 +218,11 @@ def test_a_negative_distance_is_refused_at_the_boundary(client):
         "ship_to": "29", "goods_description": "Laptops",
         "taxable_value_paise": 6_000_000, "distance_km": -10})
     assert r.status_code == 422
+
+
+def test_the_two_slabs_are_the_rules_own_figures():
+    """Rule 138(10), serial numbers 1 to 4, as read on 30-11-2026: 200 km
+    (substituted for 100 km by 94/2020-Central Tax from 01-01-2021) and 20 km
+    for over-dimensional cargo or a multimodal shipment with a leg by ship."""
+    assert ORDINARY_SLAB_KM == 200
+    assert ODC_SLAB_KM == 20

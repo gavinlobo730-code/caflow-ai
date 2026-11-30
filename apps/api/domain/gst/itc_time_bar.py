@@ -96,9 +96,14 @@ from domain.gst import rule_36_4
 #: week" to be said, short enough that the scan stays at two financial years.
 RECENTLY_CLOSED_DAYS = 60
 
-#: GSTR-2B for a month is generated on the 14th of the next. `[S]` — the day is
-#: read from the portal's published schedule and could not be re-fetched here,
-#: and it only decides which recent months are called "not yet reconciled".
+#: GSTR-2B for a month is generated on the 14th of the next. Read 30-11-2026
+#: (POST-C-061): CGST Rule 60(8) (as consolidated to 01-06-2021) makes it "a
+#: day after the due date of furnishing of details of outward supplies" in the
+#: IFF or GSTR-1, "whichever is later", and the IFF runs to the 13th (rule
+#: 59(2)); GSTN: "GSTR-2B will continue to be generated automatically on the
+#: 14th of every month" (news 628). An extension of the due date moves it (news
+#: 572: December 2024's 2B on 16-01-2025), which this constant does not follow;
+#: it only decides which recent months are called "not yet reconciled".
 GSTR2B_GENERATED_ON_DAY = 14
 
 KIND_WITHHELD = "withheld_bill"
