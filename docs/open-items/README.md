@@ -57,7 +57,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 519 open items** (38 before the demo, 481 after); 11 after-demo items are `high` priority; 21 are UNSURE. Nothing is parked. **Set aside by the owner, not counted anywhere above or below:** 17 money items (for later, when he says) and 12 marketing and website items (for later, when he says).
+**THE BACKLOG: 519 open items** (38 before the demo, 481 after); 11 after-demo items are `high` priority; 21 are UNSURE. Nothing is parked. The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.
 
 **WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 120 of the 576 open items** (96 in the backlog, 24 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 114 can be started today and 6 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 456 need the owner**: 110 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 151 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
 
@@ -66,6 +66,14 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | backlog | 96 | 83 | 149 | 191 | 519 |
 | new findings | 24 | 27 | 2 | 4 | 57 |
 | **both** | 120 | 110 | 151 | 195 | 576 |
+
+| set aside by the owner, for later, when he says | items |
+|---|---:|
+| Money | 17 |
+| Marketing and website | 12 |
+| **both groups** | 29 |
+
+**All together the ledger holds 605 items**: 576 active (the table above) and 29 set aside in the two groups.
 
 **NEW FINDINGS: 57 open** (9 before the demo, 48 after; 8 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
@@ -100,7 +108,7 @@ On 30 November 2026 the owner asked for two groups to be kept apart from the pla
 - **Money** (`money-later.md`): every item that is a spend: a paid service or plan, a fee, a subscription, a test or a licence. His own list of money decisions, each with a recommendation and all marked 'later', is section 2 of `owner-list.md`. Money that only touches a larger feature (a store fee inside the phone app, a paid scanner inside the upload policy) stays with that feature and is named on its line.
 - **Marketing and website** (`marketing-website-later.md`): everything about the public site, its claims, pricing and positioning. The things the law requires, such as the privacy notice, terms, the data-principal rights process and the consent path, are NOT in it: they are built under the owner's rule of 30 November 2026.
 
-Each group holds lines of any letter, with their ids unchanged. Nothing in them is worked, asked about or counted in the open numbers above. To bring an item back, move its line to the file of its letter in the same commit and run `python3 scripts/open_items_counts.py`. When an item is about both money and the website (the pricing page), it sits in marketing and website.
+Each group holds lines of any letter, with their ids unchanged. Nothing in them is worked or asked about until the owner says; they are counted on their own, in the table of the count block, and not in the active numbers. To bring an item back, move its line to the file of its letter in the same commit and run `python3 scripts/open_items_counts.py`. When an item is about both money and the website (the pricing page), it sits in marketing and website.
 
 ## The after-demo items marked high priority
 
