@@ -372,7 +372,9 @@ def _check_posture(r: Row) -> list[Problem]:
 
 def _ledger_ids() -> set[str]:
     ids: set[str] = set()
-    for p in [*LEDGER_DIR.glob("pre-demo-*.md"), *LEDGER_DIR.glob("post-demo-*.md")]:
+    # the six section files and the owner's two set-aside groups (30-11-2026), whose lines keep their ids
+    for p in [*LEDGER_DIR.glob("pre-demo-*.md"), *LEDGER_DIR.glob("post-demo-*.md"),
+              LEDGER_DIR / "money-later.md", LEDGER_DIR / "marketing-website-later.md"]:
         ids.update(re.findall(rf"^- \*\*({LEDGER_ID})\*\*", p.read_text(encoding="utf-8"), re.M))
     return ids
 

@@ -43,11 +43,13 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 |---|---|---|
 | [pre-demo-A-mine.md](pre-demo-A-mine.md) | 1 | before the demo: Claude can do alone, with no one's help |
 | [pre-demo-B-ours.md](pre-demo-B-ours.md) | 11 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
-| [pre-demo-C-yours.md](pre-demo-C-yours.md) | 3 | before the demo: only the owner can do |
+| [pre-demo-C-yours.md](pre-demo-C-yours.md) | 2 | before the demo: only the owner can do |
 | [post-demo-A-mine.md](post-demo-A-mine.md) | 95 | after the demo: Claude can do alone, with no one's help |
-| [post-demo-B-ours.md](post-demo-B-ours.md) | 246 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
+| [post-demo-B-ours.md](post-demo-B-ours.md) | 221 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 189 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 60 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [new-findings.md](new-findings.md) | 57 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [money-later.md](money-later.md) | 17 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
+| [marketing-website-later.md](marketing-website-later.md) | 12 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
 | [decisions-and-strategy.md](decisions-and-strategy.md) | — | the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap |
 | [checked-closed.md](checked-closed.md) | — | what the sweep tested and found already done, answered or moot, with evidence, so nobody reopens it |
@@ -55,19 +57,19 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 545 open items** (39 before the demo, 506 after); 11 after-demo items are `high` priority; 23 are UNSURE. Nothing is parked.
+**THE BACKLOG: 519 open items** (38 before the demo, 481 after); 11 after-demo items are `high` priority; 21 are UNSURE. Nothing is parked. **Set aside by the owner, not counted anywhere above or below:** 17 money items (for later, when he says) and 12 marketing and website items (for later, when he says).
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 120 of the 605 open items** (96 in the backlog, 24 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 114 can be started today and 6 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 485 need the owner**: 112 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 177 wait for the owner to decide or approve a spend first, and 196 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 120 of the 576 open items** (96 in the backlog, 24 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 114 can be started today and 6 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 456 need the owner**: 110 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 151 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|
-| backlog | 96 | 84 | 173 | 192 | 545 |
-| new findings | 24 | 28 | 4 | 4 | 60 |
-| **both** | 120 | 112 | 177 | 196 | 605 |
+| backlog | 96 | 83 | 149 | 191 | 519 |
+| new findings | 24 | 27 | 2 | 4 | 57 |
+| **both** | 120 | 110 | 151 | 195 | 576 |
 
-**NEW FINDINGS: 60 open** (10 before the demo, 50 after; 9 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 57 open** (9 before the demo, 48 after; 8 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
-**BEFORE THE DEMO (the list to start from).** 49 open items are before the demo (39 of the backlog, 10 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **1 Claude can do alone**, 10 are Claude's own builds waiting on the owner for a document, a reading or a working session, 19 need the owner to decide first and 19 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
+**BEFORE THE DEMO (the list to start from).** 47 open items are before the demo (38 of the backlog, 9 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **1 Claude can do alone**, 10 are Claude's own builds waiting on the owner for a document, a reading or a working session, 18 need the owner to decide first and 18 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 
 <!-- counts:end -->
 
@@ -78,7 +80,7 @@ Pre-demo items by suggested order. The first is the date; Render and Supabase da
 1. **PRE-C-001** (you) — Tell Claude the demo date once you set one, and who attends (the demo was moved later on 9 Oct, and by one more week on 19 Nov; build everything first)
 6. **PRE-B-004** (decision) — Decide which known gaps the demo fixes, shows or avoids
 9. **PRE-B-002** (decision) — Stop three screens promising what they do not do
-11. **PRE-C-006** (you) — Check the website's onboarding promise is staffed
+11. **PRE-C-006** (you) — Check the website's onboarding promise is staffed (set aside with the marketing and website group, 30-11-2026)
 29. **PRE-B-006** (live) — Rehearse sign-up and first Partner sign-in as a stranger would
 31. **PRE-B-001** (live) — Seed the demo firm with seed_demo_firm.py --confirm and walk it
 32. **PRE-B-003** (live) — Check the seeded and a fresh firm can raise a first invoice
@@ -91,22 +93,14 @@ Pre-demo items by suggested order. The first is the date; Render and Supabase da
 39. **PRE-A-002** (Claude) — Fix whatever the rehearsals and walks turn up
 40. **PRE-C-005** (you) — Wake the API two minutes before the demo; keep a tab open
 
-## Website and marketing: a separate group, taken up when the owner says
+## Two groups set aside until the owner says: money, and marketing and website
 
-The owner asked on 30 November 2026 for everything about the public website and marketing to be kept apart from the platform: platform items come first, and nothing is done on the website or the pricing page until he says. These are the open items of that group; each stays in its own letter file and is counted there. Add an item here when it is about the public site, its claims, pricing or positioning, and delete it here when it closes.
+On 30 November 2026 the owner asked for two groups to be kept apart from the platform's open numbers, each taken up only when he says.
 
-- **PRE-C-006** — Check the website's onboarding promise is staffed
-- **POST-A-119** — Close the marketing claims-ledger extractor blind spots
-- **POST-A-507** — The public site's accessibility findings
-- **POST-B-002** — A public read-only sample-practice sandbox
-- **POST-B-260** — A security trust page, security.txt and incident process on the site
-- **POST-B-264** — The real offer and the pricing-page promises
-- **POST-B-265** — Plan, trial and billing machinery, or invoice by hand
-- **POST-B-267** — The legal entity, address and accountable people on the site
-- **POST-B-268** — Narrow positioning; a 'what PracticeSync does not do yet' page
-- **POST-B-273** — The pricing model and how prices are shown
-- **POST-B-277** — A monitor-fed status page
-- **POST-B-346** — A business mailbox for demo requests and a public contact
+- **Money** (`money-later.md`): every item that is a spend: a paid service or plan, a fee, a subscription, a test or a licence. His own list of money decisions, each with a recommendation and all marked 'later', is section 2 of `owner-list.md`. Money that only touches a larger feature (a store fee inside the phone app, a paid scanner inside the upload policy) stays with that feature and is named on its line.
+- **Marketing and website** (`marketing-website-later.md`): everything about the public site, its claims, pricing and positioning. The things the law requires, such as the privacy notice, terms, the data-principal rights process and the consent path, are NOT in it: they are built under the owner's rule of 30 November 2026.
+
+Each group holds lines of any letter, with their ids unchanged. Nothing in them is worked, asked about or counted in the open numbers above. To bring an item back, move its line to the file of its letter in the same commit and run `python3 scripts/open_items_counts.py`. When an item is about both money and the website (the pricing page), it sits in marketing and website.
 
 ## The after-demo items marked high priority
 
