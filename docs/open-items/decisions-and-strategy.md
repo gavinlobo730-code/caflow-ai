@@ -54,7 +54,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** Verified in the migrations: account names are unique per firm, so each client's Tally ledgers would collide unless uniqueness becomes per client. You also need to decide whether imported invoices may exist without a ledger posting, how prior-year comparatives are held, and whether any mid-year cutover is supported or only 1 April and quarter starts.
 - **Cost or time:** No cash cost. Needs a constraint-change migration with a real-database test, which goes to production on merge. Real Tally exports from pilot firms, or files made in Tally's free educational mode, are required.
 - **Roadmap points it unlocks:** accounting-01, accounting-02, accounting-03, gst-26, market_and_trust-24, the 1 April 2027 cutover kit
-- **Open ledger items carrying them:** POST-B-295, POST-C-155, POST-C-153, POST-C-154, POST-B-175
+- **Open ledger items carrying them:** POST-B-298, POST-C-155, POST-C-153, POST-C-154, POST-B-175
 
 ### Decision 9. Set the portal upload policy and the rule for automatic client chasing
 - **Why it matters:** A client cannot upload because granting a portal user storage write is a decision about size limits, file types, scanning and what lands in the CA's audit file. Automatic client reminders were removed on purpose; if rebuilt, they must be opt-in, capped and visible.
