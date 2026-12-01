@@ -22,7 +22,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** The footer links go to the support page, nothing is recorded about who the contracting entity is, and a processor agreement is what a CA firm needs before loading client data. The entity also decides GST invoicing, the software-developer registration and any later ERI choice.
 - **Cost or time:** Counsel cost: I have no sourced figure; get two quotes. Time: 2 to 4 weeks for documents, counsel turnaround is the slow part.
 - **Roadmap points it unlocks:** market_and_trust-01, market_and_trust-02, market_and_trust-03, security_privacy-07, security_privacy-08, market_and_trust-22, market_and_trust-23, first paid pilot
-- **Open ledger items carrying them:** POST-B-259, POST-B-270, POST-B-266, POST-B-080, POST-B-267, POST-B-247
+- **Open ledger items carrying them:** POST-B-259, POST-B-270, POST-B-266, POST-B-267, POST-B-247
 
 ### Decision 4. Decide the two-factor rule and the payroll read rule
 - **Why it matters:** Two-factor today covers Partner and Manager on some routes only, and any assigned Executive or Reviewer can read salary, PAN and bank details through the browser. You must choose: all staff, or all staff who can see client data; and who may read payroll.
@@ -34,7 +34,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** Image extraction and scanned statements use a key the code calls free-tier. As recalled (not verified here), the unpaid Gemini terms allow the vendor to use submitted content to improve its products. Client invoices carry third-party GSTINs and amounts.
 - **Cost or time:** Usage-based; per-document cost is unmeasured, so meter it before promising unlimited AI. Time: days.
 - **Roadmap points it unlocks:** ai-13, security_privacy-13, market_and_trust-04, ai-14, ai-11 later, a truthful sub-processor list
-- **Open ledger items carrying them:** POST-B-080 (DECIDED 16 Nov 2026: Gemini moved to Google's paid terms with Rs 500 prepaid and auto-reload off as a hard cap; Groq's zero data retention for inference switched on; recorded in docs/compliance/06) (the in-app provider notice is built: it names the provider and says content leaves India, and says nothing about training or retention until this decision is made)
+- **Open ledger items carrying them:** The AI provider-terms item, since closed on 1 December 2026 (DECIDED 16 Nov 2026: Gemini moved to Google's paid terms with Rs 500 prepaid and auto-reload off as a hard cap; Groq's zero data retention for inference switched on; recorded in docs/compliance/06) (the in-app provider notice is built: it names the provider and says content leaves India, and says nothing about training or retention until this decision is made)
 
 ### Decision 6. Choose the domain, one brand for app and website, and the sending domain
 - **Why it matters:** The app is served from a pages.dev address under the old name and the website from another pages.dev address. A firm handing over client books judges by the address and the email. Keep the old name in code; only the public address changes.
