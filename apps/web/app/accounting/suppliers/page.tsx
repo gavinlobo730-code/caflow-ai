@@ -511,7 +511,7 @@ export default function SuppliersPage() {
                         : "Choose a client above, then add the suppliers it buys from."}
                       action={
                         <EmptyStateActions>
-                          <EmptyStateAction requires={["client", "write"]} icon={<Plus size={14} />} label="Add Supplier"
+                          <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Add Supplier"
                             disabled={!selectedClientId} onClick={openAdd} />
                         </EmptyStateActions>
                       }

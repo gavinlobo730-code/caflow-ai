@@ -166,7 +166,12 @@ PERMISSIONS: dict[str, dict[str, set[str]]] = {
     # ── Accounting ───────────────────────────────────────────────────────────
     "accounting": {
         "read":   _AT_LEAST_EXECUTIVE,
-        "write":  _AT_LEAST_MANAGER,
+        # Raise and post the day-to-day documents: sales invoices, purchase bills, receipts, payments, credit and debit notes and journals,
+        # and the customer and supplier on them. Executive and above since 3-12-2026 (POST-B-349, the owner's decision of 29-11-2026: "a
+        # Manager hands the work down to the Executives"). Migration 788 states the same tier in every row-security policy and ledger
+        # function that names this pair. Approving a GST or TDS return and recording it filed are `gst`/`tds` `approve` (Manager), and a
+        # year lock, a reversal, a cancellation and a Partner-approved journal are `approve` below (Partner): none of them moved.
+        "write":  _AT_LEAST_EXECUTIVE,
         # Reverse a posted entry, cancel a document, and, where the firm has a Partner approve every manual journal (migration 681), post
         # one or change one on the books. Where the firm does not, `write` posts a manual journal at both doors (POST-A-456,
         # services/journal_approval_rule).

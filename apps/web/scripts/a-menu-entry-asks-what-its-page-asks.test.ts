@@ -67,8 +67,12 @@ test("the earlier fee receivables are on the Partner's own menu, and billing rea
 test("Import COA asks accounting write, the tier of the chart's write policy, and the page writes the chart", () => {
   assert.equal(panelPair("AccountingPanel", "/accounting/coa-import"), "accounting:write");
   assert.match(read(WEB, "app", "accounting", "coa-import", "page.tsx"), /\.from\("chart_of_accounts"\)\.insert\(/);
+  // 260 wrote the chart's tier as Manager; migration 788 (POST-B-349) moved every policy that asks accounting write to Executive, the
+  // chart's included, with the API's table, so the screen, the API and the policy still agree.
   assert.match(read(API, "migrations", "260_role_aware_write_policies.sql"), /\['chart_of_accounts',\s*'Manager',\s*'Manager'\]/);
-  assert.match(read(API, "core", "permissions.py"), /"accounting": \{\s*"read":\s*_AT_LEAST_EXECUTIVE,\s*"write":\s*_AT_LEAST_MANAGER/);
+  assert.match(read(API, "migrations", "788_an_executive_raises_and_posts_the_day_to_day_documents.sql"),
+    /my_permission\(''accounting''::text, ''write''::text, ''Executive''::text\)/);
+  assert.match(read(API, "core", "permissions.py"), /"accounting": \{\s*"read":\s*_AT_LEAST_EXECUTIVE,[\s\S]{0,800}?"write":\s*_AT_LEAST_EXECUTIVE/);
 });
 
 test("the chart's two write screens offer the change only to someone who may write the books", () => {

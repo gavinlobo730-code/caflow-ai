@@ -649,8 +649,8 @@ def create_bank_account(
         if unsuitable:
             raise HTTPException(status_code=422, detail=unsuitable)
     else:
-        # The new ledger is inserted as the CALLER, so the chart's own role gate (a Manager or a Partner, `accounting:write`)
-        # applies to it: an Executive may add a bank account but not create a chart row, and used to be saved unlinked without a word;
+        # The new ledger is inserted as the CALLER, so the chart's own gate (`accounting:write`, Executive and above since POST-B-349)
+        # applies to it: a member without it may add a bank account but not create a chart row, and used to be saved unlinked without a word;
         # said now, before anything is tried (found by the independent review of the change that stopped saving unlinked).
         if not can_user(current_user, "accounting", "write"):
             raise HTTPException(

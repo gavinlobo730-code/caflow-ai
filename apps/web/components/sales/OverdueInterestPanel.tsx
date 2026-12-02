@@ -410,7 +410,7 @@ export default function OverdueInterestPanel({
                           {/* The Customers tab of this same screen: ?tab= is the one deep-link convention
                               (decision D10: no new route under /clients/[id]), and a customer is added by
                               whoever may write the client's records. */}
-                          <EmptyStateAction requires={["client", "write"]} label="Add Customers"
+                          <EmptyStateAction requires={["accounting", "write"]} label="Add Customers"
                             href={`/clients/${clientId}/sales?tab=customers`} />
                         </EmptyStateActions>
                       }

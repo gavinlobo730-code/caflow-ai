@@ -63,12 +63,38 @@ OWNERS = {
 }
 
 
+# A later migration that moves every policy naming a pair to a new tier. Migration 788 (POST-B-349) moved `accounting` `write` to
+# Executive in every policy that asks it, the role-only ones 260 wrote for `suppliers` and `msme_payments` included, so for a table 260
+# gave to that pair the tier its policy asks TODAY is 788's, for write and (where the resource has no delete action) for delete.
+RETIER_788 = Path(__file__).resolve().parents[1] / "migrations" / "788_an_executive_raises_and_posts_the_day_to_day_documents.sql"
+RETIERED = {("accounting", "write"): "Executive"}
+
+
+def _retiered_by_788() -> dict[tuple[str, str], str]:
+    sql = RETIER_788.read_text(encoding="utf-8")
+    found = {}
+    for (resource, action), tier in RETIERED.items():
+        if f"my_permission(''{resource}''::text, ''{action}''::text, ''{tier}''::text)" in sql:
+            found[(resource, action)] = tier
+    assert found == RETIERED, "migration 788 no longer states the tier this test says it moves the pair to"
+    for table in ("suppliers", "msme_payments"):
+        assert f"'{table}'" in sql, f"788 no longer re-tiers the role-only policies of {table}"
+    return found
+
+
 def _declared() -> dict[str, tuple[str, str]]:
-    """table -> (min_role_for_write, min_role_for_delete), read out of the SQL."""
+    """table -> (min_role_for_write, min_role_for_delete), read out of the SQL: 260/261's literal, then a later re-tier."""
     src = "\n".join(m.read_text(encoding="utf-8") for m in MIGRATIONS)
     rows = re.findall(
         r"\[\s*'([a-z_]+)'\s*,\s*'([A-Za-z]+)'\s*,\s*'([A-Za-z]+)'\s*\]", src)
-    return {t: (w, d) for t, w, d in rows}
+    declared = {t: (w, d) for t, w, d in rows}
+    later = _retiered_by_788()
+    for table, (_write, delete) in list(declared.items()):
+        owner = OWNERS.get(table)
+        if owner and (owner[0], owner[1]) in later:
+            tier = later[(owner[0], owner[1])]
+            declared[table] = (tier, tier if owner[2] is None else delete)
+    return declared
 
 
 def _minimum_role(resource: str, action: str) -> str:

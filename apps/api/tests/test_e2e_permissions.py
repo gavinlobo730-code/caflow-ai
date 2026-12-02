@@ -19,9 +19,10 @@ STAFF = [PARTNER, MANAGER, EXEC, REVIEWER]
 # --------------------------------------------------------------------------- #
 #  Accounting / invoice — the sales & purchase cycles
 # --------------------------------------------------------------------------- #
-def test_accounting_write_is_manager_plus():
+def test_accounting_write_is_executive_plus():
+    # POST-B-349 (owner's decision of 29-11-2026): an Executive raises and posts the day-to-day documents.
     assert can(PARTNER, "accounting", "write") and can(MANAGER, "accounting", "write")
-    assert not can(EXEC, "accounting", "write")        # Executive can read, not write
+    assert can(EXEC, "accounting", "write")
     assert not can(REVIEWER, "accounting", "write")
 
 
@@ -65,8 +66,9 @@ def test_engagement_is_manager_plus():
 #  Banking / reporting / reminders
 # --------------------------------------------------------------------------- #
 def test_banking_uses_accounting_perms():
-    # Banking endpoints guard on accounting.write (post) / accounting.read (queues).
-    assert can(MANAGER, "accounting", "write") and not can(EXEC, "accounting", "write")
+    # Banking endpoints guard on accounting.write (post) / accounting.read (queues); Executive and above since POST-B-349.
+    assert can(MANAGER, "accounting", "write") and can(EXEC, "accounting", "write")
+    assert not can(REVIEWER, "accounting", "write")
 
 
 def test_reports_read_all_export_manager_plus():

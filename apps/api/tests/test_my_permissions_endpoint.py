@@ -67,15 +67,17 @@ def test_nothing_the_role_may_do_is_omitted(role):
 
 
 def test_the_known_drift_is_now_reportable():
-    """The concrete mismatch that motivated this: Executive may read accounting
-    but not write it. Named explicitly so a matrix change that erases the
-    distinction has to come past this test."""
+    """The concrete mismatch that motivated this was Executive reading accounting but not writing it. Since POST-B-349 (the owner's
+    decision of 29-11-2026) an Executive writes the books and still does not approve; a Reviewer reads none of it. Named explicitly so a
+    matrix change that erases a distinction has to come past this test."""
     executive = _call("Executive")["data"]["permissions"]
     manager = _call("Manager")["data"]["permissions"]
+    reviewer = _call("Reviewer")["data"]["permissions"]
 
     assert "read" in executive["accounting"]
-    assert "write" not in executive["accounting"]
+    assert "write" in executive["accounting"]
     assert "approve" not in executive["accounting"]
+    assert "write" not in reviewer.get("accounting", [])
     assert "write" in manager["accounting"]
     assert "approve" not in manager["accounting"]  # Partner-only
 

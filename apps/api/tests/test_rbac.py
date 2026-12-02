@@ -114,8 +114,11 @@ class TestAccountingResource:
     def test_manager_can_write_accounting(self):
         assert can(MANAGER, "accounting", "write")
 
-    def test_executive_cannot_write_accounting(self):
-        assert not can(EXECUTIVE, "accounting", "write")
+    def test_executive_writes_accounting_and_does_not_approve_it(self):
+        # POST-B-349: an Executive raises and posts the day-to-day documents; approving stays a Partner's.
+        assert can(EXECUTIVE, "accounting", "write")
+        assert not can(EXECUTIVE, "accounting", "approve")
+        assert not can(REVIEWER, "accounting", "write")
 
 
 # ── GST resource ──────────────────────────────────────────────────────────────
