@@ -26,6 +26,9 @@ RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _STEM = "556_the_unwritten_clients_health_score_column_is_dropped"
 MIGRATION = API_ROOT / "migrations" / f"{_STEM}.sql"
 ROLLBACK = API_ROOT / "migrations" / f"{_STEM}_rollback.sql"
+_LATER = "787_the_dead_clients_constitution_column_is_dropped"
+LATER_MIGRATION = API_ROOT / "migrations" / f"{_LATER}.sql"
+LATER_ROLLBACK = API_ROOT / "migrations" / f"{_LATER}_rollback.sql"
 _ADMIN = os.environ.get("HARNESS_PG")
 
 _NEEDS_PG = pytest.mark.skipif(
@@ -38,12 +41,13 @@ CLIENT_A, CLIENT_A_INTERNAL, CLIENT_B = ("55400000-0000-0000-0000-0000000000c1",
                                          "55400000-0000-0000-0000-0000000000c3")
 USER_A, AUTH_A = "55400000-0000-0000-0000-0000000000a1", "55400000-1111-0000-0000-0000000000a1"
 
-# The columns the view named in production on 28-10-2026, less the one dropped here.
+# The columns the view named in production on 28-10-2026, less the one dropped here, and less `constitution`, which migration 787
+# dropped later: this test runs over every migration, so it sees the view as the LAST migration left it.
 VIEW_COLUMNS = [
     "id", "client_name", "entity_type", "pan", "gstin", "mobile", "email", "address_line1", "address_line2", "city", "state",
     "pincode", "state_code", "financial_year_start", "financial_year_end", "gst_registration_date", "gst_filing_frequency",
     "assigned_to", "status", "notes", "created_at", "updated_at", "deleted_at", "firm_id", "legal_name", "trade_name",
-    "constitution", "assigned_manager", "assigned_executive", "onboarding_status", "phone", "portal_enabled", "portal_user_id",
+    "assigned_manager", "assigned_executive", "onboarding_status", "phone", "portal_enabled", "portal_user_id",
     "portal_invited_at", "credit_limit_paise", "payment_terms_days", "is_internal",
 ]
 
@@ -130,6 +134,9 @@ def test_the_view_keeps_the_callers_row_security_and_its_grants(db):
 
 @_NEEDS_PG
 def test_the_rollback_restores_the_column_and_the_view_and_the_migration_applies_again(db):
+    # Rollbacks unwind newest first. Migration 787 later dropped `constitution`, which this rollback's view names, so 787 is unwound
+    # before this one and re-applied after it (its own test holds 787; here it only restores the order a real unwind would take).
+    _ok(db, LATER_ROLLBACK.read_text(encoding="utf-8"))
     _ok(db, ROLLBACK.read_text(encoding="utf-8"))
     assert _ok(db, "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND column_name='health_score' "
                    "AND table_name IN ('clients', 'clients_external');") == "2"
@@ -139,3 +146,6 @@ def test_the_rollback_restores_the_column_and_the_view_and_the_migration_applies
     assert _ok(db, "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND column_name='health_score' "
                    "AND table_name IN ('clients', 'clients_external');") == "0"
     assert _ok(db, "SELECT count(*) FROM clients_external;") == "2", "and the migration is idempotent"
+    _ok(db, LATER_MIGRATION.read_text(encoding="utf-8"))
+    assert _ok(db, "SELECT string_agg(column_name, ',' ORDER BY ordinal_position) FROM information_schema.columns "
+                   "WHERE table_schema='public' AND table_name='clients_external';").split(",") == VIEW_COLUMNS
