@@ -32,6 +32,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.later_retier_788 import MIGRATION_788
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -187,6 +189,9 @@ def test_the_six_files_run_again_undo_exactly_seven_definitions_and_786_puts_eve
     r = _apply(db, F786, wrapped=True)
     assert r.returncode == 0, r.stderr
     assert "migration 786: 4 policies were put back" in r.stderr, r.stderr
+    # 786 puts back the definitions as 786 wrote them; a database at the head also carries 788's re-tier of the caller check, which
+    # 788 rewrites from whatever is live (POST-B-349), so the head is 786 then 788.
+    assert _apply(db, MIGRATION_788, wrapped=True).returncode == 0
     after = _snapshot(db)
     assert _changed(before, after) == [], "786 did not put everything back:\n" + "\n".join(ln[:200] for ln in _changed(before, after))
     assert not _signed_in_may_post(db) and _asks_who_is_calling(db)
@@ -198,6 +203,7 @@ def test_on_a_database_nobody_damaged_786_changes_nothing_and_runs_twice(db):
         r = _apply(db, F786, wrapped=True)
         assert r.returncode == 0, r.stderr
         assert "migration 786: 0 policies were put back" in r.stderr, r.stderr
+        assert _apply(db, MIGRATION_788, wrapped=True).returncode == 0      # the head carries 788's re-tier after 786 (POST-B-349)
     assert _changed(before, _snapshot(db)) == []
 
 

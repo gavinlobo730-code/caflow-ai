@@ -216,11 +216,13 @@ def test_only_the_four_numbered_documents_are_accepted_by_anyone(db):
             assert _guard_refuses(db, who, _debit_note(table, lines, fk)), (table, lines, fk, who)
 
 
-def test_a_debit_note_is_issued_by_manager_and_above_of_the_firm_for_a_client_they_reach(db):
-    for who in ("partner", "manager", "service", None):
+def test_a_debit_note_is_issued_by_accounting_write_of_the_firm_for_a_client_they_reach(db):
+    # `accounting` `write` is Executive and above since migration 788 (POST-B-349): the assigned Executive issues one, the Executive
+    # not assigned to the client is still refused by the reach check.
+    for who in ("partner", "manager", "exec_a", "service", None):
         state, _ = _call(db, who, _debit_note())
         assert state is None, (who, state)
-    for who in ("exec_a", "exec_u", "reviewer", "other_partner", "outsider"):
+    for who in ("exec_u", "reviewer", "other_partner", "outsider"):
         assert _guard_refuses(db, who, _debit_note()), who
     # the Partner of another firm cannot issue for firm A's client; firm A's Partner cannot name another firm's
     assert _guard_refuses(db, "other_partner", _debit_note(firm=OTHER_FIRM, client=CLIENT_A))
@@ -253,10 +255,10 @@ HAND_BACK_682 = ("GRANT EXECUTE ON FUNCTION public.edit_posted_journal(uuid, uui
 @pytest.mark.parametrize("call", [_edit, _discard], ids=["edit", "discard"])
 def test_a_manual_journal_is_changed_by_accounting_write_on_a_client_the_caller_reaches(db, call):
     _ok(db, HAND_BACK_682)
-    for who in ("partner", "manager"):
+    for who in ("partner", "manager", "exec_a"):          # exec_a: accounting write is Executive and above since 788 (POST-B-349)
         state, _ = _call(db, who, call())
         assert state not in ("42501",), (who, state)
-    for who in ("exec_a", "exec_u", "reviewer", "other_partner", "outsider"):
+    for who in ("exec_u", "reviewer", "other_partner", "outsider"):
         assert _guard_refuses(db, who, call()), who
     assert _guard_refuses(db, "partner", call(firm=OTHER_FIRM, client=CLIENT_OTHER))
 

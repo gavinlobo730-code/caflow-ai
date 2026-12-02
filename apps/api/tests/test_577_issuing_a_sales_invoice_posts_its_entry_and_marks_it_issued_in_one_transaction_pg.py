@@ -392,7 +392,8 @@ def _closing_check_alone() -> str:
 @pytest.mark.parametrize("old,new", [
     ("FOR UPDATE", ""),
     ("public.post_journal_atomic(p_entry, p_lines)", "NULL::uuid"),
-    ("PERFORM public.assert_caller_acts_for('issue_sales_invoice_atomic', v_firm, v_client,\n        '[[\"accounting\",\"write\",\"Manager\"]]'::jsonb);", ""),
+    # The live definition carries migration 788's tier (POST-B-349: accounting write is Executive and above).
+    ("PERFORM public.assert_caller_acts_for('issue_sales_invoice_atomic', v_firm, v_client,\n        '[[\"accounting\",\"write\",\"Executive\"]]'::jsonb);", ""),
 ])
 def test_the_closing_check_catches_each_spoiling(dsn, old, new):
     check = _closing_check_alone()

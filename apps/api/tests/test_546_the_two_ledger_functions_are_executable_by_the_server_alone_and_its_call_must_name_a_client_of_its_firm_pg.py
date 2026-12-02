@@ -39,6 +39,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.later_retier_788 import MIGRATION_788, before_788
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -329,7 +331,7 @@ def test_each_wrapper_is_its_last_definition_plus_exactly_the_added_block(dsn):
              r"NULLIF\(p_journal_entry->>'client_id', ''\)::uuid, NULLIF\(p_journal_entry->>'firm_id', ''\)::uuid USING ERRCODE = '42501'; END IF; ")):
         ancestor = _last_definer(name, MIGRATION.name)
         assert ancestor.name.startswith("545_"), (name, ancestor.name)
-        live = _norm(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure"))
+        live = _norm(before_788(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure")))   # 788's re-tier, undone
         live, n = re.subn(added, "", live, count=1)
         assert n == 1, f"{name} does not carry the added block exactly once"
         assert live == _norm(_function_body(ancestor.read_text(), name)), name
@@ -399,6 +401,7 @@ def test_the_rollback_restores_545s_definitions_and_the_grant_and_a_reapply_take
     ok, jid = _post(dsn, "manager_a", "RB-1")
     assert ok and jid, "after the rollback an assigned Manager can post again, as before"
     assert _psql_file(dsn, MIGRATION).returncode == 0
+    assert _psql_file(dsn, MIGRATION_788).returncode == 0        # 788 re-tiers the caller check from what is live, as the head carries it
     for sig in (POST, SETTLE):
         assert _acl(dsn, sig) == {"anon": False, "authenticated": False, "service_role": True}, sig
     after = {sig: _text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure") for sig in (POST, SETTLE)}
@@ -408,6 +411,7 @@ def test_the_rollback_restores_545s_definitions_and_the_grant_and_a_reapply_take
 def test_applying_it_twice_changes_nothing(dsn):
     before = {sig: _text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure") for sig in (POST, SETTLE)}
     assert _psql_file(dsn, MIGRATION).returncode == 0
+    assert _psql_file(dsn, MIGRATION_788).returncode == 0        # 546 over the head, then 788's re-tier of what is live
     after = {sig: _text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure") for sig in (POST, SETTLE)}
     assert after == before
     assert _acl(dsn, POST)["authenticated"] is False and _acl(dsn, SETTLE)["authenticated"] is False

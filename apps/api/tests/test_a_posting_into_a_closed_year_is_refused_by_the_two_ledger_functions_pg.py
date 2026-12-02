@@ -43,6 +43,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.later_retier_788 import MIGRATION_788, before_788
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -275,6 +277,7 @@ def test_the_receipt_wrapper_is_migration_486s_with_the_closure_block_added_and_
     stripped = re.sub(r"    -- MIGRATION 545:.*?    PERFORM public\.carry_audit_actor\([^\n]*\n", "", stripped, flags=re.S)           # migration 545: the audit actor carried
     stripped = stripped.replace(" - 'audit_actor'", "")                              # ...and the reserved payload key removed again
     stripped = re.sub(r"    -- MIGRATION 546:.*?    END IF;\n", "", stripped, flags=re.S)   # migration 546: a privileged call names a client of its firm
+    stripped = before_788(stripped)                                                         # migration 788: accounting write re-tiered to Executive
     assert _normalise(stripped) == _body(M486, "settle_receipt_atomic")
 
 
@@ -418,9 +421,12 @@ def _deny(dsn: str, who: str, *pairs: tuple[str, str]) -> None:
 
 
 def test_the_per_person_grid_counts_in_both_directions(dsn):
-    # An Executive's only pair by role is banking:write: denied it, they are refused. A Manager denied it is still admitted
-    # by accounting:write (the union), and denied that as well is refused.
+    # An Executive holds banking:write and, since migration 788 (POST-B-349), accounting:write by role: denied the first they are
+    # still admitted by the second (the union), and denied both they are refused. A Manager denied banking:write is still admitted
+    # by accounting:write, and denied that as well is refused.
     _deny(dsn, "executive_a", ("banking", "write"))
+    assert _post(dsn, "executive_a", CLIENT_A, OPEN, "GR-1a")[0], "accounting:write is left"
+    _deny(dsn, "executive_a", ("accounting", "write"))
     ok, msg = _post(dsn, "executive_a", CLIENT_A, OPEN, "GR-1")
     assert not ok and "does not allow this" in msg, msg
     _deny(dsn, "manager_a", ("banking", "write"))
@@ -590,6 +596,8 @@ def test_the_rollback_restores_the_previous_functions_and_reproduces_the_defect_
     for path in later:
         done = _psql_file(dsn, path)
         assert done.returncode == 0, (path.name, done.stderr)
+    done = _psql_file(dsn, MIGRATION_788)                 # 788 re-tiers the caller check from what is live (it restates no function)
+    assert done.returncode == 0, done.stderr
     assert _psql(dsn, HAND_BACK_546).returncode == 0       # 546 took the signed-in grant away again; the fixture had handed it back
     assert _definitions(dsn) == after
     assert not _post(dsn, "partner", CLIENT_A, FINALISED_A, "RB-4")[0]

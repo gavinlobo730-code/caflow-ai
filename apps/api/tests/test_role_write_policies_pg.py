@@ -153,10 +153,12 @@ _COA = (f"INSERT INTO chart_of_accounts (firm_id, account_code, account_name, ac
         f"VALUES ('{FIRM}', 'X1', 'n', 'Asset');")
 
 
-def test_executive_cannot_insert_a_chart_of_accounts_row(db):
-    """accounting:write is Manager+. Before 260 an Executive could do this
-    straight from the browser, because RLS only checked firm and assignment."""
-    assert _denied(_as(db, "Executive", _COA))
+def test_executive_inserts_a_chart_of_accounts_row(db):
+    """accounting:write is Executive and above since migration 788 (POST-B-349, the owner's decision that an Executive does the
+    day-to-day books), so the chart's write policy admits an Executive. Before 260 any member could, because RLS only checked firm
+    and assignment; 260 made it the pair's tier, and 788 moved the tier with the API's table."""
+    r = _as(db, "Executive", _COA)
+    assert r.returncode == 0, r.stderr
 
 
 def test_reviewer_cannot_insert_a_chart_of_accounts_row(db):
