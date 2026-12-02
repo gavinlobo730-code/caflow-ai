@@ -599,3 +599,42 @@ jobs:
             exit 1
           fi
           python scripts/db/apply_migrations.py --dsn "$SUPABASE_DB_URL" --only-schema --json
+
+  # DATABASE FIRST, THEN THE CODE (owner-agreed 1-12-2026). Code and database used to
+  # move on separate tracks: Render deployed the image on its own the moment main
+  # moved, while the migration job above ran roughly 19 minutes later, so code that
+  # needed a new column could run before the column existed. Once Render's own
+  # auto-deploy is switched off (a dashboard step only the owner can take), THIS job
+  # is what deploys: it runs only after the migration job has SUCCEEDED, and asks
+  # Render to build main through a deploy hook. A failed migration therefore ships no
+  # code. Until the RENDER_DEPLOY_HOOK secret exists the job only warns and changes
+  # nothing, so merging this before the owner's steps is safe and Render's own
+  # auto-deploy keeps working. The hook address is a credential: it is read from the
+  # secret into an environment variable, never echoed, and curl's output is discarded.
+  deploy-api:
+    name: deploy the API to Render after the migrations
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'push'
+      && github.ref == 'refs/heads/main'
+      && needs.deploy-migrations.result == 'success'
+    needs: [deploy-migrations]
+    steps:
+      - name: Ask Render to deploy
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK is not set, so nothing was deployed from here." \
+                 "Render's own auto-deploy is expected to be doing it; see docs/deploy-migrations.md."
+            exit 0
+          fi
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$RENDER_DEPLOY_HOOK") || {
+            echo "::error::The deploy request to Render could not be sent."
+            exit 1
+          }
+          if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
+            echo "::error::Render answered HTTP $status to the deploy request."
+            exit 1
+          fi
+          echo "Render accepted the deploy request (HTTP $status)."
