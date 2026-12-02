@@ -47,6 +47,8 @@ from pathlib import Path
 
 import pytest
 
+from tests.later_retier_788 import MIGRATION_788, before_788
+
 API_ROOT = Path(__file__).resolve().parents[1]
 MIGRATIONS = API_ROOT / "migrations"
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
@@ -478,7 +480,7 @@ def test_the_four_functions_are_their_last_definition_plus_exactly_the_added_lin
             (SETTLE, "settle_receipt_atomic",
              r"PERFORM public\.carry_audit_actor\(p_journal_entry->>'audit_actor', p_journal_entry->>'created_by', NULLIF\(p_journal_entry->>'firm_id', ''\)::uuid\); ",
              ("p_journal_entry - 'audit_actor'", "p_journal_entry"))):
-        live = _norm(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure"))
+        live = _norm(before_788(_text(dsn, f"SELECT prosrc FROM pg_proc WHERE oid = '{sig}'::regprocedure")))   # 788's re-tier, undone
         live, n = re.subn(carry, "", live, count=1)
         assert n == 1, f"{name} does not carry the audit actor exactly once"
         live, n = re.subn(LATER_546[name], "", live, count=1)        # migration 546: a privileged call names a client of its firm
@@ -570,6 +572,7 @@ def test_the_rollback_restores_the_previous_definitions_and_the_actor_is_lost_an
     for later in sorted(MIGRATIONS.glob("54[67]_*.sql")):       # 545 over a database that carries 546 and 547 gives back 545 alone (547 redefines the reader)
         if not later.name.endswith("_rollback.sql"):
             assert _psql_file(dsn, later).returncode == 0
+    assert _psql_file(dsn, MIGRATION_788).returncode == 0          # and 788 re-tiers the wrappers' caller check from what is live
     ok, jid = _post(dsn, "service", "RB-2", created_by=PEOPLE["manager_a"][0])
     assert ok and {r[2] for r in _audit(dsn, f"entity_id = '{jid}'")} == {PEOPLE["manager_a"][1]}
     assert _sources(dsn) == before, "a rollback and a re-apply must give back the same definitions"
@@ -584,4 +587,5 @@ def test_applying_it_twice_changes_nothing(dsn):
     for later in sorted(MIGRATIONS.glob("54[67]_*.sql")):      # 547 redefines the reader again: the chain's definition is 545 then 546 then 547
         if not later.name.endswith("_rollback.sql"):
             assert _psql_file(dsn, later).returncode == 0
-    assert _sources(dsn) == before, "545 then 546 then 547 must give back the chain's definitions"
+    assert _psql_file(dsn, MIGRATION_788).returncode == 0         # then 788, which re-tiers the wrappers' caller check from what is live
+    assert _sources(dsn) == before, "545 then 546 then 547 then 788 must give back the chain's definitions"

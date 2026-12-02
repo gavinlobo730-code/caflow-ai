@@ -9,7 +9,8 @@ WHAT WAS WRONG
 WHAT THIS HOLDS
     * THE RULE (`services/journal_approval_rule`): with the firm's switch off, anyone who may write the books may post, at either door;
       with it on, only someone who may approve may post a new entry, post a draft, or correct or delete an entry already posted. A
-      Manager the Team grid gives `approve` is an approver. An Executive (no `write`) may post at neither.
+      Manager the Team grid gives `approve` is an approver. An Executive holds `write` since POST-B-349 (3-12-2026), so posts while the
+      switch is off and not while it is on; a Reviewer (no `write`) may post at neither.
     * THE DOORS: the create door asks the rule only for an entry sent as posted (a draft is saved by any writer); the draft-post route
       admits `write` and asks the rule; the correction and the delete ask it only for a posted entry.
     * THE DRAFT-POST SCOPE: since the route admits a Manager, who is assignment-scoped, posting a draft of a client the caller cannot open
@@ -36,6 +37,7 @@ THEIRS = "c-theirs"
 PARTNER = {"id": "u-p", "firm_id": FIRM, "auth_user_id": "a-p", "email": "p@f.test", "role": "Partner"}
 MANAGER = {"id": "u-m", "firm_id": FIRM, "auth_user_id": "a-m", "email": "m@f.test", "role": "Manager"}
 EXECUTIVE = {"id": "u-e", "firm_id": FIRM, "auth_user_id": "a-e", "email": "e@f.test", "role": "Executive"}
+REVIEWER = {"id": "u-r", "firm_id": FIRM, "auth_user_id": "a-r", "email": "r@f.test", "role": "Reviewer"}
 MANAGER_GRANTED_APPROVE = {**MANAGER, "id": "u-mg", "permission_overrides": {"accounting:approve": True}}
 
 
@@ -64,8 +66,9 @@ def allow_clients(monkeypatch):
     (PARTNER, True, True),
     (MANAGER, True, False),
     (MANAGER_GRANTED_APPROVE, True, True),
-    (EXECUTIVE, False, False),
-], ids=["partner", "manager", "manager-granted-approve", "executive"])
+    (EXECUTIVE, True, False),
+    (REVIEWER, False, False),
+], ids=["partner", "manager", "manager-granted-approve", "executive", "reviewer"])
 def test_who_may_post_with_the_switch_off_and_on(user, off, on):
     assert rule.may_post(user) is off
     rule.set_required(FIRM, True)
@@ -123,7 +126,8 @@ def _rbac_pair(fn) -> tuple[str, str]:
 
 def test_the_draft_post_route_admits_what_the_create_route_admits():
     assert _rbac_pair(acct.post_draft_journal) == _rbac_pair(acct.create_journal_entry) == ("accounting", "write")
-    assert not can_user(EXECUTIVE, "accounting", "write"), "an Executive is refused by the route itself"
+    assert can_user(EXECUTIVE, "accounting", "write"), "an Executive is admitted by the route itself (POST-B-349)"
+    assert not can_user(REVIEWER, "accounting", "write"), "a Reviewer is refused by the route itself"
 
 
 def test_a_manager_posts_a_draft_while_the_firm_does_not_require_approval_and_not_where_it_does():

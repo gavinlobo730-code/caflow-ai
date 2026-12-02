@@ -408,7 +408,8 @@
   },
   "Executive": {
     "accounting": [
-      "read"
+      "read",
+      "write"
     ],
     "ai": [
       "read"

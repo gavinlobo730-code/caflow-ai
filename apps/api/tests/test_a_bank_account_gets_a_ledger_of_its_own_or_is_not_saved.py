@@ -156,11 +156,12 @@ def test_an_inactive_ledger_is_refused(monkeypatch):
     assert e.value.status_code == 422 and "not active" in str(e.value.detail)
 
 
-def test_an_executive_who_names_no_ledger_is_told_a_manager_must_add_it_and_nothing_is_saved(monkeypatch):
-    # The ledger is inserted as the caller and the chart's own gate is Manager or above, so for an Executive the old code saved the
-    # account unlinked without a word; the new one said "try again", which never works. It now says who can.
+def test_a_member_without_the_books_write_who_names_no_ledger_is_told_who_can_add_it_and_nothing_is_saved(monkeypatch):
+    # The ledger is inserted as the caller and the chart's own gate is `accounting` `write`, so for a member without it the old code saved
+    # the account unlinked without a word; the new one said "try again", which never works. It now says who can. Since POST-B-349 an
+    # Executive holds the pair by default, so the member here is an Executive whose own tick on the Team grid says no.
     db = _setup(monkeypatch)
-    executive = {**CALLER, "role": "Executive"}
+    executive = {**CALLER, "role": "Executive", "permission_overrides": {("accounting", "write"): False}}
     with pytest.raises(HTTPException) as e:
         banking.create_bank_account(BankAccountIn(client_id=CLIENT, bank_name="HDFC Bank", account_no="50100234567890",
                                                   opening_balance_paise=0, opening_balance_date="2026-04-01"), executive)

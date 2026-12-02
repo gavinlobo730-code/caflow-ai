@@ -257,7 +257,7 @@ def list_customers(
 @router.post("/")
 def create_customer(
     data: CustomerIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     try:
         # task #231 audit finding: client_id was never checked against the
@@ -416,7 +416,7 @@ def _rows_the_batch_answered_for(sent: list, answered: list, errors: list) -> li
 @router.post("/bulk")
 def bulk_create_customers(
     data: CustomerBulkIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     """Bulk customer import (CSV upload).
 
@@ -727,7 +727,7 @@ def get_customer(
 def update_customer(
     customer_id: str,
     data: CustomerUpdateIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     try:
         # POST-A-399. What the model names in CLEARABLE and the request sent empty is a clear (written NULL), a customer's PAN and TAN among

@@ -390,7 +390,7 @@ export default function PriceListsPanel({
                 description="A default price list belongs to a customer. Add this client's customers, then choose each one's list here."
                 action={
                   <EmptyStateActions>
-                    <EmptyStateAction requires={["client", "write"]} icon={<Plus size={14} />} label="Add Customer"
+                    <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Add Customer"
                       onClick={onAddCustomer} />
                   </EmptyStateActions>
                 }

@@ -1195,7 +1195,9 @@ CONTROLS = (
      "and the year-end notes and review events are firm-wide again",
      lambda: _migration_sql("483_the_role_tiers_and_client_scopes_the_api_gives_four_more_tables_reach_the_database_rollback.sql"),
      ("vendors", "knowledge_articles", "cross_client_matches", "year_end_notes", "year_end_review_events"),
-     {("exec_assigned", "vendors", "insert"), ("exec_assigned", "knowledge_articles", "update"),
+     # An assigned Executive writing `vendors` is no longer a hole: since migration 788 (POST-B-349) the supplier master asks
+     # `accounting` `write`, which an Executive holds, so that cell stays green whether or not 483 is rolled back.
+     {("exec_assigned", "knowledge_articles", "update"),
       ("exec_assigned", "cross_client_matches", "delete"), ("exec_unassigned", "year_end_notes", "select"),
       ("reviewer", "year_end_review_events", "insert"), ("manager", "vendors", "delete")}),
     ("portal-contacts-484-reopened",
@@ -1237,8 +1239,9 @@ CONTROLS = (
       "service_catalogue", "bank_accounts", "bank_transactions"),
      {("reviewer", "client_sales_invoices", "insert"), ("reviewer", "purchase_bills", "update"),
       ("reviewer", "receipts", "delete"), ("reviewer", "bank_transactions", "update"),
-      ("reviewer", "credit_notes", "insert"), ("reviewer", "bank_accounts", "delete"),
-      ("exec_assigned", "service_catalogue", "insert"), ("exec_assigned", "credit_notes", "update")}),
+      ("reviewer", "credit_notes", "insert"), ("reviewer", "bank_accounts", "delete")}),
+     # The two assigned-Executive cells this control measured (a catalogue item inserted, a credit note updated) are the
+     # Executive's own work since migration 788 (POST-B-349), so they stay green; the Reviewer's cells are the hole.
     ("reviewer-writes-slice-2-488-reopened",
      "migration 488 rolled back: a Reviewer assigned to the client writes its returns, filings, year-end records and "
      "company registrations again",

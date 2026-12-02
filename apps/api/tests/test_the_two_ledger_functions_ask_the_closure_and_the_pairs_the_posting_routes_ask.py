@@ -88,11 +88,19 @@ def test_the_rollback_renames_the_original_back_and_restores_486s_wrapper_from_4
 
 # ── 2. THE PAIRS ────────────────────────────────────────────────────────────────
 
+RETIER_788 = API_ROOT / "migrations" / "788_an_executive_raises_and_posts_the_day_to_day_documents.sql"
+
+
 def _pairs() -> list[tuple[str, str, str]]:
+    """The pair list as the live function holds it: 533's, then migration 788's re-tier, which rewrote the live definition replacing
+    `["accounting","write","Manager"]` with Executive (POST-B-349) rather than restating the function."""
     body = _function("post_journal_atomic")
     m = re.search(r"assert_caller_acts_for\('post_journal_atomic',.*?'(\[\[.*?\]\])'::jsonb\)", body, re.S)
     assert m, "the pair list was not found"
-    return [tuple(p) for p in json.loads(m.group(1))]
+    pairs = [tuple(p) for p in json.loads(m.group(1))]
+    retier = RETIER_788.read_text(encoding="utf-8")
+    assert """'["accounting","write","Manager"]', '["accounting","write","Executive"]'""" in retier, "788 no longer re-tiers the pair"
+    return [(r, a, "Executive") if (r, a, t) == ("accounting", "write", "Manager") else (r, a, t) for r, a, t in pairs]
 
 
 def _lowest_role(resource: str, action: str) -> str:

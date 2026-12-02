@@ -241,7 +241,7 @@ def list_vendors(
 @router.post("/")
 def create_vendor(
     vendor_in: VendorIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     """Create a vendor. IT Act §194C/194I/194J: TDS section tracked per vendor."""
     try:
@@ -471,7 +471,7 @@ def _finish_vendor_creation(db, vendor: dict, payload: dict, current_user: dict)
 @router.post("/bulk")
 def create_vendors_bulk(
     body: VendorBulkIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     """Bulk-create vendors in ONE request — replaces the CSV-import UI's
     N-sequential-POST loop (a 100-row import was 100 round-trips, multiplied
@@ -762,7 +762,7 @@ def _merged_residency_problem(sent: dict, stored: dict) -> Optional[str]:
 def update_vendor(
     vendor_id: str,
     data: VendorUpdateIn,
-    current_user: dict = Depends(rbac("client", "write")),
+    current_user: dict = Depends(rbac("accounting", "write")),  # POST-B-349: an Executive adds the party on a document
 ):
     """Partial update of vendor."""
     try:

@@ -9,8 +9,9 @@ WHAT WAS WRONG
     correction).
 
 WHAT THIS HOLDS (real Postgres, as each person)
-    * THE TIER, on all eight tables: a Partner, a Manager assigned to the client, an Executive the grid granted `accounting:write`
-      write a draft's line; a Reviewer, an Executive the grid did not grant and a Manager the grid denied are refused: an INSERT is
+    * THE TIER, on all eight tables: a Partner, a Manager assigned to the client and an Executive (who holds `accounting:write` by role
+      since migration 788, POST-B-349; `executive_granted` is also granted it on the grid) write a draft's line; a Reviewer and a
+      Manager the grid denied are refused: an INSERT is
       an error, and an UPDATE or a DELETE finds no row (the policy filters it, as it does for a member the assignment scope hides
       the document from); the people the tier refuses can still READ the line. A Manager assigned to no client is in the matrix
       too, but that person is refused by the assignment scope that was there before the migration, so that case shows the scope
@@ -49,6 +50,8 @@ import uuid
 from pathlib import Path
 
 import pytest
+
+from tests.later_retier_788 import MIGRATION_788
 
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
 
@@ -96,8 +99,9 @@ TABLES = list(SPECS)
 WITH_DRAFT = [t for t in TABLES if SPECS[t][2]]
 WITH_UNIT = [t for t in TABLES if SPECS[t][3]]
 STATE_CASES = [(t, s) for t in WITH_DRAFT for s in SPECS[t][4]]
-TIER = {"partner": True, "manager_a": True, "executive_granted": True,
-        "reviewer_a": False, "executive_a": False, "manager_denied": False, "manager_none": False}
+# An Executive holds `accounting` `write` by role since migration 788 (POST-B-349), so `executive_a` writes a draft's line too.
+TIER = {"partner": True, "manager_a": True, "executive_granted": True, "executive_a": True,
+        "reviewer_a": False, "manager_denied": False, "manager_none": False}
 
 
 def _q(value) -> str:
@@ -441,7 +445,8 @@ def test_the_write_tier_asks_who_is_calling_once_per_query_and_not_once_per_row(
         for expr in (using, check):
             assert expr.count("my_permission(") == expr.count("( SELECT my_permission("), f"{name}: {expr}"
         assert "my_permission(" in (using + check), name
-        assert "'Manager'" in (using + check) and "'accounting'" in (using + check) and "'write'" in (using + check), name
+        # the tier 788 set (POST-B-349): accounting write at Executive
+        assert "'Executive'" in (using + check) and "'accounting'" in (using + check) and "'write'" in (using + check), name
 
 
 # ── DELETING A CATALOGUE ITEM: THE FOREIGN KEY'S SET NULL IS AN UPDATE OF THE LINE ──────────────────────────
@@ -645,5 +650,7 @@ def test_a_second_run_of_the_migration_changes_nothing(world):
     before = _catalogue(world.dsn)
     assert len([r for r in before if r[0] == "p"]) == 24 and len([r for r in before if r[0] == "t"]) == 6 and len([r for r in before if r[0] == "f"]) == 1
     done = _psql_file(world.dsn, MIGRATION)
+    assert done.returncode == 0, done.stderr
+    done = _psql_file(world.dsn, MIGRATION_788)          # the head carries 788's re-tier of these policies, rewritten from what is live
     assert done.returncode == 0, done.stderr
     assert _catalogue(world.dsn) == before

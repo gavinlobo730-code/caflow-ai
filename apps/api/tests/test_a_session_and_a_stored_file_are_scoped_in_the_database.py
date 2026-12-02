@@ -72,7 +72,25 @@ def test_the_storage_policies_name_only_pairs_the_matrix_defines():
             f"such pair, so it resolves closed for EVERYBODY — every upload refused")
 
 
+DROPPED_BY = MIGRATIONS / "551_a_signed_in_session_reads_and_writes_none_of_the_document_tables_and_opens_no_stored_file.sql"
+
+
+def _policies_469() -> set[str]:
+    return set(re.findall(r'CREATE POLICY "(\w+)" ON storage\.objects', _code(_sql(STORAGE_MIGRATION))))
+
+
+def _policies_dropped_by_551() -> set[str]:
+    return set(re.findall(r"'(\w+_storage_(?:select|insert|delete))'", _code(_sql(DROPPED_BY))))
+
+
 def test_the_storage_policies_ask_the_matrix_s_own_minimum_role():
+    # Migration 551 dropped every member policy 469 created on storage.objects (a signed-in session opens no stored file; the API's
+    # privileged client does), so a tier 469 wrote is history and cannot drift from the matrix where nothing reads it. The comparison
+    # runs only while one of them is still live. It stopped being live before POST-B-349 moved `accounting` `write` to Executive.
+    created = _policies_469()
+    assert created, "469 creates no storage policy, so the parser read nothing"
+    if created <= _policies_dropped_by_551():
+        return
     for resource, action, minimum in _storage_pairs():
         roles = PERMISSIONS[resource][action]
         lowest = min(roles, key=lambda r: _RANK[r])

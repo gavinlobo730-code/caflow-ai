@@ -1355,7 +1355,8 @@ function Vendors({ clientId }: { clientId: string }) {
   // Adding, importing, editing and reactivating a vendor ask `client` `write` (a Manager or a Partner); deactivating and
   // deleting one ask `client` `delete` (a Partner). Each was offered to every member and came back refused (POST-A-455).
   const { can: canDo } = usePermissions();
-  const mayEditParty = canDo("client", "write");
+  // A supplier is added or edited on the books' pair, as its API route asks (POST-B-349, migration 788).
+  const mayEditParty = canDo("accounting", "write");
   const mayRemoveParty = canDo("client", "delete");
   const [vendors, setVendors] = useState<VendorRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -2496,9 +2497,9 @@ function Vendors({ clientId }: { clientId: string }) {
         emptyDescription="Add the suppliers this client buys from, or bring the list in from a CSV file or a Tally export. Bills, TDS and input credit are all worked out per vendor."
         emptyAction={
           <EmptyStateActions>
-            <EmptyStateAction requires={["client", "write"]} icon={<Plus size={14} />} label="Add Vendor"
+            <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Add Vendor"
               onClick={() => { setEditingVendor(null); setShowForm(true); }} />
-            <EmptyStateAction requires={["client", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
+            <EmptyStateAction requires={["accounting", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
               onClick={() => setShowImport(true)} />
             <EmptyStateAction requires={["accounting", "approve"]} variant="secondary" label="Migrate from Tally" href="/migration" />
           </EmptyStateActions>
