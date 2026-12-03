@@ -1,7 +1,8 @@
 # PracticeSync API: tenant isolation and the security model
 
-This file describes how the API keeps one firm's data apart from another's, as the code does it today. How to report a
-vulnerability will be in a root `SECURITY.md` once private reporting is switched on (POST-B-018).
+This file describes how the API keeps one firm's data apart from another's, as the code does it today. To report a
+vulnerability, use **Report a vulnerability** on this repository's **Security** tab (GitHub's private reporting, switched
+on 3 December 2026), never a public issue.
 
 ## Who the database sees
 
