@@ -162,7 +162,9 @@ def test_the_scan_reads_real_frontend_writes():
     # 13 -> 10 (POST-A-208, POST-A-442): app/gst/page.tsx and app/income-tax/page.tsx 1 -> 0 each (the compliance_calendar insert
     # went to POST /api/compliance/calendar) and app/mca/page.tsx 1 -> 0 (the mca_filings insert went to
     # POST /api/mca-workspace/filings). 13 - 3 = 10 exactly, and the per-file tally moved on those three pages only.
-    assert len(seen) > 9, (
+    # 10 -> 8 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 2 -> 0, the schedule's insert and its switch went to
+    # POST and PATCH /api/scheduled-reports/schedules. 10 - 2 = 8 exactly.
+    assert len(seen) > 7, (
         f"only {len(seen)} frontend write payloads found — the scan is not "
         "reading the code it claims to")
     assert "it_notices" in seen, (

@@ -446,7 +446,9 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     #
     # 8 + 8 + 14 = 30 columns, and 150 - 30 = 120 exactly. The per-file tally against the merge base, and against main of
     # 17-11-2026, moved on these three files and nothing else.
-    assert len(scan_writes(WEB)) >= 120, "write scan found too little — parser likely broke"
+    # 120 -> 112 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 8 -> 0, the schedule's insert (seven columns) and
+    # its switch (one) went to POST and PATCH /api/scheduled-reports/schedules. 120 - 8 = 112 exactly.
+    assert len(scan_writes(WEB)) >= 112, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG
