@@ -79,6 +79,7 @@ from fastapi import HTTPException
 
 from domain.gst import gstr2b_intake, gstr2b_routing
 from domain.gst.gstr2b import parse_gstr2b
+from services import gst_registration_scope
 from services import client_gst_registration_service as regs
 from services import gst_2b_reconciliation_service as recon
 
@@ -172,7 +173,7 @@ def process(db, *, firm_id: str, files: Sequence[dict],
     # cannot be put on a row by a later change.
     names = _client_names(db, firm_id, [h.client_id for h in holders
                                         if visible is None or h.client_id in visible])
-    done: dict[tuple[str, str], str] = {}
+    done: dict[tuple[str, str, str], str] = {}
     results: list[dict] = []
 
     for name, raw, pf in parsed:
@@ -263,7 +264,8 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
                        client_name=client_name)
 
     period = str(intake.period)
-    key = (client_id, period)
+    # One per client, month AND registration (POST-B-091): two registrations' 2Bs for one month are two reconciliations.
+    key = (client_id, period, gstr2b_routing.normalise(parsed.gstin))
     if key in done:
         return _result(
             name, REFUSED, gstin=routing.gstin, period=period,
@@ -273,13 +275,12 @@ def _one(db, *, firm_id, name, raw, parsed, holders, names, visible, can_access,
                     f"Nothing was replaced: choose which of the two is the one "
                     f"you mean and upload it on its own."))
 
-    previous = recon.previous_reconciliation(
-        db, firm_id=firm_id, client_id=client_id, period=period)
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, parsed.gstin):
+        previous = recon.previous_reconciliation(db, firm_id=firm_id, client_id=client_id, period=period)
     relation = (gstr2b_intake.download_relation(previous.get("generated_on"), parsed.generated_on)
                 if previous else None)
-    # Older than the reconciliation it would replace only where that one is the SAME registration's (or recorded none, so cannot be
-    # shown to be another's). A client with two registrations holds one reconciliation a month, and the other registration's 2B is a
-    # different download, not a stale one: it takes the replace path below, with the intake's registration caveat.
+    # Older than the reconciliation it would replace only where that one is the SAME registration's: since migration 794 each
+    # registration keeps its own, and `previous` is read for this file's registration alone (a header recording none is the main one's).
     same_registration = previous is not None and gstr2b_routing.normalise(previous.get("gstin")) in (
         "", gstr2b_routing.normalise(parsed.gstin))
     if relation == gstr2b_intake.OLDER_DOWNLOAD and same_registration:

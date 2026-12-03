@@ -1501,9 +1501,10 @@ def read_gstr2b_reconciliation(
     client_id: str = Query(...),
     *,
     period: Annotated[PeriodMMYYYY, Query(description='MMYYYY e.g. 042025')],
+    gstin: Optional[str] = Query(None, description="Which registration's reconciliation; omit for the main one (POST-B-091)"),
     current_user: dict = Depends(rbac("gst", "read")),
 ):
-    """What the last reconciliation for this period found.
+    """What the last reconciliation for this period found, for one registration: each keeps its own (migration 794).
 
     The reason this exists at all: the reconciliation it replaces ran in the
     browser and threw its answer away on refresh, so reopening the screen next
@@ -1517,7 +1518,7 @@ def read_gstr2b_reconciliation(
     from core.supabase_client import get_supabase
     return api_response(True, gst_2b_reconciliation_service.read_reconciliation(
         get_supabase(), firm_id=current_user["firm_id"],
-        client_id=client_id, period=period))
+        client_id=client_id, period=period, gstin=gstin))
 
 
 class GSTR9In(BaseModel):

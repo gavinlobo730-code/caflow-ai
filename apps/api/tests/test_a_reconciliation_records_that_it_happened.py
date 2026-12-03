@@ -182,7 +182,7 @@ def test_the_reconciliation_service_paginates_its_reads():
     src = inspect.getsource(svc)
     assert "_paginate_all" not in src, "a private pager is back: use core.db_paging.fetch_all"
     assert "from core.db_paging import" in src
-    for fn in ("read_book_bills", "read_reconciliation"):
+    for fn in ("read_book_bills", "_read_reconciliation"):   # `read_reconciliation` opens its registration's scope (POST-B-091)
         body = inspect.getsource(getattr(svc, fn))
         assert "fetch_all(" in body, f"{fn} must page; a bare execute() caps at 1000"
 
