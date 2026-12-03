@@ -237,6 +237,29 @@ class _Query:
         self._pending = rows
         return self
 
+    def upsert(self, row, *, on_conflict: str = "id", ignore_duplicates: bool = False):
+        """`INSERT ... ON CONFLICT (on_conflict) DO NOTHING` when `ignore_duplicates`, else `DO UPDATE`. A row whose
+        conflict columns match a stored row is skipped (or merged into it); the others are inserted."""
+        rows = row if isinstance(row, list) else [row]
+        keys = [k.strip() for k in on_conflict.split(",")]
+        for k in keys:
+            self._check_column(k)
+        stored = self.db.rows.setdefault(self.table, [])
+        written = []
+        for r in rows:
+            for col, val in r.items():
+                self._check_column(col)
+                self._check_value(col, val)
+            hit = next((s for s in stored if all(s.get(k) == r.get(k) for k in keys)), None)
+            if hit is None:
+                stored.append(r)
+                written.append(r)
+            elif not ignore_duplicates:
+                hit.update(r)
+                written.append(hit)
+        self._pending = written
+        return self
+
     def update(self, fields: dict):
         for col, val in fields.items():
             self._check_column(col)

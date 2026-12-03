@@ -54,7 +54,7 @@ def test_a_report_can_be_scheduled_exactly_when_the_server_makes_a_document_of_i
         assert k.available == (k.export_id is not None), k.id
         if k.available:
             assert k.reason is None
-            assert R.ATTACHMENT_FORMAT in exports.REPORTS[k.export_id], f"{k.id} is not offered as a {R.ATTACHMENT_FORMAT}"
+            assert R.ATTACHMENT_FORMATS[0] in exports.REPORTS[k.export_id], f"{k.id} is not offered as a PDF"
         else:
             assert k.reason and k.reason.endswith(".")
 
@@ -155,7 +155,7 @@ def test_the_dates_a_schedule_hands_the_export_are_the_dates_the_export_reads(ki
     params = R.export_params(kind.id, period)
     assert all(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v) for v in params.values())   # vacuous for an ageing: it has none
     with pytest.raises(_Reached):
-        exports._document(kind.export_id, R.ATTACHMENT_FORMAT, svc=spy, db=None, firm_id="f", client_id="c", p=params)
+        exports._document(kind.export_id, R.ATTACHMENT_FORMATS[0], svc=spy, db=None, firm_id="f", client_id="c", p=params)
     start, end = period.start.isoformat(), period.end.isoformat()
     if kind.id == "trial_balance":
         assert spy.seen == {"as_of_date": end, "start_date": None}
@@ -229,7 +229,7 @@ def _run_a_scheduled_ageing(kind_id, monkeypatch, *, handed=None):
         monkeypatch.setattr(service, name, wrapper)
     kind = R.kind_of(kind_id)
     params = R.export_params(kind_id, R._month_period(2026, 9)) if handed is None else handed
-    doc = exports._document(kind.export_id, R.ATTACHMENT_FORMAT, svc=None, db=_books_as_stored_on_the_prepared_day(),
+    doc = exports._document(kind.export_id, R.ATTACHMENT_FORMATS[0], svc=None, db=_books_as_stored_on_the_prepared_day(),
                             firm_id="F", client_id="C", p=params)
     return seen["data"], doc
 
@@ -259,7 +259,7 @@ def _trial_balance_total_debit(monkeypatch):
         return seen["tb"]
     svc.trial_balance = recording
     params = R.export_params("trial_balance", R._month_period(2026, 9))
-    exports._document("trial-balance", R.ATTACHMENT_FORMAT, svc=svc, db=None, firm_id="F", client_id="C", p=params)
+    exports._document("trial-balance", R.ATTACHMENT_FORMATS[0], svc=svc, db=None, firm_id="F", client_id="C", p=params)
     held_on_the_last_day = sum(total for _, raised, total, _s in DOCUMENTS if D(raised) <= PERIOD_ENDS)
     return seen["tb"]["total_debit_paise"], held_on_the_last_day
 

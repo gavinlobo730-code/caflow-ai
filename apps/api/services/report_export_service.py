@@ -253,6 +253,26 @@ def export_report(report: str, fmt: str, *, svc, db, firm_id: str, client_id: st
     return _render(doc, fmt, db=db, firm_id=firm_id, client_id=client_id, generated_on=generated_on)
 
 
+def export_for_schedule(report: str, formats: tuple[str, ...], *, svc, db, firm_id: str, client_id: str,
+                        params: Optional[dict] = None, generated_on: Optional[str] = None) -> list[ExportedFile]:
+    """A scheduled report as one file per format, every file drawn from ONE reading of the books (PRE-B-002).
+
+    The owner decided on 30 November 2026 that a schedule prepares its report as PDF and Excel. Reading the books once and
+    drawing both files from that one document is what makes the two agree: two calls to `export_report` would read the ledger
+    twice, and an entry posted between them would put a figure in one file that the other does not have. The spreadsheet is
+    offered here for every schedulable report, including the trial balance and the two ageing reports whose download route offers
+    a PDF only (`REPORTS`): that route's limit is about which buttons a screen shows, and the sheet is built by the same
+    `build_report_xlsx` from the same document. The ledger and the Day Book are not schedulable (`domain/reporting/report_schedule.
+    NOT_SCHEDULABLE_EXPORTS`), and their ceilings, the one place `_document` reads the format, are the PDF's here.
+    """
+    _refuse_unknown(report, PDF)
+    for fmt in formats:
+        if fmt not in (PDF, XLSX):
+            raise ExportRefused(f"A scheduled report is prepared as {PDF} or {XLSX}, not {fmt!r}.")
+    doc = _document(report, PDF, svc=svc, db=db, firm_id=firm_id, client_id=client_id, p=params or {})
+    return [_render(doc, fmt, db=db, firm_id=firm_id, client_id=client_id, generated_on=generated_on) for fmt in formats]
+
+
 def export_form_3cd(register: dict, fmt: str, *, db, firm_id: str, client_id: str,
                     generated_on: Optional[str] = None) -> ExportedFile:
     """The Form 3CD register (`services.form_3cd_service.build`'s answer) as a working paper, or an `ExportRefused` saying why not.
