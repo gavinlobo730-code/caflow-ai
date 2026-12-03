@@ -53,6 +53,8 @@ import {
 import { Callout } from "@/components/ui/callout";
 import { ActivityMini } from "@/components/documents/ActivityMini";
 import { IssueReadinessPanel } from "@/components/invoices/IssueReadinessPanel";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
 import { HELD_SENTENCE, holdsTheIssue, type ReadinessState } from "@/lib/invoices/issueReadiness";
 import { editorMode } from "@/lib/invoices/editorMode";
 import { formatPaise } from "@/lib/money/format";
@@ -238,6 +240,13 @@ export function InvoiceEditor({
   );
   const [supplyStateCode, setSupplyStateCode] = useState(existing?.supply_state_code ?? duplicateSeed?.supply_state_code ?? "");
   const [isInterstate, setIsInterstate] = useState(existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false);
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS ISSUES IT (POST-B-091). Null until the person chooses: the box then shows what the
+  // invoice stores (none is the main registration). The state the preview is supplied from is the chosen registration's.
+  const registrations = useDocumentRegistrations(clientId);
+  const storedRegistration = existing?.registration_gstin ?? null;
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
+  const supplierState = supplierStateFor(registrations.list, chosenRegistration, clientStateCode);
   // GSTR-1 classification (migration 268). These three decide which table of the
   // return the invoice lands in — nil-rated and exempt supplies belong in table 8
   // rather than as taxable turnover, and an SEZ supply is zero-rated. The
@@ -487,8 +496,9 @@ export function InvoiceEditor({
     shippingBillDate: existing?.shipping_bill_date ?? "",
     portCode: existing?.port_code ?? "",
     lines: initialLines, currency, exchangeRate,
+    registrationChoice: null as string | null,
   });
-  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate };
+  const currentSnapshot = { customerId, invoiceNo, invoiceDate, dueDate, referenceNo, creditDays, supplyStateCode, isInterstate, notes, roundOffEnabled, supplyType, invoiceType, isReverseCharge, shippingBillNo, shippingBillDate, portCode, lines, currency, exchangeRate, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && saving === null, undefined, confirmDialog);
 
@@ -569,15 +579,22 @@ export function InvoiceEditor({
   const termValue = termCustom
     ? CUSTOM_TERM
     : (creditDays === "" ? "" : termLabelForDays(Number.isNaN(parseInt(creditDays, 10)) ? null : parseInt(creditDays, 10)));
-  const gstAuto = !!(clientStateCode && supplyStateCode);
+  const gstAuto = !!(supplierState && supplyStateCode);
   // Only show a "@ x%" on the GST head rows when every posted line shares one
   // rate — otherwise the summed amount is a blend and a single % would mislead.
   const rateSet = Array.from(new Set(lines.filter(isValidLine).map((l) => l.gst_rate)));
   const uniformRate: number | null = rateSet.length === 1 ? rateSet[0] : null;
 
-  function deriveInterstate(supplyState: string, fallback: boolean): boolean {
-    if (clientStateCode && supplyState) return clientStateCode !== supplyState;
+  function deriveInterstate(supplyState: string, fallback: boolean, from: string = supplierState): boolean {
+    if (from && supplyState) return from !== supplyState;
     return fallback;
+  }
+
+  // Another registration is another state the invoice is supplied from, so whether it is inter-State is worked out again.
+  function onRegistrationChange(gstin: string) {
+    setRegistrationChoice(gstin);
+    const from = supplierStateFor(registrations.list, gstin, clientStateCode);
+    setIsInterstate((prev) => deriveInterstate(supplyStateCode ?? "", prev, from));
   }
 
   // ── Field handlers (identical semantics to the legacy form) ───────────────────
@@ -878,6 +895,7 @@ export function InvoiceEditor({
           ...shippingBillSent,
           lines: linePayload,
           ...docDiscountPayload,
+          ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
         }, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update invoice");
         // The draft on the server is what the editor shows now, so a failed issue below leaves nothing unsaved.
@@ -901,6 +919,7 @@ export function InvoiceEditor({
           ...docDiscountPayload,
           currency: isForeign ? currency : undefined,
           exchange_rate: isForeign ? exchangeRate : undefined,
+          ...registrationPayload(registrations.list, chosenRegistration, null),
         }, token);
         if (!created.success) throw new Error(created.error ?? "Failed to create invoice");
         const inv = created.data as {
@@ -1241,6 +1260,9 @@ export function InvoiceEditor({
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
               <p className="mt-1 text-3xs text-ps-hint">Auto-set from terms; edit for a custom date.</p>
             </div>
+            <DocumentRegistrationField id="inv-registration" registrations={registrations} stored={storedRegistration}
+              value={chosenRegistration} onChange={onRegistrationChange} disabled={isLocked}
+              note={isLocked ? "Frozen once issued (CGST Rule 46)." : "The state it is supplied from, and the return it is declared in."} />
             <div id="inv-supply-state">
               <label className="block text-xs font-medium text-ps-label mb-1">Supply State</label>
               <StateLookup placeOfSupply value={supplyStateCode ?? ""} onChange={onSupplyStateChange}
@@ -1272,7 +1294,7 @@ export function InvoiceEditor({
                 {isLocked
                   ? "Frozen once issued (CGST Act §34)."
                   : gstAuto
-                  ? `Auto: ${stateNameForCode(clientStateCode)} → ${stateNameForCode(supplyStateCode)} = ${isInterstate ? "IGST" : "CGST + SGST"}`
+                  ? `Auto: ${stateNameForCode(supplierState)} → ${stateNameForCode(supplyStateCode)} = ${isInterstate ? "IGST" : "CGST + SGST"}`
                   : "Set automatically from the supply state."}
               </p>
             </div>

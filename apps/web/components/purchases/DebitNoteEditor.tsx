@@ -20,6 +20,8 @@ import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { Trash2, Plus, Loader2, AlertCircle, Upload } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 import { VendorLookup, type VendorLike } from "@/components/lookups/VendorLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
@@ -113,6 +115,8 @@ export interface DebitNoteDetail {
   /** Whether the goods on the note physically went back to the supplier (null = not stated). The server obeys it. */
   goods_returned?: boolean | null;
   is_interstate?: boolean;
+  /** The client's GST registration it is received under (POST-B-091); null is the main registration. */
+  registration_gstin?: string | null;
   is_reverse_charge?: boolean;
   status: string;
   notes?: string | null;
@@ -189,6 +193,14 @@ export function DebitNoteEditor({
   // correction goes through a fresh note (CGST Act §34), not an edit
   // (routers/debit_notes.py's update_debit_note enforces this identically).
   const isLocked = isEdit && existing?.status !== "draft";
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091): the bill's, for a note against one (the server records it
+  // so and nothing is sent); the one chosen, for a note against none. Null until the person chooses.
+  const registrations = useDocumentRegistrations(clientId);
+  const storedRegistration = existing?.registration_gstin ?? null;
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
+  const registrationSent = billId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
+  const registrationOnCreate = billId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
@@ -276,8 +288,9 @@ export function DebitNoteEditor({
     isInterstate: existing?.is_interstate ?? false,
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines,
+    registrationChoice: null as string | null,
   });
-  const currentSnapshot = { vendorId, dnDate, reason, goodsReturned, notes, billId, isInterstate, isReverseCharge, lines };
+  const currentSnapshot = { vendorId, dnDate, reason, goodsReturned, notes, billId, isInterstate, isReverseCharge, lines, registrationChoice };
   // The question is asked only of a note that names goods; a line's item says so. No rule here: the server decides what each answer does.
   const namesGoods = lines.some((l) => l.product?.kind === "good");
   const goodsAnswer = namesGoods && goodsReturned !== null ? goodsReturned : undefined;
@@ -385,6 +398,7 @@ export function DebitNoteEditor({
               notes: editedText(notes, existing.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
+              ...registrationSent,
             };
         const upd = await apiCall(`/api/debit-notes/${existing.id}`, "PATCH", patchPayload, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update debit note");
@@ -404,6 +418,7 @@ export function DebitNoteEditor({
             notes: notes.trim() || undefined,
             document_url: documentUrl || undefined,
             lines: linePayload,
+            ...registrationOnCreate,
           },
           token,
         );
@@ -550,6 +565,10 @@ export function DebitNoteEditor({
                 </p>
               )}
             </div>
+            <DocumentRegistrationField id="pdn-registration" registrations={registrations} stored={storedRegistration}
+              value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
+              follows={billId ? "Recorded under the registration of the bill it corrects: the credit it changes was taken in that registration's return." : null}
+              note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />
             <div className="col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
               <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Goods returned / rate correction / excess billed"

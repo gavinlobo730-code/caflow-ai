@@ -80,7 +80,9 @@ def test_the_gstin_still_wins_where_both_are_recorded():
 # ── the call sites ───────────────────────────────────────────────────────────
 
 @pytest.mark.parametrize("module_name, func_name", [
-    ("routers.sales_invoices", "_create_invoice_core"),
+    # The sales path places its client in `_supplier_registration` since POST-B-091 (an invoice under an additional GST registration
+    # is supplied from that registration's state); `_create_invoice_core` reaching it is asserted below.
+    ("routers.sales_invoices", "_supplier_registration"),
     ("routers.purchase_bills", "_resolve_vendor_and_interstate"),
 ])
 def test_neither_router_places_its_own_client_by_a_private_helper(
@@ -99,6 +101,14 @@ def test_neither_router_places_its_own_client_by_a_private_helper(
         "cannot see an unregistered client, and it disagrees with the vendor "
         "side of its own comparison"
     )
+
+
+def test_the_sales_create_places_its_client_through_the_one_helper():
+    """The invoice's create reaches `_supplier_registration`, which reaches the authority, and names no private helper of its own."""
+    import routers.sales_invoices as si
+    src = re.sub(r"#[^\n]*", "", inspect.getsource(si._create_invoice_core))
+    assert "_supplier_registration(" in src
+    assert not re.search(r"_get_state_code_from_gstin\(\s*client", src)
 
 
 def test_both_client_reads_name_both_columns():

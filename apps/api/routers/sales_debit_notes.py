@@ -37,7 +37,7 @@ from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
-from models.invoices import InvoiceLineIn
+from models.invoices import InvoiceLineIn, registration_choice
 from domain.gst import compensation_cess
 from domain.accounting import opening_documents as _opening
 from services.note_target_guard import assert_a_note_can_reach
@@ -45,6 +45,7 @@ from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import named_row_ownership
+from services import document_registration
 from services import draft_document_lines
 from core.permissions import rbac
 from services.audit_service import log_document_edit, log_event
@@ -71,11 +72,19 @@ class SalesDebitNoteIn(BaseModel):
     is_interstate: bool = False
     #: The note the Notes box on the new-debit-note screen takes (the create model had no such field, so a note typed there was dropped: POST-A-399).
     notes: str | None = None
+    #: Which of the client's GST registrations it is issued under (POST-B-091). A note against an invoice takes the invoice's; one
+    #: against none takes this, and none chosen is the client's main registration.
+    registration_gstin: str | None = None
 
     @field_validator("notes")
     @classmethod
     def _a_blank_note_is_no_note(cls, v):
         return (v.strip() or None) if isinstance(v, str) else v
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
     @field_validator("lines")
     @classmethod
@@ -99,6 +108,13 @@ class SalesDebitNoteUpdateIn(BaseModel):
     is_interstate: bool | None = None
     lines: list[InvoiceLineIn] | None = None
     notes: str | None = None
+    #: A draft's registration (POST-B-091); refused on an issued note. A null reads "not sent".
+    registration_gstin: str | None = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -273,6 +289,10 @@ def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict = Depends
         # THE CUSTOMER IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
         named_row_ownership.customer_is_the_clients(db, firm_id, client_id, data["customer_id"])
         named_row_ownership.note_invoice_is_its_customers(db, firm_id, client_id, data)   # the invoice it debits is this customer's (POST-A-553)
+        # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
+        payload["registration_gstin"] = document_registration.for_note(
+            db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE, original_id=data.get("sales_invoice_id"),
+            chosen=data.get("registration_gstin"), on=data["debit_note_date"], note="debit note").stored
         sdn = insert_numbered_document_with_lines(
             db, "sales_debit_notes", payload, "debit_note_no",
             lambda s: f"SDN-{fy}-{s:04d}",
@@ -373,6 +393,9 @@ def update_sales_debit_note(sdn_id: str, data: SalesDebitNoteUpdateIn, current_u
                 detail="Only a draft debit note can be edited — issue a new debit note to correct an issued one (CGST Act §34).",
             )
         put_back_on_a_draft(data, draft_clears, status)
+        document_registration.on_note_edit(db, firm_id or "", d, data, link_field="sales_invoice_id", date_field="debit_note_date",
+                                           original_table=document_registration.SALES_INVOICE,
+                                           cleared="sales_invoice_id" in draft_clears, note="debit note")
         if data.get("debit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["debit_note_date"])
             if not _USE_MOCK:

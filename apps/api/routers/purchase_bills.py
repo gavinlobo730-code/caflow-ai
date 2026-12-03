@@ -35,6 +35,7 @@ from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
 from services import draft_document_lines
+from services import document_registration
 from services.credit_terms import resolve_credit_terms, apply_credit_days_due_date, apply_due_date_credit_days
 from services.period_validation_service import period_validation_service
 from services import period_lock_service
@@ -804,9 +805,12 @@ def _resolve_bill_currency(db, firm_id: str, data: dict, current_user: dict):
 
 
 def _resolve_vendor_and_interstate(
-    firm_id: str, client_id: str, vendor_id: str, bulk_cache: Optional[dict] = None,
+    firm_id: str, client_id: str, vendor_id: str, bulk_cache: Optional[dict] = None, registration_state: Optional[str] = None,
 ) -> tuple[dict, bool, object]:
     """The vendor row, whether the supply is interstate, and the db handle.
+
+    `registration_state` is the state of the ADDITIONAL GST registration the bill is received under (POST-B-091): the client receives
+    it there, so that is the client's side of the comparison. None is the main registration, placed by the client's own chain as before.
 
     Extracted VERBATIM from _create_purchase_bill_core so the TDS preview
     endpoint resolves the vendor exactly as the save does. The preview exists
@@ -858,7 +862,9 @@ def _resolve_vendor_and_interstate(
         # `place_of_supply.supplier_state_code` is the authority for this and
         # takes the GSTIN FIRST — CGST §25 makes its first two characters the
         # registration's state — then the recorded column.
-        if bulk_cache is not None:
+        if registration_state:
+            client_state = registration_state
+        elif bulk_cache is not None:
             client_state = _pos.supplier_state_code(
                 {"gstin": bulk_cache.get("client_gstin"),
                  "state_code": bulk_cache.get("client_state_code")}) or ""
@@ -869,6 +875,15 @@ def _resolve_vendor_and_interstate(
                 client_state = _pos.supplier_state_code(client_resp.data[0]) or ""
         is_interstate = bool(vendor_state and client_state and vendor_state != client_state)
     return vendor, is_interstate, db
+
+
+def _bill_registration(firm_id: str, client_id: str, data: dict) -> document_registration.DocumentRegistration:
+    """Which of the client's GST registrations received the bill (POST-B-091): the supplier's invoice names the recipient's GSTIN,
+    and the credit is that registration's to claim. None chosen is the main registration and reads nothing."""
+    if _USE_MOCK or not data.get("registration_gstin"):
+        return document_registration.MAIN
+    from core.supabase_client import get_supabase
+    return document_registration.choose(get_supabase(), firm_id, client_id, data.get("registration_gstin"), on=data["bill_date"])
 
 
 def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
@@ -903,8 +918,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     if not lines_data:
         raise HTTPException(status_code=422, detail="At least one line item is required")
 
+    registration = _bill_registration(firm_id or "", client_id, data)
     vendor, is_interstate, db = _resolve_vendor_and_interstate(
-        firm_id or "", client_id, vendor_id, bulk_cache)
+        firm_id or "", client_id, vendor_id, bulk_cache, registration_state=registration.state_code)
 
     # Snapshot credit terms onto the bill. The vendor's credit_days is the
     # DEFAULT; an explicit due_date or credit_days on the request overrides
@@ -1051,6 +1067,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         "firm_id":               firm_id,
         "client_id":             client_id,
         "vendor_id":             vendor_id,
+        "registration_gstin":    registration.stored,
         "bill_no":               data.get("bill_no", ""),
         "our_reference":         data.get("our_reference"),
         "bill_date":             data["bill_date"],
@@ -1539,13 +1556,50 @@ def _refuse_a_reverse_charge_change_that_leaves_the_total_behind(data: dict, row
                     "totals are worked out again."))
 
 
-def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict) -> None:
-    """The two refusals an edit of an existing bill can meet before it is applied, as one call (the route sits at the lint
-    ratchet's statement baseline): a received bill's locked fields, and a draft's reverse-charge change without its lines."""
+def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, db=None, firm_id: str = "") -> None:
+    """The refusals an edit of an existing bill can meet before it is applied, as one call (the route sits at the lint ratchet's
+    statement baseline): a received bill's locked fields, a draft's reverse-charge change without its lines, and (with the database in
+    hand) the registration a draft is moved to (`_registration_on_a_draft_bill_edit`, POST-B-091)."""
     if status != "draft":
         _reject_locked_bill_fields(data)
     else:
         _refuse_a_reverse_charge_change_that_leaves_the_total_behind(data, row)
+    if db is not None:
+        _registration_on_a_draft_bill_edit(db, firm_id, row, data)
+
+
+def _registration_on_a_draft_bill_edit(db, firm_id: str, row: dict, data: dict) -> None:
+    """The registration a draft bill is received under, on an edit (POST-B-091). Asked only when the edit names one, or moves the
+    date of a draft under an additional one. A received bill never reaches here with one: it is refused as locked content.
+
+    Another registration is another state the bill is received in, so whether it is inter-State changes, and with it the tax on every
+    line: the lines must come with the change, and inter-State is worked out again from the supplier's state and the new one, by the
+    rule the create path uses (`_resolve_vendor_and_interstate`)."""
+    sent = "registration_gstin" in data
+    if not sent and not (data.get("bill_date") and row.get("registration_gstin")):
+        return
+    chosen = data.get("registration_gstin") if sent else row.get("registration_gstin")
+    reg = document_registration.choose(db, firm_id, row["client_id"], chosen, on=data.get("bill_date") or row.get("bill_date"))
+    if not sent:
+        return
+    if reg.stored == (row.get("registration_gstin") or None):
+        data.pop("registration_gstin")
+        return
+    if "lines" not in data:
+        raise HTTPException(
+            status_code=422,
+            detail=("Choosing another registration changes the state the bill is received in, and with it the tax on every line, "
+                    "so send the lines with it and the tax is worked out again."))
+    data["registration_gstin"] = reg.stored
+    vendor = (db.table("vendors").select("state_code, gstin").eq("id", row.get("vendor_id")).eq("firm_id", firm_id)
+              .eq("client_id", row.get("client_id")).limit(1).execute().data or [{}])[0]
+    vendor_state = vendor.get("state_code") or _get_state_code_from_gstin(vendor.get("gstin")) or ""
+    recipient = reg.state_code
+    if recipient is None:
+        client = (db.table("clients").select("gstin, state_code").eq("id", row.get("client_id")).eq("firm_id", firm_id)
+                  .limit(1).execute().data or [{}])[0]
+        recipient = _pos.supplier_state_code(client) or ""
+    data["is_interstate"] = bool(vendor_state and recipient and vendor_state != recipient)
 
 
 def _reject_locked_bill_fields(data: dict) -> None:
@@ -1671,7 +1725,7 @@ def update_purchase_bill(
         status = bill_row["status"]
         if status == "cancelled":
             raise HTTPException(status_code=422, detail="Cancelled bills cannot be updated")
-        _reject_an_edit_the_bill_cannot_take(status, data, bill_row)
+        _reject_an_edit_the_bill_cannot_take(status, data, bill_row, db=db, firm_id=current_user.get("firm_id") or "")
         # FY-lock: block editing a bill dated in a locked year, and block moving it
         # INTO a locked year. (Create already validates; edits were the gap.)
         firm_id = current_user.get("firm_id") or ""

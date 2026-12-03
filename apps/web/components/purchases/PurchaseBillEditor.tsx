@@ -13,6 +13,8 @@ import { fitForExtraction, reducedSentence } from "@/lib/images/fitUpload";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Trash2, Plus, Loader2, AlertCircle, AlertTriangle, Upload } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
 import { VendorLookup, type VendorLike } from "@/components/lookups/VendorLookup";
 import { AccountLookup, type AccountLike } from "@/components/lookups/AccountLookup";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
@@ -196,6 +198,8 @@ export interface PurchaseBillDetail {
   credit_days?: number | null;
   is_reverse_charge?: boolean;
   is_interstate?: boolean;
+  /** The client's GST registration it is received under (POST-B-091); null is the main registration. */
+  registration_gstin?: string | null;
   status: string;
   notes?: string | null;
   document_url?: string | null;
@@ -320,6 +324,13 @@ export function PurchaseBillEditor({
   // (not just server-side) means the CA never fills in a full edit only to have
   // it rejected on save.
   const isLocked = isEdit && existing?.status !== "draft";
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091): the recipient GSTIN on the supplier's invoice. Null until the
+  // person chooses; the box then shows what the bill stores (none is the main registration). The preview's state is the registration's.
+  const registrations = useDocumentRegistrations(clientId);
+  const storedRegistration = existing?.registration_gstin ?? null;
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
+  const recipientState = supplierStateFor(registrations.list, chosenRegistration, clientStateCode);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades — aerated waters, pan
   // masala, tobacco, coal, motor vehicles — so its two columns are revealed
@@ -465,9 +476,10 @@ export function PurchaseBillEditor({
     dueDate: existing?.due_date ?? "",
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines, currency, exchangeRate,
+    registrationChoice: null as string | null,
   });
   const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, dueDate, isReverseCharge, lines, currency, exchangeRate,
-    form15caAckNo, form15caFiledOn, form15cbUdin };
+    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -577,7 +589,7 @@ export function PurchaseBillEditor({
   // ── Interstate preview (CGST Act §8) — server recomputes independently ──
   // `supplySplit.caption` says which side's state is unknown when the split is
   // a default rather than a decision (sweep-client-purchases-03).
-  const supplySplit = supplySplitPreview(clientStateCode, selectedVendor);
+  const supplySplit = supplySplitPreview(recipientState, selectedVendor);
   const isInterstate = supplySplit.isInterstate;
 
   // ── Live preview totals + validation ────────────────────────────────────
@@ -1020,6 +1032,7 @@ export function PurchaseBillEditor({
               notes: editedText(notes, softOnFile.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
+              ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
               // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
               // Form 15CA is filed at the time of remittance, which is after
               // the bill is booked. `_SOFT_BILL_UPDATE_FIELDS` allows all
@@ -1048,6 +1061,7 @@ export function PurchaseBillEditor({
             is_reverse_charge: isReverseCharge,
             document_url: documentUrl || undefined,
             lines: linePayload,
+            ...registrationPayload(registrations.list, chosenRegistration, null),
             currency: isForeign ? currency : undefined,
             exchange_rate: isForeign ? exchangeRate : undefined,
             form_15ca_ack_no: form15Drawn ? form15caAckNo.trim() || undefined : undefined,
@@ -1364,6 +1378,9 @@ export function PurchaseBillEditor({
               {isEdit && <p className="mt-1 text-3xs text-ps-hint">Vendor can&apos;t be changed once a bill exists — it&apos;s locked to the TDS section resolved at creation.</p>}
               {fieldErr(validation.errors.vendor)}
             </div>
+            <DocumentRegistrationField id="pb-registration" registrations={registrations} stored={storedRegistration}
+              value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
+              note={isLocked ? "Frozen once received." : "The GSTIN the supplier's invoice names as the recipient: its credit is that registration's."} />
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor Invoice No.</label>
               <input aria-label="Vendor Invoice No." value={billNo} onChange={(e) => setBillNo(e.target.value)} placeholder="INV-001" disabled={isLocked}

@@ -18,6 +18,8 @@ import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { Trash2, Plus, Loader2, AlertCircle, Upload } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 import { VendorLookup, type VendorLike } from "@/components/lookups/VendorLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
@@ -105,6 +107,8 @@ export interface PurchaseCreditNoteDetail {
   purchase_bill_id?: string | null;
   reason?: string | null;
   is_interstate?: boolean;
+  /** The client's GST registration it is received under (POST-B-091); null is the main registration. */
+  registration_gstin?: string | null;
   is_reverse_charge?: boolean;
   status: string;
   notes?: string | null;
@@ -175,6 +179,14 @@ export function PurchaseCreditNoteEditor({
   const [isInterstate, setIsInterstate] = useState(existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false);
   const [isReverseCharge, setIsReverseCharge] = useState(existing?.is_reverse_charge ?? duplicateSeed?.is_reverse_charge ?? false);
   const isLocked = isEdit && existing?.status !== "draft";
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091): the bill's, for a note against one (the server records it
+  // so and nothing is sent); the one chosen, for a note against none. Null until the person chooses.
+  const registrations = useDocumentRegistrations(clientId);
+  const storedRegistration = existing?.registration_gstin ?? null;
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
+  const registrationSent = billId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
+  const registrationOnCreate = billId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
@@ -254,8 +266,9 @@ export function PurchaseCreditNoteEditor({
     isInterstate: existing?.is_interstate ?? false,
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines,
+    registrationChoice: null as string | null,
   });
-  const currentSnapshot = { vendorId, cnDate, reason, notes, billId, isInterstate, isReverseCharge, lines };
+  const currentSnapshot = { vendorId, cnDate, reason, notes, billId, isInterstate, isReverseCharge, lines, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -357,6 +370,7 @@ export function PurchaseCreditNoteEditor({
               notes: editedText(notes, existing.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
+              ...registrationSent,
             };
         const upd = await apiCall(`/api/purchase-credit-notes/${existing.id}`, "PATCH", patchPayload, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update credit note");
@@ -375,6 +389,7 @@ export function PurchaseCreditNoteEditor({
             notes: notes.trim() || undefined,
             document_url: documentUrl || undefined,
             lines: linePayload,
+            ...registrationOnCreate,
           },
           token,
         );
@@ -515,6 +530,10 @@ export function PurchaseCreditNoteEditor({
                 </p>
               )}
             </div>
+            <DocumentRegistrationField id="pcn-registration" registrations={registrations} stored={storedRegistration}
+              value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
+              follows={billId ? "Recorded under the registration of the bill it corrects: the credit it changes was taken in that registration's return." : null}
+              note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />
             <div className="col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
               <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Vendor undercharged / rate escalation / additional charges"
