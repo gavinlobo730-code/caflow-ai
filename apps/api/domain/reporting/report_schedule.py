@@ -603,8 +603,9 @@ CONTACT_FIELDS: tuple[str, ...] = ("name", "email", "status")
 STAFF, PORTAL_CONTACT, CLIENT_EMAIL = "staff", "portal_contact", "client_email"
 
 #: Where an address came from, in the order that decides which source speaks for an address held by more than one.
-#: Staff first: a staff member's own mail preferences are asked of a mail to them, and a person who is both staff
-#: and the client's contact keeps their opt-out.
+#: Staff first: a person who is both staff and the client's contact is mailed as staff. There is no mail preference
+#: for a scheduled report (the person was chosen on the schedule by address); what a Send asks of each address beyond
+#: this rule is whether the mail service reports it as bouncing (`scheduled_report_send_service`).
 _SOURCES = (STAFF, PORTAL_CONTACT, CLIENT_EMAIL)
 
 #: The outbox's and the log's own vocabulary for the kind of recipient (`email_outbox_service.RECIPIENT_KINDS`).

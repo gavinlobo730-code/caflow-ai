@@ -111,6 +111,10 @@ class _Bucket:
         self.log.append(("upload", path, file, dict(file_options or {})))
         return {"path": path}
 
+    def download(self, path):
+        self.log.append(("download", path))
+        return b"%PDF stored"
+
     def create_signed_url(self, path, expires_in=60):
         self.log.append(("sign", path, expires_in))
         return {"signedURL": f"https://signed.example/{path}"}
@@ -144,11 +148,13 @@ def test_a_door_stores_signs_and_removes_under_its_folder_with_the_servers_clien
     d = storage_folder("Documents", FIRM, CLIENT)
     key = f"{FIRM}/{CLIENT}/GST_INVOICE/abc_Invoice.pdf"
     d.upload(key, b"%PDF", "application/pdf")
+    assert d.download(key) == b"%PDF stored"
     d.create_signed_url(key, 300)
     d.create_signed_urls([key, f"{FIRM}/{CLIENT}/x.pdf"], 3600)
     d.remove([key])
     assert server.log == [
         ("upload", key, b"%PDF", {"content-type": "application/pdf"}),
+        ("download", key),
         ("sign", key, 300),
         ("sign_many", [key, f"{FIRM}/{CLIENT}/x.pdf"], 3600),
         ("remove", [key]),
@@ -220,7 +226,7 @@ def test_a_dotted_or_unusual_name_under_the_folder_is_a_name_and_opens(server, k
 @pytest.mark.parametrize("key", FOREIGN, ids=[repr(k)[:40] for k in FOREIGN])
 def test_a_key_outside_the_folder_is_refused_on_every_verb_before_any_request_is_made(server, key):
     d = storage_folder("Documents", FIRM, CLIENT)
-    for call in (lambda: d.upload(key, b"x", "application/pdf"), lambda: d.create_signed_url(key, 60),
+    for call in (lambda: d.upload(key, b"x", "application/pdf"), lambda: d.download(key), lambda: d.create_signed_url(key, 60),
                  lambda: d.create_signed_urls([f"{FIRM}/{CLIENT}/ok.pdf", key], 60), lambda: d.remove([key]),
                  lambda: d.get_public_url(key)):
         with pytest.raises(StoragePathRefused):

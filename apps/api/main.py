@@ -629,6 +629,11 @@ app.include_router(price_lists_router, dependencies=_CLIENT_GUARD)
 from routers.gst_credit_ledger import router as gst_credit_ledger_router
 app.include_router(gst_credit_ledger_router, dependencies=_CLIENT_GUARD)
 
+# PRE-B-002 — a scheduled report the daily run PREPARED is listed, opened, sent when a person presses Send, or put aside. Nothing in it
+# runs by itself; each route that names a run asks whether the caller reaches the run's client.
+from routers.scheduled_reports import router as scheduled_reports_router
+app.include_router(scheduled_reports_router, dependencies=_CLIENT_GUARD)
+
 
 # Beta hardening (Phase F) — validate configuration at boot so missing env vars are
 # visible immediately in the logs rather than surfacing as opaque runtime errors.

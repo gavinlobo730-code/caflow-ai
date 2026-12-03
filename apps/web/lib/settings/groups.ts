@@ -150,7 +150,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       {
         href: "/settings/scheduled-reports",
         label: "Scheduled reports",
-        says: "Plan which reports go to which clients, and when. Sending them is coming soon: nothing is emailed automatically yet.",
+        says: "Plan which report of which client is prepared, and when. Nothing is emailed by itself: you check the prepared report and press Send.",
       },
     ],
   },

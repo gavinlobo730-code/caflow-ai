@@ -2,8 +2,14 @@
 
 /**
  * Scheduled Reports — PracticeSync AI
- * Firm staff record which reports go to whom and when. NOTHING is sent from here yet: no job reads these rows, and the
- * decided design is that a schedule PREPARES the report and a person presses Send (PRE-B-002 part 1, COMING-002).
+ * Firm staff record which report of which client is prepared when, and send what was prepared (PRE-B-002). A schedule
+ * PREPARES its report on its due day as a PDF and a spreadsheet; nothing is mailed until a person opens it and presses Send
+ * on the prepared-reports list, and the server judges the recipients again at that moment.
+ *
+ * What the screen offers is the server's: the report kinds a schedule may hold (and why the older five cannot be prepared),
+ * the frequencies, the days, how many recipients, who a client's report may go to, and the sentence saying how it works.
+ * The schedule rows themselves are still written from the browser under the role-aware policies of migration 261; moving
+ * those writes behind the API is the part of PRE-B-002 that is left.
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -14,30 +20,30 @@ import {
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { deleteRowAndConfirm } from "@/lib/data/deleteRowAndConfirm";
 import { getFirmId } from "@/lib/data/getFirmId";
+import { api, type ScheduledReportKinds, type ScheduledReportRecipient } from "@/lib/api";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
+import { ScheduledReportRuns } from "@/components/settings/ScheduledReportRuns";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
 import { selectAll } from "@/lib/supabase/selectAll";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-type ReportType = "pl" | "balance_sheet" | "gst_summary" | "tds_summary" | "payroll_summary";
-type Frequency = "monthly" | "quarterly" | "yearly";
-
 interface ScheduledReport {
   id: string;
   client_id: string | null;
-  report_type: ReportType;
-  frequency: Frequency;
+  report_type: string;
+  frequency: string;
   recipients: string[];
   day_of_month: number;
   is_active: boolean;
-  last_sent_at: string | null;
   created_at: string;
   // joined
   client_name?: string | null;
@@ -50,55 +56,59 @@ interface Client {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const REPORT_TYPE_LABELS: Record<ReportType, string> = {
-  pl: "P&L Statement",
-  balance_sheet: "Balance Sheet",
-  gst_summary: "GST Summary",
-  tds_summary: "TDS Summary",
-  payroll_summary: "Payroll Summary",
-};
-
-const FREQUENCY_LABELS: Record<Frequency, string> = {
+const FREQUENCY_LABELS: Record<string, string> = {
   monthly: "Monthly",
   quarterly: "Quarterly",
   yearly: "Yearly",
 };
 
+/** Keyed on where the address came from (`report_schedule.STAFF`, `PORTAL_CONTACT`, `CLIENT_EMAIL`). */
+const RECIPIENT_SOURCE_LABELS: Record<string, string> = {
+  staff: "Firm staff",
+  portal_contact: "Client's portal contact",
+  client_email: "Client's own email",
+};
+
+/** A schedule that has prepared a report is kept with what it prepared (migration 791), so the database refuses its delete. */
+const KEPT_WITH_ITS_REPORTS =
+  "This schedule has prepared reports, and it is kept so that they keep their schedule. Switch it off instead: it then prepares nothing more.";
+
 // ─── Toast ────────────────────────────────────────────────────────────────────
 
 function Toast({ message, type, onClose }: { message: string; type: "success" | "error"; onClose: () => void }) {
   useEffect(() => {
-    const t = setTimeout(onClose, 3500);
+    const t = setTimeout(onClose, 6000);
     return () => clearTimeout(t);
   }, [onClose]);
   return (
-    <div className={`fixed bottom-4 right-4 z-50 text-white text-sm px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-3 ${
+    <div className={`fixed bottom-4 right-4 z-50 max-w-md text-white text-sm px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-3 ${
       type === "success" ? "bg-green-700" : "bg-red-700"
     }`}>
       <span>{message}</span>
-      <button onClick={onClose} className="text-white/70 hover:text-white">×</button>
+      <button onClick={onClose} aria-label="Close" className="text-white/70 hover:text-white">×</button>
     </div>
   );
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
+const EMPTY_FORM = { report_type: "", client_id: "", frequency: "monthly", day_of_month: "5" };
+
 export default function ScheduledReportsPage() {
   const [schedules, setSchedules] = useState<ScheduledReport[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
+  const [kinds, setKinds] = useState<ScheduledReportKinds | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [toast, setToast] = useState<{ message: string; type: "success" | "error" } | null>(null);
 
   // Modal form state
-  const [form, setForm] = useState({
-    report_type: "pl" as ReportType,
-    client_id: "",
-    frequency: "monthly" as Frequency,
-    recipients: "",
-    day_of_month: "5",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
+  // Who the chosen client's report may go to, as the server answers it, and the addresses ticked.
+  const [people, setPeople] = useState<ScheduledReportRecipient[] | null>(null);
+  const [peopleError, setPeopleError] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   // This row's request is in flight. These handlers had no loading state at
@@ -115,10 +125,10 @@ export default function ScheduledReportsPage() {
       const supabase = getSupabaseClient();
       const firmId = await getFirmId();
 
-      const [{ data: srRaw, error: srError }, { data: cl, error: clError }] = await Promise.all([
+      const [{ data: srRaw, error: srError }, { data: cl, error: clError }, kindsRes] = await Promise.all([
         selectAll(() => supabase
           .from("scheduled_reports")
-          .select("id, client_id, report_type, frequency, recipients, day_of_month, is_active, last_sent_at, created_at")
+          .select("id, client_id, report_type, frequency, recipients, day_of_month, is_active, created_at")
           .eq("firm_id", firmId)
           .order("created_at", { ascending: false })
           .order("id")),
@@ -129,9 +139,14 @@ export default function ScheduledReportsPage() {
           .eq("is_internal", false)
           .order("client_name")
           .order("id")),
+        api.scheduledReports.kinds(),
       ]);
       if (srError) throw new Error(srError.message);
       if (clError) throw new Error(clError.message);
+      const served = kindsRes?.success ? objectOrNull<ScheduledReportKinds>(kindsRes.data) : null;
+      if (!served || !Array.isArray(served.kinds)) {
+        throw new Error("The reports a schedule may hold could not be read from the server.");
+      }
 
       // Build client lookup
       const clientMap: Record<string, string> = {};
@@ -140,18 +155,18 @@ export default function ScheduledReportsPage() {
       const mapped = (srRaw ?? []).map((r: Record<string, unknown>) => ({
         id: r.id as string,
         client_id: (r.client_id as string | null) ?? null,
-        report_type: r.report_type as ReportType,
-        frequency: r.frequency as Frequency,
-        recipients: r.recipients as string[],
+        report_type: r.report_type as string,
+        frequency: r.frequency as string,
+        recipients: Array.isArray(r.recipients) ? (r.recipients as string[]) : [],
         day_of_month: r.day_of_month as number,
         is_active: r.is_active as boolean,
-        last_sent_at: (r.last_sent_at as string | null) ?? null,
         created_at: r.created_at as string,
         client_name: r.client_id ? (clientMap[r.client_id as string] ?? null) : null,
       }));
 
       setSchedules(mapped);
       setClients(cl ?? []);
+      setKinds(served);
       setLoadError(null);
     } catch (e) {
       setLoadError(e instanceof Error ? e.message : "Failed to load scheduled reports.");
@@ -162,16 +177,57 @@ export default function ScheduledReportsPage() {
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  const servedKinds = arrayOrEmpty<ScheduledReportKinds["kinds"][number]>(kinds?.kinds);
+  const frequencies = arrayOrEmpty<string>(kinds?.frequencies);
+  const available = servedKinds.filter(k => k.available);
+  const kindOf = (id: string) => servedKinds.find(k => k.id === id);
+  const maxRecipients = kinds?.max_recipients ?? 0;
+  const minDay = kinds?.min_day ?? 1;
+  const maxDay = kinds?.max_day ?? 28;
+
+  async function chooseClient(clientId: string) {
+    setForm(f => ({ ...f, client_id: clientId }));
+    setChosen([]);
+    setPeople(null);
+    setPeopleError(null);
+    if (!clientId) return;
+    try {
+      const res = await api.scheduledReports.recipients(clientId);
+      if (!res?.data || !Array.isArray(res.data.recipients)) throw new Error("Who this report may go to could not be read.");
+      setPeople(res.data.recipients);
+    } catch (e) {
+      setPeopleError(e instanceof Error ? e.message : "Who this report may go to could not be read.");
+    }
+  }
+
+  function toggleRecipient(address: string) {
+    setChosen(prev => prev.includes(address) ? prev.filter(a => a !== address) : [...prev, address]);
+  }
+
+  function openNew() {
+    setForm({ ...EMPTY_FORM, report_type: available[0]?.id ?? "" });
+    setChosen([]);
+    setPeople(null);
+    setPeopleError(null);
+    setFormError(null);
+    setShowModal(true);
+  }
+
   async function handleCreate() {
     setFormError(null);
-    const emails = form.recipients.split(",").map(e => e.trim()).filter(Boolean);
-    if (emails.length === 0) {
-      setFormError("At least one recipient email is required");
+    if (!form.report_type) { setFormError("Choose a report."); return; }
+    if (!form.client_id) {
+      setFormError("Choose a client. A report is one client's books, so a schedule is for one client.");
+      return;
+    }
+    if (chosen.length === 0) { setFormError("Tick at least one person to send the report to."); return; }
+    if (chosen.length > maxRecipients) {
+      setFormError(`A schedule takes at most ${maxRecipients} recipients.`);
       return;
     }
     const day = parseInt(form.day_of_month, 10);
-    if (isNaN(day) || day < 1 || day > 28) {
-      setFormError("Day of month must be 1–28");
+    if (isNaN(day) || day < minDay || day > maxDay) {
+      setFormError(`Day of month must be ${minDay}–${maxDay}.`);
       return;
     }
     setSaving(true);
@@ -180,16 +236,18 @@ export default function ScheduledReportsPage() {
       const firmId = await getFirmId();
       const { error } = await supabase.from("scheduled_reports").insert({
         firm_id: firmId,
-        client_id: form.client_id || null,
+        client_id: form.client_id,
         report_type: form.report_type,
         frequency: form.frequency,
-        recipients: emails,
+        recipients: chosen,
         day_of_month: day,
         is_active: true,
       });
       if (error) throw new Error(error.message);
       setShowModal(false);
-      setForm({ report_type: "pl", client_id: "", frequency: "monthly", recipients: "", day_of_month: "5" });
+      setForm(EMPTY_FORM);
+      setChosen([]);
+      setPeople(null);
       setToast({ message: "Schedule created", type: "success" });
       await loadData();
     } catch (e) {
@@ -222,7 +280,10 @@ export default function ScheduledReportsPage() {
     if (!(await confirmDialog({ message: "Delete this schedule?", danger: true, confirmLabel: "Delete" }))) return;
     try {
       const out = await deleteRowAndConfirm(getSupabaseClient(), "scheduled_reports", id);
-      if (!out.deleted) throw new Error(out.message);
+      if (!out.deleted) {
+        // The prepared reports' key does not cascade, so a schedule that has prepared one cannot be deleted.
+        throw new Error(/foreign key/i.test(out.message) ? KEPT_WITH_ITS_REPORTS : out.message);
+      }
       setSchedules(prev => prev.filter(s => s.id !== id));
       setToast({ message: "Schedule deleted", type: "success" });
     } catch (e) {
@@ -239,25 +300,25 @@ export default function ScheduledReportsPage() {
       <PageHeader
         back={{ href: "/settings", label: "Settings" }}
         title="Scheduled Reports"
-        subtitle="Plan which reports go to which clients, and when. Sending them is coming soon."
+        subtitle="Plan which report of which client is prepared, and when. You check it and send it."
         actions={
           <button
-            onClick={() => { setShowModal(true); setFormError(null); }}
-            className="flex items-center gap-1.5 text-sm bg-brand text-white px-4 py-2 rounded-lg hover:bg-brand-dark"
+            onClick={openNew}
+            disabled={!kinds || available.length === 0}
+            className="flex items-center gap-1.5 text-sm bg-brand text-white px-4 py-2 rounded-lg hover:bg-brand-dark disabled:opacity-40"
           >
             <Plus size={14} /> New Schedule
           </button>
         }
       />
 
-      {/* Info Banner */}
-      <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-        <AlertCircle size={15} className="text-blue-500 mt-0.5 shrink-0" />
-        <p className="text-xs text-blue-700 leading-relaxed">
-          Nothing is emailed automatically yet. A schedule only records what you plan to send; preparing the report
-          and sending it, after you have checked it, is coming soon.
-        </p>
-      </div>
+      {/* How it works, in the server's words */}
+      {kinds?.how_it_works && (
+        <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
+          <AlertCircle size={15} className="text-blue-500 mt-0.5 shrink-0" />
+          <p className="text-xs text-blue-700 leading-relaxed">{kinds.how_it_works}</p>
+        </div>
+      )}
 
       {/* List */}
       {loading ? (
@@ -286,7 +347,7 @@ export default function ScheduledReportsPage() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-ps-border text-xs text-ps-hint">
-                <th className="px-5 py-3 text-left font-semibold">Report Type</th>
+                <th className="px-5 py-3 text-left font-semibold">Report</th>
                 <th className="px-4 py-3 text-left font-semibold">Client</th>
                 <th className="px-4 py-3 text-left font-semibold">Frequency</th>
                 <th className="px-4 py-3 text-left font-semibold">Day</th>
@@ -296,16 +357,24 @@ export default function ScheduledReportsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
-              {schedules.map(s => (
-                <tr key={s.id} className="hover:bg-ps-bg">
-                  <td className="px-5 py-3 font-medium text-ps-ink text-xs">
-                    {REPORT_TYPE_LABELS[s.report_type]}
+              {schedules.map(s => {
+                const kind = kindOf(s.report_type);
+                return (
+                <tr key={s.id} className="hover:bg-ps-bg align-top">
+                  <td className="px-5 py-3 text-xs max-w-[240px]">
+                    <p className="font-medium text-ps-ink">{kind?.label ?? s.report_type}</p>
+                    {kind && !kind.available && kind.reason && (
+                      <p className="mt-0.5 text-state-problem">Not prepared: {kind.reason}</p>
+                    )}
+                    {!kind && <p className="mt-0.5 text-state-problem">Not prepared: this is not a report a schedule can run.</p>}
+                  </td>
+                  <td className="px-4 py-3 text-xs text-ps-label max-w-[200px]">
+                    {s.client_name ?? (s.client_id
+                      ? <span className="text-ps-hint italic">A client you cannot see</span>
+                      : <span className="text-state-problem">No client named, so it is not prepared. Delete it and make one for a client.</span>)}
                   </td>
                   <td className="px-4 py-3 text-xs text-ps-label">
-                    {s.client_name ?? <span className="text-ps-hint italic">All clients</span>}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-ps-label">
-                    {FREQUENCY_LABELS[s.frequency]}
+                    {FREQUENCY_LABELS[s.frequency] ?? s.frequency}
                   </td>
                   <td className="px-4 py-3 text-xs text-ps-label">{s.day_of_month}</td>
                   <td className="px-4 py-3 text-xs text-ps-label max-w-[160px]">
@@ -337,14 +406,24 @@ export default function ScheduledReportsPage() {
                     </Button>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
 
+      {/* What the schedules prepared: opened, sent or put aside here */}
+      {kinds && (
+        <ScheduledReportRuns
+          mailSentence={kinds.mail?.enabled === false ? (kinds.mail.sentence ?? null) : null}
+          recipientsOf={(scheduleId) => schedules.find(s => s.id === scheduleId)?.recipients}
+          onMessage={(message, type) => setToast({ message, type })}
+        />
+      )}
+
       {/* New Schedule Modal */}
-      {showModal && (
+      {showModal && kinds && (
         // The shared dialog (POST-A-130). Its close is held while the schedule is being created.
         <Modal title="New Schedule" maxWidthClass="max-w-md" onClose={() => { if (!saving) setShowModal(false); }}
           footer={<>
@@ -366,28 +445,27 @@ export default function ScheduledReportsPage() {
 
             <div className="space-y-3">
               <div>
-                <label className="block text-xs font-medium text-ps-body mb-1">Report Type *</label>
-                <select aria-label="Report Type"
+                <label className="block text-xs font-medium text-ps-body mb-1">Report *</label>
+                <select aria-label="Report"
                   value={form.report_type}
-                  onChange={e => setForm(f => ({ ...f, report_type: e.target.value as ReportType }))}
+                  onChange={e => setForm(f => ({ ...f, report_type: e.target.value }))}
                   className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                 >
-                  {(Object.entries(REPORT_TYPE_LABELS) as [ReportType, string][]).map(([v, l]) => (
-                    <option key={v} value={v}>{l}</option>
+                  {available.map(k => (
+                    <option key={k.id} value={k.id}>{k.label}</option>
                   ))}
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-ps-body mb-1">Client (optional — leave blank for all)</label>
+                <label className="block text-xs font-medium text-ps-body mb-1">Client *</label>
                 <div className="w-full">
                   <ClientLookup
                     clients={clients}
                     value={form.client_id}
-                    onChange={(id) => setForm(f => ({ ...f, client_id: id }))}
+                    onChange={(id) => { void chooseClient(id); }}
                     ariaLabel="Client"
-                    placeholder="All clients"
-                    clearable
+                    placeholder="Choose a client"
                   />
                 </div>
               </div>
@@ -396,32 +474,52 @@ export default function ScheduledReportsPage() {
                 <label className="block text-xs font-medium text-ps-body mb-1">Frequency *</label>
                 <select aria-label="Frequency"
                   value={form.frequency}
-                  onChange={e => setForm(f => ({ ...f, frequency: e.target.value as Frequency }))}
+                  onChange={e => setForm(f => ({ ...f, frequency: e.target.value }))}
                   className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
                 >
-                  {(Object.entries(FREQUENCY_LABELS) as [Frequency, string][]).map(([v, l]) => (
-                    <option key={v} value={v}>{l}</option>
+                  {frequencies.map(v => (
+                    <option key={v} value={v}>{FREQUENCY_LABELS[v] ?? v}</option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label className="block text-xs font-medium text-ps-body mb-1">Recipients (comma-separated emails) *</label>
-                <input aria-label="Recipients (comma-separated emails)"
-                  type="text"
-                  value={form.recipients}
-                  onChange={e => setForm(f => ({ ...f, recipients: e.target.value }))}
-                  placeholder="e.g. client@example.com, partner@firm.com"
-                  className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
-                />
-              </div>
+              <fieldset>
+                <legend className="block text-xs font-medium text-ps-body mb-1">
+                  Send to (up to {maxRecipients}) *
+                </legend>
+                {!form.client_id ? (
+                  <p className="text-xs text-ps-hint">Choose a client first. A report may go to the firm&apos;s staff, the client&apos;s portal contacts and the client&apos;s own email.</p>
+                ) : peopleError ? (
+                  <Callout tone="problem">{peopleError}</Callout>
+                ) : people === null ? (
+                  <LoadingRegion label="Reading who this report may go to">
+                    <SkeletonText lines={3} />
+                  </LoadingRegion>
+                ) : people.length === 0 ? (
+                  <p className="text-xs text-ps-hint">Nobody this report may go to has an email address on record.</p>
+                ) : (
+                  <div className="max-h-48 overflow-y-auto space-y-1 border border-ps-border rounded-lg px-3 py-2">
+                    {people.map(p => (
+                      <label key={p.address} className="flex items-start gap-2 text-xs text-ps-body">
+                        <input type="checkbox" className="mt-0.5"
+                          checked={chosen.includes(p.address)}
+                          onChange={() => toggleRecipient(p.address)} />
+                        <span>
+                          {p.name ? `${p.name} · ` : ""}{p.address}
+                          <span className="text-ps-hint"> ({RECIPIENT_SOURCE_LABELS[p.source] ?? p.source})</span>
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </fieldset>
 
               <div>
-                <label className="block text-xs font-medium text-ps-body mb-1">Day of month (1–28) *</label>
-                <input aria-label="Day of month (1–28)"
+                <label className="block text-xs font-medium text-ps-body mb-1">Day of month ({minDay}–{maxDay}) *</label>
+                <input aria-label={`Day of month (${minDay}–${maxDay})`}
                   type="number"
-                  min={1}
-                  max={28}
+                  min={minDay}
+                  max={maxDay}
                   value={form.day_of_month}
                   onChange={e => setForm(f => ({ ...f, day_of_month: e.target.value }))}
                   className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
