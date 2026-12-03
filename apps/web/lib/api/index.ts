@@ -8822,11 +8822,13 @@ export const api = {
         // the primary.
         + (gstin ? `&gstin=${encodeURIComponent(gstin)}` : "")),
 
-    /** What THIS period's GSTR-1 must carry from earlier filed periods. */
-    gstr1Amendments: (clientId: string, period: string) =>
+    /** What THIS period's GSTR-1 must carry from earlier filed periods, for one registration (POST-B-091: each files its own;
+     *  omitted means the main one). */
+    gstr1Amendments: (clientId: string, period: string, gstin?: string) =>
       request<ApiResp<GSTR1AmendmentsReport>>(
         `/api/gst-workspace/gstr1/amendments?client_id=${encodeURIComponent(clientId)}`
-        + `&period=${encodeURIComponent(period)}`),
+        + `&period=${encodeURIComponent(period)}`
+        + (gstin ? `&gstin=${encodeURIComponent(gstin)}` : "")),
 
     // ── The reclaimable half of Table 4 (GST-13) ──────────────────────────
     //
@@ -8908,7 +8910,7 @@ export const api = {
      *  was due and had no way to file it.
      */
     gstr1WithAmendments: (body: {
-      client_id: string; period: string; aggregate_turnover_paise?: number;
+      client_id: string; period: string; aggregate_turnover_paise?: number; gstin?: string;
     }) =>
       request<ApiResp<GSTR1WithAmendments>>(
         "/api/gst/gstr1/with-amendments",
