@@ -346,21 +346,6 @@ def send_task_overdue(to: str, assignee_name: str, task_title: str, client_name:
     return _send(to, subject, html)
 
 
-def send_invoice_overdue(to: str, client_name: str, invoice_number: str, amount_str: str, due_date: str) -> bool:
-    subject = f"Invoice overdue: {invoice_number} — {client_name}"
-    html = f"""
-    <p>This is a reminder that the following invoice is overdue:</p>
-    <table cellpadding="8">
-      <tr><td><strong>Invoice</strong></td><td>{invoice_number}</td></tr>
-      <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
-      <tr><td><strong>Amount</strong></td><td>{amount_str}</td></tr>
-      <tr><td><strong>Due Date</strong></td><td>{due_date}</td></tr>
-    </table>
-    <p>Please follow up with the client at your earliest convenience.</p>
-    """
-    return _send(to, subject, html)
-
-
 def send_payment_link_to_customer(to: str, customer_name: str, firm_name: str,
                                   invoice_no: str, amount_paise: int, pay_url: str) -> bool:
     """Email a hosted online-payment link to the customer for an outstanding invoice

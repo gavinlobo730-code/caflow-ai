@@ -129,7 +129,8 @@ BUDGET: dict[str, int] = {
     # (`staff-cost-rates`, GET and PUT) had a `lib/api` method and no screen for
     # as long as they existed; the Profitability screen's cost-rate panel is their
     # first caller, because profitability now prices an hour at that rate.
-    "/api/billing": 5, "/api/engagements": 4, "/api/income-tax": 5,
+    # /api/billing 5 -> 4 on 3-12-2026 (POST-B-193): the earlier fee engine's receipt route DELETED (read-only history).
+    "/api/billing": 4, "/api/engagements": 4, "/api/income-tax": 5,
     # /api/ai-insights 6 -> 4 on 25-09-2026 (Phase 3a-6): the client AI
     # Insights screen read `ai_insights` over PostgREST and nothing could
     # write it — `generate_insights_for_client` is written and tested and
@@ -199,7 +200,9 @@ BUDGET: dict[str, int] = {
     # once-per-billing-period refusal a hand-built invoice never did.
     # /api/invoices 4 -> 3 on 21-11-2026 (POST-B-194): `POST /from-time/{engagement_id}` DELETED. It billed time on the earlier fee tables, no
     # screen called it, and time is billed through the sales engine now (`POST /api/billing/time-invoices`, which has its screen).
-    "/api/ai-copilot": 3, "/api/invoices": 4, "/api/purchase-cycle": 4,
+    # /api/invoices 4 -> 0 on 3-12-2026 (POST-B-193), its line gone: the seeder bills the practice's fees on the sales engine now, so the four
+    # earlier fee routes it alone called (raise from an engagement, move a status, read one, delete one) were DELETED with their services.
+    "/api/ai-copilot": 3, "/api/purchase-cycle": 4,
     # /api/accounting 2 -> 1 on 25-09-2026 (Phase 3a-3): the client
     # Reports tab renders `GET /statement-analysis`, whose method
     # `lib/api.accounting.statementAnalysis` had carried with no caller
@@ -349,7 +352,9 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # routes they called reach no screen: the fee receipt (`/api/billing` 4 -> 5) and Raise Invoice from an engagement (`/api/invoices` 3 -> 4). The debt was already there (a button
 # nobody could see is not a way in); the number could not see it. Both stay because the demo seeder files fee invoices and receipts through them. The other two routes the buttons
 # called, the engagement transition and the overdue check, had no other caller and are DELETED with their tests, so `/api/engagements` does not rise at all.
-TOTAL_BUDGET = 186
+# 186 -> 181 on 3-12-2026 (POST-B-193): the five earlier fee routes the demo seeder kept alive were deleted once it billed on the sales
+# engine (`/api/invoices` 4 -> 0, `/api/billing` 5 -> 4).
+TOTAL_BUDGET = 181
 
 
 # ---------------------------------------------------------------------------

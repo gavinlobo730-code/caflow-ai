@@ -16,11 +16,8 @@ import datetime as _datetime_module
 from datetime import date, datetime, timezone
 
 import core.ist_clock as ist_clock
-import services.invoice_generation_service as invoice_gen
 import services.payment_service as payment_service
 import domain.reporting.service as reporting_service
-from repositories.engagement_repository import engagement_repo
-from repositories.invoice_repository import invoice_repo
 from tests.e2e_harness import FakeDB, seed_standard_coa
 
 FIRM = "FIRM-IST-TEST"
@@ -43,69 +40,8 @@ def _freeze_utc(monkeypatch, utc_iso: str) -> datetime:
     return fixed
 
 
-def _engagement(engagement_id, **overrides):
-    base = {
-        "id": engagement_id,
-        "firm_id": FIRM,
-        "client_id": CLIENT,
-        "fee_paise": 500000,
-        "billing_cycle": "Monthly",
-    }
-    base.update(overrides)
-    return base
-
-
-# ── 1. Invoice generation defaults invoice_date via IST, not UTC ────────────
-
-def test_invoice_from_engagement_defaults_to_ist_date_across_fy_boundary(monkeypatch):
-    # 31 Mar 23:59 UTC == 1 Apr 05:29 IST — a CA in India is already working in
-    # the new financial year; the invoice must land on 1 April / new FY, not
-    # 31 March / old FY.
-    _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    eng_id = "ENG-FY-BOUNDARY"
-    monkeypatch.setattr(engagement_repo, "get_or_raise", lambda _id: _engagement(eng_id))
-
-    invoice_id = invoice_gen.generate_invoice_from_engagement(eng_id)
-    invoice = invoice_repo.find_by_id(invoice_id)
-
-    assert invoice["invoice_date"] == "2026-04-01"
-    assert invoice["due_date"] == "2026-05-01"            # invoice_date + 30-day credit period
-    assert invoice["invoice_no"].split("-")[1] == "2026"  # FY 2026-27 (starts 1 Apr), not 2025
-
-
-def test_invoice_from_engagement_unaffected_mid_year(monkeypatch):
-    _freeze_utc(monkeypatch, "2026-07-05T09:00:00")       # 2:30 PM IST, no boundary involved
-    eng_id = "ENG-MIDYEAR"
-    monkeypatch.setattr(engagement_repo, "get_or_raise", lambda _id: _engagement(eng_id))
-
-    invoice_id = invoice_gen.generate_invoice_from_engagement(eng_id)
-    invoice = invoice_repo.find_by_id(invoice_id)
-
-    assert invoice["invoice_date"] == "2026-07-05"
-
-
-def test_invoice_from_engagement_explicit_month_overrides_default(monkeypatch):
-    # Existing functionality preserved: an explicit invoice_month always wins
-    # over "today", frozen or not — the fix only changes the *default*.
-    _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    eng_id = "ENG-EXPLICIT"
-    monkeypatch.setattr(engagement_repo, "get_or_raise", lambda _id: _engagement(eng_id))
-
-    invoice_id = invoice_gen.generate_invoice_from_engagement(eng_id, invoice_month="2025-12-15")
-    invoice = invoice_repo.find_by_id(invoice_id)
-
-    assert invoice["invoice_date"] == "2025-12-15"
-
-
-# ── 2. Invoice numbering's own date-fallback also resolves via IST ──────────
-
-def test_invoice_number_fallback_uses_ist_fiscal_year(monkeypatch):
-    # generate_next_invoice_number's OWN current_date fallback (independent of
-    # the invoice_month default above — triggered when no date is passed at
-    # all) must also read the IST calendar date, not the UTC one.
-    _freeze_utc(monkeypatch, "2026-03-31T23:59:00")
-    invoice_no = invoice_repo.generate_next_invoice_number(firm_id="FIRM-NUMBERING-TEST")
-    assert invoice_no.split("-")[1] == "2026"   # FY 2026-27 (starts 1 Apr 2026), not 2025
+# The earlier fee engine's invoice generation and numbering were tested here for the same IST rule; both were DELETED on
+# 3-12-2026 with that engine's writers (POST-B-193). The practice's invoices are sales invoices, dated by the sales engine.
 
 
 # ── 3. Online-payment webhook receipt date resolves via IST ─────────────────

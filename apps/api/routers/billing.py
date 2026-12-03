@@ -16,37 +16,17 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, field_validator
 
 from models.common import api_response
-from core.authz import assert_client_access, can_access_client, filter_by_client
+from core.authz import assert_client_access, filter_by_client
 from core.permissions import rbac
 from services.audit_service import audited
 from core.query_day import query_day
 from services import billing_service
 from services import time_billing_service
 from services import collections_service
-from services import fee_billing_service
 from services.audit_service import log_event
-from repositories.invoice_repository import invoice_repo
 from models.iso_date import OptionalIsoDate, PatchIsoDate
 
 router = APIRouter(prefix="/api/billing", tags=["billing"])
-
-
-def _assert_invoice_scope(current_user: dict, invoice_id: str) -> dict:
-    """Resolve a fee_invoices row and 404 unless the caller may access its
-    client. fee_invoices.client_id is NOT NULL (migration 014) — every
-    invoice belongs to exactly one client. invoice_repo.find_by_id() does not
-    itself filter by firm, so the firm check below is load-bearing, not
-    redundant with it.
-
-    Uses can_access_client (boolean) rather than assert_client_access so a
-    hidden invoice and a missing one raise the IDENTICAL detail text — the
-    generic "Not found" assert_client_access raises would otherwise let the
-    message itself distinguish "wrong client" from "no such invoice"."""
-    invoice = invoice_repo.find_by_id(invoice_id)
-    if (not invoice or invoice.get("firm_id") != current_user.get("firm_id")
-            or not can_access_client(current_user, invoice.get("client_id"))):
-        raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found.")
-    return invoice
 
 
 class BillingScheduleIn(BaseModel):
@@ -464,55 +444,3 @@ def set_staff_billable_rate(user_id: str, body: StaffBillableRateIn,
     from services import time_rates_service
     return api_response(True, time_rates_service.set_staff_rate(
         current_user["firm_id"], user_id, body.default_billable_rate_paise))
-
-
-# ── Fee Billing receipts (R3.9b) ─────────────────────────────────────────────
-# fee_invoices/fee_receipts are a separate "Fee Billing" system (apps/web/app/
-# billing/page.tsx) from the internal-customer billing_schedules/
-# client_sales_invoices system above — see migration 172's header comment.
-# This endpoint fixes that system's partial-payment bug in place rather than
-# migrating it onto the other engine (a bigger, separate product decision).
-
-class FeeReceiptIn(BaseModel):
-    receipt_date: OptionalIsoDate = None  # YYYY-MM-DD; defaults to today
-    amount_paise: int
-    payment_mode: str = "NEFT"
-    reference_no: Optional[str] = None
-    notes: Optional[str] = None
-
-    @field_validator("amount_paise")
-    @classmethod
-    def _positive(cls, v: int) -> int:
-        if v <= 0:
-            raise ValueError("amount_paise must be positive")
-        return v
-
-    @field_validator("payment_mode")
-    @classmethod
-    def _mode(cls, v: str) -> str:
-        allowed = {"NEFT", "RTGS", "IMPS", "UPI", "Cheque", "Cash"}
-        if v not in allowed:
-            raise ValueError(f"payment_mode must be one of {sorted(allowed)}")
-        return v
-
-
-@router.post("/fee-invoices/{invoice_id}/receipts")
-def record_fee_receipt(invoice_id: str, body: FeeReceiptIn,
-                       current_user: dict = Depends(rbac("billing", "write"))):
-    """Record a receipt against a fee_invoices row. Only marks the invoice Paid
-    once cumulative receipts (paid_paise) cover its total — a partial receipt
-    no longer force-marks the whole invoice as paid."""
-    # M2 audit finding: this only reached fee_billing_service.record_receipt,
-    # whose own check is firm_id-only (see _assert_invoice_scope's docstring —
-    # invoice_repo.find_by_id() doesn't filter by firm at all). fee_invoices.client_id
-    # is NOT NULL, so the row is always traceable to a client — nothing checked it.
-    _assert_invoice_scope(current_user, invoice_id)
-    try:
-        result = fee_billing_service.record_receipt(
-            current_user["firm_id"], invoice_id, body.model_dump()
-        )
-        return api_response(True, result)
-    except HTTPException:
-        raise
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e)) from e

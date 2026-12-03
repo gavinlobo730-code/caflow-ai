@@ -27,7 +27,7 @@ API_ROOT = Path(__file__).resolve().parents[1]
 
 CLEARED_FILES = (
     "routers/credit_notes.py", "routers/sales_invoices.py", "services/collections_service.py", "services/credit_terms.py",
-    "services/intelligence_service.py", "services/invoice_lifecycle_service.py", "services/payslip_pdf_service.py",
+    "services/intelligence_service.py", "services/payslip_pdf_service.py",
     "services/tds_return_service.py", "domain/ai/statutory_brief.py", "domain/workflow_engine_v2.py",
     "repositories/invoice_repository.py",
 )
@@ -86,12 +86,10 @@ def test_the_sales_router_uses_the_credit_terms_rule():
 
 def test_an_unreadable_due_date_falls_back_and_is_reported(reports):
     from services.collections_service import reference_due_date
-    from services.invoice_lifecycle_service import _effective_due_date
     inv = {"id": "i1", "due_date": "31-31-2026", "invoice_date": "2026-04-01", "credit_days": 10}
     assert reference_due_date(inv) == date(2026, 4, 11)
     assert "collections.due_date_unreadable" in reports()
-    assert _effective_due_date(inv) is not None
-    assert "invoice_lifecycle.due_date_unreadable" in reports()
+    # The earlier fee invoices' overdue sweep made the same fallback; it was DELETED on 3-12-2026 (POST-B-193).
 
 
 def test_a_notice_names_only_dates_the_calendar_has():

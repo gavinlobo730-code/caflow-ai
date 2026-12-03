@@ -9,62 +9,12 @@ Tests for Phase 1.2 completion features:
 """
 import sys
 import os
-from datetime import date, timedelta
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 
-# ── Invoice lifecycle ────────────────────────────────────────────────────────
-
-class TestInvoiceLifecycle:
-    def _make_invoice(self, **overrides):
-        from repositories.invoice_repository import invoice_repo
-        data = {
-            "firm_id": "firm-1",
-            "client_id": "client-1",
-            "engagement_id": "eng-1",
-            "invoice_no": "CF-2025-901",
-            "invoice_date": (date.today() - timedelta(days=60)).isoformat(),
-            "due_date": (date.today() - timedelta(days=30)).isoformat(),
-            "amount_paise": 100_000_00,
-            "gst_paise": 18_000_00,
-            "total_paise": 118_000_00,
-            "status": "Issued",
-        }
-        data.update(overrides)
-        return invoice_repo.create(data)
-
-    def test_issued_past_due_becomes_overdue(self):
-        from services.invoice_lifecycle_service import run_overdue_check
-        from repositories.invoice_repository import invoice_repo
-        inv = self._make_invoice()
-        result = run_overdue_check(firm_id="firm-1")
-        assert inv["id"] in result["invoice_ids"]
-        assert invoice_repo.find_by_id(inv["id"])["status"] == "Overdue"
-
-    def test_paid_invoice_untouched(self):
-        from services.invoice_lifecycle_service import run_overdue_check
-        from repositories.invoice_repository import invoice_repo
-        inv = self._make_invoice(status="Paid", invoice_no="CF-2025-902")
-        run_overdue_check(firm_id="firm-1")
-        assert invoice_repo.find_by_id(inv["id"])["status"] == "Paid"
-
-    def test_issued_not_yet_due_untouched(self):
-        from services.invoice_lifecycle_service import run_overdue_check
-        from repositories.invoice_repository import invoice_repo
-        inv = self._make_invoice(
-            invoice_no="CF-2025-903",
-            invoice_date=date.today().isoformat(),
-            due_date=(date.today() + timedelta(days=30)).isoformat(),
-        )
-        run_overdue_check(firm_id="firm-1")
-        assert invoice_repo.find_by_id(inv["id"])["status"] == "Issued"
-
-    def test_fallback_due_date_invoice_date_plus_30(self):
-        from services.invoice_lifecycle_service import _effective_due_date
-        inv = {"invoice_date": "2026-01-01", "due_date": None}
-        assert _effective_due_date(inv) == date(2026, 1, 31)
-
+# The earlier fee invoices' nightly overdue sweep was tested here; it was DELETED on 3-12-2026 with the rest of that engine's
+# writers (POST-B-193), the rows being read-only history.
 
 # ── Invoice PDF ──────────────────────────────────────────────────────────────
 
@@ -165,7 +115,7 @@ class TestScheduler:
         first = scheduler.run_daily_jobs(firm_id="firm-sched-test")
         second = scheduler.run_daily_jobs(firm_id="firm-sched-test")
         firm_result = second["firms"]["firm-sched-test"]
-        for job in ("recurring", "escalations", "invoice_overdue"):
+        for job in ("recurring", "escalations", "collections"):
             # Either skipped (success first time) or attempted again after failure
             if "skipped" not in firm_result[job]:
                 assert "error" in str(first["firms"]["firm-sched-test"][job])
@@ -174,7 +124,7 @@ class TestScheduler:
         from jobs import scheduler
         result = scheduler.run_daily_jobs(firm_id="firm-sched-test", force=True)
         firm_result = result["firms"]["firm-sched-test"]
-        for job in ("recurring", "escalations", "invoice_overdue"):
+        for job in ("recurring", "escalations", "collections"):
             assert "skipped" not in firm_result[job]
 
 

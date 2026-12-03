@@ -35,8 +35,8 @@ USER = {"id": "u1", "firm_id": FIRM, "auth_user_id": "u1", "role": "Partner"}
 def deny(monkeypatch):
     """Refuse one client, allow the rest — a real boundary, not a stub that
     always agrees. Catches a guard that resolves the wrong row's client.
-    Patches both assert_client_access (raising helpers) and can_access_client
-    (the boolean form _assert_invoice_scope uses for its message-oracle fix)."""
+    The earlier fee engine's row helper and its receipt route, which used the boolean `can_access_client`, were DELETED on
+    3-12-2026 with that engine's writers (POST-B-193), so only the raising helper is patched."""
     seen = []
 
     def _assert(user, client_id, *, detail="Not found"):
@@ -44,12 +44,7 @@ def deny(monkeypatch):
         if client_id == THEIRS:
             raise HTTPException(status_code=404, detail=detail)
 
-    def _can(user, client_id):
-        seen.append(client_id)
-        return client_id != THEIRS
-
     monkeypatch.setattr(bl, "assert_client_access", _assert)
-    monkeypatch.setattr(bl, "can_access_client", _can)
     return seen
 
 
@@ -170,89 +165,3 @@ def test_unbilled_work_with_no_client_id_lists_firm_wide(deny, monkeypatch):
     out = bl.unbilled_work(client_id=None, current_user=USER)
     assert out["data"]["total_value_paise"] == 90000
     assert deny == [None]
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# _assert_invoice_scope — the row-addressed helper itself
-# ══════════════════════════════════════════════════════════════════════════════
-
-INVOICES = {
-    "INV-MINE": {"id": "INV-MINE", "firm_id": FIRM, "client_id": MINE, "total_paise": 100000},
-    "INV-THEIRS": {"id": "INV-THEIRS", "firm_id": FIRM, "client_id": THEIRS, "total_paise": 200000},
-    "INV-ALIEN": {"id": "INV-ALIEN", "firm_id": "firm-2", "client_id": "c-x", "total_paise": 300000},
-}
-
-
-def test_invoice_scope_refuses_another_clients_invoice(deny, monkeypatch):
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    with pytest.raises(HTTPException) as e:
-        bl._assert_invoice_scope(USER, "INV-THEIRS")
-    assert e.value.status_code == 404
-    assert deny == [THEIRS]
-
-
-def test_invoice_scope_returns_your_own_invoice(deny, monkeypatch):
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    row = bl._assert_invoice_scope(USER, "INV-MINE")
-    assert row["total_paise"] == 100000
-    assert deny == [MINE]
-
-
-def test_invoice_scope_refuses_another_firms_invoice_before_the_client_check(deny, monkeypatch):
-    """Tenancy first: invoice_repo.find_by_id() does not filter by firm at
-    all (repositories/invoice_repository.py), so this router's own firm_id
-    check is the only thing standing between a foreign firm's invoice_id and
-    the client-scope check being reached with an unrelated client."""
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    with pytest.raises(HTTPException) as e:
-        bl._assert_invoice_scope(USER, "INV-ALIEN")
-    assert e.value.status_code == 404
-    assert deny == [], "the client guard was reached for another firm's row"
-
-
-def test_missing_and_hidden_invoices_use_the_identical_message_template(deny, monkeypatch):
-    """Checked against each id's own expected template rather than against
-    each other, since two different ids always differ in the echoed id."""
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    with pytest.raises(HTTPException) as missing:
-        bl._assert_invoice_scope(USER, "INV-NOPE")
-    with pytest.raises(HTTPException) as hidden:
-        bl._assert_invoice_scope(USER, "INV-THEIRS")
-    assert missing.value.status_code == hidden.value.status_code == 404
-    assert missing.value.detail == "Invoice INV-NOPE not found."
-    assert hidden.value.detail == "Invoice INV-THEIRS not found."
-
-
-# ══════════════════════════════════════════════════════════════════════════════
-# record_fee_receipt — driven through the real endpoint
-# ══════════════════════════════════════════════════════════════════════════════
-
-def test_recording_a_receipt_on_another_clients_invoice_is_refused(deny, monkeypatch):
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    reached = []
-    monkeypatch.setattr(bl.fee_billing_service, "record_receipt",
-                        lambda *a, **k: reached.append(a) or {})
-    with pytest.raises(HTTPException) as e:
-        bl.record_fee_receipt("INV-THEIRS", bl.FeeReceiptIn(amount_paise=1000),
-                              current_user=USER)
-    assert e.value.status_code == 404
-    assert reached == [], "record_receipt ran despite the refusal"
-
-
-def test_recording_a_receipt_on_your_own_invoice_still_works(deny, monkeypatch):
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: INVOICES.get(iid))
-    monkeypatch.setattr(bl.fee_billing_service, "record_receipt",
-                        lambda *a, **k: {"status": "Paid", "paid_paise": 100000})
-    out = bl.record_fee_receipt("INV-MINE", bl.FeeReceiptIn(amount_paise=100000),
-                                current_user=USER)
-    assert out["data"]["status"] == "Paid"
-    assert deny == [MINE]
-
-
-def test_recording_a_receipt_on_a_missing_invoice_404s_before_the_client_check(deny, monkeypatch):
-    monkeypatch.setattr(bl.invoice_repo, "find_by_id", lambda iid: None)
-    with pytest.raises(HTTPException) as e:
-        bl.record_fee_receipt("INV-NOPE", bl.FeeReceiptIn(amount_paise=1000),
-                              current_user=USER)
-    assert e.value.status_code == 404
-    assert deny == []

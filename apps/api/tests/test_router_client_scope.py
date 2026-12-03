@@ -206,7 +206,7 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # 014) — nothing on this router is a firm-level resource in disguise.
     "/api/invoices": (
         "assert_client_access", "filter_by_client",
-        "_assert_invoice_scope", "_assert_engagement_scope",
+        "_assert_invoice_scope",
     ),
     # The last of the original twelve "guards the body, not the record"
     # routers. send_message/quick_chat/client_intelligence already guarded
@@ -1812,7 +1812,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/reconciliation": 4,
               "/api/reminders": 3, "/api/engagements": 7,
               "/api/compliance-records": 5, "/api/task-templates": 6, "/api/customers": 10,
-              "/api/vendors": 10, "/api/billing": 18, "/api/invoices": 6,
+              "/api/vendors": 10, "/api/billing": 18, "/api/invoices": 2,
               "/api/copilot": 13, "/api/health": 13,
               "/api/year-end/{engagement_id}/adjustments": 7,
               "/api/itr": 17, "/api/platform": 9,

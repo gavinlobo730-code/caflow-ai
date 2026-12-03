@@ -61,7 +61,6 @@ repositories/engagement_repository.py | EngagementRepository.find_by_id | fee_en
 repositories/engagement_repository.py | EngagementRepository.soft_delete | fee_engagements | update | 1 | repository-contract | chain=9b471f250a
 repositories/engagement_repository.py | EngagementRepository.update | fee_engagements | update | 1 | repository-contract | chain=7c3205ba98
 repositories/escalation_rule_repository.py | EscalationRuleRepository.find_by_id | escalation_rules | read | 1 | repository-contract | chain=8a11cf83a8
-repositories/invoice_repository.py | InvoiceRepository.create | fee_invoices | insert | 1 | repository-contract | chain=ed87f12dab
 repositories/invoice_repository.py | InvoiceRepository.find_by_id | fee_invoices | read | 1 | repository-contract | chain=83cd691f70
 repositories/notifications_repository.py | NotificationsRepository.create | notifications | insert | 1 | repository-contract | chain=7b0a27f0ad
 repositories/reminders_repository.py | RemindersRepository.create | reminders | insert | 1 | repository-contract | chain=a024215d31
@@ -89,7 +88,6 @@ routers/identity.py | _already_joined | repo:user_repo.find_linked_member | read
 routers/identity.py | _live_invitation | repo:user_repo.find_by_invite_token | read | 1 | bearer-token | token=invite_token chain=4745213baf
 routers/identity.py | accept_invite | call:_already_joined | read | 1 | principal-lookup | chain=a9773370db
 routers/identity.py | accept_invite | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=eba3cfce3b
-routers/invoices.py | generate_from_engagement | repo:invoice_repo.find_by_id | read | 1 | own-insert-id | gate=_assert_engagement_scope chain=41dc336b7b
 routers/onboarding.py | create_firm | users | read | 1 | principal-lookup | chain=80fa1b7331
 routers/platform.py | _count | <dynamic> | read | 1 | platform-admin | chain=aa2acdb6da
 routers/portal_employee.py | employee_portal_access | call:get_current_portal_employee | read | 1 | principal-lookup | chain=d8936a1848
@@ -116,7 +114,6 @@ services/employee_portal_service.py | _update | payroll_employees | update | 1 |
 services/employee_portal_service.py | accept_employee_invite | call:_update | update | 1 | bearer-token | token=portal_invite_token_hash chain=bbe2d24e52
 services/employee_portal_service.py | revoke_employee_portal | call:_update | update | 1 | looked-up-first | lookup=_employee chain=9bd7bb716a
 services/inventory_location_service.py | transfer | call:_last_ledger_row | read | 1 | gated-in-function | gate=position_detail chain=2b5045e795
-services/invoice_generation_service.py | generate_invoice_from_engagement | repo:engagement_repo.get_or_raise | read | 1 | gated-by-route | route=routers/invoices.py::generate_from_engagement chain=d28152df73
 services/invoice_pdf_service.py | get_invoice_pdf | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/invoices.py::download_invoice_pdf chain=d8c084d357
 services/invoice_pdf_service.py | get_invoice_pdf | repo:engagement_repo.find_by_id | read | 1 | gated-by-route | route=routers/invoices.py::download_invoice_pdf chain=b1909d040d
 services/invoice_pdf_service.py | get_invoice_pdf | repo:invoice_repo.find_by_id_or_raise | read | 1 | gated-by-route | route=routers/invoices.py::download_invoice_pdf chain=4fba7227d2
