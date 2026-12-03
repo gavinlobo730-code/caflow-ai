@@ -36,8 +36,8 @@ ONE_WAITING = ("A permanent delete of this firm has already been asked for and i
                "is deleted until it is confirmed after its wait.")
 SAME_ADMIN = ("You asked for this permanent delete, so another platform administrator must confirm it. Nothing has been deleted.")
 
-_COLUMNS = ("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
-            "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome")
+# Every read below names its columns in a literal: `tests/test_backend_columns_exist_pg.py` checks each `.select()` against the real
+# schema and cannot read a name built elsewhere, so a shared constant would be a reference nobody checks.
 
 
 class PurgeRefused(Exception):
@@ -86,7 +86,10 @@ def admin_count(db) -> int:
 
 
 def get(db, request_id: str) -> dict:
-    rows = db.table("platform_purge_requests").select(_COLUMNS).eq("id", request_id).limit(1).execute().data or []
+    rows = (db.table("platform_purge_requests")
+            .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
+                    "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome")
+            .eq("id", request_id).limit(1).execute().data or [])
     if not rows:
         raise PurgeRefused(404, NOT_FOUND)
     return rows[0]
@@ -94,9 +97,15 @@ def get(db, request_id: str) -> dict:
 
 def list_requests(db, *, now: datetime, recent: int = 20) -> dict:
     """The requests that are waiting, oldest first, and the most recent that ended, newest first."""
-    waiting = (db.table("platform_purge_requests").select(_COLUMNS).eq("status", "waiting")
+    waiting = (db.table("platform_purge_requests")
+               .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
+                       "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome")
+               .eq("status", "waiting")
                .order("requested_at").order("id").execute().data or [])
-    ended = (db.table("platform_purge_requests").select(_COLUMNS).neq("status", "waiting")
+    ended = (db.table("platform_purge_requests")
+             .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
+                     "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome")
+             .neq("status", "waiting")
              .order("requested_at", desc=True).order("id").limit(recent).execute().data or [])
     return {"waiting": [_view(r, now=now) for r in waiting], "ended": [_view(r, now=now) for r in ended]}
 
