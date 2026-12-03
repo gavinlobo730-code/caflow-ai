@@ -15,6 +15,11 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller, whenever convenient: the Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment). It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0k. THE NIGHT OF 3 TO 4 DECEMBER 2026 (IST): one question that blocks a build
+
+1. **Two-factor for every member of staff (POST-B-013) waits on one answer about the website.** You decided on 29 November that everyone who can see client data uses the authenticator code. The public website says "Executives and Reviewers are not asked for it today" and "Partners and Managers use two-factor authentication on firm administration, billing, payroll and approvals"; the first becomes false the day this is built, and your rule of 30 November is that nothing is done on the website until you say. Answer (a) or (b): (a) I change those few two-factor sentences on the website in the same change, so the site stays true and says no more than the code does, **my recommendation**; or (b) the build waits until you take up the website.
+2. **Four items wait only on sites Claude's environment refuses tonight; no money, about five minutes.** Schedule III's exact captions (POST-A-595) need India Code's current address, indiacode.gov.in (its old address times out on an Act's pages). The encryption citation (POST-B-019) needs supabase.com and render.com. The three-year bar on GST returns (POST-B-095) needs the portal's advisory pages, which load their text from services.gst.gov.in and static.gst.gov.in. The click path: in a Claude Code session on this repository, the cloud environment menu in the session's title bar, then Edit, then Network access, then add the five under Allowed domains (leave Allow package managers ticked). Or tell Claude in a session and approve the card it shows. **My recommendation: add all five**; each is a government or provider site that is only read.
+
 ## 0j. THE SESSION RECORD: 3 December 2026 (IST), the seven things that waited on you, one at a time
 
 1. **Permanent deletion of a firm:** when the 24-hour wait is up nothing is wiped by itself; the admin confirms once more (my recommendation, taken; POST-B-350, which I build).
