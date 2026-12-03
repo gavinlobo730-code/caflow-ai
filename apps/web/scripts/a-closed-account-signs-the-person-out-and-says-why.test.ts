@@ -46,14 +46,19 @@ test("the closed-account page is reachable signed out and says only what closedA
   assert.match(src, /new URLSearchParams\(window\.location\.search\)\.get\("why"\)/);
 });
 
-test("the platform page asks for a fresh code on suspend and soft delete, and proves one before a permanent delete", () => {
+test("the platform page asks for a fresh code on suspend, soft delete and cancel, and proves one before asking for and confirming a permanent delete", () => {
   const src = code("app/platform/page.tsx");
   assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.suspend\(/);
   assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.softDelete\(/);
   // The ask-and-retry lives in lib/auth/freshCodeStepUp since POST-B-335, shared with the year-lock PIN reset; the page imports it.
   assert.match(src, /import \{ stepUpWithCode, withFreshCode \} from "@\/lib\/auth\/freshCodeStepUp"/);
   assert.match(code("lib/auth/freshCodeStepUp.ts"), /isFreshCodeRefusal\(e\.message\)/);
-  const purge = /async function confirmPurge\(\) \{([\s\S]*?)\n  \}/.exec(src);
-  assert.ok(purge, "confirmPurge was not found");
-  assert.match(purge[1], /await stepUpWithCode\(code\);[\s\S]*?api\.platform\.purge\(/);
+  // POST-B-350: a permanent delete is asked for, waits 24 hours, and is confirmed again; both steps prove a code first.
+  assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.cancelPurge\(/);
+  for (const [fn, call] of [["requestPurge", "requestPurge"], ["confirmPurge", "confirmPurge"]] as const) {
+    const body = new RegExp(`async function ${fn}\\(\\) \\{([\\s\\S]*?)\\n  \\}`).exec(src);
+    assert.ok(body, `${fn} was not found`);
+    assert.match(body[1], new RegExp(`await stepUpWithCode\\(code\\);[\\s\\S]*?api\\.platform\\.${call}\\(`));
+  }
+  assert.ok(!/api\.platform\.purge\(/.test(src), "the page calls the immediate delete, which is gone");
 });

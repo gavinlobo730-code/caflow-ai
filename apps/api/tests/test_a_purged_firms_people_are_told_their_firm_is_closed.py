@@ -24,16 +24,12 @@ NEGATIVE CONTROLS (each was run and these fail)
 """
 from __future__ import annotations
 
-import time
 
 import pytest
-from fastapi import FastAPI, HTTPException
-from fastapi.testclient import TestClient
+from fastapi import HTTPException
 
 import core.auth as auth
-import core.platform_auth as pa
 import routers.platform as plat
-from core.auth import get_jwt_user
 
 NOW = 1_800_000_000.0
 CLOSED_AT = "2027-01-15T10:00:00+00:00"
@@ -146,59 +142,53 @@ def test_a_marker_that_cannot_be_written_raises_rather_than_being_skipped():
         plat._mark_closed_accounts(_DB(MEMBERS, fail_markers=True), "FIRM-1")
 
 
-def _purge_client(monkeypatch, db, *, as_the_server_answers=False):
-    app = FastAPI()
-    app.include_router(plat.router)
-    monkeypatch.setattr(plat, "get_service_supabase", lambda: db)
-    monkeypatch.setattr(pa, "_is_platform_admin", lambda auth_user_id: True)
-    from services import platform_notice as _notice   # POST-B-351: no database read for lock 3 and no mail
-    monkeypatch.setattr(pa, "_firm_standing", lambda uid: pa.Standing(belongs_to=(), firmless_admin_on_list=True))
-    monkeypatch.setattr(_notice, "note_visit", lambda *a, **k: None)
-    monkeypatch.setattr(_notice, "note_action", lambda *a, **k: None)
-    admin = {"auth_user_id": "adm", "email": "admin@x.test", "aal": "aal2", "last_authenticator_code_at": time.time()}
-    app.dependency_overrides[get_jwt_user] = lambda: admin
-    return TestClient(app, raise_server_exceptions=not as_the_server_answers)
+# The purge runs only on a confirmation after the 24-hour wait (POST-B-350): the immediate `DELETE /firms/{id}/permanent` is gone, and
+# `_purge` is what `confirm_purge_request` calls. These drive it directly; the routes are held in the purge-request tests.
+_ADMIN = {"auth_user_id": "adm", "email": "admin@x.test"}
 
 
-def test_the_markers_are_written_before_the_firm_is_purged(monkeypatch):
+@pytest.fixture()
+def quiet(monkeypatch):
+    from services import platform_notice as _notice
+    monkeypatch.setattr(_notice, "later", lambda *a, **k: None)
+
+
+def test_the_markers_are_written_before_the_firm_is_purged(quiet):
     db = _DB(MEMBERS)
-    resp = _purge_client(monkeypatch, db).delete("/api/platform/firms/FIRM-1/permanent")
-    assert resp.status_code == 200, resp.text
+    body = plat._purge(db, "FIRM-1", _ADMIN, "req-1")
     kinds = [k for k in db.order]
     assert ("upsert", "closed_account_markers") in kinds and ("rpc", "platform_purge_firm") in kinds
     assert kinds.index(("upsert", "closed_account_markers")) < kinds.index(("rpc", "platform_purge_firm"))
-    body = resp.json()["data"]
     assert body["status"] == "purged" and body["people_marked_closed"] == 2
     audit = [row for t, row in db.inserted if t == "platform_audit"][0]
-    assert audit["metadata"]["people_marked_closed"] == 2
+    assert audit["metadata"]["people_marked_closed"] == 2 and audit["metadata"]["purge_request_id"] == "req-1"
 
 
-def test_a_purge_that_cannot_write_its_markers_does_not_run(monkeypatch):
+def test_a_purge_that_cannot_write_its_markers_does_not_run(quiet):
+    from fastapi import HTTPException
     db = _DB(MEMBERS, fail_markers=True)
-    resp = _purge_client(monkeypatch, db).delete("/api/platform/firms/FIRM-1/permanent")
-    assert resp.status_code == 503
-    assert "nothing was deleted" in resp.json()["detail"] if "detail" in resp.json() else "nothing was deleted" in resp.text
+    with pytest.raises(HTTPException) as refused:
+        plat._purge(db, "FIRM-1", _ADMIN, "req-1")
+    assert refused.value.status_code == 503 and "nothing was deleted" in refused.value.detail
     assert db.rpc_calls == [], "the firm was purged although its people could not be marked"
     assert [t for t, _ in db.inserted] == [], "an audit row was written for a purge that did not happen"
 
 
-def test_a_purge_that_fails_after_the_markers_takes_them_back_and_still_fails(monkeypatch):
+def test_a_purge_that_fails_after_the_markers_takes_them_back_and_still_fails(quiet):
     db = _DB(MEMBERS, fail_purge=True)
-    client = _purge_client(monkeypatch, db, as_the_server_answers=True)
-    resp = client.delete("/api/platform/firms/FIRM-1/permanent")
-    assert resp.status_code == 500, resp.text
+    with pytest.raises(RuntimeError):
+        plat._purge(db, "FIRM-1", _ADMIN, "req-1")
     assert ("delete", "closed_account_markers") in db.order, "the markers of a firm that still exists were left standing"
     (_, in_filter), = db.deleted
     assert in_filter[0] == "auth_user_id" and sorted(in_filter[1]) == ["11111111-0000-4000-8000-000000000001", "11111111-0000-4000-8000-000000000002"]
     assert [t for t, _ in db.inserted] == [], "an audit row was written for a purge that did not happen"
 
 
-def test_a_take_back_that_itself_fails_does_not_hide_the_purges_failure(monkeypatch):
-    """What reaches the server's own handler is the PURGE's failure, not the clean-up's: the person reading the log is told what went wrong."""
+def test_a_take_back_that_itself_fails_does_not_hide_the_purges_failure(quiet):
+    """What reaches the caller is the PURGE's failure, not the clean-up's: the person reading the log is told what went wrong."""
     db = _DB(MEMBERS, fail_purge=True, fail_unmark=True)
-    client = _purge_client(monkeypatch, db)              # raises what the app raised, so the exception can be read
     with pytest.raises(RuntimeError) as raised:
-        client.delete("/api/platform/firms/FIRM-1/permanent")
+        plat._purge(db, "FIRM-1", _ADMIN, "req-1")
     assert "the purge function failed" in str(raised.value), str(raised.value)
     assert db.deleted == [] and ("delete", "closed_account_markers") in db.order
 

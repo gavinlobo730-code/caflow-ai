@@ -1279,10 +1279,18 @@ EXEMPT: dict[str, str] = {
         "flips firms.is_active — a firm-level operational flag.",
     "/api/platform/firms/{firm_id}/unsuspend":
         "same field, the reverse operation.",
-    "/api/platform/firms/{firm_id}/permanent":
-        "irreversible hard delete of the firm and everything under it via "
-        "platform_purge_firm — the firm IS the unit being removed, there is "
-        "no narrower client to scope this to.",
+    # The immediate hard delete at /firms/{firm_id}/permanent was replaced on 3-12-2026 by a request, a 24-hour wait and a
+    # confirmation (POST-B-350); the four routes below act on the firm, or on a request about the firm, never on a client.
+    "/api/platform/firms/{firm_id}/purge-requests":
+        "asks for the firm itself to be deleted permanently (it waits 24 hours): the firm IS the unit being removed, there is no "
+        "narrower client to scope this to.",
+    "/api/platform/purge-requests":
+        "lists the platform's own permanent-delete requests (`platform_purge_requests`), rows about firms, never about a client.",
+    "/api/platform/purge-requests/{request_id}/cancel":
+        "cancels one of those requests: a row about a firm, never a client.",
+    "/api/platform/purge-requests/{request_id}/confirm":
+        "carries out a request after its wait via platform_purge_firm: the firm IS the unit being removed, there is no narrower "
+        "client to scope this to.",
     "/api/year-end/mappings":
         "account_group_mappings has firm_id and no client_id at all "
         "(grepped the whole file) — a firm's mapping of its own chart of "
@@ -1815,7 +1823,7 @@ MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
               "/api/vendors": 10, "/api/billing": 18, "/api/invoices": 2,
               "/api/copilot": 13, "/api/health": 13,
               "/api/year-end/{engagement_id}/adjustments": 7,
-              "/api/itr": 17, "/api/platform": 9,
+              "/api/itr": 17, "/api/platform": 12,
               "/api/year-end/engagements": 9,
               "/api/year-end/{engagement_id}/checklist": 2,
               "/api/year-end/{engagement_id}/financial-statements": 4,

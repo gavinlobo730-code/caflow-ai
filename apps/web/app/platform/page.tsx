@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { Building2, Users, ShieldCheck, Ban, RotateCcw, Trash2, Loader2, AlertCircle, RefreshCw, AlertTriangle, KeyRound } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { api } from "@/lib/api";
+import { api, type PurgeRequestRow } from "@/lib/api";
 import { DataTable } from "@/components/ui/data-table";
 import { confirmDialog, promptDialog } from "@/components/ui/confirm-dialog";
 import type { Column, FilterDef } from "@/lib/table/types";
@@ -56,6 +56,9 @@ export default function PlatformAdminPage() {
   const [purgeName, setPurgeName] = useState("");
   const [purgeBusy, setPurgeBusy] = useState(false);
   const [purgeErr, setPurgeErr] = useState("");
+  // POST-B-350: the permanent deletes asked for and waiting their 24 hours, and the one being confirmed.
+  const [purgeReqs, setPurgeReqs] = useState<PurgeRequestRow[]>([]);
+  const [confirmTarget, setConfirmTarget] = useState<PurgeRequestRow | null>(null);
   // This row's request is in flight. These handlers had no loading state at
   // all, so the button was never disabled and a second click sent it again.
   const [rowBusy, setRowBusy] = useState(false);
@@ -112,9 +115,10 @@ export default function PlatformAdminPage() {
   ], []);
 
   const load = useCallback(async () => {
-    const [s, f] = await Promise.all([api.platform.stats(), api.platform.firms()]);
+    const [s, f, r] = await Promise.all([api.platform.stats(), api.platform.firms(), api.platform.listPurgeRequests()]);
     setStats(s.data);
     setFirms(arrayOrEmpty(f.data));
+    setPurgeReqs(arrayOrEmpty<PurgeRequestRow>(r.data?.waiting));
   }, []);
 
   // Gate: must be signed in AND a platform admin. Authorization (is_platform_admin)
@@ -240,10 +244,20 @@ export default function PlatformAdminPage() {
     setPurgeTarget(f); setPurgeCode(""); setPurgeName(""); setPurgeErr("");
   }
 
-  // Irreversible hard delete. Re-verifies the authenticator code (TOTP step-up to
-  // aal2) right before purging, so a destructive action always requires a fresh
-  // MFA proof — the backend (require_platform_admin_mfa) rejects anything less.
-  async function confirmPurge() {
+  function openConfirm(r: PurgeRequestRow) {
+    setConfirmTarget(r); setPurgeCode(""); setPurgeName(""); setPurgeErr("");
+  }
+
+  // A waiting request is cancelled with a fresh code (the server asks for one); nothing was ever deleted.
+  async function cancelPurge(r: PurgeRequestRow) {
+    if (!(await confirmDialog({ message: `Cancel the permanent delete of ${r.firm_name}? Nothing has been deleted.`,
+      confirmLabel: "Cancel the request" }))) return;
+    await act(() => withFreshCode(() => api.platform.cancelPurge(r.id)), `The permanent delete of ${r.firm_name} is cancelled`);
+  }
+
+  // ASKING for a permanent delete (POST-B-350). The code is proved to the sign-in service first, so the request carries a code
+  // entered a moment ago, and the server checks it and the typed name again. Nothing is deleted: the request waits 24 hours.
+  async function requestPurge() {
     if (!purgeTarget) return;
     if (purgeName.trim() !== purgeTarget.name) { setPurgeErr("Firm name does not match."); return; }
     const code = purgeCode.replace(/\s/g, "");
@@ -251,11 +265,31 @@ export default function PlatformAdminPage() {
     setPurgeBusy(true); setPurgeErr("");
     try {
       await stepUpWithCode(code);
-      // The session's token now carries a code entered a moment ago — the purge request carries it, and the API
-      // refuses one older than five minutes.
-      await api.platform.purge(purgeTarget.id);
-      notify(`Permanently deleted ${purgeTarget.name}`, true);
+      const res = await api.platform.requestPurge(purgeTarget.id, purgeName);
+      const when = res?.data?.wipe_after_words;
+      notify(`Asked to delete ${purgeTarget.name} permanently. Nothing is deleted yet${when ? `: it can be confirmed from ${when}` : ""}.`, true);
       setPurgeTarget(null);
+      await load();
+    } catch (e) {
+      setPurgeErr(e instanceof Error ? e.message.replace(/^API error \d+:\s*/, "") : "The request could not be made.");
+    } finally {
+      setPurgeBusy(false);
+    }
+  }
+
+  // CONFIRMING a waiting request after its wait: the one step that deletes. A fresh code and the name typed again, both checked by
+  // the server, which also refuses the administrator who asked once a second administrator exists.
+  async function confirmPurge() {
+    if (!confirmTarget) return;
+    if (purgeName.trim() !== confirmTarget.firm_name) { setPurgeErr("Firm name does not match."); return; }
+    const code = purgeCode.replace(/\s/g, "");
+    if (!/^\d{6}$/.test(code)) { setPurgeErr("Enter the 6-digit code from your authenticator app."); return; }
+    setPurgeBusy(true); setPurgeErr("");
+    try {
+      await stepUpWithCode(code);
+      await api.platform.confirmPurge(confirmTarget.id, purgeName);
+      notify(`Permanently deleted ${confirmTarget.firm_name}`, true);
+      setConfirmTarget(null);
       await load();
       setDetail(null);
       // If the purged firm was the current user's own firm, sign them out.
@@ -387,15 +421,39 @@ export default function PlatformAdminPage() {
         </Modal>
       )}
 
-      {/* Permanent delete — MFA step-up + typed confirmation */}
-      {purgeTarget && (
-        // The shared dialog (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×) and
-        // its Cancel are held while the deletion is out.
-        <Modal title="Permanently delete firm" maxWidthClass="max-w-md" onClose={() => { if (!purgeBusy) setPurgeTarget(null); }}
+      {/* Permanent deletes asked for and waiting (POST-B-350): each waits 24 hours, can be cancelled, and is confirmed again to delete */}
+      {purgeReqs.length > 0 && (
+        <section aria-label="Permanent deletes waiting" className="rounded-xl border border-state-problem-border bg-white p-4 space-y-2">
+          <p className="text-sm font-semibold text-ps-ink">Permanent deletes waiting</p>
+          <ul className="divide-y divide-ps-border">
+            {purgeReqs.map((r) => (
+              <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm flex-wrap">
+                <div>
+                  <p className="text-ps-ink font-medium">{r.firm_name}</p>
+                  <p className="text-xs text-ps-hint">
+                    Asked by {r.requested_by ?? "a platform administrator"}.{" "}
+                    {r.can_confirm_now ? "The 24-hour wait is over: it can be confirmed now." : `It can be confirmed from ${r.wipe_after_words ?? "the end of its 24-hour wait"}.`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <Button variant="plain" size="none" onClick={() => cancelPurge(r)} disabled={actionInFlight}
+                    className="text-ps-label hover:underline">Cancel the request</Button>
+                  <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight || !r.can_confirm_now}
+                    className="text-state-problem hover:underline font-medium disabled:opacity-50">Confirm and delete</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {confirmTarget && (
+        // The shared dialog (POST-A-130), held while the deletion is out. The one step that deletes.
+        <Modal title="Confirm the permanent delete" maxWidthClass="max-w-md" onClose={() => { if (!purgeBusy) setConfirmTarget(null); }}
           footer={<>
-            <button onClick={() => setPurgeTarget(null)} disabled={purgeBusy} className="text-sm text-ps-label px-3 py-2 hover:underline disabled:opacity-50">Cancel</button>
+            <button onClick={() => setConfirmTarget(null)} disabled={purgeBusy} className="text-sm text-ps-label px-3 py-2 hover:underline disabled:opacity-50">Back</button>
             <Button variant="plain" size="none" onClick={confirmPurge}
-              disabled={actionInFlight || purgeName.trim() !== purgeTarget.name || purgeCode.replace(/\s/g, "").length !== 6}
+              disabled={actionInFlight || purgeName.trim() !== confirmTarget.firm_name || purgeCode.replace(/\s/g, "").length !== 6}
               className="inline-flex items-center gap-2 rounded-lg bg-red-600 text-white text-sm font-medium px-4 py-2 hover:bg-red-700 disabled:opacity-50">
               {purgeBusy ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />} Delete permanently
             </Button>
@@ -404,8 +462,48 @@ export default function PlatformAdminPage() {
               <p className="text-sm text-ps-label flex items-start gap-2">
                 <AlertTriangle size={16} className="text-state-problem shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{purgeTarget.name}</span> and all of its data — {purgeTarget.users} user(s), {purgeTarget.clients} client(s), and every related record. This cannot be undone.
+                This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data, now. This cannot be undone.
                 </span>
+              </p>
+              <div>
+                <label className="text-xs font-medium text-ps-label">Type the firm name to confirm</label>
+                <input aria-label="Type the firm name to confirm the delete" value={purgeName} onChange={(e) => setPurgeName(e.target.value)} placeholder={confirmTarget.firm_name}
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
+              </div>
+              <div>
+                <label className="text-xs font-medium text-ps-label flex items-center gap-1"><KeyRound size={12} /> Authenticator code</label>
+                <input aria-label="Authenticator code for the delete" value={purgeCode} onChange={(e) => setPurgeCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="6-digit code"
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-red-200" />
+              </div>
+              {purgeErr && <Callout tone="problem">{purgeErr}</Callout>}
+            </div>
+        </Modal>
+      )}
+
+      {/* Permanent delete — MFA step-up + typed confirmation */}
+      {purgeTarget && (
+        // The shared dialog (POST-A-130): named, modal, Tab kept inside, focus given back. Its close (Escape, a click beside it, its ×) and
+        // its Cancel are held while the deletion is out.
+        <Modal title="Ask to delete this firm permanently" maxWidthClass="max-w-md" onClose={() => { if (!purgeBusy) setPurgeTarget(null); }}
+          footer={<>
+            <button onClick={() => setPurgeTarget(null)} disabled={purgeBusy} className="text-sm text-ps-label px-3 py-2 hover:underline disabled:opacity-50">Cancel</button>
+            <Button variant="plain" size="none" onClick={requestPurge}
+              disabled={actionInFlight || purgeName.trim() !== purgeTarget.name || purgeCode.replace(/\s/g, "").length !== 6}
+              className="inline-flex items-center gap-2 rounded-lg bg-red-600 text-white text-sm font-medium px-4 py-2 hover:bg-red-700 disabled:opacity-50">
+              {purgeBusy ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />} Ask to delete permanently
+            </Button>
+          </>}>
+            <div className="space-y-4">
+              <p className="text-sm text-ps-label flex items-start gap-2">
+                <AlertTriangle size={16} className="text-state-problem shrink-0 mt-0.5" aria-hidden="true" />
+                <span>
+                A permanent delete <span className="font-semibold text-state-problem">irreversibly</span> removes <span className="font-semibold">{purgeTarget.name}</span> and all of its data — {purgeTarget.users} user(s), {purgeTarget.clients} client(s), and every related record.
+                </span>
+              </p>
+              <p className="text-sm text-ps-label">
+                Nothing is deleted now. The request waits 24 hours and can be cancelled until then; after that a platform administrator
+                confirms it, with a fresh code and the name typed again, and only that deletes. Once a second administrator exists, the
+                one who confirms must not be the one who asked.
               </p>
               <p className="text-xs text-ps-hint">Login accounts in authentication are not removed — only the firm and its data.</p>
               <div>

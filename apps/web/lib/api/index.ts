@@ -75,6 +75,20 @@ export type FirmProfile = {
 export type ApiResp<T = unknown> = { success: boolean; data: T; error: string | null };
 
 /** One report kind a schedule may hold (`report_schedule.REPORT_KINDS`); `reason` says why one cannot be scheduled. */
+/** One request to delete a firm permanently, as `platform_purge_request_service._view` serves it (POST-B-350). */
+export interface PurgeRequestRow {
+  id: string;
+  firm_id: string;
+  firm_name: string;
+  status: "waiting" | "cancelled" | "wiped" | "failed";
+  requested_by: string | null;
+  requested_at: string;
+  wipe_after: string;
+  wipe_after_words: string | null;
+  can_confirm_now: boolean;
+  cancelled_by: string | null;
+  confirmed_by: string | null;
+}
 export interface ScheduledReportKind { id: string; label: string; shape: string; available: boolean; reason: string | null }
 export interface ScheduledReportKinds {
   kinds: ScheduledReportKind[];
@@ -7391,7 +7405,17 @@ export const api = {
     unsuspend: (id: string) => request(`/api/platform/firms/${id}/unsuspend`, { method: "POST" }),
     softDelete: (id: string) => request(`/api/platform/firms/${id}`, { method: "DELETE" }),
     /** PERMANENT hard delete — requires a fresh aal2 (MFA) token. Irreversible. */
-    purge: (id: string) => request(`/api/platform/firms/${id}/permanent`, { method: "DELETE" }),
+    // A permanent delete is ASKED for, waits 24 hours, and is carried out only when an administrator confirms it after the wait
+    // (POST-B-350); the server checks a fresh code and the firm's name typed, at the request and again at the confirmation.
+    requestPurge: (firmId: string, firmName: string) =>
+      request<ApiResp<PurgeRequestRow>>(`/api/platform/firms/${encodeURIComponent(firmId)}/purge-requests`,
+        { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
+    listPurgeRequests: () => request<ApiResp<{ waiting: PurgeRequestRow[]; ended: PurgeRequestRow[] }>>("/api/platform/purge-requests"),
+    cancelPurge: (requestId: string) =>
+      request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/cancel`, { method: "POST" }),
+    confirmPurge: (requestId: string, firmName: string) =>
+      request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/confirm`,
+        { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
   },
   account: {
     /**
