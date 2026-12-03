@@ -15,6 +15,18 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller, whenever convenient: the Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment). It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0j. THE SESSION RECORD: 3 December 2026 (IST), the seven things that waited on you, one at a time
+
+1. **Permanent deletion of a firm:** when the 24-hour wait is up nothing is wiped by itself; the admin confirms once more (my recommendation, taken; POST-B-350, which I build).
+2. **The catch-up key for the 6 am run** is set in Render and in GitHub, and was checked end to end at 13:26 IST: the outside check woke the server and asked it to run what the day still owed, and it answered that the day's run was already complete (POST-B-048). One thing left to confirm with you: that GitHub's "run failed" mails reach you.
+3. **The practice mail switch is on** in Render (read from your screenshot), so Send on a prepared scheduled report mails it, and the practice's other notices go out too.
+4. **The smoke robot keeps the demo Partner account**, a test account, and has an authenticator of its own that you enrolled (Settings, then Security, then Add another authenticator) and whose key is a GitHub secret. Since 3 December it signs in with a code; its first run that way, at 14:19 IST, passed all seven checks (POST-B-022, closed).
+5. **GitHub's private vulnerability reporting is switched on.** No security page at the root of the repository, because it goes private once the ledger is done; the API's own security file names the button (POST-B-018).
+6. **The uptime monitor:** a free UptimeRobot account, signed in through GitHub. Alerts go to you by e-mail and the phone app, and both arrived when you pressed Test Notification at about 15:00 IST. The website monitor is up; the server monitor follows once the server answers the monitor's kind of check, which is in a change of 3 December (POST-B-050).
+7. **The weekend documents** (section 0i; rows 1 and 18 first, row 1 before 1 January) **and the government-routes research sitting** are unchanged.
+
+Also decided: the repository stays public until every ledger item is done, then goes private, and is made public for a limited time for a big build (`decisions-and-strategy.md` section 2). Batch 2 (the authenticator code for all staff on the client-data screens, the database check on payroll and documents, and the rest of that batch) starts in the next chat.
+
 ## 0i. THE WEEKEND LIST (written 30-11-2026, IST): documents only you can fetch, and what each unlocks
 
 On 30 November I read every official text this environment can reach: the GST portal's advisories, the CGST Act and Companies Act on India Code, the income-tax site's schemas and validation rules, Protean's TDS file formats, the RBI and the Labour Ministry's FAQs. Five figures were corrected the same day. The texts below sit on sites that refuse this environment (the Gazette, the Income Tax Department's main site, CBIC's tax-information site, EPFO, ESIC, the state tax sites), so a person with an ordinary browser has to fetch them. **Rows 1 and 18 are the most urgent. The easiest way: download the PDFs on your laptop and either attach them in this chat or put them in one Google Drive folder and tell me its name.** I read each one, mark what it confirms, and fix what it shows wrong. Most useful first:
