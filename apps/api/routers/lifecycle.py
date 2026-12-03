@@ -616,6 +616,21 @@ class LeadUpdateIn(BaseModel):
     notes: Optional[str] = None
 
 
+def _billing_offer(client_id: str, fee_paise: int, service_type: str) -> dict:
+    """What a converted lead is offered for billing (POST-B-193). The practice bills on the sales engine: the fee engagement the
+    conversion writes is the compliance engine's record of what the practice is engaged for, and billing the client is a billing
+    schedule in My practice, which the CA sets up (the cadence and the service are theirs to choose, and nothing is billed until
+    they save it). The answer OFFERS one: the client and the signed letter's fee, which the convert dialog hands to My practice >
+    Billing to prefill. A letter with no fee offers the client alone."""
+    return {
+        "client_id": client_id,
+        "fee_paise": fee_paise if fee_paise > 0 else None,
+        "service_type": service_type,
+        "sentence": ("Set up how this client is billed: My practice > Billing makes a schedule from the signed letter's fee, "
+                     "and you choose how often and for which service before anything is billed."),
+    }
+
+
 class LeadConvertIn(BaseModel):
     client_id: Optional[str] = None
     # If client_id is None, these fields are used to create a new client
@@ -1260,22 +1275,11 @@ def convert_lead(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.convert_audit", firm_id=firm_id, client_id=client_id)
 
-    # THE PRACTICE BILLS ON THE SALES ENGINE (POST-B-193). The fee engagement above is the compliance engine's record of what the
-    # practice is engaged for; billing the client is a billing schedule in My practice, which the CA sets up (the cadence and the
-    # service are theirs to choose, and nothing is billed until they save it). The answer OFFERS one: the client and the signed
-    # letter's fee, which the convert dialog hands to My practice -> Billing to prefill. A letter with no fee offers the client alone.
-    billing_offer = {
-        "client_id": client_id,
-        "fee_paise": fee_paise if fee_paise > 0 else None,
-        "service_type": service_type,
-        "sentence": ("Set up how this client is billed: My practice > Billing makes a schedule from the signed letter's fee, "
-                     "and you choose how often and for which service before anything is billed."),
-    }
     return api_response(True, {
         "converted_client_id": client_id,
         "lead_id": lead_id,
         "warnings": warnings,
-        "billing_offer": billing_offer,
+        "billing_offer": _billing_offer(client_id, fee_paise, service_type),
     })
 
 
