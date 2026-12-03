@@ -820,6 +820,15 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** the foreign amount on a note and on a party's credit, and the exchange difference a note produces (POST-A-585). The refusal stays, and receipts and payments in the document's own currency work as they do.
 - **Ledger:** POST-A-585
 
+### S52. Which SAC goes on the practice's own fee invoice?
+
+- **What the product does today (3-12-2026):** every invoice the practice raises to its own clients from a billing schedule carries SAC 998211 on its line (the billing run, the time-billing run and the fee-invoice PDF all use that code). The product's own demo catalogue gives "Accounting and bookkeeping" 998222 and "Legal advisory" 998213, which suggests 998211 sits in the legal-services group and not the accounting one. Claude has not read the SAC list itself and has not changed anything.
+- **Question:** Which SAC (or SACs) should a chartered accountant's practice put on its own invoices: one code for all professional fees, or a code per kind of service (audit, accounting and bookkeeping, tax consultancy and preparation, other advisory)? If per kind, which code for each?
+- **Needed:** the SAC scheme as notified (the explanatory notes to the services classification, and Notification 11/2017-Central Tax (Rate) as amended); the GSTR-1 HSN summary reports the code on every practice invoice.
+- **Who can supply it:** you, or Claude once the government sites are reachable (POST-B-047).
+- **Stays unbuilt meanwhile:** the correction of the code (and, if it is one code per kind, a code on each billing schedule). Nothing else waits on it.
+- **Ledger:** POST-A-606
+
 ## 5. Wait-until-asked items the goal probably needs
 
 **DECIDED 30-11-2026: the owner went through the whole waiting list in chat, and nearly all of it is now 'build'** (each item's line says so; the table below is kept for the record, and its POST-B-134, POST-B-142 and POST-B-144 are reopened as POST-A-590 to POST-A-592). Because the goal is to replace every platform, some items I decided to leave until a client asks will probably be needed. They stay parked, and you do not have to answer; this is the list to pull from. Say the word and I move any of them to the front. My default: build them in the order a pilot firm or the demo audience asks, after the base is solid.

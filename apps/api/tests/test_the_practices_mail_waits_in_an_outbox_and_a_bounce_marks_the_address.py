@@ -1040,7 +1040,7 @@ def test_no_sweep_or_job_module_imports_the_outbox():
             continue            # it imports `drain` only, lazily, inside the tick
         assert "email_outbox_service" not in path.read_text(encoding="utf-8"), path.name
     for name in ("collections_service.py", "recurring_invoice_service.py",
-                 "customer_statement_service.py", "invoice_lifecycle_service.py"):
+                 "customer_statement_service.py"):
         text = (API / "services" / name).read_text(encoding="utf-8")
         assert "email_outbox_service" not in text, name
 

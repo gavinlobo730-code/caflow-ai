@@ -139,6 +139,10 @@ class _Recorder:
         if path.startswith("/api/accounting/profit-loss"):
             # The turnover a section 44AD return is computed on.
             return {"success": True, "error": None, "data": {"revenue": {"total_paise": 99_278_400}}}
+        if path == "/api/practice":
+            # The practice's own books, provisioned (POST-B-193): its fees are billed from them.
+            return {"success": True, "error": None, "data": {"internal_client_id": "practice-1", "provisioned": True,
+                                                             "can_provision": False}}
         return {"success": True, "data": [], "error": None}
 
     def post(self, path: str, body: dict) -> dict:
@@ -187,11 +191,12 @@ class _Recorder:
             # who it is signed in as off it, to say what an hour of that member costs (POST-A-427).
             return {"success": True, "error": None, "data": {"entry": {"id": f"entry-{self._n:05d}", "user_id": "seeded-member"},
                                                              "rate": {"source": None, "notes": []}}}
-        if path.startswith("/api/invoices/from-engagement/"):
-            # A fee invoice is answered under `invoice`, with the id the issue and the receipt are made against and the total the
-            # receipt is a fraction of (the engagement's fee and 18% GST).
+        if path.startswith("/api/billing/schedules/") and path.endswith("/generate"):
+            # The billing run's draft, answered under `invoice` (`billing_service.generate_for_schedule`), with the id it is numbered,
+            # issued and receipted against, the total the receipt is a fraction of, and the client's customer in the practice's books.
             return {"success": True, "error": None, "data": {"invoice": {
-                "id": f"fee-invoice-{self._n:05d}", "total_paise": 11_800_00, "status": "Draft"}}}
+                "id": f"fee-invoice-{self._n:05d}", "total_paise": 11_800_00, "status": "draft",
+                "customer_id": "practice-customer"}, "created": True}}
         if path == "/api/tds-workspace/deductions":
             # The engine's tax on a typed deduction. A plain figure, not a tax claim: the journal that follows is checked to carry it.
             return {"success": True, "error": None, "data": {"id": f"deduction-{self._n:05d}", "tds_paise": 3_000_00}}
@@ -327,8 +332,8 @@ def test_the_income_tax_stage_reaches_the_door(_run, prefix):
 
 #: The practice stage's doors that carry an id in the path (a task's moves, a fee invoice's issue and receipt), by method and prefix.
 _PRACTICE_DOORS = [
-    ("PATCH", "/api/tasks/"), ("POST", "/api/invoices/from-engagement/"), ("PATCH", "/api/invoices/"),
-    ("POST", "/api/billing/fee-invoices/"), ("PUT", "/api/billing/staff-cost-rates/"),
+    ("PATCH", "/api/tasks/"), ("POST", "/api/billing/schedules/"), ("PATCH", "/api/sales-invoices/fee-invoice-"),
+    ("POST", "/api/sales-invoices/fee-invoice-"), ("PUT", "/api/billing/staff-cost-rates/"),
 ]
 
 
@@ -366,21 +371,52 @@ def test_a_rate_somebody_already_set_is_left_alone(_run):
     assert [c for c in rec.calls if c[0] == "PUT"] == [], "a member the staff list does not show was written to"
 
 
-def test_a_fee_invoice_is_issued_before_it_is_receipted(_run):
-    """The ORDER is asserted as an order. Nothing in the product refuses a receipt on a draft fee invoice (an independent read
-    looked: no status check in the router, the service or the database function), so this is not a door rule being held; it is
-    the only position a practice is ever in, an invoice sent and then paid, and a seeder that receipted a draft would show a
-    Billing screen with money received against a document that was never issued."""
-    seen = [(m, p, b) for m, p, b in _run.requests]
-    receipts = 0
-    for i, (m, p, _body) in enumerate(seen):
-        if m == "POST" and p.startswith("/api/billing/fee-invoices/"):
-            receipts += 1
-            invoice_id = p.split("/")[4]
-            issued = [j for j, (m2, p2, b2) in enumerate(seen[:i])
-                      if m2 == "PATCH" and p2 == f"/api/invoices/{invoice_id}/status" and b2 == {"new_status": "Issued"}]
-            assert issued, f"{p} was receipted before {invoice_id} was issued"
-    assert receipts > 0, "no fee receipt was recorded, so the order above was checked on nothing"
+def _practice_receipts(run) -> list[tuple[int, str, dict]]:
+    """(position, invoice id, body) of every receipt the practice stage recorded: the practice's own receipts allocate to its fee
+    invoices, which the recorder names `fee-invoice-...`."""
+    out = []
+    for i, (m, p, b) in enumerate(run.requests):
+        if m == "POST" and p == "/api/receipts/":
+            ids = [a["sales_invoice_id"] for a in b.get("allocations") or [] if str(a.get("sales_invoice_id")).startswith("fee-invoice-")]
+            if ids:
+                out.append((i, ids[0], b))
+    return out
+
+
+def test_a_fee_invoice_is_numbered_and_issued_before_it_is_receipted(_run):
+    """The ORDER is asserted as an order (POST-B-193): the billing run's draft carries a placeholder number, so it is given the
+    practice's number and its date first, then issued, and only then receipted. A receipt against a draft would be money received
+    against a document that was never issued."""
+    seen = _run.requests
+    receipts = _practice_receipts(_run)
+    for i, invoice_id, body in receipts:
+        numbered = [j for j, (m2, p2, b2) in enumerate(seen[:i])
+                    if m2 == "PATCH" and p2 == f"/api/sales-invoices/{invoice_id}" and str(b2.get("invoice_no", "")).startswith("FEE/")]
+        issued = [j for j, (m2, p2, _b2) in enumerate(seen[:i]) if m2 == "POST" and p2 == f"/api/sales-invoices/{invoice_id}/issue"]
+        assert numbered and issued and numbered[0] < issued[0], f"{invoice_id} was receipted before it was numbered and issued"
+        assert body["client_id"] == "practice-1" and body["customer_id"] == "practice-customer", "a fee is received in the practice's books"
+    assert receipts, "no fee receipt was recorded, so the order above was checked on nothing"
+
+
+def test_the_practice_bills_from_its_own_books_and_never_writes_the_old_fee_tables(_run):
+    """POST-B-193: the old fee doors are not called; the practice's catalogue item and bank are its own; a schedule per engagement."""
+    old = [(m, p) for m, p in _run.calls if p.startswith(("/api/invoices", "/api/billing/fee-invoices"))]
+    assert old == [], f"the seeder still writes the old fee tables: {old[:3]}"
+    practice_writes = [(p, b) for m, p, b in _run.requests if m == "POST" and isinstance(b, dict) and b.get("client_id") == "practice-1"]
+    paths = {p for p, _b in practice_writes}
+    assert {"/api/service-catalogue/", "/api/banking/accounts", "/api/receipts/"} <= paths, paths
+    catalogue = next(b for p, b in practice_writes if p == "/api/service-catalogue/")
+    assert catalogue["hsn_sac"] == fixture.PRACTICE_FEE_SAC
+    schedules = [b for m, p, b in _run.requests if m == "POST" and p == "/api/billing/schedules"]
+    engagements = {(c.name, e.service_type) for c in fixture.build().clients for e in c.engagements
+                   if any(f.service_type == e.service_type for f in fixture.fee_invoices_for(c, "2025-26"))}
+    assert len(schedules) == len(engagements) > 0
+    assert {b["cadence"] for b in schedules} <= set(fixture.PRACTICE_FEE_CADENCE.values())
+
+
+def test_the_practices_fee_sac_is_the_one_the_billing_run_puts_on_its_lines():
+    from services.billing_service import CA_SERVICE_SAC
+    assert fixture.PRACTICE_FEE_SAC == CA_SERVICE_SAC
 
 
 #: What each status costs in moves, written HERE (the seeder's own table is what is being checked).
@@ -419,18 +455,21 @@ def test_every_time_entry_has_an_end_that_is_its_start_plus_its_duration_and_is_
 
 
 def test_the_fee_invoices_are_raised_in_date_order_across_all_the_clients_and_every_receipt_is_a_part_of_one_after_it(_run):
-    """One firm-wide number counter, so raising them client by client numbered them out of date order."""
-    raised = [(i, p.split("invoice_month=")[1]) for i, (m, p, b) in enumerate(_run.requests)
-              if m == "POST" and p.startswith("/api/invoices/from-engagement/")]
-    assert len(raised) > 20
-    dates = [d for _i, d in raised]
-    assert dates == sorted(dates), "fee invoices were raised out of date order"
-    month_of = {f"fee-invoice-{i + 1:05d}": d for i, d in raised}
-    receipts = [(p.split("/")[4], b) for m, p, b in _run.requests if m == "POST" and p.startswith("/api/billing/fee-invoices/")]
+    """One series for the practice, so the invoices are dated, and numbered, in date order across the clients."""
+    dated = [(p.rsplit("/", 1)[1], b) for m, p, b in _run.requests
+             if m == "PATCH" and p.startswith("/api/sales-invoices/fee-invoice-") and "invoice_no" in b]
+    assert len(dated) > 20
+    dates = [b["invoice_date"] for _i, b in dated]
+    numbers = [b["invoice_no"] for _i, b in dated]
+    assert dates == sorted(dates), "fee invoices were dated out of order"
+    assert numbers == sorted(numbers) and len(set(numbers)) == len(numbers), "the practice's series is not consecutive"
+    assert all(len(n) <= 16 for n in numbers), "Rule 46(b): at most sixteen characters"
+    month_of = {i: b["invoice_date"] for i, b in dated}
+    receipts = _practice_receipts(_run)
     assert receipts
-    for invoice_id, body in receipts:
+    for _pos, invoice_id, body in receipts:
         assert 0 < body["amount_paise"] <= 11_800_00, "a receipt is a part of the invoice's total, never more (the recorder's total is 11,800)"
-        assert body["receipt_date"] >= month_of[invoice_id], f"{invoice_id} was paid on {body['receipt_date']}, before it was raised on {month_of[invoice_id]}"
+        assert body["receipt_date"] >= month_of[invoice_id], f"{invoice_id} was paid on {body['receipt_date']}, before it was raised"
 
 
 def test_every_lead_is_at_the_first_stage_has_no_telephone_and_carries_the_screens_own_card_facts(_run):
@@ -679,7 +718,9 @@ def test_every_document_is_issued_or_received_except_the_last_month(_run):
     documents and must not be all of them.
     """
     created = [p for m, p in _run.calls if m == "POST" and p == "/api/sales-invoices/"]
-    issued = [p for m, p in _run.calls if m == "POST" and p.endswith("/issue")]
+    # The practice's own fee invoices are made by its billing run and issued too (POST-B-193); they are not the clients' documents
+    # and are not counted here (the recorder names them `fee-invoice-...`).
+    issued = [p for m, p in _run.calls if m == "POST" and p.endswith("/issue") and "/fee-invoice-" not in p]
     bills = [p for m, p in _run.calls if m == "POST" and p == "/api/purchase-bills/"]
     received = [p for m, p in _run.calls if m == "POST" and p.endswith("/receive")]
 
@@ -971,3 +1012,43 @@ def test_the_salary_worksheet_is_kept_for_the_salaried_client_before_its_return_
         computes = [j for j, (m, p, b) in enumerate(_run.requests)
                     if (m, p) == ("POST", "/api/income-tax/compute") and b.get("gross_salary_paise") == c.income_tax.salary_paise]
         assert computes and min(computes) > i, "the return was computed before its salary worksheet was kept"
+
+
+class _PracticeApi:
+    """Just the practice doors, for the branch where the practice is not provisioned yet."""
+
+    def __init__(self, provisioned: bool, can_provision: bool, provision_gives: str | None):
+        self.provisioned, self.can_provision, self.provision_gives = provisioned, can_provision, provision_gives
+        self.calls: list[tuple[str, str]] = []
+
+    def get(self, path):
+        self.calls.append(("GET", path))
+        return {"success": True, "error": None, "data": {
+            "internal_client_id": "practice-1" if self.provisioned else None, "can_provision": self.can_provision}}
+
+    def post(self, path, body=None):
+        self.calls.append(("POST", path))
+        if path == "/api/practice/provision":
+            return {"success": True, "error": None, "data": {"internal_client_id": self.provision_gives}}
+        return {"success": True, "error": None, "data": {"id": f"made-{len(self.calls)}"}}
+
+
+def _written() -> dict:
+    return {"catalogue_practice": 0, "bank_accounts_practice": 0, "practice_not_billed": None}
+
+
+def test_a_practice_that_cannot_be_provisioned_is_named_and_nothing_is_billed():
+    seeder = _seeder()
+    api, written = _PracticeApi(False, False, None), _written()
+    assert seeder._practice_books(api, written) is None
+    assert "not provisioned" in written["practice_not_billed"] and "PAN" in written["practice_not_billed"]
+    assert [c for c in api.calls if c[0] == "POST"] == [], "nothing is written for a practice that has no books"
+
+
+def test_a_practice_that_can_be_provisioned_is_provisioned_through_the_screens_door_first():
+    seeder = _seeder()
+    api, written = _PracticeApi(False, True, "practice-9"), _written()
+    internal_id, _service, _bank = seeder._practice_books(api, written)
+    assert internal_id == "practice-9" and written["practice_not_billed"] is None
+    assert api.calls[:2] == [("GET", "/api/practice"), ("POST", "/api/practice/provision")]
+    assert written["catalogue_practice"] == written["bank_accounts_practice"] == 1

@@ -157,11 +157,19 @@ and nothing was moved).
   of the My practice menu and of its grid (`apps/web/components/panels/PracticePanel.tsx`,
   `apps/web/lib/workspace/practiceWorkspace.ts`), and both addresses wear the My practice
   frame. `apps/web/lib/workspace/routeOwnership.ts` says they belong to the practice.
-- **What is not done, and it is the rest of POST-B-193.** The server's earlier fee routes
-  still accept a Partner's write made by hand; nothing in the product reaches them. Lead
-  conversion still creates a `fee_engagements` row and offers no billing schedule, and the
-  time-rate and compliance readers of `fee_engagements` are as they were. Which screen reads
-  which engine is §9's table.
+- **The rest of POST-B-193, done on 3 December 2026.** The demo seeder bills the practice's
+  fees from its own books (`apps/api/scripts/seed_demo_firm.py`, a billing schedule per
+  engagement). The earlier engine's writers are deleted: the five routes that raised, moved,
+  read one, deleted or receipted an earlier fee bill, their services, the repository's write
+  methods and the nightly sweep that marked earlier bills overdue, so nothing writes
+  `fee_invoices` or `fee_receipts` (the list and the PDF of an earlier bill stay readable).
+  Lead conversion still writes a `fee_engagements` row, because that table is the compliance
+  engine's record of what the practice is engaged for and the time-rate override's, and it
+  now OFFERS a billing schedule: its answer carries the client and the signed letter's fee,
+  and the convert dialog sends a Partner to My practice > Billing with the form prefilled.
+  The two database functions only the earlier engine called (`record_fee_receipt_atomic`,
+  `next_invoice_number`) are dropped by a migration of their own (POST-A-607). Which screen
+  reads which engine is §9's table.
 
 **Profitability counts the fees billed from the firm's own books (POST-B-193, the readers'
 first repoint, 21 November 2026).** Profitability, fee concentration and realization (one

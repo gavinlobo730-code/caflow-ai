@@ -740,7 +740,9 @@ def test_the_scan_covers_what_it_claims_to_and_no_evidence_kind_went_vacuous():
     # the frozen list, so the fourteen call sites that had to be judged as queries on their account no longer are (462 -> 448).
     # 440 -> 430 on 29-10-2026 (POST-A-322): the retired compliance "System B" repository and its three routes took their
     # queries with them, so the calls judged as queries fall by four (440+ -> 436); the floor stays a few under the count.
-    assert census["calls_judged_as_queries"] >= 430, census
+    # 430 -> 425 on 3-12-2026 (POST-B-193): the earlier fee engine's writers, its invoice generator, its receipt service and its
+    # overdue sweep were deleted with the routes that called them, and their calls judged as queries went with them (436 -> 427).
+    assert census["calls_judged_as_queries"] >= 425, census
     for kind in ("filter", "payload", "gate", "flow", "parent-read", "callers", "pass-through",
                  "principal", "post-fetch"):
         assert census["by_evidence"].get(kind, 0) > 0, (

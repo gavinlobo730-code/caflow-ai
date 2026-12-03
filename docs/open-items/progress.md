@@ -19,7 +19,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 27 Nov | 577 | 0 | 0 | 43 | 2 | 8 |
 | 30 Nov | 545 | 25 | 0 | 60 | 16 | 0 |
 | 1 Dec | 509 | 36 | 0 | 57 | 0 | 3 |
-| 3 Dec | 503 | 6 | 0 | 57 | 1 | 1 |
+| 3 Dec | 502 | 7 | 0 | 59 | 3 | 1 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.

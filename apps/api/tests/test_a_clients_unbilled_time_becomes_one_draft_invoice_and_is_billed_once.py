@@ -321,7 +321,9 @@ def test_the_request_states_the_rate_of_gst_and_the_route_holds_no_default():
 def test_the_earlier_route_that_billed_time_on_the_fee_tables_is_gone_with_the_marker_nothing_called():
     paths = {getattr(r, "path", "") for r in main.app.routes}
     assert not any("from-time" in p for p in paths)
+    import importlib.util
+
     import services.billing_service as bs
-    import services.invoice_generation_service as igs
-    assert not hasattr(igs, "generate_invoice_from_time_entries")
+    # The whole earlier invoice-generation service went on 3-12-2026 (POST-B-193), not only its time path.
+    assert importlib.util.find_spec("services.invoice_generation_service") is None
     assert not hasattr(bs, "mark_time_entries_billed")

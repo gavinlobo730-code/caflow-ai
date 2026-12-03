@@ -647,11 +647,9 @@ LITERAL_INVENTORY = {
     "domain/practice/obligation_csv.py": (1, "a column's text in the calendar spreadsheet: the label of the bucket the calendar read already decided"),
     "domain/practice/profitability.py": (1, "the fee invoice's own status in the list of the ones that are revenue (an issued invoice past its due date is still revenue)"),
     "mock_data.py": (2, "mock compliance records whose status was set by hand"),
-    "routers/invoices.py": (4, "the fee invoice's own statuses and the moves a person may make by hand (a table, a pair and the vocabulary)"),
     "routers/lifecycle.py": (1, "a legacy engagement status mapped to another"),
     "services/hub_service.py": (1, "the compliance_records CHECK vocabulary, for the outstanding count"),
     "services/intelligence_service.py": (3, "invoices (a job writes 'Overdue' onto an invoice)"),
-    "services/invoice_lifecycle_service.py": (1, "the job that writes it onto an invoice"),
     "services/practice_mail_service.py": (3, "headings in a mail"),
 }
 

@@ -1,13 +1,10 @@
 import os
 from typing import Optional
-from datetime import datetime
 from repositories.base import BaseRepository
 from core.exceptions import NotFoundError
-from core.ist_clock import ist_today
 from core.db_paging import fetch_all
 from domain.practice import profitability
 from core import db_provider
-from core.observability import capture_soft_failure
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -110,154 +107,10 @@ class InvoiceRepository(BaseRepository[dict]):
             raise NotFoundError("Invoice", id)
         return invoice
 
-    def create(self, data: dict) -> dict:
-        if _USE_MOCK:
-            import uuid
-            record = {
-                "id": str(uuid.uuid4()),
-                **data,
-                "created_at": self.now_iso(),
-                "updated_at": self.now_iso(),
-            }
-            MOCK_INVOICES.append(record)
-            INVOICE_INDEX[record["id"]] = record
-            return record
-        result = _get_db().table("fee_invoices").insert({
-            **data,
-            "created_at": self.now_iso(),
-            "updated_at": self.now_iso(),
-        }).execute()
-        return result.data[0]
-
-    # ── writes ────────────────────────────────────────────────────────────────────────────────────────────────────────
-    # `fee_invoices` is written with the PRIVILEGED client (ledger POST-A-320). Migrations 172 and 245 took UPDATE from the
-    # signed-in role on purpose (the browser used to force-set `status = 'Paid'` whatever the receipt, and `paid_paise` and
-    # the receipts are now the record), so under the caller's own sign-in (USE_USER_JWT, the production default) every
-    # update below was refused with 42501 while a double accepted it: the overdue check, the status route and the delete
-    # route all failed for every caller. The routes and the lifecycle job have already decided who may touch which invoice,
-    # and the privileged client carries no row security, so every statement NAMES THE FIRM: `firm_id` is required of the
-    # caller and a write for one invoice cannot reach another firm's.
-    @staticmethod
-    def _writer(firm_id: str):
-        # a statement that names no firm would run unconfined on a client that carries no row security
-        if not firm_id:
-            raise ValueError("A fee invoice is written for a named firm.")
-        return db_provider.service_db()
-
-    def update(self, id: str, data: dict, *, firm_id: str, only_from: Optional[str] = None) -> Optional[dict]:
-        """`only_from` makes the write conditional on the invoice still being in that status (a compare-and-set): the
-        overdue check reads an invoice as Issued and writes Overdue a moment later, and a receipt that covered it in between
-        must not be overwritten."""
-        if _USE_MOCK:
-            invoice = INVOICE_INDEX.get(id)
-            if not invoice or (only_from is not None and invoice.get("status") != only_from):
-                return None
-            invoice.update({**data, "updated_at": self.now_iso()})
-            return invoice
-        query = self._writer(firm_id).table("fee_invoices").update({
-            **data,
-            "updated_at": self.now_iso(),
-        }).eq("id", id).eq("firm_id", firm_id)
-        if only_from is not None:
-            query = query.eq("status", only_from)
-        result = query.execute()
-        return result.data[0] if result.data else None
-
-    def change_status(self, id: str, new_status: str, *, firm_id: str, only_from: Optional[str] = None) -> Optional[dict]:
-        """Move an invoice to a new status; with `only_from`, only if it is still in that one (None when it is not)."""
-        return self.update(id, {"status": new_status}, firm_id=firm_id, only_from=only_from)
-
-    def delete(self, id: str, *, firm_id: str) -> bool:
-        if _USE_MOCK:
-            invoice = INVOICE_INDEX.get(id)
-            if not invoice:
-                return False
-            invoice["is_deleted"] = True
-            invoice["deleted_at"] = self.now_iso()
-            return True
-        result = self._writer(firm_id).table("fee_invoices").update({
-            "is_deleted": True,
-            "deleted_at": self.now_iso(),
-        }).eq("id", id).eq("firm_id", firm_id).execute()
-        return bool(result.data)
-
-    def generate_next_invoice_number(self, firm_id: str, current_date: Optional[str] = None) -> str:
-        """
-        Generate next invoice number using firm's invoice_settings (migration 126).
-        Falls back to CF-{fiscal_year}-{seq:03d} when no settings exist.
-
-        Indian fiscal year runs April 1 to March 31 (Finance Act).
-        Atomic DB sequence (next_invoice_number RPC, migration 124) prevents
-        duplicate invoice numbers under concurrent requests.
-        """
-        if current_date is None:
-            current_date = ist_today().isoformat()
-
-        date_obj = datetime.fromisoformat(current_date.replace('Z', '+00:00'))
-        fiscal_year = date_obj.year - 1 if date_obj.month < 4 else date_obj.year
-
-        # Load firm's invoice settings for prefix / FY / sequence length
-        prefix = "CF"
-        include_fy = True
-        seq_length = 3
-        try:
-            from repositories.branding_repository import branding_repo
-            settings = branding_repo.get_invoice_settings(firm_id)
-            if settings:
-                prefix = (settings.get("prefix") or "CF").strip() or "CF"
-                include_fy = bool(settings.get("include_financial_year", True))
-                seq_length = max(3, min(6, int(settings.get("sequence_length", 3))))
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="invoice_number.prefix_settings", firm_id=firm_id)
-
-        def _format(seq: int) -> str:
-            fy_part = f"-{fiscal_year}" if include_fy else ""
-            return f"{prefix}{fy_part}-{seq:0{seq_length}d}"
-
-        if _USE_MOCK:
-            invoices = self.find_all(firm_id=firm_id)
-            max_seq = 0
-            for inv in invoices:
-                inv_no = inv.get("invoice_no", "")
-                if inv_no:
-                    # Extract last numeric segment regardless of prefix
-                    tail = inv_no.split("-")[-1]
-                    # A number whose last segment is not digits is not one of this series: asked, not caught (POST-A-021).
-                    if tail.isascii() and tail.isdigit():
-                        max_seq = max(max_seq, int(tail))
-            return _format(max_seq + 1)
-
-        # Atomic DB sequence — prevents race conditions under concurrent invoice generation.
-        #
-        # SERVICE ROLE, deliberately not _get_db(). Migration 124 REVOKEs EXECUTE on
-        # this SECURITY DEFINER function from `authenticated` and grants it only to
-        # `service_role` (it mutates another firm's counter row, so it must not be
-        # callable by an end user directly) — so under USE_USER_JWT (render.yaml's
-        # production default), _get_db()'s per-user client got a permission-denied
-        # APIError on every single invoice-number request, which the router's generic
-        # except turned into a 400 naming a Postgres error the CA cannot act on.
-        # Every caller of this method already sits behind rbac('invoice', 'write') and
-        # its own engagement-scope check, so raising privilege for this one RPC is safe.
-        from core.supabase_client import get_service_supabase
-        result = get_service_supabase().rpc(
-            "next_invoice_number", {"p_firm_id": firm_id}
-        ).execute()
-        next_seq = result.data if isinstance(result.data, int) else 1
-        return _format(next_seq)
-
-    def soft_delete(self, id: str, *, firm_id: str) -> bool:
-        if _USE_MOCK:
-            invoice = INVOICE_INDEX.get(id)
-            if not invoice:
-                return False
-            invoice["is_deleted"] = True
-            invoice["deleted_at"] = self.now_iso()
-            return True
-        result = self._writer(firm_id).table("fee_invoices").update({
-            "is_deleted": True,
-            "deleted_at": self.now_iso(),
-        }).eq("id", id).eq("firm_id", firm_id).execute()
-        return bool(result.data)
+    # THE EARLIER FEE INVOICES ARE READ-ONLY HISTORY (POST-B-193, the owner's decision of 20-11-2026). The writers that raised,
+    # numbered, moved and deleted them (`create`, `update`, `change_status`, `delete`, `soft_delete`, the number generator) were
+    # deleted on 3-12-2026 with the routes, services and nightly sweep that called them, so a write through this repository
+    # raises `NotImplementedError` from `BaseRepository` rather than reaching the table. The practice bills on the sales engine.
 
     #: What a revenue figure needs of a fee invoice and no more: whose it is, what for, how far along, when, and the fee.
     REVENUE_COLUMNS = ("id", "client_id", "engagement_id", "status", "invoice_date", "amount_paise")

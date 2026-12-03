@@ -31,8 +31,8 @@ domain/reporting/builders.py :: C901 :: cash_flow :: 17
 domain/reporting/schedule_iii.py :: C901 :: bs_bucket :: 20
 domain/tally/migration_service.py :: C901 :: execute_import :: 19
 domain/tally/migration_service.py :: PLR0915 :: execute_import :: 82
-jobs/scheduler.py :: C901 :: run_daily_jobs :: 27
-jobs/scheduler.py :: PLR0915 :: run_daily_jobs :: 176
+jobs/scheduler.py :: C901 :: run_daily_jobs :: 25
+jobs/scheduler.py :: PLR0915 :: run_daily_jobs :: 163
 models/parties.py :: C901 :: CustomerIn.validate_identifiers :: 16
 models/parties.py :: C901 :: CustomerUpdateIn.validate_identifiers :: 16
 models/parties.py :: C901 :: _normalise_residency :: 21

@@ -183,7 +183,7 @@ def test_the_business_date_services_ask_the_ist_clock():
     """The sites moved on 19 Sep 2026, stated as the property rather than as a
     count, so a file that reverts one fails by name."""
     for name in ("collections_service.py",
-                 "invoice_lifecycle_service.py", "task_service.py",
+                 "task_service.py",
                  "billing_service.py", "escalation_service.py",
                  "timeline_service.py", "bank_exception_service.py",
                  "portal_data_service.py", "recurring_task_service.py",

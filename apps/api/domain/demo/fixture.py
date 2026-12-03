@@ -1753,6 +1753,26 @@ def time_entries_for(client: "DemoClient", financial_year: str) -> tuple[DemoTim
     return tuple(out)
 
 
+#: THE PRACTICE BILLS ITS OWN FEES FROM ITS OWN BOOKS (POST-B-193, the owner's decision of 20-11-2026). The practice is the firm's
+#: internal client, and its fees are sales invoices in ITS books: one billing schedule per engagement (My practice -> Billing), the draft
+#: each period's run makes, the number the practice gives it and the day it is dated, then issued and receipted into the practice's own
+#: bank. The old fee tables (`fee_invoices`, `fee_receipts`) are read-only history and the seed writes nothing to them.
+#: The series is the practice's own and is kept apart from every client's `INV/...` series; "FEE/2025-26/0001" is sixteen characters,
+#: Rule 46(b)'s limit.
+PRACTICE_FEE_SERIES = "FEE"
+#: The SAC the billing run puts on every line it generates (`services/billing_service.CA_SERVICE_SAC`); a test holds the two equal, so
+#: the catalogue item a schedule names carries the code its invoices will. Whether that code is the right one for a CA's services is
+#: an open statutory question on the owner's list (POST-A-606), and this fixture does not answer it.
+PRACTICE_FEE_SAC = "998211"
+PRACTICE_FEE_SERVICE = "Professional fees"
+#: The practice's own current account, where its clients pay its fees. Fictional, like every account in this fixture.
+PRACTICE_BANK = DemoBankAccount("HDFC Bank", "50200099880011", "HDFC0000060")
+#: Days a client is given to pay the practice's invoice.
+PRACTICE_FEE_CREDIT_DAYS = 15
+#: The billing schedule's cadence for each engagement billing cycle (`fee_engagements.billing_cycle` -> `billing_schedules.cadence`).
+PRACTICE_FEE_CADENCE = {"Monthly": "monthly", "Quarterly": "quarterly", "Annually": "annual"}
+
+
 def fee_invoices_for(client: "DemoClient", financial_year: str) -> tuple[DemoFeeInvoice, ...]:
     """The fee invoices the practice raised from this client's engagements, and which of them were paid.
 

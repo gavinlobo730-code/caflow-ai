@@ -62,7 +62,6 @@ _scheduler = None
 KNOWN_JOBS = [
     "recurring_generation",
     "escalations",
-    "invoice_overdue",
     "collections",
     "recurring_invoices",
     "recurring_journals",
@@ -312,20 +311,9 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         else:
             firm_result["escalations"] = {"skipped": _skip_reason("escalations", fid)}
 
-        # 3. Invoice overdue transitions
-        if _begin("invoice_overdue", fid, force):
-            t0 = _now_iso()
-            try:
-                from services.invoice_lifecycle_service import run_overdue_check
-                outcome = run_overdue_check(firm_id=fid)
-                firm_result["invoice_overdue"] = outcome
-                _log_run("invoice_overdue", fid, "success", outcome, started_at=t0)
-            except Exception as e:
-                logger.error(f"Invoice overdue job failed for firm {fid}: {e}", exc_info=True)
-                firm_result["invoice_overdue"] = {"error": str(e)}
-                _log_run("invoice_overdue", fid, "failed", {"error": str(e)}, started_at=t0)
-        else:
-            firm_result["invoice_overdue"] = {"skipped": _skip_reason("invoice_overdue", fid)}
+        # 3. (Retired 3-12-2026, POST-B-193.) The nightly sweep that moved the EARLIER fee invoices from Issued to Overdue is gone with
+        # the rest of that engine's writers: those rows are read-only history. The practice's own invoices are on the sales engine,
+        # whose overdue state is the collections sweep below (step 4).
 
         # 4. Collections — AR overdue sweep + internal follow-up flags
         #    (Amendment v1.1 Batch 4). Operates on the firm's internal-client FEE

@@ -38,11 +38,6 @@ MIGRATIONS = API / "migrations"
 #: are FINDINGS that are not part of any change that records them; deleting an
 #: entry is how a fix is acknowledged.
 KNOWN_NOT_ACCEPTED: dict[str, str] = {
-    "invoice_overdue": (
-        "services/invoice_lifecycle_service._notify_overdue writes this type AND a "
-        "`message` key — the table has `body` (NOT NULL) and no `message` — so the "
-        "overdue-invoice notice to the Partner has never been written. Both halves "
-        "are wrong and the insert is inside a broad except."),
 }
 
 
