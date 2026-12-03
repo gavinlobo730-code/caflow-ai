@@ -99,7 +99,9 @@ CLASSIFIED = {
             'txn_taxable', 'txn_total_gst', 'txn_total', 'rate_source', 'rate_type', 'rate_date', 'rate_selected_by',
             'rate_overridden', 'round_off_paise', 'round_off_enabled', 'supply_type', 'invoice_type',
             'is_reverse_charge', 'is_disputed', 'considered_doubtful', 'discount_paise', 'discount_percent_bps',
-            'cess_paise', 'is_opening'],
+            'cess_paise', 'is_opening',
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "purchase_bills": {
         "allowed": [
@@ -115,7 +117,9 @@ CLASSIFIED = {
             'deleted_at', 'received_at', 'ineligible_itc_igst_paise', 'ineligible_itc_cgst_paise',
             'ineligible_itc_sgst_paise', 'ineligible_itc_cess_paise', 'is_disputed', 'tds_surcharge_paise',
             'tds_cess_paise', 'tds_nature_of_income', 'tds_basis', 'tds_advance_adjusted_paise', 'tds_certificate_no',
-            'cess_paise', 'recurring_template_id', 'recurring_occurrence', 'is_opening', 'purchase_order_id'],
+            'cess_paise', 'recurring_template_id', 'recurring_occurrence', 'is_opening', 'purchase_order_id',
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {
         "allowed": [
@@ -125,7 +129,9 @@ CLASSIFIED = {
             'reason', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise', 'igst_paise', 'total_paise', 'status',
             'journal_entry_id', 'created_at', 'is_interstate', 'applied_paise', 'total_gst_paise', 'deleted_at',
             'goods_returned',   # migration 581 (POST-A-371): whether the goods came back is a particular of the note, frozen once it is issued
-            'cess_paise'],   # migration 615 (POST-A-058): the note's compensation cess, a particular like its GST
+            'cess_paise',   # migration 615 (POST-A-058): the note's compensation cess, a particular like its GST
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": []},
     "debit_notes": {
         "allowed": [
@@ -137,7 +143,9 @@ CLASSIFIED = {
             'created_at', 'created_by', 'deleted_at', 'goods_returned',   # migration 581 (POST-A-371): frozen once issued, like the credit note's
             'cess_paise',   # migration 615 (POST-A-058)
             # migration 685 (POST-A-459): the credit blocked per head is a particular of the note, frozen once issued like its GST
-            'ineligible_itc_cgst_paise', 'ineligible_itc_sgst_paise', 'ineligible_itc_igst_paise', 'ineligible_itc_cess_paise'],
+            'ineligible_itc_cgst_paise', 'ineligible_itc_sgst_paise', 'ineligible_itc_igst_paise', 'ineligible_itc_cess_paise',
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": []},
     "purchase_credit_notes": {
         "allowed": [
@@ -149,7 +157,9 @@ CLASSIFIED = {
             'created_at', 'created_by', 'deleted_at',
             'cess_paise',   # migration 615 (POST-A-058)
             # migration 685 (POST-A-459): the credit blocked per head is a particular of the note, frozen once issued like its GST
-            'ineligible_itc_cgst_paise', 'ineligible_itc_sgst_paise', 'ineligible_itc_igst_paise', 'ineligible_itc_cess_paise'],
+            'ineligible_itc_cgst_paise', 'ineligible_itc_sgst_paise', 'ineligible_itc_igst_paise', 'ineligible_itc_cess_paise',
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": []},
     "sales_debit_notes": {
         "allowed": [
@@ -159,7 +169,9 @@ CLASSIFIED = {
             'reason', 'is_interstate', 'taxable_amount_paise', 'cgst_paise', 'sgst_paise', 'igst_paise',
             'total_paise', 'total_gst_paise', 'status', 'journal_entry_id', 'applied_paise', 'created_at',
             'deleted_at',
-            'cess_paise'],   # migration 615 (POST-A-058)
+            'cess_paise',   # migration 615 (POST-A-058)
+            'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+        ],
         "generated": []},
 }
 
@@ -764,8 +776,12 @@ def test_no_trigger_function_writes_the_six_tables_and_the_functions_that_do_are
     # and migration 650's `trg_invoice_that_starts_to_bill_is_within_its_orders` (POST-A-440): AFTER UPDATE OF status, deleted_at, it calls
     # `order_lines_billed_beyond_what_was_ordered`, which reads the order and invoice lines and raises when an order line is billed past what was
     # ordered; it writes nothing (the trigger-writer assertion above holds it to that)
+    # and migration 793's `the_registration_a_document_names_is_its_clients_own` (POST-B-091): BEFORE INSERT OR UPDATE OF
+    # registration_gstin, it reads `clients` and `client_gst_registrations` and raises when the GSTIN is not the client's; it writes
+    # nothing, and its name puts it after this file's trigger, so a signed-in edit of an issued document's registration meets this one
     others = [(t, n) for t, n in triggers if n not in (TRIGGER, "trg_audit_capture", "a_documents_settlement_is_written_by_the_api_only",
-                                                        "trg_invoice_that_starts_to_bill_is_within_its_orders")
+                                                        "trg_invoice_that_starts_to_bill_is_within_its_orders",
+                                                        "the_registration_a_document_names_is_its_clients_own")
               and not re.fullmatch(r"row_(client_in_firm|customer_in_client|vendor_in_client)_(ins|upd)", n)]
     assert others == [], others
 
