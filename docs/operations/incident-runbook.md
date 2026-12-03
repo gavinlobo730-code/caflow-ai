@@ -232,7 +232,7 @@ Restoring into a **new** project and comparing is safer than restoring in place,
 |---|---|---|
 | backend errors to Sentry | wired; `/health` says `error_reporting` on or off. The alert **rules** are to be created by a person (`docs/operations/error-tracking.md` §4) | [FILL IN: created? by whom? who is paged] |
 | browser errors to Sentry | wired in code; needs the `NEXT_PUBLIC_SENTRY_DSN` build variable on the Pages project | [FILL IN] |
-| an external monitor on `/ready` and on the product's website | UptimeRobot, free plan, every five minutes, since 3-12-2026 (POST-B-050); it checks with HEAD, which both probes answer | the owner, by e-mail and the UptimeRobot phone app (both tested with the monitor's Test Notification on 3-12-2026) |
+| an external monitor on `/ready` and on the product's website | UptimeRobot, free plan, every five minutes, since 3-12-2026 (the website from about 15:00 IST, `/ready` from 16:43 IST; POST-B-050); it checks with HEAD, which both probes answer | the owner, by e-mail and the UptimeRobot phone app (both tested with the monitor's Test Notification on 3-12-2026) |
 | the API smoke, every six hours | `.github/workflows/smoke.yml`; it **skips green** without its secrets, so a green run proves nothing until they are set | whoever GitHub emails about a failed workflow: [FILL IN] |
 | the nightly screen walk | `.github/workflows/smoke-walk.yml`; not a required check | [FILL IN] |
 | the live redirect check | `.github/workflows/live-redirects.yml`, every six hours | [FILL IN] |

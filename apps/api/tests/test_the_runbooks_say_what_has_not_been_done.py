@@ -49,7 +49,7 @@ SERVICE_LEVELS = OPS / "service-levels.md"
 NEW_DOCS = [RUNBOOK, RELEASE, POST_MORTEMS, SERVICE_LEVELS]
 
 # The ceiling on `[FILL IN ...]` across the four documents. It only comes down: fill one in and lower it.
-MAX_BLANKS = 60
+MAX_BLANKS = 55
 
 _BLANK = re.compile(r"\[FILL IN(?::[^\]\n]*)?\]")
 _PATH = re.compile(
