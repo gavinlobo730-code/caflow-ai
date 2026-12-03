@@ -172,7 +172,7 @@ def test_gstr3b_and_the_working_build_the_outward_side_the_same_way():
     how a return and a working come apart."""
     import inspect
     import re
-    src = inspect.getsource(grs.gstr3b_from_books)
+    src = inspect.getsource(grs._gstr3b_from_books)   # the build; `gstr3b_from_books` opens its registration's scope (POST-B-091)
     # THE RULE, NOT ONE SPELLING OF IT. This used to pin the whole argument
     # list, and BANK-24 added a keyword argument (`bank_gst=`, so the return
     # and the working read one fetch) — a change that obeys the rule and broke

@@ -146,7 +146,7 @@ def test_the_out_of_period_check_is_INERT_on_this_path_and_that_is_correct(db):
     assert _fields(out, "validation_warnings") == set()
 
     import inspect
-    src = inspect.getsource(grs._posted_sales)
+    src = inspect.getsource(grs._posted_sales_unscoped)   # the query; `_posted_sales` keeps a registration's rows of it (POST-B-091)
     assert '.gte(' in src and '.lte(' in src, (
         "the period filter IS the out-of-period check on this path; if it goes, "
         "the validator's own rule has to start doing the work")

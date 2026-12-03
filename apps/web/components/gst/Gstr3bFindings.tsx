@@ -35,21 +35,22 @@ function rupees(paise: number): string {
     { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-/** A RETURN FOR ONE OF SEVERAL REGISTRATIONS (GST-05).
+/** A RETURN FOR ONE OF SEVERAL REGISTRATIONS (GST-05, POST-B-091).
  *
- *  No invoice, bill or note names the registration it belongs to, so a return
- *  built "for" one GSTIN of a client that holds several is assembled from ALL
- *  the client's documents. The server says so in one sentence and this renders
- *  it, first and in the attention palette: it qualifies every figure below it.
- *  Null where the client holds one registration — rendering nothing then is
- *  the truth, not an omission. Every word is the server's. */
+ *  Each invoice, bill and note names its registration, so a return is built from
+ *  its own registration's documents. What names none yet (receipts, bank lines and
+ *  disposals declaring GST, the reversal register, imports) is declared in the main
+ *  registration's return, and every other registration's return says so in one
+ *  sentence from the server, rendered first and in the attention palette. Null for
+ *  the main registration and for a client with one: rendering nothing then is the
+ *  truth, not an omission. Every word of the sentence is the server's. */
 export function Gstr3bRegistrationCaveat({ caveat }: { caveat?: string | null }) {
   if (!caveat) return null;
   return (
     <div role="alert"
          className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 text-sm space-y-1">
       <p className="font-medium text-state-attention">
-        These figures are not split by registration
+        What this registration&apos;s return does not carry
       </p>
       <p className="text-2xs text-state-attention">{caveat}</p>
     </div>

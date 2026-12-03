@@ -28,11 +28,12 @@
  *      or GSTR-3B. It is shown with the server's sentence naming what it files
  *      instead.
  *
- * AND THE PICKER DOES NOT FILTER. No invoice, bill or note names a registration
- * (attributing each document to a registration is open work), so choosing one
- * changes which GSTIN the return is filed under and not which documents it
- * contains. The server's caveat for the chosen
- * registration travels with it (`caveatFor`), shown beside the choice.
+ * AND THE CHOICE CHOOSES THE DOCUMENTS (POST-B-091). Each invoice, bill and note
+ * names its registration, and the server builds the return from the chosen
+ * registration's documents. What names none yet (receipts, bank lines and
+ * disposals declaring GST, the reversal register, imports) is declared in the
+ * main registration's return; the server's caveat for any other registration
+ * travels with it (`caveatFor`), shown beside the choice.
  */
 
 /** The subset of `ClientGstRegistration` this module reads. Structural, so a

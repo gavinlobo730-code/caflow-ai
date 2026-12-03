@@ -319,60 +319,48 @@ def for_document(client: dict[str, Any], rows: list[dict[str, Any]],
     return chosen
 
 
-def belongs_to(document_gstin: Optional[str], registration: Registration) -> bool:
+def belongs_to(document_gstin: Optional[str], registration: Registration,
+               regs: Optional[list[Registration]] = None) -> bool:
     """Whether a document's stored `registration_gstin` puts it under this
-    registration. None stored is the MAIN registration's (migration 793: every
-    document written before it carries none)."""
+    registration. None stored is the registration a document names when its
+    writer chose none: the MAIN one (migration 793: every document written
+    before it carries none), or, for a client with no main GSTIN and additional
+    registrations only, the first of those, which is what `for_document` answers
+    for a choice of none. `regs` is every registration the client holds; without
+    it, None is the main registration's."""
     stored = (document_gstin or "").strip().upper()
-    if not stored:
-        return registration.is_primary
-    return stored == registration.gstin
+    if stored:
+        return stored == registration.gstin
+    if regs:
+        return regs[0].gstin == registration.gstin
+    return registration.is_primary
 
 
 # ── What a return for ONE registration can honestly say (GST-05) ─────────────
 
 def documents_not_split_caveat(regs: list[Registration],
                                chosen_gstin: Optional[str]) -> Optional[str]:
-    """The sentence a return owes when its client holds several registrations
-    and no document records which one it belongs to, or None when it owes none.
+    """What a return for one registration does not carry, or None when it carries everything that is its client's.
 
-    THE DEFECT. `gst_return_service` fetches sales invoices, purchase bills and
-    notes by `(firm_id, client_id)` and nothing else — there is no registration
-    on any of them. So a return built "for" a second GSTIN is assembled from the
-    CLIENT-WIDE documents, including the first state's, and renders as
-    authoritatively as one built from a clean book. The interim answer is to say
-    so on the return (GST-05); the durable one is to attribute each document to
-    a registration (open work: see docs/open-items/, "Attribute each invoice,
-    bill and note to a GST registration"), and this module is what that change
-    retires.
+    WHAT THIS USED TO SAY. No invoice, bill or note recorded its registration, so a return built "for" any registration of a client
+    that holds several was built from ALL of the client's documents, and this sentence said so on every one of them (GST-05). Since
+    POST-B-091 each of those documents names its registration (migration 793), and a return is built from its own registration's
+    documents (`services/gst_registration_scope`).
 
-    A CAVEAT, NOT A REFUSAL, and that is deliberate: a saved return whose GSTIN
-    the client holds must stay readable and markable as filed
-    (`gst_workspace._registration_for` records why), so refusing inside the
-    builder would strand a return somebody already prepared.
-
-    EVERY registration that files GSTR-1 and GSTR-3B carries it, the PRIMARY
-    included. The primary's return is built from the same client-wide documents,
-    so it over-declares exactly as much; asking only of a non-primary one would
-    leave the commoner wrong answer unmarked. A registration that files neither
-    (composition, ISD, a TDS deductor, a TCS collector) has its own returns built
-    from its own tables and owes nothing here.
+    WHAT IS STILL NOT SPLIT, and what this now says. Receipts (advances, Table 11), bank lines that declare GST, fixed-asset disposals
+    that declare GST, the ITC reversal register and the bills of entry of imports name no registration. They are declared in the return
+    of the registration a document with none named belongs to (the first of `regs`: the main registration), so that return carries
+    everything and owes no sentence, and every OTHER registration that files GSTR-1 and GSTR-3B is told, in words, that they are not
+    in its return. A registration that files neither owes nothing here. The field keeps its name on the wire.
     """
     filers = [r for r in regs if r.files_gstr1_and_3b]
     chosen = (chosen_gstin or "").strip().upper()
-    if len(filers) < 2 or not any(r.gstin == chosen for r in filers):
+    if len(filers) < 2 or not regs or chosen == regs[0].gstin or not any(r.gstin == chosen for r in filers):
         return None
-    others = ", ".join(r.gstin for r in filers if r.gstin != chosen)
-    chosen_reg = next(r for r in filers if r.gstin == chosen)
-    which = ("the primary registration" if chosen_reg.is_primary
-             else "a second registration")
     return (
-        f"This client holds {len(filers)} registrations that file GSTR-1 and "
-        f"GSTR-3B, and no invoice, bill or note records which registration it "
-        f"belongs to. This return for {chosen} ({which}) is therefore built from "
-        f"ALL of the client's documents, including any that belong to {others}. "
-        f"Do not file it as {chosen}'s own return until the documents have been "
-        f"split by registration.")
+        f"This return for {chosen} is built from the invoices, bills and notes recorded under it. Receipts (advances), bank lines "
+        f"that declare GST, fixed-asset disposals, the ITC reversal register and imports on a bill of entry do not record a "
+        f"registration yet, so they are declared in the return of {regs[0].gstin} and not in this one.")
 
 
 # ── Adding one ───────────────────────────────────────────────────────────────

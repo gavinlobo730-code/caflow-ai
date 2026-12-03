@@ -574,7 +574,7 @@ def gstr3b_detail_endpoint(
     try:
         data = gst_return_service.gstr3b_detail(
             db, firm_id, client_id, period, line,
-            frequency=reg.filing_frequency)
+            frequency=reg.filing_frequency, gstin=reg.gstin)
     except ValueError as ve:
         raise HTTPException(status_code=422, detail=str(ve)) from ve
     return api_response(True, data)

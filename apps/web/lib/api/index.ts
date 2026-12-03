@@ -2998,11 +2998,12 @@ export type ClientGstRegistration = {
   /** Which s.10 rate a COMPOSITION registration pays. Meaningless otherwise;
    *  null means unrecorded rather than any particular rate (GST-25). */
   composition_category: string | null;
-  /** GST-17 / GST-05 — what a return built for THIS registration would have to
-   *  say: no invoice, bill or note records which registration it belongs to, so
-   *  choosing one does not split the documents. A sentence, or null where the
-   *  client holds one registration that files the ordinary pair. The server's
-   *  words — a picker shows them beside the choice and never composes its own. */
+  /** GST-17 / GST-05 / POST-B-091 — what a return built for THIS registration does
+   *  not carry: what names no registration yet is declared in the main
+   *  registration's return. A sentence for any other registration, null for the
+   *  main one and where the client holds one registration that files the ordinary
+   *  pair. The server's words — a picker shows them beside the choice and never
+   *  composes its own. */
   documents_not_split_caveat?: string | null;
 };
 
