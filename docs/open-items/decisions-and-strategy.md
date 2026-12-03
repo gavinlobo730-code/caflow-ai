@@ -109,6 +109,7 @@ These stay open and are classed post-demo even where a demo-day risk exists; the
 - Whether a suspended or soft-deleted firm should stop reading over PostgREST.
 - The posting-structure design review: rm/accounting-11, rm/accounting-14, rm/accounting-15.
 - Which weeks-sized feature to build next.
+- The repository stays PUBLIC until every ledger item is done, then goes private; after that it is made public for a limited time for a big build and private again (the owner, 3-12-2026). It is public because GitHub Actions minutes cost nothing on a public repository: the six days before 3 December used about 16,500 job-minutes (GitHub's own price pages could not be read from this environment). Code that has been public may already have been copied; making it private later does not undo that.
 - Decided earlier and not to be reopened: PRACTICE_MAIL_ENABLED=true is intentional; the pricing-page claims for SSO, SLA and account manager and "and encrypted" were removed (PR #677); the assistant never sends a client name; the Account Aggregator route is closed (route 3: do not consume via AA).
 
 ## 3. Strategy thesis (30 Sep 2026)

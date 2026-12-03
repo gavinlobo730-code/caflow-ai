@@ -232,7 +232,7 @@ Restoring into a **new** project and comparing is safer than restoring in place,
 |---|---|---|
 | backend errors to Sentry | wired; `/health` says `error_reporting` on or off. The alert **rules** are to be created by a person (`docs/operations/error-tracking.md` §4) | [FILL IN: created? by whom? who is paged] |
 | browser errors to Sentry | wired in code; needs the `NEXT_PUBLIC_SENTRY_DSN` build variable on the Pages project | [FILL IN] |
-| an external monitor on `/ready` | the endpoint exists for exactly this; **no monitor is attached** that the repository can see | [FILL IN: none today?] |
+| an external monitor on `/ready` and on the product's website | UptimeRobot, free plan, every five minutes, since 3-12-2026 (POST-B-050); it checks with HEAD, which both probes answer | the owner, by e-mail and the UptimeRobot phone app (both tested with the monitor's Test Notification on 3-12-2026) |
 | the API smoke, every six hours | `.github/workflows/smoke.yml`; it **skips green** without its secrets, so a green run proves nothing until they are set | whoever GitHub emails about a failed workflow: [FILL IN] |
 | the nightly screen walk | `.github/workflows/smoke-walk.yml`; not a required check | [FILL IN] |
 | the live redirect check | `.github/workflows/live-redirects.yml`, every six hours | [FILL IN] |
@@ -243,8 +243,8 @@ Restoring into a **new** project and comparing is safer than restoring in place,
 | Supabase advisors, usage and disk | the monthly routine in `docs/operations/database-monitoring.md`; the alerts in its §5 are **not set** | [FILL IN] |
 | dependency advisories, leaked secrets, the image build | `.github/workflows/dependency-audit.yml`, `.github/workflows/secret-scan.yml`, `.github/workflows/docker-image.yml` | the owner of the repository |
 
-**There is no pager.** Nothing in this table wakes a person at night. Choosing the channel and who is on it is
-the first thing to settle after reading §1.
+**The uptime monitor's phone notification is the one alert here that can wake a person**, and it reaches the owner
+alone (the owner's decision of 30-11-2026; a second person before the pilots). Nothing else in this table pages anyone.
 
 ## 8. Telling customers
 
