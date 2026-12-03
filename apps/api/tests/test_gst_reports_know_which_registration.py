@@ -5,13 +5,14 @@ and `limit(1)` and no GSTIN. Migration 390 keyed `gstr1_returns` on (client,
 period, gstin), so a client with two registrations has two rows for one period
 and the report compared the books against whichever the database returned first.
 
-GST-05. Returns can be built for any GSTIN a client holds, but invoices, bills
-and notes carry no registration and are fetched by client alone. A return for a
-second GSTIN is therefore assembled from the CLIENT-WIDE documents, including the
-first state's, and renders as authoritatively as one built from a clean book.
-The interim guard is a NAMED caveat on the return (a refusal would strand a saved
-return that must stay readable); the durable fix is to attribute each document to
-a registration (open work, not yet built).
+GST-05, and what POST-B-091 made of it. Returns could be built for any GSTIN a
+client holds while invoices, bills and notes carried no registration, so a return
+for one registration was built from every registration's documents and said so.
+Since migration 793 each document names its registration and a return is built
+from its own registration's documents. What still names none (receipts, bank lines
+and disposals declaring GST, the ITC reversal register, imports on a bill of entry)
+is declared in the main registration's return, and every other registration's
+return says so in words.
 """
 from __future__ import annotations
 
@@ -77,8 +78,16 @@ def _books(db, gstin=PRIMARY):
 def test_each_registration_is_compared_against_its_own_filed_return(db):
     """THE test. Two registrations, two submitted returns for one period, with
     different frozen payloads — the primary's matches the books, the second's is
-    empty. Each GSTIN has to get ITS OWN comparison."""
+    empty while the books hold an invoice issued under it. Each GSTIN has to get
+    ITS OWN comparison."""
     _second_registration(db)
+    db.seed("client_sales_invoices", {
+        "firm_id": FIRM, "client_id": CLIENT, "customer_id": "CUST", "registration_gstin": SECOND,
+        "invoice_no": "KA-1", "invoice_date": "2025-06-12", "status": "issued",
+        "taxable_amount_paise": 50_000, "cgst_paise": 0, "sgst_paise": 0,
+        "igst_paise": 9_000, "total_paise": 59_000, "is_interstate": True,
+        "supply_state_code": "27", "supply_type": "taxable",
+        "invoice_type": "Regular", "is_reverse_charge": False, "deleted_at": None})
     _file(db, PRIMARY, _books(db), "ARN-PRIMARY")
     _file(db, SECOND, {"b2b": [], "b2cs": [], "hsn": {"data": []}}, "ARN-SECOND")
 
@@ -89,8 +98,8 @@ def test_each_registration_is_compared_against_its_own_filed_return(db):
     assert second["arn"] == "ARN-SECOND" and second["gstin"] == SECOND
     assert primary["clean"] is True
     assert second["clean"] is False, (
-        "the second registration's return is empty, so the books' invoice is "
-        "missing from it — that finding must not be answered by the primary's row")
+        "the second registration's return is empty, so the invoice issued under it "
+        "is missing from it — that finding must not be answered by the primary's row")
 
 
 def test_omitting_the_gstin_means_the_primary(db):
@@ -152,29 +161,41 @@ def test_the_route_passes_the_registration_through(db):
     assert resp["data"]["arn"] == "ARN-SECOND"
 
 
-# ── GST-05: a return says when its documents are not split by registration ───
+# ── GST-05 / POST-B-091: a return carries its own registration's documents, and says what it does not carry ───
 
 def _gaps(result):
     return [g for g in result["payload_gaps"]
-            if "registrations that file GSTR-1" in (g.get("reason") or "")]
+            if "do not record a registration yet" in (g.get("reason") or "")]
 
 
-def test_a_return_for_a_second_registration_carries_the_caveat(db):
+def _invoice_nos(result):
+    return sorted(inv["inum"] for b in result["payload"].get("b2b", []) for inv in b["inv"])
+
+
+def test_a_return_for_a_second_registration_says_what_it_does_not_carry(db):
     _second_registration(db)
     out = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, SECOND)
     [gap] = _gaps(out)
     assert gap["kind"] == GAP_RETURN_CAVEAT
     assert SECOND in gap["reason"] and PRIMARY in gap["reason"]
-    assert "a second registration" in gap["reason"]
     assert gap["withheld"] is False, "a caveat about the whole return, not a document held out"
 
 
-def test_the_primary_of_a_multi_registration_client_carries_it_too(db):
-    """The primary's return is built from the same client-wide documents, so it
-    over-declares exactly as much."""
+def test_each_return_carries_only_its_own_registrations_documents(db):
+    """The main registration's return holds the invoice with none named and not the one issued under the second, and the second's
+    holds its own alone; the main one carries everything that names no registration, so it owes no sentence."""
     _second_registration(db)
-    [gap] = _gaps(grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, PRIMARY))
-    assert "the primary registration" in gap["reason"]
+    db.seed("client_sales_invoices", {
+        "firm_id": FIRM, "client_id": CLIENT, "customer_id": "CUST", "registration_gstin": SECOND,
+        "invoice_no": "KA-1", "invoice_date": "2025-06-12", "status": "issued",
+        "taxable_amount_paise": 50_000, "cgst_paise": 0, "sgst_paise": 0,
+        "igst_paise": 9_000, "total_paise": 59_000, "is_interstate": True,
+        "supply_state_code": "27", "supply_type": "taxable",
+        "invoice_type": "Regular", "is_reverse_charge": False, "deleted_at": None})
+    main = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, PRIMARY)
+    second = grs.gstr1_from_books(db, FIRM, CLIENT, PERIOD, SECOND)
+    assert _invoice_nos(main) == ["INV-1"] and _invoice_nos(second) == ["KA-1"]
+    assert _gaps(main) == []
 
 
 def test_a_client_with_one_registration_carries_nothing(db):
@@ -202,11 +223,13 @@ def test_gstr3b_carries_the_caveat_and_always_carries_the_key(db):
     assert SECOND in two["registration_caveat"] and PRIMARY in two["registration_caveat"]
 
 
-def test_the_exception_report_says_the_books_side_is_not_split(db):
+def test_the_exception_report_carries_what_its_return_does_not(db):
     _second_registration(db)
     _file(db, PRIMARY, _books(db), "ARN-PRIMARY")
-    out = svc.gstr1_exceptions(db, FIRM, CLIENT, PERIOD, PRIMARY)
-    assert out["registration_caveat"] and PRIMARY in out["registration_caveat"]
+    _file(db, SECOND, {"b2b": []}, "ARN-SECOND")
+    assert not svc.gstr1_exceptions(db, FIRM, CLIENT, PERIOD, PRIMARY)["registration_caveat"]
+    second = svc.gstr1_exceptions(db, FIRM, CLIENT, PERIOD, SECOND)["registration_caveat"]
+    assert second and PRIMARY in second and SECOND in second
 
 
 # ── the rule itself ──────────────────────────────────────────────────────────
@@ -225,7 +248,9 @@ def test_the_rule_is_silent_when_the_chosen_gstin_is_not_a_filer():
         [_r(PRIMARY, True), _r(SECOND)], "07AAAAA0000A1Z5") is None
 
 
-def test_the_rule_names_every_other_registration():
+def test_the_rule_names_where_what_is_not_split_is_declared():
     third = "33AAAAA0000A1Z5"
-    text = reg.documents_not_split_caveat([_r(PRIMARY, True), _r(SECOND), _r(third)], SECOND)
-    assert PRIMARY in text and third in text and "3 registrations" in text
+    regs = [_r(PRIMARY, True), _r(SECOND), _r(third)]
+    text = reg.documents_not_split_caveat(regs, SECOND)
+    assert SECOND in text and PRIMARY in text and third not in text
+    assert reg.documents_not_split_caveat(regs, PRIMARY) is None, "the main registration's return carries all of it"

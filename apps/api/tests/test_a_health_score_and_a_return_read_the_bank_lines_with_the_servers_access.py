@@ -160,7 +160,7 @@ def test_the_return_builders_choose_the_service_client_before_the_fetch():
     """The rule on the function itself: it rebinds `db` to the service client (falling back to the one it was handed)
     before its first read of the table."""
     tree = ast.parse((API / "services" / "gst_return_service.py").read_text())
-    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_bank_lines_declaring_gst")
+    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "_bank_lines_declaring_gst_unscoped")   # the read (POST-B-091)
     rebinding = [n for n in ast.walk(fn)
                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "db" for t in n.targets)
                  and isinstance(n.value, ast.BoolOp) and isinstance(n.value.op, ast.Or)

@@ -210,6 +210,6 @@ def test_the_service_reads_cancelled_invoices_and_nothing_else_can_be():
     from services import gst_return_service as svc
 
     assert svc._CANCELLABLE_NATURES == ("sales_invoice",)
-    src = inspect.getsource(svc._cancelled_sales)
+    src = inspect.getsource(svc._cancelled_sales_unscoped)   # the query; `_cancelled_sales` keeps a registration's rows of it (POST-B-091)
     assert 'eq("status", "cancelled")' in src
     assert "client_sales_invoices" in src

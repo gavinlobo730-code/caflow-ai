@@ -30,7 +30,7 @@ import services.gst_read_memo as gst_read_memo
 import services.itc_register_service as itc_register_service
 import services.bill_of_entry_service as bill_of_entry_service
 import services.client_gst_turnover_service as client_gst_turnover_service
-import services.client_gst_registration_service as client_gst_registration_service
+import services.gst_registration_scope as gst_registration_scope
 import services.gstr3b_tie_out_service as gstr3b_tie_out_service
 import services.gst_credit_ledger_service as gst_credit_ledger_service
 import domain.gst.credit_ledger as credit_ledger
@@ -161,7 +161,7 @@ from core.db_paging import fetch_all
 _service_db = db_provider.service_db_or_none
 
 
-def _posted_sales(db, firm_id, client_id, start, end) -> list[dict]:
+def _posted_sales_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     # OPENING DOCUMENTS ARE NOT THIS CLIENT'S SUPPLIES (ACC-14, migration 391).
     # An invoice carried over from the system the client migrated from was
     # raised, taxed and DECLARED there; declaring it again here states an
@@ -186,7 +186,7 @@ def _posted_sales(db, firm_id, client_id, start, end) -> list[dict]:
 _CANCELLABLE_NATURES = ("sales_invoice",)
 
 
-def _cancelled_sales(db, firm_id, client_id, start, end) -> list[dict]:
+def _cancelled_sales_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     """Invoices ISSUED and then cancelled in the period — Table 13's `cancel`.
 
     The number was consumed under CGST Rule 46(b)'s consecutive series and no
@@ -207,7 +207,7 @@ def _cancelled_sales(db, firm_id, client_id, start, end) -> list[dict]:
         gst_read_memo.window_rows("sales.cancelled", firm_id, client_id, start, end, "invoice_date", read))
 
 
-def _issued_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+def _issued_credit_notes_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     def read(a, b):
         return fetch_all(lambda: db.table("credit_notes").select("*")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -216,7 +216,7 @@ def _issued_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
     return gst_read_memo.window_rows("sales.credit_notes", firm_id, client_id, start, end, "credit_note_date", read)
 
 
-def _bills_cancelled_in(db, firm_id, client_id, start, end) -> list[dict]:
+def _bills_cancelled_in_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     """Bills CANCELLED during the period, whatever period they were raised in.
 
     Credit taken on a purchase that is later cancelled has to be given back, in
@@ -263,7 +263,7 @@ def _in_period(day, start: str, end: str) -> bool:
     return day is not None and start <= day.isoformat() <= end
 
 
-def _posted_bills(db, firm_id, client_id, start, end) -> list[dict]:
+def _posted_bills_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     """Bills whose credit was availed in this period — as at the END of it.
 
     The status filter alone answers "is this bill live TODAY", and for a return
@@ -324,14 +324,14 @@ def _import_of_services_vendors(db, firm_id, client_id) -> set:
             if r.get("id") and is_non_resident(r.get("residential_status"))}
 
 
-def _issued_debit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+def _issued_debit_notes_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     return fetch_all(lambda: db.table("debit_notes").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "issued")
             .gte("debit_note_date", start).lte("debit_note_date", end))
 
 
-def _issued_sales_debit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+def _issued_sales_debit_notes_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     def read(a, b):
         return fetch_all(lambda: db.table("sales_debit_notes").select("*")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
@@ -491,14 +491,53 @@ def _note_classification(row: dict, parents: dict[str, dict]) -> dict:
     }
 
 
-def _issued_purchase_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+def _issued_purchase_credit_notes_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     return fetch_all(lambda: db.table("purchase_credit_notes").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "issued")
             .gte("credit_note_date", start).lte("credit_note_date", end))
 
 
-def _bank_lines_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
+# ── WHICH REGISTRATION'S DOCUMENTS (POST-B-091) ───────────────────────────────
+#
+# Each reader of a document a return declares keeps only the open scope's registration's rows (`gst_registration_scope`, opened by a build
+# for one registration). With no scope open it returns every row, as it always did. The unscoped readers above are the queries; these
+# are the names every caller uses, so no caller can read past the scope by using the old name.
+
+
+def _posted_sales(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_posted_sales_unscoped(db, firm_id, client_id, start, end))
+
+
+def _cancelled_sales(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_cancelled_sales_unscoped(db, firm_id, client_id, start, end))
+
+
+def _issued_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_issued_credit_notes_unscoped(db, firm_id, client_id, start, end))
+
+
+def _bills_cancelled_in(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_bills_cancelled_in_unscoped(db, firm_id, client_id, start, end))
+
+
+def _posted_bills(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_posted_bills_unscoped(db, firm_id, client_id, start, end))
+
+
+def _issued_debit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_issued_debit_notes_unscoped(db, firm_id, client_id, start, end))
+
+
+def _issued_sales_debit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_issued_sales_debit_notes_unscoped(db, firm_id, client_id, start, end))
+
+
+def _issued_purchase_credit_notes(db, firm_id, client_id, start, end) -> list[dict]:
+    return gst_registration_scope.keep(_issued_purchase_credit_notes_unscoped(db, firm_id, client_id, start, end))
+
+
+def _bank_lines_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     """Posted bank lines on which the CA declared a GST rate (BANK-24).
 
     A bank charge is not a purchase bill, so nothing in the document set above
@@ -551,7 +590,7 @@ def _bank_lines_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
             .gte("transaction_date", start).lte("transaction_date", end))
 
 
-def _disposals_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
+def _disposals_declaring_gst_unscoped(db, firm_id, client_id, start, end) -> list[dict]:
     """Assets disposed in the period on which the CA declared output tax (FA-08b).
 
     A disposal is not a sales invoice, so nothing in the outward document set
@@ -578,6 +617,16 @@ def _disposals_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
             .eq("is_disposed", True)
             .not_.is_("disposal_gst_rate_bps", "null")
             .gte("disposal_date", start).lte("disposal_date", end))
+
+
+# Bank lines and fixed-asset disposals that declare GST name no registration (POST-B-091), so they are declared in the return of the
+# registration a document with none named belongs to (the main one), and an additional registration's return reads none of them.
+def _bank_lines_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
+    return _bank_lines_declaring_gst_unscoped(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else []
+
+
+def _disposals_declaring_gst(db, firm_id, client_id, start, end) -> list[dict]:
+    return _disposals_declaring_gst_unscoped(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else []
 
 
 def _gstr2a_for_periods(db, firm_id, client_id, periods) -> list[dict]:
@@ -887,7 +936,15 @@ def _vendor_names(db, firm_id: str, rows: list[dict]) -> dict:
 
 
 def gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
-                  frequency: Optional[str] = None) -> dict:
+                  frequency: Optional[str] = None, gstin: Optional[str] = None) -> dict:
+    """`_gstr3b_detail` for the registration `gstin` names (None: the main one), so the drill-down lists the documents its own
+    return declares (POST-B-091)."""
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
+        return _gstr3b_detail(db, firm_id, client_id, period, line, frequency)
+
+
+def _gstr3b_detail(db, firm_id: str, client_id: str, period: str, line: str,
+                   frequency: Optional[str] = None) -> dict:
     """The documents behind one GSTR-3B line, with their own total.
 
     line is one of GSTR3B_DETAIL_LINES:
@@ -1711,6 +1768,24 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                       filed_on: "date | None" = None,
                       frequency: Optional[str] = None,
                       state_code: Optional[str] = None) -> dict:
+    """`_gstr3b_from_books` for the registration `gstin` names, from that registration's documents alone (POST-B-091)."""
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
+        result = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code)
+        several = gst_registration_scope.several()
+    if several:
+        # The books-against-ledger check is the CLIENT's (the ledger is not split by registration): one registration's share of the
+        # documents could never agree with it. Worked out once more over every registration's documents, for clients that hold several.
+        with gst_registration_scope.unscoped():
+            whole = _gstr3b_from_books(db, firm_id, client_id, period, gstin, filed_on, frequency, state_code)
+        result["reconciliation"] = {**whole["reconciliation"], "scope": "client",
+                                    "scope_note": gst_registration_scope.LEDGER_IS_THE_CLIENTS}
+    return result
+
+
+def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
+                       filed_on: "date | None" = None,
+                       frequency: Optional[str] = None,
+                       state_code: Optional[str] = None) -> dict:
     """Compute GSTR-3B from posted books and reconcile to the General Ledger.
 
     `filed_on` is the date the return is (or will be) filed, and it is
@@ -1905,8 +1980,9 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # EVERY MONTH OF THE WINDOW. A row is registered against the MMYYYY of the
     # return it is declared in, and a QRMP quarter declares all three, so
     # asking for one would leave two months' reversals off a filed return.
-    register = itc_register_service.for_periods(
-        db, firm_id, client_id, list(window.months))
+    # The register names no registration (POST-B-091): its rows are the main registration's, and an additional one's return reads none.
+    register = (itc_register_service.for_periods(db, firm_id, client_id, list(window.months)) if gst_registration_scope.is_main()
+                else {"permanent_reversals": [], "reversals": [], "reclaims": []})
 
     # 4(B)(1), the half that had no route (INV-06). A cancelled bill can be
     # derived from documents; a §17(5)(h) stock write-off cannot — the supply
@@ -2000,8 +2076,9 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # every other soft failure uses rather than swallowed into a zero.
     advances = None
     try:
-        t11 = gst_advance_service.table_11_sections(
-            db, firm_id, client_id, period, bounds=(start, end))
+        # Receipts name no registration yet (POST-B-091): their advances are the main registration's.
+        t11 = (gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
+               if gst_registration_scope.is_main() else {})
         if t11.get("applicable"):
             paise = t11.get("paise") or {}
             advances = AdvanceTaxOnReceipts(received=paise.get("at") or {},
@@ -2026,7 +2103,7 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
             ineligible_igst_paise=int(b.get("ineligible_igst_paise") or 0),
             ineligible_cess_paise=int(b.get("ineligible_cess_paise") or 0),
         )
-        for b in bill_of_entry_service.for_period(db, firm_id, client_id, start, end)
+        for b in (bill_of_entry_service.for_period(db, firm_id, client_id, start, end) if gst_registration_scope.is_main() else [])
     ]
 
     # THE ELECTRONIC CREDIT LEDGER IS A RUNNING BALANCE (gst-06). What it held
@@ -2124,8 +2201,7 @@ def gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
 
     # A CLIENT WITH SEVERAL REGISTRATIONS (GST-05): asked once, because the
     # return carries it AND the tie-out below repeats it among its gaps.
-    registration_caveat = client_gst_registration_service.documents_not_split_caveat(
-        db, firm_id, client_id, gstin)
+    registration_caveat = gst_registration_scope.client_wide_sentence()
     # GST-07 — does the portal's Table 3.1, which it fills from the filed GSTR-1,
     # say what this build says? Reports a difference with its cause and changes
     # neither return. Never raises: see `gstr3b_tie_out_service`.
@@ -2619,6 +2695,13 @@ def _classified_sales_documents(db, firm_id: str, client_id: str,
 
 def iff_from_books(db, firm_id: str, client_id: str, period: str,
                    gstin: str) -> dict:
+    """`_iff_from_books` for the registration `gstin` names, from that registration's documents alone (POST-B-091)."""
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
+        return _iff_from_books(db, firm_id, client_id, period, gstin)
+
+
+def _iff_from_books(db, firm_id: str, client_id: str, period: str,
+                    gstin: str) -> dict:
     """One month's Invoice Furnishing Facility (CGST Rule 59(2)) from the books.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
@@ -2697,6 +2780,17 @@ def gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
                      frequency: Optional[str] = None,
                      reconcile_to_ledger: bool = True,
                      with_table_13_coverage: bool = True) -> dict:
+    """`_gstr1_from_books` for the registration `gstin` names, from that registration's documents alone (POST-B-091)."""
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
+        return _gstr1_from_books(db, firm_id, client_id, period, gstin, aggregate_turnover_paise, frequency,
+                                 reconcile_to_ledger, with_table_13_coverage)
+
+
+def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
+                      aggregate_turnover_paise: Optional[int] = None,
+                      frequency: Optional[str] = None,
+                      reconcile_to_ledger: bool = True,
+                      with_table_13_coverage: bool = True) -> dict:
     """Build GSTR-1 from posted sales invoices + issued credit/debit notes, and
     reconcile the total output tax to the General Ledger GST-output control
     accounts.
@@ -2825,8 +2919,9 @@ def gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # build_gstr1 returns a GSTR1Payload dataclass; the GSTN JSON is the
     # `.payload` dict inside it. Writing to the dataclass raises, which is how
     # the payload-level test caught this merge never working at all.
-    table_11 = gst_advance_service.table_11_sections(
-        db, firm_id, client_id, period, bounds=(start, end))
+    # Receipts name no registration yet (POST-B-091): their advances are declared in the main registration's return.
+    table_11 = (gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
+                if gst_registration_scope.is_main() else {})
     for key in ("at", "txpd"):
         if table_11.get(key):
             payload.payload[key] = table_11[key]
@@ -2863,8 +2958,7 @@ def gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # the client-wide documents whichever GSTIN it is "for". Said on the return
     # as a caveat — not refused, because a saved return must stay readable — and
     # asked once, here, rather than by each router that calls this.
-    registration_caveat = client_gst_registration_service.documents_not_split_caveat(
-        db, firm_id, client_id, gstin)
+    registration_caveat = gst_registration_scope.client_wide_sentence()
     if registration_caveat:
         payload.gaps.append({
             "kind": gstr1_builder.GAP_RETURN_CAVEAT,
@@ -2927,7 +3021,16 @@ def _ledger_reconciliation(db, firm_id: str, client_id: str, start: str, end: st
                            invoices_raw: list, cns_raw: list, sdns_raw: list) -> dict:
     """The books' net output tax against the General Ledger's GST-output control accounts for the window. GSTR-1 tax total is gross (before
     credit notes, before debit notes); compare against sales-only GST in the GL (credit notes are the CDNR reduction, debit notes the CDNR
-    increase)."""
+    increase).
+
+    For one of several registrations the check is the CLIENT's (POST-B-091): the ledger is not split by registration, so every
+    registration's documents are compared with it, and the answer says so."""
+    several = gst_registration_scope.several()
+    if several:
+        with gst_registration_scope.unscoped():
+            invoices_raw = _posted_sales(db, firm_id, client_id, start, end)
+            cns_raw = _issued_credit_notes(db, firm_id, client_id, start, end)
+            sdns_raw = _issued_sales_debit_notes(db, firm_id, client_id, start, end)
     gl = _gl_gst_movements(db, firm_id, client_id, start, end)
     inv_output = sum(int(r.get("cgst_paise") or 0) + int(r.get("sgst_paise") or 0)
                      + int(r.get("igst_paise") or 0) for r in invoices_raw)
@@ -2944,6 +3047,7 @@ def _ledger_reconciliation(db, firm_id: str, client_id: str, start: str, end: st
             "matched": net_books_output == gl["output_paise"],
         },
         "reconciled": net_books_output == gl["output_paise"],
+        **({"scope": "client", "scope_note": gst_registration_scope.LEDGER_IS_THE_CLIENTS} if several else {}),
     }
 
 

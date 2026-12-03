@@ -1,6 +1,7 @@
-// A return built for one of a client's several GST registrations says when its
-// documents are not split by registration (GST-05), and both GSTR-3B screens
-// render it.
+// A return built for one of a client's several GST registrations says what it does
+// not carry (GST-05; since POST-B-091 its documents are its own registration's and
+// what names no registration is declared in the main one's), and both GSTR-3B
+// screens render it.
 //
 // The caveat is the server's (`domain/gst/registrations.documents_not_split_caveat`)
 // and this is the half that stops it being served and rendered by nothing — the
@@ -50,6 +51,6 @@ test("the exception report renders it and can be asked of one registration", () 
 
 test("the sentence is not composed in the browser", () => {
   for (const [name, code] of Object.entries({ FINDINGS, AMENDMENTS })) {
-    assert.doesNotMatch(code, /registrations that file GSTR-1/, `${name} must render the server's sentence`);
+    assert.doesNotMatch(code, /do not record a registration yet/, `${name} must render the server's sentence`);
   }
 });

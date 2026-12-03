@@ -11,10 +11,11 @@
  *
  * THIS SCREEN DECIDES NOTHING. The list, its order (primary first), which
  * registrations file the ordinary pair and the caveat for each are the server's;
- * a refusal is `registrationChoice.resolveChoice`'s. And it does NOT FILTER the
- * documents — no invoice, bill or note records which registration it belongs
- * to — so the server's caveat is shown beside the choice, in words, rather than
- * left for the compute result to mention afterwards.
+ * a refusal is `registrationChoice.resolveChoice`'s. The return built for the choice is
+ * built from that registration's documents (POST-B-091); what names no registration yet
+ * is declared in the main registration's return, so the server's caveat for any other
+ * registration is shown beside the choice, in words, rather than left for the compute
+ * result to mention afterwards.
  */
 import { EmptyState } from "@/components/ui/states";
 import { useCallback, useEffect, useMemo, useState } from "react";

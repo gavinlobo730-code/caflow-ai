@@ -7,10 +7,11 @@ in `lib/gst/registrationChoice.test.ts`. What the SERVER owes it, and what this
 asserts, is three things:
 
   * the list it chooses from carries, per registration, the caveat a return for
-    that registration would have to say — because choosing a registration does
-    not split the documents (attributing each document to a registration is
-    open work), and a picker that did not say so
-    would let a CA build wrong returns faster;
+    that registration would have to say: since POST-B-091 a return is built from
+    its own registration's documents, and what names no registration yet
+    (receipts, bank lines and disposals declaring GST, the reversal register,
+    imports) is declared in the main registration's return, so every OTHER
+    registration is told so beside the choice;
   * the compute calls accept the chosen GSTIN and BUILD THAT REGISTRATION'S
     RETURN — the response names it, so the screen saves it under that GSTIN;
   * a GSTIN the client does not hold is REFUSED and never defaulted to the
@@ -65,15 +66,13 @@ def test_a_client_with_one_registration_carries_no_caveat(db):
         "null is the TRUTH for one registration — rendering nothing is not an omission")
 
 
-def test_two_registrations_each_carry_a_caveat_naming_the_other(db):
+def test_the_second_registration_is_told_what_its_return_does_not_carry_and_the_main_one_nothing(db):
     _second(db)
     rows = {r["gstin"]: r for r in regsvc.listing(db, FIRM, CLIENT)}
     assert list(rows) == [PRIMARY, SECOND], "the primary comes first"
-    primary = rows[PRIMARY]["documents_not_split_caveat"]
+    assert rows[PRIMARY]["documents_not_split_caveat"] is None, "the main registration's return carries all of it"
     second = rows[SECOND]["documents_not_split_caveat"]
-    assert primary and SECOND in primary and "the primary registration" in primary
-    assert second and PRIMARY in second and "a second registration" in second
-    assert "split by registration" in second
+    assert second and PRIMARY in second and SECOND in second and "do not record a registration yet" in second
 
 
 def test_the_caveat_is_the_domains_own_sentence_not_a_second_wording(db):
