@@ -91,7 +91,6 @@ interface EngagementLetter {
   signed_by_name: string | null;
   rejected_at: string | null;
   rejection_notes: string | null;
-  sign_token: string | null;
   created_at: string;
 }
 
@@ -566,6 +565,9 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
   const [showSendInput, setShowSendInput] = useState(false);
   const [sendEmail, setSendEmail] = useState("");
   const [copied, setCopied] = useState(false);
+  // THE SIGNING LINK IS SHOWN ONCE (POST-B-021). Only its hash is kept, so the link exists on this screen only in the answer to the
+  // request that created it (a send, a resend, a regenerate) and is gone when the letter is closed or another is opened.
+  const [freshLink, setFreshLink] = useState<string | null>(null);
   const [showRecipientInput, setShowRecipientInput] = useState(false);
   const [recipientEmail, setRecipientEmail] = useState("");
   const [showRegenConfirm, setShowRegenConfirm] = useState(false);
@@ -584,6 +586,8 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       setShowRegenConfirm(false);
     }
   }, [letter]);
+  // A link belongs to the letter it was created for: opening another letter forgets it.
+  useEffect(() => { setFreshLink(null); setCopied(false); }, [letter?.id]);
 
   async function doAction(path: string, body?: Record<string, unknown>) {
     setActionLoading(true);
@@ -599,6 +603,8 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       // whole envelope as the letter left status/id undefined, so the UI never
       // advanced (the row stayed "Draft" while the backend was already "Generated").
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
+      const link = (json.data as { sign_url?: string | null } | null)?.sign_url;
+      if (link) setFreshLink(link);       // a send answers with the new signing link, once
     } catch (e) {
       setActionErr(e instanceof Error ? e.message : "Action failed");
     } finally {
@@ -650,7 +656,9 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       }
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
       const to = json.data?.delivery?.to ?? letter.recipient_email ?? "the client";
-      toast({ title: "Email resent", description: `Sent to ${to}.` });
+      const link = json.data?.delivery?.sign_url as string | undefined;
+      if (link) setFreshLink(link);
+      toast({ title: "Email resent with a new signing link", description: `Sent to ${to}. The earlier link no longer works.` });
     } catch (e) {
       setActionErr(e instanceof Error ? e.message : "Resend failed");
     } finally {
@@ -658,20 +666,16 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
     }
   }
 
-  // Copy the EXACT public signing URL that was emailed (server-authoritative,
-  // with a same-origin fallback if FRONTEND_URL isn't configured).
+  // Copy the signing link created a moment ago (POST-B-021). It is not kept anywhere it could be read back from, so when none was
+  // created on this screen the way to a link to share is a NEW one, which replaces the earlier link: the button says so.
   async function doCopyLink() {
     if (!letter) return;
     try {
-      let url = "";
-      try {
-        const json = await apiFetch(`/api/engagement-letters/${letter.id}/signing-link`);
-        url = (json?.data?.sign_url as string) || "";
-      } catch { /* fall back to origin + token below */ }
-      if (!url && letter.sign_token) {
-        url = `${window.location.origin}/sign/?t=${letter.sign_token}`;
+      const url = freshLink;
+      if (!url) {
+        setShowRegenConfirm(true);
+        return;
       }
-      if (!url) throw new Error("No signing link available yet — send the letter first.");
       await navigator.clipboard?.writeText(url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
@@ -704,9 +708,11 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       }
       if (!json.success) throw new Error(json.error ?? "Couldn't update recipient");
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
+      const link = json.data?.delivery?.sign_url as string | undefined;
+      if (link) setFreshLink(link);      // a resend to the new address carries a new link (POST-B-021)
       setShowRecipientInput(false);
       toast({
-        title: resend ? "Recipient updated & email resent" : "Recipient updated",
+        title: resend ? "Recipient updated & email resent with a new signing link" : "Recipient updated",
         description: email,
       });
     } catch (e) {
@@ -736,10 +742,12 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
       }
       if (!json.success) throw new Error(json.error ?? "Couldn't regenerate the link");
       onUpdated((json.data as { engagement: EngagementLetter }).engagement);
+      const link = (json.data as { sign_url?: string | null } | null)?.sign_url;
+      if (link) setFreshLink(link);
       setShowRegenConfirm(false);
       toast({
         title: "New signing link generated",
-        description: "Previously shared links no longer work.",
+        description: "It is shown below once. Previously shared links no longer work.",
       });
     } catch (e) {
       setActionErr(e instanceof Error ? e.message : "Couldn't regenerate the link");
@@ -859,14 +867,14 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
             </div>
           )}
 
-          {/* Client signing link — shareable for self-serve e-sign (also sent in the email) */}
-          {(letter.status === "Sent" || letter.status === "Viewed") && letter.sign_token && (
+          {/* Client signing link — shown ONCE, just after it is created (POST-B-021): only its hash is kept */}
+          {(letter.status === "Sent" || letter.status === "Viewed") && freshLink && (
             <div>
               <p className="text-xs font-medium text-ps-hint uppercase tracking-wider mb-1.5">Client Signing Link</p>
               <div className="flex items-center gap-2">
                 <input aria-label="Client signing link"
                   readOnly
-                  value={`${typeof window !== "undefined" ? window.location.origin : ""}/sign/?t=${letter.sign_token}`}
+                  value={freshLink}
                   className="flex-1 rounded-lg border border-ps-border bg-ps-bg px-3 py-2 text-xs text-ps-label outline-none focus:border-brand focus:ring-2 focus:ring-brand"
                 />
                 <button
@@ -876,7 +884,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                   {copied ? "Copied" : "Copy"}
                 </button>
               </div>
-              <p className="mt-1 text-xs text-ps-hint">The client can review and e-sign here — no login needed. This link is in the email; share it via WhatsApp too if you like.</p>
+              <p className="mt-1 text-xs text-ps-hint">The client can review and e-sign here — no login needed. This link is in the email; share it via WhatsApp too if you like. It is shown only now: copy it if you need it, because it is not kept anywhere it could be shown again. Sending again or generating a new link replaces it.</p>
             </div>
           )}
 
@@ -954,7 +962,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       className="flex items-center gap-1.5 rounded-lg border border-ps-border px-4 py-2 text-sm font-medium text-ps-label hover:bg-ps-bg disabled:opacity-50 transition-colors"
                     >
                       <Copy size={13} />
-                      Copy Signing Link
+                      {freshLink ? "Copy Signing Link" : "Get a Link to Copy"}
                     </button>
                     <button
                       disabled={actionLoading}

@@ -74,8 +74,9 @@ NOT_A_PORTAL_CREDENTIAL: dict[str, str] = {
         "one — and a HASH rather than the token, which is returned once and "
         "never stored",
     "sign_token":
-        "the engagement-letter signing link this product mints and sends. The "
-        "shape routers/engagement_sign_public.py is built on",
+        "the engagement-letter signing link this product mints and sends, and since "
+        "migration 790 (POST-B-021) a HASH of its token, never the token: the link is "
+        "shown once and the public route looks up the hash of what is presented",
     "tokens_used":
         "an AI usage COUNT (an integer), on the copilot's own log",
     "token_estimate":
