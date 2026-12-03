@@ -1,60 +1,52 @@
-# PracticeSync AI — Tenant Isolation & Security Model
+# PracticeSync API: tenant isolation and the security model
 
-## Current model (production today)
+This file describes how the API keeps one firm's data apart from another's, as the code does it today. How to report a
+vulnerability will be in a root `SECURITY.md` once private reporting is switched on (POST-B-018).
 
-The FastAPI backend connects to Supabase with the **service_role** key
-(`apps/api/core/supabase_client.py`). The service_role key **bypasses
-Row-Level Security (RLS)** at the database level.
+## Who the database sees
 
-Tenant (firm) isolation is therefore enforced **at the application layer**:
+The API holds two kinds of database client (`core/db_provider.py`):
 
-1. Every request resolves `firm_id` from the authenticated user
-   (`current_user["firm_id"]`, derived from the verified JWT).
-2. Every list query passes `firm_id` into the repository
-   (`.eq("firm_id", firm_id)`).
-3. Every by-id lookup either:
-   - passes `firm_id` into the repository so the query itself is scoped
-     (e.g. `client_repo.find_by_id(client_id, firm_id)`), **and/or**
-   - is followed by `_assert_firm(row, firm_id)` in the router.
+- **The request client** (`request_db()`). With `USE_USER_JWT` on, it is built from the anon key and the caller's own login
+  token, so Postgres runs the request as the `authenticated` role and **row-level security is enforced on the API path**.
+  In production an unset, blank or unrecognisable `USE_USER_JWT` means ON (`core/security_config.use_user_jwt`); an explicit
+  `false` is honoured as the rollback and is logged at ERROR at boot (`core/security_posture.py`).
+- **The privileged client** (`service_db()`). It bypasses row-level security. It is used for scheduled jobs that run with no
+  person behind them, and for the tables a signed-in session may not touch at all: payroll, the bank tables, the document
+  tables and stored files. Every such read and write names the firm, and a write made for a person is still audited as that
+  person.
 
-Defense-in-depth: `find_by_id` now accepts an optional `firm_id`. When
-supplied, a row belonging to another firm is returned as `None` — so a single
-forgotten `_assert_firm` can no longer leak a cross-firm record on the
-client lookup path.
+What the running process actually resolved is served as booleans by `GET /api/security/posture` (a Partner's, behind the
+authenticator check). That answer, not this file, is the record of what production runs.
 
-## Defense-in-depth layer (ready, not yet enforced)
+## How a firm's data is kept apart
 
-`apps/api/migrations/071_rls_policies.sql` defines RLS policies for the
-Phase 10–13 tables of the form:
+1. **The firm filter in the API is the primary control.** Every request resolves the caller's `firm_id` from the verified
+   login token, and every query on a firm table carries `.eq("firm_id", …)`, or is keyed on an id a scoped read already
+   vouched for, or is on the frozen list `tests/fixtures/firm_scope_allowlist.txt`. A test fails a new query that does none
+   of these.
+2. **Row-level security is the second lock**, and with `USE_USER_JWT` on it is a real one: firm-scoped policies on every
+   table, an assignment scope on every client table (a Partner sees every client of the firm; anyone else sees the clients
+   they are assigned to), and role-aware write policies that ask the same permission pairs the API's routes ask
+   (`my_permission(resource, action, minimum_role)`, which reads the person's own ticks on the Team screen first).
+3. **Database functions that run as their owner ask who is calling**, because row security does not run inside them:
+   `public.assert_caller_acts_for(function, firm, client, pairs)` checks the firm, the client and the permission pair, or
+   EXECUTE is revoked from `authenticated`. A test fails a new function that does neither.
+4. **Permissions are decided per person.** `core/permissions.py` holds the role defaults (Partner > Manager > Executive >
+   Reviewer > Client); a Partner's tick on the Team screen overrides them for one person, and `rbac()` and the database read
+   the same answer.
 
-```sql
-USING (firm_id::text = (auth.jwt() ->> 'firm_id'))
-```
+## Sign-in
 
-These policies are **inert while the backend uses service_role** (service_role
-bypasses RLS). They become the real DB-level safety net only once
-client-facing requests use the **anon key + the end-user JWT**.
+- A login token must have been issued for this product: audience `authenticated`, the project's issuer, and `exp`, `sub`
+  and `iat` present (`core/auth.decode_supabase_jwt`, the one decode both doors use). A session that cannot be verified,
+  including one whose revocation check cannot be read, is refused.
+- `REQUIRE_MFA` is ON in production by the same rule as `USE_USER_JWT`. A Partner and a Manager must have passed the
+  authenticator (aal2) to use the routers that carry `mfa_guard`; it is not asked of every sign-in.
 
-## Migration path to anon key + JWT (deferred — high risk, requires a live DB to test)
+## What this file does not claim
 
-Switching client-facing requests from service_role to anon+JWT is the correct
-long-term hardening, but it is a cross-cutting change that touches every
-router and repository and **cannot be validated without a live Supabase
-instance**. It is intentionally deferred to a focused, testable effort.
-
-When undertaken, the work is roughly:
-
-1. Add a per-request Supabase client built from the **anon key** + the
-   caller's `Authorization: Bearer <jwt>` so `auth.jwt()` resolves inside
-   Postgres and RLS applies.
-2. Thread that per-request client through the repository layer (replace the
-   `get_supabase()` singleton for client-facing paths).
-3. Keep the **service_role** singleton only for internal/batch jobs
-   (schedulers in `apps/api/jobs/`, system seeding) that legitimately run
-   without a user context.
-4. Verify each RLS policy in `071_rls_policies.sql` actually blocks
-   cross-firm reads/writes under the anon role, against a live DB.
-
-Until then, **the app-layer `firm_id` filter is the only enforced isolation
-boundary** — a forgotten filter on a new endpoint is a cross-firm leak with no
-DB backstop. New repositories and routers MUST scope every query by `firm_id`.
+- No penetration test has been done.
+- Nothing here has been certified by a third party.
+- The guarantees above are what the code and its tests hold; where a guard exists, its test is named in `CLAUDE.md` beside
+  the rule.
