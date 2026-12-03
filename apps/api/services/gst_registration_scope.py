@@ -16,9 +16,8 @@ WHAT IT IS
     them (the main registration, or for a client with no main GSTIN the first additional one), which only the whole list can say.
 
 WHAT IT DOES NOT SPLIT
-    What names no registration: receipts (Table 11's advances; their database function writes the row and lists its columns, so storing
-    one waits for a migration of its own), bank lines declaring GST, fixed-asset disposals declaring GST, and the ledger. Those stay in the
-    MAIN registration's return (the ITC reversal register and the bills of entry of imports too); `client_wide_sentence` is what an
+    What names no registration: bank lines declaring GST, fixed-asset disposals declaring GST, and the ledger (receipts, and Table 11's
+    advances, do since migration 795). Those stay in the MAIN registration's return (the ITC reversal register and the bills of entry of imports too); `client_wide_sentence` is what an
     additional registration's return says about them.
 """
 from __future__ import annotations
@@ -123,3 +122,12 @@ def keep_by(rows: list[dict], field: str) -> list[dict]:
         return rows
     registration, regs = scope
     return [r for r in rows if reg.belongs_to(r.get(field), registration, list(regs))]
+
+
+def belongs_here(stored: Optional[str]) -> bool:
+    """Whether a row storing `stored` as its registration belongs to the open scope's registration (True with no scope open)."""
+    scope = _ACTIVE.get()
+    if scope is None:
+        return True
+    registration, regs = scope
+    return reg.belongs_to(stored, registration, list(regs))

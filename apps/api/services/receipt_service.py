@@ -26,6 +26,7 @@ from services.document_header_writer import update_header
 from services.ledger_door import ledger_rpc, stored_answer
 from services.period_validation_service import period_validation_service
 from services import named_row_ownership
+from services import document_registration
 from services import period_lock_service
 from services.timeline_service import timeline_service
 from services.numbering import sequence_after
@@ -251,6 +252,9 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     receipt_payload = {
         "id": receipt_id,
         "firm_id": firm_id, "client_id": client_id, "customer_id": data["customer_id"],
+        # The GST registration it was received under (POST-B-091, migration 795): none chosen is the main one and reads nothing.
+        "registration_gstin": document_registration.choose(db, firm_id, client_id, data.get("registration_gstin"),
+                                                           on=data["receipt_date"]).stored,
         "receipt_date": data["receipt_date"],
         "amount_paise": cash_base, "tds_paise": 0, "unallocated_paise": unalloc_base,
         "payment_mode": data.get("payment_mode", ""), "reference_no": data.get("reference_no", ""),
@@ -914,6 +918,9 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
         "firm_id":           firm_id,
         "client_id":         client_id,
         "customer_id":       data["customer_id"],
+        # The GST registration it was received under (POST-B-091, migration 795): none chosen is the main one and reads nothing.
+        "registration_gstin": document_registration.choose(db, firm_id, client_id, data.get("registration_gstin"),
+                                                           on=data["receipt_date"]).stored,
         "receipt_no":        receipt_no,
         "receipt_date":      data["receipt_date"],
         "amount_paise":      amount_paise,

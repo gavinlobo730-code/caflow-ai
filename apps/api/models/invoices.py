@@ -878,6 +878,14 @@ class ReceiptIn(BaseModel):
     gst_rate_bps: Optional[int] = None
     place_of_supply: Optional[str] = None   # 2-digit state code
     is_interstate: Optional[bool] = None
+    # WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091, migration 795). None is the main registration. It is the
+    # registration whose Table 11 declares the advance, for a client whose advances bear tax.
+    registration_gstin: Optional[str] = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
+        return registration_choice(v)
 
     @field_validator("gst_rate_bps")
     @classmethod

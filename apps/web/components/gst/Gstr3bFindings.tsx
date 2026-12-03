@@ -38,8 +38,8 @@ function rupees(paise: number): string {
 /** A RETURN FOR ONE OF SEVERAL REGISTRATIONS (GST-05, POST-B-091).
  *
  *  Each invoice, bill and note names its registration, so a return is built from
- *  its own registration's documents. What names none yet (receipts, bank lines and
- *  disposals declaring GST, the reversal register, imports) is declared in the main
+ *  its own registration's documents. What names none yet (bank lines and disposals
+ *  declaring GST, the reversal register, imports) is declared in the main
  *  registration's return, and every other registration's return says so in one
  *  sentence from the server, rendered first and in the attention palette. Null for
  *  the main registration and for a client with one: rendering nothing then is the

@@ -30,8 +30,8 @@
  *
  * AND THE CHOICE CHOOSES THE DOCUMENTS (POST-B-091). Each invoice, bill and note
  * names its registration, and the server builds the return from the chosen
- * registration's documents. What names none yet (receipts, bank lines and
- * disposals declaring GST, the reversal register, imports) is declared in the
+ * registration's documents. What names none yet (bank lines and disposals
+ * declaring GST, the reversal register, imports) is declared in the
  * main registration's return; the server's caveat for any other registration
  * travels with it (`caveatFor`), shown beside the choice.
  */

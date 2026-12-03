@@ -100,6 +100,8 @@ import { typedDateText } from "@/lib/dates/typedDate";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 // ── Types ──────────────────────────────────────────────────────────────────
 
 type SalesTab = "sales-cycle" | "invoices" | "recurring" | "customers" | "receipts" | "credit-notes" | "debit-notes" | "statements" | "interest" | "post-dated-cheques";
@@ -3882,6 +3884,11 @@ function ReceiptForm({
   // read them since; nothing ever wrote them, so Table 11 was empty for every
   // client on the platform.
   const [advanceTaxApplicable, setAdvanceTaxApplicable] = useState(false);
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091, migration 795): offered only where the client holds two or
+  // more; for a client whose advances bear tax it is the registration whose Table 11 declares the advance.
+  const registrations = useDocumentRegistrations(clientId);
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, null);
   const [clientStateCode, setClientStateCode] = useState("");
   const [advanceRate, setAdvanceRate] = useState("");
   const [advancePos, setAdvancePos] = useState("");
@@ -4104,6 +4111,7 @@ function ReceiptForm({
                 place_of_supply: advancePos,
               }
             : {}),
+          ...registrationPayload(registrations.list, chosenRegistration, null),
         },
         token
       , { timeoutMs: HELD_DIALOG_MS });
@@ -4230,6 +4238,9 @@ function ReceiptForm({
           client's own state (IGST Act ss.7, 8) rather than asked — it is not an
           independent fact, and a third box a CA can contradict is a third box
           that gets it wrong. */}
+      <DocumentRegistrationField id="receipt-registration" registrations={registrations} stored={null}
+        value={chosenRegistration} onChange={setRegistrationChoice}
+        note={advanceTaxApplicable ? "The registration whose GSTR-1 Table 11 declares this advance." : null} />
       {advanceTaxApplicable && (
         <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2.5">
           <p className="text-2xs font-medium text-state-attention mb-2">

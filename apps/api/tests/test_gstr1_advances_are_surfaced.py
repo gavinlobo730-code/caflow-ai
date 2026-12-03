@@ -374,7 +374,7 @@ def test_a_voided_allocation_row_adjusts_nothing(db):
     db.seed("receipt_allocations", {"receipt_id": r["id"], "sales_invoice_id": "inv-3",
                                     "allocated_paise": 10_000, "created_at": "2025-06-22T00:00:00Z",
                                     "is_voided": False})
-    assert sorted(a for a, _ in svc._allocations_by_receipt(db, [r["id"]])[r["id"]]) == [10_000, 40_000]
+    assert sorted(a for a, _day, _invoice in svc._allocations_by_receipt(db, [r["id"]])[r["id"]]) == [10_000, 40_000]
 
 
 def test_a_reversed_advance_does_not_reach_the_gstr1_payload(db):
