@@ -1,15 +1,16 @@
 """
-P0 security hotfix regression — platform_purge_firm authorization (audit C7).
+P0 security hotfix regression — platform_purge_firm authorization (audit C7), on the route that now carries out a purge.
 
 Defense has three layers; this suite covers the two that run without a database
 (the application layer). The SQL-grant layer and the in-body SECURITY DEFINER
 guard are verified against the live database (see the hotfix deliverable) and by
 migrations/141_hotfix_platform_purge_firm_authz.sql.
 
-Layer under test here — the API gate on DELETE /api/platform/firms/{id}/permanent:
+Since 3-12-2026 a firm is purged only by POST /api/platform/purge-requests/{id}/confirm, after a request has waited 24 hours
+(POST-B-350; the immediate DELETE /api/platform/firms/{id}/permanent is gone). Layer under test here, on that route:
   * anonymous / non-platform-admin  → 404 (surface not even discoverable)
   * platform admin WITHOUT MFA      → 403 (aal2 required)
-  * platform admin WITH MFA         → reaches platform_purge_firm exactly once
+  * platform admin WITH MFA, confirming a request past its wait with the firm's name → reaches platform_purge_firm exactly once
 An unauthorized caller can therefore never reach the purge RPC at all.
 """
 import time
@@ -22,27 +23,40 @@ import routers.platform as plat
 from core.auth import get_jwt_user
 
 
+_REQUEST = {"id": "REQ-1", "target_firm_id": "FIRM-1", "firm_name": "Acme & Co", "requested_by_auth_id": "someone-else",
+            "requested_by_email": "other@y.z", "requested_at": "2026-12-01T10:00:00+00:00", "wipe_after": "2026-12-02T10:00:00+00:00",
+            "status": "waiting"}
+
+
 class _FakeQuery:
-    def __init__(self, firm):
-        self._firm = firm
+    def __init__(self, db, table):
+        self.db, self.table = db, table
     def select(self, *a, **k): return self
     def eq(self, *a, **k): return self
+    def neq(self, *a, **k): return self
+    def in_(self, *a, **k): return self
+    def order(self, *a, **k): return self
+    def limit(self, *a, **k): return self
     def maybe_single(self): return self
     def insert(self, *a, **k): return self
-    def update(self, *a, **k): return self      # the members' sessions are ended before the purge (POST-A-482)
+    def upsert(self, *a, **k): return self
+    def update(self, *a, **k): self._update = True; return self      # the request is marked carried out after the purge
     def execute(self):
-        class R:  # firms lookup returns the firm; platform_audit insert returns nothing
-            data = self._firm
+        data = {"firms": self.db.firm, "platform_purge_requests": [dict(self.db.request)] if self.db.request else [],
+                "platform_admins": [{"auth_user_id": "u1"}], "users": []}.get(self.table)
+        class R:
+            pass
+        R.data = data
         return R()
 
 
 class _FakeDB:
-    """Minimal service-role client double: firm lookup + rpc recorder + audit insert."""
-    def __init__(self, firm):
-        self._firm = firm
+    """Minimal service-role client double: the firm, one waiting request past its wait, one administrator, and an rpc recorder."""
+    def __init__(self, firm, request=_REQUEST):
+        self.firm, self.request = firm, request
         self.rpc_calls = []
     def table(self, name):
-        return _FakeQuery(self._firm if name == "firms" else None)
+        return _FakeQuery(self, name)
     def rpc(self, fn, params):
         self.rpc_calls.append((fn, params))
         class _R:
@@ -58,6 +72,7 @@ def _client(monkeypatch, *, is_admin: bool, aal: str = "aal2", fake_db: "_FakeDB
     monkeypatch.setattr(pa, "_firm_standing", lambda uid: pa.Standing(belongs_to=(), firmless_admin_on_list=True))
     monkeypatch.setattr(platform_notice, "note_visit", lambda *a, **k: None)
     monkeypatch.setattr(platform_notice, "note_action", lambda *a, **k: None)
+    monkeypatch.setattr(platform_notice, "later", lambda *a, **k: None)
     if fake_db is not None:
         monkeypatch.setattr(plat, "get_service_supabase", lambda: fake_db)
         monkeypatch.setattr(plat, "log_event", lambda *a, **k: None)
@@ -67,17 +82,18 @@ def _client(monkeypatch, *, is_admin: bool, aal: str = "aal2", fake_db: "_FakeDB
     return TestClient(app, raise_server_exceptions=False)
 
 
-_PURGE = "/api/platform/firms/FIRM-1/permanent"
+_CONFIRM = "/api/platform/purge-requests/REQ-1/confirm"
+_NAME = {"firm_name": "Acme & Co"}
 
 
 def test_anonymous_or_non_admin_cannot_reach_purge(monkeypatch):
     c = _client(monkeypatch, is_admin=False)
-    assert c.delete(_PURGE).status_code == 404       # cannot even discover the endpoint
+    assert c.post(_CONFIRM, json=_NAME).status_code == 404       # cannot even discover the endpoint
 
 
 def test_platform_admin_without_mfa_cannot_purge(monkeypatch):
     c = _client(monkeypatch, is_admin=True, aal="aal1")
-    r = c.delete(_PURGE)
+    r = c.post(_CONFIRM, json=_NAME)
     assert r.status_code == 403
     assert r.json()["detail"] == pa.SECOND_FACTOR_SENTENCE
 
@@ -85,14 +101,14 @@ def test_platform_admin_without_mfa_cannot_purge(monkeypatch):
 def test_platform_admin_with_mfa_reaches_purge_rpc_once(monkeypatch):
     db = _FakeDB(firm={"id": "FIRM-1", "name": "Acme & Co"})
     c = _client(monkeypatch, is_admin=True, aal="aal2", fake_db=db)
-    r = c.delete(_PURGE)
-    assert r.status_code == 200 and r.json()["success"] is True
+    r = c.post(_CONFIRM, json=_NAME)
+    assert r.status_code == 200 and r.json()["success"] is True, r.text
     # The purge is delegated to the guarded RPC exactly once, with the firm id.
     assert db.rpc_calls == [("platform_purge_firm", {"p_firm_id": "FIRM-1"})]
 
 
-def test_missing_firm_is_404_even_for_admin(monkeypatch):
-    db = _FakeDB(firm=None)                            # firm lookup returns nothing
+def test_a_request_that_does_not_exist_is_404_and_never_reaches_the_rpc(monkeypatch):
+    db = _FakeDB(firm={"id": "FIRM-1", "name": "Acme & Co"}, request=None)
     c = _client(monkeypatch, is_admin=True, aal="aal2", fake_db=db)
-    assert c.delete(_PURGE).status_code == 404
+    assert c.post(_CONFIRM, json=_NAME).status_code == 404
     assert db.rpc_calls == []                          # never reaches the purge RPC

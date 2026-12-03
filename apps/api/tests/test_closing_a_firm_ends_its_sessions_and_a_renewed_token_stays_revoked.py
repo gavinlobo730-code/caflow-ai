@@ -113,6 +113,7 @@ class _Query:
     def select(self, *a, **k): return self
     def eq(self, col, val): self._eq[col] = val; return self
     def maybe_single(self): self._single = True; return self
+    def limit(self, n): return self
     def insert(self, row): self.db.inserted.append((self.table_name, row)); return self
     def update(self, change): self._update = change; return self
     def execute(self):
@@ -177,9 +178,11 @@ def test_soft_deleting_a_firm_signs_out_its_members(monkeypatch):
 def test_purging_a_firm_stamps_nothing_and_claims_nothing(monkeypatch):
     # The independent review's finding: the purge deletes the member rows a stamp would live on, and the sign-in accounts stay,
     # so no stamp can end a purged member's session. The route does not pretend to: POST-A-499's closed-account markers (migration 772) carry it.
-    c, db = _client(monkeypatch)
-    r = c.delete("/api/platform/firms/FIRM-1/permanent")
-    assert r.status_code == 200 and "sessions_ended" not in r.json()["data"]
+    # The purge runs only on a confirmation after the 24-hour wait (POST-B-350); `_purge` is what the confirmation calls.
+    _c, db = _client(monkeypatch)
+    monkeypatch.setattr(plat.platform_notice, "later", lambda *a, **k: None)
+    out = plat._purge(db, "FIRM-1", {"auth_user_id": "u1", "email": "x@y.z"}, "req-1")
+    assert out["status"] == "purged" and "sessions_ended" not in out
     assert _revocations(db) == []
     assert db.inserted and "sessions_ended" not in db.inserted[0][1]["metadata"]
 
@@ -216,12 +219,17 @@ def test_unsuspending_does_not_touch_anybody_s_sessions(monkeypatch):
 
 # ── the fresh code on the three destructive actions ───────────────────────────
 
+# The permanent delete is asked for, then confirmed after 24 hours (POST-B-350): the request, the cancel and the confirmation each
+# ask for a fresh code, as the immediate delete they replaced did. The cancel and the confirmation name a request the double does not
+# hold, so they are in the two refusal tests only.
 _ACTIONS = [("post", "/api/platform/firms/FIRM-1/suspend", {"reason": "x"}),
             ("delete", "/api/platform/firms/FIRM-1", None),
-            ("delete", "/api/platform/firms/FIRM-1/permanent", None)]
+            ("post", "/api/platform/firms/FIRM-1/purge-requests", {"firm_name": "Acme & Co"})]
+_REFUSED_ONLY = [("post", "/api/platform/purge-requests/REQ-1/cancel", None),
+                 ("post", "/api/platform/purge-requests/REQ-1/confirm", {"firm_name": "Acme & Co"})]
 
 
-@pytest.mark.parametrize("verb,path,body", _ACTIONS)
+@pytest.mark.parametrize("verb,path,body", _ACTIONS + _REFUSED_ONLY)
 def test_a_code_older_than_five_minutes_is_refused_with_the_sentence_the_page_recognises(monkeypatch, verb, path, body):
     c, db = _client(monkeypatch, code_age=301)
     r = getattr(c, verb)(path, **({"json": body} if body else {}))
@@ -229,7 +237,7 @@ def test_a_code_older_than_five_minutes_is_refused_with_the_sentence_the_page_re
     assert db.updates == [] and db.rpc_calls == [], "nothing was changed"
 
 
-@pytest.mark.parametrize("verb,path,body", _ACTIONS)
+@pytest.mark.parametrize("verb,path,body", _ACTIONS + _REFUSED_ONLY)
 def test_no_code_at_all_is_refused_too(monkeypatch, verb, path, body):
     c, _ = _client(monkeypatch, code_age=None)
     r = getattr(c, verb)(path, **({"json": body} if body else {}))

@@ -42,6 +42,9 @@ ACTION_WORDS = {
     "platform_unsuspend": "reopened (unsuspended)",
     "platform_delete": "deleted (soft delete: its records are kept)",
     "platform_purge": "PERMANENTLY deleted, with all of its data",
+    # POST-B-350: a permanent delete is asked for, waits 24 hours, and is carried out only on a confirmation after the wait.
+    "platform_purge_requested": "asked to be PERMANENTLY deleted (nothing is deleted until an administrator confirms after 24 hours)",
+    "platform_purge_cancelled": "taken off the permanent-delete list (the request was cancelled; nothing was deleted)",
 }
 
 

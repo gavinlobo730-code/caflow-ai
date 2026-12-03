@@ -104,7 +104,7 @@ def test_purge_non_admin_gets_404(monkeypatch):
 
 def test_purge_admin_without_mfa_gets_403(monkeypatch):
     c = _real_router_client(monkeypatch, is_admin=True, aal="aal1")
-    r = c.delete("/api/platform/firms/abc/permanent")
+    r = c.post("/api/platform/firms/abc/purge-requests", json={"firm_name": "x"})   # POST-B-350: the request is the destructive door now
     assert r.status_code == 403
     assert r.json()["detail"] == pa.SECOND_FACTOR_SENTENCE
 

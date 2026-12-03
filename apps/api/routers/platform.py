@@ -30,6 +30,7 @@ from core.platform_auth import require_platform_admin, require_platform_admin_mf
 from core.supabase_client import get_service_supabase
 from services.audit_service import log_event
 from services import platform_notice
+from services import platform_purge_request_service as purge_requests
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
 _logger = logging.getLogger("caflow.platform")
@@ -257,9 +258,9 @@ def soft_delete_firm(firm_id: str, admin: dict = Depends(require_platform_admin_
     return api_response(True, {"firm_id": firm_id, "status": "deleted", "sessions_ended": signed_out})
 
 
-@router.delete("/firms/{firm_id}/permanent")
-def purge_firm(firm_id: str, admin: dict = Depends(require_platform_admin_mfa)):
-    """PERMANENT (hard) delete — irreversible. Removes the firm and ALL of its
+def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
+    """PERMANENT (hard) delete — irreversible. Called only by `confirm_purge_request`, after the 24-hour wait and a second
+    confirmation (POST-B-350): the immediate `DELETE /firms/{id}/permanent` route this used to be was removed on 3-12-2026. Removes the firm and ALL of its
     data (users rows, clients, every firm-scoped table) via platform_purge_firm,
     which disables FK enforcement for its own transaction to handle the mixed
     CASCADE / NO ACTION constraints. Auth login accounts are intentionally left
@@ -271,7 +272,6 @@ def purge_firm(firm_id: str, admin: dict = Depends(require_platform_admin_mfa)):
     (migration 772), which survives it. A session that began before the purge is then answered 403 "Firm unavailable" and the
     browser signs the person out and says the firm is closed; a sign-in made after it is not refused, so the person may start a new
     practice with the same login. Platform administrators are not marked. If the markers cannot be written the purge does not run."""
-    db = get_service_supabase()
     firm = db.table("firms").select("id, name").eq("id", firm_id).maybe_single().execute().data
     if not firm:
         raise HTTPException(status_code=404, detail="Firm not found")
@@ -297,6 +297,65 @@ def purge_firm(firm_id: str, admin: dict = Depends(require_platform_admin_mfa)):
         "firm_name": firm.get("name"),
         "actor_auth_user_id": admin.get("auth_user_id"),
         "actor_email": admin.get("email"),
-        "metadata": {**(removed or {}), "people_marked_closed": len(marked)},
+        "metadata": {**(removed or {}), "people_marked_closed": len(marked), "purge_request_id": request_id},
     }).execute()
-    return api_response(True, {"firm_id": firm_id, "status": "purged", "removed": removed, "people_marked_closed": len(marked)})
+    return {"firm_id": firm_id, "status": "purged", "removed": removed, "people_marked_closed": len(marked)}
+
+
+# ─── Permanent delete: asked for, a 24-hour wait, confirmed again (POST-B-350) ──
+class PurgeNameBody(BaseModel):
+    #: The firm's name, typed: the server compares it with the firm's own, so a page cannot be the only check.
+    firm_name: str
+
+
+def _purge_refused(e: purge_requests.PurgeRefused) -> HTTPException:
+    return HTTPException(status_code=e.status_code, detail=e.sentence)
+
+
+@router.post("/firms/{firm_id}/purge-requests")
+def request_purge(firm_id: str, body: PurgeNameBody, admin: dict = Depends(require_platform_admin_mfa)):
+    """Ask for a firm to be deleted permanently. A fresh authenticator code (the dependency) and the firm's name typed (here) are
+    both checked by the server. NOTHING IS DELETED: the request waits 24 hours, may be cancelled, and is carried out only when an
+    administrator confirms it after the wait."""
+    db = get_service_supabase()
+    firm = db.table("firms").select("id, name").eq("id", firm_id).maybe_single().execute().data
+    if not firm:
+        raise HTTPException(status_code=404, detail="Firm not found")
+    try:
+        made = purge_requests.request(db, firm, admin=admin, typed_name=body.firm_name, now=datetime.now(timezone.utc))
+    except purge_requests.PurgeRefused as e:
+        raise _purge_refused(e) from None
+    platform_notice.later(platform_notice.note_action, admin, "platform_purge_requested", firm_id, firm.get("name"),
+                          f"It can be confirmed from {made['wipe_after_words']}; it may be cancelled before then.")
+    return api_response(True, made)
+
+
+@router.get("/purge-requests")
+def list_purge_requests(_admin: dict = Depends(require_platform_admin)):
+    """The permanent deletes waiting, with when each may be confirmed, and the ones that ended most recently."""
+    return api_response(True, purge_requests.list_requests(get_service_supabase(), now=datetime.now(timezone.utc)))
+
+
+@router.post("/purge-requests/{request_id}/cancel")
+def cancel_purge_request(request_id: str, admin: dict = Depends(require_platform_admin_mfa)):
+    """Cancel a waiting permanent delete. It stays on the record with who cancelled it and when."""
+    db = get_service_supabase()
+    try:
+        out = purge_requests.cancel(db, request_id, admin=admin, now=datetime.now(timezone.utc))
+    except purge_requests.PurgeRefused as e:
+        raise _purge_refused(e) from None
+    platform_notice.later(platform_notice.note_action, admin, "platform_purge_cancelled", out.get("firm_id"), out.get("firm_name"))
+    return api_response(True, out)
+
+
+@router.post("/purge-requests/{request_id}/confirm")
+def confirm_purge_request(request_id: str, body: PurgeNameBody, admin: dict = Depends(require_platform_admin_mfa)):
+    """Carry out a permanent delete: only after its 24-hour wait, only with a fresh code and the firm's name typed again, and, once a
+    second platform administrator exists, only by an administrator who did not ask for it. Nothing confirms a request by itself."""
+    db = get_service_supabase()
+    try:
+        out = purge_requests.confirm(db, request_id, admin=admin, typed_name=body.firm_name, now=datetime.now(timezone.utc),
+                                     purge=lambda firm_id: _purge(db, firm_id, admin, request_id))
+    except purge_requests.PurgeRefused as e:
+        raise _purge_refused(e) from None
+    return api_response(True, out)

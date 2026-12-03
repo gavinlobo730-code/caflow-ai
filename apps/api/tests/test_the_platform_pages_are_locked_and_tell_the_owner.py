@@ -324,6 +324,6 @@ def test_every_notice_runs_on_its_own_thread_and_not_on_the_response():
     from routers import platform as plat
     for src in (inspect.getsource(plat), inspect.getsource(pa)):
         assert "background_tasks" not in src and "BackgroundTasks" not in src
-    purge = inspect.getsource(plat.purge_firm)
+    purge = inspect.getsource(plat._purge)
     assert purge.index("platform_notice.later") < purge.index('db.table("platform_audit").insert'), \
         "the purge is mailed before its own audit row, so a failed row still mails"
