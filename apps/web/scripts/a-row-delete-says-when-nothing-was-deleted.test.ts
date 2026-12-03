@@ -90,11 +90,12 @@ test("no browser delete drops its result", () => {
     "delete through lib/data/deleteRowAndConfirm so a hidden delete is not shown as done (or add the file with a reason)");
 });
 
-test("the three screens that still delete in the browser go through the helper", () => {
+test("the two screens that still delete in the browser go through the helper", () => {
+  // The scheduled-reports screen left this list on 3-12-2026 (PRE-B-002): a schedule is deleted through the server, which keeps one
+  // that has prepared a report and says so. The test below holds that it does not come back.
   for (const [rel, table] of [
     ["app/client-portal/page.tsx", "shared_reports"],
     ["app/income-tax/notices/page.tsx", "it_notices"],
-    ["app/settings/scheduled-reports/page.tsx", "scheduled_reports"],
   ] as const) {
     const code = stripComments(readFileSync(join(WEB, rel), "utf8"));
     assert.ok(new RegExp(`deleteRowAndConfirm\\(getSupabaseClient\\(\\),\\s*"${table}"`).test(code), `${rel} does not delete ${table} through the helper`);
@@ -156,4 +157,15 @@ test("the declaration tab deletes nothing and talks to no database from the brow
   assert.doesNotMatch(code, /getSupabaseClient|supabase/i);
   assert.match(code, /api\.portalSelf\.fileEmployeeTaxDeclaration\(/);
   assert.match(code, /api\.portalSelf\.employeeTaxDeclaration\(/);
+});
+
+test("a schedule is made, switched and deleted through the server, and the screen writes nothing to the table", () => {
+  // PRE-B-002: the server judges the client, the report, the frequency, the day and every recipient, switches a schedule on only
+  // where the daily run would prepare it and keeps one that has prepared a report. A browser write would skip all of that.
+  const code = stripComments(readFileSync(join(WEB, "app/settings/scheduled-reports/page.tsx"), "utf8"));
+  assert.ok(!/"scheduled_reports"/.test(code), "the scheduled-reports screen names the table again");
+  for (const call of ["api.scheduledReports.schedules(", "api.scheduledReports.createSchedule(",
+    "api.scheduledReports.switchSchedule(", "api.scheduledReports.deleteSchedule("]) {
+    assert.ok(code.includes(call), `the screen no longer calls ${call}`);
+  }
 });

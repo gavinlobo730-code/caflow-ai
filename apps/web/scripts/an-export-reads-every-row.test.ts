@@ -322,7 +322,8 @@ const PAGED_READS_THAT_ARE_THE_ONLY_WAY_TO_FIND_OR_CHECK_A_RECORD: Record<string
   "app/gst/gstr1/page.tsx": ["clients"],
   "app/gst/gstr3b/page.tsx": ["clients"],
   "app/payroll/declarations/page.tsx": ["clients"],
-  "app/settings/scheduled-reports/page.tsx": ["scheduled_reports", "clients"],
+  // The schedules are read through GET /api/scheduled-reports/schedules (PRE-B-002), which reads every row of them on the server.
+  "app/settings/scheduled-reports/page.tsx": ["clients"],
   "app/health/at-risk/page.tsx": ["health_scores"],
   "app/health/critical/page.tsx": ["health_scores"],
   "app/health/alerts/page.tsx": ["health_alerts"],

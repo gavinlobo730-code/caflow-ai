@@ -8,8 +8,9 @@
  *
  * What the screen offers is the server's: the report kinds a schedule may hold (and why the older five cannot be prepared),
  * the frequencies, the days, how many recipients, who a client's report may go to, and the sentence saying how it works.
- * The schedule rows themselves are still written from the browser under the role-aware policies of migration 261; moving
- * those writes behind the API is the part of PRE-B-002 that is left.
+ * The schedules themselves are read and written through the API (`/api/scheduled-reports/schedules`), which judges the client,
+ * the report, the frequency, the day and every recipient before a schedule is made, switches one on only where the daily run
+ * would prepare it, and keeps one that has prepared a report. Every refusal and every "not prepared" sentence is the server's.
  */
 
 import { useState, useEffect, useCallback } from "react";
@@ -18,9 +19,10 @@ import {
   AlertCircle, Loader2,
 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { deleteRowAndConfirm } from "@/lib/data/deleteRowAndConfirm";
 import { getFirmId } from "@/lib/data/getFirmId";
-import { api, type ScheduledReportKinds, type ScheduledReportRecipient } from "@/lib/api";
+import {
+  api, type ScheduledReportKinds, type ScheduledReportRecipient, type ScheduledReportSchedule,
+} from "@/lib/api";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { ScheduledReportRuns } from "@/components/settings/ScheduledReportRuns";
 import { Callout } from "@/components/ui/callout";
@@ -35,19 +37,6 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 // ─── Types ────────────────────────────────────────────────────────────────────
-
-interface ScheduledReport {
-  id: string;
-  client_id: string | null;
-  report_type: string;
-  frequency: string;
-  recipients: string[];
-  day_of_month: number;
-  is_active: boolean;
-  created_at: string;
-  // joined
-  client_name?: string | null;
-}
 
 interface Client {
   id: string;
@@ -68,10 +57,6 @@ const RECIPIENT_SOURCE_LABELS: Record<string, string> = {
   portal_contact: "Client's portal contact",
   client_email: "Client's own email",
 };
-
-/** A schedule that has prepared a report is kept with what it prepared (migration 791), so the database refuses its delete. */
-const KEPT_WITH_ITS_REPORTS =
-  "This schedule has prepared reports, and it is kept so that they keep their schedule. Switch it off instead: it then prepares nothing more.";
 
 // ─── Toast ────────────────────────────────────────────────────────────────────
 
@@ -95,7 +80,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
 const EMPTY_FORM = { report_type: "", client_id: "", frequency: "monthly", day_of_month: "5" };
 
 export default function ScheduledReportsPage() {
-  const [schedules, setSchedules] = useState<ScheduledReport[]>([]);
+  const [schedules, setSchedules] = useState<ScheduledReportSchedule[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [kinds, setKinds] = useState<ScheduledReportKinds | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,13 +110,8 @@ export default function ScheduledReportsPage() {
       const supabase = getSupabaseClient();
       const firmId = await getFirmId();
 
-      const [{ data: srRaw, error: srError }, { data: cl, error: clError }, kindsRes] = await Promise.all([
-        selectAll(() => supabase
-          .from("scheduled_reports")
-          .select("id, client_id, report_type, frequency, recipients, day_of_month, is_active, created_at")
-          .eq("firm_id", firmId)
-          .order("created_at", { ascending: false })
-          .order("id")),
+      const [schedulesRes, { data: cl, error: clError }, kindsRes] = await Promise.all([
+        api.scheduledReports.schedules(),
         selectAll(() => supabase
           .from("clients")
           .select("id, name:client_name")
@@ -141,30 +121,19 @@ export default function ScheduledReportsPage() {
           .order("id")),
         api.scheduledReports.kinds(),
       ]);
-      if (srError) throw new Error(srError.message);
+      const servedSchedules = schedulesRes?.success ? objectOrNull<{ schedules: unknown }>(schedulesRes.data) : null;
+      if (!servedSchedules || !Array.isArray(servedSchedules.schedules)) {
+        throw new Error("The schedules could not be read from the server.");
+      }
       if (clError) throw new Error(clError.message);
       const served = kindsRes?.success ? objectOrNull<ScheduledReportKinds>(kindsRes.data) : null;
       if (!served || !Array.isArray(served.kinds)) {
         throw new Error("The reports a schedule may hold could not be read from the server.");
       }
 
-      // Build client lookup
-      const clientMap: Record<string, string> = {};
-      for (const c of (cl ?? [])) { clientMap[c.id] = c.name; }
-
-      const mapped = (srRaw ?? []).map((r: Record<string, unknown>) => ({
-        id: r.id as string,
-        client_id: (r.client_id as string | null) ?? null,
-        report_type: r.report_type as string,
-        frequency: r.frequency as string,
-        recipients: Array.isArray(r.recipients) ? (r.recipients as string[]) : [],
-        day_of_month: r.day_of_month as number,
-        is_active: r.is_active as boolean,
-        created_at: r.created_at as string,
-        client_name: r.client_id ? (clientMap[r.client_id as string] ?? null) : null,
-      }));
-
-      setSchedules(mapped);
+      setSchedules(arrayOrEmpty<ScheduledReportSchedule>(servedSchedules.schedules).map(s => ({
+        ...s, recipients: arrayOrEmpty<string>(s.recipients),
+      })));
       setClients(cl ?? []);
       setKinds(served);
       setLoadError(null);
@@ -180,7 +149,6 @@ export default function ScheduledReportsPage() {
   const servedKinds = arrayOrEmpty<ScheduledReportKinds["kinds"][number]>(kinds?.kinds);
   const frequencies = arrayOrEmpty<string>(kinds?.frequencies);
   const available = servedKinds.filter(k => k.available);
-  const kindOf = (id: string) => servedKinds.find(k => k.id === id);
   const maxRecipients = kinds?.max_recipients ?? 0;
   const minDay = kinds?.min_day ?? 1;
   const maxDay = kinds?.max_day ?? 28;
@@ -232,18 +200,17 @@ export default function ScheduledReportsPage() {
     }
     setSaving(true);
     try {
-      const supabase = getSupabaseClient();
-      const firmId = await getFirmId();
-      const { error } = await supabase.from("scheduled_reports").insert({
-        firm_id: firmId,
+      // The server judges the client, the report, the frequency, the day and every recipient again, and says what to correct.
+      const res = await api.scheduledReports.createSchedule({
         client_id: form.client_id,
         report_type: form.report_type,
         frequency: form.frequency,
         recipients: chosen,
         day_of_month: day,
-        is_active: true,
       });
-      if (error) throw new Error(error.message);
+      if (!res?.success || !objectOrNull<ScheduledReportSchedule>(res.data)) {
+        throw new Error(res?.error || "It is not known whether the schedule was made. Refresh the list before making it again.");
+      }
       setShowModal(false);
       setForm(EMPTY_FORM);
       setChosen([]);
@@ -261,13 +228,13 @@ export default function ScheduledReportsPage() {
     setRowBusy(true);
     try {
     try {
-      const supabase = getSupabaseClient();
-      const { error } = await supabase
-        .from("scheduled_reports")
-        .update({ is_active: !current })
-        .eq("id", id);
-      if (error) throw new Error(error.message);
-      setSchedules(prev => prev.map(s => s.id === id ? { ...s, is_active: !current } : s));
+      // The server switches a schedule on only where the daily run would prepare it, and says why not.
+      const res = await api.scheduledReports.switchSchedule(id, !current);
+      const saved = res?.success ? objectOrNull<ScheduledReportSchedule>(res.data) : null;
+      if (!saved || typeof saved.is_active !== "boolean") {
+        throw new Error(res?.error || "It is not known whether the schedule was switched. Refresh the list.");
+      }
+      setSchedules(prev => prev.map(s => s.id === id ? { ...s, is_active: saved.is_active, problem: saved.problem } : s));
     } catch (e) {
       setToast({ message: e instanceof Error ? e.message : "Update failed", type: "error" });
     }
@@ -279,10 +246,10 @@ export default function ScheduledReportsPage() {
     try {
     if (!(await confirmDialog({ message: "Delete this schedule?", danger: true, confirmLabel: "Delete" }))) return;
     try {
-      const out = await deleteRowAndConfirm(getSupabaseClient(), "scheduled_reports", id);
-      if (!out.deleted) {
-        // The prepared reports' key does not cascade, so a schedule that has prepared one cannot be deleted.
-        throw new Error(/foreign key/i.test(out.message) ? KEPT_WITH_ITS_REPORTS : out.message);
+      // A schedule that has prepared a report is kept with it, and the server's refusal says to switch it off instead.
+      const res = await api.scheduledReports.deleteSchedule(id);
+      if (!res?.success || objectOrNull<{ deleted?: boolean }>(res.data)?.deleted !== true) {
+        throw new Error(res?.error || "It is not known whether the schedule was deleted. Refresh the list.");
       }
       setSchedules(prev => prev.filter(s => s.id !== id));
       setToast({ message: "Schedule deleted", type: "success" });
@@ -358,20 +325,17 @@ export default function ScheduledReportsPage() {
             </thead>
             <tbody className="divide-y divide-ps-border">
               {schedules.map(s => {
-                const kind = kindOf(s.report_type);
                 return (
                 <tr key={s.id} className="hover:bg-ps-bg align-top">
                   <td className="px-5 py-3 text-xs max-w-[240px]">
-                    <p className="font-medium text-ps-ink">{kind?.label ?? s.report_type}</p>
-                    {kind && !kind.available && kind.reason && (
-                      <p className="mt-0.5 text-state-problem">Not prepared: {kind.reason}</p>
-                    )}
-                    {!kind && <p className="mt-0.5 text-state-problem">Not prepared: this is not a report a schedule can run.</p>}
+                    <p className="font-medium text-ps-ink">{s.report_label ?? s.report_type}</p>
+                    {/* The server's own sentence: why the daily run will not prepare this schedule. */}
+                    {s.problem && <p className="mt-0.5 text-state-problem">Not prepared: {s.problem}</p>}
                   </td>
                   <td className="px-4 py-3 text-xs text-ps-label max-w-[200px]">
                     {s.client_name ?? (s.client_id
-                      ? <span className="text-ps-hint italic">A client you cannot see</span>
-                      : <span className="text-state-problem">No client named, so it is not prepared. Delete it and make one for a client.</span>)}
+                      ? <span className="text-ps-hint italic">A client not in the firm&apos;s records</span>
+                      : <span className="text-ps-hint italic">No client named</span>)}
                   </td>
                   <td className="px-4 py-3 text-xs text-ps-label">
                     {FREQUENCY_LABELS[s.frequency] ?? s.frequency}
