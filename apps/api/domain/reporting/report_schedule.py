@@ -38,7 +38,7 @@ THE CONTRACT THE NEXT CHUNKS (the table, the service, the router, the send door,
 A DUE DATE IS COMPUTED FROM AN INJECTED IST DATE. Every function takes `today` (and `since`) as a `date`; none reads
 the clock, which `tests/test_a_schedule_says_which_period_it_covers_and_when_it_is_due.py` asserts from the source.
 Between 00:00 and 05:30 IST the UTC date is yesterday (CLAUDE.md, "A stored instant and ist_today() are not
-comparable"), so the one instant this module is handed, a row's `created_at`, is converted to its IST DATE by
+comparable"), so the one instant this module is handed, a row's `counting_since` (or `created_at`), is converted to its IST DATE by
 `core.ist_clock.ist_date_of` and never compared as a UTC date.
 
 THE FOUR RULES OF A PERIOD
@@ -123,9 +123,11 @@ AS_AT = "as_at"
 #: reports (see "what each report can honestly say about its period" above). A schedule hands them no date.
 LIVE = "live"
 
-#: What a scheduled report is attached as. Every report the server can make is offered as a PDF
-#: (`report_export_service.REPORTS`), which a test holds; a spreadsheet is a second file to keep in step.
-ATTACHMENT_FORMAT = "pdf"
+#: What a scheduled report is prepared and attached as: a PDF and a spreadsheet (the owner's decision of 30 November 2026,
+#: "prepared as PDF and Excel"). The PDF comes first because it is the format every schedulable report's export route offers
+#: (`report_export_service.REPORTS`, which a test holds). Both files are drawn from ONE reading of the books
+#: (`report_export_service.export_for_schedule`), so the spreadsheet cannot show a figure the PDF does not.
+ATTACHMENT_FORMATS: tuple[str, ...] = ("pdf", "xlsx")
 
 
 @dataclass(frozen=True)
@@ -452,13 +454,18 @@ def schedule_problem(row: Mapping, *, check_active: bool = True) -> Optional[Pro
 def plan_for(row: Mapping, *, today: date, recorded: Iterable[str] = ()) -> Plan:
     """The ONE question the sweep and the list screen ask of a stored `scheduled_reports` row.
 
-    Reads `report_type`, `frequency`, `day_of_month`, `client_id`, `is_active` and `created_at`. A blocked row gets a
-    Plan with a `problem` and nothing to prepare, so a caller cannot prepare a row it forgot to check.
+    Reads `report_type`, `frequency`, `day_of_month`, `client_id`, `is_active` and the moment the schedule began to count:
+    `counting_since` (migration 791: moved to now() when the schedule is switched on or what it runs changes, so the slots
+    from before are neither owed nor written down as missed), or `created_at` for a row that does not carry it. A
+    `counting_since` that is present and cannot be read is NOT replaced by the creation date, which is earlier and would
+    owe slots the schedule was not counting. A blocked row gets a Plan with a `problem` and nothing to prepare, so a
+    caller cannot prepare a row it forgot to check.
     """
     problem = schedule_problem(row)
     if problem is not None:
         return Plan(problem=problem)
-    since = ist_date_of(row.get("created_at"))
+    stamp = row.get("counting_since") if row.get("counting_since") is not None else row.get("created_at")
+    since = ist_date_of(stamp)
     if since is None:
         return Plan(problem=Problem(
             "created_unknown",

@@ -187,6 +187,7 @@ sales_quotations
 schedule_iii_ratio_explanations
 schedule_iii_ratio_inputs
 schedule_iii_unbilled_reviews
+scheduled_report_runs
 scheduler_claims
 scheduler_runs
 schema_migration_failures

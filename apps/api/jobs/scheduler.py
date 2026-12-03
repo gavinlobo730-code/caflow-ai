@@ -74,6 +74,7 @@ KNOWN_JOBS = [
     "client_period_metrics",
     "bank_trusted_rules",
     "health_scores",
+    "scheduled_reports",
     "memory_pipeline",
 ]
 
@@ -538,20 +539,21 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     rule. Before the memory pipeline, so the profile sees the books
         #     as the rules have left them. Bounded per client; the run log
         #     records what was carried over.
-        if _begin("bank_trusted_rules", fid, force):
-            _sweep_bank_trusted_rules(fid, firm_result)
-        else:
-            firm_result["bank_trusted_rules"] = {"skipped": _skip_reason("bank_trusted_rules", fid)}
+        _claimed_step(_begin("bank_trusted_rules", fid, force), "bank_trusted_rules", fid, firm_result,
+                      _sweep_bank_trusted_rules)
 
         # 10c. Client health scores (POST-A-282) — every client's score, by the function the Health screen's
         #     Recalculate uses. Nothing else calculates one, and the dashboard, the assistant, the memory profile and the Health
         #     pages read what was last stored, so without this a firm sees "not yet scored" until somebody presses the button and
         #     then sees that day's scores for as long as nobody presses it again. Before the memory pipeline, which profiles the
         #     portfolio's health from them. Calls no model and sends nothing; marks the cached dashboard and reports stale.
-        if _begin("health_scores", fid, force):
-            _sweep_health_scores(fid, firm_result)
-        else:
-            firm_result["health_scores"] = {"skipped": _skip_reason("health_scores", fid)}
+        _claimed_step(_begin("health_scores", fid, force), "health_scores", fid, firm_result, _sweep_health_scores)
+
+        # 10d. Scheduled reports (PRE-B-002) — prepare, as PDF and Excel, each report a schedule owes today and write down the
+        #     slots that fell due while nothing ran, so a CA can check each one and press Send. Sends nothing. After the jobs that
+        #     settle the books and before the memory pipeline, which does not read these.
+        _claimed_step(_begin("scheduled_reports", fid, force), "scheduled_reports", fid, firm_result,
+                      _sweep_scheduled_reports)
 
         # 10. Memory pipeline (Phase 13, task #158) — refresh every client's
         #     profile, detect pattern anomalies, raise memory triggers. This used
@@ -562,15 +564,23 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     here so it gets the same already-ran-today gate, run log, health
         #     visibility and catch-up as the rest of the sweep. Last in the order
         #     deliberately: it profiles the state the ten jobs above have settled.
-        if _begin("memory_pipeline", fid, force):
-            _sweep_memory_pipeline(fid, firm_result)
-        else:
-            firm_result["memory_pipeline"] = {"skipped": _skip_reason("memory_pipeline", fid)}
+        _claimed_step(_begin("memory_pipeline", fid, force), "memory_pipeline", fid, firm_result, _sweep_memory_pipeline)
 
         results["firms"][fid] = firm_result
 
     _close_sweep(firm_ids)
     return results
+
+
+def _claimed_step(claimed: bool, job_name: str, fid: str, firm_result: dict, sweep) -> None:
+    """Run one step of the sweep whose claim `_begin` has just been asked for, or record why it was skipped. The `_begin` call
+    stays in `run_daily_jobs`, written out with the job's name, because that is where the one list of jobs is read from
+    (`tests/test_a_scheduled_job_is_claimed_before_it_runs.py`); this only takes the branch out of a function the lint ratchet
+    measures and may not grow."""
+    if claimed:
+        sweep(fid, firm_result)
+    else:
+        firm_result[job_name] = {"skipped": _skip_reason(job_name, fid)}
 
 
 def _sweep_bank_trusted_rules(fid: str, firm_result: dict) -> None:
@@ -615,6 +625,20 @@ def _sweep_health_scores(fid: str, firm_result: dict) -> None:
         logger.error(f"Health scores job failed for firm {fid}: {e}", exc_info=True)
         firm_result["health_scores"] = {"error": str(e)}
         _log_run("health_scores", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_scheduled_reports(fid: str, firm_result: dict) -> None:
+    """Step 10d of the sweep, run once `_begin` has claimed it: log the run and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from jobs.scheduled_reports_job import run_scheduled_reports_for_firm
+        outcome = run_scheduled_reports_for_firm(fid)
+        firm_result["scheduled_reports"] = outcome
+        _log_run("scheduled_reports", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Scheduled reports job failed for firm {fid}: {e}", exc_info=True)
+        firm_result["scheduled_reports"] = {"error": str(e)}
+        _log_run("scheduled_reports", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def start_scheduler() -> None:

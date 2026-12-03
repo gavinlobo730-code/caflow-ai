@@ -100,6 +100,10 @@ NOT_FOR_THE_API = {
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.
     "demo_filings",
+    # Migration 791 (PRE-B-002): the scheduled reports the daily run prepared, where their files are stored, who each was sent to and
+    # who sent it. Row-level security is on and `authenticated` holds no privilege, which is the point: the daily run and the
+    # scheduled-report routes read and write it on the service-role client, and the screen reaches it only through those routes.
+    "scheduled_report_runs",
     # Migration 538 (POST-A-305): ten tables the signed-in role neither reads nor writes (nine that nothing in `apps/api` or
     # `apps/web` uses at all, found by the table-use scanner and a grep of both trees, and one used only on `service_db`), each of
     # which held every privilege for every signed-in member behind a firm policy. 538 took every privilege away from

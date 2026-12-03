@@ -514,3 +514,26 @@ def test_the_three_key_shapes_never_collide_so_a_schedule_that_changes_frequency
     assert len(monthly) == 88 * 12 and len(quarters) == 88 * 4
     # and the boundary the comment names is real, so the claim is not vacuous
     assert R._year_period("2000-01").key == R._month_period(2000, 1).key
+
+
+# ═══ It counts from when it was last switched on or changed (migration 791) ═════════════════════════════════════════
+
+def test_a_schedule_switched_back_on_counts_from_then_and_owes_nothing_from_before():
+    """Made in January, switched off, switched on again on 20 September: September's report is due on 5 October and the
+    months it was off are neither prepared nor written down as missed. Reading `created_at` would owe eight months."""
+    row = {**GOOD, "created_at": "2026-01-10T05:00:00+00:00", "counting_since": "2026-09-20T05:00:00+00:00"}
+    p = R.plan_for(row, today=D("2026-10-05"))
+    assert p.problem is None and p.prepare.period.key == "2026-09" and p.missed == ()
+    assert len(R.plan_for({k: v for k, v in row.items() if k != "counting_since"}, today=D("2026-10-05")).missed) == 8
+
+
+def test_the_counting_moment_is_an_indian_day_too():
+    """00:10 IST on 5 October is 18:40 UTC on the 4th: counting from the 5th, that day's slot is not owed."""
+    row = {**GOOD, "created_at": "2026-01-10T05:00:00+00:00", "counting_since": "2026-10-04T18:40:00+00:00"}
+    assert R.plan_for(row, today=D("2026-10-05")).prepare is None
+
+
+def test_an_unreadable_counting_moment_is_not_replaced_by_the_earlier_creation_date():
+    row = {**GOOD, "counting_since": "garbage"}
+    p = R.plan_for(row, today=D("2026-10-05"))
+    assert p.problem is not None and p.problem.code == "created_unknown"
