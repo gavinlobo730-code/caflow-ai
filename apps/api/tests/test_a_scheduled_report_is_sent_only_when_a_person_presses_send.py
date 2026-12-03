@@ -363,3 +363,20 @@ def test_nothing_but_the_route_calls_send():
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "send_run":
                 callers.add(str(path.relative_to(API)))
     assert callers == {"routers/scheduled_reports.py"}
+
+
+def test_the_people_read_for_the_recipient_rule_are_read_with_the_rules_own_fields():
+    """`people_for` spells its two select lists out so the backend column check can read them; they must stay the fields
+    `report_schedule` judges a recipient by, or the rule would judge a field nobody read as absent."""
+    from domain.reporting import report_schedule as rs
+
+    selects = {}
+    tree = ast.parse((API / "services/scheduled_report_send_service.py").read_text(encoding="utf-8"))
+    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "people_for")
+    for node in ast.walk(fn):
+        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "select"
+                and isinstance(node.func.value, ast.Call) and node.func.value.args
+                and isinstance(node.func.value.args[0], ast.Constant)):
+            selects[node.func.value.args[0].value] = [c.strip() for c in node.args[0].value.split(",")]
+    assert selects["users"] == list(rs.STAFF_FIELDS)
+    assert selects["client_portal_users"] == ["id", *rs.CONTACT_FIELDS]

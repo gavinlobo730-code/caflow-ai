@@ -55,8 +55,14 @@ SEND_LEASE = timedelta(minutes=15)
 #: How long a link to open a prepared file lasts.
 SIGNED_URL_SECONDS = 300
 
-RUN_COLUMNS = ("id, schedule_id, client_id, report_type, period_key, period_label, period_start, period_end, due_on, status, "
-               "problem, files, prepared_at, send_started_at, sent_to, sent_by, sent_at, dismissed_by, dismissed_at, created_at")
+
+def _runs_query(db, firm_id: str):
+    """The firm's runs with every column a screen or a Send reads, spelt out so the column check can read it."""
+    return db.table("scheduled_report_runs").select(
+        "id, schedule_id, client_id, report_type, period_key, period_label, period_start, period_end, due_on, status, "
+        "problem, files, prepared_at, send_started_at, sent_to, sent_by, sent_at, dismissed_by, dismissed_at, created_at"
+    ).eq("firm_id", firm_id)
+
 
 #: The runs a person can still act on, and the ones that are over.
 SENDABLE = (prep.PREPARED, prep.SEND_FAILED)
@@ -122,7 +128,7 @@ def list_runs(db, firm_id: str, *, allowed_client_ids: Optional[set[str]], clien
         return {"runs": [], "has_more": False, "limit": limit}
     if allowed_client_ids is not None and client_id and client_id not in allowed_client_ids:
         return {"runs": [], "has_more": False, "limit": limit}
-    q = db.table("scheduled_report_runs").select(RUN_COLUMNS).eq("firm_id", firm_id)
+    q = _runs_query(db, firm_id)
     if client_id:
         q = q.eq("client_id", client_id)
     elif allowed_client_ids is not None:
@@ -137,7 +143,7 @@ def list_runs(db, firm_id: str, *, allowed_client_ids: Optional[set[str]], clien
 
 def get_run(db, firm_id: str, run_id: str) -> dict:
     """One run of the firm, as stored, or `SendRefused(404)`. The route asks whether the caller reaches its client."""
-    rows = db.table("scheduled_report_runs").select(RUN_COLUMNS).eq("firm_id", firm_id).eq("id", run_id).limit(1).execute().data
+    rows = _runs_query(db, firm_id).eq("id", run_id).limit(1).execute().data
     if not rows:
         raise SendRefused(404, NOT_FOUND)
     return rows[0]
@@ -179,9 +185,11 @@ MAIL_OFF = ("The practice's own mail is switched off on this deployment, so noth
 def people_for(db, firm_id: str, client_id: str) -> tuple[list[dict], list[dict], Optional[str]]:
     """(the firm's staff, the client's portal contacts, the client's own email): what `report_schedule` judges recipients
     against. Every row is read; the rule decides who is active."""
-    staff = fetch_all(lambda: db.table("users").select(", ".join(rs.STAFF_FIELDS)).eq("firm_id", firm_id),
-                      label="scheduled_report_staff")
-    contacts = fetch_all(lambda: db.table("client_portal_users").select("id, " + ", ".join(rs.CONTACT_FIELDS))
+    # The two select lists are `report_schedule.STAFF_FIELDS` and `CONTACT_FIELDS` (with the contact's id), spelt out so the
+    # column check can read them; a test holds them equal.
+    staff = fetch_all(lambda: db.table("users").select("id, full_name, email, is_active, status, deleted_at")
+                      .eq("firm_id", firm_id), label="scheduled_report_staff")
+    contacts = fetch_all(lambda: db.table("client_portal_users").select("id, name, email, status")
                          .eq("firm_id", firm_id).eq("client_id", client_id), label="scheduled_report_contacts")
     client = (db.table("clients").select("id, email").eq("firm_id", firm_id).eq("id", client_id).limit(1)
               .execute().data or [{}])[0]
@@ -278,27 +286,33 @@ def send_run(db, firm_id: str, run: Mapping, *, actor: Mapping, now: datetime, r
         (reached if ok else not_reached).append(r.address)
 
     if not_reached:
-        update = {"status": prep.SEND_FAILED, "sent_to": reached, "updated_at": now.isoformat(),
-                  "problem": (f"Not sent to {', '.join(not_reached)}: the mail service did not accept it. Press Send again to "
-                              "try those addresses; an address already reached is not mailed twice.")}
+        status = prep.SEND_FAILED
+        problem: Optional[str] = (f"Not sent to {', '.join(not_reached)}: the mail service did not accept it. Press Send again "
+                                  "to try those addresses; an address already reached is not mailed twice.")
+        (db.table("scheduled_report_runs")
+         .update({"status": status, "sent_to": reached, "problem": problem, "updated_at": now.isoformat()})
+         .eq("firm_id", firm_id).eq("id", str(run["id"])).execute())
     else:
-        update = {"status": prep.SENT, "sent_to": reached, "sent_at": now.isoformat(), "problem": None,
-                  "updated_at": now.isoformat()}
-    db.table("scheduled_report_runs").update(update).eq("firm_id", firm_id).eq("id", str(run["id"])).execute()
+        status, problem = prep.SENT, None
+        (db.table("scheduled_report_runs")
+         .update({"status": status, "sent_to": reached, "sent_at": now.isoformat(), "problem": None,
+                  "updated_at": now.isoformat()})
+         .eq("firm_id", firm_id).eq("id", str(run["id"])).execute())
     _audit(firm_id, str(run["id"]), "scheduled_report.sent" if not not_reached else "scheduled_report.send_failed", actor,
            {"client_id": client_id, "period_key": run.get("period_key"), "report_type": run.get("report_type"),
             "reached": len(reached), "not_reached": len(not_reached)})
-    return {"status": update["status"], "sent_to": reached, "not_reached": not_reached, "problem": update.get("problem")}
+    return {"status": status, "sent_to": reached, "not_reached": not_reached, "problem": problem}
 
 
 def _claim(db, firm_id: str, run_id: str, *, actor_id: Optional[str], now: datetime) -> Optional[dict]:
     """Move the run to `sending` if it is waiting to be sent, or its last claim has lapsed. The row, or None if somebody else holds
     it. Each of the two is one conditional statement, so two callers cannot both succeed: the second finds the status moved by the
     first, and a fresh `send_started_at`."""
-    claim = {"status": prep.SENDING, "send_started_at": now.isoformat(), "sent_by": actor_id, "updated_at": now.isoformat()}
-
     def runs():
-        return db.table("scheduled_report_runs").update(dict(claim)).eq("firm_id", firm_id).eq("id", run_id)
+        return (db.table("scheduled_report_runs")
+                .update({"status": prep.SENDING, "send_started_at": now.isoformat(), "sent_by": actor_id,
+                         "updated_at": now.isoformat()})
+                .eq("firm_id", firm_id).eq("id", run_id))
 
     rows = runs().in_("status", list(SENDABLE)).execute().data or []
     if not rows:
