@@ -545,6 +545,9 @@ def get_current_user(
         # POST-A-486 — the sign-in service's id for THIS session (None for a token that carries none), so a sign-in can be told
         # from the person's other devices and "sign out my other sessions" can keep this one.
         "session_id": auth_time.session_id_of(payload),
+        # When an authenticator code was last entered in this session (POST-A-484), for an action that asks for one entered in the
+        # last five minutes, such as resetting the firm's year-lock PIN (POST-B-335, `require_a_fresh_authenticator_code`).
+        "last_authenticator_code_at": auth_time.last_authenticator_code_epoch(payload),
         "access_token": token,
         # Per-person access overrides (migration 403). `core.permissions.can_user`
         # reads this key, so it must be present on EVERY principal rbac() can
@@ -599,6 +602,21 @@ def get_jwt_user(authorization: Optional[str] = Header(default=None)) -> dict:
 def require_mfa(current_user: dict = Header(default=None)) -> dict:  # pragma: no cover - thin wrapper
     """Placeholder kept for import stability; real dependency is mfa_guard()."""
     return current_user
+
+
+def require_a_fresh_authenticator_code(current_user: dict) -> None:
+    """An action that needs the person to have entered an authenticator code in the last five minutes, whatever the firm's MFA
+    switch says: a session that passed the second factor once (aal2) stays aal2 for its whole life, so aal2 alone would let a
+    screen left open hours ago act (POST-A-484 said this of the platform's destructive actions). Refused with the one sentence the
+    browser recognises (`core/auth_time.FRESH_CODE_SENTENCE`, `apps/web/lib/auth/freshCode.ts`), so the page asks for a code,
+    proves it to the sign-in service and tries again. A person with no authenticator set up is told to enrol first."""
+    if current_user.get("aal") != "aal2":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="This action needs your authenticator code. Set up an authenticator at Settings → Security first.",
+        )
+    if not auth_time.authenticator_code_is_fresh(current_user.get("last_authenticator_code_at"), time.time()):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=auth_time.FRESH_CODE_SENTENCE)
 
 
 def mfa_guard(current_user: dict = Depends(get_current_user)) -> dict:
