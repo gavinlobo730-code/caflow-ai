@@ -35,6 +35,8 @@ import { readWindow } from "@/lib/lists/readWindow";
 import { LEAD_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import { useAuth } from "@/lib/auth/AuthContext";
+import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function apiFetch(path: string, opts?: RequestInit) {
@@ -766,6 +768,9 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
+  // What the server offers for billing the new client (POST-B-193): the client and the signed letter's fee, for My practice > Billing.
+  const [billingOffer, setBillingOffer] = useState<{ fee_paise: number | null; sentence: string } | null>(null);
+  const { userRole } = useAuth();
 
   if (!lead) return null;
 
@@ -789,6 +794,10 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
       if (!json.success) throw new Error(json.error ?? "Conversion failed");
       const clientId = json.data?.converted_client_id ?? "";
       setWarnings((json.data?.warnings as string[] | undefined) ?? []);
+      const offer = json.data?.billing_offer as { fee_paise?: unknown; sentence?: unknown } | undefined;
+      setBillingOffer(offer && typeof offer.sentence === "string"
+        ? { fee_paise: typeof offer.fee_paise === "number" ? offer.fee_paise : null, sentence: offer.sentence }
+        : null);
       setDone(clientId);
       onConverted(lead!.id);
     } catch (e) {
@@ -816,6 +825,22 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
                     <li key={i}>{w}</li>
                   ))}
                 </ul>
+              </div>
+            )}
+            {billingOffer && (
+              <div className="rounded-lg border border-ps-border bg-ps-bg px-4 py-3 text-xs text-ps-body space-y-2">
+                <p>{billingOffer.sentence}</p>
+                {isPartnerOnlyAllowed(userRole) ? (
+                  <Link
+                    href={`/practice/billing/?client=${encodeURIComponent(done)}${billingOffer.fee_paise !== null ? `&fee_paise=${billingOffer.fee_paise}` : ""}`}
+                    onClick={onClose}
+                    className="inline-block rounded-lg border border-brand px-3 py-1.5 text-xs font-semibold text-brand hover:bg-white"
+                  >
+                    Set up billing
+                  </Link>
+                ) : (
+                  <p className="text-ps-hint">My practice is a Partner&apos;s, so a Partner sets the billing up.</p>
+                )}
               </div>
             )}
             <div className="flex gap-3">

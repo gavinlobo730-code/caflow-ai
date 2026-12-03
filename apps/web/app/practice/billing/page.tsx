@@ -1,6 +1,6 @@
 "use client";
 
-import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Receipt, RefreshCw, Plus, CheckCircle2, FileText } from "lucide-react";
@@ -61,6 +61,19 @@ function Billing() {
     finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+
+  // A client just converted from a lead arrives with `?client=<id>&fee_paise=<n>` (POST-B-193: the conversion OFFERS a schedule, the
+  // Partner chooses the cadence and the service and saves it). Read off `window.location`, as the other pages of this static export
+  // do, so the page needs no Suspense boundary. A fee that is not a whole number of paise is not prefilled.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const clientId = q.get("client");
+    if (!clientId) return;
+    const fee = Number(q.get("fee_paise"));
+    setForm((f) => ({ ...f, client_id: clientId,
+      amount_rupees: Number.isInteger(fee) && fee > 0 ? rupeeInputFromPaise(fee) : f.amount_rupees }));
+    setShowForm(true);
+  }, []);
 
   const clientName = (id: string) => clients.find((c) => c.id === id)?.client_name ?? id.slice(0, 8);
 

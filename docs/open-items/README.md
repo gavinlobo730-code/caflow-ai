@@ -5,7 +5,7 @@
 ## How to use it (for a new session, or after a compaction)
 
 1. Read this file, then **only the section file for the work in hand**. The section files are large (about 900 KB in all) and are meant to be searched, not read end to end: `grep -n "POST-B-" docs/open-items/post-demo-B-ours.md`, or grep a theme name, a roadmap id such as `rm/ops-01`, a finding id such as `TDS-16`, or a word.
-2. Before building an item, check it is still true: open the code it names. Every line was checked against `main` by its extractor on 2 Oct 2026, and **on 8 Oct 2026 sixty-four of the 788 were checked a second time by reading the code and the CI history yourself: all 39 before-demo items, all 17 high-priority after-demo items and 8 other after-demo items** (corrections from that pass are already in the lines: PRE-A-004 and POST-B-193; the others it corrected have since closed). The other 724 have not been re-checked since 2 Oct, so an item older than a few weeks is suspect.
+2. Before building an item, check it is still true: open the code it names. Every line was checked against `main` by its extractor on 2 Oct 2026, and **on 8 Oct 2026 sixty-four of the 788 were checked a second time by reading the code and the CI history yourself: all 39 before-demo items, all 17 high-priority after-demo items and 8 other after-demo items** (corrections from that pass are already in the lines: PRE-A-004; the others it corrected have since closed). The other 724 have not been re-checked since 2 Oct, so an item older than a few weeks is suspect.
 3. Items marked **UNSURE** depend on a dashboard or production state the repository cannot show (Render, Supabase, Resend, Sentry, GitHub settings). Reading that state is part of the item.
    Items marked **waits on owner** are lettered A but cannot be built until the owner supplies a statutory reading or a document; the question is written in `owner-list.md` section 4 and the line stays lettered A because ids are never renumbered. Remove the marker in the commit that builds the item, and the counts block above says how many carry it.
 4. When you close an item, **delete its line in the same commit** as the work, say which ID in the commit message, and remove the ID from the lists in this README and in `decisions-and-strategy.md` (the test fails on a dangling ID). If closing it creates follow-up work, add a new line at the next free number **in `new-findings.md`**. Never renumber: IDs are quoted in commits and conversations. **Since 6 November 2026 anything new that is found is written in `new-findings.md` and never in a section file** (the owner's rule of 7 November: the backlog's number then shows progress on its own, and the new findings are a second list that is worked once the backlog's Claude-alone items are done; a defect in the change in flight is fixed in it, and a security gap or a wrong figure on a screen is not deferred). The test fails on a line in a section file whose id was not in the ledger on the evening of 5 November.
@@ -44,10 +44,10 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [pre-demo-A-mine.md](pre-demo-A-mine.md) | 0 | before the demo: Claude can do alone, with no one's help |
 | [pre-demo-B-ours.md](pre-demo-B-ours.md) | 11 | before the demo: owner decides first, or supplies something, or a live session; includes Claude's own builds that wait on the owner |
 | [pre-demo-C-yours.md](pre-demo-C-yours.md) | 2 | before the demo: only the owner can do |
-| [post-demo-A-mine.md](post-demo-A-mine.md) | 153 | after the demo: Claude can do alone, with no one's help |
+| [post-demo-A-mine.md](post-demo-A-mine.md) | 152 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 148 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 189 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 58 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [new-findings.md](new-findings.md) | 59 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [money-later.md](money-later.md) | 17 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
 | [marketing-website-later.md](marketing-website-later.md) | 12 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
@@ -57,14 +57,14 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [progress.md](progress.md) | — | the day by day numbers: the backlog open and closed, the new findings found and fixed (IST days) |
 | [coming-soon.md](coming-soon.md) | — | the register of every statement a person is shown that something is planned, coming or not switched on: where, its exact words, what gates it, who acts and the ledger id |
 
-**THE BACKLOG: 503 open items** (35 before the demo, 468 after); 10 after-demo items are `high` priority; 20 are UNSURE. Nothing is parked. The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.
+**THE BACKLOG: 502 open items** (34 before the demo, 468 after); 9 after-demo items are `high` priority; 20 are UNSURE. Nothing is parked. The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 177 of the 561 open items** (153 in the backlog, 24 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 170 can be started today and 7 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 384 need the owner**: 124 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 65 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 177 of the 561 open items** (152 in the backlog, 25 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 170 can be started today and 7 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 384 need the owner**: 124 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 65 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|
-| backlog | 153 | 96 | 63 | 191 | 503 |
-| new findings | 24 | 28 | 2 | 4 | 58 |
+| backlog | 152 | 96 | 63 | 191 | 502 |
+| new findings | 25 | 28 | 2 | 4 | 59 |
 | **both** | 177 | 124 | 65 | 195 | 561 |
 
 | set aside by the owner, for later, when he says | items |
@@ -75,9 +75,9 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **All together the ledger holds 590 items**: 561 active (the table above) and 29 set aside in the two groups.
 
-**NEW FINDINGS: 58 open** (9 before the demo, 49 after; 8 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 59 open** (9 before the demo, 50 after; 8 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
-**BEFORE THE DEMO (the list to start from).** 44 open items are before the demo (35 of the backlog, 9 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **1 Claude can do alone**, 11 are Claude's own builds waiting on the owner for a document, a reading or a working session, 14 need the owner to decide first and 18 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
+**BEFORE THE DEMO (the list to start from).** 43 open items are before the demo (34 of the backlog, 9 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 11 are Claude's own builds waiting on the owner for a document, a reading or a working session, 14 need the owner to decide first and 18 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 
 <!-- counts:end -->
 
@@ -114,7 +114,6 @@ Each group holds lines of any letter, with their ids unchanged. Nothing in them 
 - **POST-B-047** (owner-decides) — Open statutory sources to Claude: allowlist .gov.in hosts or hand-fetch
 - **POST-B-091** (owner-decides) — Attribute each invoice, bill and note to a GST registration
 - **POST-B-132** (owner-decides) — Decide whether to build the TDS RPU/FVU statement file writer
-- **POST-B-193** (owner-decides) — Choose surviving fee-billing engine; retire fee_invoices readers
 - **POST-B-247** (owner-decides) — After the CA demo: reverse 'no registrations' decision and start wave 0
 - **POST-B-259** (owner-decides) — Publish a real Privacy Notice and Terms of Service; footer links dead-end
 - **POST-C-072** (owner-only) — Verify FY 2026-27 statutory figures and promote LATEST_VERIFIED_FY

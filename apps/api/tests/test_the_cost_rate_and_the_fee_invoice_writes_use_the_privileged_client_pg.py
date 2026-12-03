@@ -1,4 +1,5 @@
-"""A staff cost rate and a fee invoice's status, deletion and overdue mark are written with the privileged client (ledger POST-A-320).
+"""A staff cost rate is written with the privileged client (ledger POST-A-320), and the signed-in role holds no UPDATE on the earlier
+fee invoices, whose writers were deleted on 3-12-2026 with the rest of that engine (POST-B-193); the history below is kept.
 
 WHAT WAS WRONG
     Three writers used the caller's own database client on a table whose signed-in write had been taken away on purpose, so
@@ -129,17 +130,14 @@ def world(pg_template, monkeypatch):
 
         import core.db_provider
         import repositories.invoice_repository as invoice_repository
-        import services.invoice_lifecycle_service as lifecycle
 
         monkeypatch.setattr(core.db_provider, "service_db", lambda: w.privileged)
         monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: w.privileged)
         monkeypatch.setattr(invoice_repository, "_USE_MOCK", False)
         monkeypatch.setattr(invoice_repository, "_get_db", lambda: w.request)
-        monkeypatch.setattr(lifecycle, "_notify_overdue", lambda invoice: None)
         import services.billing_service as billing_service
         monkeypatch.setattr(billing_service, "_USE_MOCK", False)
         w.invoice_repository = invoice_repository
-        w.lifecycle = lifecycle
         w.billing = billing_service
         yield w
     finally:
@@ -204,149 +202,12 @@ def test_a_negative_cost_rate_is_refused_before_any_write(world):
     assert bad.value.status_code == 422 and _rate(world, STAFF_A) is None
 
 
-# ── the overdue check ───────────────────────────────────────────────────────────
-
-def test_the_overdue_check_marks_only_this_firms_issued_invoices_that_are_past_due(world):
-    out = world.lifecycle.run_overdue_check(firm_id=FIRM_A)
-    assert out == {"transitioned": 1, "invoice_ids": [INV_OVERDUE]}, out
-    assert _status(world, INV_OVERDUE) == "Overdue"
-    assert _status(world, INV_NOT_DUE) == "Issued"            # not yet due
-    assert _status(world, INV_DRAFT) == "Draft"               # a draft is never touched by the check
-    assert _status(world, INV_OTHER_FIRM) == "Issued"         # another firm's invoice, though past due
-
-
-def test_the_firm_wide_nightly_form_marks_each_firms_own_invoices(world, monkeypatch):
-    # the scheduler has no sign-in, so its reads and writes are both the privileged client's
-    monkeypatch.setattr(world.invoice_repository, "_get_db", lambda: world.privileged)
-    out = world.lifecycle.run_overdue_check()
-    assert sorted(out["invoice_ids"]) == sorted([INV_OVERDUE, INV_OTHER_FIRM]), out
-    assert _status(world, INV_OVERDUE) == "Overdue" and _status(world, INV_OTHER_FIRM) == "Overdue"
-    assert _status(world, INV_NOT_DUE) == "Issued"
-
-
-def test_the_overdue_check_confined_to_one_client_leaves_the_others(world):
-    out = world.lifecycle.run_overdue_check(firm_id=FIRM_A, client_id=CLIENT_A)
-    assert out["invoice_ids"] == [INV_OVERDUE]
-    assert _status(world, INV_OTHER_FIRM) == "Issued"
-
-
-# ── status, delete ──────────────────────────────────────────────────────────────
-
-def test_a_status_change_and_a_delete_reach_only_the_firms_own_invoice(world):
-    repo = world.invoice_repository.invoice_repo
-    assert repo.change_status(INV_DRAFT, "Issued", firm_id=FIRM_A)["status"] == "Issued"
-    assert _status(world, INV_DRAFT) == "Issued"
-    # another firm's invoice named under this firm: the statement names the firm, so nothing matches and nothing changes
-    assert repo.change_status(INV_OTHER_FIRM_DRAFT, "Issued", firm_id=FIRM_A) is None
-    assert _status(world, INV_OTHER_FIRM_DRAFT) == "Draft"
-    assert repo.delete(INV_OTHER_FIRM_DRAFT, firm_id=FIRM_A) is False         # matched nothing, and says so
-    assert not _is_deleted(world, INV_OTHER_FIRM_DRAFT)
-    assert repo.soft_delete(INV_OTHER_FIRM_DRAFT, firm_id=FIRM_A) is False
-    assert not _is_deleted(world, INV_OTHER_FIRM_DRAFT)
-    # and its own
-    assert repo.delete(INV_NOT_DUE, firm_id=FIRM_A) is True
-    assert _is_deleted(world, INV_NOT_DUE)
-    assert repo.soft_delete(INV_OVERDUE, firm_id=FIRM_A) is True
-    assert _is_deleted(world, INV_OVERDUE)
-
-
-def test_a_write_with_no_firm_is_refused_before_it_reaches_the_database(world):
-    repo = world.invoice_repository.invoice_repo
-    for call in (lambda: repo.update(INV_DRAFT, {"notes": "x"}, firm_id=""),
-                 lambda: repo.change_status(INV_DRAFT, "Issued", firm_id=None),
-                 lambda: repo.delete(INV_DRAFT, firm_id=""),
-                 lambda: repo.soft_delete(INV_DRAFT, firm_id=None)):
-        with pytest.raises(ValueError):
-            call()
-    assert _status(world, INV_DRAFT) == "Draft"
-
-
-def test_the_status_route_refuses_a_bare_paid_and_moves_the_firms_own_invoice(world, monkeypatch):
-    import routers.invoices as invoices
-    monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda user, invoice_id: _row(world, invoice_id))
-    monkeypatch.setattr(invoices, "log_event", lambda *a, **k: None)
-    with pytest.raises(HTTPException) as paid:
-        invoices.change_invoice_status(INV_OVERDUE, invoices.StatusChangeRequest(new_status="Paid"), current_user=PARTNER)
-    assert paid.value.status_code == 422 and "receipt" in paid.value.detail
-    assert _status(world, INV_OVERDUE) == "Issued"
-    out = invoices.change_invoice_status(INV_DRAFT, invoices.StatusChangeRequest(new_status="Issued"), current_user=PARTNER)
-    assert out["data"]["invoice"]["status"] == "Issued" and _status(world, INV_DRAFT) == "Issued"
-
-
-def test_the_delete_route_deletes_a_draft_of_the_callers_firm(world, monkeypatch):
-    import routers.invoices as invoices
-    monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda user, invoice_id: _row(world, invoice_id))
-    monkeypatch.setattr(invoices, "log_event", lambda *a, **k: None)
-    assert invoices.delete_invoice(INV_DRAFT, current_user=PARTNER)["data"] == {"deleted": True}
-    assert _is_deleted(world, INV_DRAFT)
-    with pytest.raises(HTTPException):                                          # not a draft
-        invoices.delete_invoice(INV_OVERDUE, current_user=PARTNER)
-    assert not _is_deleted(world, INV_OVERDUE)
-
-
-def _route_world(world, monkeypatch):
-    import routers.invoices as invoices
-    monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda user, invoice_id: _row(world, invoice_id))
-    monkeypatch.setattr(invoices, "log_event", lambda *a, **k: None)
-    return invoices
-
-
-@pytest.mark.parametrize("invoice,target", [
-    (INV_PAID, "Draft"), (INV_PAID, "Issued"), (INV_PAID, "Overdue"),            # nothing moves out of Paid
-    (INV_OVERDUE, "Draft"), (INV_NOT_DUE, "Draft"),                             # an issued invoice does not go back to Draft
-    (INV_DRAFT, "Overdue"), (INV_DRAFT, "Draft"),                               # a draft is issued first; a move to the same status is no move
-    (INV_PART_PAID, "Draft"),                                                   # money received: only Issued <-> Overdue
-    (INV_DRAFT_WITH_RECEIPT, "Issued"),                                         # a draft that has receipts is not issued by hand
-])
-def test_the_status_route_refuses_a_move_that_contradicts_what_the_receipts_say(world, monkeypatch, invoice, target):
-    invoices = _route_world(world, monkeypatch)
-    before = _row(world, invoice)
-    with pytest.raises(HTTPException) as refused:
-        invoices.change_invoice_status(invoice, invoices.StatusChangeRequest(new_status=target), current_user=PARTNER)
-    assert refused.value.status_code == 422, refused.value.detail
-    assert _row(world, invoice) == before, "the refused move changed the invoice"
-
-
-@pytest.mark.parametrize("invoice,target", [
-    (INV_DRAFT, "Issued"), (INV_OVERDUE, "Overdue"), (INV_PART_PAID, "Overdue"),
-])
-def test_the_status_route_makes_the_moves_a_person_may_make(world, monkeypatch, invoice, target):
-    invoices = _route_world(world, monkeypatch)
-    out = invoices.change_invoice_status(invoice, invoices.StatusChangeRequest(new_status=target), current_user=PARTNER)
-    assert out["data"]["invoice"]["status"] == target and _status(world, invoice) == target
-
-
-def test_the_status_route_answers_409_when_the_invoice_changed_under_it(world, monkeypatch):
-    invoices = _route_world(world, monkeypatch)
-    stale = {**_row(world, INV_OVERDUE), "status": "Overdue"}                  # the route read it as Overdue; the database says Issued
-    monkeypatch.setattr(invoices, "_assert_invoice_scope", lambda user, invoice_id: stale)
-    with pytest.raises(HTTPException) as moved:
-        invoices.change_invoice_status(INV_OVERDUE, invoices.StatusChangeRequest(new_status="Issued"), current_user=PARTNER)
-    assert moved.value.status_code == 409 and _status(world, INV_OVERDUE) == "Issued"
-
-
-def test_the_delete_route_refuses_a_draft_that_has_receipts(world, monkeypatch):
-    invoices = _route_world(world, monkeypatch)
-    with pytest.raises(HTTPException) as refused:
-        invoices.delete_invoice(INV_DRAFT_WITH_RECEIPT, current_user=PARTNER)
-    assert refused.value.status_code == 400 and "receipts" in refused.value.detail
-    assert not _is_deleted(world, INV_DRAFT_WITH_RECEIPT)
-
-
-def test_a_status_write_conditional_on_the_old_status_changes_nothing_when_the_invoice_has_moved(world):
-    repo = world.invoice_repository.invoice_repo
-    assert repo.change_status(INV_PAID, "Overdue", firm_id=FIRM_A, only_from="Issued") is None
-    assert _status(world, INV_PAID) == "Paid"
-    assert repo.change_status(INV_OVERDUE, "Overdue", firm_id=FIRM_A, only_from="Issued")["status"] == "Overdue"
-
-
-def test_the_overdue_check_does_not_overwrite_an_invoice_a_receipt_covered_since_it_was_read(world, monkeypatch):
-    """The sweep reads the invoice as Issued; a receipt then covers it (Paid); the write must not flip it to Overdue."""
-    stale = {**_row(world, INV_PAID), "status": "Issued", "firm_id": FIRM_A, "due_date": "2026-02-01"}
-    monkeypatch.setattr(world.invoice_repository.invoice_repo, "find_all", lambda **k: [stale])
-    out = world.lifecycle.run_overdue_check(firm_id=FIRM_A)
-    assert out == {"transitioned": 0, "invoice_ids": []}, out
-    assert _status(world, INV_PAID) == "Paid"
+# ── the earlier fee invoices ────────────────────────────────────────────────────
+#
+# The writers of `fee_invoices` (the repository's update, delete, soft_delete and change_status, the status and delete routes and the
+# overdue sweep) were DELETED on 3-12-2026 with the rest of the earlier fee engine (POST-B-193): those rows are read-only history and
+# nothing in the code writes them (`test_the_fee_invoice_and_cost_rate_writers_..._name_the_firm.py` holds it). The premise test above
+# still holds the database's half: the signed-in role holds no UPDATE on the table.
 
 
 # ── the list of cost rates ──────────────────────────────────────────────────────
@@ -366,11 +227,6 @@ def test_with_the_requests_own_client_each_write_is_refused_so_these_tests_can_s
     """The previous behaviour: the writers handed the caller's sign-in. Each is refused by the database."""
     import core.db_provider
     monkeypatch.setattr(core.db_provider, "service_db", lambda: world.request)
-    repo = world.invoice_repository.invoice_repo
-    with pytest.raises(SignedInError):
-        repo.change_status(INV_OVERDUE, "Overdue", firm_id=FIRM_A)
-    with pytest.raises(SignedInError):
-        repo.delete(INV_DRAFT, firm_id=FIRM_A)
     with pytest.raises(SignedInError):
         world.billing.set_staff_cost_rate(FIRM_A, STAFF_A, 5)
-    assert _status(world, INV_OVERDUE) == "Issued" and _status(world, INV_DRAFT) == "Draft" and _rate(world, STAFF_A) is None
+    assert _rate(world, STAFF_A) is None

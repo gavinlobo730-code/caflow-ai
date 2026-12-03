@@ -223,3 +223,24 @@ def test_convert_links_signed_engagement_and_creates_onboarding():
     assert "fee_engagements" in db.inserts            # fee engagement created
     assert "onboarding_workflows" in db.inserts       # onboarding started
     assert any(u.get("is_converted") for u in db.updates["leads"])  # lead marked converted
+
+
+# ── POST-B-193: the conversion OFFERS a billing schedule on the sales engine ───
+
+def test_the_conversion_offers_a_billing_schedule_from_the_signed_letters_fee():
+    """The practice bills on the sales engine: the answer carries the new client and the signed letter's fee, for My practice >
+    Billing to prefill. It writes no schedule: the cadence and the service are the CA's to choose, and nothing is billed till then."""
+    db = _base_db()
+    res = _convert(db, pan="ABCDE1234F")
+    offer = res["data"]["billing_offer"]
+    assert offer["client_id"] == res["data"]["converted_client_id"]
+    assert offer["fee_paise"] == _SIGNED_ENGAGEMENT["fee_amount_paise"] > 0
+    assert "My practice" in offer["sentence"] and "before anything is billed" in offer["sentence"]
+    assert "billing_schedules" not in db.inserts
+
+
+def test_a_letter_with_no_fee_offers_the_client_and_no_figure():
+    db = _base_db()
+    db.selects["engagements"] = [dict(_SIGNED_ENGAGEMENT, fee_amount_paise=0)]
+    offer = _convert(db, pan="ABCDE1234F")["data"]["billing_offer"]
+    assert offer["fee_paise"] is None and offer["client_id"]

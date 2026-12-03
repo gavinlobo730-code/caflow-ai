@@ -78,7 +78,10 @@ const ROLE_CLAIMS_ALLOWED: Record<string, { claim: "true" | "unchecked"; why: st
 const ROLE_NAMED = /\b(?:open|visible|available|limited|restricted) to (?:Partners?|Managers?)\b|\bthat Partners will use\b|\b[Aa] Partner (?:switches|turns|sets|locks|unlocks|approves|posts)\b|\bPartners? and Managers?\b(?! are asked)|\bManagers? and Partners?\b|\bfor Partners\b|\bPartners can\b|\bPartner or Manager\b|\bManager or (?:a )?Partner\b/;
 
 /** True by role: My practice is the Partner's alone (G1), which no tick opens. */
-const ROLE_NAMED_TRUE: Record<string, number> = { "components/practice/PartnerGuard.tsx": 1 };
+// app/pipeline/page.tsx (POST-B-193): the convert dialog tells a person who is not a Partner that a Partner sets the new client's billing
+// up. True as the code asks it: My practice is opened by role (`isPartnerOnlyAllowed`, the PartnerGuard and the menu), the one area
+// the screen-access table leaves to the role.
+const ROLE_NAMED_TRUE: Record<string, number> = { "components/practice/PartnerGuard.tsx": 1, "app/pipeline/page.tsx": 1 };
 
 // EMPTY since 27-11-2026 (POST-A-556): the nineteen sentences were read against what the code asks and each now names the
 // permission it asks ("someone who may approve TDS", "someone with Banking approval") or says nothing about who. A new one
