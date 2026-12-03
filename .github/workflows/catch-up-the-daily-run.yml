@@ -1,0 +1,84 @@
+# Catches up the 06:00 IST daily run if it did not happen (ledger POST-B-048, the owner's decision of 1-12-2026).
+#
+# WHY IT EXISTS
+#     The daily run (compliance calendar, escalations, overdue flags, recurring drafts, the books checks) fires from a timer
+#     inside the API process, so it runs only if the process is alive at 06:00 IST. `wake-before-scheduler.yml` keeps it awake
+#     across that window and a process that boots later catches the day up (`run_catchup_if_stale`), but a process that was
+#     already up and missed the timer (a restart at 06:00 during a deploy, a dropped wake-up) caught nothing up until its next
+#     boot, and nobody would have known. The owner decided a missed run should heal itself, with no email to anybody, and that
+#     an alert should reach the owner only if the catch-up fails too.
+#
+# WHAT IT DOES, three times a day (08:00, 12:00 and 16:00 IST)
+#     With the SCHEDULER_TRIGGER_TOKEN secret set, it calls `POST /api/internal/scheduler/run-pending`
+#     (`routers/scheduler_trigger.py`), which runs whatever TODAY's run still owes through the same claims the timer takes: a
+#     finished job is skipped, one running elsewhere is skipped, a failed one is retried. On a day the run happened it changes
+#     nothing. Without the secret it can only wake the instance (`/health`), which is still a catch-up for an instance that was
+#     ASLEEP (it boots and catches up) and not for one that was awake; it says so in the run summary.
+#
+# WHAT IT DOES NOT DO
+#     It sends no mail and alerts nobody: GitHub mails the repository's owner when a scheduled workflow FAILS, which this one
+#     does only when the API answered nothing at all or refused the token, and that is the "catch-up failed too" the owner asked
+#     to hear about. It does not run before 06:00 IST (the route refuses to). The token is never printed: it goes from the secret
+#     to a header and nowhere else.
+#
+# WHAT IT NEEDS FROM THE OWNER (once): one random value of at least 32 characters, set as SCHEDULER_TRIGGER_TOKEN in Render
+# (the API service's Environment) AND as a GitHub Actions secret of the same name. Until both hold the same value the token
+# path answers 503 or 401 and this job falls back to the wake-up.
+#
+# Cron is UTC and GitHub runs scheduled jobs late under load (hours, on bad days), which is why there are three.
+name: Catch up the daily run
+
+on:
+  schedule:
+    - cron: "30 2 * * *"     # 08:00 IST
+    - cron: "30 6 * * *"     # 12:00 IST
+    - cron: "30 10 * * *"    # 16:00 IST
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: catch-up-the-daily-run
+  cancel-in-progress: false
+
+jobs:
+  catch-up:
+    name: run what today's daily run still owes
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Ask the API to run today's pending jobs
+        env:
+          API: https://practicesync-api.onrender.com     # the public API origin, not a secret (wake-before-scheduler.yml)
+          TOKEN: ${{ secrets.SCHEDULER_TRIGGER_TOKEN }}
+        run: |
+          set -uo pipefail
+          # Wake first: a cold start on the free tier was measured at 56.55s, so the first request may be slow.
+          code="000"
+          for attempt in 1 2 3; do
+            code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 90 "$API/health") || code="000"
+            echo "wake attempt $attempt -> HTTP $code"
+            [ "$code" = "200" ] && break
+            sleep 10
+          done
+          if [ "$code" != "200" ]; then
+            echo "::error::The API did not answer, so today's daily run could not be caught up."
+            exit 1
+          fi
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::SCHEDULER_TRIGGER_TOKEN is not set: the instance was woken (an asleep instance catches the day up as it boots), but an instance that was already awake was not asked to catch up."
+            echo "### Daily run catch-up: woken only (no token set)" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          status=$(curl -sS -o /tmp/pending.json -w '%{http_code}' --max-time 60 -X POST \
+                   -H "X-Scheduler-Token: $TOKEN" "$API/api/internal/scheduler/run-pending") || status="000"
+          echo "run-pending -> HTTP $status"
+          if [ "$status" != "200" ]; then
+            echo "::error::The API refused or did not answer the catch-up (HTTP $status): check SCHEDULER_TRIGGER_TOKEN is the same value in Render and in GitHub."
+            exit 1
+          fi
+          # The answer says whether a run was started and how many (job, firm) pairs were still pending; it carries no secret.
+          summary=$(head -c 400 /tmp/pending.json)
+          echo "answer: $summary"
+          { echo "### Daily run catch-up"; echo ""; echo "- $summary"; } >> "$GITHUB_STEP_SUMMARY"
