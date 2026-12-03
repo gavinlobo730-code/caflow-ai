@@ -41,7 +41,6 @@ domain/banking/tie_out.py | assignment | 1
 domain/banking/tie_out.py | operator | 1
 domain/banking/transfers.py | operator | 2
 domain/billing/collection_days.py | arg-type | 1
-domain/billing/period.py | union-attr | 1
 domain/billing/time_rate.py | call-overload | 2
 domain/compliance_record_service.py | assignment | 1
 domain/demo/fixture.py | assignment | 1
