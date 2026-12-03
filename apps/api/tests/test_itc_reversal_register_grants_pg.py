@@ -104,6 +104,11 @@ NOT_FOR_THE_API = {
     # who sent it. Row-level security is on and `authenticated` holds no privilege, which is the point: the daily run and the
     # scheduled-report routes read and write it on the service-role client, and the screen reaches it only through those routes.
     "scheduled_report_runs",
+    # Migration 792 (POST-B-350): each request to delete a firm permanently, its 24-hour wait and who cancelled or confirmed it. The
+    # platform routes read and write it on the service-role client for an administrator `require_platform_admin_mfa` has judged;
+    # no firm member, signed in or not, has any business with it, so `authenticated` and `anon` hold no privilege (the platform_audit
+    # shape).
+    "platform_purge_requests",
     # Migration 538 (POST-A-305): ten tables the signed-in role neither reads nor writes (nine that nothing in `apps/api` or
     # `apps/web` uses at all, found by the table-use scanner and a grep of both trees, and one used only on `service_db`), each of
     # which held every privilege for every signed-in member behind a firm policy. 538 took every privilege away from

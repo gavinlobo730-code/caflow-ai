@@ -149,6 +149,7 @@ payroll_slips
 pending_invites
 platform_admins
 platform_audit
+platform_purge_requests
 post_dated_cheques
 practice_email_log
 price_list_items
