@@ -55,6 +55,9 @@ EXEMPT: dict[str, str] = {
     "SMOKE_PASSWORD":
         "CI-only (scripts/smoke_api.py). A real account's password — it belongs "
         "in a GitHub Actions secret and nowhere near the service environment.",
+    "SMOKE_TOTP_SECRET":
+        "CI-only (scripts/smoke_api.py). The key of the authenticator enrolled on the "
+        "smoke account for the robot; a GitHub Actions secret and never a service setting.",
     "SMOKE_CLIENT_ID":
         "CI-only (scripts/smoke_api.py). Picks a client with a real ledger so the "
         "latency budgets mean something; the service has no use for it.",

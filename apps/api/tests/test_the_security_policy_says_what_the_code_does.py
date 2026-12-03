@@ -4,8 +4,8 @@ WHAT WAS WRONG
     `apps/api/SECURITY.md`, the only security file in a public repository, said the backend's production model was the privileged
     `service_role` key with row security bypassed, and that the per-user token cutover (`USE_USER_JWT`) was "deferred". Both had been
     false since the cutover: production resolves `USE_USER_JWT` ON when it is unset, and row security is enforced on the API path. There
-    was no root SECURITY.md and no way to report a vulnerability privately; that half waits for the owner to switch on GitHub's private
-    vulnerability reporting, which the root file would point to, and stays on the ledger.
+    was no way to report a vulnerability privately. On 3-12-2026 the owner switched on GitHub's private vulnerability reporting and
+    decided against a root SECURITY.md, because the repository goes private once the ledger is done; the API file names the button.
 
 WHAT THIS HOLDS
     * The file does not say the cutover is deferred, not enforced or still to come, and it says production runs as the caller.
@@ -62,3 +62,12 @@ def test_every_code_name_the_api_file_cites_exists():
     assert (API / "tests" / "fixtures" / "firm_scope_allowlist.txt").is_file()
     migrations = "\n".join(p.read_text(encoding="utf-8") for p in (API / "migrations").glob("*.sql"))
     assert "FUNCTION public.assert_caller_acts_for" in migrations
+
+
+def test_the_api_file_sends_a_reporter_to_private_reporting_and_promises_no_page_that_will_not_come():
+    """Private reporting was switched on 3-12-2026 (GitHub's API answered `enabled: true`; a test here cannot reach GitHub, so a later
+    switch-off is not seen). The owner decided against a root SECURITY.md, so the file must not say one is coming."""
+    text = _text(API_MODEL)
+    assert "**Report a vulnerability**" in text and "**Security** tab" in text and "never a public issue" in text
+    assert "will be in a root" not in text
+

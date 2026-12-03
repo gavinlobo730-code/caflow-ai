@@ -767,7 +767,10 @@ def root():
     return api_response(True, data)
 
 
-@app.get("/health")
+# GET and HEAD (3-12-2026): UptimeRobot's free plan checks with HEAD and cannot be told otherwise, and a
+# FastAPI GET route refuses HEAD with 405, which a monitor reads as down. The body is the GET's; the
+# server sends none for a HEAD.
+@app.api_route("/health", methods=["GET", "HEAD"])
 def healthcheck():
     from fastapi.responses import JSONResponse
     from models.common import api_response
@@ -847,7 +850,8 @@ def healthcheck():
 # within five seconds when the database is unreachable, hung, or refuses our
 # key, and says which, so the person paged knows whether to look at Supabase or
 # at a rotated service-role key.
-@app.get("/ready")
+# GET and HEAD, for the same reason as /health above: the uptime monitor of POST-B-050 asks this one with HEAD.
+@app.api_route("/ready", methods=["GET", "HEAD"])
 def readiness():
     from fastapi.responses import JSONResponse
     from core.readiness import check, readiness_payload

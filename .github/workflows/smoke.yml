@@ -107,6 +107,10 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          # The text key of an authenticator enrolled on the smoke account for the robot alone
+          # (Settings, Security, Add another authenticator). With it every check runs as a fully
+          # signed-in member (aal2), which the routers and tables that ask for the code require.
+          SMOKE_TOTP_SECRET: ${{ secrets.SMOKE_TOTP_SECRET }}
           # A client with a REAL ledger. Pointing this at an empty client would
           # make every check pass in milliseconds while proving nothing — the
           # endpoint that took 57s was serving 12,836 entries.

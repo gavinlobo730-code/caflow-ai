@@ -351,4 +351,5 @@ def test_ready_is_unauthenticated_like_health():
     route = next(r for r in main_module.app.routes if getattr(r, "path", None) == "/ready")
     health = next(r for r in main_module.app.routes if getattr(r, "path", None) == "/health")
     assert route.dependant.dependencies == health.dependant.dependencies == []
-    assert route.methods == {"GET"}
+    # GET and HEAD since 3-12-2026: the owner's uptime monitor asks with HEAD (test_the_two_probes_answer_a_monitors_head_request).
+    assert route.methods == health.methods == {"GET", "HEAD"}
