@@ -9,7 +9,7 @@ import re
 import logging
 from dataclasses import dataclass
 from email.utils import parseaddr
-from typing import Callable, Optional
+from typing import Callable, Optional, Sequence
 
 from core.env import env_or_default
 from core.request_context import outbound_headers
@@ -614,6 +614,28 @@ def _send_with_attachment(
     Send an email with a binary attachment via Resend.
     Returns (success, provider_message_id).
     """
+    return send_with_attachments(to, subject, html, [(attachment_bytes, attachment_filename)],
+                                 sender_name=sender_name, reply_to=reply_to)
+
+
+def send_with_attachments(
+    to: str,
+    subject: str,
+    html: str,
+    attachments: Sequence[tuple[bytes, str]],
+    *,
+    sender_name: Optional[str] = None,
+    reply_to: Optional[str] = None,
+    idempotency_key: Optional[str] = None,
+) -> tuple[bool, Optional[str]]:
+    """
+    Send one email carrying every (bytes, filename) in `attachments`, via Resend, synchronously: a person pressed Send
+    and is told whether it went, so this does not use the outbox (`email_outbox_service` says why it carries none).
+    Returns (success, provider_message_id). Never raises.
+
+    `idempotency_key` names the message for the provider, which answers a repeat of the key with the first result for
+    24 hours (`[S]`, see `transport`), so a Send pressed again after a reply was lost does not become a second mail.
+    """
     import base64
     if not _RESEND_API_KEY:
         _logger.warning(
@@ -621,22 +643,19 @@ def _send_with_attachment(
             "missing). to=%s subject=%r", to, subject,
         )
         return False, None
+    headers = {"Authorization": f"Bearer {_RESEND_API_KEY}", "Content-Type": "application/json", **outbound_headers()}
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
     try:
         import httpx
         payload = _envelope(to, subject, html, sender_name, reply_to)
         payload["attachments"] = [
-            {
-                "filename": attachment_filename,
-                "content": base64.b64encode(attachment_bytes).decode(),
-            }
+            {"filename": filename, "content": base64.b64encode(content).decode()}
+            for content, filename in attachments
         ]
         resp = httpx.post(
             "https://api.resend.com/emails",
-            headers={
-                "Authorization": f"Bearer {_RESEND_API_KEY}",
-                "Content-Type": "application/json",
-                **outbound_headers(),
-            },
+            headers=headers,
             json=payload,
             timeout=30,
         )

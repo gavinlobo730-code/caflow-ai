@@ -18,9 +18,12 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 16 Nov | 455 | 9 | 0 | 30 | 18 | 22 |
 | 27 Nov | 577 | 0 | 0 | 43 | 2 | 8 |
 | 30 Nov | 545 | 25 | 0 | 60 | 16 | 0 |
+| 1 Dec | 509 | 36 | 0 | 57 | 0 | 3 |
+| 3 Dec | 505 | 4 | 0 | 56 | 0 | 1 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
 - "Closed" counts a line that left the open files that day, closed or parked. A large item closes on the day its last slice merges, so a day with a big closure is not comparable with a day without one: 5 and 6 November were the end of the date-box sweep (PRE-A-015), which closed as one line after eighteen slices.
+- 1 December's 36 are the owner's phone answers of that day: 26 lines moved to the two set-aside groups (money, and marketing and website) and 10 left the ledger. Its row was written on 3 December, from the ledger as it stood at the end of 1 December; 2 December changed nothing on the ledger and has no row.
 - 6 November's 29 new findings are the lines `POST-A-381` to `POST-A-409`: 11 were fixed the same day, 18 were still open at its end. "Fixed" counts any new finding closed that day, whenever it was found.
 - The Claude-alone items are counted in the README ("WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP"). Until 30 November 2026 the A files also held lines that waited on the owner and the README said "72 are Claude's, of which 33 need no help"; the owner asked for the true number only, those lines moved to the B files (ids unchanged) and the headline is the count of what needs no one.

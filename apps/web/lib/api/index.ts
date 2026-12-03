@@ -74,6 +74,39 @@ export type FirmProfile = {
 /** Standard backend response envelope: { success, data, error }. */
 export type ApiResp<T = unknown> = { success: boolean; data: T; error: string | null };
 
+/** One report kind a schedule may hold (`report_schedule.REPORT_KINDS`); `reason` says why one cannot be scheduled. */
+export interface ScheduledReportKind { id: string; label: string; shape: string; available: boolean; reason: string | null }
+export interface ScheduledReportKinds {
+  kinds: ScheduledReportKind[];
+  frequencies: string[];
+  min_day: number;
+  max_day: number;
+  max_recipients: number;
+  how_it_works: string;
+  mail: { enabled: boolean; sentence: string | null };
+}
+export interface ScheduledReportRecipient { address: string; source: string; kind: string; name: string | null }
+/** One prepared (or missed, failed, sent, put aside) scheduled report, as `scheduled_report_send_service._view` serves it. */
+export interface ScheduledReportRun {
+  id: string;
+  schedule_id: string;
+  client_id: string;
+  client_name: string | null;
+  report_type: string;
+  report_label: string;
+  period_label: string;
+  due_on: string;
+  status: string;
+  status_label: string;
+  problem: string | null;
+  prepared_at: string | null;
+  sent_at: string | null;
+  sent_to: string[];
+  files: { format: "pdf" | "xlsx"; filename: string | null; bytes: number | null }[];
+  can_send: boolean;
+  can_dismiss: boolean;
+}
+
 /** `GET /api/payroll/attendance-board`. */
 export interface PayrollAttendanceBoard {
   month: string;
@@ -4817,6 +4850,27 @@ export const api = {
     detectMatches: () =>
       request<ApiResp<unknown>>("/api/relationships/cross-client-matches/detect",
         { method: "POST", body: JSON.stringify({}) }),
+  },
+
+  /** Scheduled reports (PRE-B-002): what a schedule may hold, who a client's report may go to, and the reports the daily run
+   *  PREPARED, which a person opens, sends or puts aside. Nothing is mailed except by `send`, and the server judges the
+   *  recipients again when it is pressed. `runs` answers a window (`{ runs, has_more, limit, max_limit }`; read it with
+   *  `lib/lists/readWindow`). */
+  scheduledReports: {
+    kinds: () => request<ApiResp<ScheduledReportKinds>>("/api/scheduled-reports/kinds"),
+    recipients: (clientId: string) =>
+      request<ApiResp<{ recipients: ScheduledReportRecipient[]; max_recipients: number }>>(
+        `/api/scheduled-reports/recipients?client_id=${encodeURIComponent(clientId)}`),
+    runs: (limit: number = 100) => request<ApiResp<unknown>>(`/api/scheduled-reports/runs?limit=${limit}`),
+    openFile: (runId: string, format: "pdf" | "xlsx") =>
+      request<ApiResp<{ url: string; filename: string | null; expires_in: number }>>(
+        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/files/${format}`),
+    send: (runId: string) =>
+      request<ApiResp<{ status: string; sent_to: string[]; not_reached: string[]; problem: string | null }>>(
+        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/send`, { method: "POST", body: JSON.stringify({}) }),
+    dismiss: (runId: string) =>
+      request<ApiResp<{ status: string }>>(
+        `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST", body: JSON.stringify({}) }),
   },
 
   clients: {

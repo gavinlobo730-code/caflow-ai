@@ -105,6 +105,10 @@ class FolderStorage:
             options["upsert"] = "true"
         return self._store().upload(path=self._own(path), file=content, file_options=options)
 
+    def download(self, path: str) -> bytes:
+        """The object's bytes, for a server that has to attach a file it stored (a scheduled report's Send)."""
+        return self._store().download(self._own(path))
+
     def create_signed_url(self, path: str, expires_in: int) -> Any:
         return self._store().create_signed_url(self._own(path), expires_in=expires_in)
 
