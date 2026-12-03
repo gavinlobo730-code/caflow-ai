@@ -86,6 +86,22 @@ export interface ScheduledReportKinds {
   mail: { enabled: boolean; sentence: string | null };
 }
 export interface ScheduledReportRecipient { address: string; source: string; kind: string; name: string | null }
+/** One schedule, as `scheduled_report_schedule_service._view` serves it. `problem` is the rule's own sentence saying why the daily
+ *  run will not prepare it (apart from its switch), or null. */
+export interface ScheduledReportSchedule {
+  id: string;
+  client_id: string | null;
+  client_name: string | null;
+  report_type: string;
+  report_label: string;
+  frequency: string;
+  day_of_month: number;
+  recipients: string[];
+  is_active: boolean;
+  created_at: string;
+  problem: string | null;
+  problem_code: string | null;
+}
 /** One prepared (or missed, failed, sent, put aside) scheduled report, as `scheduled_report_send_service._view` serves it. */
 export interface ScheduledReportRun {
   id: string;
@@ -4871,6 +4887,19 @@ export const api = {
     dismiss: (runId: string) =>
       request<ApiResp<{ status: string }>>(
         `/api/scheduled-reports/runs/${encodeURIComponent(runId)}/dismiss`, { method: "POST", body: JSON.stringify({}) }),
+    /** The schedules themselves, written by the server only: the client, the report, the frequency, the day and every recipient
+     *  are judged before a schedule is made, and one is switched on only where the daily run would prepare it. */
+    schedules: () => request<ApiResp<{ schedules: ScheduledReportSchedule[] }>>("/api/scheduled-reports/schedules"),
+    createSchedule: (body: {
+      client_id: string; report_type: string; frequency: string; day_of_month: number; recipients: string[];
+    }) => request<ApiResp<ScheduledReportSchedule>>("/api/scheduled-reports/schedules",
+      { method: "POST", body: JSON.stringify(body) }),
+    switchSchedule: (scheduleId: string, isActive: boolean) =>
+      request<ApiResp<ScheduledReportSchedule>>(`/api/scheduled-reports/schedules/${encodeURIComponent(scheduleId)}`,
+        { method: "PATCH", body: JSON.stringify({ is_active: isActive }) }),
+    deleteSchedule: (scheduleId: string) =>
+      request<ApiResp<{ id: string; deleted: boolean }>>(`/api/scheduled-reports/schedules/${encodeURIComponent(scheduleId)}`,
+        { method: "DELETE" }),
   },
 
   clients: {

@@ -160,9 +160,9 @@ avoid: a screen that overstates is steered round, not explained away.
 | explain | "Nothing files, so it is not finished" | The sentence in section 2, and the banner on the walk-through. | PRE-B-004, COMING-010 |
 | explain | The File (demo) walk-throughs for GSTR-1, GSTR-3B, GSTR-9, TDS, ITR and MCA, and what each says changes when filing is real | "Nothing is transmitted. At the end the screen says which registration would change it, and that the signature stays the taxpayer's." | COMING-010, COMING-011, COMING-012, COMING-013, COMING-014, COMING-015, COMING-018 |
 | avoid | The last stage of the PF and ESI walk-throughs | "The file is produced today. That paragraph is worded as if it were not." | COMING-016, COMING-017 |
-| avoid | Pay Now in the client portal, the payment link on an invoice and the Pay Now button in an emailed invoice | "Online payment is not switched on yet: it needs a payment gateway account that the owner holds. I will not click it." | COMING-001, PRE-B-002 |
-| explain | Settings, Scheduled Reports | The screen says «Plan which report of which client is prepared, and when. You check it and send it.»: a schedule prepares its report early on its due day as a PDF and a spreadsheet, and nothing is mailed until someone opens it and presses Send on the prepared-reports list. While the practice's own mail is switched off, Send is not offered and the screen says so; the files can still be opened. | PRE-B-002, COMING-005 |
-| explain | Work, Workflows | The screen opens empty and says «Templates for common firm workflows are planned; none exist to run yet». | COMING-003, PRE-B-002 |
+| avoid | Pay Now in the client portal, the payment link on an invoice and the Pay Now button in an emailed invoice | "Online payment is not switched on yet: it needs a payment gateway account that the owner holds. I will not click it." | COMING-001 |
+| explain | Settings, Scheduled Reports | The screen says «Plan which report of which client is prepared, and when. You check it and send it.»: a schedule prepares its report early on its due day as a PDF and a spreadsheet, and nothing is mailed until someone opens it and presses Send on the prepared-reports list. While the practice's own mail is switched off, Send is not offered and the screen says so; the files can still be opened. | COMING-005 |
+| explain | Work, Workflows | The screen opens empty and says «Templates for common firm workflows are planned; none exist to run yet». | COMING-003, POST-A-200 |
 | explain | A client portal that cannot receive a file | "The portal shows what you have asked a client for and says plainly that uploading is not available yet." | COMING-004 |
 | explain | Mail that does not leave: letters, invoices, statements, reminders, staff notices and sign-up links | "Mail needs a verified sending address that the owner has not set up yet, and the screens say when email is switched off." | COMING-005, COMING-006, POST-B-053 |
 | explain | The assistant, the copilot and invoice reading when a key is not set | "Without its key the screen says the assistant is not configured and names the setting." | COMING-007, POST-B-081 |
@@ -179,7 +179,7 @@ Each of these is built and shown, and is held off by something only the owner ca
 | What is off | What it means on the day | Held by |
 |---|---|---|
 | Mail: the business mailbox and the final domain | Mail leaves from a temporary demo domain; the website's demo form takes no requests until a business mailbox exists. | COMING-005, COMING-006, POST-B-053 |
-| Online payment: a payment gateway account | Pay Now cannot take a payment. Do not click it. | COMING-001, PRE-B-002 |
+| Online payment: a payment gateway account | Pay Now cannot take a payment. Do not click it. | COMING-001 |
 | A fallback AI model | Both keys are set and answered on 16 Nov 2026; no fallback model is set, so if a provider retires its model the assistant stops until the setting changes. | COMING-007, POST-B-081 |
 | The multi-currency platform setting | The settings screen shows it off and does not offer it. | COMING-008 |
 

@@ -299,7 +299,11 @@ def test_every_state_has_the_screens_word_for_it():
 def test_the_routes_ask_the_tiers_a_report_download_asks():
     assert _route_tiers() == {"kinds": ("report", "read"), "recipients": ("report", "read"),
                               "list_runs": ("report", "read"), "open_file": ("report", "export"),
-                              "send_run": ("report", "export"), "dismiss_run": ("report", "write")}
+                              "send_run": ("report", "export"), "dismiss_run": ("report", "write"),
+                              # The schedules (PRE-B-002's last part): read to list, write to make, switch and delete, the tier
+                              # migration 261 gave the browser's writes to this table.
+                              "list_schedules": ("report", "read"), "create_schedule": ("report", "write"),
+                              "switch_schedule": ("report", "write"), "delete_schedule": ("report", "write")}
 
 
 def test_a_run_in_a_client_the_caller_does_not_reach_reads_as_one_that_does_not_exist(monkeypatch):

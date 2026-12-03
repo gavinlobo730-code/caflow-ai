@@ -245,6 +245,9 @@ ALSO_COVERED = {
     # threat the matrix models is a direct call with a person's own JWT, whoever the application itself calls as.
     # The browser stopped reading this table (POST-B-024): the Compliance tab asks GET /api/compliance/engagement-status.
     "fee_engagements": "the practice's engagements and their fees, read by the API under billing:read (495)",
+    # PRE-B-002: the Scheduled Reports screen reads and writes its schedules through /api/scheduled-reports/schedules, and the
+    # signed-in role still holds its grants until POST-A-605's migration takes them, so every actor is still tried against it.
+    "scheduled_reports": "a client's report schedules: the Scheduled Reports screen asks /api/scheduled-reports/schedules since PRE-B-002",
     # POST-A-010 moved the sensitive tables behind the API one group at a time. A table the browser no longer reads was
     # still granted to a signed-in session, so a hand-made PostgREST call reached it exactly as before, and the matrix
     # kept trying every actor against it until a migration revoked the grant. Migration 549 revoked the payroll group's, 550
