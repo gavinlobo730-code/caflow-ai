@@ -271,8 +271,9 @@ def client_document_is_the_clients(db, firm_id: str, client_id: str, document_id
         return
     # The document tables are read with the privileged client, after the caller's firm and client are asserted (POST-A-339, the same
     # reasoning as the bank account above): the filter is the assertion.
+    # A deleted document (POST-B-017, migration 796) is not one a row may name: it reads as not found until a Partner restores it.
     rows = _find(privileged_for(db).table("client_documents").select("id").eq("id", named)
-            .eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
+            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null").limit(1))
     if not rows:
         raise _not_found("document")
 

@@ -309,7 +309,7 @@ def list_documents(firm_id: str, client_id: str, db=None) -> list[dict]:
     rows = fetch_all(
         lambda: privileged_for(db).table("client_documents")
         .select("id, file_name, description, file_size, mime_type, created_at")
-        .eq("firm_id", firm_id).eq("client_id", client_id),
+        .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),   # a deleted one is not shown (POST-B-017)
         label="portal_data_service.documents")
     rows.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
     return rows
@@ -323,7 +323,7 @@ def document_in_scope(firm_id: str, client_id: str, document_id: str, db=None) -
     `invoice_in_scope` takes."""
     db = db if db is not None else _db()
     rows = (privileged_for(db).table("client_documents").select("id, file_name, file_path, mime_type")
-            .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null")
             .limit(1).execute().data) or []
     return rows[0] if rows else None
 

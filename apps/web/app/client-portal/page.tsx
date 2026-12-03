@@ -525,7 +525,7 @@ export default function ClientPortalPage() {
   }
 
   async function handleDeleteSharedDoc(doc: SharedDocument) {
-    if (!(await confirmDialog({ message: `Delete "${doc.description ?? doc.file_name}"?`, danger: true, confirmLabel: "Delete" }))) return;
+    if (!(await confirmDialog({ message: `Delete "${doc.description ?? doc.file_name}"? It moves to Deleted documents on the client's Documents tab, where a Partner can restore it. The client stops seeing it now.`, danger: true, confirmLabel: "Delete" }))) return;
     // The server removes the file and then the record (Partner only) and refuses, with the reason, when something still
     // points at the record; the line leaves the page only after it has said the record is gone (POST-A-010).
     setDocBusy(true);

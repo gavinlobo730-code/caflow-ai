@@ -12,8 +12,9 @@ WHAT THE ROUTES HAVE TO DO, each pinned here:
   * UPLOAD under a key the SERVER builds (`{firm}/{client}/{uuid}_{name}`), bounded, typed by its bytes, with the internal user as
     the uploader, a version the server numbers from the parent it read, and a record or no file.
   * LINK a document the caller may see, minted now.
-  * DELETE (Partner only) the file and then the record, after asking whether anything still points at the record,
-    and say in words what happened when the record is refused after the file went.
+  * DELETE (Partner only), after asking whether anything live still points at the record: since POST-B-017 (migration 796) the
+    record is marked deleted with who and when and the FILE IS KEPT, so a Partner can restore it; the restore and the list of
+    deleted documents are pinned in `test_a_deleted_client_document_is_kept_and_a_partner_can_restore_it.py`.
 """
 from __future__ import annotations
 
@@ -53,6 +54,24 @@ class _Query:
 
     def select(self, cols="*", *_a, **_k): self.mode = "select"; return self
     def eq(self, col, v): self.filters.append((col, v)); return self
+    # POST-B-017: `.is_(col, "null")` and `.not_.is_(col, "null")`, the two filters a soft delete needs. Recorded as filters so a
+    # read that forgets one is visible in what it returns.
+    def is_(self, col, v):
+        assert v == "null", v
+        self.filters.append((col, _NULL if not getattr(self, "_negate", False) else _NOT_NULL))
+        self._negate = False
+        return self
+
+    @property
+    def not_(self):
+        self._negate = True
+        return self
+
+    def update(self, payload): self.mode, self.payload = "update", payload; return self
+
+    def in_(self, col, values):
+        self.filters.append((col, _OneOf(values)))
+        return self
     def gt(self, col, v): self.after = (col, v); return self
     def order(self, col, desc=False): self.ordered = True; return self
     def limit(self, n): self.limit_n = n; return self
@@ -69,7 +88,15 @@ class _Query:
             row = {"id": f"new-{len(rows) + 1}", "created_at": "2026-10-25T10:00:00+00:00", **self.payload}
             rows.append(row)
             return _Resp([row])
-        match = [r for r in rows if all(r.get(c) == v for c, v in self.filters)]
+        match = [r for r in rows if all(_matches(r.get(c), v) for c, v in self.filters)]
+        if self.mode == "update":
+            if self.db.fail_delete:
+                raise RuntimeError("violates foreign key constraint")
+            if self.db.hide_delete:
+                return _Resp([])
+            for r in match:
+                r.update(self.payload)
+            return _Resp([dict(r) for r in match])
         if self.mode == "delete":
             if self.db.fail_delete:
                 raise RuntimeError("violates foreign key constraint")
@@ -84,6 +111,24 @@ class _Query:
         if self.ordered:
             match.sort(key=lambda r: str(r.get("id")))
         return _Resp(match[:min(self.limit_n or self.CAP, self.CAP)])
+
+
+_NULL, _NOT_NULL = object(), object()
+
+
+class _OneOf(tuple):
+    def __new__(cls, values):
+        return super().__new__(cls, tuple(values))
+
+
+def _matches(value, wanted) -> bool:
+    if isinstance(wanted, _OneOf):
+        return value in wanted
+    if wanted is _NULL:
+        return value is None
+    if wanted is _NOT_NULL:
+        return value is not None
+    return value == wanted
 
 
 class _DB:
@@ -387,19 +432,17 @@ def test_a_link_that_could_not_be_made_is_an_error_not_an_empty_answer(world):
 
 # ── delete ───────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-def test_a_delete_removes_the_file_first_and_the_record_second_and_logs_it(world):
+def test_a_delete_keeps_the_file_and_marks_the_record_with_who_and_when_and_logs_it(world):
+    """POST-B-017: the record is marked deleted (the internal member and the instant) and the file is left alone, after the
+    reference checks."""
     world.db.tables["client_documents"] = [_row(1)]
-    assert cd.delete_client_document("d000001", current_user=USER)["data"] == {"deleted": True}
-    assert world.db.tables["client_documents"] == []
-    assert ("remove", [f"{FIRM}/{CLIENT}/f1.pdf"]) in world.storage.calls
+    assert cd.delete_client_document("d000001", current_user=USER)["data"] == {"deleted": True, "restorable": True}
+    [row] = world.db.tables["client_documents"]
+    assert row["deleted_by"] == "internal-user-id" and row["deleted_at"]
+    assert world.storage.calls == [], "a delete never touches the file"
     kinds = [e[0] for e in world.db.log]
-    assert kinds.index("delete") > max(i for i, e in enumerate(world.db.log) if e[0] == "select")
-    # ONE log for the database and the bucket: the file goes before the record, and the reference checks come before both
-    order = world.timeline
-    removed_at = order.index(("server", "remove", [f"{FIRM}/{CLIENT}/f1.pdf"]))
-    deleted_at = order.index(("db", "delete", "client_documents"))
-    last_check = max(i for i, e in enumerate(order) if e[:2] == ("db", "select"))
-    assert last_check < removed_at < deleted_at
+    assert kinds.index("update") > max(i for i, e in enumerate(world.db.log) if e[0] == "select")
+    assert cd.list_client_documents(client_id=CLIENT, with_links=False, current_user=USER)["data"]["documents"] == []
     [(args, kwargs)] = world.events
     assert args[1:4] == ("client_document", "d000001", "delete") and kwargs["old_data"]["client_id"] == CLIENT
 
@@ -429,27 +472,31 @@ def test_a_reference_in_another_firm_does_not_block_this_firms_delete(world, tab
     """Every reference check carries the firm, so another firm's row cannot decide whether this firm may delete."""
     world.db.tables["client_documents"] = [_row(1)]
     world.db.tables.setdefault(table, []).append({"id": "ref-1", "firm_id": OTHER_FIRM, column: "d000001"})
-    assert cd.delete_client_document("d000001", current_user=USER)["data"] == {"deleted": True}
+    assert cd.delete_client_document("d000001", current_user=USER)["data"] == {"deleted": True, "restorable": True}
 
 
-def test_a_record_refused_after_the_file_went_says_the_file_is_gone(world):
+def test_a_record_the_database_refused_says_nothing_was_deleted_in_our_words(world):
     world.db.tables["client_documents"] = [_row(1)]
     world.db.fail_delete = True
     detail = _refused(409, cd.delete_client_document, "d000001", current_user=USER)
-    assert "file was removed but its record could not be" in detail
+    assert detail == "This document was not deleted. Reload to see what is there now."
     assert "violates foreign key" not in detail, "the database's own words go to the log, never to the screen"
+    assert world.storage.calls == []
 
 
 def test_a_delete_the_database_hid_is_never_reported_as_done(world):
     world.db.tables["client_documents"] = [_row(1)]
     world.db.hide_delete = True
     detail = _refused(409, cd.delete_client_document, "d000001", current_user=USER)
-    assert "file was removed but its record could not be" in detail
-    world.storage.removed_result = []
-    detail = _refused(409, cd.delete_client_document, "d000001", current_user=USER)
-    assert "was not deleted" in detail and "already have been removed" in detail
-    assert "file was removed" not in detail, "no file went, so the answer must not say one did"
-    assert world.events == []
+    assert "was not deleted" in detail and "already have been deleted by someone else" in detail
+    assert world.events == [] and world.storage.calls == []
+
+
+def test_a_deleted_document_is_not_found_again(world):
+    """Deleted once, it is not opened, versioned or deleted again: only restored."""
+    world.db.tables["client_documents"] = [_row(1, deleted_at="2026-12-04T00:00:00+00:00", deleted_by="internal-user-id")]
+    assert _refused(404, cd.delete_client_document, "d000001", current_user=USER) == "Document not found"
+    assert _refused(404, cd.client_document_link, "d000001", current_user=USER) == "Document not found"
 
 
 def test_another_firms_an_unassigned_or_a_missing_document_is_not_deleted_and_says_the_same_thing(world):
@@ -477,13 +524,11 @@ def test_a_reference_check_that_cannot_be_made_refuses_the_delete_and_leaves_the
     assert world.storage.calls == [] and any(r["id"] == "d000001" for r in world.db.tables["client_documents"])
 
 
-def test_a_file_that_cannot_be_removed_leaves_the_record_and_says_so(world):
+def test_a_storage_that_would_fail_is_never_asked_because_a_delete_does_not_touch_the_file(world):
     world.db.tables["client_documents"] = [_row(1)]
     world.storage.remove_error = "storage down"
-    detail = _refused(502, cd.delete_client_document, "d000001", current_user=USER)
-    assert "was not deleted" in detail and "storage down" not in detail
-    assert not any(e[:2] == ("db", "delete") for e in world.timeline)
-    assert len(world.db.tables["client_documents"]) == 1
+    assert cd.delete_client_document("d000001", current_user=USER)["data"]["deleted"] is True
+    assert world.storage.calls == []
 
 
 @pytest.mark.parametrize("path", [
@@ -497,8 +542,8 @@ def test_a_row_whose_stored_key_is_not_under_its_own_firm_and_client_is_never_si
     world.db.tables["client_documents"] = [_row(1, file_path=path)]
     assert world.db.tables["client_documents"]
     _refused(502, cd.client_document_link, "d000001", current_user=USER)
-    delete_detail = _refused(409, cd.delete_client_document, "d000001", current_user=USER)
-    assert "not under this client's folder" in delete_detail
+    # A delete touches no file since POST-B-017, so it is marked deleted like any other and no object is removed or signed.
+    assert cd.delete_client_document("d000001", current_user=USER)["data"]["deleted"] is True
     assert world.storage.calls == [] and world.server_storage.calls == []
     assert len(world.db.tables["client_documents"]) == 1
 
@@ -587,7 +632,7 @@ def test_only_a_partner_deletes(app_world, role, status):
     w.db.tables["client_documents"] = [_row(1)]
     r = client.delete("/api/client-documents/d000001", headers=_h(role))
     assert r.status_code == status, r.text
-    assert (w.db.tables["client_documents"] == []) is (status == 200)
+    assert (w.db.tables["client_documents"][0].get("deleted_at") is not None) is (status == 200)
 
 
 @pytest.mark.parametrize("role, status", [("Partner", 200), ("Manager", 200), ("Executive", 200), ("Reviewer", 403)])
