@@ -24,6 +24,8 @@ import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { Trash2, Plus, Loader2, AlertCircle } from "lucide-react";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
@@ -96,6 +98,8 @@ export interface SalesDebitNoteDetail {
   sales_invoice_id?: string | null;
   reason?: string | null;
   is_interstate?: boolean;
+  /** The client's GST registration it is issued under (POST-B-091); null is the main registration. */
+  registration_gstin?: string | null;
   status: string;
   notes?: string | null;
   taxable_amount_paise?: number;
@@ -164,6 +168,14 @@ export function SalesDebitNoteEditor({
   // through a fresh note (CGST Act §34), not an edit (routers/
   // sales_debit_notes.py's update_sales_debit_note enforces this identically).
   const isLocked = isEdit && existing?.status !== "draft";
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS ISSUES IT (POST-B-091): the invoice's, for a note against one (the server records it
+  // so and nothing is sent); the one chosen, for a note against none. Null until the person chooses.
+  const registrations = useDocumentRegistrations(clientId);
+  const storedRegistration = existing?.registration_gstin ?? null;
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, storedRegistration);
+  const registrationSent = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, storedRegistration);
+  const registrationOnCreate = invoiceId ? {} : registrationPayload(registrations.list, chosenRegistration, null);
   const [lines, setLines] = useState<EditorLine[]>(initialLines);
   // Compensation cess reaches a handful of trades, so its two columns are revealed rather than always shown, and are on from the
   // start whenever the note already carries cess (migration 615), so the fields are never hidden from a note that has them.
@@ -240,8 +252,9 @@ export function SalesDebitNoteEditor({
     invoiceId: existing?.sales_invoice_id ?? "",
     isInterstate: existing?.is_interstate ?? duplicateSeed?.is_interstate ?? false,
     lines: initialLines,
+    registrationChoice: null as string | null,
   });
-  const currentSnapshot = { customerId, dnDate, reason, notes, invoiceId, isInterstate, lines };
+  const currentSnapshot = { customerId, dnDate, reason, notes, invoiceId, isInterstate, lines, registrationChoice };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -306,6 +319,7 @@ export function SalesDebitNoteEditor({
               is_interstate: isInterstate,
               notes: editedText(notes, existing.notes),
               lines: linePayload,
+              ...registrationSent,
             };
         const upd = await apiCall(`/api/sales-debit-notes/${existing.id}`, "PATCH", patchPayload, token);
         if (!upd.success) throw new Error(upd.error ?? "Failed to update debit note");
@@ -323,6 +337,7 @@ export function SalesDebitNoteEditor({
             // The box says "Internal notes" and the create used to leave it out, so a note typed on a new debit note was dropped without a word (POST-A-399); the server stores it now.
             notes: notes.trim() || undefined,
             lines: linePayload,
+            ...registrationOnCreate,
           },
           token,
         );
@@ -443,6 +458,10 @@ export function SalesDebitNoteEditor({
                 </p>
               )}
             </div>
+            <DocumentRegistrationField id="sales-dn-registration" registrations={registrations} stored={storedRegistration}
+              value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
+              follows={invoiceId ? "Recorded under the registration of the invoice it corrects: the tax it changes was declared in that registration's return." : null}
+              note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />
             <div className="col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
               <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Undercharged / rate correction / additional charges"

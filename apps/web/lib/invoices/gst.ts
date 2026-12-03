@@ -279,6 +279,8 @@ export interface InvoiceDetail {
   shipping_bill_no?: string | null;
   shipping_bill_date?: string | null;
   port_code?: string | null;
+  /** The client's GST registration it is issued under (POST-B-091); null is the main registration. */
+  registration_gstin?: string | null;
   notes: string | null;
   // Invoice-level round-off to the nearest ₹1 is opt-in (migration 247);
   // absent/false means the invoice carries its exact calculated amount.

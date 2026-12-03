@@ -80,6 +80,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("payroll_employees", "fixed_term_employment"): "migration 770 (POST-A-526): an employee recorded as on fixed-term employment, and the contract's end date; NULL = not recorded",
     ("payroll_employees", "fixed_term_end_date"): "migration 770 (POST-A-526): an employee recorded as on fixed-term employment, and the contract's end date; NULL = not recorded",
     ("payroll_employees", "staff_user_id"): "migration 776 (POST-A-540): the team member (users.id) an employee of the firm's own payroll is; NULL = not linked",
+    ("client_sales_invoices", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued under; NULL = the main one",
+    ("credit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued under; NULL = the main one",
+    ("sales_debit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued under; NULL = the main one",
 }
 
 

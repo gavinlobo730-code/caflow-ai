@@ -31,6 +31,7 @@ from services import draft_document_lines
 from services.document_header_writer import update_header
 from services import issue_readiness_service
 from services import named_row_ownership
+from services import document_registration
 from domain.gst import place_of_supply
 from domain.gst import inter_state as _inter_state
 from domain.gst import supply_classification
@@ -718,6 +719,13 @@ def create_invoice(
         raise HTTPException(status_code=500, detail="Unable to create invoice. Please try again.") from e
 
 
+def _supplier_registration(db, firm_id: str, client_id: str, data: dict, client_rec: dict):
+    """The registration an invoice is issued under and the state it is supplied from (POST-B-091): the chosen additional
+    registration's state, or for the main registration the client's own chain (`place_of_supply.supplier_state_code`), as before."""
+    registration = document_registration.choose(db, firm_id, client_id, data.get("registration_gstin"), on=data["invoice_date"])
+    return registration, registration.state_code or place_of_supply.supplier_state_code(client_rec) or ""
+
+
 def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[dict] = None) -> dict:
     """Shared invoice-creation logic used by both create_invoice and the bulk
     import endpoint below — extracted verbatim (no behavior change for a
@@ -757,7 +765,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
     customer: dict = {}
     if _USE_MOCK:
         # Mock mode has no clients table; the fixture firm sits in Maharashtra.
-        client_state_code = "27"
+        registration, client_state_code = document_registration.MAIN, "27"
     else:
         from core.supabase_client import get_supabase
         db = get_supabase()
@@ -809,7 +817,10 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         # carried the chain since it was written: the GSTIN first, because
         # CGST §25 makes its first two characters the registration's state,
         # then the recorded column.
-        client_state_code = place_of_supply.supplier_state_code(client_rec) or ""
+        # WHICH OF THE CLIENT'S REGISTRATIONS ISSUES IT (POST-B-091): an invoice under an additional registration is supplied from
+        # that registration's state, so the supplier's state, and with it IGST against CGST and SGST, is the registration's. None
+        # chosen is the main registration and reads nothing.
+        registration, client_state_code = _supplier_registration(db, firm_id, client_id, data, client_rec)
 
     if bulk_cache is not None:
         # Rule 46(b) applies to an imported number exactly as it does to a typed
@@ -1235,6 +1246,7 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
         "firm_id":               firm_id,
         "client_id":             client_id,
         "customer_id":           data["customer_id"],
+        "registration_gstin":    registration.stored,
         "invoice_no":            invoice_no,
         "invoice_date":          data["invoice_date"],
         "due_date":              eff_due_date,
@@ -1804,9 +1816,10 @@ def _reject_locked_invoice_fields(data: dict) -> None:
         )
 
 
-def _reject_an_edit_the_invoice_cannot_take(status: str, data: dict) -> None:
-    """The two refusals an edit of an existing invoice can meet before it is applied, as one call (the route sits at the lint
-    ratchet's statement baseline): an issued invoice's locked fields, and a draft's document discount sent without its lines.
+def _reject_an_edit_the_invoice_cannot_take(status: str, data: dict, *, db=None, firm_id: str = "", inv: Optional[dict] = None) -> None:
+    """The refusals an edit of an existing invoice can meet before it is applied, as one call (the route sits at the lint
+    ratchet's statement baseline): an issued invoice's locked fields, a draft's document discount sent without its lines, and (with
+    the stored invoice in hand) the registration a draft is moved to (`_registration_on_a_draft_edit`, POST-B-091).
 
     A document discount is spread across the lines and the tax is charged on what is left (CGST s.15(3)(a)), so it is worked out
     from the lines. Written to the header alone it would show a discount that reduced no tax, and `domain/accounting/draft_integrity`
@@ -1818,6 +1831,8 @@ def _reject_an_edit_the_invoice_cannot_take(status: str, data: dict) -> None:
             status_code=422,
             detail=("A document discount is spread over the invoice's lines and the tax is charged on what is left, so send the "
                     "lines with it and the totals are worked out again."))
+    if inv is not None:
+        _registration_on_a_draft_edit(db, firm_id, inv, data)
 
 
 def _what_the_edit_sent(model: SalesInvoiceUpdateIn) -> tuple[dict, dict, Optional[dict]]:
@@ -1837,6 +1852,41 @@ def _what_the_edit_sent(model: SalesInvoiceUpdateIn) -> tuple[dict, dict, Option
     # Always allowed regardless of status — unit alone never touches
     # rate/quantity/amount/GST, unlike a full `lines` replace.
     return data, draft_clears, data.pop("line_units", None)
+
+
+def _registration_on_a_draft_edit(db, firm_id: str, inv: dict, data: dict) -> None:
+    """The registration a draft is issued under, on an edit (POST-B-091). Asked only when the edit names a registration, or moves the
+    date of a draft under an additional one (which may not have been in force on the new day). An issued invoice never reaches here
+    with one: `_reject_an_edit_the_invoice_cannot_take` refuses it as Rule 46 content.
+
+    Another registration is another state the invoice is supplied from, so the tax on every line changes with it: the lines must come
+    with the change (as a document discount must), and whether the supply is inter-State is worked out again from the new state and
+    the place of supply, by the rule the create path uses."""
+    sent = "registration_gstin" in data
+    if not sent and not (data.get("invoice_date") and inv.get("registration_gstin")):
+        return
+    chosen = data.get("registration_gstin") if sent else inv.get("registration_gstin")
+    reg = document_registration.choose(db, firm_id, inv["client_id"], chosen, on=data.get("invoice_date") or inv.get("invoice_date"))
+    if not sent:
+        return
+    if reg.stored == (inv.get("registration_gstin") or None):
+        data.pop("registration_gstin")
+        return
+    if "lines" not in data:
+        raise HTTPException(
+            status_code=422,
+            detail=("Choosing another registration changes the state the invoice is supplied from, and with it the tax on every "
+                    "line, so send the lines with it and the tax is worked out again."))
+    data["registration_gstin"] = reg.stored
+    supplier = reg.state_code
+    if supplier is None:
+        client = (db.table("clients").select("gstin, state_code").eq("id", inv["client_id"]).eq("firm_id", firm_id)
+                  .limit(1).execute().data or [{}])[0]
+        supplier = place_of_supply.supplier_state_code(client) or ""
+    merged = {**inv, **data}
+    data["is_interstate"], _reason = _inter_state.is_inter_state(
+        gst_treatment=_gst_treatment_for(merged), supplier_state_code=supplier,
+        place_of_supply=merged.get("supply_state_code") or "", stated=data.get("is_interstate"))
 
 
 @router.patch("/{invoice_id}")
@@ -1890,7 +1940,7 @@ def update_invoice(
         if status == "cancelled":
             raise HTTPException(status_code=422, detail="Cancelled invoices cannot be updated")
         put_back_on_a_draft(data, draft_clears, status)
-        _reject_an_edit_the_invoice_cannot_take(status, data)
+        _reject_an_edit_the_invoice_cannot_take(status, data, db=db, firm_id=firm_id, inv=resp.data[0])
         if "invoice_no" in data:
             _assert_invoice_no_available(
                 db, firm_id, resp.data[0]["client_id"], data["invoice_no"], exclude_id=invoice_id,

@@ -157,6 +157,18 @@ def resolve(db, firm_id: str, client_id: str,
         raise HTTPException(status_code=422, detail=str(e)) from e
 
 
+def for_document(db, firm_id: str, client_id: str, gstin: Optional[str], *,
+                 on: Optional[str] = None) -> Optional[reg.Registration]:
+    """Which registration a document is issued or received under (POST-B-091),
+    or None for a client that holds none. `reg.for_document` is the rule; a
+    refusal is a 422 with its sentence."""
+    client = _client(db, firm_id, client_id)
+    try:
+        return reg.for_document(client, _rows(db, firm_id, client_id), gstin, on=on)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
 def documents_not_split_caveat(db, firm_id: str, client_id: str,
                                gstin: Optional[str]) -> Optional[str]:
     """`reg.documents_not_split_caveat` over this client's registrations.
@@ -266,6 +278,39 @@ def _refuse_withdraw(form: str, gstin) -> None:
                 f"the returns for the periods it was live are still owed."))
 
 
+def _refuse_withdraw_if_documents_name_it(db, firm_id: str, client_id: str, gstin) -> None:
+    """A registration a document was issued or received under is not removed (POST-B-091): the document would name a number the
+    client is no longer recorded as holding, and the return it belongs to could not be built. One literal read per table, for the
+    column scan's reason above; each stops at the first row."""
+    named = []
+    if (db.table("client_sales_invoices").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("sales invoices")
+    if (db.table("credit_notes").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("credit notes")
+    if (db.table("sales_debit_notes").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("debit notes to customers")
+    if (db.table("receipts").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("receipts")
+    if (db.table("purchase_bills").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("purchase bills")
+    if (db.table("purchase_credit_notes").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("credit notes from suppliers")
+    if (db.table("debit_notes").select("id").eq("firm_id", firm_id).eq("client_id", client_id)
+            .eq("registration_gstin", gstin).limit(1).execute().data):
+        named.append("debit notes to suppliers")
+    if named:
+        raise HTTPException(
+            status_code=409,
+            detail=(f"Documents have been recorded under {gstin} ({', '.join(named)}), so this registration cannot be removed. If "
+                    f"the registration has been cancelled or surrendered, record the date it ended instead."))
+
+
 def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
     """Remove a registration recorded in error.
 
@@ -302,6 +347,7 @@ def withdraw(db, firm_id: str, registration_id: str, *, client_id: str) -> dict:
             .eq("client_id", client_id).eq("gstin", gstin)
             .limit(1).execute().data):
         _refuse_withdraw("GSTR-3B", gstin)
+    _refuse_withdraw_if_documents_name_it(db, firm_id, client_id, gstin)
 
     rows = (db.table("client_gst_registrations")
             .update({"deleted_at": datetime.now(timezone.utc).isoformat()})

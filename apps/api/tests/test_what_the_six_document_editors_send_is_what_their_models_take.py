@@ -44,6 +44,9 @@ _SPREADS = {
     "shippingBillSent": {"shipping_bill_no", "shipping_bill_date", "port_code"},          # InvoiceEditor: the three keys of the shipping bill block, sent only while it is drawn
     "docDiscountPayload": {"discount_percent_bps", "discount_paise"},                        # InvoiceEditor: one of the two, never both
     "toClassificationPayload": {"supply_type", "invoice_type", "is_reverse_charge"},         # lib/invoices/gst.ts
+    "registrationPayload": {"registration_gstin"},             # lib/invoices/documentRegistration.ts: the registration, when it changes (POST-B-091)
+    "registrationSent": {"registration_gstin"},                # the two sales note editors: the same, on a note against no invoice
+    "registrationOnCreate": {"registration_gstin"},            # the same, on a new note against no invoice
 }
 
 

@@ -58,6 +58,16 @@ def _validate_state_code(v, *, field: str):
     return v
 
 
+def registration_choice(v: Optional[str]) -> Optional[str]:
+    """The GST registration a document is issued or received under, as the person chose it (POST-B-091): upper-cased and trimmed, a
+    blank is no choice (the client's main registration). Its shape is not judged here: whether the client HOLDS it is the stricter
+    question, asked by `services/document_registration`, and a number the client does not hold is refused there whatever its shape."""
+    if v is None:
+        return None
+    v = str(v).strip().upper()
+    return v or None
+
+
 def _validate_invoice_no_shape(v: str) -> str:
     from domain.gst.invoice_series import format_violation
     v = (v or "").strip()
@@ -373,6 +383,13 @@ class SalesInvoiceIn(BaseModel):
     shipping_bill_no: Optional[str] = None
     shipping_bill_date: Optional[str] = None   # YYYY-MM-DD
     port_code: Optional[str] = None
+    # WHICH OF THE CLIENT'S GST REGISTRATIONS ISSUES IT (POST-B-091, migration 793). None is the client's main registration.
+    registration_gstin: Optional[str] = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
+        return registration_choice(v)
 
     @field_validator("shipping_bill_date")
     @classmethod
@@ -499,6 +516,14 @@ class SalesInvoiceUpdateIn(BaseModel):
     reference_no: Optional[str] = None
     notes: Optional[str] = None
     is_inter_state: Optional[bool] = None
+    # A draft's registration (POST-B-091). Rule 46 content, so an issued invoice refuses it; to go back to the main registration,
+    # send the main GSTIN (a null reads "not sent").
+    registration_gstin: Optional[str] = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
+        return registration_choice(v)
 
     @field_validator("shipping_bill_date")
     @classmethod

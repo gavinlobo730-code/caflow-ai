@@ -617,12 +617,22 @@ def test_each_of_the_six_routes_records_the_lines_it_replaced_from_the_right_tab
 
 _IDENTIFIER_WORDS = ("pan", "gstin", "uan", "esic", "aadhaar", "aadhar", "account_no", "account_number", "ifsc", "passport")
 
+#: Columns an edit writes that look like an identifier and are recorded as they are, by a decision already taken. The client's own GST
+#: registration a document is issued under (POST-B-091): migration 336 left every GSTIN out of the audit log's redaction on purpose ("a
+#: BUSINESS identifier, public on the GST portal, and it is the key a CA reads to know which registration a change touched"), and the
+#: row-level capture records this column unredacted in the same row. Asserted against the redaction list below, so the two cannot part.
+_RECORDED_BY_DECISION = {"registration_gstin": "migration 336: a GSTIN is a business identifier and is not redacted"}
+
 
 @pytest.mark.parametrize("model", [SalesInvoiceUpdateIn, PurchaseBillUpdateIn, cn.CreditNoteUpdateIn, sdn.SalesDebitNoteUpdateIn,
                                    dn.DebitNoteUpdateIn, pcn.PurchaseCreditNoteUpdateIn])
 def test_no_column_an_edit_can_write_is_a_personal_identifier(model):
     """`audit_service` records the changed columns without the redaction the row-level path applies, because 'of 893 rows this Python
     path has written, zero carried an identifier'. That holds only while no edit can write one."""
+    from services.audit_service import AUDIT_REDACT_KEYS
+    assert not set(_RECORDED_BY_DECISION) & AUDIT_REDACT_KEYS, "a column recorded by decision is one the redaction list now takes"
     for name in model.model_fields:
+        if name in _RECORDED_BY_DECISION:
+            continue
         assert not any(w == name or name.startswith(w + "_") or name.endswith("_" + w) for w in _IDENTIFIER_WORDS), \
             f"{model.__name__}.{name} looks like an identifier: redact it in log_document_edit before recording it"

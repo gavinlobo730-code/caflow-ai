@@ -1131,6 +1131,27 @@ def _einvoice_record_for(db, firm_id: str, invoice_id: str) -> Optional[dict]:
         return None
 
 
+def _supplier_under_registration(db, firm_id: str, client: dict, registration_gstin: Optional[str]) -> dict:
+    """The supplier's particulars as the registration the invoice was issued under has them (POST-B-091). None stored is the main
+    registration, and the client row is returned as it is. An ADDITIONAL registration prints ITS GSTIN, state and address (the
+    place of business in that state, recorded on the registration): Rule 46(a) asks for the supplier's GSTIN, and the address
+    beside it is that registration's. Where the registration records no address, none is printed and the gap is reported, rather
+    than the main office's address beside another state's GSTIN. The legal name is the person's, whichever registration it is.
+    The registration is read whether or not it has since been withdrawn or has ended: the invoice was issued under it."""
+    stored = (registration_gstin or "").strip().upper()
+    if not stored:
+        return client
+    rows = (db.table("client_gst_registrations")
+            .select("gstin, state_code, trade_name, address_line1, address_line2, city, pincode")
+            .eq("firm_id", firm_id).eq("client_id", client.get("id")).eq("gstin", stored)
+            .limit(1).execute().data or [])
+    reg = rows[0] if rows else {}
+    code = reg.get("state_code") or stored[:2]
+    return {**client, "gstin": stored, "state_code": code, "state": _state_name(code), "address": None,
+            "address_line1": reg.get("address_line1"), "address_line2": reg.get("address_line2"),
+            "city": reg.get("city"), "pincode": reg.get("pincode")}
+
+
 def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tuple[bytes, str]:
     """
     Load a client_sales_invoice and render the client's own GST tax invoice.
@@ -1201,6 +1222,7 @@ def get_sales_invoice_pdf(invoice_id: str, firm_id: str, *, rest_db=None) -> tup
             f"Supplier record not found for invoice {invoice_id} — a tax invoice "
             "cannot be issued without the supplier's own particulars (Rule 46(b))."
         )
+    client = _supplier_under_registration(rest, firm_id, client, data.get("registration_gstin"))
     lines_resp = (
         rest.table("client_sales_invoice_lines")
         .select("*")

@@ -14,7 +14,7 @@ from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
-from models.invoices import InvoiceLineIn
+from models.invoices import InvoiceLineIn, registration_choice
 from core import db_provider
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
@@ -22,6 +22,7 @@ from domain.gst import compensation_cess
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
 from services import named_row_ownership
+from services import document_registration
 from services import draft_document_lines
 from core.permissions import rbac
 from core.db_provider import privileged_for
@@ -51,6 +52,9 @@ class CreditNoteIn(BaseModel):
     #: Did the goods on this note physically come back? Required to ISSUE a note that names goods (domain/inventory/note_goods).
     goods_returned: bool | None = None
     is_interstate: bool = False
+    #: Which of the client's GST registrations it is issued under (POST-B-091). A note against an invoice takes the invoice's; one
+    #: against none takes this, and none chosen is the client's main registration.
+    registration_gstin: str | None = None
     #: The note the Notes box on the new-credit-note screen takes. The create model had no such field, so a note typed there was dropped on the way
     #: in and the note was saved without it (POST-A-399): the edit door has always had it.
     notes: str | None = None
@@ -59,6 +63,11 @@ class CreditNoteIn(BaseModel):
     @classmethod
     def _a_blank_note_is_no_note(cls, v):
         return (v.strip() or None) if isinstance(v, str) else v
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
     @field_validator("lines")
     @classmethod
@@ -83,6 +92,13 @@ class CreditNoteUpdateIn(BaseModel):
     is_interstate: bool | None = None
     lines: list[InvoiceLineIn] | None = None
     notes: str | None = None
+    #: A draft's registration (POST-B-091); refused on an issued note. A null reads "not sent".
+    registration_gstin: str | None = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -334,7 +350,7 @@ def create_credit_note(
                     # system the client migrated from: reducing this client's
                     # output tax by it claims a relief against a liability its
                     # own returns never carried (ACC-14, migration 391).
-                    .select("is_interstate, invoice_date, is_opening")
+                    .select("is_interstate, invoice_date, is_opening, registration_gstin")
                     .eq("id", data["sales_invoice_id"])
                     .eq("firm_id", firm_id)
                     # CLIENT-SCOPED, and it was not (SALES-30). The service-role
@@ -381,6 +397,12 @@ def create_credit_note(
                             "that issued the invoice, or record the adjustment as "
                             "a change to the opening balance."))
                 is_interstate = original_invoice.get("is_interstate", False)
+
+        # WHICH REGISTRATION ISSUES IT (POST-B-091): the invoice's, for a note against one; the one chosen, for a note against none.
+        registration = document_registration.MAIN if _USE_MOCK else document_registration.for_note(
+            db, firm_id or "", client_id, original_table=document_registration.SALES_INVOICE,   # type: ignore[possibly-undefined]
+            original_id=data.get("sales_invoice_id"), original_stored=(original_invoice or {}).get("registration_gstin") or "",
+            chosen=data.get("registration_gstin"), on=data["credit_note_date"], note="credit note")
 
         # Compute lines (shared with the PATCH endpoint — see _compute_lines)
         computed_lines, total_taxable, total_cgst, total_sgst, total_igst = _compute_lines(
@@ -472,6 +494,7 @@ def create_credit_note(
             "client_id":            client_id,
             "customer_id":          data["customer_id"],
             "sales_invoice_id":     data.get("sales_invoice_id"),
+            "registration_gstin":   registration.stored,
             "credit_note_date":     data["credit_note_date"],
             "reason":               data.get("reason", ""),
             "notes":                data.get("notes"),
@@ -625,6 +648,9 @@ def update_credit_note(cn_id: str, data: CreditNoteUpdateIn, current_user: dict 
                 detail="Only a draft credit note can be edited — issue a new credit note to correct an issued one (CGST Act §34).",
             )
         put_back_on_a_draft(data, draft_clears, status)
+        document_registration.on_note_edit(db, firm_id or "", c, data, link_field="sales_invoice_id", date_field="credit_note_date",
+                                           original_table=document_registration.SALES_INVOICE,
+                                           cleared="sales_invoice_id" in draft_clears, note="credit note")
         if data.get("credit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["credit_note_date"])
             if not _USE_MOCK:

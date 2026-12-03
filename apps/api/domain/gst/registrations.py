@@ -263,6 +263,72 @@ def resolve(client: dict[str, Any], rows: list[dict[str, Any]],
         f"GST registrations before filing under it.")
 
 
+# ── Which registration a DOCUMENT is issued or received under (POST-B-091) ───
+
+def for_document(client: dict[str, Any], rows: list[dict[str, Any]],
+                 gstin: Optional[str], *, on: Optional[str] = None) -> Optional[Registration]:
+    """The registration an invoice, bill, note or receipt is issued or received
+    under, or None for a client that holds no registration at all.
+
+    `gstin` is what the person chose; none chosen is the client's MAIN
+    registration, as the owner decided (29-11-2026). A GSTIN the client does not
+    hold is refused, never replaced by the main one: a document filed under the
+    wrong registration is the failure this column exists to prevent, and the
+    database refuses it too (migration 793).
+
+    THE DATE IS ASKED OF AN ADDITIONAL REGISTRATION ONLY. A registration
+    recorded with the day it began or ended (`effective_from`, `effective_to`)
+    was not the client's on a day outside them, so a document dated there under
+    it is refused in words. The MAIN registration is not asked: nothing has
+    asked it before, a migrated client's opening documents predate whatever
+    registration date was typed, and refusing every such document now would
+    be a new rule this change was not asked to make.
+
+    An unregistered client (no GSTIN anywhere) answers None when nothing is
+    chosen, and refuses a chosen GSTIN, because it holds none to choose.
+    """
+    regs = all_registrations(client, rows)
+    wanted = (gstin or "").strip().upper()
+    if not regs:
+        if not wanted:
+            return None
+        raise ValueError(
+            f"This client has no GST registration recorded, so a document "
+            f"cannot be issued or received under {wanted}. Record the GSTIN on "
+            f"the client first.")
+    chosen = next((r for r in regs if r.gstin == wanted), None) if wanted else regs[0]
+    if chosen is None:
+        raise ValueError(
+            f"{wanted} is not a GST registration of this client, so a document "
+            f"cannot be issued or received under it. The registrations on file "
+            f"are: {', '.join(r.gstin for r in regs)}.")
+    day = (str(on)[:10] if on else "")
+    if not chosen.is_primary and day:
+        if chosen.effective_from and day < chosen.effective_from[:10]:
+            raise ValueError(
+                f"{chosen.gstin} is recorded as a registration of this client "
+                f"from {chosen.effective_from[:10]}, so a document dated {day} "
+                f"cannot be issued or received under it. Choose the "
+                f"registration that was in force on that day.")
+        if chosen.effective_to and day > chosen.effective_to[:10]:
+            raise ValueError(
+                f"{chosen.gstin} is recorded as having ended on "
+                f"{chosen.effective_to[:10]}, so a document dated {day} cannot "
+                f"be issued or received under it. Choose the registration that "
+                f"was in force on that day.")
+    return chosen
+
+
+def belongs_to(document_gstin: Optional[str], registration: Registration) -> bool:
+    """Whether a document's stored `registration_gstin` puts it under this
+    registration. None stored is the MAIN registration's (migration 793: every
+    document written before it carries none)."""
+    stored = (document_gstin or "").strip().upper()
+    if not stored:
+        return registration.is_primary
+    return stored == registration.gstin
+
+
 # ── What a return for ONE registration can honestly say (GST-05) ─────────────
 
 def documents_not_split_caveat(regs: list[Registration],
