@@ -1951,6 +1951,8 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
 
   // The month the FILE names — only once the server has cleared the file.
   const period = inspection?.ok ? inspection.period : null;
+  // ...and the registration it names: each registration keeps its own reconciliation for a month (POST-B-091, migration 794).
+  const registrationGstin = inspection?.ok ? inspection.registration?.gstin ?? null : null;
 
   // What the LAST reconciliation for this period found. The whole reason the
   // answer is persisted: the browser reconciliation this replaces started from
@@ -1962,12 +1964,13 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
       try {
         const r = await apiFetch(
           `/api/gst-workspace/gstr2b/reconciliation?client_id=${encodeURIComponent(clientId)}`
-          + `&period=${encodeURIComponent(period)}`);
+          + `&period=${encodeURIComponent(period)}`
+          + (registrationGstin ? `&gstin=${encodeURIComponent(registrationGstin)}` : ""));
         if (!cancelled && r.success) setSaved(r.data);
       } catch { /* leave it; the upload answers definitively */ }
     })();
     return () => { cancelled = true; };
-  }, [clientId, period]);
+  }, [clientId, period, registrationGstin]);
 
   function forgetFile() {
     setFileName(null);

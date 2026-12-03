@@ -467,7 +467,7 @@ def _with_outstanding_amendments(db, firm_id: str, client_id: str, period: str,
     """
     from services.gst_amendment_service import apply_amendments, outstanding_amendments
     outstanding = outstanding_amendments(db, firm_id, client_id,
-                                         base.get("period") or period)
+                                         base.get("period") or period, gstin=base.get("gstin"))
     return apply_amendments(base["payload"], outstanding), {
         "included": True,
         "sections": sorted((outstanding.get("sections") or {}).keys()),

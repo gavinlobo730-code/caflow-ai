@@ -676,13 +676,16 @@ def _gstr2a_for_periods(db, firm_id, client_id, periods) -> list[dict]:
     # 340) and is the key the per-document pass joins on; `match_status`,
     # `itc_available` and `itc_unavailable_reason_code` are the answer it
     # recorded. All four have been stored since 340 and nothing read them.
+    #
+    # THE REGISTRATION'S OWN 2B (POST-B-091, migration 794): a 2B is generated for one GSTIN, so a return for one registration reads
+    # the documents reported to it; `registration_gstin` is in the projection because the filter reads it off the row.
     keys = [str(p) for p in (periods or []) if p]
-    return fetch_all(lambda: db.table("gstr2a_records")
+    return gst_registration_scope.keep(fetch_all(lambda: db.table("gstr2a_records")
             .select("id, taxable_value_paise, igst_paise, cgst_paise, "
                     "sgst_paise, cess_paise, purchase_bill_id, match_status, "
-                    "itc_available, itc_unavailable_reason_code")
+                    "itc_available, itc_unavailable_reason_code, registration_gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .in_("return_period", keys))
+            .in_("return_period", keys)))
 
 
 def _2a_counting_towards_the_cap(rows) -> list[dict]:

@@ -44,6 +44,7 @@ from core.db_provider import privileged_for
 from domain.accounting import opening_documents as _opening
 from domain.gst import draft_bill_from_2b, gstr2b_intake, itc_probable
 from domain.gst.gstr2b_routing import Holder, normalise as _normalise_gstin
+from services import gst_registration_scope
 from domain.gst.gstr2b import GSTR2BFile, parse_gstr2b
 from domain.gst.itc_matching import (
     BookBill, PortalDocument, Reconciliation, defaulters, reconcile,
@@ -91,12 +92,15 @@ def read_book_bills(db, firm_id: str, client_id: str, period: str) -> list[BookB
     rows = _opening.without_carried_over(fetch_all(
         lambda: db.table("purchase_bills")
             .select("id, vendor_id, bill_no, bill_date, taxable_amount_paise, "
-                    "igst_paise, cgst_paise, sgst_paise, status, is_opening")
+                    "igst_paise, cgst_paise, sgst_paise, status, is_opening, registration_gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .in_("status", list(BILL_ON_THE_BOOKS))
             .is_("deleted_at", "null")
             .gte("bill_date", start).lte("bill_date", end)))
 
+    # THE BILLS OF THE REGISTRATION THE 2B IS FOR (POST-B-091): a 2B lists what suppliers reported to one GSTIN, so it is matched
+    # against the bills received under that GSTIN (the scope `reconcile_2b` opens); with no scope open, every bill, as before.
+    rows = gst_registration_scope.keep(rows)
     vendor_ids = sorted({r.get("vendor_id") for r in rows if r.get("vendor_id")})
     gstins: dict[str, str] = {}
     names: dict[str, str] = {}
@@ -243,7 +247,8 @@ def reconcile_2b(db, *, firm_id: str, client_id: str, period: str,
     if intake.refusals:
         raise ValueError(" ".join(intake.refusals))
 
-    bills = read_book_bills(db, firm_id, client_id, period)
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, parsed.gstin):
+        bills = read_book_bills(db, firm_id, client_id, period)
     rec = reconcile(bills, _portal_documents(parsed))
     rows = _record_rows(firm_id, client_id, period, parsed, rec)
 
@@ -424,9 +429,9 @@ def previous_reconciliation(db, *, firm_id: str, client_id: str,
     `gstin` is the registration that reconciliation was for: a client with two
     holds one a month, and only the same registration's download can be older.
     """
-    rows = (db.table("gstr2b_reconciliations").select("reconciled_at, generated_on, gstin")
+    rows = gst_registration_scope.keep_by((db.table("gstr2b_reconciliations").select("reconciled_at, generated_on, gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("return_period", period).limit(1).execute().data) or []
+            .eq("return_period", period).execute().data) or [], "gstin")
     return rows[0] if rows else None
 
 
@@ -481,15 +486,21 @@ def log_discrepancies(timeline, *, firm_id: str, client_id: str, period: str,
     )
 
 
-def read_reconciliation(db, *, firm_id: str, client_id: str, period: str) -> dict:
-    """What was persisted, for a screen reopening next month.
+def read_reconciliation(db, *, firm_id: str, client_id: str, period: str, gstin: Optional[str] = None) -> dict:
+    """What was persisted, for a screen reopening next month: the reconciliation of the registration `gstin` names (None: the main
+    one), since each registration keeps its own for a month (POST-B-091, migration 794).
 
     The whole point of persisting: the browser reconciliation this replaces
     started from zero every time it was opened.
     """
-    rows = fetch_all(lambda: db.table("gstr2a_records").select("*")
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin):
+        return _read_reconciliation(db, firm_id=firm_id, client_id=client_id, period=period)
+
+
+def _read_reconciliation(db, *, firm_id: str, client_id: str, period: str) -> dict:
+    rows = gst_registration_scope.keep(fetch_all(lambda: db.table("gstr2a_records").select("*")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("return_period", period))
+            .eq("return_period", period)))
     counts: dict[str, int] = {}
     for r in rows:
         counts[r.get("match_status") or "unmatched"] = counts.get(
@@ -498,9 +509,9 @@ def read_reconciliation(db, *, firm_id: str, client_id: str, period: str) -> dic
     # The HEADER, so the screen can tell "reconciled, and the 2B was empty" from
     # "never reconciled". Zero records means opposite things in those two cases
     # and the record count alone cannot say which.
-    header = (db.table("gstr2b_reconciliations").select("*")
+    header = gst_registration_scope.keep_by((db.table("gstr2b_reconciliations").select("*")
               .eq("firm_id", firm_id).eq("client_id", client_id)
-              .eq("return_period", period).limit(1).execute().data) or []
+              .eq("return_period", period).execute().data) or [], "gstin")
     head = header[0] if header else None
 
     return {
@@ -610,6 +621,11 @@ def _replace_period(db, *, firm_id: str, client_id: str, period: str,
     pinned by a parity test, while these two only WRITE.
     """
     header = _header_row(parsed, len(rows), book_bill_count, problems)
+    # WHICH REGISTRATION'S 2B (POST-B-091, migration 794): the file's GSTIN, or the main one where it names none. Each document row
+    # carries it, and only that registration's earlier reconciliation is replaced, on both paths (the SQL function decides the same).
+    main = _main_gstin(db, firm_id, client_id)
+    registration = _normalise_gstin(header.get("gstin")) or main
+    rows = [{**r, "registration_gstin": registration} for r in rows]
 
     rpc = getattr(db, "rpc", None)
     if callable(rpc):
@@ -638,17 +654,39 @@ def _replace_period(db, *, firm_id: str, client_id: str, period: str,
                 "falling back to a non-atomic replace for %s %s",
                 client_id, period)
 
-    (db.table("gstr2a_records")
-       .delete().eq("firm_id", firm_id).eq("client_id", client_id)
-       .eq("return_period", period).execute())
+    _delete_registrations_period(db, "gstr2a_records", "registration_gstin", firm_id=firm_id, client_id=client_id, period=period,
+                                 registration=registration, main=main)
     for i in range(0, len(rows), 500):
         db.table("gstr2a_records").insert(rows[i:i + 500]).execute()
 
     # Written AFTER the documents so a failed document insert leaves no header
     # claiming a reconciliation that did not land.
+    _delete_registrations_period(db, "gstr2b_reconciliations", "gstin", firm_id=firm_id, client_id=client_id, period=period,
+                                 registration=registration, main=main)
     _record_reconciliation(
         db, firm_id=firm_id, client_id=client_id, period=period,
-        header=header)
+        header={**header, "gstin": registration})
+
+
+def _main_gstin(db, firm_id: str, client_id: str) -> Optional[str]:
+    rows = db.table("clients").select("gstin").eq("id", client_id).eq("firm_id", firm_id).limit(1).execute().data or []
+    return (_normalise_gstin(rows[0].get("gstin")) or None) if rows else None
+
+
+def _delete_registrations_period(db, table: str, column: str, *, firm_id: str, client_id: str, period: str,
+                                 registration: Optional[str], main: Optional[str]) -> None:
+    """The non-atomic path's delete of one registration's month (the SQL function's own rule): a stored row is the registration it
+    names, or the main one where it names none. The table and column are one of two pairs, named by the caller."""
+    if table == "gstr2a_records":
+        named = db.table("gstr2a_records").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
+        unnamed = db.table("gstr2a_records").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
+    else:
+        named = db.table("gstr2b_reconciliations").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
+        unnamed = db.table("gstr2b_reconciliations").delete().eq("firm_id", firm_id).eq("client_id", client_id).eq("return_period", period)
+    if registration:
+        named.eq(column, registration).execute()
+    if registration == main:
+        unnamed.is_(column, "null").execute()
 
 
 def _record_reconciliation(db, *, firm_id: str, client_id: str, period: str,
@@ -658,13 +696,10 @@ def _record_reconciliation(db, *, firm_id: str, client_id: str, period: str,
     The NON-ATOMIC path only; _replace_period prefers migration 366's RPC and
     calls this when the database has no SQL functions (mock mode, local dev).
 
-    Replace, not upsert-by-id: a re-upload for the same period supersedes the
-    earlier answer completely, exactly as the document rows do. Two statements
-    rather than one because the FakeDB used by the mock suite has no upsert.
+    Replace, not upsert-by-id: a re-upload for the same period and registration supersedes the earlier answer completely, exactly
+    as the document rows do; the caller deletes that registration's earlier header first (`_delete_registrations_period`), because
+    since migration 794 each registration keeps its own and another registration's must survive.
     """
-    (db.table("gstr2b_reconciliations")
-       .delete().eq("firm_id", firm_id).eq("client_id", client_id)
-       .eq("return_period", period).execute())
     now = datetime.now(timezone.utc).isoformat()
     # WRITTEN OUT, not `**header`. tests/test_backend_inserts_supply_every_
     # required_column_pg.py reads this payload STATICALLY to check it against
@@ -697,10 +732,11 @@ def was_reconciled(db, *, firm_id: str, client_id: str, period: str) -> bool:
     no 2B at all leaves book ITC alone. Asking the document rows conflates them
     and answers "no cap" to both — which claims the credit §16(2)(aa) withholds.
     """
-    rows = (db.table("gstr2b_reconciliations").select("id")
+    # The open scope's registration's own (POST-B-091): another registration's 2B says nothing about this one's credit.
+    rows = (db.table("gstr2b_reconciliations").select("id, gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
-            .eq("return_period", period).limit(1).execute().data) or []
-    return len(rows) > 0
+            .eq("return_period", period).execute().data) or []
+    return len(gst_registration_scope.keep_by(rows, "gstin")) > 0
 
 
 def reconciled_periods(db, *, firm_id: str, client_id: str) -> list[str]:
@@ -734,9 +770,10 @@ def reconciled_at_by_period(db, *, firm_id: str, client_id: str) -> dict[str, st
     re-upload replaces the header, so the value always names the LAST
     reconciliation of that period, which is the one whose match is stored.
     """
-    rows = fetch_all(lambda: db.table("gstr2b_reconciliations")
-                         .select("id, return_period, reconciled_at")
-                         .eq("firm_id", firm_id).eq("client_id", client_id))
+    # The open scope's registration's own (POST-B-091): each registration keeps its own reconciliation for a month (migration 794).
+    rows = gst_registration_scope.keep_by(fetch_all(lambda: db.table("gstr2b_reconciliations")
+                         .select("id, return_period, reconciled_at, gstin")
+                         .eq("firm_id", firm_id).eq("client_id", client_id)), "gstin")
     out: dict[str, str] = {}
     for r in rows:
         period = str(r.get("return_period") or "")

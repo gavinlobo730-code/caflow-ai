@@ -114,3 +114,12 @@ def unscoped() -> Iterator[None]:
 #: could never agree with the whole ledger, and a difference it showed would be no difference at all.
 LEDGER_IS_THE_CLIENTS = ("The ledger is not split by GST registration, so this check compares all of this client's documents, under "
                          "every registration, with the ledger. The figures of this return are this registration's share.")
+
+
+def keep_by(rows: list[dict], field: str) -> list[dict]:
+    """`keep` for a table that names its registration in another column (a 2B reconciliation's header carries it as `gstin`)."""
+    scope = _ACTIVE.get()
+    if scope is None:
+        return rows
+    registration, regs = scope
+    return [r for r in rows if reg.belongs_to(r.get(field), registration, list(regs))]

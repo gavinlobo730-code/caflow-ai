@@ -172,14 +172,13 @@ def test_a_2b_with_no_documents_is_still_a_2b():
     assert got.is_gstr2b and got.can_reconcile
 
 
-def test_several_registrations_name_what_a_month_holds_one_of():
+def test_several_registrations_owe_no_caveat_since_each_keeps_its_own():
+    """POST-B-091 (migrations 793 and 794): a 2B is matched against its own registration's bills and each registration keeps its own
+    reconciliation for the month, so the sentence that said otherwise is gone."""
     held = [_reg(PRIMARY, True), _reg(SECOND)]
     for which in (PRIMARY, SECOND):
         got = gstr2b_intake.assess(parse_gstr2b(_raw(gstin=which)), registrations=held)
-        assert got.registration_caveat, "the primary's 2B over-reports exactly as much"
-        assert "REPLACES" in got.registration_caveat
-        assert "2" in got.registration_caveat
-        assert (SECOND if which == PRIMARY else PRIMARY) in got.registration_caveat
+        assert got.can_reconcile and got.registration_caveat is None
 
 
 def test_one_registration_owes_no_caveat():
@@ -377,15 +376,12 @@ def test_a_client_with_no_gstin_recorded_refuses_every_file(live):
     assert db.writes == []
 
 
-def test_a_second_registrations_file_is_accepted_and_carries_the_caveat(live):
+def test_a_second_registrations_file_is_accepted_as_its_own(live):
     store = _world(extra_registrations=[SECOND])
     live(store)
     data = _upload(_raw(gstin=SECOND))["data"]
-    assert data["persisted"] is True
-    assert "REPLACES" in data["registration_caveat"]
-    assert data["registration_caveat"] in data["problems"], (
-        "a caveat the screen's problem box does not show is served and rendered "
-        "by nothing")
+    assert data["persisted"] is True and data["registration_caveat"] is None
+    assert [r.get("registration_gstin") for r in store["gstr2a_records"]] == [SECOND]
 
 
 def test_a_file_that_is_not_a_2b_is_reported_and_still_persists_no_reconciliation(live):
@@ -415,7 +411,7 @@ def test_inspect_reads_the_month_and_the_registration_and_writes_nothing(live):
     assert data["registration"]["is_primary"] is False
     assert data["document_count"] == 1
     assert data["refusals"] == []
-    assert data["registration_caveat"]
+    assert data["registration_caveat"] is None
     assert db.writes == [], "inspect is a POST only because of the file's size"
 
 

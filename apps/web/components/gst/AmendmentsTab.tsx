@@ -37,6 +37,8 @@ import type {
 // string that GSTN reads as month 20.
 import { gstPeriodLabel as periodLabel, isGstPeriod as isPeriod } from "@/lib/gst/period";
 import { Callout } from "@/components/ui/callout";
+import { RegistrationPicker, useRegistrationChoice } from "@/components/gst/RegistrationPicker";
+import { withRegistration } from "@/lib/gst/registrationChoice";
 import { formatPaise } from "@/lib/money/format";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
@@ -150,23 +152,28 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
   const [built, setBuilt] = useState<GSTR1WithAmendments | null>(null);
   const [busy, setBusy] = useState<"exceptions" | "amendments" | "build" | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // WHICH REGISTRATION (POST-B-091): each files its own GSTR-1, so its filed returns, their drift and the amendments it owes are
+  // its own. The list, its order and any refusal are the server's (`RegistrationPicker`).
+  const reg = useRegistrationChoice(clientId);
+  const choice = reg.choice;
 
   const run = useCallback(async (
     kind: "exceptions" | "amendments" | "build", period: string,
   ) => {
+    if (choice.refused) { setErr(choice.refused); return; }
     setBusy(kind); setErr(null);
     try {
       if (kind === "exceptions") {
-        const res = await api.gstWorkspace.gstr1Exceptions(clientId, period);
+        const res = await api.gstWorkspace.gstr1Exceptions(clientId, period, choice.gstin);
         if (!res?.success) throw new Error(res?.error ?? "That did not load.");
         setExceptions(res.data);
       } else if (kind === "amendments") {
-        const res = await api.gstWorkspace.gstr1Amendments(clientId, period);
+        const res = await api.gstWorkspace.gstr1Amendments(clientId, period, choice.gstin);
         if (!res?.success) throw new Error(res?.error ?? "That did not load.");
         setAmendments(objectWithLists<GSTR1AmendmentsReport>(res.data, "carry_forward", "closing_soon", "expired", "needs_decision", "sections", "source_periods"));
       } else {
         const res = await api.gstReturns.gstr1WithAmendments(
-          { client_id: clientId, period });
+          withRegistration({ client_id: clientId, period }, choice));
         if (!res?.success) throw new Error(res?.error ?? "That did not build.");
         setBuilt(res.data);
       }
@@ -176,7 +183,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
       if (kind === "amendments") setAmendments(null);
       if (kind === "build") setBuilt(null);
     } finally { setBusy(null); }
-  }, [clientId]);
+  }, [clientId, choice]);
 
   useEffect(() => { setExceptions(null); setBuilt(null); setAmendments(null); }, [clientId]);
 
@@ -194,6 +201,9 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
           Nothing on this tab files anything or alters a return.
         </p>
       </div>
+
+      <RegistrationPicker state={reg} id="amendments-registration" disabled={busy !== null}
+        onChange={() => { setExceptions(null); setAmendments(null); setBuilt(null); }} />
 
       {err && <Callout tone="problem">{err}</Callout>}
 

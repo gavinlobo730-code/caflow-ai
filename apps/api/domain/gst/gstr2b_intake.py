@@ -133,25 +133,11 @@ class Intake:
         return self.is_gstr2b and not self.refusals
 
 
-def two_b_not_split_caveat(regs: Sequence[Registration],
-                           chosen_gstin: str) -> Optional[str]:
-    """The sentence a 2B owes when its client holds several registrations.
-
-    Applies to EVERY registration of such a client, the primary included, for
-    `documents_not_split_caveat`'s reason: the primary's 2B is matched against
-    the same client-wide bills, so it over-reports exactly as much.
-    """
-    if len(regs) < 2 or not any(r.gstin == chosen_gstin for r in regs):
-        return None
-    others = ", ".join(r.gstin for r in regs if r.gstin != chosen_gstin)
-    return (
-        f"This client holds {len(regs)} GST registrations and no purchase bill "
-        f"records which one it was received under. This GSTR-2B for "
-        f"{chosen_gstin} is therefore matched against ALL of the client's bills "
-        f"for the month, including any that belong to {others}, and it REPLACES "
-        f"any GSTR-2B already reconciled for this month under another "
-        f"registration — a month holds one reconciliation per client, not one "
-        f"per GSTIN.")
+# A 2B FOR ONE OF SEVERAL REGISTRATIONS OWES NO SENTENCE NOW (POST-B-091). It used to say that the file was matched against all of
+# the client's bills and replaced any other registration's 2B for the month, because a month held one reconciliation per client and
+# no bill named its registration. Since migrations 793 and 794 each bill names its registration, a 2B is matched against the bills of
+# the registration it names, and each registration keeps its own reconciliation; `Intake.registration_caveat` stays on the wire as
+# None.
 
 
 # ── a download that replaces an earlier one ──────────────────────────────────
@@ -285,7 +271,7 @@ def assess(parsed: GSTR2BFile, *, typed_period: Optional[str] = None,
                 f"{held}. Upload the file downloaded for one of those, or record "
                 f"{gstin} under the client's GST registrations first.")
         else:
-            caveat = two_b_not_split_caveat(registrations, gstin)
+            caveat = None
 
     if refusals:
         # A refused file has no month to reconcile against and no registration

@@ -1501,9 +1501,10 @@ def read_gstr2b_reconciliation(
     client_id: str = Query(...),
     *,
     period: Annotated[PeriodMMYYYY, Query(description='MMYYYY e.g. 042025')],
+    gstin: Annotated[Optional[str], Query(description="Which registration's reconciliation; omit for the main one (POST-B-091)")] = None,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
-    """What the last reconciliation for this period found.
+    """What the last reconciliation for this period found, for one registration: each keeps its own (migration 794).
 
     The reason this exists at all: the reconciliation it replaces ran in the
     browser and threw its answer away on refresh, so reopening the screen next
@@ -1517,7 +1518,7 @@ def read_gstr2b_reconciliation(
     from core.supabase_client import get_supabase
     return api_response(True, gst_2b_reconciliation_service.read_reconciliation(
         get_supabase(), firm_id=current_user["firm_id"],
-        client_id=client_id, period=period))
+        client_id=client_id, period=period, gstin=gstin))
 
 
 class GSTR9In(BaseModel):
@@ -1987,9 +1988,10 @@ def gstr1_outstanding_amendments(
     client_id: str = Query(..., description="Client whose filed periods to check"),
     *,
     period: Annotated[PeriodMMYYYY, Query(description='MMYYYY of the return being prepared')],
+    gstin: Annotated[Optional[str], Query(description="Which registration's return; omit for the main one (POST-B-091)")] = None,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
-    """What this period's GSTR-1 must carry from earlier periods already filed.
+    """What this period's GSTR-1 must carry from earlier periods already filed, for one registration (each files its own).
 
     CGST Act §37: a filed GSTR-1 cannot be revised, so a correction to it is
     declared in a LATER return's amendment tables — 9A for invoices, 9C for
@@ -2023,7 +2025,7 @@ def gstr1_outstanding_amendments(
     from core.supabase_client import get_supabase
     from services.gst_amendment_service import outstanding_amendments
     return api_response(True, outstanding_amendments(
-        get_supabase(), current_user["firm_id"], client_id, period))
+        get_supabase(), current_user["firm_id"], client_id, period, gstin=gstin))
 
 
 @router.get("/gstr1/exceptions")

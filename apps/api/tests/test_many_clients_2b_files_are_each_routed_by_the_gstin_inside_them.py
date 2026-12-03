@@ -390,8 +390,8 @@ def test_an_additional_registration_routes_to_its_client():
     _db, out = _run(store, [_file("depot.json", second)])
     r = out["results"][0]
     assert r["status"] == "reconciled" and r["client_id"] == "c1"
-    assert r["registration_caveat"] and "REPLACES" in r["registration_caveat"]
-    assert r["needs_attention"] is True
+    # POST-B-091: an additional registration's 2B is reconciled as its own, so it owes no caveat.
+    assert r["registration_caveat"] is None
 
 
 def test_a_deleted_client_and_a_deleted_registration_hold_nothing():
@@ -548,17 +548,16 @@ def _two_registrations():
     return _world(registrations=[reg]), CLIENTS["c1"][1], second
 
 
-def test_another_registrations_download_is_not_refused_as_older_and_replaces_with_the_registration_caveat():
-    """A client with two registrations holds one reconciliation per month. A 2B of the OTHER registration is not a stale download of
-    the one reconciled, so comparing their dates and refusing it said something false; it takes the replace path the intake names."""
+def test_another_registrations_download_is_kept_beside_the_first_and_replaces_nothing():
+    """POST-B-091 (migration 794): each registration keeps its own reconciliation for a month. A 2B of the OTHER registration is not a
+    stale download of the one reconciled and does not replace it: it is reconciled as its own, and both are kept."""
     store, primary, second = _two_registrations()
     _run(store, [_file("primary.json", primary, gendt="20-05-2025", number="INV-PRIMARY")])
     _db, out = _run(store, [_file("depot.json", second, gendt="14-05-2025", number="INV-DEPOT")])
     (r,) = out["results"]
     assert r["status"] == "reconciled" and r["client_id"] == "c1", r.get("reason")
-    assert r["registration_caveat"] and "REPLACES" in r["registration_caveat"]
-    assert r["replaced_earlier"] and r["replaced_earlier"]["generated_on"] == "20-05-2025"
-    assert [x["invoice_number"] for x in store["gstr2a_records"]] == ["INV-DEPOT"]
+    assert r["registration_caveat"] is None and not r["replaced_earlier"]
+    assert sorted(x["invoice_number"] for x in store["gstr2a_records"]) == ["INV-DEPOT", "INV-PRIMARY"]
 
 
 @pytest.mark.parametrize("recorded", ["same", "blank"])

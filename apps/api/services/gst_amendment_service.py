@@ -39,6 +39,7 @@ from domain.gst.amendments import SECTION_TABLE, group_amendments, merge_into_pa
 from domain.gst.correction_window import fy_label, is_actionable, window_for
 from services import gst_read_memo
 from services.gst_exception_service import gstr1_exceptions
+from services import gst_registration_scope
 
 _logger = logging.getLogger("caflow.gst_amendments")
 
@@ -172,7 +173,7 @@ def _prime_reads(db, firm_id: str, client_id: str, periods: list[str]) -> None:
     return None
 
 
-def _exception_reports(db, firm_id: str, client_id: str, periods: list[str]) -> list[dict]:
+def _exception_reports(db, firm_id: str, client_id: str, periods: list[str], gstin: Optional[str] = None) -> list[dict]:
     """`gstr1_exceptions` for each of `periods`, IN THE ORDER GIVEN, several at a time, sharing what they would each read again.
 
     With more than one period the rebuilds run inside a read memo (`services/gst_read_memo`, POST-A-265): the client-wide reads (the client,
@@ -180,13 +181,13 @@ def _exception_reports(db, firm_id: str, client_id: str, periods: list[str]) -> 
     (`_prime_reads`) and sliced per period. The answer is the same as without it, which `tests/test_an_amendment_build_reads_what_it_shares_once.py`
     holds against the per-period reads. One period reads for itself."""
     if len(periods) <= 1:
-        return _run_exception_reports(db, firm_id, client_id, periods)
+        return _run_exception_reports(db, firm_id, client_id, periods, gstin)
     with gst_read_memo.scope():
         _prime_reads(db, firm_id, client_id, periods)
-        return _run_exception_reports(db, firm_id, client_id, periods)
+        return _run_exception_reports(db, firm_id, client_id, periods, gstin)
 
 
-def _run_exception_reports(db, firm_id: str, client_id: str, periods: list[str]) -> list[dict]:
+def _run_exception_reports(db, firm_id: str, client_id: str, periods: list[str], gstin: Optional[str] = None) -> list[dict]:
     """`gstr1_exceptions` for each of `periods`, IN THE ORDER GIVEN, several at a time.
 
     THE ANSWER IS THE SEQUENTIAL ONE. The caller reads the reports oldest first and builds its lists in that order, so the reports are
@@ -205,9 +206,9 @@ def _run_exception_reports(db, firm_id: str, client_id: str, periods: list[str])
     the reads they share are made once by `_exception_reports`' memo.
     """
     if len(periods) <= 1 or _MAX_PARALLEL_REBUILDS <= 1:
-        return [gstr1_exceptions(db, firm_id, client_id, p) for p in periods]
+        return [gstr1_exceptions(db, firm_id, client_id, p, gstin) for p in periods]
     pool = _rebuild_pool()
-    futures = [pool.submit(contextvars.copy_context().run, gstr1_exceptions, db, firm_id, client_id, p) for p in periods]
+    futures = [pool.submit(contextvars.copy_context().run, gstr1_exceptions, db, firm_id, client_id, p, gstin) for p in periods]
     wait(futures, return_when=FIRST_EXCEPTION)
     if any(f.done() and not f.cancelled() and f.exception() is not None for f in futures):
         for f in futures:
@@ -221,10 +222,11 @@ def _run_exception_reports(db, firm_id: str, client_id: str, periods: list[str])
 
 def _earlier_filed_periods(db, firm_id: str, client_id: str, period: str) -> list[str]:
     """Every submitted GSTR-1 period before `period`, oldest first."""
-    rows = (db.table("gstr1_returns").select("period, status")
+    # The open scope's registration's own filed returns (POST-B-091): each registration files its own GSTR-1.
+    rows = gst_registration_scope.keep_by((db.table("gstr1_returns").select("period, status, gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", _SUBMITTED)
-            .limit(PAGE).execute().data) or []
+            .limit(PAGE).execute().data) or [], "gstin")
     target = _sort_key(period)
     periods = [r["period"] for r in rows
                if r.get("period") and _sort_key(r["period"]) < target]
@@ -284,10 +286,10 @@ def _submitted_amendment_declarations(db, firm_id: str, client_id: str) -> list[
     """[(period, entries it declared)] for every SUBMITTED return that declares
     any. A saved-but-unfiled return declares nothing: until it is filed the
     correction has not been made, and suppressing it would hide it."""
-    rows = (db.table("gstr1_returns").select("period, status, payload_json")
+    rows = gst_registration_scope.keep_by((db.table("gstr1_returns").select("period, status, payload_json, gstin")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", _SUBMITTED)
-            .limit(PAGE).execute().data) or []
+            .limit(PAGE).execute().data) or [], "gstin")
     declared = []
     for r in rows:
         payload = r.get("payload_json")
@@ -335,6 +337,21 @@ def outstanding_amendments(
     db, firm_id: str, client_id: str, period: str, *,
     as_of: Optional[date] = None,
     annual_returns_filed: Optional[dict] = None,
+    gstin: Optional[str] = None,
+) -> dict:
+    """`_outstanding_amendments` for the registration `gstin` names (None: the main one), POST-B-091: its own earlier filed returns,
+    rebuilt from its own documents, and what its own filed returns already declared. The scope follows the rebuilds into the pool's
+    threads, which run in a copy of this context."""
+    with gst_registration_scope.for_gstin(db, firm_id, client_id, gstin) as registration:
+        return _outstanding_amendments(db, firm_id, client_id, period, as_of=as_of, annual_returns_filed=annual_returns_filed,
+                                       gstin=registration.gstin if registration else gstin)
+
+
+def _outstanding_amendments(
+    db, firm_id: str, client_id: str, period: str, *,
+    as_of: Optional[date] = None,
+    annual_returns_filed: Optional[dict] = None,
+    gstin: Optional[str] = None,
 ) -> dict:
     """Amendments a GSTR-1 for `period` should carry from earlier filed periods.
 
@@ -369,7 +386,7 @@ def outstanding_amendments(
     declared: Optional[list] = None
 
     sources = _earlier_filed_periods(db, firm_id, client_id, period)
-    for source, report in zip(sources, _exception_reports(db, firm_id, client_id, sources), strict=True):
+    for source, report in zip(sources, _exception_reports(db, firm_id, client_id, sources, gstin), strict=True):
         if report.get("status") != "ok" or report.get("clean"):
             continue
         proposal = propose(report, original_period=source)

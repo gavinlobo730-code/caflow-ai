@@ -119,7 +119,7 @@ PERIODS = [f"{m:02d}2025" for m in range(4, 13)]
 
 
 def test_the_reports_come_back_in_the_order_asked_for_whichever_finishes_first(monkeypatch):
-    def slow_early(db, firm, client, period):
+    def slow_early(db, firm, client, period, gstin=None):
         time.sleep(0.04 * (len(PERIODS) - PERIODS.index(period)))      # the earliest period finishes last
         return {"status": "ok", "period": period}
     monkeypatch.setattr(svc, "gstr1_exceptions", slow_early)
@@ -130,7 +130,7 @@ def test_the_reports_come_back_in_the_order_asked_for_whichever_finishes_first(m
 def test_several_run_at_once_and_never_more_than_the_ceiling(monkeypatch):
     live, peak, lock = 0, 0, threading.Lock()
 
-    def counted(db, firm, client, period):
+    def counted(db, firm, client, period, gstin=None):
         nonlocal live, peak
         with lock:
             live += 1
@@ -146,7 +146,7 @@ def test_several_run_at_once_and_never_more_than_the_ceiling(monkeypatch):
 
 def test_one_period_or_a_ceiling_of_one_runs_inline_on_the_callers_thread(monkeypatch):
     seen = []
-    monkeypatch.setattr(svc, "gstr1_exceptions", lambda db, f, c, p: seen.append(threading.current_thread()) or {"status": "ok", "period": p})
+    monkeypatch.setattr(svc, "gstr1_exceptions", lambda db, f, c, p, g=None: seen.append(threading.current_thread()) or {"status": "ok", "period": p})
     svc._exception_reports(None, FIRM, CLIENT, PERIODS[:1])
     monkeypatch.setattr(svc, "_MAX_PARALLEL_REBUILDS", 1)
     svc._exception_reports(None, FIRM, CLIENT, PERIODS)
@@ -155,7 +155,7 @@ def test_one_period_or_a_ceiling_of_one_runs_inline_on_the_callers_thread(monkey
 
 
 def test_the_first_failing_period_in_order_is_the_one_raised(monkeypatch):
-    def failing(db, firm, client, period):
+    def failing(db, firm, client, period, gstin=None):
         if period == PERIODS[3]:
             time.sleep(0.1)                                             # the earlier failure is the slower one
             raise ValueError("first")
@@ -170,7 +170,7 @@ def test_the_first_failing_period_in_order_is_the_one_raised(monkeypatch):
 def test_the_callers_context_is_visible_inside_each_rebuild(monkeypatch):
     var = contextvars.ContextVar("request_id", default="none")
     var.set("req-123")
-    monkeypatch.setattr(svc, "gstr1_exceptions", lambda db, f, c, p: {"status": "ok", "period": p, "request_id": var.get()})
+    monkeypatch.setattr(svc, "gstr1_exceptions", lambda db, f, c, p, g=None: {"status": "ok", "period": p, "request_id": var.get()})
     got = svc._exception_reports(None, FIRM, CLIENT, PERIODS)
     assert {r["request_id"] for r in got} == {"req-123"}
 
@@ -179,7 +179,7 @@ def test_the_ceiling_holds_across_requests_because_the_pool_is_the_processs(monk
     """Three requests at once, each with nine periods: the process never has more than the ceiling in flight."""
     live, peak, lock = 0, 0, threading.Lock()
 
-    def counted(db, firm, client, period):
+    def counted(db, firm, client, period, gstin=None):
         nonlocal live, peak
         with lock:
             live += 1
@@ -202,7 +202,7 @@ def test_the_ceiling_holds_across_requests_because_the_pool_is_the_processs(monk
 def test_a_failure_cancels_the_periods_not_yet_started(monkeypatch):
     ran, lock = [], threading.Lock()
 
-    def one_fails(db, firm, client, period):
+    def one_fails(db, firm, client, period, gstin=None):
         with lock:
             ran.append(period)
         if period == PERIODS[3]:
