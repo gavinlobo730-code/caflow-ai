@@ -76,6 +76,8 @@ export interface QueueTxn {
    *  refuse one. Reading it rather than re-deriving the rule here is what stops
    *  the screen offering a control the server rejects. */
   gst_allowed?: boolean;
+  /** POST-A-496 — the draft books money out to an expense ledger and says nothing about GST: the line passes only with an answer. */
+  gst_answer_needed?: boolean;
   // What a matching rule proposes for this row (Rules tab). The account and
   // narration are new: the rule engine used to return only a category.
   suggested_account_id: string | null;

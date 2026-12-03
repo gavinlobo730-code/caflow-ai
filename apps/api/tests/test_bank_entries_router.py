@@ -145,7 +145,8 @@ def test_creating_or_editing_a_rule_marks_open_lines_stale_but_trusting_does_not
     _line(db, "t1", "NEFT CHARGES", drafted_at="2026-04-15T00:00:00Z")
     r = client.post("/api/banking/rules", headers=_h("executive"),
                     json={"client_id": CLIENT, "rule_name": "Charges",
-                          "description_pattern": "CHARGES", "suggested_account_id": CHARGES})
+                          "description_pattern": "CHARGES", "suggested_account_id": CHARGES,
+                          "suggested_gst_rate_bps": 1800})                      # it books money out to an expense: it says its GST
     assert r.status_code == 200, r.text
     assert _row(db, "t1")["drafted_at"] is None
 

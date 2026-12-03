@@ -185,11 +185,13 @@ def _line(db, tid, descr, debit=59000, credit=0, **kw):
 
 
 def _rule(db, rid="r1", pattern="CHARGES", account=CHARGES, category="Expense", **kw):
+    # A rule that books money out to an expense ledger says its GST (POST-A-496), so the stock rule here says its payments carry
+    # none (0); a test about a rule that says nothing passes `suggested_gst_rate_bps=None`.
     row = {"id": rid, "firm_id": FIRM, "client_id": CLIENT, "is_active": True,
            "rule_name": "Bank charges", "description_pattern": pattern,
            "amount_min_paise": None, "amount_max_paise": None, "txn_type": "any",
            "suggested_category": category, "suggested_account_id": account,
-           "suggested_narration": None, "suggested_gst_rate_bps": None,
+           "suggested_narration": None, "suggested_gst_rate_bps": 0,
            "suggested_is_interstate": False, "created_at": "2026-01-01",
            "is_trusted": False, "trusted_by": None, "trusted_at": None}
     row.update(kw)
@@ -611,7 +613,7 @@ def test_only_trusted_passes_a_trusted_rules_lines_as_the_person_who_trusted_it(
     assert svc.counts(db, FIRM, CLIENT)["trusted_pending"] == 1
     out = svc.pass_ready(db, FIRM, CLIENT, only_trusted=True, actor_id="exec-1")
     assert out["passed"] == 1 and out["remaining"] == 0
-    assert poster.calls == [dict(txn_id="chg", actor_id="mgr-1", gst_rate_bps=None,
+    assert poster.calls == [dict(txn_id="chg", actor_id="mgr-1", gst_rate_bps=0,   # the rule says its payments carry none
                                  is_interstate=False, actor_auth_id=None)]
     assert _row(db, "chg")["posted_by_rule_id"] == "trusted"
     assert _state(db, "rent") == E.READY and _row(db, "rent").get("posted_by_rule_id") is None

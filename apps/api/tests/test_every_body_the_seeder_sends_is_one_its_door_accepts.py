@@ -896,7 +896,9 @@ def test_each_statements_rules_are_written_before_it_is_imported_and_none_is_tru
         for body in got["rules"]:
             assert body["txn_type"] == "debit" and body["suggested_account_id"]
             assert not body.get("is_trusted"), "a seeded rule is trusted: nothing is left to pass by hand"
-            assert (body["suggested_gst_rate_bps"] is not None) == (body["rule_name"] == "Bank charges")
+            # Every rule says its GST (POST-A-496): the bank's own charge 18%, the rest none (0).
+            assert body["suggested_gst_rate_bps"] is not None
+            assert (body["suggested_gst_rate_bps"] != 0) == (body["rule_name"] == "Bank charges")
 
 
 def test_each_project_is_built_out_of_bills_the_books_received_and_is_costed_from_the_engines_figure(_run):

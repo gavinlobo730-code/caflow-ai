@@ -145,7 +145,7 @@ def test_the_sweep_still_passes_a_line_nobody_answered(poster):         # noqa: 
     assert svc.counts(db, firm, client)["trusted_pending"] == 1
     out = svc.pass_ready(db, firm, client, only_trusted=True)
     assert out["passed"] == 1 and out["remaining"] == 0
-    assert poster.calls == [dict(txn_id="chg", actor_id="mgr-1", gst_rate_bps=None,
+    assert poster.calls == [dict(txn_id="chg", actor_id="mgr-1", gst_rate_bps=0,   # the rule says its payments carry none
                                  is_interstate=False, actor_auth_id=None)]
 
 

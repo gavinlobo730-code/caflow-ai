@@ -93,6 +93,9 @@ export interface Entry {
   draft_error: string | null; drafted_at: string | null;
   posted_by_rule_id: string | null;
   gst_allowed?: boolean;
+  /** POST-A-496: the draft books money out to an expense ledger and says nothing about GST, so the line is passed only with an
+   *  answer, from its own screen or a bulk pass that asks for one. */
+  gst_answer_needed?: boolean;
   parsed?: { channel: string | null; utr: string | null; vpa: string | null;
              counterparty: string | null; ifsc: string | null;
              cheque_no: string | null; summary: string } | null;
@@ -452,11 +455,12 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   }
 
   /** What a bulk pass says it did, and the question it still owes: lines that can carry GST and have no answer. */
-  function reportPass(n: { passed: number; failed: number; withGst: number; unanswered: HeldLine[] }, base: string) {
+  function reportPass(n: { passed: number; failed: number; withGst: number; unanswered: HeldLine[]; openEach?: number }, base: string) {
     const parts = [
       n.withGst ? `${n.withGst} with GST` : "",
       n.failed ? `${n.failed} refused — each says why on its line.` : "",
       n.unanswered.length ? `${n.unanswered.length} can carry GST and wait for your answer.` : "",
+      n.openEach ? `${n.openEach} proposed without their GST — open each one to state it and pass it.` : "",
     ].filter(Boolean);
     toast({ title: `${n.passed} passed`, description: parts.length ? parts.join(" ") : (base || undefined), variant: n.failed ? "destructive" : undefined });
     if (n.unanswered.length) { setGstChoices({}); setGstAsk(n.unanswered); }
@@ -689,7 +693,11 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       appliesTo: (sel) => sel.some((t) => t.entry_state === "ready" || t.entry_state === "proposed"),
       run: async (sel) => {
         const ready = sel.filter((t) => t.entry_state === "ready").map((t) => t.id);
-        const proposed = sel.filter((t) => t.entry_state === "proposed" && t.draft_source !== "document");
+        // A proposal that books money out to an expense ledger and says nothing about GST is passed from its own screen, where the
+        // GST is asked (POST-A-496); a pass from here would state nothing, and the server refuses it.
+        const proposedAll = sel.filter((t) => t.entry_state === "proposed" && t.draft_source !== "document");
+        const proposed = proposedAll.filter((t) => !t.gst_answer_needed);
+        const openEach = proposedAll.length - proposed.length;
         let passed = 0, failed = 0, withGst = 0;
         let unanswered: HeldLine[] = [];
         if (busyRef.current) return;
@@ -703,7 +711,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             try { await api.banking.entries.pass(t.id); passed += 1; } catch { failed += 1; }
           }
         } finally { setProgress(null); busyRef.current = false; }
-        reportPass({ passed, failed, withGst, unanswered }, "");
+        reportPass({ passed, failed, withGst, unanswered, openEach }, "");
         await reload();
       },
     },

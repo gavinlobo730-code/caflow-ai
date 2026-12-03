@@ -3846,9 +3846,14 @@ export interface BankRuleInput {
    *  refuses anyone else and refuses a rule that names no ledger. */
   is_trusted?: boolean;
   /** POST-A-339 — present on an active trusted rule whose person can no longer let it pass, which is then NOT passing. The reason is
-   *  the same neutral sentence whatever the cause; it names no person. */
+   *  the same neutral sentence whatever the cause; it names no person. A trusted rule that does not say its GST waits too, and its
+   *  reason says that (POST-A-496). */
   trusted_waiting?: boolean;
   trusted_waiting_reason?: string;
+  /** POST-A-496 — the rule books money out to an expense ledger and says nothing about GST: its lines wait for a person, and an
+   *  edit of its ledger or GST, or trusting it, asks for the answer. */
+  gst_answer_needed?: boolean;
+  gst_answer_reason?: string;
 }
 
 /** One state of a bank line — docs/architecture/09-bank-entries.md. Maintained
