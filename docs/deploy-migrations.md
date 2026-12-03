@@ -48,6 +48,26 @@ job fails the push immediately and loudly (visible in the Actions tab) rather
 than corrupting data quietly — but it does mean a bad migration reaches
 production the moment it's merged, same as application code already does.
 
+## Then the code: the API is deployed after the migrations, from the newest backend commit
+
+Since 1 December 2026 (the owner's decision, POST-B-059) Render's own automatic deploy is off, and the
+`deploy-api` job asks Render to deploy only after `deploy-migrations` has succeeded, through the
+`RENDER_DEPLOY_HOOK` repository secret. The hook address is a credential: it goes into that secret and
+nowhere else, and the job never prints it. With the secret empty the job deploys nothing and says so.
+
+**The hook names no commit, so Render builds whatever `main` holds when it is called** — not the commit the
+run tested and migrated. On 3 December 2026 a run whose commit was no longer the newest called it, Render
+shipped a newer commit's code an hour before that commit's migration ran, and a daily step failed on a
+missing column. So the job asks `main` first: when a newer commit changes anything outside `apps/web/` and
+`apps/marketing/`, it deploys nothing (that commit's own run applies its migrations and then deploys); when
+the newer commits touch only the two frontends, it deploys, because those commits never run either job. A
+run whose commit has left `main`'s history, or that cannot read `main`, deploys nothing and fails.
+`apps/api/tests/test_the_api_is_deployed_only_from_the_newest_backend_commit.py` runs the step's own script
+against real git histories. What is left is the few seconds between that check and the call.
+
+**For whoever merges:** a pull request carrying a migration still merges alone, and is better merged when no
+other run on `main` is still on its way to a deploy.
+
 ## How one migration is applied, and what a failure leaves behind
 
 Written for ops-16. `apps/api/scripts/db/apply_migrations.py` is the runner; its module

@@ -611,6 +611,29 @@ jobs:
   # nothing, so merging this before the owner's steps is safe and Render's own
   # auto-deploy keeps working. The hook address is a credential: it is read from the
   # secret into an environment variable, never echoed, and curl's output is discarded.
+  #
+  # IT DEPLOYS ONLY WHEN NO NEWER COMMIT ON MAIN CHANGES THE BACKEND (3-12-2026). The hook
+  # names no commit, so Render builds whatever main holds WHEN IT IS CALLED, not the
+  # commit this run tested and migrated. On 3 December #1343 (migration 791) merged while
+  # #1342's run was still in its tests; #1342's deploy fired five minutes later and Render
+  # shipped #1343's code an hour before #1343's run applied 791, so the new daily-run step
+  # failed on a missing column and /health reported drift. A run on main that has started
+  # is never cancelled (the concurrency block), and one still waiting is replaced only by a
+  # newer commit's, so the newest commit on main always gets a run, and that run applies
+  # every migration not yet applied and then deploys. This job therefore asks main before
+  # it asks Render: if a newer commit changes anything outside the two frontends, it
+  # deploys nothing and says so, and the newer run does it. A newer commit that touches
+  # only apps/web or apps/marketing never runs the migration job (the scope job above), so
+  # skipping for it would leave this commit's API undeployed; it changes nothing the API
+  # image holds, so this run deploys. If the newer run fails its tests, nothing deploys
+  # until main is green again: the API keeps the code before, on a database already ahead
+  # of it, which is the order the database-first rule is built for, and shipping code
+  # whose tests failed and whose migrations have not run would be worse. What is left: the
+  # seconds between this check and the request (a merge landing in them is deployed
+  # early); naming the commit in the request would close them, and how Render takes that
+  # is not confirmed from here (its site is not reachable from this container).
+  # `tests/test_the_api_is_deployed_only_from_the_newest_backend_commit.py` runs this
+  # step's script against real git histories with a stand-in for curl.
   deploy-api:
     name: deploy the API to Render after the migrations
     runs-on: ubuntu-latest
@@ -620,6 +643,11 @@ jobs:
       && needs.deploy-migrations.result == 'success'
     needs: [deploy-migrations]
     steps:
+      - uses: actions/checkout@v7
+        with:
+          # The whole history, so this run's commit and main's newest can be compared.
+          fetch-depth: 0
+
       - name: Ask Render to deploy
         env:
           RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
@@ -628,6 +656,25 @@ jobs:
             echo "::warning::RENDER_DEPLOY_HOOK is not set, so nothing was deployed from here." \
                  "Render's own auto-deploy is expected to be doing it; see docs/deploy-migrations.md."
             exit 0
+          fi
+          # Render builds whatever main holds when it is asked, so ask main first (see the comment above the job).
+          if ! git fetch --quiet origin main; then
+            echo "::error::Main's newest commit could not be read, so nothing was deployed (a newer commit's migrations may not have run)."
+            exit 1
+          fi
+          newest=$(git rev-parse origin/main)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            if ! git merge-base --is-ancestor "$GITHUB_SHA" "$newest"; then
+              echo "::error::This run's commit is not in main's history any more, so nothing was deployed."
+              exit 1
+            fi
+            later=$(git diff --name-only --no-renames "$GITHUB_SHA" "$newest")
+            if [ -n "$later" ] && grep -qvE '^apps/(web|marketing)/' <<<"$later"; then
+              echo "::notice::Main has moved on to ${newest:0:9}, which changes the backend. Nothing was deployed from here: that commit's own run applies its migrations and then deploys."
+              echo "### Not deployed from this run: main moved on to ${newest:0:9}, whose run deploys after its migrations" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+              exit 0
+            fi
+            echo "Main has moved on to ${newest:0:9} only in the two frontends, which the API image does not hold: deploying."
           fi
           status=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$RENDER_DEPLOY_HOOK") || {
             echo "::error::The deploy request to Render could not be sent."
