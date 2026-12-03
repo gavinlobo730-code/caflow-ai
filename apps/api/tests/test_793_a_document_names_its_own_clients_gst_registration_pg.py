@@ -165,8 +165,11 @@ def test_the_migration_runs_twice_and_its_rollback_removes_what_it_added(dsn):
     assert _run_file(dsn, MIGRATION).returncode == 0
     undone = _run_file(dsn, ROLLBACK)
     assert undone.returncode == 0, undone.stderr
+    # Counted on the seven tables this migration adds it to: migration 794 gives `gstr2a_records` a column of the same name, which
+    # this rollback rightly leaves alone.
+    names = ", ".join(f"'{t}'" for t in TABLES)
     assert _val(dsn, "SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public' "
-                     "AND column_name = 'registration_gstin'") == "0"
+                     f"AND column_name = 'registration_gstin' AND table_name IN ({names})") == "0"
     assert _val(dsn, "SELECT to_regprocedure('public.a_document_names_one_of_its_clients_registrations()') IS NULL") == "t"
     again = _run_file(dsn, MIGRATION)
     assert again.returncode == 0, again.stderr
