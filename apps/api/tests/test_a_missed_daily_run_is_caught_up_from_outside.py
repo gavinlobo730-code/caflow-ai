@@ -13,26 +13,24 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-import yaml
-
 REPO = Path(__file__).resolve().parents[3]
 WORKFLOW = REPO / ".github" / "workflows" / "catch-up-the-daily-run.yml"
 WAKE = REPO / ".github" / "workflows" / "wake-before-scheduler.yml"
 TRIGGER = REPO / "apps" / "api" / "routers" / "scheduler_trigger.py"
 
 
-def _doc() -> dict:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
-
-
-def _on(doc: dict) -> dict:
-    return doc.get("on") or doc.get(True)          # YAML 1.1 reads a bare `on:` key as True
+def _on_block() -> str:
+    """The workflow's `on:` block, read as text: the backend's lock carries no YAML parser, and this file's shape is fixed."""
+    text = WORKFLOW.read_text(encoding="utf-8")
+    m = re.search(r"^on:\n(.*?)^\S", text, re.S | re.M)
+    assert m, "the workflow has no top-level on: block"
+    return m.group(1)
 
 
 def test_it_runs_at_eight_noon_and_four_ist_and_by_hand():
-    on = _on(_doc())
-    assert [c["cron"] for c in on["schedule"]] == ["30 2 * * *", "30 6 * * *", "30 10 * * *"]
-    assert "workflow_dispatch" in on
+    on = _on_block()
+    assert re.findall(r'^\s+- cron: "([^"]+)"', on, re.M) == ["30 2 * * *", "30 6 * * *", "30 10 * * *"]
+    assert re.search(r"^  workflow_dispatch:", on, re.M)
     assert "paths" not in on, "a path filter on a scheduled workflow is meaningless and on a required check is a trap"
 
 
