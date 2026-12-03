@@ -8,6 +8,7 @@
  * value is a real id to edit. Mirrors sales/credit-notes/[cnId]/edit/
  * _page.tsx (same merge, same shape).
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
@@ -78,9 +79,9 @@ export default function SalesDebitNotePageClient() {
           title="No customers yet"
           description="Add a customer before creating a debit note."
           action={
-            <button onClick={() => router.push(`/clients/${clientId}/sales?tab=customers`)} className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={`/clients/${clientId}/sales?tab=customers`}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
               Back to Sales
-            </button>
+            </Link>
           }
         />
       </InvoiceWorkspaceLayout>

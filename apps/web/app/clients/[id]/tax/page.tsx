@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Calculator, FileText, RefreshCw, ArrowRight, AlertTriangle,
@@ -153,11 +154,9 @@ export default function TaxPage() {
         {MODULES.map((mod) => {
           const Icon = mod.icon;
           return (
-            <button
+            <Link href={`/clients/${clientId}/${mod.href}`}
               key={mod.id}
-              onClick={() => router.push(`/clients/${clientId}/${mod.href}`)}
-              className="w-full bg-white rounded-xl border border-ps-border px-5 py-4 flex items-center gap-4 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group"
-            >
+              className="w-full bg-white rounded-xl border border-ps-border px-5 py-4 flex items-center gap-4 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group">
               <div className="w-10 h-10 rounded-lg border border-blue-100 bg-blue-50 flex items-center justify-center flex-shrink-0">
                 <Icon size={18} className="text-blue-600" />
               </div>
@@ -171,7 +170,7 @@ export default function TaxPage() {
                 <p className="text-2xs text-ps-label mt-0.5">{mod.desc}</p>
               </div>
               <ArrowRight size={14} className="text-ps-disabled flex-shrink-0 group-hover:text-ps-hint" />
-            </button>
+            </Link>
           );
         })}
       </div>

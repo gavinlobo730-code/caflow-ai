@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   BarChart3, Scale, ClipboardList, TrendingUp, Receipt,
   Landmark, Users, Boxes, ArrowRight,
@@ -158,7 +158,6 @@ export default function ClientReportsPage() {
   // useParams().id is the literal "_placeholder". useClientNav reads the real
   // UUID out of window.location.
   const { clientId } = useClientNav();
-  const router = useRouter();
 
   return (
     <div className="p-6 max-w-3xl mx-auto space-y-6">
@@ -185,11 +184,9 @@ export default function ClientReportsPage() {
             </div>
             <div className="divide-y divide-ps-border">
               {group.reports.map((r) => (
-                <button
+                <Link href={`/clients/${clientId}/${r.href}`}
                   key={r.id}
-                  onClick={() => router.push(`/clients/${clientId}/${r.href}`)}
-                  className="w-full px-5 py-3 flex items-center gap-4 hover:bg-ps-bg text-left transition-colors group"
-                >
+                  className="w-full px-5 py-3 flex items-center gap-4 hover:bg-ps-bg text-left transition-colors group">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
                       <p className="text-xs font-medium text-ps-ink">{r.title}</p>
@@ -202,7 +199,7 @@ export default function ClientReportsPage() {
                     <p className="text-2xs text-ps-label mt-0.5">{r.desc}</p>
                   </div>
                   <ArrowRight size={14} className="text-ps-disabled group-hover:text-ps-label flex-shrink-0" />
-                </button>
+                </Link>
               ))}
             </div>
           </div>
@@ -239,12 +236,10 @@ export default function ClientReportsPage() {
         <Users size={14} className="text-ps-hint flex-shrink-0 mt-0.5" />
         <p className="text-2xs text-ps-label">
           Sharing a report with the client sends it to their portal — see{" "}
-          <button
-            onClick={() => router.push(`/clients/${clientId}/accounting?tab=reports`)}
-            className="text-blue-600 hover:underline font-medium"
-          >
+          <Link href={`/clients/${clientId}/accounting?tab=reports`}
+            className="text-blue-600 hover:underline font-medium">
             Export &amp; share
-          </button>
+          </Link>
           . Reporting across clients (every client you can see) lives outside this workspace, under Reports in the main sidebar.
         </p>
       </div>

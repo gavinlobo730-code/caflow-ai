@@ -34,9 +34,9 @@
  *   screen keeps calling and shows the progress. No job table, no polling of
  *   a status — the loop IS the status.
  */
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tdsDecisionPending } from "@/lib/banking/tdsDecision";
-import { useRouter } from "next/navigation";
 import { BookOpen, CheckCircle, Landmark, Loader2, Paperclip, RotateCcw, Sparkles, Undo2, Upload } from "lucide-react";
 import { api, type EntryListState, type EntryState } from "@/lib/api";
 import { DataTable } from "@/components/ui/data-table";
@@ -176,7 +176,6 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   openDoc?: string | null;
 }) {
   const { toast } = useToast();
-  const router = useRouter();
   const [state, setState] = useState<EntryListState>("to_do");
   /** D19 — narrow the list to lines still waiting on a withholding decision.
    *  Its own piece of state rather than a ninth `EntryListState`, because the
@@ -851,11 +850,11 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             className="text-xs px-2 py-1.5 text-ps-label hover:text-ps-body inline-flex items-center gap-1.5">
             <Landmark size={12} /> Accounts
           </button>
-          <button onClick={() => router.push(`/clients/${clientId}/reports/bank-book`)}
+          <Link href={`/clients/${clientId}/reports/bank-book`} 
             title="The bank ledger with a running balance — under Reports"
             className="text-xs px-2 py-1.5 text-ps-label hover:text-ps-body inline-flex items-center gap-1.5">
             <BookOpen size={12} /> Bank Book
-          </button>
+          </Link>
           <button onClick={() => (bankAccounts.length === 0 ? setShowAccounts(true) : setShowImport(true))}
             disabled={!!progress}
             title={bankAccounts.length === 0 ? "Add a bank account first" : "Import a statement (.csv, .xlsx or .pdf) for one of the bank accounts"}

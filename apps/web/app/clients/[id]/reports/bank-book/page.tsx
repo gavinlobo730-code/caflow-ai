@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { BankRegister } from "@/components/banking/BankBook";
@@ -31,18 +31,15 @@ import { CashRegister } from "@/components/banking/CashBook";
  * edited, and the register follows.
  */
 export default function BankBookReportPage() {
-  const router = useRouter();
   const { clientId } = useClientNav();
 
   return (
     <div className="p-6 max-w-6xl mx-auto space-y-5">
       <div className="min-w-0">
-        <button
-          onClick={() => router.push(`/clients/${clientId}/reports`)}
-          className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5"
-        >
+        <Link href={`/clients/${clientId}/reports`}
+          className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
           <ArrowLeft size={12} /> Reports
-        </button>
+        </Link>
         <h2 className="text-sm font-semibold text-ps-ink">Cash &amp; Bank Book</h2>
         <p className="text-2xs text-ps-hint mt-0.5">
           The bank ledger — running balance, cleared status, and the check against the

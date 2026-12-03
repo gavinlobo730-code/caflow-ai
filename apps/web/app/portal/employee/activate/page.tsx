@@ -258,12 +258,11 @@ export default function EmployeeActivatePage() {
             </p>
           </div>
         </div>
-        <button
-          onClick={() => router.replace("/portal/employee")}
-          className="w-full bg-brand-dark text-white rounded-lg py-2.5 text-sm font-medium hover:bg-brand"
-        >
+        {/* `replace`, as the router call it replaced: Back does not return to the one-time activation page. */}
+        <Link href="/portal/employee" replace
+          className="block w-full text-center bg-brand-dark text-white rounded-lg py-2.5 text-sm font-medium hover:bg-brand">
           View my payslips
-        </button>
+        </Link>
       </div>
     );
   }

@@ -129,7 +129,7 @@ const ROWS: Row[] = [
   { what: "document Delete", file: [...C, "documents", "page.tsx"], anchor: "onClick={() => handleDeleteDocument(doc)}", gate: "mayDeleteDocument",
     server: () => routePair(router("client_documents.py"), "delete", "/{doc_id}") },
   // Books writes an Executive was offered
-  { what: "New Journal Entry", file: [...C, "accounting", "page.tsx"], anchor: `onClick={() => router.push(journalEditorHref(clientId, "new"))}`, gate: "mayWriteBooks",
+  { what: "New Journal Entry", file: [...C, "accounting", "page.tsx"], anchor: `<Link href={journalEditorHref(clientId, "new")}`, gate: "mayWriteBooks",
     server: () => routePair(router("accounting.py"), "post", "/journal") },
   { what: "voucher import", file: [...C, "accounting", "page.tsx"], anchor: "<VoucherImportButton clientId={clientId} onImported={loadEntries}", gate: "mayWriteBooks",
     server: () => routePair(router("accounting.py"), "post", "/vouchers/import") },

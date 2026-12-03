@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, RefreshCw, AlertTriangle, Check, X } from "lucide-react";
 import {
   api, type ScheduleIiiRatioNote, type ScheduleIiiRatio,
@@ -75,7 +75,6 @@ export default function ClientRatioNotePage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
   // serves the pre-rendered "_placeholder" HTML for every real client URL.
   const { clientId } = useClientNav();
-  const router = useRouter();
 
   const [fy, setFy] = useState(currentFY());
   const [note, setNote] = useState<ScheduleIiiRatioNote | null>(null);
@@ -155,12 +154,10 @@ export default function ClientRatioNotePage() {
     <div className="p-6 max-w-5xl mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <button
-            onClick={() => router.push(`/clients/${clientId}/reports`)}
-            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5"
-          >
+          <Link href={`/clients/${clientId}/reports`}
+            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
             <ArrowLeft size={12} /> Reports
-          </button>
+          </Link>
           <h2 className="text-sm font-semibold text-ps-ink">Ratio analysis</h2>
           <p className="text-2xs text-ps-hint mt-0.5">
             {note?.statute ??

@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, useCallback } from "react";
-import { useRouter } from "next/navigation";
 import {
   CheckSquare2,
   SlidersHorizontal,
@@ -109,7 +109,6 @@ interface DashboardData {
 }
 
 export default function YearEndDashboardPage() {
-  const router = useRouter();
   // Both ids come from window.location, not useParams(): the static export is
   // served from a shell whose every dynamic segment is "_placeholder" (see
   // ../_engagementId.ts and lib/workspace/ClientNavContext.tsx).
@@ -335,9 +334,8 @@ export default function YearEndDashboardPage() {
       {/* Summary cards grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         {/* Checklist progress */}
-        <div
-          className="bg-white rounded-xl border border-ps-border p-4 cursor-pointer hover:shadow-sm transition-shadow"
-          onClick={() => router.push(`${base}/?tab=checklist`)}
+        <Link href={`${base}/?tab=checklist`}
+          className="block bg-white rounded-xl border border-ps-border p-4 hover:shadow-sm transition-shadow"
         >
           <div className="flex items-center gap-2 mb-3">
             <CheckSquare2 size={15} className="text-ps-label" />
@@ -367,12 +365,11 @@ export default function YearEndDashboardPage() {
               <p className="text-3xs text-ps-hint mt-1">{checklistPct}%</p>
             </>
           )}
-        </div>
+        </Link>
 
         {/* Adjustments */}
-        <div
-          className="bg-white rounded-xl border border-ps-border p-4 cursor-pointer hover:shadow-sm transition-shadow"
-          onClick={() => router.push(`${base}/?tab=adjustments`)}
+        <Link href={`${base}/?tab=adjustments`}
+          className="block bg-white rounded-xl border border-ps-border p-4 hover:shadow-sm transition-shadow"
         >
           <div className="flex items-center gap-2 mb-3">
             <SlidersHorizontal size={15} className="text-ps-label" />
@@ -382,12 +379,11 @@ export default function YearEndDashboardPage() {
           <p className="text-3xs text-ps-hint mb-1">adjustments</p>
           <p className="text-xs font-semibold text-ps-body">{fmt(adjustments_total_paise)}</p>
           <p className="text-3xs text-ps-hint">total value</p>
-        </div>
+        </Link>
 
         {/* Financial Statements */}
-        <div
-          className="bg-white rounded-xl border border-ps-border p-4 cursor-pointer hover:shadow-sm transition-shadow"
-          onClick={() => router.push(`${base}/?tab=financial-statements`)}
+        <Link href={`${base}/?tab=financial-statements`}
+          className="block bg-white rounded-xl border border-ps-border p-4 hover:shadow-sm transition-shadow"
         >
           <div className="flex items-center gap-2 mb-3">
             <BarChart3 size={15} className="text-ps-label" />
@@ -406,31 +402,28 @@ export default function YearEndDashboardPage() {
               <p className="text-3xs text-ps-hint mt-1">Click to generate</p>
             </>
           )}
-        </div>
+        </Link>
       </div>
 
       {/* Quick actions */}
       <div className="bg-white rounded-xl border border-ps-border p-4">
         <p className="text-xs font-semibold text-ps-body mb-3">Quick Actions</p>
         <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => router.push(`${base}/?tab=checklist`)}
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-ps-border hover:bg-ps-bg text-ps-label"
-          >
+          <Link href={`${base}/?tab=checklist`}
+            
+            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-ps-border hover:bg-ps-bg text-ps-label">
             <CheckSquare2 size={12} /> Go to Checklist <ArrowRight size={10} />
-          </button>
-          <button
-            onClick={() => router.push(`${base}/?tab=adjustments`)}
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-ps-border hover:bg-ps-bg text-ps-label"
-          >
+          </Link>
+          <Link href={`${base}/?tab=adjustments`}
+            
+            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border border-ps-border hover:bg-ps-bg text-ps-label">
             <SlidersHorizontal size={12} /> Pass Adjustment <ArrowRight size={10} />
-          </button>
-          <button
-            onClick={() => router.push(`${base}/?tab=financial-statements`)}
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-brand text-white hover:bg-brand-dark"
-          >
+          </Link>
+          <Link href={`${base}/?tab=financial-statements`}
+            
+            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-brand text-white hover:bg-brand-dark">
             <TrendingUp size={12} /> Generate Statements <ArrowRight size={10} />
-          </button>
+          </Link>
         </div>
       </div>
 
