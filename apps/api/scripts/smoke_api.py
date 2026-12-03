@@ -41,8 +41,14 @@ RUNNING IT
     SUPABASE_URL=https://<project>.supabase.co \
     SUPABASE_ANON_KEY=<anon key> \
     SMOKE_EMAIL=<user> SMOKE_PASSWORD=<password> \
+    SMOKE_TOTP_SECRET=<the text key of an authenticator enrolled on that account> \
     SMOKE_CLIENT_ID=<a client uuid with a real ledger> \
         python3 scripts/smoke_api.py
+
+    With SMOKE_TOTP_SECRET set, the password sign-in (aal1) is followed by the same
+    challenge and verify the sign-in page makes, with a code this script computes from
+    the key (step_up), so every check runs as a fully signed-in member (aal2). Without
+    it the run is aal1 and says so on its own line.
 
     With SMOKE_TIMINGS_FILE=<path> it also keeps the run's per-endpoint timings as a
     small JSON file (ops-12; write_timings says what it holds and never holds).
@@ -59,9 +65,15 @@ RUNNING IT
 CREDENTIALS
     Read from the environment only. Nothing is written to disk, nothing is
     logged, and the password is never echoed — including in the failure output.
+    The same holds for the authenticator key, the code made from it and every
+    token: no line this script prints carries any of them.
 """
 from __future__ import annotations
 
+import base64
+import binascii
+import hashlib
+import hmac
 import json
 import os
 import sys
@@ -192,6 +204,135 @@ def sign_in(supabase_url: str, anon_key: str, email: str, password: str) -> str:
     return token
 
 
+# RFC 6238 as every authenticator app applies it, and as Supabase Auth checks it:
+# HMAC-SHA1, a 30-second step, six digits.
+TOTP_STEP_S = 30
+TOTP_DIGITS = 6
+# A code made in the last seconds of its step can reach the server after the step
+# has turned. Rather than lean on how much drift the server forgives, the script
+# waits for the next step to begin when fewer than this many seconds are left.
+TOTP_MIN_SECONDS_LEFT = 3
+
+
+def _totp_key(secret: str) -> bytes:
+    """The bytes of an authenticator key as the enrolment screen shows it: base32,
+    in any case, with or without spaces and padding. Refused in words, never echoed."""
+    text = "".join(secret.split()).replace("-", "").upper().rstrip("=")
+    try:
+        key = base64.b32decode(text + "=" * (-len(text) % 8))
+    except (binascii.Error, ValueError):
+        raise SystemExit("smoke: SMOKE_TOTP_SECRET is not an authenticator key "
+                         "(it is not the base32 text the enrolment screen shows)") from None
+    if not key:
+        raise SystemExit("smoke: SMOKE_TOTP_SECRET is empty")
+    return key
+
+
+def totp_code(secret: str, at: float) -> str:
+    """The six-digit code an authenticator app shows for `secret` at unix time `at`."""
+    counter = int(at // TOTP_STEP_S)
+    mac = hmac.new(_totp_key(secret), counter.to_bytes(8, "big"), hashlib.sha1).digest()
+    offset = mac[-1] & 0x0F
+    value = int.from_bytes(mac[offset:offset + 4], "big") & 0x7FFFFFFF
+    return str(value % 10 ** TOTP_DIGITS).zfill(TOTP_DIGITS)
+
+
+def _assurance_level(token: str) -> Optional[str]:
+    """The `aal` claim of a Supabase access token, read without verifying it: the
+    API verifies; this only says which kind of session the script is about to use."""
+    try:
+        payload = token.split(".")[1]
+        claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    except (IndexError, ValueError, binascii.Error):
+        return None
+    aal = claims.get("aal") if isinstance(claims, dict) else None
+    return aal if isinstance(aal, str) else None
+
+
+def _json_object(r: httpx.Response) -> dict:
+    """A response's JSON object, or {} for anything else (no body, not JSON, not an object)."""
+    try:
+        body = r.json()
+    except ValueError:
+        return {}
+    return body if isinstance(body, dict) else {}
+
+
+def _field(r: httpx.Response, name: str) -> Optional[str]:
+    """One string field of a 200 answer, or None. Nothing else of the body is read."""
+    if r.status_code != 200:
+        return None
+    value = _json_object(r).get(name)
+    return value if isinstance(value, str) and value else None
+
+
+def step_up(client: httpx.Client, supabase_url: str, anon_key: str, token: str,
+            secret: str, now=time.time, sleep=time.sleep) -> str:
+    """Turn a password session (aal1) into a full one (aal2) with an authenticator code.
+
+    WHY
+        A password sign-in is aal1 by construction. The API's second-factor guard
+        refuses aal1 on the routers it guards, and the owner's decisions of 29 November
+        and 1 December 2026 put the code in front of every screen that shows client
+        data and in the database for payroll and documents (POST-B-013, POST-B-023).
+        A check that can only ever be aal1 would then see a refusal on every route.
+
+    HOW
+        The same three calls the sign-in page makes through supabase-js: read the
+        account's verified authenticators, open a challenge on one, and verify it
+        with the code. The robot's authenticator is one more factor on the account,
+        enrolled from the Security settings page, so the person's own phone is
+        untouched. The account may hold several and the key does not say which one it
+        belongs to, so each verified authenticator is tried, newest first, until one
+        accepts the code; one that does not is a single refused attempt and nothing
+        else.
+
+    FAILS LOUDLY
+        A key that is set and does not work is a broken check, never a quiet fall
+        back to aal1: every refusal names its cause in words, and none prints the
+        key, the code, a token or a response body.
+    """
+    auth = {"apikey": anon_key, "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"}
+    _totp_key(secret)  # refuse a malformed key before anything is asked of the server
+    r = client.get(f"{supabase_url}/auth/v1/user", headers=auth)
+    if r.status_code != 200:
+        raise SystemExit(f"smoke: the signed-in account could not be read (HTTP {r.status_code}), "
+                         "so no authenticator code was tried")
+    body = _json_object(r)
+    factors = [f for f in (body.get("factors") or []) if isinstance(f, dict)
+               and f.get("factor_type") == "totp" and f.get("status") == "verified" and f.get("id")]
+    if not factors:
+        raise SystemExit("smoke: SMOKE_TOTP_SECRET is set but the account has no verified "
+                         "authenticator to use it with")
+    factors.sort(key=lambda f: str(f.get("created_at") or ""), reverse=True)
+
+    refused: list[str] = []
+    for factor in factors:
+        fid = factor["id"]
+        c = client.post(f"{supabase_url}/auth/v1/factors/{fid}/challenge", headers=auth, json={})
+        challenge_id = _field(c, "id")
+        if not challenge_id:
+            refused.append(f"a challenge was refused (HTTP {c.status_code})")
+            continue
+        left = TOTP_STEP_S - (now() % TOTP_STEP_S)
+        if left < TOTP_MIN_SECONDS_LEFT:
+            sleep(left + 0.5)
+        v = client.post(f"{supabase_url}/auth/v1/factors/{fid}/verify", headers=auth,
+                        json={"challenge_id": challenge_id, "code": totp_code(secret, now())})
+        stepped = _field(v, "access_token")
+        if not stepped:
+            refused.append(f"the code was refused (HTTP {v.status_code})")
+            continue
+        if _assurance_level(stepped) != "aal2":
+            raise SystemExit("smoke: the authenticator code was accepted but the session it "
+                             "returned is not aal2")
+        return stepped
+    raise SystemExit(f"smoke: no authenticator on the account accepted a code made from "
+                     f"SMOKE_TOTP_SECRET ({len(factors)} tried: {'; '.join(refused)}); the key "
+                     "may belong to another account or to an authenticator that was removed")
+
+
 def failure_reason(r: httpx.Response) -> str:
     """The API's own explanation for a non-2xx, or "" when there isn't one.
 
@@ -293,9 +434,11 @@ def _judge(c: Check, r: httpx.Response, status: Optional[int],
         # this exact status and reason. A 403 for any other reason (no user row,
         # disabled account, suspended firm) still fails, as does a 500.
         #
-        # To cover the authorised path instead, point SMOKE_EMAIL at an account
-        # whose role is not in MFA_REQUIRED_ROLES (default "Partner"); the
-        # endpoint then answers 200 and is checked normally, with no code change.
+        # To cover the authorised path instead, set SMOKE_TOTP_SECRET to the key
+        # of an authenticator enrolled on the smoke account: the run is then aal2
+        # (step_up) and the endpoint answers 200 and is checked normally. The
+        # scheduled workflow does exactly that since 3-12-2026, so this branch is
+        # reached only by a run made without the key.
         if c.mfa_guarded and status == 403 and why == MFA_REQUIRED_DETAIL:
             if over:
                 return False, True, f"{c.name:28s} {elapsed:7.2f}s  OVER BUDGET of {c.budget_s:.0f}s"
@@ -433,6 +576,13 @@ def main() -> int:
             return 1
 
         token = sign_in(supabase_url, anon, email, password)
+        totp_secret = os.environ.get("SMOKE_TOTP_SECRET", "").strip()
+        if totp_secret:
+            token = step_up(client, supabase_url, anon, token, totp_secret)
+            print("  SIGN-IN  with the password and an authenticator code (aal2)")
+        else:
+            print("  SIGN-IN  with the password only (aal1): a route that asks for the "
+                  "authenticator code will refuse; set SMOKE_TOTP_SECRET to cover it")
         samples: list = []
         for c in checks(client_id, start, end):
             ok, line = run_check(client, base, c, token, record=samples)
