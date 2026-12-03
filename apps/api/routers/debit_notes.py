@@ -21,7 +21,7 @@ from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
-from models.invoices import PurchaseNoteLineIn
+from models.invoices import PurchaseNoteLineIn, registration_choice
 from domain.gst import note_blocked_credit
 from domain.gst import compensation_cess
 from domain.inventory import note_goods
@@ -32,6 +32,7 @@ from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import named_row_ownership
+from services import document_registration
 from services import draft_document_lines
 from core.permissions import rbac
 from core.storage_door import StoragePathRefused, storage_folder
@@ -73,11 +74,19 @@ class DebitNoteIn(BaseModel):
     #: that it lies under this note's own firm and client folder every time it is opened.
     notes: str | None = None
     document_url: str | None = None
+    #: Which of the client's GST registrations received it (POST-B-091). A note against a bill takes the bill's; one against none
+    #: takes this, and none chosen is the client's main registration.
+    registration_gstin: str | None = None
 
     @field_validator("notes", "document_url")
     @classmethod
     def _a_blank_is_nothing(cls, v):
         return (v.strip() or None) if isinstance(v, str) else v
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
     @field_validator("lines")
     @classmethod
@@ -105,6 +114,13 @@ class DebitNoteUpdateIn(BaseModel):
     lines: list[PurchaseNoteLineIn] | None = None
     notes: str | None = None
     document_url: str | None = None
+    #: A draft's registration (POST-B-091); refused on an issued note. A null reads "not sent".
+    registration_gstin: str | None = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v):
+        return registration_choice(v)
 
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
@@ -293,6 +309,10 @@ def create_debit_note(data: DebitNoteIn, current_user: dict = Depends(rbac("acco
         # THE VENDOR IS THIS CLIENT'S (POST-A-338): the foreign key is not client-aware.
         named_row_ownership.vendor_is_the_clients(db, firm_id, client_id, data["vendor_id"])
         named_row_ownership.note_bill_is_its_suppliers(db, firm_id, client_id, data)   # the bill it debits is this supplier's (POST-A-553)
+        # WHICH REGISTRATION RECEIVED IT (POST-B-091): the bill's, for a note against one; the one chosen, for a note against none.
+        payload["registration_gstin"] = document_registration.for_note(
+            db, firm_id or "", client_id, original_table=document_registration.PURCHASE_BILL, original_id=data.get("purchase_bill_id"),
+            chosen=data.get("registration_gstin"), on=data["debit_note_date"], note="debit note").stored
         dn = insert_numbered_document_with_lines(
             db, "debit_notes", payload, "debit_note_no",
             lambda s: f"DN-{fy}-{s:04d}",
@@ -395,6 +415,9 @@ def update_debit_note(dn_id: str, data: DebitNoteUpdateIn, current_user: dict = 
                 detail="Only a draft debit note can be edited — issue a new debit note to correct an issued one (CGST Act §34).",
             )
         put_back_on_a_draft(data, draft_clears, status)
+        document_registration.on_note_edit(db, firm_id or "", dn, data, link_field="purchase_bill_id", date_field="debit_note_date",
+                                           original_table=document_registration.PURCHASE_BILL,
+                                           cleared="purchase_bill_id" in draft_clears, note="debit note")
         if data.get("debit_note_date"):
             period_validation_service.validate_posting_date(firm_id or "", data["debit_note_date"])
             if not _USE_MOCK:

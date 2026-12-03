@@ -704,6 +704,14 @@ class PurchaseBillIn(BaseModel):
     form_15ca_ack_no: Optional[str] = None
     form_15ca_filed_on: Optional[str] = None
     form_15cb_udin: Optional[str] = None
+    # WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091, migration 793): the recipient GSTIN on the supplier's invoice.
+    # None is the client's main registration.
+    registration_gstin: Optional[str] = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
+        return registration_choice(v)
 
     @field_validator("lines")
     @classmethod
@@ -777,6 +785,13 @@ class PurchaseBillUpdateIn(BaseModel):
     # {line_id: new unit} — always allowed regardless of status, same
     # rationale as SalesInvoiceUpdateIn.line_units above.
     line_units: Optional[dict[str, str]] = None
+    # A draft's registration (POST-B-091); a received bill refuses it. A null reads "not sent".
+    registration_gstin: Optional[str] = None
+
+    @field_validator("registration_gstin")
+    @classmethod
+    def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
+        return registration_choice(v)
 
     @field_validator("form_15ca_filed_on")
     @classmethod
