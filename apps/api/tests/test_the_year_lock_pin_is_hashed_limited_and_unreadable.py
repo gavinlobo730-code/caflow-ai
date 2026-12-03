@@ -519,8 +519,8 @@ def test_the_pin_table_is_named_as_a_literal_and_every_read_and_write_of_it_carr
     calls = [n for n in ast.walk(tree)
              if isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "table"]
     assert calls and all(isinstance(c.args[0], ast.Constant) and isinstance(c.args[0].value, str) for c in calls)
-    assert len([c for c in calls if c.args[0].value == "firm_lock_pins"]) == 3, \
-        "the table is read once, inserted once and rewritten once"
+    assert len([c for c in calls if c.args[0].value == "firm_lock_pins"]) == 4, \
+        "the table is read once, inserted once, rewritten once, and removed once by the reset of a forgotten PIN (POST-B-335)"
 
     # And the guard that judges those chains knows the table is a firm table, so a chain on it with no firm
     # filter is a red line there and not a silent pass.

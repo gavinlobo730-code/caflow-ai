@@ -21,6 +21,7 @@ from core.exceptions import (NotFoundError, ValidationError, postgres_message,
                              document_failure_detail)
 from core.observability import capture_posting_failure, capture_soft_failure
 from core.permissions import rbac
+from core.auth import require_a_fresh_authenticator_code
 from core.validators import real_day_problem
 from middleware.rate_limit import ai_limit
 # filter_by_client is not called by anything below any more (its one call site
@@ -934,6 +935,27 @@ def set_year_lock(data: YearLockIn, current_user: dict = Depends(rbac("accountin
         actor_email=current_user.get("email"),
     )
     return api_response(True, state)
+
+
+class YearLockPinResetIn(BaseModel):
+    reason: str
+
+
+@router.post("/year-lock/pin-reset")
+def reset_year_lock_pin(data: YearLockPinResetIn, current_user: dict = Depends(rbac("accounting", "approve"))):
+    """Reset a forgotten year-lock PIN (POST-B-335): whoever may lock a year (accounting approve, a Partner's by default), with an
+    authenticator code entered in the last five minutes and a typed reason. The stored PIN is removed, never shown; the next lock
+    sets a new one. Its own audit event; the other Partners are told in the product."""
+    require_a_fresh_authenticator_code(current_user)
+    db = _prod_db()
+    if not db:
+        return api_response(True, {"pin_set": False, "partners_told": 0})
+    from services.year_lock_service import reset_pin
+    return api_response(True, reset_pin(
+        db, current_user["firm_id"], data.reason,
+        actor_id=current_user.get("auth_user_id"), actor_user_id=current_user.get("id"),
+        actor_email=current_user.get("email"), actor_name=current_user.get("full_name"),
+    ))
 
 
 @router.get("/journals")

@@ -50,7 +50,9 @@ test("the platform page asks for a fresh code on suspend and soft delete, and pr
   const src = code("app/platform/page.tsx");
   assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.suspend\(/);
   assert.match(src, /act\(\(\) => withFreshCode\(\(\) => api\.platform\.softDelete\(/);
-  assert.match(src, /isFreshCodeRefusal\(e\.message\)/);
+  // The ask-and-retry lives in lib/auth/freshCodeStepUp since POST-B-335, shared with the year-lock PIN reset; the page imports it.
+  assert.match(src, /import \{ stepUpWithCode, withFreshCode \} from "@\/lib\/auth\/freshCodeStepUp"/);
+  assert.match(code("lib/auth/freshCodeStepUp.ts"), /isFreshCodeRefusal\(e\.message\)/);
   const purge = /async function confirmPurge\(\) \{([\s\S]*?)\n  \}/.exec(src);
   assert.ok(purge, "confirmPurge was not found");
   assert.match(purge[1], /await stepUpWithCode\(code\);[\s\S]*?api\.platform\.purge\(/);

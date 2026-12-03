@@ -1461,6 +1461,9 @@ EXEMPT: dict[str, str] = {
         "financial-year lock, no client_id — the whole firm's books lock "
         "together for a given FY. Covers GET (get_year_lock) and POST "
         "(set_year_lock, Partner-only), which share this path.",
+    "/api/accounting/year-lock/pin-reset":
+        "firm_lock_pins holds ONE PIN for the whole firm (migration 480), no client_id: resetting a forgotten PIN "
+        "(POST-B-335) is a firm-level act behind accounting approve and a fresh authenticator code.",
     # approvals.py — every route, approval_requests has no client_id column
     # at all (migration 083). See the AUDITED entry above for the full
     # reasoning; each entry below just names the path it covers.

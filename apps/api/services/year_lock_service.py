@@ -46,7 +46,7 @@ from services.audit_service import log_event
 
 _logger = logging.getLogger("caflow.year_lock")
 
-# The table is named as a literal at each of its three call sites, deliberately: a table reached through a name
+# The table is named as a literal at each of its call sites, deliberately: a table reached through a name
 # is a chain tests/test_every_query_on_a_firm_table_carries_its_firm_scope.py cannot read, and its budget of
 # such chains is exact.
 
@@ -195,6 +195,81 @@ def set_lock(
     )
     _logger.info("FY %s %s for firm %s", financial_year, "locked" if lock else "unlocked", firm_id)
     return {"locked_financial_years": current, "pin_set": pin_set}
+
+
+#: A reason is typed so the record says why, not merely that: a few words, not a letter.
+PIN_RESET_REASON_MIN = 10
+
+
+def reset_pin(
+    db,
+    firm_id: str,
+    reason: str,
+    actor_id: Optional[str] = None,
+    actor_user_id: Optional[str] = None,
+    actor_email: Optional[str] = None,
+    actor_name: Optional[str] = None,
+) -> dict:
+    """Clear a forgotten year-lock PIN (POST-B-335, the owner's decision of 29-11-2026).
+
+    Before this, a firm that forgot its PIN could lock and unlock nothing: migration 480 moved the PIN into `firm_lock_pins` as a
+    hash nobody signed in can read, so the old way out (a Partner clearing the column from the browser) is refused by design, and no
+    route changed or cleared it. The route that calls this asks the permission that locks a year and an authenticator code entered in
+    the last five minutes; this removes the stored hash, so the next person to lock a year sets a new PIN, exactly as on the first
+    lock. The PIN is never shown or returned, before or after. The reset is its own audit event, carrying the typed reason, and every
+    other Partner of the firm is told in the product. Locked years stay locked: clearing the PIN unlocks nothing.
+
+    `actor_id` is the AUTH id (the audit-actor rule); `actor_user_id` is the internal `users.id`, to leave the person out of the
+    Partners told.
+    """
+    reason = (reason or "").strip()
+    if len(reason) < PIN_RESET_REASON_MIN:
+        raise HTTPException(status_code=422, detail="Type the reason for resetting the PIN, in a few words.")
+    if _stored_pin_hash(db, firm_id) is None:
+        raise HTTPException(status_code=409, detail="No lock PIN is set, so there is nothing to reset. The next lock sets one.")
+    (db.table("firm_lock_pins").delete().eq("firm_id", firm_id).execute())
+    if _stored_pin_hash(db, firm_id) is not None:
+        raise HTTPException(status_code=503, detail="The PIN could not be reset just now. Nothing was changed; please try again.")
+    log_event(
+        firm_id, "firm", firm_id, "year_lock_pin_reset",
+        actor_id=actor_id, actor_email=actor_email,
+        new_data={"reason": reason},
+    )
+    told = _tell_the_other_partners(db, firm_id, actor_user_id, actor_name or actor_email or "A Partner", reason)
+    _logger.info("year-lock PIN reset for firm %s; %d other Partner(s) told", firm_id, told)
+    return {"pin_set": False, "partners_told": told}
+
+
+def _tell_the_other_partners(db, firm_id: str, actor_user_id: Optional[str], who: str, reason: str) -> int:
+    """One in-product notification to each other active Partner. Never raises: the reset is done and recorded, and a failed
+    notice must not make it look as if it was not."""
+    try:
+        rows = (db.table("users").select("id")
+                .eq("firm_id", firm_id).eq("role", "Partner").eq("is_active", True).execute()).data or []
+    except Exception as exc:  # noqa: BLE001 - the reset is already recorded; the notice is reported, not raised
+        capture_soft_failure(exc, operation="year_lock.pin_reset_notice", firm_id=firm_id)
+        return 0
+    told = 0
+    for row in rows:
+        if not row.get("id") or row["id"] == actor_user_id:
+            continue
+        try:
+            db.table("notifications").insert({
+                "firm_id": firm_id,
+                "user_id": row["id"],
+                "type": "status_changed",
+                "severity": "high",
+                "title": "The year-lock PIN was reset",
+                "body": f"{who} reset the firm's year-lock PIN. Reason given: {reason}. The next person to lock a year sets a new PIN.",
+                "action_url": "/accounting/lock-year",
+                "metadata": {"kind": "year_lock_pin_reset"},
+                "is_read": False,
+                "is_archived": False,
+            }).execute()
+            told += 1
+        except Exception as exc:  # noqa: BLE001 - one Partner's notice failing does not stop the others
+            capture_soft_failure(exc, operation="year_lock.pin_reset_notice", firm_id=firm_id)
+    return told
 
 
 def _adopt_pin(db, firm_id: str, pin: str) -> None:

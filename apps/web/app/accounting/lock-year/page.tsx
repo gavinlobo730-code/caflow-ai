@@ -9,6 +9,8 @@ import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { doingOf, errorPageSentence, fetchBounded, looksLikeMarkup, notOursSentence } from "@/lib/api/failureSentence";
+import { promptDialog } from "@/components/ui/confirm-dialog";
+import { withFreshCode } from "@/lib/auth/freshCodeStepUp";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -214,6 +216,40 @@ function LockYearContent() {
 
   useEffect(() => { load(); }, [load]);
 
+  // A FORGOTTEN PIN (POST-B-335). The server removes the stored PIN so the next lock sets a new one; it asks the permission that locks a
+  // year, an authenticator code entered in the last five minutes (the page asks for one when refused, `withFreshCode`) and a typed
+  // reason. The PIN is never shown, locked years stay locked, the reset is recorded with the reason and the other Partners are told.
+  const [resetting, setResetting] = useState(false);
+  async function resetPin() {
+    const reason = await promptDialog({
+      title: "Reset the lock PIN?",
+      message: "This removes the firm's lock PIN. Locked years stay locked. The next person to lock a year sets a new PIN. "
+        + "The reset is recorded with your reason, and the other Partners are told.",
+      label: "Why is the PIN being reset? (a few words)",
+      required: true,
+      danger: true,
+      confirmLabel: "Reset PIN",
+    });
+    if (!reason || !reason.trim()) return;
+    setResetting(true);
+    setError(null);
+    try {
+      const res = await withFreshCode(async () => {
+        const r = await callApi("/api/accounting/year-lock/pin-reset", "POST", { reason: reason.trim() });
+        if (!r.success) throw new Error(r.error ?? "The PIN could not be reset.");
+        return r;
+      });
+      const told = (res.data as { partners_told?: number } | null)?.partners_told ?? 0;
+      setPinSet(false);
+      setToast(`Lock PIN reset. ${told === 1 ? "1 other Partner was" : `${told} other Partners were`} told. The next lock sets a new PIN.`);
+      setTimeout(() => setToast(null), 6000);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The PIN could not be reset.");
+    } finally {
+      setResetting(false);
+    }
+  }
+
   async function toggleLock(fy: string, currentlyLocked: boolean, enteredPin: string) {
     setSaving(fy);
     setPinDialog(null);
@@ -320,6 +356,12 @@ function LockYearContent() {
             {pinSet ? "Set" : "Not set — will be created on first lock"}
           </span>
         </div>
+        {pinSet && (
+          <button type="button" onClick={resetPin} disabled={resetting}
+            className="text-xs font-medium text-brand hover:underline disabled:opacity-50">
+            {resetting ? "Resetting…" : "Forgot the PIN? Reset it"}
+          </button>
+        )}
       </div>
 
       <p className="text-xs text-ps-hint text-center">
