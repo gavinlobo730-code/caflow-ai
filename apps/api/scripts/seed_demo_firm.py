@@ -741,7 +741,8 @@ def _practice(api: Api, c, client_id: str, fy: str, engagement_ids: dict[str, st
     _time(api, c, client_id, fy, engagement_ids, written)
     for n, f in enumerate(fixture.fee_invoices_for(c, fy), start=1):
         if engagement_ids.get(f.service_type):
-            fee_plan.append((f.invoice_date, c.pan, n, engagement_ids[f.service_type], f))
+            engagement = next(e for e in c.engagements if e.service_type == f.service_type)
+            fee_plan.append((f.invoice_date, c.pan, n, client_id, engagement, f))
 
 
 def _tasks(api: Api, c, client_id: str, fy: str, written: dict) -> None:
@@ -792,42 +793,110 @@ def _price_the_members_hour(api: Api, user_id: Optional[str], written: dict) -> 
     written["cost_rates"] += 1
 
 
-def _fee_billing(api: Api, fee_plan: list, written: dict) -> None:
-    """Fee invoices raised from the clients' engagements (`POST /api/invoices/from-engagement`, which adds 18% GST to the fixed
-    fee), issued, and, where the fixture says they were paid, receipted for the part the fixture says. An invoice nobody has
-    paid stays issued.
+def _practice_books(api: Api, written: dict) -> Optional[tuple[str, str, str]]:
+    """The practice's own books, ready to bill from: (its client id, the catalogue item its fees name, its bank account), or None.
 
-    IN DATE ORDER ACROSS ALL THE CLIENTS, because the invoice numbers come from one firm-wide counter: raised client by client,
-    29 of 63 neighbouring numbers went backwards in date (the numbering is still consecutive, so this is what a Billing list
-    sorted by number would have shown). An invoice dated after today is not raised, and a receipt dated after today is not
-    recorded (money received on a day that has not come); both are counted, as a return not yet due is."""
+    The practice is the firm's internal client. A firm made by sign-up has it already; one made before provisioning existed is
+    provisioned through the door the My practice screen uses. A firm that cannot be (it has no PAN) is a NAMED finding and its
+    fees are not billed, never billed from somewhere else. The catalogue item carries the SAC the billing run puts on each line
+    (`fixture.PRACTICE_FEE_SAC`), and the bank is the practice's own, so a receipt from a client lands in the practice's bank and
+    not in a client's."""
+    practice = api.get("/api/practice").get("data") or {}
+    internal_id = practice.get("internal_client_id")
+    if not internal_id and practice.get("can_provision"):
+        internal_id = (api.post("/api/practice/provision", {}).get("data") or {}).get("internal_client_id")
+    if not internal_id:
+        written["practice_not_billed"] = (
+            "The practice's own fees were not billed: the firm's practice record is not provisioned (it needs the firm's PAN, "
+            "Settings), so there are no books of the practice's own to bill from.")
+        return None
+    service_id = _id(api.post("/api/service-catalogue/", {
+        "client_id": internal_id, "name": fixture.PRACTICE_FEE_SERVICE, "kind": "service",
+        "hsn_sac": fixture.PRACTICE_FEE_SAC, "gst_rate_bps": 1800, "default_rate_paise": 0, "unit": None,
+    }))
+    written["catalogue_practice"] += 1
+    b = fixture.PRACTICE_BANK
+    bank_id = _id(api.post("/api/banking/accounts", {
+        "client_id": internal_id, "bank_name": b.bank_name, "account_no": b.account_no, "ifsc": b.ifsc,
+        "account_type": b.account_type, "opening_balance_paise": 0, "opening_balance_date": None,
+    }))
+    written["bank_accounts_practice"] += 1
+    return internal_id, service_id, bank_id
+
+
+def _last_practice_number(api: Api, internal_id: str, fy: str) -> int:
+    """The highest number the practice's fee series already holds this year, so a second run (`--add-to-existing`) continues the
+    series and never offers a number the practice has issued. Rule 46(b) asks for one consecutive series, unique for the year."""
+    head = f"{fixture.PRACTICE_FEE_SERIES}/{fy}/"
+    rows = api.get(f"/api/sales-invoices/?client_id={internal_id}&search={head}&limit=500").get("data") or []
+    taken = [int(no[len(head):]) for no in (str(r.get("invoice_no") or "") for r in rows if isinstance(r, dict))
+             if no.startswith(head) and no[len(head):].isdigit()]
+    return max(taken, default=0)
+
+
+def _fee_billing(api: Api, fee_plan: list, fy: str, written: dict) -> None:
+    """The practice's fees, billed from its own books on the sales engine, as a practice does it (POST-B-193).
+
+    One billing schedule per engagement (My practice -> Billing), starting on the engagement's first invoice. For each invoice the
+    fixture plans, IN DATE ORDER ACROSS ALL THE CLIENTS (one series): the schedule's run makes the period's draft through
+    `POST /api/billing/schedules/{id}/generate` (the run's own GST, the client's linked customer in the practice's books, a
+    placeholder number), the draft is given the practice's next number, its date and its due date (what the CA does before Issue,
+    because an unattended run spends no number), it is issued (it posts to the practice's ledger and reaches the practice's
+    GSTR-1), and, where the fixture says it was paid, a receipt for that part goes into the practice's bank against it. An invoice
+    dated after today is not raised and a receipt dated after today is not recorded (money received on a day that has not come);
+    both are counted, as a return not yet due is. Nothing is written to the old fee tables, which are read-only history."""
     from core.ist_clock import ist_today
+    books = _practice_books(api, written)
+    if books is None:
+        return
+    internal_id, service_id, bank_id = books
     today = ist_today().isoformat()
-    for _date, pan, n, engagement_id, f in sorted(fee_plan, key=lambda p: (p[0], p[1], p[2])):
-        if f.invoice_date > today:
+    plan = sorted(fee_plan, key=lambda p: (p[0], p[1], p[2]))
+    schedules: dict[tuple[str, str], str] = {}
+    for date, _pan, _n, client_id, e, _f in plan:
+        if (client_id, e.service_type) in schedules or date > today:
+            continue
+        schedules[(client_id, e.service_type)] = _id(api.post("/api/billing/schedules", {
+            "client_id": client_id, "arrangement": "retainer", "cadence": fixture.PRACTICE_FEE_CADENCE[e.billing_cycle],
+            "amount_paise": e.fee_paise, "gst_rate": 18.0, "service_id": service_id, "next_run_date": date,
+            "description": e.service_type,
+        }))
+        written["billing_schedules"] += 1
+    number = _last_practice_number(api, internal_id, fy)
+    for date, pan, n, client_id, e, f in plan:
+        if date > today:
             written["fee_invoices_not_yet_due"] += 1
             continue
-        raised = api.post(f"/api/invoices/from-engagement/{engagement_id}?invoice_month={f.invoice_date}", {})
-        invoice = (raised.get("data") or {}).get("invoice") or {}
+        made = (api.post(f"/api/billing/schedules/{schedules[(client_id, e.service_type)]}/generate", {}).get("data") or {})
+        invoice = made.get("invoice") or {}
         invoice_id = str(invoice.get("id") or "")
         if not invoice_id:
-            raise SystemExit(f"could not find the fee invoice in the response: {json.dumps(raised)[:300]}")
+            raise SystemExit(f"could not find the practice's draft invoice in the response: {json.dumps(made)[:300]}")
         written["fee_invoices"] += 1
-        api.patch(f"/api/invoices/{invoice_id}/status", {"new_status": "Issued"})
+        number += 1
+        due = _paid_on(date, fixture.PRACTICE_FEE_CREDIT_DAYS)
+        api.patch(f"/api/sales-invoices/{invoice_id}", {
+            "invoice_no": f"{fixture.PRACTICE_FEE_SERIES}/{fy}/{number:04d}", "invoice_date": date, "due_date": due,
+        })
+        api.post(f"/api/sales-invoices/{invoice_id}/issue", {})
         written["fee_invoices_issued"] += 1
         if f.receipt_after_days is None:
             continue
-        receipt_on = _paid_on(f.invoice_date, f.receipt_after_days)
+        receipt_on = _paid_on(date, f.receipt_after_days)
         if receipt_on > today:
             written["fee_receipts_not_yet_due"] += 1
             continue
         total = int(invoice.get("total_paise") or 0)
-        if total <= 0:
-            raise SystemExit(f"the fee invoice {invoice_id} came back with no total: {json.dumps(invoice)[:300]}")
-        api.post(f"/api/billing/fee-invoices/{invoice_id}/receipts", {
-            "receipt_date": receipt_on,
-            "amount_paise": total * f.receipt_fraction_bps // 10_000,
-            "payment_mode": "NEFT", "reference_no": f"SEED-FEE-{pan[-4:]}-{n:02d}",
+        customer_id = str(invoice.get("customer_id") or "")
+        if total <= 0 or not customer_id:
+            raise SystemExit(f"the practice's invoice {invoice_id} came back without a total or a customer: "
+                             f"{json.dumps(invoice)[:300]}")
+        paid = total * f.receipt_fraction_bps // 10_000
+        api.post("/api/receipts/", {
+            "client_id": internal_id, "customer_id": customer_id, "receipt_date": receipt_on, "amount_paise": paid,
+            "tds_paise": 0, "payment_mode": "neft", "bank_account_id": bank_id,
+            "reference_no": f"SEED-FEE-{pan[-4:]}-{n:02d}",
+            "allocations": [{"sales_invoice_id": invoice_id, "allocated_paise": paid}],
         })
         written["fee_receipts"] += 1
 
@@ -1798,7 +1867,8 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
                "bank_lines": 0, "bank_drafts": 0, "tans": 0, "payroll_registrations": 0, "partner_remuneration_credits": 0, "self_invoices": 0,
                "engagements": 0, "obligations": 0,
                "tasks": 0, "tasks_moved": 0, "time_entries": 0, "cost_rates": 0, "fee_invoices": 0, "fee_invoices_issued": 0,
-               "fee_receipts": 0, "fee_invoices_not_yet_due": 0, "fee_receipts_not_yet_due": 0, "leads": 0,
+               "fee_receipts": 0, "fee_invoices_not_yet_due": 0, "fee_receipts_not_yet_due": 0,
+               "billing_schedules": 0, "catalogue_practice": 0, "bank_accounts_practice": 0, "practice_not_billed": None, "leads": 0,
                "bank_rules": 0, "bank_rules_skipped": 0,
                "cwip_projects": 0, "cwip_tranches": 0, "cwip_tranches_skipped": 0,
                "gstr1_filed": 0, "gstr3b_filed": 0, "returns_not_yet_due": 0,
@@ -1828,6 +1898,13 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
             "hsn_type": item.hsn_type,
             "gst_rate_pct": float(item.gst_rate_percent),
             "uqc": item.unit,
+        })
+        written["hsn_library"] += 1
+    # The practice's own fees name a catalogue item in ITS books, and that item's code has to be in the library too (POST-B-193).
+    if fixture.PRACTICE_FEE_SAC not in {i.hsn_sac_code for c in firm.clients for i in c.catalogue}:
+        api.post("/api/firm-hsn-library/", {
+            "hsn_code": fixture.PRACTICE_FEE_SAC, "description": fixture.PRACTICE_FEE_SERVICE, "hsn_type": "services",
+            "gst_rate_pct": 18.0, "uqc": "OTH",
         })
         written["hsn_library"] += 1
 
@@ -2031,7 +2108,7 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
 
     # The fee invoices are raised in date order across the clients (one firm-wide number counter), and the pipeline is the firm's and
     # not a client's: both are written once, after the clients.
-    _fee_billing(api, fee_plan, written)
+    _fee_billing(api, fee_plan, firm.financial_year, written)
     _leads(api, written)
     _promoters(api, client_ids, written)
     return written
