@@ -9,7 +9,7 @@ ones with real-world reach:
   * `/send` and `/resend` email the letter to the client's own signatory
   * `/recipient` changes the address the signing link goes to
   * `/sign` and `/reject` settle the engagement
-  * `/pdf` and `/signing-link` hand over the document and the link itself
+  * `/pdf` hands over the document, and `/regenerate-link` creates the link itself (there is no route that reads one back)
 
 Two things are deliberately NOT guarded, and both are tested here rather than
 merely asserted in a comment:
@@ -88,9 +88,11 @@ def test_changing_the_recipient_of_another_clients_letter_is_refused(deny, seede
     assert e.value.status_code == 404
 
 
-def test_the_signing_link_of_another_clients_letter_is_refused(deny, seeded):
+def test_a_new_signing_link_for_another_clients_letter_is_refused(deny, seeded):
+    # The route that read a stored link back is gone (POST-B-021: only a link's hash is kept, so there is nothing to read back); the
+    # one way to a link now is to create one, and that is refused for a letter the caller cannot reach.
     with pytest.raises(HTTPException) as e:
-        el.get_signing_link("E-THEIRS", current_user=USER)
+        el.regenerate_link("E-THEIRS", None, current_user=USER)
     assert e.value.status_code == 404
 
 

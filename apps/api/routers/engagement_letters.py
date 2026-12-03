@@ -21,7 +21,6 @@ from datetime import datetime, timezone, date
 import re
 import logging
 import os
-import secrets
 import uuid
 
 from models.common import api_response
@@ -31,6 +30,7 @@ from core.authz import assert_client_access, filter_by_client
 from services.audit_service import log_event
 from core.ist_clock import ist_today
 from domain.engagement import expiry
+from domain.engagement import sign_token as sign_token_form
 from domain.money_sentence import rupee_text, rupee_whole_text
 from core import db_provider
 from core.db_provider import privileged_for
@@ -784,28 +784,31 @@ def _load_engagement(db, engagement_id: str, firm_id: str) -> Optional[dict]:
         return None
 
 
-def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict) -> dict:
+def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict, token: Optional[str] = None) -> dict:
     """
-    Re-deliver the SAME letter email REUSING eng's existing sign_token, then on
-    success bump last_sent_at + resend_count and log a 'resent' audit event.
+    Re-deliver the SAME letter with a FRESH signing link (POST-B-021): only the link's hash is stored, so the link that went before
+    cannot be sent again. On success the new hash replaces the old one (the earlier link stops working), last_sent_at and
+    resend_count are bumped and a 'resent' audit event is logged; on a failed send nothing changes, so the earlier link still works.
+    `token` is a link minted a moment ago by the caller (regenerate-link) to send instead of minting another. The new link is in the
+    returned delivery dict as `sign_url`, the one time it is shown.
 
     This is the single shared send-again implementation behind /resend,
     /recipient (resend=true) and /regenerate-link (resend=true), so the delivery
     + history-tracking logic is never duplicated. The caller is responsible for
     all guards (status, not-deleted, expiry-confirmation) BEFORE calling this.
 
-    Mutates `eng` in place to reflect the new last_sent_at/resend_count (and a
-    self-healed sign_token if one was somehow missing) so the caller can return
+    Mutates `eng` in place to reflect the new last_sent_at/resend_count and the new stored hash, so the caller can return
     `eng` as the updated engagement. Returns the delivery dict
     {success, to, provider_message_id, error}; never raises on a send failure
     (only on a DB write failure, surfaced as 422).
     """
     now = datetime.now(timezone.utc).isoformat()
     engagement_id = eng["id"]
-    # Reuse the existing token so previously shared links keep working; only
-    # mint one if it is somehow missing (self-heal — should not happen post-send).
-    sign_token = eng.get("sign_token") or secrets.token_urlsafe(32)
-    sign_url = _build_sign_url(sign_token)
+    if token:
+        stored = sign_token_form.stored_form(token)
+    else:
+        token, stored = sign_token_form.new_token()
+    sign_url = _build_sign_url(token)
 
     delivery = _deliver_engagement_email(db, eng, firm_id, to_email, sign_url)
     if not delivery["success"]:
@@ -815,9 +818,7 @@ def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict
         return delivery
 
     new_count = int(eng.get("resend_count") or 0) + 1
-    update = {"last_sent_at": now, "updated_at": now, "resend_count": new_count}
-    if not eng.get("sign_token"):
-        update["sign_token"] = sign_token   # self-heal a missing token, never overwrite
+    update = {"last_sent_at": now, "updated_at": now, "resend_count": new_count, "sign_token": stored}
     try:
         db.table("engagements").update(update).eq("id", engagement_id).eq("firm_id", firm_id).execute()
     except Exception as exc:
@@ -835,6 +836,8 @@ def _do_resend(db, eng: dict, firm_id: str, to_email: Optional[str], actor: dict
                   new_data={"emailed_to": delivery.get("to"), "resend_count": new_count})
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="engagement.audit_resend", firm_id=firm_id, engagement_id=engagement_id)
+    delivery["sign_url"] = sign_url
+    delivery["earlier_link_replaced"] = True
     return delivery
 
 
@@ -1620,9 +1623,9 @@ def send_engagement(
         raise HTTPException(status_code=409,
                             detail=f"Cannot send: engagement is '{eng['status']}'. Expected one of: {sorted(_VALID_SEND_STATUSES)}.")
 
-    # Mint a public, unguessable sign token (reuse an existing one on re-send) and
-    # build the tokenized "Review & Sign Online" link included in the email.
-    sign_token = eng.get("sign_token") or secrets.token_urlsafe(32)
+    # Mint a public, unguessable sign token and build the "Review & Sign Online" link included in the email. Only its hash is kept
+    # (POST-B-021), so a send always mints a fresh one; the link is returned once, below, and is not kept anywhere it could be read.
+    sign_token, stored_token = sign_token_form.new_token()
     sign_url = _build_sign_url(sign_token)
 
     # Actually email the letter to the client. Only advance to "Sent" if it goes out.
@@ -1639,7 +1642,7 @@ def send_engagement(
         res = (
             db.table("engagements")
             .update({"status": "Sent", "sent_at": now, "last_sent_at": now,
-                     "updated_at": now, "sign_token": sign_token})
+                     "updated_at": now, "sign_token": stored_token})
             .eq("id", engagement_id)
             .eq("firm_id", firm_id)
             .execute()
@@ -1663,7 +1666,7 @@ def send_engagement(
         capture_soft_failure(swallowed, operation="engagement.audit_send", firm_id=firm_id, engagement_id=engagement_id)
     # Objective 1: sending a letter advances the linked lead to "Engagement Sent".
     _advance_lead(eng.get("lead_id"), firm_id, "Engagement Sent", current_user)
-    return api_response(True, {"engagement": expiry.present(updated), "delivery": delivery})
+    return api_response(True, {"engagement": expiry.present(updated), "delivery": delivery, "sign_url": sign_url})
 
 
 @router.post("/{engagement_id}/resend")
@@ -1674,10 +1677,10 @@ def resend_engagement(
 ):
     """
     Resend the SAME engagement letter — same subject, same PDF, same engagement
-    number, same signing link/token. Reuses the existing engagement; never
-    creates a new one, never changes status, never regenerates the token, so
-    every previously shared link (email/WhatsApp) keeps working. Updates
-    last_sent_at and increments resend_count, and records a 'resent' audit event.
+    number — with a FRESH signing link (POST-B-021, the owner's decision of 1-12-2026): only a link's hash is kept, so the link sent
+    before cannot be sent again, and once the new one goes out the earlier one stops working (a link pasted into WhatsApp before a
+    resend no longer opens; the screen says so). Reuses the existing engagement; never creates a new one, never changes status.
+    Updates last_sent_at and increments resend_count, and records a 'resent' audit event.
 
     Pass to_email for a one-off send to a different address (does NOT persist —
     use PATCH /recipient for that). An expired letter is resent only with
@@ -1726,39 +1729,6 @@ def resend_engagement(
     if not delivery["success"]:
         return api_response(False, {"engagement": expiry.present(eng), "delivery": delivery}, delivery["error"])
     return api_response(True, {"engagement": expiry.present(eng), "delivery": delivery})
-
-
-@router.get("/{engagement_id}/signing-link")
-def get_signing_link(
-    engagement_id: str,
-    current_user: dict = Depends(rbac("engagement", "read")),
-):
-    """
-    Return the EXACT public signing URL that was emailed, so the CA can copy it
-    ("Copy Signing Link") and share it over WhatsApp etc. Available only while
-    the letter is awaiting signature and has a token. Read access.
-    """
-    db = _db()
-    _assert_engagement_scope(db, current_user, engagement_id)
-    firm_id = current_user["firm_id"]
-    if not db:
-        eng = next((e for e in _MOCK_ENGAGEMENTS
-                    if e["id"] == engagement_id and e.get("firm_id") == firm_id
-                    and not e.get("is_deleted")), None)
-    else:
-        eng = _load_engagement(db, engagement_id, firm_id)
-    if not eng or eng.get("is_deleted"):
-        raise HTTPException(status_code=404, detail="Engagement not found")
-    if eng.get("status") not in _RESENDABLE:
-        raise HTTPException(status_code=409,
-                            detail="A signing link is available only while the letter is awaiting signature.")
-    token = eng.get("sign_token")
-    if not token:
-        raise HTTPException(status_code=409,
-                            detail="This letter has no signing link yet — send it to the client first.")
-    # sign_url may be None if FRONTEND_URL is unset server-side; the client then
-    # falls back to building the link from its own origin + sign_token.
-    return api_response(True, {"sign_url": _build_sign_url(token), "sign_token": token})
 
 
 @router.patch("/{engagement_id}/recipient")
@@ -1848,7 +1818,8 @@ def regenerate_link(
 ):
     """
     ADVANCED: mint a brand-new signing token, INVALIDATING every previously
-    shared link (the public lookup is by sign_token, so old links stop resolving).
+    shared link (the public lookup is by the hash of the presented token, and the row now holds the new one's). The new link is
+    returned once, as `sign_url` (POST-B-021).
     The UI confirms this destructive action first. Optionally resend the new link
     (resend=true). Cannot regenerate a signed/rejected/deleted letter's link.
     Manager+.
@@ -1859,7 +1830,7 @@ def regenerate_link(
     now = datetime.now(timezone.utc).isoformat()
     do_resend = bool(body.resend) if body else False
     force = bool(body.force) if body else False
-    new_token = secrets.token_urlsafe(32)
+    new_token, new_stored = sign_token_form.new_token()
 
     if not db:
         eng = next((e for e in _MOCK_ENGAGEMENTS
@@ -1870,11 +1841,11 @@ def regenerate_link(
         if eng["status"] not in _RESENDABLE:
             raise HTTPException(status_code=409,
                                 detail=f"Cannot regenerate the link for a '{eng['status']}' letter.")
-        eng["sign_token"] = new_token
+        eng["sign_token"] = new_stored
         eng["updated_at"] = now
         _log_engagement_event(db, engagement_id, firm_id, "link_regenerated",
                               current_user.get("auth_user_id"))
-        return api_response(True, {"engagement": eng})
+        return api_response(True, {"engagement": eng, "sign_url": _build_sign_url(new_token)})
 
     eng = _load_engagement(db, engagement_id, firm_id)
     if not eng or eng.get("is_deleted"):
@@ -1887,12 +1858,12 @@ def regenerate_link(
 
     try:
         res = (db.table("engagements")
-               .update({"sign_token": new_token, "updated_at": now})
+               .update({"sign_token": new_stored, "updated_at": now})
                .eq("id", engagement_id).eq("firm_id", firm_id).execute())
         updated = (res.data or [{}])[0]
     except Exception as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
-    eng["sign_token"] = new_token   # so a resend below uses the NEW token
+    eng["sign_token"] = new_stored   # the row now holds the NEW link's hash; a resend below sends that same link
 
     _log_engagement_event(db, engagement_id, firm_id, "link_regenerated",
                           current_user.get("auth_user_id"))
@@ -1911,12 +1882,12 @@ def regenerate_link(
                 {"engagement": updated, "needs_confirmation": True,
                  "reason": "expired", "expiry_date": eng.get("expiry_date")},
                 None)
-        delivery = _do_resend(db, eng, firm_id, None, current_user)
+        delivery = _do_resend(db, eng, firm_id, None, current_user, token=new_token)
         return api_response(bool(delivery["success"]),
-                            {"engagement": eng, "delivery": delivery},
+                            {"engagement": eng, "delivery": delivery, "sign_url": _build_sign_url(new_token)},
                             None if delivery["success"] else delivery["error"])
 
-    return api_response(True, {"engagement": eng})
+    return api_response(True, {"engagement": eng, "sign_url": _build_sign_url(new_token)})
 
 
 @router.get("/{engagement_id}/pdf")

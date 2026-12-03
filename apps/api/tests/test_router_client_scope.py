@@ -1795,7 +1795,7 @@ EXEMPT: dict[str, str] = {
 # this a prefix typo would silently make the sweep vacuous — it would enumerate
 # nothing and pass.
 MIN_ROUTES = {"/api/banking/": 50, "/api/sales-invoices": 18,
-              "/api/purchase-bills": 10, "/api/engagement-letters": 19,
+              "/api/purchase-bills": 10, "/api/engagement-letters": 18,
               "/api/workflows": 20, "/api/knowledge": 7,
               "/api/clients/{client_id}/instructions": 4,
               "/api/clients/{client_id}/knowledge": 1,

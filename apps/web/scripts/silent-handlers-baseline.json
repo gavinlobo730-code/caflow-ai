@@ -4,10 +4,6 @@
     "H2|app/copilot/page.tsx|sendMessage": {
       "count": 1,
       "why": "The catch around creating a conversation is deliberately quiet because the very next lines say it, once, in the same words as an unreadable answer: `if (!created?.id) { setChatError(\"Couldn't start a conversation. Please try again.\"); return; }`."
-    },
-    "H2|app/engagements/page.tsx|doCopyLink": {
-      "count": 1,
-      "why": "The catch around asking the server for the signing link falls back to an address built from the letter's own token; if neither exists the next lines throw, and the outer catch says it (setActionErr)."
     }
   }
 }

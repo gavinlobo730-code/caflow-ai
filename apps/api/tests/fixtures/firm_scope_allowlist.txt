@@ -80,10 +80,10 @@ repositories/user_repository.py | UserRepository.find_by_invite_token | users | 
 repositories/user_repository.py | UserRepository.find_linked_member | users | read | 1 | principal-lookup | chain=5b744201c4
 repositories/workflow_repository.py | WorkflowRepository.list_schedules_due | workflow_schedules | read | 1 | repository-contract | chain=70a5d93bc6
 routers/banking.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=routers/banking.py::delete_bank_account chain=d11c62ac74
-routers/engagement_sign_public.py | _load_by_token | engagements | read | 1 | bearer-token | token=sign_token chain=d922ca6ce5
-routers/engagement_sign_public.py | reject_letter | engagements | update | 1 | bearer-token | token=sign_token chain=2baff3ab93
-routers/engagement_sign_public.py | sign_letter | engagements | update | 1 | bearer-token | token=sign_token chain=2baff3ab93
-routers/engagement_sign_public.py | view_letter | engagements | update | 1 | bearer-token | token=sign_token chain=cd8b11b6a4
+routers/engagement_sign_public.py | _load_by_token | engagements | read | 1 | bearer-token | token=sign_token chain=9fbe581a04
+routers/engagement_sign_public.py | reject_letter | engagements | update | 1 | bearer-token | token=sign_token chain=02c8a8d422
+routers/engagement_sign_public.py | sign_letter | engagements | update | 1 | bearer-token | token=sign_token chain=02c8a8d422
+routers/engagement_sign_public.py | view_letter | engagements | update | 1 | bearer-token | token=sign_token chain=e107820e32
 routers/identity.py | _already_joined | call:refuse_a_member_whose_session_has_ended | read | 1 | principal-lookup | chain=28107bcc00
 routers/identity.py | _already_joined | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=f3c0116a77
 routers/identity.py | _live_invitation | repo:user_repo.find_by_invite_token | read | 1 | bearer-token | token=invite_token chain=4745213baf

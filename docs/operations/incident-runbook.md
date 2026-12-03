@@ -191,9 +191,9 @@ What lives where, as the repository records it. **Never write a value into this 
    should have said so; treat anything ever in the git history as public, whatever you do to the file now.
 10. Write it up (`docs/operations/post-mortems.md`).
 
-Known and not fixed: live engagement sign links are stored in the clear (`CLAUDE.md`, security_privacy-24), so
-**a read of the database also exposes every live signing link**. After a database read, decide with the owner
-whether to expire the open engagement letters.
+Engagement signing links are no longer stored in the clear: since migration 790 (POST-B-021) the database holds only a
+hash of each link's token, so a read of the database does not hand anybody a link that opens a letter. (Before it,
+a read exposed every live signing link; a database read from before 3 December 2026 is still worth that question.)
 
 ## 6. Backups and restoring
 

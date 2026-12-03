@@ -11,10 +11,12 @@ from unittest.mock import patch
 import pytest
 
 import routers.engagement_sign_public as esp
+from domain.engagement import sign_token as sign_token_form
 from routers.engagement_sign_public import view_letter, sign_letter, reject_letter, SignBody, RejectBody
 
 FIRM = "firm-aaa"
-TOKEN = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"  # 43 chars, passes length guard
+TOKEN = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG"  # 43 chars, passes length guard; the token in the link
+STORED = sign_token_form.stored_form(TOKEN)               # what the row holds for it since migration 790 (POST-B-021)
 
 
 class _Res:
@@ -24,7 +26,7 @@ class _Res:
 
 class _Q:
     def __init__(self, db, table):
-        self.db = db; self.t = table; self._op = "select"; self._payload = None; self._single = False
+        self.db = db; self.t = table; self._op = "select"; self._payload = None; self._single = False; self._eq = []
 
     def select(self, *a, **k):
         self._op = "select"; return self
@@ -37,14 +39,17 @@ class _Q:
         self._op = "update"; self._payload = p
         self.db.updates.setdefault(self.t, []).append(p); return self
 
-    def eq(self, *a, **k): return self
+    def eq(self, col, val):
+        # Honoured on a read, so a test proves WHICH row the route asks for (POST-B-021: the hash of the presented token).
+        self._eq.append((col, val)); return self
     def limit(self, *a, **k): return self
     def maybe_single(self): self._single = True; return self
     def single(self): self._single = True; return self
 
     def execute(self):
         if self._op == "select":
-            rows = self.db.selects.get(self.t, [])
+            rows = [r for r in self.db.selects.get(self.t, [])
+                    if all(r.get(c) == v for c, v in self._eq if c in r)]
             return _Res(rows[0] if rows else None) if self._single else _Res(list(rows))
         if self._op == "insert":
             p = self._payload if isinstance(self._payload, list) else [self._payload]
@@ -79,7 +84,7 @@ def _eng(**over):
         "content": "<h2>Engagement Letter</h2><p>Our fee is ₹5,000 per month.</p>",
         "recipient_name": "Patel Foods Pvt. Ltd.",
         "recipient_email": "owner@patelfoods.in",
-        "sign_token": TOKEN,
+        "sign_token": STORED,
     }
     base.update(over)
     return base
@@ -359,3 +364,34 @@ def test_future_dated_letter_is_signable():
     assert res["data"]["status"] == "Signed"
     assert res["data"]["expired"] is False
     adv.assert_called_once()
+
+
+# ── the link is looked up by its hash (POST-B-021) ────────────────────────────
+
+def test_the_link_opens_the_letter_whose_row_holds_its_hash():
+    db = FakeDB()
+    db.selects["engagements"] = [_eng(status="Sent")]
+    with world(db):
+        assert view_letter(TOKEN, FakeRequest())["success"] is True
+
+
+def test_a_row_that_holds_the_token_in_the_clear_is_not_found_by_it():
+    # The lookup asks for the hash: a token stored as typed (what migration 790 rewrote away) is not what is asked for.
+    from fastapi import HTTPException
+    db = FakeDB()
+    db.selects["engagements"] = [_eng(status="Sent", sign_token=TOKEN)]
+    with world(db):
+        with pytest.raises(HTTPException) as e:
+            view_letter(TOKEN, FakeRequest())
+    assert e.value.status_code == 404
+
+
+def test_a_stored_hash_presented_as_the_token_opens_nothing():
+    # A hash read from anywhere (a database export, a log) must not be usable as the link.
+    from fastapi import HTTPException
+    db = FakeDB()
+    db.selects["engagements"] = [_eng(status="Sent")]
+    with world(db):
+        with pytest.raises(HTTPException) as e:
+            view_letter(STORED, FakeRequest())
+    assert e.value.status_code == 404

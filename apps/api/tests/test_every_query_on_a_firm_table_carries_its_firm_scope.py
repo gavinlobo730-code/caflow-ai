@@ -354,8 +354,8 @@ def test_a_predicate_loosened_under_a_standing_key_turns_the_guard_red():
     function, the table, the operation and the count, which is all a line used to be bound to."""
     rel = "routers/engagement_sign_public.py"
     before = (API / rel).read_text(encoding="utf-8")
-    assert before.count('.eq("sign_token", token)') >= 1
-    after = before.replace('.eq("sign_token", token)', '.neq("sign_token", "")', 1)
+    assert before.count('.eq("sign_token", stored)') >= 1
+    after = before.replace('.eq("sign_token", stored)', '.neq("sign_token", "")', 1)
     tables = set(firm_tables())
     fp_before = S.unscoped_shapes(S.scan_source(before, rel, tables)[0], tables)
     fp_after = S.unscoped_shapes(S.scan_source(after, rel, tables)[0], tables)

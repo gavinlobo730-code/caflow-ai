@@ -1,14 +1,14 @@
 """
 Tests for the engagement RESEND & signing-link management workflow:
-  * POST   /{id}/resend            — resend the same letter, reuse token
-  * GET    /{id}/signing-link      — copy the exact emailed signing URL
+  * POST   /{id}/resend            — resend the same letter with a FRESH link (POST-B-021)
   * PATCH  /{id}/recipient         — change recipient (+ optional resend)
   * POST   /{id}/regenerate-link   — mint a new token, invalidating old links
   * GET    /{id}/pdf               — re-download the (deterministic) PDF
 
 Core guarantees verified here:
-  - resend reuses the existing sign_token (old links stay valid)
-  - regenerate replaces the token (old links die, new link works)
+  - only a link's HASH is stored (POST-B-021): resend and regenerate each mint a fresh link, store its hash, email the link and
+    return it once; the earlier link stops working; a failed send changes nothing, so the earlier link still works
+  - the route that read a stored link back is gone: there is no stored link to read
   - last_sent_at + resend_count track send history; status never changes
   - signed / deleted / expired engagements are handled safely
   - every resend writes a chronological audit event
@@ -21,15 +21,17 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 import routers.engagement_letters as el
+from domain.engagement import sign_token as sign_token_form
 from routers.engagement_letters import (
-    resend_engagement, get_signing_link, change_recipient,
+    resend_engagement, change_recipient,
     regenerate_link, download_engagement_pdf,
     ResendIn, RecipientIn, RegenerateLinkIn,
 )
 
 FIRM = "firm-aaa"
 USER = {"auth_user_id": "u-mgr", "firm_id": FIRM, "role": "Manager", "email": "mgr@firm.in"}
-ORIG_TOKEN = "ORIGtoken_abcdefghijklmnopqrstuvwxyz0123456789AB"   # 43+ chars
+ORIG_TOKEN = "ORIGtoken_abcdefghijklmnopqrstuvwxyz0123456789AB"   # 43+ chars, the link emailed before
+ORIG_STORED = sign_token_form.stored_form(ORIG_TOKEN)                 # what the row holds for it since migration 790
 
 
 # ── Minimal fake Supabase client (mirrors test_engagement_email) ──────────────
@@ -87,7 +89,7 @@ def _eng(**over):
         "content": "<h2>Engagement Letter</h2><p>Our fee is ₹5,000 per month.</p>",
         "recipient_name": "Patel Foods Pvt. Ltd.",
         "recipient_email": "owner@patelfoods.in",
-        "sign_token": ORIG_TOKEN,
+        "sign_token": ORIG_STORED,
         "sent_at": "2026-06-25T10:00:00+00:00",
         "last_sent_at": "2026-06-25T10:00:00+00:00",
         "resend_count": 0,
@@ -120,7 +122,7 @@ def _events(db, kind):
 
 # ── Resend once ────────────────────────────────────────────────────────────────
 
-def test_resend_once_reuses_token_and_bumps_history():
+def test_resend_once_sends_a_fresh_link_stores_only_its_hash_and_bumps_history():
     db = FakeDB()
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
@@ -130,15 +132,18 @@ def test_resend_once_reuses_token_and_bumps_history():
     assert res["success"] is True
     assert res["data"]["delivery"]["to"] == "owner@patelfoods.in"
     upd = _last_update(db)
-    # History advanced; status untouched; token NOT rotated (reused).
+    # History advanced; status untouched; the stored hash replaced by the NEW link's.
     assert upd["resend_count"] == 1
     assert "last_sent_at" in upd
     assert "status" not in upd
-    assert "sign_token" not in upd                 # existing token reused, not rewritten
-    # The emailed link carries the ORIGINAL token, so old shares keep working.
-    assert email_mock.call_args.kwargs["sign_url"].endswith(f"/sign/?t={ORIG_TOKEN}")
+    sent = email_mock.call_args.kwargs["sign_url"]
+    new_token = sent.rsplit("/sign/?t=", 1)[1]
+    assert new_token != ORIG_TOKEN and len(new_token) >= 32
+    assert upd["sign_token"] == sign_token_form.stored_form(new_token) != ORIG_STORED
+    assert new_token not in repr(db.updates), "the link itself is stored nowhere"
+    # The link is in the answer, the one time it is shown, and the CA is told the earlier one is replaced.
+    assert res["data"]["delivery"]["sign_url"] == sent and res["data"]["delivery"]["earlier_link_replaced"] is True
     assert len(_events(db, "resent")) == 1
-
 
 def test_resend_does_not_change_status():
     db = FakeDB()
@@ -182,25 +187,10 @@ def test_resend_one_off_override_address():
 
 # ── Copy signing link ────────────────────────────────────────────────────────
 
-def test_copy_signing_link_returns_exact_url():
-    db = FakeDB()
-    db.selects["engagements"] = [_eng()]
-    with patch.dict(os.environ, {"FRONTEND_URL": "https://caflow-ai.pages.dev"}):
-        with world(db):
-            res = get_signing_link("E1", current_user=USER)
-    assert res["success"] is True
-    assert res["data"]["sign_url"] == f"https://caflow-ai.pages.dev/sign/?t={ORIG_TOKEN}"
-    assert res["data"]["sign_token"] == ORIG_TOKEN
-
-
-def test_copy_signing_link_409_when_not_awaiting():
-    from fastapi import HTTPException
-    db = FakeDB()
-    db.selects["engagements"] = [_eng(status="Signed")]
-    with world(db):
-        with pytest.raises(HTTPException) as exc:
-            get_signing_link("E1", current_user=USER)
-    assert exc.value.status_code == 409
+def test_there_is_no_route_that_reads_a_stored_link_back():
+    # POST-B-021: only a hash is stored, so a route returning "the exact emailed link" could only return the hash. It is gone.
+    assert not hasattr(el, "get_signing_link")
+    assert all("signing-link" not in getattr(r, "path", "") for r in el.router.routes)
 
 
 # ── Download PDF ─────────────────────────────────────────────────────────────
@@ -248,8 +238,9 @@ def test_change_recipient_and_resend_uses_new_address():
             "E1", RecipientIn(recipient_email="new@gmail.com", resend=True), current_user=USER)
     assert res["success"] is True
     assert email_mock.call_args.kwargs["to"] == "new@gmail.com"
-    # token reused even when resending to the new address
-    assert email_mock.call_args.kwargs["sign_url"] is None or ORIG_TOKEN in (email_mock.call_args.kwargs["sign_url"] or "")
+    # a resend to the new address carries a fresh link, never the one sent before
+    assert ORIG_TOKEN not in (email_mock.call_args.kwargs["sign_url"] or "")
+    assert res["data"]["delivery"]["earlier_link_replaced"] is True
     assert len(_events(db, "resent")) == 1
 
 
@@ -276,32 +267,31 @@ def test_change_recipient_rejects_invalid_email():
 
 # ── Regenerate link ──────────────────────────────────────────────────────────
 
-def test_regenerate_link_replaces_token():
+def test_regenerate_link_replaces_the_stored_hash_and_returns_the_new_link_once():
     db = FakeDB()
     db.selects["engagements"] = [_eng()]
-    with world(db):
-        res = regenerate_link("E1", body=RegenerateLinkIn(), current_user=USER)
+    with patch.dict(os.environ, {"FRONTEND_URL": "https://app.test"}):
+        with world(db):
+            res = regenerate_link("E1", body=RegenerateLinkIn(), current_user=USER)
     assert res["success"] is True
     upd = _last_update(db)
-    assert "sign_token" in upd
-    assert upd["sign_token"] != ORIG_TOKEN          # a brand-new token
-    assert len(upd["sign_token"]) >= 32
+    new_token = res["data"]["sign_url"].rsplit("/sign/?t=", 1)[1]
+    assert upd["sign_token"] == sign_token_form.stored_form(new_token) != ORIG_STORED
+    assert sign_token_form.is_stored_form(upd["sign_token"])
+    assert new_token not in repr(db.updates)
     assert len(_events(db, "link_regenerated")) == 1
 
-
-def test_old_token_invalid_after_regeneration():
-    # After regeneration the stored token differs from the original, so a public
-    # lookup by the OLD token finds nothing (link invalidated).
+def test_old_link_does_not_match_after_regeneration():
+    # After regeneration the stored hash is the new link's, so the public lookup of the OLD link finds nothing.
     db = FakeDB()
     db.selects["engagements"] = [_eng()]
     with world(db):
         regenerate_link("E1", body=RegenerateLinkIn(), current_user=USER)
-    new_token = db.updates["engagements"][-1]["sign_token"]
-    assert new_token != ORIG_TOKEN
-    assert db.selects["engagements"][0]["sign_token"] == new_token   # store rotated
+    stored = db.updates["engagements"][-1]["sign_token"]
+    assert stored != ORIG_STORED and sign_token_form.lookup_value(ORIG_TOKEN) != stored
+    assert db.selects["engagements"][0]["sign_token"] == stored   # store rotated
 
-
-def test_regenerate_and_resend_emails_new_link():
+def test_regenerate_and_resend_emails_the_one_new_link():
     db = FakeDB()
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
@@ -309,23 +299,21 @@ def test_regenerate_and_resend_emails_new_link():
         with world(db) as (email_mock, _):
             res = regenerate_link("E1", body=RegenerateLinkIn(resend=True), current_user=USER)
     assert res["success"] is True
-    new_token = db.selects["engagements"][0]["sign_token"]
-    assert new_token != ORIG_TOKEN
-    # The resent email carries the NEW token, not the old one.
-    assert email_mock.call_args.kwargs["sign_url"].endswith(f"/sign/?t={new_token}")
-    assert ORIG_TOKEN not in email_mock.call_args.kwargs["sign_url"]
+    sent = email_mock.call_args.kwargs["sign_url"]
+    assert ORIG_TOKEN not in sent
+    # The link emailed is the link the answer shows and the hash the row holds: one new link, not two.
+    assert res["data"]["sign_url"] == sent
+    assert db.selects["engagements"][0]["sign_token"] == sign_token_form.stored_form(sent.rsplit("/sign/?t=", 1)[1])
 
-
-def test_old_token_still_valid_after_normal_resend():
-    # A normal resend must NEVER rotate the token (old links keep working).
+def test_a_failed_resend_leaves_the_earlier_link_working():
+    # The new link replaces the old one only once it has been sent: a failed send changes nothing.
     db = FakeDB()
     db.selects["engagements"] = [_eng()]
     db.selects["firms"] = [{"name": "Sharma & Co"}]
-    with world(db):
+    with world(db, email_result=(False, None)):
         resend_engagement("E1", body=ResendIn(), current_user=USER)
-    assert db.selects["engagements"][0]["sign_token"] == ORIG_TOKEN
-    assert all("sign_token" not in u for u in db.updates["engagements"])
-
+    assert db.selects["engagements"][0]["sign_token"] == ORIG_STORED
+    assert all("sign_token" not in u for u in db.updates.get("engagements", []))
 
 # ── Signed / deleted / expired behaviour ─────────────────────────────────────
 

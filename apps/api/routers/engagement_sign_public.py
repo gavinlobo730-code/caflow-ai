@@ -3,8 +3,11 @@ Public engagement-letter signing (client-facing, NO login).
 
 A prospect receives a tokenized link in their engagement-letter email and can
 review and electronically accept (or decline) the letter without any account.
-The unguessable sign_token IS the bearer credential; every endpoint is scoped
-strictly to the single letter that token resolves to.
+The unguessable token in the link IS the bearer credential; every endpoint is scoped
+strictly to the single letter that token resolves to. The column `sign_token` holds
+only its HASH since migration 790 (POST-B-021, `domain/engagement/sign_token`), so a
+presented token is hashed and looked up, and a stored value read from anywhere opens
+nothing.
 
 Because there is no user JWT, these endpoints use the SERVICE-ROLE DB client
 (RLS is bypassed) — so every query/update is constrained to the token's row and
@@ -35,6 +38,7 @@ from models.common import api_response
 from routers.engagement_letters import _log_engagement_event, _advance_lead, _revert_lead
 from core import db_provider
 from domain.engagement import expiry
+from domain.engagement import sign_token as sign_token_form
 from core.observability import capture_soft_failure
 
 # ops-30: every route on this router answers a stranger holding a link, and each is a round trip to
@@ -107,14 +111,18 @@ def _load_by_token(db, token: str) -> Optional[dict]:
     "invalid or has expired" — the previous bare `except: return None` is what
     disguised the missing service_role grant as an invalid link.
     """
-    # Cheap guard against trivially short/garbage tokens before hitting the DB.
+    # Cheap guard against trivially short/garbage tokens before hitting the DB. A value already in the stored (hashed) form is
+    # refused outright: a hash read from anywhere must not be handed back as the token.
     if not token or len(token) < 20:
+        return None
+    stored = sign_token_form.lookup_value(token)
+    if stored is None:
         return None
     try:
         res = (
             db.table("engagements")
             .select("*")
-            .eq("sign_token", token)
+            .eq("sign_token", stored)
             .limit(1)
             .execute()
         )
@@ -195,7 +203,7 @@ def view_letter(token: str, request: Request):
         try:
             db.table("engagements").update(
                 {"status": "Viewed", "viewed_at": now, "updated_at": now}
-            ).eq("id", eng["id"]).eq("sign_token", token).execute()
+            ).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
             eng["status"] = "Viewed"
             eng["viewed_at"] = now
             _log_engagement_event(db, eng["id"], eng["firm_id"], "viewed", None,
@@ -239,7 +247,7 @@ def sign_letter(token: str, body: SignBody, request: Request):
         "signed_user_agent": (request.headers.get("user-agent") or "")[:500],
     }
     try:
-        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", token).execute()
+        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
     except Exception as e:
         _logger.error("sign_letter update failed: %s", e)
         return api_response(False, None, "Could not record your signature. Please try again.")
@@ -285,7 +293,7 @@ def reject_letter(token: str, body: RejectBody, request: Request):
     if body.reason:
         update["rejection_notes"] = body.reason.strip()[:1000]
     try:
-        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", token).execute()
+        db.table("engagements").update(update).eq("id", eng["id"]).eq("sign_token", eng["sign_token"]).execute()
     except Exception as e:
         _logger.error("reject_letter update failed: %s", e)
         return api_response(False, None, "Could not record your response. Please try again.")
