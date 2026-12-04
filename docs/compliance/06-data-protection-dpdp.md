@@ -711,6 +711,17 @@ So the refusal stands either way, and what changes is **what it says**:
 
 A CA can now see whether the obstacle is the law or the books.
 
+**The written position (POST-B-296, the owner's decision of 1-12-2026).** A request to
+erase a person's data is refused, with the reason in words, while the data sits in
+records that are kept: before the date the reason is the statute and its date, after
+it the books that still name the person. The three deletes that erase (customer and
+vendor, employee, bank account) say it in both states. The employee delete used to
+add "the record stays, which is what the duty above requires" to a reason that, after
+the date, says nothing refuses erasure, and it now says the books instead. Removing a
+person's identifiers from posted records in place ("scrubbing") is not offered:
+whether it would meet s. 8(7) is a reading of the Act for counsel, and it is on the
+owner's list (S3). Until then nothing is scrubbed and nothing is purged.
+
 ### The client delete is not an erasure path
 
 #129 asked for all three. `DELETE /clients/{id}` calls
