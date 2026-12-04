@@ -17,6 +17,9 @@ reaches yet, on a path that will be reached.
          was permanently "draft" — and the filing workflow never asked.
   PAY-04 two payroll_runs reads had no status predicate, so a DRAFT run
          counted as tax already deducted and as an ESI contribution made.
+         (The ESI half was reversed on purpose by POST-B-146, 4-12-2026: ESI
+         coverage asks about the period's WAGES, which an unreleased run
+         records; the tax half stands.)
   FA-04  a first depreciation posting forecloses every earlier month and said
          nothing about it.
 """
@@ -299,15 +302,16 @@ def _runs(*statuses):
             for i, st in enumerate(statuses)]
 
 
-def test_the_esi_continuation_read_ignores_a_draft_run():
-    """ESI Rule 50's continuation applies to someone who WAS covered when the
-    period began. A DRAFT run deducted nothing and remitted nothing, so its
-    slips are not contributions — and without the filter a draft later
-    discarded keeps somebody in past the ₹21,000 ceiling on the strength of a
-    deduction that never happened."""
+def test_the_esi_continuation_read_reaches_an_unreleased_run():
+    """POST-B-146 (the owner's decision of 1-12-2026). ESI Rule 50's continuation asks whether the employee was covered when the
+    period began, which is a fact about their WAGES in the period, and a draft or a run in review records them. Read from released
+    runs only (PAY-04), an employee covered in an earlier month whose run was not yet released dropped out of the continuation the
+    month their wages crossed the ceiling, and ESI was under-deducted. Nothing is refused for the unreleased month."""
     import routers.payroll as pr
-    db = _RunsDB(_runs("draft"))
-    assert pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09") == set()
+    for unreleased in ("draft", "review"):
+        db = _RunsDB(_runs(unreleased))
+        pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
+        assert db.slips_asked_for == ["run-0"], f"a {unreleased!r} run must reach the slips read"
 
 
 def test_the_esi_continuation_read_sees_a_released_one():
@@ -323,9 +327,16 @@ def test_the_esi_continuation_read_sees_a_released_one():
         assert db.slips_asked_for == ["run-0"], (
             f"a {released!r} run must reach the slips read")
 
-    draft = _RunsDB(_runs("draft"))
-    pr._members_contributing_earlier_this_period(draft, "F", "C", "2026-09")
-    assert draft.slips_asked_for == []
+
+def test_the_esi_continuation_read_leaves_out_runs_of_another_period_and_this_month():
+    """Reading unreleased runs widens WHICH runs count, not WHEN: a run of the previous contribution period (March, for a
+    September month) and this month's own run are still not earlier months of this period."""
+    import routers.payroll as pr
+    rows = [{"id": "march", "firm_id": "F", "client_id": "C", "month": "2026-03", "status": "draft"},
+            {"id": "this-month", "firm_id": "F", "client_id": "C", "month": "2026-09", "status": "draft"}]
+    db = _RunsDB(rows)
+    pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09")
+    assert db.slips_asked_for == []
 
 
 def test_the_released_statuses_are_the_shared_pair():
@@ -386,3 +397,17 @@ def test_the_screen_renders_the_notice_as_a_warning_not_an_error():
         "right and test-pinned — an asset brought over from Tally mid-life does "
         "exactly that — so the months it forecloses are a warning, not a failure."
     )
+
+
+def test_an_employee_covered_in_an_unreleased_earlier_month_stays_covered_and_one_never_covered_does_not():
+    """POST-B-146, end to end through the reads: August's run is still a draft. Asha contributed in it, so September keeps her in
+    the scheme though her wages crossed the ceiling; Ravi's August slip carried no ESI (he joined above the ceiling), so nothing
+    keeps him in. Before this change both read as not covered."""
+    import routers.payroll as pr
+    from tests.test_bank_matching import FakeDB
+    db = FakeDB()
+    db.store["payroll_opening_positions"] = []
+    db.store["payroll_runs"] = [{"id": "aug", "firm_id": "F", "client_id": "C", "month": "2026-08", "status": "draft"}]
+    db.store["payroll_slips"] = [{"id": "s1", "run_id": "aug", "employee_id": "asha", "esi_employee_paise": 15_000},
+                                 {"id": "s2", "run_id": "aug", "employee_id": "ravi", "esi_employee_paise": 0}]
+    assert pr._members_contributing_earlier_this_period(db, "F", "C", "2026-09") == {"asha"}

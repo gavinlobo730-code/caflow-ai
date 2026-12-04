@@ -632,7 +632,7 @@ def _members_contributing_earlier_this_period(db, firm_id: str, client_id: str,
     # An opening position that SAYS the employee contributed earlier in the period the position's first month falls in
     # (POST-A-082). Only an explicit TRUE counts: an unknown is not a contribution. Read in its OWN try, so a position table
     # that cannot be read (before migration 641 is applied, or any failure) costs only what the positions say and never the
-    # coverage the released runs below establish. And a first month of April or October opens its period, so a TRUE there
+    # coverage the earlier runs below establish. And a first month of April or October opens its period, so a TRUE there
     # describes the previous period and is not counted (the validation refuses it; this holds a row written before it did).
     try:
         period = esi_contribution_period(month)
@@ -648,15 +648,15 @@ def _members_contributing_earlier_this_period(db, firm_id: str, client_id: str,
         opening_covered = set()
     try:
         period = esi_contribution_period(month)
-        # RELEASED RUNS ONLY (PAY-04). A draft run has deducted nothing and
-        # remitted nothing, so its slips are not contributions and an employee
-        # on one has not "contributed earlier in this period" — the very fact
-        # this function exists to establish. Without the filter a draft that is
-        # later discarded or recomputed keeps somebody in past the ₹21,000
-        # ceiling on the strength of a deduction that never happened.
+        # EVERY EARLIER RUN OF THE PERIOD, RELEASED OR NOT (POST-B-146, the owner's decision of 1-12-2026). Coverage is a fact
+        # about the employee's WAGES in the period, and a run not yet released still records them: PAY-04 read released runs only,
+        # so an employee covered in an earlier month whose run was still a draft or in review dropped out of the continuation the
+        # month their wages crossed the ceiling, and ESI was under-deducted, which the employer owes with interest. Nothing is
+        # refused for an unreleased month. A draft that is deleted takes its slips with it, and one that is recomputed rewrites
+        # them, so what is read is the period's wages as they now stand. (`_tds_already_deducted_this_fy` still reads released runs
+        # only: that one asks what was WITHHELD, which a draft has not done.)
         runs = (db.table("payroll_runs").select("id, month, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
-                .in_("status", list(_PAYROLL_RELEASED))
                 .execute().data) or []
         earlier = [r["id"] for r in runs
                    if r.get("month") and r["month"] < month
@@ -2818,10 +2818,11 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     IT WRITES SLIPS AND A RUN HEADER AND NOTHING ELSE. No journal is posted, no
     TDS is registered, no loan recovery is recorded — those all happen at
     FINALISE — which is what makes recomputing a draft safe. PAY-04's rule is
-    the other half of that: `_tds_already_deducted_this_fy` and
-    `_members_contributing_earlier_this_period` read only RELEASED runs, so
-    deleting and rebuilding a draft cannot disturb what an earlier month
-    withheld.
+    the other half of that: `_tds_already_deducted_this_fy` reads only RELEASED
+    runs, so deleting and rebuilding a draft cannot disturb what an earlier
+    month withheld. `_members_contributing_earlier_this_period` reads every
+    earlier run of the ESI period (POST-B-146): it asks about wages, which a
+    draft records, and not about what was withheld.
 
     The caller owns the run row: on a create it deletes the header if this
     raises, and on a recompute it leaves the row in place with no slips, which
