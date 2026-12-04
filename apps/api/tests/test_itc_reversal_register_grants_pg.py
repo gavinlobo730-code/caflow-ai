@@ -96,6 +96,10 @@ NOT_FOR_THE_API = {
     "ai_summaries",
     "ai_feedback",
     "ai_actions",
+    # Migration 798 (POST-B-279): the keys the money-document creates are sent with, so a save sent again makes no second
+    # document. Row-level security on, nothing granted to a signed-in role; its one reader and writer is
+    # `services/idempotency` on the service-role client, and no screen reads it.
+    "idempotent_requests",
     # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.
