@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { PAYMENT_MODES } from "@/lib/payments/modes";
 import { taxablePaise } from "@/lib/money/gstLine";
@@ -2218,12 +2219,10 @@ function SalesInvoices({
           >
             <Upload size={12} /> Import
           </button>
-          <button
-            onClick={() => router.push(newInvoiceHref(clientId))}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
-          >
+          <Link href={newInvoiceHref(clientId)}
+            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
             <Plus size={12} /> New Invoice
-          </button>
+          </Link>
         </div>
       </div>
 
@@ -2323,7 +2322,7 @@ function SalesInvoices({
         emptyAction={
           <EmptyStateActions>
             <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Invoice"
-              onClick={() => router.push(newInvoiceHref(clientId))} />
+              href={newInvoiceHref(clientId)} />
             <EmptyStateAction requires={["accounting", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
               onClick={() => setShowImport(true)} />
             <EmptyStateAction requires={["accounting", "approve"]} variant="secondary" label="Migrate from Tally" href="/migration" />
@@ -4781,7 +4780,7 @@ function CreditNotes({
         emptyAction={
           <EmptyStateActions>
             <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Create Credit Note"
-              onClick={() => router.push(`/clients/${clientId}/sales/credit-notes/new/edit`)} />
+              href={`/clients/${clientId}/sales/credit-notes/new/edit`} />
             <EmptyStateAction requires={["accounting", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
               onClick={() => setShowImport(true)} />
           </EmptyStateActions>
@@ -4797,12 +4796,10 @@ function CreditNotes({
             >
               <Upload size={12} /> Import
             </button>
-            <button
-              onClick={() => router.push(`/clients/${clientId}/sales/credit-notes/new/edit`)}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
-            >
+            <Link href={`/clients/${clientId}/sales/credit-notes/new/edit`}
+              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
               <Plus size={12} /> Create Credit Note
-            </button>
+            </Link>
           </>
         }
         bulkActions={[
@@ -5205,7 +5202,7 @@ function SalesDebitNotes({
         emptyAction={
           <EmptyStateActions>
             <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Create Debit Note"
-              onClick={() => router.push(`/clients/${clientId}/sales/debit-notes/new/edit`)} />
+              href={`/clients/${clientId}/sales/debit-notes/new/edit`} />
             <EmptyStateAction requires={["accounting", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
               onClick={() => setShowImport(true)} />
           </EmptyStateActions>
@@ -5221,12 +5218,10 @@ function SalesDebitNotes({
             >
               <Upload size={12} /> Import
             </button>
-            <button
-              onClick={() => router.push(`/clients/${clientId}/sales/debit-notes/new/edit`)}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
-            >
+            <Link href={`/clients/${clientId}/sales/debit-notes/new/edit`}
+              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
               <Plus size={12} /> Create Debit Note
-            </button>
+            </Link>
           </>
         }
         bulkActions={[

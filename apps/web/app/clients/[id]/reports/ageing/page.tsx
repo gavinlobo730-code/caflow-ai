@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowLeft, RefreshCw, AlertTriangle, Info, Loader2, ChevronDown, Check,
 } from "lucide-react";
@@ -175,7 +175,6 @@ export default function ClientAgeingSchedulePage() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
   // serves the pre-rendered "_placeholder" HTML for every real client URL.
   const { clientId } = useClientNav();
-  const router = useRouter();
 
   const [tab, setTab] = useState<Tab>("note");
   // India's day, not the browser's. A note to a balance sheet is aged against ONE date, so a blank box or text that is not a date is NOT read: the server answers a missing date as at
@@ -366,12 +365,10 @@ export default function ClientAgeingSchedulePage() {
     <div className="p-6 max-w-ps-data mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <button
-            onClick={() => router.push(`/clients/${clientId}/reports`)}
-            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5"
-          >
+          <Link href={`/clients/${clientId}/reports`}
+            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
             <ArrowLeft size={12} /> Reports
-          </button>
+          </Link>
           <h2 className="text-sm font-semibold text-ps-ink">Ageing schedules</h2>
           <p className="text-2xs text-ps-hint mt-0.5">
             {schedule?.statute ??

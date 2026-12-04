@@ -8,6 +8,7 @@
  * value is a real id to edit. Mirrors purchases/debit-notes/[dnId]/edit/
  * _page.tsx (same merge, same shape).
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
@@ -78,9 +79,9 @@ export default function PurchaseCreditNotePageClient() {
           title="No vendors yet"
           description="Add a vendor before creating a credit note."
           action={
-            <button onClick={() => router.push(`/clients/${clientId}/purchases?tab=vendors`)} className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={`/clients/${clientId}/purchases?tab=vendors`}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
               Back to Purchases
-            </button>
+            </Link>
           }
         />
       </InvoiceWorkspaceLayout>

@@ -77,7 +77,8 @@ test("the day book is read-only, because nothing on this screen may act on an au
     "approve, reverse and delete are all manual-entry actions and the server "
     + "refuses each of them for anything else — offering them over a mostly "
     + "document-sourced list offers a refusal in bulk");
-  assert.match(page, /!dayBook && mayWriteBooks && \(\s*<button/,
+  // a real link since POST-A-588 (a middle-click opens the editor in a new tab); the branch is what this holds
+  assert.match(page, /!dayBook && mayWriteBooks && \(\s*<(?:button|Link)\b/,
     "New Journal Entry belongs on the Journal tab; the day book is a report");
 });
 

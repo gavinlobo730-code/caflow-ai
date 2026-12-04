@@ -26,8 +26,9 @@
  *   in-app links that used them have been updated.
  */
 
+import Link from "next/link";
 import { useCallback, useEffect, useState, Suspense } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   CheckSquare2,
@@ -98,7 +99,6 @@ function StatusBadge({ status }: { status: EngagementStatus }) {
 
 function YearEndWorkspaceInner() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   // Neither id comes from useParams(), and the tab URL is not built from
   // usePathname(): under `output: export` plus Cloudflare's
   // rewrite-to-_placeholder hosting all of those are the build-time
@@ -235,13 +235,10 @@ function YearEndWorkspaceInner() {
             // rather than animate a skeleton that will never fill.
             <div className="p-6 max-w-4xl mx-auto text-sm text-ps-label">
               This address does not name a year-end engagement.{" "}
-              <button
-                type="button"
-                onClick={() => router.push(`/clients/${clientId}/year-end/`)}
-                className="underline text-brand"
-              >
+              <Link href={`/clients/${clientId}/year-end/`}
+                className="underline text-brand">
                 Open the Year End list
-              </button>
+              </Link>
             </div>
           ) : (
             <div className="p-6 space-y-4 max-w-4xl mx-auto">

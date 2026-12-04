@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useJournalApprovalRule } from "@/lib/accounting/journalApprovalRule";
 import { deleteActsOn, deleteAppliesTo, POSTED_LEFT_ALONE } from "@/lib/accounting/journalDeleteScope";
 import { useEffect, useState, useCallback, useMemo, useRef, Fragment } from "react";
@@ -1384,12 +1385,10 @@ function JournalList({ clientId, financialYear, onFinancialYearChange, mode = "m
               onSummary={(description) => toast({ title: "Voucher import", description })} />
           )}
           {!dayBook && mayWriteBooks && (
-            <button
-              onClick={() => router.push(journalEditorHref(clientId, "new"))}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark flex items-center gap-1"
-            >
+            <Link href={journalEditorHref(clientId, "new")}
+              className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark flex items-center gap-1">
               <Plus size={12} /> New Journal Entry
-            </button>
+            </Link>
           )}
         </div>
       </div>
@@ -1465,7 +1464,7 @@ function JournalList({ clientId, financialYear, onFinancialYearChange, mode = "m
           dayBook ? undefined : (
             <EmptyStateActions>
               <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="New Journal Entry"
-                onClick={() => router.push(journalEditorHref(clientId, "new"))} />
+                href={journalEditorHref(clientId, "new")} />
             </EmptyStateActions>
           )
         }

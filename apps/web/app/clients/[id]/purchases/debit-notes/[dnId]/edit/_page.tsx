@@ -11,6 +11,7 @@
  * _page.tsx (same merge, same shape) — see that file's doc comment for why
  * ids come from window.location.pathname, not useParams().
  */
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
@@ -81,9 +82,9 @@ export default function PurchaseDebitNotePageClient() {
           title="No vendors yet"
           description="Add a vendor before creating a debit note."
           action={
-            <button onClick={() => router.push(`/clients/${clientId}/purchases?tab=vendors`)} className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={`/clients/${clientId}/purchases?tab=vendors`}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
               Back to Purchases
-            </button>
+            </Link>
           }
         />
       </InvoiceWorkspaceLayout>

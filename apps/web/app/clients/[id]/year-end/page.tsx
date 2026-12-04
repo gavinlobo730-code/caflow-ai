@@ -246,11 +246,9 @@ export default function YearEndPage() {
       ) : (
         <div className="space-y-2">
           {engagements.map((eng) => (
-            <button
+            <Link href={`/clients/${clientId}/year-end/${eng.id}`}
               key={eng.id}
-              onClick={() => router.push(`/clients/${clientId}/year-end/${eng.id}`)}
-              className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left"
-            >
+              className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left">
               <Calendar size={16} className="text-blue-500 flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">
@@ -264,7 +262,7 @@ export default function YearEndPage() {
                 {eng.status.replace("_", " ")}
               </span>
               <ChevronRight size={14} className="text-ps-disabled flex-shrink-0" />
-            </button>
+            </Link>
           ))}
         </div>
       )}

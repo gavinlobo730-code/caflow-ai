@@ -1,10 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useEffect, useState, useCallback } from "react";
 import { pruneSelection } from "@/lib/table/pruneSelection";
 import { CheckCircle, Download, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -315,7 +315,6 @@ function NoticesSection({ clientId }: { clientId: string }) {
 }
 
 export default function CompliancePage() {
-  const router = useRouter();
   // A timeline event records WHEN SOMETHING HAPPENED, so its financial year is
   // the one we are actually in. It used to be whatever year the client header
   // was set to, which meant browsing back to FY 2024-25 and then marking a
@@ -669,12 +668,11 @@ export default function CompliancePage() {
               }]
             : []),
         ].map(({ label, desc, path }) => (
-          <button key={path}
-            onClick={() => router.push(`/clients/${clientId}/compliance/${path}`)}
+          <Link href={`/clients/${clientId}/compliance/${path}`} key={path}
             className="border border-ps-border bg-white rounded-lg p-4 text-left transition-colors hover:bg-ps-hover">
             <p className="font-semibold text-sm">{label}</p>
             <p className="text-xs text-ps-label mt-1">{desc}</p>
-          </button>
+          </Link>
         ))}
       </div>
 
