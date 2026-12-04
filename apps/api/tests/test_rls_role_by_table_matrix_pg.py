@@ -248,6 +248,13 @@ ALSO_COVERED = {
     # PRE-B-002: the Scheduled Reports screen reads and writes its schedules through /api/scheduled-reports/schedules, and the
     # signed-in role still holds its grants until POST-A-605's migration takes them, so every actor is still tried against it.
     "scheduled_reports": "a client's report schedules: the Scheduled Reports screen asks /api/scheduled-reports/schedules since PRE-B-002",
+    # POST-B-014: the Tax Audit tracker, the Loans and Fixed Deposits screen and the Section 80 planner read and write through the
+    # server, and the signed-in role still holds the grants until a migration of their own takes them, so every actor is still
+    # tried against the four tables.
+    "tax_audits": "a client's tax audits: the Tax Audit tracker asks /api/income-tax/tax-audits since POST-B-014",
+    "loans": "a client's loans: the Loans screen asks /api/accounting/loans since POST-B-014",
+    "fixed_deposits": "a client's fixed deposits: the Loans screen asks /api/accounting/fixed-deposits since POST-B-014",
+    "tax_planning_records": "a client's Section 80 plan: the planner saves through /api/income-tax/tax-planning since POST-B-014",
     # POST-A-010 moved the sensitive tables behind the API one group at a time. A table the browser no longer reads was
     # still granted to a signed-in session, so a hand-made PostgREST call reached it exactly as before, and the matrix
     # kept trying every actor against it until a migration revoked the grant. Migration 549 revoked the payroll group's, 550
@@ -1363,7 +1370,9 @@ def test_the_table_list_is_the_parsers_own_answer_and_the_file_covers_exactly_it
     # 75 -> 65 on 25-10-2026 (POST-A-010): the bank, document and payroll tables the browser no longer reads moved to ALSO_COVERED
     # (they are still granted to a signed-in session, so the matrix still tries every actor against them), and the parser's own
     # answer fell by the same number. 65 is still far above the handful a parser that had stopped finding them would report.
-    assert len(found) >= 65, f"only {len(found)} browser tables found: the parser stopped finding them"
+    # 65 -> 60 on 4-12-2026 (POST-B-014): tax_audits, loans, fixed_deposits and tax_planning_records moved to ALSO_COVERED the same
+    # way (and scheduled_reports before them, PRE-B-002), and the parser's answer is 64.
+    assert len(found) >= 60, f"only {len(found)} browser tables found: the parser stopped finding them"
     assert set(tables) == found | set(ALSO_COVERED) | set(STORAGE)
     expected = load_expected()
     in_file = {t for _a, t in expected}

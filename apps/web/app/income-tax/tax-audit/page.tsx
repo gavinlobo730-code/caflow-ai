@@ -22,18 +22,15 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise } from "@/lib/services/formatting";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { getFirmId } from "@/lib/data/getFirmId";
 import { getClients } from "@/lib/data/clients";
-import { api, type TaxAuditDueDates, type TaxAuditApplicability } from "@/lib/api";
+import { api, type TaxAuditDueDates, type TaxAuditApplicability, type ObligationOutcome } from "@/lib/api";
 import type { Client } from "@/lib/types";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
-import { objectWithLists } from "@/lib/api/shape";
+import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { failureSentence } from "@/lib/api/failureSentence";
-import { auditDateRefusalMessage, duplicateAuditErrorMessage } from "@/lib/income-tax/taxAuditErrors";
 import { PageHeader } from "@/components/ui/page-header";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
@@ -131,7 +128,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
   editAudit: TaxAudit | null;
   presetClientId: string;
   onClose: () => void;
-  onSaved: () => void;
+  onSaved: (obligation: ObligationOutcome | null) => void;
 }) {
   const [form, setForm] = useState<AuditFormState>(() => {
     // sweep-income-tax-hub-05: no more silently defaulting to clients[0] — a
@@ -202,17 +199,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
     let cancelled = false;
     (async () => {
       try {
-        const firmId = await getFirmId();
-        const sb = getSupabaseClient();
-        const { data, error: err } = await sb
-          .from("tax_audits")
-          .select("*")
-          .eq("firm_id", firmId)
-          .eq("client_id", form.clientId)
-          .eq("financial_year", form.financialYear)
-          .limit(1);
+        // The server reads the one audit of this client and year (the table holds at most one), as the caller may see it.
+        const res = await api.taxAudits.existing(form.clientId, form.financialYear);
         if (cancelled) return;
-        setExistingMatch(!err && data && data.length > 0 ? (data[0] as TaxAudit) : null);
+        setExistingMatch(res.success && res.data?.audit ? (res.data.audit as TaxAudit) : null);
       } catch {
         // A failed check must not block adding a genuinely new audit — the
         // insert's own duplicate-key fallback in handleSave still catches a
@@ -356,12 +346,10 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
     setSaving(true);
     setError(null);
     try {
-      const firmId = await getFirmId();
-      const sb = getSupabaseClient();
-      const payload = {
-        firm_id: firmId,
-        client_id: form.clientId,
-        financial_year: form.financialYear,
+      // The server saves it (POST-B-014): it asks the approver rule, the dates and the one-audit-per-year rule again, and an
+      // audit that becomes filed closes the calendar's Tax Audit obligation for its year. A refusal arrives as the server's
+      // own sentence.
+      const fields = {
         form_type: form.formType,
         status: form.status,
         auditor_name: form.auditorName || null,
@@ -371,40 +359,15 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
         ack_number: form.ackNumber || null,
         turnover_paise: turnoverPaise,
       };
-      if (target) {
-        // .select("id"): a policy that refuses an update to a row finds nothing to change and raises no error, so
-        // "no error" is not "saved". Count the rows the update reached.
-        const { data: reached, error: err } = await sb.from("tax_audits").update(payload).eq("id", target.id).select("id");
-        if (err) throw err;
-        if (!reached || reached.length === 0) {
-          throw new Error(
-            "This audit was not changed. Either you may not edit tax audits for this client, or it is recorded as "
-            + "completed or filed, which only someone who may approve income tax work can change.",
-          );
-        }
-      } else {
-        const { error: err } = await sb.from("tax_audits").insert(payload);
-        if (err) throw err;
-      }
-      onSaved();
+      const res = target
+        ? await api.taxAudits.update(target.id, fields)
+        : await api.taxAudits.create({ ...fields, client_id: form.clientId, financial_year: form.financialYear });
+      if (!res.success) throw new Error(res.error ?? "This audit was not saved.");
+      onSaved(res.data?.obligation ?? null);
       onClose();
     } catch (e) {
-      // Belt-and-braces for the window the up-front check above cannot close
-      // (two CAs saving the same client+FY at once, or the check itself
-      // failing silently): the CA still sees an actionable sentence instead
-      // of the constraint's own wording, which names a database object
-      // rather than a document they can go and open.
-      // 42501 is row security refusing the NEW row: for the two finished statuses that is the approver rule, and for
-      // anything else it is the client scope, so the sentence says which rather than quoting the database.
-      const code = (e as { code?: string } | null)?.code;
-      setError(code === "42501"
-        ? (FINISHED_STATUSES.includes(form.status) ? APPROVER_ONLY : "You may not save a tax audit for this client.")
-        : duplicateAuditErrorMessage(e as { code?: string } | null)
-          // Migration 584's own sentence: the screen asks the same question first, so this is reached only by a browser whose clock is ahead of the server's (the bound is the browser's reading of India's day).
-          ?? auditDateRefusalMessage(e as { code?: string; hint?: string; message?: string } | null)
-          // The browser client hands back a plain object for a request that got no answer, which `instanceof Error` read as "Save failed"
-          // although the audit may have been saved (POST-A-414): the helper says it as not known.
-          ?? failureSentence(e, "Save failed", "write"));
+      // A request that got no answer is said as not known, never as "failed": the audit may have been saved (POST-A-414).
+      setError(failureSentence(e, "This audit was not saved.", "write"));
     } finally {
       setSaving(false);
     }
@@ -606,6 +569,8 @@ export default function TaxAuditPage() {
   const [fyFilter, setFyFilter] = useState(FY_OPTIONS[0]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // What became of the calendar's Tax Audit obligation when an audit was saved as filed: the server's own sentence, shown once.
+  const [obligationNote, setObligationNote] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
   const [editAudit, setEditAudit] = useState<TaxAudit | null>(null);
   // sweep-income-tax-hub-04: the client to preselect in the Add Audit modal
@@ -629,17 +594,11 @@ export default function TaxAuditPage() {
     setLoading(true);
     setError(null);
     try {
-      const [cls, firmId] = await Promise.all([getClients(), getFirmId()]);
+      // The server lists the year's audits of the clients the caller reaches, newest first (POST-B-014).
+      const [cls, res] = await Promise.all([getClients(), api.taxAudits.list(fyFilter)]);
       setClients(cls);
-      const sb = getSupabaseClient();
-      const { data, error: err } = await sb
-        .from("tax_audits")
-        .select("*")
-        .eq("firm_id", firmId)
-        .eq("financial_year", fyFilter)
-        .order("created_at", { ascending: false });
-      if (err) throw new Error(err.message);
-      setAudits((data ?? []) as TaxAudit[]);
+      if (!res.success) throw new Error(res.error ?? "The tax audits could not be read.");
+      setAudits(arrayOrEmpty<TaxAudit>(res.data?.audits));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load");
     } finally {
@@ -715,6 +674,7 @@ export default function TaxAuditPage() {
       </div>
 
       {error && <Callout tone="problem">{error}</Callout>}
+      {obligationNote && <Callout tone="note">{obligationNote}</Callout>}
 
       {/* Table */}
       <Card>
@@ -786,7 +746,7 @@ export default function TaxAuditPage() {
           editAudit={editAudit}
           presetClientId={presetClientId}
           onClose={() => { setShowAdd(false); setEditAudit(null); }}
-          onSaved={loadData}
+          onSaved={(obligation) => { setObligationNote(obligation?.message ?? null); void loadData(); }}
         />
       )}
     </div>

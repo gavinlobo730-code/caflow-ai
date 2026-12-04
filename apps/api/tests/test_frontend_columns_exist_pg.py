@@ -448,7 +448,14 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     # 17-11-2026, moved on these three files and nothing else.
     # 120 -> 112 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 8 -> 0, the schedule's insert (seven columns) and
     # its switch (one) went to POST and PATCH /api/scheduled-reports/schedules. 120 - 8 = 112 exactly.
-    assert len(scan_writes(WEB)) >= 112, "write scan found too little — parser likely broke"
+    # 112 -> 83 on 4-12-2026 (POST-B-014), diagnosed the same way against main:
+    #
+    #   app/accounting/loans/page.tsx:  27 -> 0   (the loan and deposit inserts went to POST /api/accounting/loans and /fixed-deposits)
+    #   lib/data/income-tax.ts:          2 -> 0   (the Section 80 plan's upsert went to PUT /api/income-tax/tax-planning)
+    #
+    # 112 - 29 = 83 exactly. The Tax Audit tracker's writes went to the server too, and were never counted (its payload was a named
+    # object, which this scan cannot read).
+    assert len(scan_writes(WEB)) >= 83, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG

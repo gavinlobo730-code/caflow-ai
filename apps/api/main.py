@@ -633,6 +633,11 @@ app.include_router(gst_credit_ledger_router, dependencies=_CLIENT_GUARD)
 # runs by itself; each route that names a run asks whether the caller reaches the run's client.
 from routers.scheduled_reports import router as scheduled_reports_router
 app.include_router(scheduled_reports_router, dependencies=_CLIENT_GUARD)
+# POST-B-014 — the Tax Audit tracker, the Loans and Fixed Deposits screen and the Section 80 planner read and write through these
+from routers import tax_audits, loans_and_deposits, tax_planning
+app.include_router(tax_audits.router, dependencies=_CLIENT_GUARD)
+app.include_router(loans_and_deposits.router, dependencies=_CLIENT_GUARD)
+app.include_router(tax_planning.router, dependencies=_CLIENT_GUARD)
 
 
 # Beta hardening (Phase F) — validate configuration at boot so missing env vars are
