@@ -638,6 +638,9 @@ from routers import tax_audits, loans_and_deposits, tax_planning
 app.include_router(tax_audits.router, dependencies=_CLIENT_GUARD)
 app.include_router(loans_and_deposits.router, dependencies=_CLIENT_GUARD)
 app.include_router(tax_planning.router, dependencies=_CLIENT_GUARD)
+# The data-protection registers and the record of processing (POST-B-009, migration 800).
+from routers import data_protection
+app.include_router(data_protection.router, dependencies=_CLIENT_GUARD)
 
 
 # Beta hardening (Phase F) — validate configuration at boot so missing env vars are

@@ -1953,7 +1953,67 @@ async function openNrvReview(env) {
   await until(async () => !(await page.getByRole("button", { name: "Post write-downs", exact: true }).isDisabled()), "Post write-downs to be offered once the sheet is worked out");
 }
 
+// POST-B-009: the data-protection registers. Every date is one the firm records; the server holds the rules.
+const DP_REQUEST = {
+  id: "dpr-1", kind: "access", client_id: null, requester_name: "R. Person", requester_contact: null, about: "their payslips",
+  received_on: "2026-10-01", respond_by: null, status: "open", outcome: null, closed_on: null,
+  created_at: "2026-10-01T05:00:00Z", updated_at: "2026-10-01T05:00:00Z",
+};
+const DP_BREACH = {
+  id: "dpb-1", client_id: null, discovered_at: "2026-10-01T05:00:00Z", what_happened: "a laptop was lost", data_affected: null,
+  people_affected: null, notes: null, board_intimated_at: null, people_intimated_at: null, certin_reported_at: null, status: "open",
+  closed_on: null, created_at: "2026-10-01T05:00:00Z", updated_at: "2026-10-01T05:00:00Z",
+};
+const dpPage = (rows) => ({ rows, total: rows.length, returned: rows.length, offset: 0, limit: 50 });
+async function atDataProtection(env, { request = null, breach = null } = {}) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /api\/data-protection\/requests\?/, reply: () => ok(dpPage(request ? [request] : [])) });
+  stub.route({ method: "GET", re: /api\/data-protection\/breaches\?/, reply: () => ok(dpPage(breach ? [breach] : [])) });
+  stub.route({ method: "POST", re: /api\/data-protection\/requests$/, reply: (req, body) => ok({ ...DP_REQUEST, ...JSON.parse(body) }) });
+  stub.route({ method: "PATCH", re: /api\/data-protection\/requests\/dpr-1$/, reply: (req, body) => ok({ ...DP_REQUEST, ...JSON.parse(body) }) });
+  stub.route({ method: "PATCH", re: /api\/data-protection\/breaches\/dpb-1$/, reply: (req, body) => ok({ ...DP_BREACH, ...JSON.parse(body) }) });
+  await page.goto(`${env.base}/settings/data-protection/`, { waitUntil: "networkidle" });
+}
+export async function openDataProtectionRequest(env) {
+  await atDataProtection(env);
+  await env.page.getByLabel("Who asked", { exact: true }).fill("R. Person");
+  await env.page.getByLabel("What it is about", { exact: true }).fill("their payslips");
+}
+export async function openDataProtectionCloseRequest(env) {
+  await atDataProtection(env, { request: DP_REQUEST });
+  await env.page.getByRole("button", { name: "Close…", exact: true }).first().click();
+  await env.page.getByLabel("What the answer was, or why it was refused", { exact: true }).fill("sent a copy");
+}
+export async function openDataProtectionCloseBreach(env) {
+  await atDataProtection(env, { breach: DP_BREACH });
+  await env.page.getByRole("button", { name: "Record who was told, or close…", exact: true }).first().click();
+  await env.page.getByLabel("Close the breach on", { exact: true }).check();
+}
+
 const EDITORS = [
+  // POST-B-009: the data-protection registers.
+  {
+    id: "dp-request", title: "Data protection: record a request (the received and answer-by days)", open: openDataProtectionRequest, eachField: true,
+    fields: [
+      { box: (p) => p.getByLabel("Received on", { exact: true }), label: "Received on", key: "received_on", full: "01/10/2026", iso: "2026-10-01" },
+      { box: (p) => p.getByLabel("Answer by", { exact: true }), label: "Answer by", key: "respond_by", full: "30/10/2026", iso: "2026-10-30" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Record the request", exact: true }), write: /api\/data-protection\/requests$/,
+  },
+  {
+    id: "dp-close-request", title: "Data protection: close a request (the closing day)", open: openDataProtectionCloseRequest, eachField: true,
+    fields: [
+      { box: (p) => p.getByLabel("Closed on", { exact: true }), label: "Closed on", key: "closed_on", full: "02/10/2026", iso: "2026-10-02" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Close the request", exact: true }), write: /api\/data-protection\/requests\/dpr-1$/,
+  },
+  {
+    id: "dp-close-breach", title: "Data protection: close a breach (the closing day)", open: openDataProtectionCloseBreach, eachField: true,
+    fields: [
+      { box: (p) => p.getByLabel("Closed on", { exact: true }), label: "Closed on", key: "closed_on", full: "03/10/2026", iso: "2026-10-03" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /api\/data-protection\/breaches\/dpb-1$/,
+  },
   {
     id: "journal", title: "journal editor", open: openJournal,
     fields: [{ box: (p) => p.locator("#je-date"), label: "Date", key: "entry_date", full: "15/07/2026", iso: "2026-07-15" }],

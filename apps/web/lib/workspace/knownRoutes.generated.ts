@@ -150,6 +150,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["settings","ai"],
   ["settings","audit-log"],
   ["settings","branding"],
+  ["settings","data-protection"],
   ["settings","dsc-tracker"],
   ["settings","email-templates"],
   ["settings","firm-hsn-library"],

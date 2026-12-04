@@ -7948,6 +7948,29 @@ export const api = {
         `&limit=${params?.limit ?? 50}&offset=${params?.offset ?? 0}`,
       ),
   },
+  /** The data-protection registers (POST-B-009): people's requests about their data and breaches of personal data, and the record of
+   *  processing. Every date is one the firm records; the product computes no statutory deadline. */
+  dataProtection: {
+    requests: (params?: { status?: string; limit?: number; offset?: number }) =>
+      request<ApiResp<DataProtectionPage<DataPrincipalRequest>>>(`/api/data-protection/requests?${new URLSearchParams(
+        Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)]),
+      ).toString()}`),
+    recordRequest: (body: DataPrincipalRequestIn) =>
+      request<ApiResp<DataPrincipalRequest>>("/api/data-protection/requests", { method: "POST", body: JSON.stringify(body) }),
+    changeRequest: (id: string, body: Partial<DataPrincipalRequest>) =>
+      request<ApiResp<DataPrincipalRequest>>(`/api/data-protection/requests/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: JSON.stringify(body) }),
+    breaches: (params?: { status?: string; limit?: number; offset?: number }) =>
+      request<ApiResp<DataProtectionPage<PersonalDataBreach>>>(`/api/data-protection/breaches?${new URLSearchParams(
+        Object.entries(params ?? {}).filter(([, v]) => v != null && v !== "").map(([k, v]) => [k, String(v)]),
+      ).toString()}`),
+    recordBreach: (body: PersonalDataBreachIn) =>
+      request<ApiResp<PersonalDataBreach>>("/api/data-protection/breaches", { method: "POST", body: JSON.stringify(body) }),
+    changeBreach: (id: string, body: Partial<PersonalDataBreach>) =>
+      request<ApiResp<PersonalDataBreach>>(`/api/data-protection/breaches/${encodeURIComponent(id)}`,
+        { method: "PATCH", body: JSON.stringify(body) }),
+    processingRecord: () => downloadFile("/api/data-protection/processing-record.csv", "processing-record.csv"),
+  },
   // "Verify Books" (task #244) — on-demand books-integrity check, mirroring
   // QuickBooks' Verify/Rebuild. Same engine as the nightly scheduled sweep
   // (services/reconciliation_service.py); this just triggers it live.
@@ -9314,6 +9337,51 @@ export type EmployeeYearTotalsRow = {
   pf_employee_paise: number;
   esi_employee_paise: number;
 };
+
+/** The data-protection registers (POST-B-009, migration 800). */
+export type DataPrincipalRequestKind = "access" | "correction" | "erasure" | "grievance" | "consent_withdrawn" | "nomination";
+export interface DataPrincipalRequestIn {
+  kind: DataPrincipalRequestKind;
+  client_id?: string | null;
+  requester_name: string;
+  requester_contact?: string | null;
+  about: string;
+  received_on: string;
+  respond_by?: string | null;
+}
+export interface DataPrincipalRequest extends DataPrincipalRequestIn {
+  id: string;
+  status: "open" | "answered" | "refused" | "withdrawn";
+  outcome: string | null;
+  closed_on: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface PersonalDataBreachIn {
+  client_id?: string | null;
+  discovered_at: string;
+  what_happened: string;
+  data_affected?: string | null;
+  people_affected?: number | null;
+  notes?: string | null;
+}
+export interface PersonalDataBreach extends PersonalDataBreachIn {
+  id: string;
+  board_intimated_at: string | null;
+  people_intimated_at: string | null;
+  certin_reported_at: string | null;
+  status: "open" | "closed";
+  closed_on: string | null;
+  created_at: string;
+  updated_at: string;
+}
+export interface DataProtectionPage<T> {
+  rows: T[];
+  total: number;
+  returned: number;
+  offset: number;
+  limit: number;
+}
 
 /** One row of the personal-data access log (POST-B-008, migration 799). */
 export interface PersonalDataRead {
