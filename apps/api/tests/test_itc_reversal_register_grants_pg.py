@@ -100,6 +100,10 @@ NOT_FOR_THE_API = {
     # document. Row-level security on, nothing granted to a signed-in role; its one reader and writer is
     # `services/idempotency` on the service-role client, and no screen reads it.
     "idempotent_requests",
+    # Migration 799 (POST-B-008): who opened a person's payroll, bank or document record, or exported it. Row-level security on,
+    # nothing granted to a signed-in role; it is appended and read by `services/personal_data_access` on the service-role client
+    # alone, and the audit log screen reads it through the API.
+    "personal_data_access_log",
     # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.

@@ -148,6 +148,7 @@ payroll_settlement_components
 payroll_settlements
 payroll_slips
 pending_invites
+personal_data_access_log
 platform_admins
 platform_audit
 platform_purge_requests
