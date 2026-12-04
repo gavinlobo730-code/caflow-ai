@@ -440,6 +440,10 @@ USERS_READERS_THAT_DO_NOT_AUTHORISE = {
     # Migration 566 (POST-A-361): the two trigger functions that refuse a row naming a member of another firm. They read `users` for the
     # member the ROW names, compare its firm with the row's, and run for whoever writes; they decide nothing about what the caller may do.
     "assert_inserted_rows_name_a_member_of_their_firm", "assert_updated_row_names_a_member_of_its_firm",
+    # Migration 802 (POST-B-344): counts each member's work for a period. It reads `users` for the MEMBERS it reports on, never for
+    # the caller, is executable by the service role alone (closed to every signed-in role), and decides nothing about what anyone
+    # may do; the API asks the caller's permission and clients before it calls.
+    "team_performance",
 }
 
 _READS_USERS = r"(from|join)[[:space:]]+(public\.)?users([^a-z_]|$)"
