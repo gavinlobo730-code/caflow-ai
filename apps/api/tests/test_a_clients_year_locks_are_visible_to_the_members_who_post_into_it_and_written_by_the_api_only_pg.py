@@ -375,7 +375,10 @@ def test_with_the_writes_granted_only_a_partner_unlocks_or_moves_a_lock(dsn):
 def test_the_rollback_restores_migration_289s_state_and_a_reapply_restores_this_one(dsn):
     rolled = _psql_file(dsn, ROLLBACK)
     assert rolled.returncode == 0, rolled.stderr
-    names = {r[0] for r in _rows(dsn, f"SELECT polname FROM pg_policy WHERE polrelid = 'public.{TABLE}'::regclass")}
+    # Migration 797's three read-only policies were laid beside the assignment scope this rollback removes, and stay; they are held
+    # by 797's own test and refuse nothing without the scope (a member reads nothing of the table once its grants are back to 289's).
+    names = {r[0] for r in _rows(dsn, f"SELECT polname FROM pg_policy WHERE polrelid = 'public.{TABLE}'::regclass "
+                                       "AND polname !~ '_ro_(insert|update|delete)$'")}
     assert names == {"client_year_locks_firm_isolation"}, names
     permissive, cmd, qual, check, roles = _policy(dsn, "client_year_locks_firm_isolation")
     # migration 289's policy exactly as the catalog printed it before 532 (migration 526 had folded the claim into a once-per-query

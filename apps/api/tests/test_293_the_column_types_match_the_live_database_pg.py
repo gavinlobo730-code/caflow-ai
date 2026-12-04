@@ -86,6 +86,10 @@ _TO_PRODUCTION_SHAPE = TRIGGERS_DROPPED + """
 ALTER TABLE public.client_timeline_events DROP CONSTRAINT IF EXISTS client_timeline_events_client_id_fkey;
 DROP POLICY IF EXISTS client_timeline_events_assignment_scope ON public.client_timeline_events;
 DROP POLICY IF EXISTS client_timeline_events_internal_partner_only ON public.client_timeline_events;
+-- Migration 797's read-only member policies name client_id too, and were not there when production met 293.
+DROP POLICY IF EXISTS client_timeline_events_ro_insert ON public.client_timeline_events;
+DROP POLICY IF EXISTS client_timeline_events_ro_update ON public.client_timeline_events;
+DROP POLICY IF EXISTS client_timeline_events_ro_delete ON public.client_timeline_events;
 ALTER TABLE public.client_timeline_events ALTER COLUMN client_id  TYPE text USING client_id::text;
 ALTER TABLE public.client_timeline_events ALTER COLUMN actor_id   TYPE text USING actor_id::text;
 ALTER TABLE public.client_timeline_events ALTER COLUMN entity_id  TYPE text USING entity_id::text;
