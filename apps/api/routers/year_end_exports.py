@@ -29,6 +29,7 @@ from services.audit_service import log_event
 from routers.year_end import _assert_engagement_scope
 from core.ist_clock import ist_now
 from core.storage_door import StoragePathRefused, storage_folder
+from services import personal_data_access
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
@@ -445,6 +446,11 @@ def get_download_url(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Could not generate signed URL: {e}") from e
 
+    if download_url:
+        # Who downloaded which export is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+        personal_data_access.record(current_user, kind="export", what=f"the year-end export of {eng.get('financial_year')}",
+                                    route="/year-end/{engagement_id}/exports/{export_id}/download",
+                                    client_id=eng["client_id"], record_type="year_end_export", record_id=export_id)
     return api_response(True, {
         "export_id":          export_id,
         "download_url":       download_url,

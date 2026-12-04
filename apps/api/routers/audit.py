@@ -12,10 +12,12 @@ from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 
+from core.authz import assert_client_access
 from core.permissions import rbac
 from core.query_day import query_day
 from models.common import api_response
 from services import audit_query_service as audit_query
+from services import personal_data_access
 
 router = APIRouter(prefix="/api/audit", tags=["audit"])
 
@@ -84,3 +86,24 @@ def get_entity_history(
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:                                       # noqa: BLE001
         return api_response(False, None, str(e))
+
+
+#: How many rows of the personal-data access log one request may ask for.
+ACCESS_LOG_MAX_PAGE = 200
+
+
+@router.get("/personal-data-reads")
+def personal_data_reads(
+    client_id: str = Query(..., min_length=1, description="Whose records: one client at a time"),
+    limit: int = Query(50, ge=1, le=ACCESS_LOG_MAX_PAGE),
+    offset: int = Query(0, ge=0),
+    current_user: dict = Depends(rbac("audit", "read")),
+):
+    """Who opened this client's payroll, bank or document records, or exported them, newest first (POST-B-008, migration 799).
+
+    Asks `audit` `read`, the audit log's own pair (a Partner's to start with), and the client's assignment like every client
+    route. A window of `limit` rows from `offset` with the total, so a screen can say how many there are and that it stopped.
+    The log is append-only and nothing removes a row."""
+    assert_client_access(current_user, client_id)
+    rows, total = personal_data_access.window(current_user["firm_id"], client_id=client_id, limit=limit, offset=offset)
+    return api_response(True, {"rows": rows, "total": total, "returned": len(rows), "offset": offset, "limit": limit})

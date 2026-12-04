@@ -30,6 +30,7 @@ from core.storage_door import storage_folder
 from core.uploads import accept_upload, safe_path_segment
 from models.common import api_response
 from services.audit_service import log_event
+from services import personal_data_access
 
 router = APIRouter(prefix="/api/income-tax/notices", tags=["income_tax"])
 
@@ -166,4 +167,8 @@ def notice_attachment_link(
     url = signed.get("signedURL") if isinstance(signed, dict) else None
     if not url:
         raise HTTPException(status_code=502, detail="The link to this document could not be made. Please try again.")
+    # Who opened which document is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+    personal_data_access.record(current_user, kind="document", what=f"the income-tax notice's {slot} document",
+                                route="/api/income-tax/notices/{notice_id}/attachment-url", client_id=notice["client_id"],
+                                record_type="it_notice", record_id=notice_id)
     return api_response(True, {"download_url": url, "expires_in_seconds": LINK_SECONDS})

@@ -134,6 +134,7 @@ DECIDED_FROM_CODE: dict[tuple[str, str], tuple[str, str]] = {
     ("knowledge_article_versions", "changed_by"): ("users", "the knowledge base writes the caller's users.id"),
     ("knowledge_articles", "created_by"): ("users", "the knowledge base writes the caller's users.id"),
     ("party_credit_ledger", "created_by"): ("users", "written beside the journal it books, whose posted_by holds users.id"),
+    ("personal_data_access_log", "read_by"): ("users", "services/personal_data_access writes the reader's users.id (POST-B-008)"),
     ("purchase_bills", "rate_selected_by"): ("users", "copied onto journal_entries.rate_selected_by, beside posted_by (users.id)"),
     ("purchase_payments", "rate_selected_by"): ("users", "copied onto journal_entries.rate_selected_by, beside posted_by (users.id)"),
     ("receipts", "rate_selected_by"): ("users", "copied onto journal_entries.rate_selected_by, beside posted_by (users.id)"),
@@ -246,8 +247,7 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("fee_invoices", "deleted_by"), ("firm_hsn_library", "created_by"), ("firm_hsn_library", "updated_by"),
     ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"), ("leads", "created_by"),
     ("notes_to_accounts", "created_by"), ("notes_to_accounts", "locked_by"), ("onboarding_workflows", "assigned_to"),
-    ("onboarding_workflows", "created_by"), ("pending_invites", "invited_by"), ("personal_data_access_log", "read_by"),
-    ("platform_admins", "created_by"),
+    ("onboarding_workflows", "created_by"), ("pending_invites", "invited_by"), ("platform_admins", "created_by"),
     ("proposals", "created_by"), ("purchase_credit_notes", "created_by"), ("renewals", "created_by"),
     ("workflow_approvals", "approver_id"), ("workflow_executions", "actor_id"), ("year_end_adjustments", "reviewed_by"),
     ("year_end_checklists", "completed_by"), ("year_end_reviews", "actor_id"), ("year_end_reviews", "reviewed_by"),
@@ -860,14 +860,14 @@ def test_the_map_names_the_twenty_columns_that_were_read():
 
 
 def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_is_in_two_lists():
-    assert len(DECIDED_FROM_CODE) == 63, len(DECIDED_FROM_CODE)
+    assert len(DECIDED_FROM_CODE) == 64, len(DECIDED_FROM_CODE)
     for key, (kind, why) in DECIDED_FROM_CODE.items():
         assert kind in ("auth", "users") and len(why) > 20, key
     lists = [set(READ_FROM_ROWS), set(DECIDED_FROM_CODE), set(OTHER_PRINCIPALS), NO_PERSON_WRITTEN_YET]
     for i, a in enumerate(lists):
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
-    assert len(NO_PERSON_WRITTEN_YET) == 34 and len(OTHER_PRINCIPALS) == 4
+    assert len(NO_PERSON_WRITTEN_YET) == 33 and len(OTHER_PRINCIPALS) == 4
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:

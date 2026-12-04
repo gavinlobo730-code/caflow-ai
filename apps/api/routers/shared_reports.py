@@ -34,6 +34,7 @@ from domain.reporting.shared_report import BUCKET, MAX_BYTES, ShareRefused, plan
 from models.common import api_response
 from models.fy import FYLabel
 from services.audit_service import log_event
+from services import personal_data_access
 
 router = APIRouter(prefix="/api/accounting", tags=["accounting"])
 
@@ -225,4 +226,8 @@ def shared_report_link(
     url = signed.get("signedURL") if isinstance(signed, dict) else None
     if not url:
         raise HTTPException(status_code=502, detail="The link to this report could not be made. Please try again.")
+    # Who downloaded which report is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+    personal_data_access.record(current_user, kind="export", what="a report shared with the client",
+                                route="/api/accounting/shared-reports/{shared_report_id}/download-url",
+                                client_id=row["client_id"], record_type="shared_report", record_id=shared_report_id)
     return api_response(True, {"download_url": url, "expires_in_seconds": LINK_SECONDS})

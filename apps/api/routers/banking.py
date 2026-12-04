@@ -28,6 +28,7 @@ from core.observability import capture_soft_failure, capture_posting_failure
 from core.list_window import MAX_LIST_LIMIT, split
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
+from services import personal_data_access
 
 _logger = logging.getLogger("caflow.banking")
 
@@ -2732,9 +2733,13 @@ def reconciliation_report_pdf(
     db = _db()
     if not db:
         raise HTTPException(status_code=503, detail="Database unavailable.")
-    _assert_recon_scope(db, current_user, recon_id)
+    recon_client = _assert_recon_scope(db, current_user, recon_id)
     from services.bank_reconciliation_pdf_service import get_reconciliation_pdf
     pdf_bytes, filename = get_reconciliation_pdf(db, current_user["firm_id"], recon_id)
+    # Who took the bank's lines away is kept (POST-B-008): recorded before the file leaves, or the file is not sent.
+    personal_data_access.record(current_user, kind="bank", what="a bank reconciliation statement (PDF)",
+                                route="/api/banking/reconciliations/{recon_id}/report.pdf", client_id=recon_client,
+                                record_type="bank_reconciliation", record_id=recon_id)
     return Response(
         content=pdf_bytes, media_type="application/pdf",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'})
@@ -2786,9 +2791,12 @@ def reconciliation_report_csv(
     db = _db()
     csv_text = ""
     if db:
-        _assert_recon_scope(db, current_user, recon_id)
+        recon_client = _assert_recon_scope(db, current_user, recon_id)
         csv_text = bank_reconciliation_service.report_csv(
             db, current_user["firm_id"], recon_id)
+        personal_data_access.record(current_user, kind="bank", what="a bank reconciliation statement (CSV)",
+                                    route="/api/banking/reconciliations/{recon_id}/report.csv", client_id=recon_client,
+                                    record_type="bank_reconciliation", record_id=recon_id)
     return Response(
         content=csv_text, media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="reconciliation-{recon_id}.csv"'})

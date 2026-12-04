@@ -36,6 +36,7 @@ from services import employee_portal_service
 from services import it_declaration_service
 from services import practice_staff_link_service
 from services.internal_client_service import assert_practice_payroll_is_the_partners, get_internal_client_id, is_partner
+from services import personal_data_access
 
 
 def _the_firms_clients_only(current_user: dict, rows: list[dict]) -> list[dict]:
@@ -2169,6 +2170,10 @@ def list_employees(
     rows.sort(key=lambda r: (str(r.get("name") or "").casefold(), str(r.get("id") or "")))
     if not client_id:
         rows = _the_firms_clients_only(current_user, rows)
+    # Who read whose employees is kept (POST-B-008), one row per client in the answer; a read not recorded is not served.
+    personal_data_access.record_for_clients(current_user, (r.get("client_id") for r in rows), kind="payroll",
+                                            what="the employee list (PAN, bank details and salary)",
+                                            route="/api/payroll/employees", record_type="payroll_employees")
     return api_response(True, [_with_full_month_gross(r) for r in rows])
 
 
@@ -2240,6 +2245,9 @@ def practice_staff(current_user: dict = Depends(rbac("payroll", "read"))):
     if practice:
         assert_client_access(current_user, practice, detail="Not found")
         assert_practice_payroll_is_the_partners(practice, current_user)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="the practice's own staff list",
+                                route="/api/payroll/practice-staff", client_id=get_internal_client_id(current_user["firm_id"]))
     return api_response(True, practice_staff_link_service.roster(_db(), current_user["firm_id"]))
 
 
@@ -3372,7 +3380,7 @@ def get_run_slips(
     could never return data in production. Fixed to verify the run belongs
     to the caller's firm first (like salary_register below), then query
     slips by run_id alone."""
-    _assert_run_scope(_db(), current_user, run_id)
+    run_client = _assert_run_scope(_db(), current_user, run_id)
     db = _db()
     if not db:
         return api_response(True, [])
@@ -3384,6 +3392,10 @@ def get_run_slips(
     # apex-payroll-yearend-04 (code half): a draft's attendance can be entered
     # or corrected AFTER the slip was generated, and nothing said so.
     _stamp_attendance_staleness(db, run.data[0], rows)
+    if rows:
+        personal_data_access.record(current_user, kind="payroll", what=f"the salary slips of the {run.data[0].get('month')} run",
+                                    route="/api/payroll/runs/{run_id}/slips", client_id=run_client,
+                                    record_type="payroll_run", record_id=run_id)
     return api_response(True, rows)
 
 
@@ -3490,7 +3502,12 @@ def get_slips(
           .in_("run_id", [str(r["id"]) for r in runs]))
     if employee_id:
         sq = sq.eq("employee_id", employee_id)
-    return api_response(True, {"slips": sq.execute().data or [], "runs": runs})
+    slips = sq.execute().data or []
+    run_client = {str(r["id"]): r.get("client_id") for r in runs}
+    personal_data_access.record_for_clients(current_user, (run_client.get(str(x.get("run_id"))) for x in slips), kind="payroll",
+                                            what="salary slips" + (" of one employee" if employee_id else ""),
+                                            route="/api/payroll/slips", record_type="payroll_slips")
+    return api_response(True, {"slips": slips, "runs": runs})
 
 
 @router.get("/reports/year-end")
@@ -3522,9 +3539,19 @@ def get_year_end_summary(
     def _runs_in_reach(runs: list[dict]) -> list[dict]:
         return runs if client_id else _the_firms_clients_only(current_user, runs)
 
+    rows = payroll_report_service.employee_year_totals(
+        db, current_user["firm_id"], financial_year, client_id, narrow=_runs_in_reach)
+    if rows:
+        # Who read whose year is kept (POST-B-008); the rows carry no client, so across clients the clients are read off the
+        # year's runs in the caller's reach.
+        clients = [client_id] if client_id else [r.get("client_id") for r in _runs_in_reach(fetch_all(
+            lambda: db.table("payroll_runs").select("id, client_id").eq("firm_id", current_user["firm_id"])
+            .in_("month", payroll_report_service.months_of_fy(financial_year)), "id", label="payroll_runs"))]
+        personal_data_access.record_for_clients(current_user, clients, kind="payroll",
+                                                what=f"every employee's pay for {financial_year}",
+                                                route="/api/payroll/reports/year-end", record_type="payroll_year")
     return api_response(True, {
-        "rows": payroll_report_service.employee_year_totals(
-            db, current_user["firm_id"], financial_year, client_id, narrow=_runs_in_reach),
+        "rows": rows,
         "financial_years": payroll_report_service.financial_years(
             db, current_user["firm_id"], narrow=_runs_in_reach),
     })
@@ -3543,7 +3570,7 @@ def download_salary_slip_pdf(
     All rupee amounts are formatted from integer paise — no float arithmetic.
     Firm-scoped: the slip's payroll run must belong to the caller's firm.
     """
-    _assert_slip_scope(_db(), current_user, slip_id)
+    slip_client = _assert_slip_scope(_db(), current_user, slip_id)
     from fastapi.responses import Response
     from services.payslip_pdf_service import get_payslip_pdf
 
@@ -3564,6 +3591,9 @@ def download_salary_slip_pdf(
     except PermissionError as _cause:
         raise HTTPException(status_code=403, detail="Access denied") from _cause
 
+    personal_data_access.record(current_user, kind="payroll", what="a salary slip (PDF)",
+                                route="/api/payroll/salary-slips/{slip_id}/pdf", client_id=slip_client,
+                                record_type="payroll_slip", record_id=slip_id)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",
@@ -3590,7 +3620,7 @@ def download_run_payslips(
     because a zip quietly one file short is a trap nobody counts their way out
     of.
     """
-    _assert_run_scope(_db(), current_user, run_id)
+    zip_client = _assert_run_scope(_db(), current_user, run_id)
     from fastapi.responses import Response
     from services.payslip_pdf_service import build_run_payslip_zip
 
@@ -3609,6 +3639,9 @@ def download_run_payslips(
         # A header, because the body is a zip and cannot carry a message. The
         # frontend reads it and says which employees are missing from the file.
         headers["X-Payslip-Problems"] = "; ".join(problems)[:900]
+    personal_data_access.record(current_user, kind="payroll", what="every salary slip of a run (ZIP)",
+                                route="/api/payroll/runs/{run_id}/payslips.zip", client_id=zip_client,
+                                record_type="payroll_run", record_id=run_id)
     return Response(content=blob, media_type="application/zip", headers=headers)
 
 
@@ -4542,6 +4575,10 @@ def salary_register(
         return api_response(True, {"month": month, "run": None, "slips": []})
     run_id = run.data[0]["id"]
     slips = db.table("payroll_slips").select("*, payroll_employees(name, pan, designation, department, bank_account_no, bank_ifsc)").eq("run_id", run_id).execute()
+    if slips.data:
+        personal_data_access.record(current_user, kind="payroll", what=f"the salary register of {month}",
+                                    route="/api/payroll/reports/salary-register", client_id=client_id,
+                                    record_type="payroll_run", record_id=run_id)
     return api_response(True, {"month": month, "run": run.data[0], "slips": slips.data or []})
 
 
@@ -4583,6 +4620,9 @@ def salary_register_csv(
                      "bank_account_no, bank_ifsc)")
              .eq("run_id", run["id"]).execute().data) or []
 
+    personal_data_access.record(current_user, kind="export", what=f"the salary register of {month} (CSV)",
+                                route="/api/payroll/reports/salary-register.csv", client_id=client_id,
+                                record_type="payroll_run", record_id=run["id"])
     return Response(
         content=register_domain.to_csv(slips),
         media_type="text/csv",
@@ -4639,6 +4679,9 @@ def payroll_month_on_month(
                       prior_released)
     if this_run and not mom.is_released(this_run.get("status")):
         out.notes.insert(0, mom.A_DRAFT_IS_STILL_WORTH_COMPARING)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's pay against last month",
+                                route="/api/payroll/reports/month-on-month", client_id=client_id)
     return api_response(True, out.to_dict())
 
 
@@ -4708,6 +4751,9 @@ def payroll_bank_advice(
     slips = (db.table("payroll_slips")
              .select("*, payroll_employees(name, bank_account_no, bank_ifsc)")
              .eq("run_id", run["id"]).execute().data) or []
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="the bank advice (each employee's account and pay)",
+                                route="/api/payroll/reports/bank-advice", client_id=client_id)
     return api_response(True, advice.build(slips, month,
                                            run_status=run.get("status")).to_dict())
 
@@ -4752,6 +4798,9 @@ def payroll_bank_advice_csv(
              .select("*, payroll_employees(name, bank_account_no, bank_ifsc)")
              .eq("run_id", run["id"]).execute().data) or []
     built = advice.build(slips, month, run_status=run.get("status"))
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="the bank advice (CSV)",
+                                route="/api/payroll/reports/bank-advice.csv", client_id=client_id)
     return Response(
         content=advice.to_csv(built),
         media_type="text/csv",
@@ -5165,6 +5214,9 @@ def get_attendance(
         })
 
     settings = _payroll_settings(db, firm_id, client_id)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's attendance",
+                                route="/api/payroll/attendance", client_id=client_id)
     return api_response(True, {
         "client_id": client_id,
         "month": month,
@@ -5237,6 +5289,9 @@ def attendance_board(
             "id, employee_id, working_days, days_present, casual_leaves, sick_leaves, earned_leaves")
         .eq("firm_id", firm_id).eq("month", mon).eq("year", year),
         "id", label="attendance")
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record_for_clients(current_user, (e.get("client_id") for e in employees), kind="payroll",
+                                            what="each employee's attendance", route="/api/payroll/attendance-board")
     return api_response(True, {
         "month": month,
         "employees": employees,
@@ -5304,6 +5359,9 @@ def leave_ledger(
             "sick_used": taken["sick"],
             "earned_used": taken["earned"],
         })
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record_for_clients(current_user, (e.get("client_id") for e in employees), kind="payroll",
+                                            what="each employee's leave", route="/api/payroll/leave-ledger")
     return api_response(True, {"year": year, "rows": rows})
 
 
@@ -5497,6 +5555,9 @@ def get_opening_positions(
     roster = _roster_all(db, firm_id, client_id)
     rows = _opening_positions(db, firm_id, client_id, financial_year)
     have = {str(r["employee_id"]) for r in rows}
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's opening position for the year",
+                                route="/api/payroll/opening-positions", client_id=client_id)
     return api_response(True, {
         "client_id": client_id, "financial_year": financial_year,
         "rows": [{**r, "employee_name": (roster.get(str(r["employee_id"])) or {}).get("name")} for r in rows],
@@ -5725,6 +5786,9 @@ def get_one_time_earnings(
         out.append({**r, "divergence": one_time_domain.divergence_note(r)})
 
     b = one_time_domain.bundle(rows)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's one-time earnings",
+                                route="/api/payroll/one-time-earnings", client_id=client_id)
     return api_response(True, {
         "client_id": client_id, "month": month, "rows": out,
         "total_paise": b.total_paise,
@@ -6113,6 +6177,9 @@ def payroll_employee_exceptions(
             out.append(gap)
 
     out = _the_firms_clients_only(current_user, out)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record_for_clients(current_user, (x.get("client_id") for x in out), kind="payroll",
+                                            what="the employees with missing details", route="/api/payroll/employee-exceptions")
     return api_response(True, {
         "financial_year": fy,
         "exceptions": out,
@@ -6544,7 +6611,7 @@ def run_ecr(
             "blocking_months": [], "sequence_note": "",
             "required_returns": [], "return_type_reason": "",
             "interest_and_damages": ecr_sequence.INTEREST_AND_DAMAGES_NOTE})
-    _assert_run_scope(db, current_user, run_id)
+    run_client = _assert_run_scope(db, current_user, run_id)
     run, month, ecr = _build_run_ecr(db, current_user, run_id)
 
     # BESIDE the file, never inside ecr.problems. The establishment code is not
@@ -6571,6 +6638,9 @@ def run_ecr(
     decision = ecr_sequence.decide_returns(
         month, members=ecr_filings.members_from_ecr(ecr), filings=prior)
 
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="the PF return (ECR) of a run",
+                                route="/api/payroll/runs/{run_id}/ecr", client_id=run_client)
     return api_response(True, {
         "run_id": run_id,
         "month": month,
@@ -7055,11 +7125,14 @@ def run_esic(
     if not db:
         return api_response(True, {"run_id": run_id, "csv": "", "problems": [],
                                    "totals": {}, "filable": False})
-    _assert_run_scope(db, current_user, run_id)
+    run_client = _assert_run_scope(db, current_user, run_id)
     run, month, ret = _build_run_esic(db, current_user, run_id)
 
     _esic_identity, _ = _read_statutory_identity(
         db, current_user["firm_id"], run.get("client_id"))
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="the ESI return of a run",
+                                route="/api/payroll/runs/{run_id}/esic", client_id=run_client)
     return api_response(True, {
         "run_id": run_id,
         "month": month,
@@ -7234,7 +7307,7 @@ def run_handoff(
     if not db:
         return api_response(True, {"run_id": run_id, "month": None,
                                    "obligations": [], "recorded": []})
-    _assert_run_scope(db, current_user, run_id)
+    run_client = _assert_run_scope(db, current_user, run_id)
 
     firm_id = current_user["firm_id"]
     try:
@@ -7359,6 +7432,9 @@ def run_handoff(
         recorded_by_state=pt_recorded,
     )
 
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="the hand-off pack of a run",
+                                route="/api/payroll/runs/{run_id}/handoff", client_id=run_client)
     return api_response(True, {
         "run_id": run_id,
         "client_id": client_id,
@@ -7451,6 +7527,9 @@ def form_24q_from_payroll(
     src, months, deductor = _assemble_24q_source(
         db, current_user, client_id, financial_year, quarter)
 
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's Form 24Q figures",
+                                route="/api/payroll/24q-source", client_id=client_id)
     return api_response(True, {
         "deductor": deductor,
         "client_id": client_id,
@@ -7525,6 +7604,9 @@ def form_24q_csv(
     # whatever produced it is gone.
     form_no = tds_vocabulary.statement_form(tds_vocabulary.SALARY,
                                             fy_label=financial_year)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="each employee's Form 24Q figures (CSV)",
+                                route="/api/payroll/24q-source.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
         headers={"Content-Disposition":
@@ -7665,6 +7747,9 @@ def form_24q_annexure_ii(
     See _assemble_annexure_ii for why this is not a Form 16 generator.
     """
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="Form 24Q Annexure II (each employee's year)",
+                                route="/api/payroll/24q-annexure-ii", client_id=client_id)
     return api_response(True, {
         "client_id": client_id,
         "financial_year": financial_year,
@@ -7712,6 +7797,9 @@ def form_24q_annexure_ii_csv(
 
     ann = _assemble_annexure_ii(current_user, client_id, financial_year)
     blob = annexure2_domain.to_csv(ann, financial_year=financial_year)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="export", what="Form 24Q Annexure II (CSV)",
+                                route="/api/payroll/24q-annexure-ii.csv", client_id=client_id)
     return Response(
         content=blob, media_type="text/csv",
         headers={"Content-Disposition":
@@ -7853,7 +7941,10 @@ def employee_portal_status(
 ):
     """Whether this employee has been invited / activated. Never returns the
     token hash."""
-    _assert_employee_scope(_db(), current_user, employee_id)
+    emp_client = _assert_employee_scope(_db(), current_user, employee_id)
+    personal_data_access.record(current_user, kind="payroll", what="an employee's portal status",
+                                route="/api/payroll/employees/{employee_id}/portal-status", client_id=emp_client,
+                                record_type="payroll_employee", record_id=employee_id)
     return api_response(True, employee_portal_service.portal_status(
         current_user["firm_id"], employee_id, actor=current_user))
 
@@ -8021,6 +8112,9 @@ def list_declarations(
                     # the CA needs to know that before Q4, not after.
                     "problems": decl_domain.validate(d),
                     "notices": decl_domain.notices(d)})
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="the employees' tax declarations",
+                                route="/api/payroll/declarations", client_id=client_id)
     return api_response(True, {"declarations": out})
 
 
@@ -8154,15 +8248,19 @@ def tds_projection(
     """
     assert_client_access(current_user, client_id)
     try:
-        return api_response(True, compute_tds_projection(
+        projection = compute_tds_projection(
             _db(), firm_id=current_user["firm_id"], client_id=client_id,
-            employee_id=employee_id, fy=financial_year))
+            employee_id=employee_id, fy=financial_year)
     except EmployeeNotFound:
         # This door has answered 200 with success=false since it was written
         # and a screen checks `res.success`; the employee door answers 403 for
         # the same condition, because there the id came from the principal and
         # a miss means the principal is wrong, not the request.
         return api_response(False, None, "Employee not found")
+    personal_data_access.record(current_user, kind="payroll", what="an employee's projected tax for the year",
+                                route="/api/payroll/tds-projection", client_id=client_id,
+                                record_type="payroll_employee", record_id=employee_id)
+    return api_response(True, projection)
 
 
 class EmployeeNotFound(Exception):
@@ -8599,6 +8697,9 @@ def statutory_position(
     # one statutory floor drift, and this one was the only place that had it.
     totals["pf_admin_paise"] = payroll_admin_charge(totals["pf_admin_paise"], fy)
 
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="each employee's PF, ESI and gratuity position",
+                                route="/api/payroll/statutory-position", client_id=client_id)
     return api_response(True, {
         "month": month, "financial_year": fy,
         "rows": rows, "totals": totals, "gaps": gaps,
@@ -9091,6 +9192,9 @@ def get_settlement(
                  .eq("firm_id", firm_id).limit(1).execute().data) or []
         if users:
             recorder = users[0].get("full_name") or users[0].get("email")
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="an employee's final settlement",
+                                route="/api/payroll/settlements/{settlement_id}", client_id=client_id)
     return api_response(True, {
         "settlement_id": s["id"],
         "employee_id": s["employee_id"],
@@ -9514,6 +9618,9 @@ def list_salary_revisions(
             .eq("firm_id", current_user["firm_id"])
             .eq("employee_id", employee_id).execute().data) or []
     rows.sort(key=lambda r: str(r.get("effective_from") or ""), reverse=True)
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="an employee's salary revisions",
+                                route="/api/payroll/employees/{employee_id}/salary-revisions", client_id=client_id)
     return api_response(True, {"revisions": rows})
 
 
@@ -9606,6 +9713,9 @@ def list_employee_loans(
     rows = (db.table("payroll_loans").select("*")
             .eq("firm_id", current_user["firm_id"])
             .eq("employee_id", employee_id).execute().data) or []
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="an employee's loans",
+                                route="/api/payroll/employees/{employee_id}/loans", client_id=client_id)
     return api_response(True, {"loans": rows})
 
 
@@ -9696,6 +9806,9 @@ def bonus_register_for_year(
     if not db:
         return api_response(True, None)
     from services import bonus_register_service as svc
+    # Who read whose payroll details is kept (POST-B-008): recorded before the answer leaves, or it is not sent.
+    personal_data_access.record(current_user, kind="payroll", what="the bonus register",
+                                route="/api/payroll/bonus-register", client_id=client_id)
     return api_response(True, svc.read_register(
         db, firm_id=current_user.get("firm_id") or "",
         client_id=client_id, accounting_year=accounting_year))

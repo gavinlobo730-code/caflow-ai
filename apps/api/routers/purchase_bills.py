@@ -44,6 +44,7 @@ from services.line_item_ownership import ItemOwner, check as check_items_are_the
 from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label, ist_today
 from core.query_day import query_day
+from services import personal_data_access
 
 # _TDS_DEFAULT_BPS WAS HERE AND IS DELETED. It mapped six sections to flat
 # rates and had no readers — grep proved it dead — but it was the last place in
@@ -1436,6 +1437,10 @@ def get_purchase_bill_document_url(
         url = signed.get("signedURL") if isinstance(signed, dict) else None
         if not url:
             raise HTTPException(status_code=502, detail="Unable to generate a download link. Please try again.")
+        # Who opened which document is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+        personal_data_access.record(current_user, kind="document", what="the purchase bill's attached document",
+                                    route="/api/purchase-bills/{bill_id}/document-url", client_id=resp.data[0].get("client_id"),
+                                    record_type="purchase_bill", record_id=bill_id)
         return api_response(True, {"url": url})
     except HTTPException:
         raise

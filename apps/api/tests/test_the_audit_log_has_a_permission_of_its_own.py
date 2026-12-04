@@ -49,7 +49,8 @@ def _pairs_the_audit_router_asks() -> list[tuple[str, str]]:
 
 def test_both_audit_routes_ask_the_pair_and_neither_asks_the_one_that_approves_in_the_books():
     pairs = _pairs_the_audit_router_asks()
-    assert len(pairs) == 2, f"the audit router has {len(pairs)} guarded routes; this test knows two (the log, and one record's history)"
+    assert len(pairs) == 3, (f"the audit router has {len(pairs)} guarded routes; this test knows three (the log, one record's history, "
+                             "and who opened one client's personal data, POST-B-008)")
     assert set(pairs) == {("audit", "read")}, pairs
 
 
