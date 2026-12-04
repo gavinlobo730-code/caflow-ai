@@ -94,7 +94,10 @@ GUARDED_BY_537 = {"engagements", "properties", "tally_migration_jobs"}      # (a
 # migrations 505, 509 and 536 (a sandbox table nothing reads or writes), and 715 (a bulk GSTR-2B drop's file rows, whose client is
 # NULL for a file routed to no client; the signed-in role holds no privilege on it); found by their grant and not by this list
 # and 778 (a time entry, written by the API only: see GUARDED_AND_CLOSED_BY_778 above)
-READ_ONLY_TO_THE_SIGNED_IN_ROLE = {"ai_recommendations", "workflow_instances", "demo_filings", "gstr2b_bulk_drop_files"} | GUARDED_AND_CLOSED_BY_778
+# and 799 (who opened a person's payroll, bank or document record: appended and read by the API only; the signed-in role holds no
+# privilege on it)
+READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "demo_filings", "gstr2b_bulk_drop_files", "personal_data_access_log"}
+                                   | GUARDED_AND_CLOSED_BY_778)
 
 
 def _q(value) -> str:
