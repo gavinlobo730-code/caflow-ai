@@ -119,9 +119,15 @@ def _hold(dsn: str, sql: str, seconds: int) -> subprocess.Popen:
 
 
 def _wait_until_it_holds_its_lock(dsn: str) -> None:
+    """Until the held session is INSIDE its pg_sleep, which it reaches only after its insert has run and holds the row.
+
+    `psql -c` sends the whole script as one message, so the session's query text contains `pg_sleep` from the moment the script
+    starts, before the insert has run. Waiting on the text alone let the second request in first under load (POST-A-621, a run on
+    `main` on 4-12-2026). The wait event is the step itself: the statements run in order, so a session waiting on PgSleep has done its
+    insert."""
     for _ in range(150):
         n = _psql(dsn, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND state = 'active' "
-                       "AND query LIKE '%pg_sleep%' AND pid <> pg_backend_pid();", tuples=True).stdout.strip()
+                       "AND query LIKE '%pg_sleep%' AND wait_event = 'PgSleep' AND pid <> pg_backend_pid();", tuples=True).stdout.strip()
         if n == "1":
             return
         time.sleep(0.1)
@@ -158,6 +164,20 @@ def test_two_requests_that_overlap_cannot_both_be_let_through(db):
     assert second.returncode == 0 and second.stdout.strip() == "", "both overlapping requests wrote"
     assert waited > 0.5, f"the second request did not wait for the first's lock ({waited:.2f}s): the test did not overlap them"
     assert _psql(db, "SELECT token_hash FROM public.signup_links;", tuples=True).stdout.strip() == HASH_B
+
+
+def test_the_wait_returns_only_once_the_held_session_has_run_its_insert(db):
+    """POST-A-621: a slow step before the insert keeps the held session active with pg_sleep in its text; the wait must not return
+    until the insert has run and holds its lock on the table."""
+    slow = "SELECT count(*) FROM generate_series(1, 4000000);"
+    first = _hold(db, slow + " " + _link(token=HASH_A), 2)
+    try:
+        _wait_until_it_holds_its_lock(db)
+        held = _psql(db, "SELECT count(*) FROM pg_locks l JOIN pg_class c ON c.oid = l.relation WHERE c.relname = 'signup_links' "
+                         "AND l.mode = 'RowExclusiveLock' AND l.granted AND l.pid <> pg_backend_pid();", tuples=True).stdout.strip()
+    finally:
+        first.communicate(timeout=60)
+    assert held == "1", "the wait returned before the held session had inserted"
 
 
 def test_two_first_requests_for_one_address_cannot_both_insert(db):

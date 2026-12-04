@@ -408,3 +408,21 @@ def test_the_worked_example_in_the_doc_matches_what_the_code_computes():
     assert R.RULES["companies_act_books"].retained_until(fy_label="2020-21") == date(2029, 3, 31)
     assert R.RULES["income_tax_books"].retained_until(fy_label="2020-21") == date(2028, 3, 31)
     assert R.RULES["gst_records"].retained_until(fy_label="2020-21") == date(2027, 12, 31)
+
+
+def test_once_every_payroll_duty_has_lapsed_the_refusal_says_the_books_and_does_not_contradict_itself(monkeypatch):
+    """POST-B-296. After the date the law no longer requires the record, and the delete is still refused because the payslips belong to
+    the client's runs. The old sentence said "Nothing in this position refuses erasure" and then "the record stays, which is what the duty
+    above requires", which cannot both be true. (Today the payroll category carries duties whose period is not established, so the lapsed
+    answer is stood in for.)"""
+    import routers.payroll as payroll
+    from domain.dpdp import retention
+
+    lapsed = retention.ErasureDecision(category="payroll", erasable=True, retained_until=None,
+                                       reason="Every statutory retention duty over payroll records has lapsed.")
+    monkeypatch.setattr(payroll.dpdp_retention, "erasure_decision", lambda *a, **k: lapsed)
+    text = _refusal([{"run_id": "r1"}], [{"month": "2001-06"}])
+    assert "has lapsed" in text and "still cannot be permanently deleted" in text
+    assert "which is what the duty above requires" not in text
+    assert "Nothing in this position refuses erasure" not in text
+    assert "deactivate them" in text

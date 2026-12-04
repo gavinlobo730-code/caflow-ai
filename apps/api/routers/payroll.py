@@ -2554,6 +2554,15 @@ def _payroll_retention_refusal(db, firm_id: str, slips: list[dict]) -> str:
     fy = ist_fy_label(max(starts)) if starts else None
 
     decision = dpdp_retention.erasure_decision("payroll", fy_label=fy)
+    if decision.erasable:
+        # EVERY DUTY HAS LAPSED, AND THE DELETE IS STILL REFUSED (POST-B-296, the owner's decision of 1-12-2026: a request to erase is
+        # refused with a clear written reason while the data sits in records that are kept). The sentence below used to append "the
+        # record stays, which is what the duty above requires" to a reason that said nothing refuses erasure, which contradicted itself
+        # on the day the duty lapsed. The reason after that day is the books, as the customer, vendor and bank-account deletes say.
+        return ("Statutory retention over this employee's payroll records has lapsed: no law now requires them kept. The employee "
+                "still cannot be permanently deleted, because their payslips belong to this client's payroll runs (a released run is "
+                "posted to the books, and the PF, ESI and TDS returns are prepared from the runs), and deleting the employee would take "
+                "the payslips with it. To remove this employee from active payroll, deactivate them (mark resigned/terminated) instead.")
     return (f"{decision.reason} To remove this employee from active payroll, "
             f"deactivate them (mark resigned/terminated) instead — the record "
             f"stays, which is what the duty above requires.")
