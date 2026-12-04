@@ -2079,9 +2079,8 @@ def _gstr3b_from_books(db, firm_id: str, client_id: str, period: str, gstin: str
     # every other soft failure uses rather than swallowed into a zero.
     advances = None
     try:
-        # Receipts name no registration yet (POST-B-091): their advances are the main registration's.
-        t11 = (gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
-               if gst_registration_scope.is_main() else {})
+        # Each registration's own advances: the receipts it received (POST-B-091, migration 795; the scope is open).
+        t11 = gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
         if t11.get("applicable"):
             paise = t11.get("paise") or {}
             advances = AdvanceTaxOnReceipts(received=paise.get("at") or {},
@@ -2922,9 +2921,8 @@ def _gstr1_from_books(db, firm_id: str, client_id: str, period: str, gstin: str,
     # build_gstr1 returns a GSTR1Payload dataclass; the GSTN JSON is the
     # `.payload` dict inside it. Writing to the dataclass raises, which is how
     # the payload-level test caught this merge never working at all.
-    # Receipts name no registration yet (POST-B-091): their advances are declared in the main registration's return.
-    table_11 = (gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
-                if gst_registration_scope.is_main() else {})
+    # Each registration's own advances: the receipts it received (POST-B-091, migration 795; the scope is open).
+    table_11 = gst_advance_service.table_11_sections(db, firm_id, client_id, period, bounds=(start, end))
     for key in ("at", "txpd"):
         if table_11.get(key):
             payload.payload[key] = table_11[key]

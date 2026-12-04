@@ -48,6 +48,7 @@ from __future__ import annotations
 import logging
 
 from domain.banking.charge_gst import split_inclusive_charge
+from services import gst_registration_scope
 from core.db_paging import fetch_all
 from core.ist_clock import ist_date_of
 from services import gst_read_memo
@@ -64,7 +65,7 @@ def _period_bounds(period: str) -> tuple[str, str]:
 
 
 def _allocations_by_receipt(db, receipt_ids: list[str]) -> dict:
-    """receipt_id -> [(allocated_paise, created_at)], LIVE rows only.
+    """receipt_id -> [(allocated_paise, the Indian day it was made, the invoice it settles)], LIVE rows only.
 
     Table 11 asks what was outstanding AT THE PERIOD END, not what is
     outstanding today. receipts.unallocated_paise is the state now, so reading
@@ -81,7 +82,7 @@ def _allocations_by_receipt(db, receipt_ids: list[str]) -> dict:
     if not receipt_ids:
         return out
     rows = (db.table("receipt_allocations")
-            .select("receipt_id, allocated_paise, created_at, is_voided")
+            .select("receipt_id, sales_invoice_id, allocated_paise, created_at, is_voided")
             .in_("receipt_id", receipt_ids).execute().data) or []
     for r in rows:
         if r.get("is_voided"):
@@ -90,7 +91,18 @@ def _allocations_by_receipt(db, receipt_ids: list[str]) -> dict:
         # on 1 July (stored 19:00 UTC on 30 June) is a July allocation. An unreadable stamp sorts after every period.
         day = ist_date_of(r.get("created_at"))
         out.setdefault(r.get("receipt_id"), []).append(
-            (int(r.get("allocated_paise") or 0), day.isoformat() if day else "9999-12-31"))
+            (int(r.get("allocated_paise") or 0), day.isoformat() if day else "9999-12-31", r.get("sales_invoice_id")))
+    return out
+
+
+def _invoice_registrations(db, firm_id: str, invoice_ids: list) -> dict:
+    """{invoice id: (number, the registration it was issued under or None)} for the invoices advances were adjusted against."""
+    ids = sorted({i for i in invoice_ids if i})
+    out: dict = {}
+    for k in range(0, len(ids), 200):
+        rows = (db.table("client_sales_invoices").select("id, invoice_no, registration_gstin")
+                .eq("firm_id", firm_id).in_("id", ids[k:k + 200]).execute().data) or []
+        out.update({r["id"]: (r.get("invoice_no") or r["id"], r.get("registration_gstin")) for r in rows})
     return out
 
 
@@ -210,11 +222,14 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
         return {"at": [], "txpd": [], "applicable": False, "gaps": []}
 
     start, end = bounds if bounds else _period_bounds(period)
-    receipts = fetch_all(lambda: db.table("receipts")
+    # THE REGISTRATION'S OWN ADVANCES (POST-B-091, migration 795): a receipt names the registration it was received under (none is the
+    # main one), and a return for one registration declares its own; `registration_gstin` is in the projection because the filter
+    # reads it off the row.
+    receipts = gst_registration_scope.keep(fetch_all(lambda: db.table("receipts")
         .select("id, receipt_date, amount_paise, gst_rate_bps, "
-                "place_of_supply, is_interstate, is_reversed")
+                "place_of_supply, is_interstate, is_reversed, registration_gstin")
         .eq("firm_id", firm_id).eq("client_id", client_id)
-        .lte("receipt_date", end))
+        .lte("receipt_date", end)))
     # A REVERSED RECEIPT IS NOT AN ADVANCE (POST-A-369). Its journal was
     # reversed and its allocations voided, and the row is kept for the audit
     # trail only (migration 215); read as a live receipt it was declared in 11A
@@ -227,6 +242,11 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
     # declared.
     receipts = [r for r in receipts if not r.get("is_reversed")]
     allocs = _allocations_by_receipt(db, [r["id"] for r in receipts])
+    # AN ADVANCE ADJUSTED AGAINST ANOTHER REGISTRATION'S INVOICE. Whether one registration may adjust its advance against an invoice
+    # another registration issued is a question of law this product has not had answered (it is on the owner's list), so such an
+    # adjustment is NOT counted (the advance stays declared as received, the reading that cannot under-declare tax) and is named.
+    elsewhere = (_invoice_registrations(db, firm_id, [inv for rows in allocs.values() for _a, _t, inv in rows])
+                 if gst_registration_scope.several() else {})
 
     at_buckets: dict = {}
     txpd_buckets: dict = {}
@@ -265,7 +285,19 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
             })
             continue
         key = (str(pos), bool(treatment), int(rate))
-        mine = allocs.get(r["id"], [])
+        mine = []
+        for a, ts, inv in allocs.get(r["id"], []):
+            number, issued_under = elsewhere.get(inv, (None, None))
+            if number is not None and not gst_registration_scope.belongs_here(issued_under):
+                undeclarable.append({
+                    "kind": "TABLE_11B",
+                    "reference_no": str(r.get("id") or ""),
+                    "reason": (f"Part of this advance was adjusted against invoice {number}, issued under another GST registration of "
+                               f"this client. It is not counted as adjusted in this registration's Table 11B: whether one "
+                               f"registration may adjust its advance against another's invoice is a question for a CA, and until "
+                               f"it is answered the advance stays declared as received.")})
+                continue
+            mine.append((a, ts))
         amount = int(r.get("amount_paise") or 0)
         adjusted_by_end = sum(a for a, ts in mine if ts[:10] <= end)
         adjusted_in_period = sum(a for a, ts in mine if start <= ts[:10] <= end)

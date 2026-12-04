@@ -617,7 +617,9 @@ def test_an_allocation_made_after_midnight_in_india_is_a_july_allocation(monkeyp
                            {"receipt_id": "r1", "allocated_paise": 7, "created_at": None}])
 
     got = advance._allocations_by_receipt(_Db(), ["r1"])["r1"]
-    assert got == [(100, "2027-07-01"), (50, "2027-07-01"), (7, "9999-12-31")]
+    # Each allocation also names the invoice it settles (POST-B-091: Table 11B keeps an adjustment in the invoice's registration);
+    # these rows name none. The day is what this test is about.
+    assert [(amount, day) for amount, day, _invoice in got] == [(100, "2027-07-01"), (50, "2027-07-01"), (7, "9999-12-31")]
 
 
 def test_the_in_memory_automation_statistic_counts_the_executions_of_the_indian_day(monkeypatch):

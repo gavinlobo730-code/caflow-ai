@@ -86,6 +86,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("purchase_bills", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
     ("purchase_credit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
     ("debit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
+    ("receipts", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
     ("gstr2a_records", "registration_gstin"): "migration 794 (POST-B-091): the registration a GSTR-2B document was reported to; NULL = the main one",
 }
 

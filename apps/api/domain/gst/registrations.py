@@ -347,8 +347,9 @@ def documents_not_split_caveat(regs: list[Registration],
     POST-B-091 each of those documents names its registration (migration 793), and a return is built from its own registration's
     documents (`services/gst_registration_scope`).
 
-    WHAT IS STILL NOT SPLIT, and what this now says. Receipts (advances, Table 11), bank lines that declare GST, fixed-asset disposals
-    that declare GST, the ITC reversal register and the bills of entry of imports name no registration. They are declared in the return
+    WHAT IS STILL NOT SPLIT, and what this now says. Bank lines that declare GST, fixed-asset disposals that declare GST, the ITC
+    reversal register and the bills of entry of imports name no registration (receipts, and Table 11's advances, do since migration
+    795). They are declared in the return
     of the registration a document with none named belongs to (the first of `regs`: the main registration), so that return carries
     everything and owes no sentence, and every OTHER registration that files GSTR-1 and GSTR-3B is told, in words, that they are not
     in its return. A registration that files neither owes nothing here. The field keeps its name on the wire.
@@ -358,8 +359,8 @@ def documents_not_split_caveat(regs: list[Registration],
     if len(filers) < 2 or not regs or chosen == regs[0].gstin or not any(r.gstin == chosen for r in filers):
         return None
     return (
-        f"This return for {chosen} is built from the invoices, bills and notes recorded under it. Receipts (advances), bank lines "
-        f"that declare GST, fixed-asset disposals, the ITC reversal register and imports on a bill of entry do not record a "
+        f"This return for {chosen} is built from the invoices, bills, notes and receipts recorded under it. Bank lines that "
+        f"declare GST, fixed-asset disposals, the ITC reversal register and imports on a bill of entry do not record a "
         f"registration yet, so they are declared in the return of {regs[0].gstin} and not in this one.")
 
 

@@ -829,6 +829,15 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** the correction of the code (and, if it is one code per kind, a code on each billing schedule). Nothing else waits on it.
 - **Ledger:** POST-A-606
 
+### S53. May an advance received under one GST registration be adjusted against an invoice issued under another registration of the same client?
+
+- **What the product does today (4-12-2026):** each receipt records the registration it was received under, and each registration's GSTR-1 Table 11A declares its own advances. If such an advance is allocated to an invoice issued under another of the client's registrations, the product does not count it as adjusted in Table 11B of either registration: it names the allocation as a gap on the receipt's registration's return, with the invoice number, and the advance stays declared as received. Nothing is assumed about the law.
+- **Question:** Each registration is a distinct person (CGST section 25(4)). Where an advance for services was received and taxed under registration A, and the invoice is then issued under registration B, may A's advance be adjusted against B's invoice at all? If it may, in which registration's Table 11B is the adjustment shown, and what happens to the tax A paid on the advance (refund, credit note, or a cross-charge between A and B)? If it may not, should the product refuse such an allocation when the receipt is allocated?
+- **Needed:** CGST Act sections 13(2), 25(4) and 31(3)(d) and (e) with Rule 50 and Rule 51 (the receipt and refund vouchers); the GSTR-1 instructions for Table 11; any circular on advances between distinct persons.
+- **Who can supply it:** a practising CA, or Claude once the GST texts are read (POST-B-047).
+- **Stays unbuilt meanwhile:** counting such an allocation in any Table 11B, and any refusal of it at the receipt. Nothing else waits on it; a client with one registration is untouched.
+- **Ledger:** POST-A-608
+
 ## 5. Wait-until-asked items the goal probably needs
 
 **DECIDED 30-11-2026: the owner went through the whole waiting list in chat, and nearly all of it is now 'build'** (each item's line says so; the table below is kept for the record, and its POST-B-134, POST-B-142 and POST-B-144 are reopened as POST-A-590 to POST-A-592). Because the goal is to replace every platform, some items I decided to leave until a client asks will probably be needed. They stay parked, and you do not have to answer; this is the list to pull from. Say the word and I move any of them to the front. My default: build them in the order a pilot firm or the demo audience asks, after the base is solid.
