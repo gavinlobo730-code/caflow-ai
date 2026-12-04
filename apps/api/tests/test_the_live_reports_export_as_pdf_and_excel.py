@@ -433,10 +433,12 @@ def test_no_report_workbook_contains_a_formula_whatever_the_books_say():
                             ref="=2+2", narration="@evil")]
     svc = ReportingService(InMemoryLedgerSource(accounts=accounts, entries=entries))
     spreadsheets = [r for r, formats in ex.REPORTS.items() if ex.XLSX in formats]
-    assert set(spreadsheets) == {"ledger", "cash-flow", "day-book"}, spreadsheets
+    assert set(spreadsheets) == {"ledger", "cash-flow", "day-book", "profit-loss", "balance-sheet"}, spreadsheets
     params_for = {"ledger": {"account_id": "h", "start_date": START, "end_date": END},
                   "cash-flow": {"start_date": START, "end_date": END},
-                  "day-book": {"start_date": START, "end_date": END}}
+                  "day-book": {"start_date": START, "end_date": END},
+                  "profit-loss": {"start_date": START, "end_date": END},
+                  "balance-sheet": {"as_of_date": END}}
     for report in spreadsheets:
         params = params_for[report]
         out = ex.export_report(report, "xlsx", svc=svc, db=FakeDB(), firm_id=FIRM,
@@ -764,3 +766,57 @@ def test_the_router_is_mounted_behind_the_client_guard():
     assert "/api/report-exports/{report}" in paths
     src = (API / "main.py").read_text()
     assert re.search(r"include_router\(report_exports_router,\s*dependencies=_CLIENT_GUARD\)", src)
+
+
+# ── POST-B-171: the Profit and Loss and the Balance Sheet ─────────────────────
+
+def test_a_profit_and_loss_pdf_and_sheet_carry_the_screens_figures():
+    svc = svc_for(books())
+    screen = svc.profit_loss(FIRM, CLIENT, START, END, basis="accrual")
+    text = pdf_text(export("profit-loss", "pdf", svc=svc, start_date=START, end_date=END).content)
+    assert "Profit and Loss" in text and rupees_paise(abs(screen["net_profit_paise"])) in text
+    xlsx = export("profit-loss", "xlsx", svc=svc, start_date=START, end_date=END)
+    ws = workbook(xlsx.content)["Profit and Loss"]
+    by_label = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2) if row[0].value}
+    net_label = "Net profit" if screen["net_profit_paise"] >= 0 else "Net loss"
+    assert Decimal(str(by_label[net_label])) == Decimal(screen["net_profit_paise"]) / 100
+    assert Decimal(str(by_label["Gross profit"])) == Decimal(screen["gross_profit_paise"]) / 100
+    assert xlsx.filename == "profit-and-loss-2026-04-01-to-2027-03-31.xlsx"
+
+
+def test_a_balance_sheet_pdf_and_sheet_carry_the_screens_totals_and_say_whether_it_balances():
+    svc = svc_for(books())
+    screen = svc.balance_sheet(FIRM, CLIENT, END, basis="accrual")
+    text = pdf_text(export("balance-sheet", "pdf", svc=svc, as_of_date=END).content)
+    assert rupees_paise(screen["total_assets_paise"]) in text
+    assert ("The balance sheet balances" in text) == bool(screen["is_balanced"])
+    ws = workbook(export("balance-sheet", "xlsx", svc=svc, as_of_date=END).content)["Balance Sheet"]
+    by_label = {row[0].value: row[1].value for row in ws.iter_rows(min_row=2) if row[0].value}
+    assert Decimal(str(by_label["Total assets"])) == Decimal(screen["total_assets_paise"]) / 100
+    assert Decimal(str(by_label["Total liabilities and equity"])) == Decimal(screen["total_liabilities_equity_paise"]) / 100
+
+
+def test_a_statement_whose_section_does_not_add_up_is_not_printed():
+    pl = {"start_date": START, "end_date": END, "gross_profit_paise": 100, "net_profit_paise": 100,
+          "revenue": {"label": "Revenue", "lines": [{"account_code": "4000", "account_name": "Sales", "amount_paise": 90}],
+                      "total_paise": 100},
+          "cost_of_sales": {"label": "Cost of Sales", "lines": [], "total_paise": 0},
+          "operating_expenses": {"label": "Operating Expenses", "lines": [], "total_paise": 0}}
+    with pytest.raises(ExportRefused) as e:
+        B.profit_loss_document(pl)
+    assert "does not add up" in str(e.value) and "Nothing was printed" in str(e.value)
+    bs = {"as_of_date": END, "assets": [{"label": "Current Assets", "lines": [{"account_name": "Bank", "balance_paise": 50}],
+                                         "total_paise": 50}],
+          "liabilities": [], "equity": [], "total_assets_paise": 60, "total_liabilities_equity_paise": 0, "is_balanced": False}
+    with pytest.raises(ExportRefused):
+        B.balance_sheet_document(bs)
+
+
+def test_a_balance_sheet_whose_sides_differ_is_printed_with_that_said():
+    bs = {"as_of_date": END, "assets": [{"label": "Current Assets", "lines": [{"account_name": "Bank", "balance_paise": 500}],
+                                         "total_paise": 500}],
+          "liabilities": [], "equity": [{"label": "Equity", "lines": [{"account_name": "Capital", "balance_paise": 300}],
+                                         "total_paise": 300}],
+          "total_assets_paise": 500, "total_liabilities_equity_paise": 300, "is_balanced": False}
+    doc = B.balance_sheet_document(bs)
+    assert any("DOES NOT BALANCE" in n and "Assets exceed" in n for n in doc.notes)
