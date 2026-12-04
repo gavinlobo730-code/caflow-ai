@@ -9,9 +9,8 @@
 // edit UI for that very record already existed one click away.
 //
 // The primary fix: look the row up BEFORE the CA hits Save, and switch the
-// same modal into editing it. `lib/income-tax/taxAuditErrors.test.ts` covers
-// the belt-and-braces translation of a residual 23505 from the database
-// itself; this is a source test for the up-front lookup, in this repo's own
+// same modal into editing it. Since POST-B-014 the server saves the audit and
+// refuses a residual collision in its own words; this is a source test for the up-front lookup, in this repo's own
 // style for exactly this class of property (scripts/concurrent-actions.test.ts,
 // scripts/one-request-at-a-time.test.ts) — the page has JSX and so is not
 // importable by node's stripped-types runner, and the property itself is
@@ -26,17 +25,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = path.join(__dirname, "..", "app", "income-tax", "tax-audit", "page.tsx");
 const src = fs.readFileSync(PAGE, "utf8");
 
-test("a match is looked up scoped to firm, client AND financial year", () => {
-  const at = src.indexOf('.from("tax_audits")', src.indexOf("existingMatch"));
-  assert.ok(at > 0, "no tax_audits query found near the existingMatch state");
-  const query = src.slice(at, at + 400);
-  assert.match(query, /\.eq\("firm_id",\s*firmId\)/, "must not read across firms");
-  assert.match(query, /\.eq\("client_id",\s*form\.clientId\)/,
-    "must be scoped to the client the CA is currently adding for");
-  assert.match(query, /\.eq\("financial_year",\s*form\.financialYear\)/,
-    "must be scoped to the FY the CA is currently adding for — the page's " +
-    "OWN list is filtered to a possibly different FY and must not be reused " +
-    "as if it already answered this");
+test("a match is looked up for the client AND financial year the form names, through the server", () => {
+  // Since POST-B-014 the server reads the one audit of a client and year, scoped to the caller's firm and the clients they reach
+  // (`routers/tax_audits.existing_tax_audit`, pinned in apps/api's tests); the screen must ask for the pair the form holds.
+  const at = src.indexOf("api.taxAudits.existing(", src.indexOf("existingMatch"));
+  assert.ok(at > 0, "no lookup of an existing audit found near the existingMatch state");
+  assert.match(src.slice(at, at + 120), /api\.taxAudits\.existing\(form\.clientId,\s*form\.financialYear\)/,
+    "must ask for the client and the FY the CA is currently adding for: the page's OWN list is filtered to a possibly different FY " +
+    "and must not be reused as if it already answered this");
 });
 
 test("the lookup is skipped once a record is opened via the table's own Edit button", () => {
@@ -51,7 +47,7 @@ test("handleSave decides UPDATE vs INSERT from the found-or-editing record, not 
   const at = src.indexOf("async function handleSave");
   assert.ok(at > 0);
   const body = src.slice(at, src.indexOf("\n  }\n", at));
-  assert.match(body, /if\s*\(target\)/,
+  assert.match(body, /const res = target\s*\?\s*await api\.taxAudits\.update\(target\.id/,
     "a record found by the up-front lookup must take the UPDATE branch too, " +
     "or the CA's first attempt after landing on it would still try to INSERT " +
     "and hit the same constraint this fix exists to avoid");
@@ -69,8 +65,11 @@ test("the CA is told when the form filled itself in on its own", () => {
   assert.match(src, /already exists.*editing it below|editing it below.*already exists/s);
 });
 
-test("the residual-collision translator is wired in, not re-implemented inline", () => {
-  assert.match(src, /import\s*\{[^}]*\bduplicateAuditErrorMessage\b[^}]*\}\s*from\s*"@\/lib\/income-tax\/taxAuditErrors"/,
-    "a second, ad-hoc 23505 check beside this one is how the two drift");
-  assert.match(src, /duplicateAuditErrorMessage\(/);
+test("a residual collision is the server's sentence, not a database code translated on the screen", () => {
+  // Two CAs saving the same client and year at once: the server refuses the second in words (409, `tax_audit_service
+  // .ALREADY_RECORDED`) and the screen shows what it is told. A second, ad-hoc 23505 check here is how the two would drift.
+  const at = src.indexOf("async function handleSave");
+  const body = src.slice(at, src.indexOf("\n  }\n", at));
+  assert.doesNotMatch(body, /23505|duplicate key/);
+  assert.match(body, /if \(!res\.success\) throw new Error\(res\.error/);
 });

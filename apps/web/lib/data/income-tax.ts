@@ -8,7 +8,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { getFirmId } from "./getFirmId";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { objectOrNull, objectWithLists } from "@/lib/api/shape";
-import { errorMessage } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
@@ -196,37 +196,12 @@ export async function computeHRAExemption(
 
 // ── Supabase Queries ───────────────────────────────────────────────────────
 
-export async function getTaxPlanningRecord(
-  clientId: string,
-  financialYear: string,
-): Promise<TaxPlanningRecord | null> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  const { data, error } = await sb
-    .from("tax_planning_records")
-    .select("*")
-    .eq("firm_id", firmId)
-    .eq("client_id", clientId)
-    .eq("financial_year", financialYear)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
-  return data as TaxPlanningRecord | null;
-}
-
+/** Save the client's Section 80 plan for the year through the server (POST-B-014): it changes the plan already saved, or saves a
+ *  new one, after asking the permission and the client. The regime and the tax are the server's computation the planner showed. */
 export async function saveTaxPlanningRecord(record: TaxPlanningRecord): Promise<string> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  const { data, error } = await sb
-    .from("tax_planning_records")
-    .upsert({
-      firm_id: firmId,
-      ...record,
-      updated_at: new Date().toISOString(),
-    }, { onConflict: "firm_id,client_id,financial_year" })
-    .select("id")
-    .single();
-  if (error || !data) throw new Error(error?.message ?? "Failed to save tax planning record");
-  return data.id as string;
+  const res = await api.taxPlanning.save({ ...record });
+  if (!res.success || !res.data?.plan?.id) throw new Error(res.error ?? "Failed to save tax planning record");
+  return res.data.plan.id;
 }
 
 // ── Capital gains (R3.1b) ──────────────────────────────────────────────────

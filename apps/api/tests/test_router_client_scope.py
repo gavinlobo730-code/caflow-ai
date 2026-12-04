@@ -570,7 +570,8 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # unassigned client's with the same fixed "Capital gains record not
     # found" message, and returns its claims — so every s.54-family endpoint
     # is scoped through the ENTRY, which is what carries the client_id.
-    "/api/income-tax": ("assert_client_access", "can_access_client",
+    # `filter_by_client` (core.authz, the caller's effective client set) narrows a list: the Tax Audit tracker's (POST-B-014).
+    "/api/income-tax": ("assert_client_access", "can_access_client", "filter_by_client",
                         "_assert_capital_gains_scope", "_entry_and_claims"),
     # "/api/compliance" is a SHARED prefix — TWO DISTINCT FILES both declare
     # APIRouter(prefix="/api/compliance"): compliance.py (the ITR and payroll

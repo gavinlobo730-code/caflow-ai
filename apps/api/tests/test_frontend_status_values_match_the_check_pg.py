@@ -90,6 +90,8 @@ pytestmark = pytest.mark.skipif(
 #   declarations   "rejected", "verified"   payroll_it_declaration_items.status ('declared','verified','rejected',
 #                              migration 296), which this file reaches through a table the scanner does not attribute it to.
 #   payroll/reports "due-soon", "overdue"   computed in the browser for the statutory due-date strip; not database values.
+#   loans          "closed", "overdue"   loans.status ('active','closed','overdue', migration 026), read through the API since
+#                              POST-B-014.
 #
 # They cannot leave the list by being fixed, because there is nothing to fix; they leave it only if the scanner learns to
 # attribute a value to the table it came from (which needs type inference). A ratchet, not an exemption:
@@ -111,6 +113,9 @@ KNOWN: dict[str, set[str]] = {
     # payload had desynchronised it (see _frontend_select_parser.blank_comments).
     # Blanking comments before the walk removed the false positive.
     "app/clients/[id]/sales/page.tsx": {"failed", "generated", "paused"},
+    # loans.status ('active', 'closed', 'overdue', migration 026), read through the API since POST-B-014 (4-12-2026), when the
+    # screen stopped reading `loans` itself and its only remaining direct read is `clients`.
+    "app/accounting/loans/page.tsx": {"closed", "overdue"},
     "app/mca/page.tsx": {"Filed", "Not applicable", "Overdue", "Pending"},
     "app/payroll/declarations/page.tsx": {"rejected", "verified"},
     "app/payroll/reports/page.tsx": {"due-soon", "overdue"},

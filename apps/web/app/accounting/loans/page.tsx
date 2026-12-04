@@ -42,7 +42,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
-import { selectAll, selectAllKeyset } from "@/lib/supabase/selectAll";
+import { selectAll } from "@/lib/supabase/selectAll";
+import { arrayOrEmpty } from "@/lib/api/shape";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -223,29 +224,20 @@ export default function LoansAndFDPage() {
     try {
       const firmId = await getFirmId();
       const sb = getSupabaseClient();
+      // The loans and deposits come from the server (POST-B-014), newest first, each with its client's name, for the clients the
+      // caller reaches; the client list for the pickers is still read here.
       const [clientsRes, loansRes, fdsRes] = await Promise.all([
         selectAll(() => sb.from("clients").select("id, name:client_name").eq("firm_id", firmId).eq("is_internal", false).order("client_name").order("id")),
-        // These two embed the client, so they are walked by keyset (an offset page would run the embed's aggregate over the whole table
-        // on every page) and shown newest first after the walk (POST-A-135).
-        selectAllKeyset(() => sb
-          .from("loans")
-          .select("*, clients(name:client_name)")
-          .eq("firm_id", firmId)),
-        selectAllKeyset(() => sb
-          .from("fixed_deposits")
-          .select("*, clients(name:client_name)")
-          .eq("firm_id", firmId)),
+        api.loansAndDeposits.loans(),
+        api.loansAndDeposits.deposits(),
       ]);
-      const newestFirst = <R extends { created_at?: unknown }>(rows: R[]): R[] =>
-        [...rows].sort((a, b) => String(b.created_at ?? "").localeCompare(String(a.created_at ?? "")));
-      // A non-null PostgREST error is a real failure, not "zero loans/FDs" —
-      // silently proceeding would understate a firm's tracked liabilities/assets.
+      // A refused read is a real failure, not "zero loans/FDs": proceeding would understate a firm's tracked liabilities and assets.
       if (clientsRes.error) throw clientsRes.error;
-      if (loansRes.error) throw loansRes.error;
-      if (fdsRes.error) throw fdsRes.error;
+      if (!loansRes.success) throw new Error(loansRes.error ?? "The loans could not be read.");
+      if (!fdsRes.success) throw new Error(fdsRes.error ?? "The fixed deposits could not be read.");
       setClients((clientsRes.data ?? []) as Client[]);
-      setLoans(newestFirst((loansRes.data ?? []) as unknown as Loan[]));
-      setFDs(newestFirst((fdsRes.data ?? []) as unknown as FixedDeposit[]));
+      setLoans(arrayOrEmpty<Loan>(loansRes.data?.loans));
+      setFDs(arrayOrEmpty<FixedDeposit>(fdsRes.data?.deposits));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load data");
     } finally {
@@ -286,13 +278,11 @@ export default function LoansAndFDPage() {
 
     setLoanSaving(true);
     try {
-      const firmId = await getFirmId();
-      const sb = getSupabaseClient();
       // Already validated above alongside the principal, so this cannot be a
       // silent coercion; a blank EMI is a legitimate null.
       const emiPaise = loanForm.emi ? paiseFromRupeeInput(loanForm.emi) : null;
-      const { error: insertErr } = await sb.from("loans").insert({
-        firm_id: firmId,
+      // The server records it (POST-B-014), asking the client, the permission and these same checks again.
+      const res = await api.loansAndDeposits.recordLoan({
         client_id: loanForm.client_id,
         loan_type: loanForm.loan_type,
         lender_name: loanForm.lender_name.trim(),
@@ -303,10 +293,9 @@ export default function LoansAndFDPage() {
         emi_paise: emiPaise,
         disbursement_date: loanForm.disbursement_date,
         maturity_date: loanForm.maturity_date || null,
-        status: "active",
         notes: loanForm.notes.trim() || null,
       });
-      if (insertErr) throw new Error(insertErr.message);
+      if (!res.success) throw new Error(res.error ?? "The loan was not recorded.");
       setShowAddLoan(false);
       resetLoanForm();
       await loadData();
@@ -364,10 +353,8 @@ export default function LoansAndFDPage() {
 
     setFDSaving(true);
     try {
-      const firmId = await getFirmId();
-      const sb = getSupabaseClient();
-      const { error: insertErr } = await sb.from("fixed_deposits").insert({
-        firm_id: firmId,
+      // The server records it (POST-B-014), asking the client, the permission and these same checks again.
+      const res = await api.loansAndDeposits.recordDeposit({
         client_id: fdForm.client_id,
         bank_name: fdForm.bank_name.trim(),
         fd_number: fdForm.fd_number.trim() || null,
@@ -380,10 +367,9 @@ export default function LoansAndFDPage() {
         is_auto_renewed: fdForm.is_auto_renewed,
         // TDS on FD interest per IT Act Section 194A (the limit is the TDS engine's, not this screen's)
         tds_applicable: fdForm.tds_applicable,
-        status: "active",
         notes: fdForm.notes.trim() || null,
       });
-      if (insertErr) throw new Error(insertErr.message);
+      if (!res.success) throw new Error(res.error ?? "The fixed deposit was not recorded.");
       setShowAddFD(false);
       resetFDForm();
       await loadData();

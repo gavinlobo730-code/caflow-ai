@@ -4,7 +4,7 @@
 //   node --experimental-strip-types --test scripts/the-tax-audit-screen-asks-who-may-close-an-audit.test.ts
 //
 // WHY THIS EXISTS (POST-A-226, migration 496)
-//     The tracker writes `tax_audits` straight from the browser, including `status = 'completed'` or `'filed'` with a
+//     The tracker wrote `tax_audits` straight from the browser (until POST-B-014 moved it behind the server), including `status = 'completed'` or `'filed'` with a
 //     UDIN, an acknowledgement number and a filing date. That is a statement that the auditor has signed and the report
 //     is on the portal, and the matching ITR filing record is a Manager's (it goes through the API's mark-filed door).
 //     Migration 496 makes the database refuse both statuses, and any change to an audit already in either, to anyone who
@@ -64,13 +64,16 @@ test("an audit already completed or filed is read-only to a person who may not a
   assert.match(src, /disabled=\{lockedForYou\}/, "the status select must be disabled for a locked audit");
 });
 
-test("the update counts the rows it reached, because a refused update raises no error", () => {
+test("the save goes through the server and a refusal is shown in the server's words, never as saved", () => {
+  // Since POST-B-014 the server saves the audit (`routers/tax_audits`) and asks migration 496's line itself, so a refused change
+  // is a refusal with a sentence, not an update that reached no row.
   const src = code(read(PAGE));
-  const at = src.indexOf('.from("tax_audits").update(');
-  assert.notEqual(at, -1, "the update is gone — has the save moved?");
-  const stmt = src.slice(at, src.indexOf(";", at));
-  assert.match(stmt, /\.select\("id"\)/, "the update must ask for the ids it reached");
-  assert.match(src.slice(at, at + 600), /reached\.length === 0/, "no row reached must be reported, not shown as saved");
+  const at = src.indexOf("async function handleSave");
+  const body = src.slice(at, src.indexOf("\n  }\n", at));
+  assert.match(body, /api\.taxAudits\.update\(target\.id,/, "an audit already recorded is changed through the server");
+  assert.match(body, /api\.taxAudits\.create\(/, "a new audit is recorded through the server");
+  assert.match(body, /if \(!res\.success\) throw new Error\(res\.error/, "a refusal must be shown, not taken as saved");
+  assert.ok(body.indexOf("if (!res.success)") < body.indexOf("onSaved("), "the answer is read before the screen says it saved");
 });
 
 test("a found record counts only while the form still names its client and year", () => {
@@ -91,22 +94,14 @@ test("the fields copied from a found record are cleared when the pair no longer 
   }
 });
 
-test("row security's refusal of a new row is worded, not quoted", () => {
-  const src = code(read(PAGE));
-  assert.match(src, /code === "42501"/, "a 42501 from the database would be shown as Postgres wrote it");
-});
-
-test("no other file writes the tax_audits table from the browser", () => {
-  const writers: string[] = [];
-  let seen = 0;
+test("no file in the browser names the tax_audits table: the server reads and writes it", () => {
+  const naming: string[] = [];
+  let read = 0;
   for (const f of walk(WEB)) {
-    const src = code(fs.readFileSync(f, "utf8"));
-    if (!/\.from\(\s*["']tax_audits["']\s*\)/.test(src)) continue;
-    seen++;
-    if (/\.from\(\s*["']tax_audits["']\s*\)\s*\.(insert|update|upsert|delete)\(/.test(src)) {
-      writers.push(path.relative(WEB, f));
-    }
+    read++;
+    if (/\.from\(\s*["']tax_audits["']\s*\)/.test(code(fs.readFileSync(f, "utf8")))) naming.push(path.relative(WEB, f));
   }
-  assert.ok(seen >= 1, "vacuity: no file reads tax_audits at all — has the scan broken?");
-  assert.deepEqual(writers, [PAGE], "another file writes tax_audits: it needs the same rule, or the API");
+  assert.ok(read > 200, `only ${read} files were read: the walk is broken`);
+  assert.deepEqual(naming, [], "the tracker reads and writes through /api/income-tax/tax-audits (POST-B-014); a direct read or write "
+    + "skips rbac(), the person's own grid and the calendar's Tax Audit obligation");
 });

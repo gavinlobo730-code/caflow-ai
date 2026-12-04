@@ -79,7 +79,7 @@ function dateInputWithId(code: string, id: string): string | null {
 // 1. A TAX AUDIT'S DATES ARE JUDGED BY ITS STATUS, IN THE BOX AND IN THE DATABASE
 // ═════════════════════════════════════════════════════════════════════════════
 
-test("the tax audit's boxes are bounded by India's today only when the status says the act is done, and the database's sentence is shown as it is", () => {
+test("the tax audit's boxes are bounded by India's today only when the status says the act is done, and the server's sentence is shown as it is", () => {
   const code = read(TAX_AUDIT);
   assert.match(code, /const FINISHED_STATUSES: AuditStatus\[\] = \["completed", "filed"\];/);
   assert.match(code, /const auditBound = FINISHED_STATUSES\.includes\(form\.status\) \? todayIstISO\(\) : null;/, "the audit date is not bounded by the status");
@@ -97,11 +97,10 @@ test("the tax audit's boxes are bounded by India's today only when the status sa
   assert.match(code, /if \(dates\.first\) \{ setError\(null\); dateRefusal\.refuse\(\); return; \}/, "the save no longer refuses a date the box has a problem with");
   assert.doesNotMatch(code, /setError\(dates\.first\)/, "the boxes' sentence is copied into the form's error, where it stays after its cause is put right (the status switched back to in progress)");
   assert.match(code, /\{\(error \|\| dateRefusal\.shown\) && <Callout tone="problem">\{error \?\? dateRefusal\.shown\}<\/Callout>\}/, "the latched sentence is not drawn");
-  assert.match(code, /\?\? auditDateRefusalMessage\(e as /, "the database's own sentence for a day that has not come is not what the screen shows");
-  // ...and it comes before the generic fallback, or an Error's own message (which the supabase client builds from the same text) would be shown instead of the mapped one.
+  // Migration 584's own rule is asked again by the server, which saves the audit since POST-B-014, in the trigger's own words
+  // (`services/tax_audit_service.date_problem`, pinned in apps/api's tests); the screen shows the server's sentence as it is.
   // The generic sentence is the helper's since POST-A-414 (a request that got no answer is said as not known, not as "Save failed").
-  assert.ok(code.indexOf("failureSentence(e, \"Save failed\", \"write\")") > 0, "the tax audit's generic sentence is not the helper's");
-  assert.ok(code.indexOf("auditDateRefusalMessage(") < code.indexOf("failureSentence(e, \"Save failed\", \"write\")"), "the database's sentence is asked after the generic message");
+  assert.match(code, /setError\(failureSentence\(e, "This audit was not saved\.", "write"\)\)/, "the server's sentence is not what the screen shows");
   // a planned day is allowed: the bound is never unconditional
   assert.doesNotMatch(audit, /notAfter=\{todayIstISO\(\)\}/);
   assert.doesNotMatch(filing, /notAfter=\{todayIstISO\(\)\}/);

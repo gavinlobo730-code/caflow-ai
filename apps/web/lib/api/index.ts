@@ -272,6 +272,27 @@ export interface ClientDocumentRow {
 
 /** One row of `GET /api/client-documents/deleted` (POST-B-017): a deleted document a Partner may restore. The stored path is not
  *  served; `deleted_by_name` is null when the member is no longer on the books. */
+/** What a tax audit save carries (POST-B-014). Dates are YYYY-MM-DD or null; the turnover is paise. */
+export interface TaxAuditSave {
+  form_type: "3CA-3CD" | "3CB-3CD";
+  status: "not_started" | "in_progress" | "completed" | "filed";
+  auditor_name: string | null;
+  audit_date: string | null;
+  filing_date: string | null;
+  udin: string | null;
+  ack_number: string | null;
+  turnover_paise: number;
+}
+
+/** What became of a compliance obligation a recorded filing tried to close: `state` is one word a screen can branch on, and
+ *  `message` is the server's sentence for the person. Only `closed` means this request moved it. */
+export interface ObligationOutcome {
+  state: "closed" | "already_filed" | "not_on_the_calendar" | "not_allowed" | "not_closed";
+  closed: boolean;
+  obligation_id: string | null;
+  message: string;
+}
+
 export interface DeletedClientDocumentRow {
   id: string;
   client_id: string;
@@ -5273,6 +5294,38 @@ export const api = {
     /** Restore a deleted document: it is live again in every list and, where it was shared, in the client's portal. */
     restore: (docId: string) =>
       request<ApiResp<{ restored: boolean }>>(`/api/client-documents/${docId}/restore`, { method: "POST" }),
+  },
+  /** The Tax Audit tracker (POST-B-014). The server asks the approver rule, the dates and the one-audit-per-year rule, and an
+   *  audit that becomes filed closes the calendar's Tax Audit obligation; `obligation` says what became of it. */
+  taxAudits: {
+    list: (financialYear: string) =>
+      request<ApiResp<{ audits: unknown[] }>>(`/api/income-tax/tax-audits?financial_year=${encodeURIComponent(financialYear)}`),
+    existing: (clientId: string, financialYear: string) =>
+      request<ApiResp<{ audit: unknown | null }>>(
+        `/api/income-tax/tax-audits/existing?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
+    create: (body: TaxAuditSave & { client_id: string; financial_year: string }) =>
+      request<ApiResp<{ audit: unknown; obligation: ObligationOutcome | null }>>("/api/income-tax/tax-audits",
+        { method: "POST", body: JSON.stringify(body) }),
+    update: (auditId: string, body: TaxAuditSave) =>
+      request<ApiResp<{ audit: unknown; obligation: ObligationOutcome | null }>>(
+        `/api/income-tax/tax-audits/${encodeURIComponent(auditId)}`, { method: "PATCH", body: JSON.stringify(body) }),
+  },
+  /** A client's loans and fixed deposits (POST-B-014): listed for the clients the caller reaches and recorded by the server. */
+  loansAndDeposits: {
+    loans: () => request<ApiResp<{ loans: unknown[] }>>("/api/accounting/loans"),
+    deposits: () => request<ApiResp<{ deposits: unknown[] }>>("/api/accounting/fixed-deposits"),
+    recordLoan: (body: Record<string, unknown>) =>
+      request<ApiResp<{ loan: unknown }>>("/api/accounting/loans", { method: "POST", body: JSON.stringify(body) }),
+    recordDeposit: (body: Record<string, unknown>) =>
+      request<ApiResp<{ deposit: unknown }>>("/api/accounting/fixed-deposits", { method: "POST", body: JSON.stringify(body) }),
+  },
+  /** A client's saved Section 80 plan, one per client and financial year (POST-B-014). */
+  taxPlanning: {
+    get: (clientId: string, financialYear: string) =>
+      request<ApiResp<{ plan: unknown | null }>>(
+        `/api/income-tax/tax-planning?client_id=${encodeURIComponent(clientId)}&financial_year=${encodeURIComponent(financialYear)}`),
+    save: (body: Record<string, unknown>) =>
+      request<ApiResp<{ plan: { id: string } }>>("/api/income-tax/tax-planning", { method: "PUT", body: JSON.stringify(body) }),
   },
   assistant: {
     ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string }) =>

@@ -209,8 +209,10 @@ def test_the_scan_finds_direct_writes_at_all():
 
     # The floor only has to be well above zero: the browser's direct writes SHRINK as screens move behind the API (the §197
     # certificate form was the fifteenth to go, POST-A-293), and a floor that tracks the count turns every such move into a
-    # red test about the floor and not about a write.
-    assert len(found) >= 10, (
+    # red test about the floor and not about a write. 10 -> 5 on 4-12-2026 (POST-B-014): tax_audits, loans, fixed_deposits and
+    # tax_planning_records went behind the API and the scan finds 7 (clients, customers, chart_of_accounts, users,
+    # client_timeline_events, the GST draft saves; POST-A-619 lists them), so 5 is still well above the zero a broken scan reports.
+    assert len(found) >= 5, (
         f"only {len(found)} direct-write tables found; the .from(...).insert() "
         "pattern this scan depends on has probably changed"
     )
