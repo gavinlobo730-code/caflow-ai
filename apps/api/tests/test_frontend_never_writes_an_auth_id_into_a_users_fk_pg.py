@@ -164,7 +164,9 @@ def test_the_scan_reads_real_frontend_writes():
     # POST /api/mca-workspace/filings). 13 - 3 = 10 exactly, and the per-file tally moved on those three pages only.
     # 10 -> 8 on 3-12-2026 (PRE-B-002): app/settings/scheduled-reports/page.tsx 2 -> 0, the schedule's insert and its switch went to
     # POST and PATCH /api/scheduled-reports/schedules. 10 - 2 = 8 exactly.
-    assert len(seen) > 7, (
+    # 8 -> 6 on 4-12-2026 (POST-B-014): app/accounting/loans/page.tsx 2 -> 0, the loan and fixed-deposit inserts went to
+    # POST /api/accounting/loans and /api/accounting/fixed-deposits. 8 - 2 = 6 exactly, and no other page moved.
+    assert len(seen) > 5, (
         f"only {len(seen)} frontend write payloads found — the scan is not "
         "reading the code it claims to")
     assert "it_notices" in seen, (
