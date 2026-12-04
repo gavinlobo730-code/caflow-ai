@@ -47,7 +47,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [post-demo-A-mine.md](post-demo-A-mine.md) | 146 | after the demo: Claude can do alone, with no one's help |
 | [post-demo-B-ours.md](post-demo-B-ours.md) | 149 | after the demo: owner decides first, or supplies something, or a live session, then Claude builds; includes Claude's own builds that wait on the owner |
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 189 | after the demo: only the owner or outsiders can do |
-| [new-findings.md](new-findings.md) | 66 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
+| [new-findings.md](new-findings.md) | 65 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [money-later.md](money-later.md) | 17 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
 | [marketing-website-later.md](marketing-website-later.md) | 13 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
@@ -59,13 +59,13 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **THE BACKLOG: 497 open items** (34 before the demo, 463 after); 8 after-demo items are `high` priority; 20 are UNSURE. Nothing is parked. The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 177 of the 563 open items** (146 in the backlog, 31 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 170 can be started today and 7 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 386 need the owner**: 126 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 65 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 176 of the 562 open items** (146 in the backlog, 30 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 169 can be started today and 7 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 386 need the owner**: 126 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 65 wait for the owner to decide or approve a spend first, and 195 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|
 | backlog | 146 | 97 | 63 | 191 | 497 |
-| new findings | 31 | 29 | 2 | 4 | 66 |
-| **both** | 177 | 126 | 65 | 195 | 563 |
+| new findings | 30 | 29 | 2 | 4 | 65 |
+| **both** | 176 | 126 | 65 | 195 | 562 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -73,9 +73,9 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | Marketing and website | 13 |
 | **both groups** | 30 |
 
-**All together the ledger holds 593 items**: 563 active (the table above) and 30 set aside in the two groups.
+**All together the ledger holds 592 items**: 562 active (the table above) and 30 set aside in the two groups.
 
-**NEW FINDINGS: 66 open** (9 before the demo, 57 after; 7 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
+**NEW FINDINGS: 65 open** (9 before the demo, 56 after; 7 `high` priority; 6 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
 **BEFORE THE DEMO (the list to start from).** 43 open items are before the demo (34 of the backlog, 9 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 11 are Claude's own builds waiting on the owner for a document, a reading or a working session, 14 need the owner to decide first and 18 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 

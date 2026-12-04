@@ -31,6 +31,8 @@ export default function AssignmentsPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [selectedUser, setSelectedUser] = useState<string | null>(null);
   const [assigned, setAssigned] = useState<Set<string>>(new Set());
+  // The assigned clients a Partner has made read-only for this member (POST-B-345): they read these and change nothing in them.
+  const [readOnly, setReadOnly] = useState<Set<string>>(new Set());
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -61,9 +63,11 @@ export default function AssignmentsPage() {
   const loadAssignments = useCallback(async (userId: string) => {
     setSelectedUser(userId);
     setAssigned(new Set());
+    setReadOnly(new Set());
     try {
       const r = await api.assignments.listForUser(userId);
       setAssigned(new Set(r.data?.client_ids ?? []));
+      setReadOnly(new Set(r.data?.read_only_client_ids ?? []));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load assignments");
     }
@@ -81,8 +85,29 @@ export default function AssignmentsPage() {
         if (isAssigned) next.delete(clientId); else next.add(clientId);
         return next;
       });
+      // Removing the assignment removes its access setting with it; a new assignment is full.
+      if (isAssigned) setReadOnly((prev) => { const next = new Set(prev); next.delete(clientId); return next; });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Update failed");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function toggleReadOnly(clientId: string) {
+    if (!selectedUser || !canAssign) return;
+    setBusy(clientId); setError(null);
+    const next = readOnly.has(clientId) ? "full" : "read_only";
+    try {
+      const res = await api.assignments.setAccess(selectedUser, clientId, next);
+      if (!res.success) throw new Error(res.error ?? "The access was not changed.");
+      setReadOnly((prev) => {
+        const out = new Set(prev);
+        if (next === "read_only") out.add(clientId); else out.delete(clientId);
+        return out;
+      });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The access was not changed.");
     } finally {
       setBusy(null);
     }
@@ -96,7 +121,7 @@ export default function AssignmentsPage() {
       <PageHeader
         icon={<Link2 size={18} className="text-brand" />}
         title="Client Assignments"
-        subtitle="Assign clients to staff. A member who is not a Partner sees and searches only the clients assigned to them, is told about only those clients, and can be newly named on a client's work only once assigned to it; work that already names them stays theirs until it is reassigned. Shared across the whole practice whatever the assignment: the people and companies register under Relationships, the DSC tracker and the leads that are not yet clients. Partners see every client and are not listed here."
+        subtitle="Assign clients to staff. A member who is not a Partner sees and searches only the clients assigned to them, is told about only those clients, and can be newly named on a client's work only once assigned to it; work that already names them stays theirs until it is reassigned. Shared across the whole practice whatever the assignment: the people and companies register under Relationships, the DSC tracker and the leads that are not yet clients. Partners see every client and are not listed here. An assigned client can be made read-only for a member: they then read it and change nothing in it, and work on their other clients as before."
         className="mb-4"
       />
 
@@ -150,23 +175,39 @@ export default function AssignmentsPage() {
                 <div className="max-h-[60vh] overflow-y-auto">
                   {shownClients.map((c) => {
                     const on = assigned.has(c.id);
+                    const ro = on && readOnly.has(c.id);
                     return (
-                      <Button variant="plain" size="none" spinner={false}
-                        key={c.id}
-                        disabled={!canAssign || busy === c.id}
-                        onClick={() => toggle(c.id)}
-                        className="w-full flex items-center justify-between px-4 py-2.5 border-b border-ps-border hover:bg-ps-bg disabled:opacity-60"
-                      >
-                        <div className="text-left">
-                          <p className="text-sm text-brand">{c.client_name}</p>
-                          <p className="text-2xs text-ps-hint">{c.entity_type}{c.gstin ? ` · ${c.gstin}` : ""}</p>
-                        </div>
-                        <span className={`flex items-center justify-center w-5 h-5 rounded border ${
-                          on ? "bg-brand border-brand text-white" : "border-gray-300"
-                        }`}>
-                          {busy === c.id ? <Loader2 size={12} className="animate-spin" /> : on ? <Check size={12} /> : null}
-                        </span>
-                      </Button>
+                      <div key={c.id} className="flex items-center border-b border-ps-border">
+                        <Button variant="plain" size="none" spinner={false}
+                          disabled={!canAssign || busy === c.id}
+                          onClick={() => toggle(c.id)}
+                          className="flex flex-1 items-center justify-between px-4 py-2.5 hover:bg-ps-bg disabled:opacity-60"
+                        >
+                          <div className="text-left">
+                            <p className="text-sm text-brand">{c.client_name}</p>
+                            <p className="text-2xs text-ps-hint">{c.entity_type}{c.gstin ? ` · ${c.gstin}` : ""}</p>
+                          </div>
+                          <span className={`flex items-center justify-center w-5 h-5 rounded border ${
+                            on ? "bg-brand border-brand text-white" : "border-gray-300"
+                          }`}>
+                            {busy === c.id ? <Loader2 size={12} className="animate-spin" /> : on ? <Check size={12} /> : null}
+                          </span>
+                        </Button>
+                        {on && (
+                          // Read-only: the member reads this client and changes nothing in it (POST-B-345); the server refuses every change.
+                          <Button variant="plain" size="none" spinner={false}
+                            disabled={!canAssign || busy === c.id}
+                            onClick={() => toggleReadOnly(c.id)}
+                            aria-pressed={ro}
+                            aria-label={`${c.client_name}: ${ro ? "read only, make full access" : "full access, make read only"}`}
+                            className={`mx-3 shrink-0 rounded-lg border px-2.5 py-1 text-2xs disabled:opacity-60 ${
+                              ro ? "border-state-attention-border bg-state-attention-surface text-state-attention" : "border-ps-border text-ps-label hover:bg-ps-bg"
+                            }`}
+                          >
+                            {ro ? "Read only" : "Full access"}
+                          </Button>
+                        )}
+                      </div>
                     );
                   })}
                   {shownClients.length === 0 && <p className="px-4 py-6 text-xs text-ps-hint">No clients.</p>}

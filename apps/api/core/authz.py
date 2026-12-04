@@ -212,6 +212,40 @@ def assert_client_access(user: dict, client_id: Optional[str], *, detail: str = 
     else's client from one that does not by the wording alone, the same status code notwithstanding (POST-A-017)."""
     if not can_access_client(user, client_id):
         raise HTTPException(status_code=404, detail=detail)
+    assert_may_change_client(user, client_id)
+
+
+#: What a member is told when they try to change a client a Partner has made read-only for them (POST-B-345).
+READ_ONLY_REFUSAL = ("You can view this client but not change anything in it: your access to it has been made read-only. Someone "
+                     "who may change client assignments can change that on the Team screen, under Client Assignments.")
+
+
+def read_only_client_ids(user: dict) -> set[str]:
+    """The clients a Partner has made read-only for this member (`user_client_assignments.access`, migration 797). A Partner is never
+    read-only (they are firm-wide and the rule is about an assignment), and mock mode reads nothing."""
+    uid, firm_id = user.get("id"), user.get("firm_id")
+    if _USE_MOCK or not uid or not firm_id or is_firmwide(user):
+        return set()
+    res = (
+        _db().table("user_client_assignments")
+        .select("client_id")
+        .eq("user_id", uid)
+        .eq("firm_id", firm_id)
+        .eq("access", "read_only")
+        .execute()
+    )
+    return {str(r["client_id"]) for r in (res.data or []) if r.get("client_id")}
+
+
+def assert_may_change_client(user: dict, client_id: Optional[str]) -> None:
+    """Refuse, with a 403 in words, a CHANGE to a client the member may only read. A change is what `rbac()` marks on the person
+    (`core.permissions.ACTING_TO_CHANGE`): any action but reading, exporting, the time report and asking the assistant. A look is
+    never refused here, and neither is a firm-level row (no client)."""
+    from core.permissions import ACTING_TO_CHANGE
+    if not client_id or not user.get(ACTING_TO_CHANGE):
+        return
+    if str(client_id) in read_only_client_ids(user):
+        raise HTTPException(status_code=403, detail=READ_ONLY_REFUSAL)
 
 
 def authorize(user: dict, resource: str, action: str, *, client_id: Optional[str] = None) -> bool:

@@ -10,6 +10,8 @@ import {
   refusalAddress,
 } from "@/lib/workspace/clientGate";
 import { EmptyState, ErrorState } from "@/components/ui/states";
+import { Callout } from "@/components/ui/callout";
+import { useReadOnlyClient } from "@/lib/access/readOnlyClients";
 
 /**
  * WHAT A CLIENT SCREEN RENDERS WHEN THE ADDRESS NAMES NO CLIENT.
@@ -71,12 +73,27 @@ function BackToClients() {
   );
 }
 
+/** Said on every page of a client a Partner has made read-only for this person (POST-B-345). The server refuses every change there in
+ *  these same terms; this says it before a button is pressed. Nothing is said while it is not known. */
+function ReadOnlyClientNotice({ clientId }: { clientId: string | null | undefined }) {
+  const readOnly = useReadOnlyClient(clientId);
+  if (!readOnly) return null;
+  return (
+    <div className="px-6 pt-4">
+      <Callout tone="attention">
+        You can view this client but not change anything in it: your access to it has been made read-only. Someone who may change
+        client assignments can change that on the Team screen, under Client Assignments.
+      </Callout>
+    </div>
+  );
+}
+
 export function ClientResolutionGate({ children }: { children: React.ReactNode }) {
   const { clientId, resolution, reloadClient } = useClientNav();
   const pathname = usePathname();
 
   const verdict = gateVerdict(resolution, pathname);
-  if (verdict === "render") return <>{children}</>;
+  if (verdict === "render") return <><ReadOnlyClientNotice clientId={clientId} />{children}</>;
 
   const address = refusalAddress(clientId, pathname);
   const segment = clientSectionSegment(pathname);

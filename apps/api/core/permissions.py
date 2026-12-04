@@ -651,6 +651,33 @@ def get_accessible_resources(role: str, overrides: dict | None = None) -> dict[s
 
 # ── FastAPI Dependency factory ────────────────────────────────────────────────
 
+#: The actions that only LOOK: reading, exporting, the time report and asking the assistant. A member a Partner has made read-only on a
+#: client may still take these there (POST-B-345, migration 797); every other action changes something and is refused on that client.
+LOOKING_ACTIONS = frozenset({"read", "export", "report", "copilot"})
+
+#: The key `rbac()` puts on the person when the action CHANGES something: `core.authz.assert_client_access` reads it to refuse that change
+#: on a client the person may only read. It names the resource and the action, so a refusal can be traced to the guard that asked.
+ACTING_TO_CHANGE = "acting_to_change"
+
+
+def route_change_actions(route) -> list[str]:
+    """The `resource:action` pairs of every rbac() guard a route carries that CHANGES something, read off its dependency tree. The router
+    guard (`services.internal_client_service.require_client_access`) asks it, because it runs before the handler and gets the person
+    without the mark `rbac()` puts on them."""
+    out: list[str] = []
+    stack = [getattr(route, "dependant", None)]
+    while stack:
+        dep = stack.pop()
+        if dep is None:
+            continue
+        call = getattr(dep, "call", None)
+        action = getattr(call, "rbac_action", None)
+        if action and action not in LOOKING_ACTIONS:
+            out.append(f"{getattr(call, 'rbac_resource', '')}:{action}")
+        stack.extend(getattr(dep, "dependencies", []) or [])
+    return out
+
+
 def rbac(resource: str, action: str) -> Callable:
     """
     FastAPI dependency factory — validates JWT *and* enforces RBAC in one shot.
@@ -680,8 +707,14 @@ def rbac(resource: str, action: str) -> Callable:
                 detail=f"You cannot perform '{action}' on '{resource}'"
                        + (f" (role: {role})" if role else ""),
             )
+        if action not in LOOKING_ACTIONS:
+            # The person acts to CHANGE something: every client check the handler makes (`core.authz.assert_client_access`)
+            # then refuses it on a client a Partner has made read-only for them (POST-B-345). A copy, so the cached person is
+            # not marked for the next request.
+            return {**current_user, ACTING_TO_CHANGE: f"{resource}:{action}"}
         return current_user
 
     # Give the dependency a stable name so FastAPI's OpenAPI can reference it
     _dependency.__name__ = f"rbac_{resource}_{action}"
+    vars(_dependency).update(rbac_resource=resource, rbac_action=action)   # read by `route_change_actions`
     return _dependency

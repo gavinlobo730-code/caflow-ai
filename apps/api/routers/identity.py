@@ -29,6 +29,8 @@ from repositories.login_events_repository import login_events_repo
 from services import login_devices_service, staff_invite_service
 from services.audit_service import log_event
 
+from core.authz import read_only_client_ids  # the caller's read-only clients (POST-B-345)
+
 router = APIRouter(prefix="/api/identity", tags=["identity"])
 
 # Mounted in main.py WITHOUT _MFA_GUARD: the invitee has no users row yet, and
@@ -388,6 +390,11 @@ def firm_login_history(
 #
 # Not a security boundary. rbac() on each endpoint is still the only thing that
 # decides anything; this only decides what is worth rendering.
+def _read_only_clients(current_user: dict) -> list[str]:
+    """The clients a Partner has made read-only for this person (POST-B-345), sorted."""
+    return sorted(read_only_client_ids(current_user))
+
+
 @router.get("/permissions")
 def my_permissions(current_user: dict = Depends(get_current_user)):
     """The caller's own resource→actions map, plus their canonical role.
@@ -415,6 +422,9 @@ def my_permissions(current_user: dict = Depends(get_current_user)):
         # actually do.
         "role_defaults": get_accessible_resources(role),
         "has_overrides": bool(overrides),
+        # The clients a Partner has made read-only for this person (POST-B-345): they read these and change nothing in them, so a
+        # screen says so on the client's own pages instead of offering a button the server refuses.
+        "read_only_clients": _read_only_clients(current_user),
     })
 
 

@@ -71,7 +71,7 @@ def test_a_manager_still_sees_the_shared_clients(scoped, monkeypatch):
     monkeypatch.setattr(asg.assignment_repo, "list_for_user",
                         lambda firm_id, user_id: [MINE])
     out = asg.list_user_assignments("colleague", current_user=USER)
-    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE]}
+    assert out["data"] == {"user_id": "colleague", "client_ids": [MINE], "read_only_client_ids": []}   # POST-B-345
 
 
 def test_a_partner_still_sees_the_whole_book(scoped, monkeypatch):

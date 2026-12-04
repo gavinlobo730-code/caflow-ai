@@ -7858,7 +7858,13 @@ export const api = {
   // M3: client-assignment administration (Partner writes; Manager+ reads).
   assignments: {
     listForUser: (userId: string) =>
-      request(`/api/assignments/users/${userId}`) as Promise<ApiResp<{ user_id: string; client_ids: string[] }>>,
+      request(`/api/assignments/users/${userId}`) as Promise<
+        ApiResp<{ user_id: string; client_ids: string[]; read_only_client_ids?: string[] }>>,
+    /** Make a member's access to one assigned client read-only, or full again (POST-B-345, a Partner's). A read-only member reads
+     *  the client and changes nothing in it; the server refuses every change in words. */
+    setAccess: (user_id: string, client_id: string, access: "full" | "read_only") =>
+      request<ApiResp<{ user_id: string; client_id: string; access: string }>>("/api/assignments/access",
+        { method: "PATCH", body: JSON.stringify({ user_id, client_id, access }) }),
     listForClient: (clientId: string) =>
       request(`/api/assignments/clients/${clientId}`) as Promise<ApiResp<{ client_id: string; user_ids: string[] }>>,
     create: (user_id: string, client_id: string) =>
@@ -9099,7 +9105,7 @@ export const api = {
     // PERMISSIONS matrix. Consumed by AuthContext so the UI has one source of
     // truth for action gating instead of role lists copied beside each button.
     myPermissions: () =>
-      request<ApiResp<{ role: string | null; permissions: Record<string, string[]> }>>(
+      request<ApiResp<{ role: string | null; permissions: Record<string, string[]>; read_only_clients?: string[] }>>(
         "/api/identity/permissions"),
     /** What EVERY role can reach — the Team screen's access matrix.
      *
