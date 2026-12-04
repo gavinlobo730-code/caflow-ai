@@ -188,7 +188,8 @@ def test_a_clients_deletion_takes_its_marks_with_it(dsn):
 
 def test_the_policies_that_scope_a_client_table_are_declared(dsn):
     assert _val(dsn, f"SELECT relrowsecurity FROM pg_class WHERE oid = '{TABLE}'::regclass;") == "t"
-    names = _val(dsn, f"SELECT string_agg(polname || ':' || CASE WHEN polpermissive THEN 'P' ELSE 'R' END, ',' ORDER BY polname) FROM pg_policy WHERE polrelid = '{TABLE}'::regclass;")
+    # Migration 797's three read-only policies sit beside every assignment scope and are held by its own test.
+    names = _val(dsn, f"SELECT string_agg(polname || ':' || CASE WHEN polpermissive THEN 'P' ELSE 'R' END, ',' ORDER BY polname) FROM pg_policy WHERE polrelid = '{TABLE}'::regclass AND polname !~ '_ro_(insert|update|delete)$';")
     assert names == ("stock_effect_settlements_assignment_scope:R,stock_effect_settlements_firm_isolation:P,"
                      "stock_effect_settlements_internal_partner_only:R"), names
 

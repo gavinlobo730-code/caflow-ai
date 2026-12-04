@@ -194,7 +194,8 @@ def test_rls_is_on_and_every_policy_the_migration_names_exists(db):
     for t in TABLES:
         on = _psql(db, f"SELECT relrowsecurity FROM pg_class WHERE oid = 'public.{t}'::regclass;", tuples=True)
         assert on.stdout.strip() == "t", f"RLS is off on {t}"
-        pols = set(_psql(db, f"SELECT policyname FROM pg_policies WHERE tablename = '{t}';",
+        # Migration 797's three read-only policies sit beside every assignment scope and are held by its own test.
+        pols = set(_psql(db, f"SELECT policyname FROM pg_policies WHERE tablename = '{t}' AND policyname !~ '_ro_(insert|update|delete)$';",
                          tuples=True).stdout.split())
         assert pols == {f"firm_{t}", f"{t}_assignment_scope",
                         f"{t}_role_insert", f"{t}_role_update", f"{t}_role_delete"}

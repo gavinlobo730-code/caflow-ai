@@ -191,10 +191,14 @@ def test_no_signed_in_role_holds_any_privilege_and_the_api_holds_all_four(db):
 def test_row_security_is_on_with_the_three_policies_of_the_newest_client_tables(db):
     for table, short in ((T4, "eo_amendments"), (T41, "eo_unreg_amendments")):
         assert _scalar(db, f"SELECT relrowsecurity::text FROM pg_class WHERE oid = 'public.{table}'::regclass;") == "true"
-        names = _scalar(db, f"SELECT string_agg(policyname, ',' ORDER BY policyname) FROM pg_policies WHERE tablename = '{table}';")
+        # Migration 797's three read-only policies (`<prefix>_ro_insert`, `_ro_update`, `_ro_delete`) sit beside every assignment
+        # scope and are held by its own test; this one reads the three this migration declared.
+        names = _scalar(db, f"SELECT string_agg(policyname, ',' ORDER BY policyname) FROM pg_policies WHERE tablename = '{table}' "
+                            f"AND policyname !~ '_ro_(insert|update|delete)$';")
         assert names == f"{short}_assignment_scope,{short}_firm_isolation,{short}_internal_partner_only", names
         assert all(len(n) <= 63 for n in names.split(",")), "a policy name is cut at 63 characters"
-        kinds = _scalar(db, f"SELECT string_agg(permissive, ',' ORDER BY policyname) FROM pg_policies WHERE tablename = '{table}';")
+        kinds = _scalar(db, f"SELECT string_agg(permissive, ',' ORDER BY policyname) FROM pg_policies WHERE tablename = '{table}' "
+                            f"AND policyname !~ '_ro_(insert|update|delete)$';")
         assert kinds == "RESTRICTIVE,PERMISSIVE,RESTRICTIVE", kinds
 
 
