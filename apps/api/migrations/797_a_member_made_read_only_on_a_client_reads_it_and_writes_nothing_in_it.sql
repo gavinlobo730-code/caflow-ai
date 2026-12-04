@@ -51,6 +51,10 @@
 -- `_ro_update` or `_ro_delete`, the longest new name 43 characters, and neither the column nor the function. So 576 policies
 -- are expected there; the counts are asserted against what is found, not against a number written here.
 
+-- The policies are made in a loop, so their names are declared here for the guard that compares the migrations with production
+-- (`tests/test_guards_match_production_pg.py`), which treats a policy a newer migration creates as on its way:
+-- guards in flight: policies named like _ro_(insert|update|delete)$
+
 SELECT set_config('lock_timeout', '15s', true);
 
 ALTER TABLE public.user_client_assignments

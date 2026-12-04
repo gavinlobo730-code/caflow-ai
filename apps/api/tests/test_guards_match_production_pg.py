@@ -136,6 +136,12 @@ _CREATES_IN_FLIGHT = (
 )
 
 
+#: A migration that creates its policies in a loop cannot spell their names, so it DECLARES the shape they take in one marked line,
+#: `-- guards in flight: policies named like <regex>` (migration 797's three read-only policies beside every assignment scope). The
+#: pattern is held as `re:<regex>` among the in-flight names and matched against a finding's policy name, never its table.
+_IN_FLIGHT_PATTERN = re.compile(r"^--\s*guards in flight: policies named like\s+(\S+)\s*$", re.M)
+
+
 def _names_in_migrations_after_the_snapshot() -> set:
     """Every object CREATED by a migration numbered above the fixture's
     high-water mark — not every identifier those migrations mention."""
@@ -151,6 +157,7 @@ def _names_in_migrations_after_the_snapshot() -> set:
         body = sql.read_text(encoding="utf-8").lower()
         for pattern in _CREATES_IN_FLIGHT:
             names |= set(pattern.findall(body))
+        names |= {f"re:{rx}" for rx in _IN_FLIGHT_PATTERN.findall(body)}
         # `<table>_<column>_check` for an inline CHECK on a new column.
         for table, column in re.findall(
                 r"alter\s+table\s+(?:if\s+exists\s+)?(?:public\.)?([a-z_][a-z0-9_]*)\s+"
@@ -164,10 +171,13 @@ def _not_in_flight(items: list, in_flight: set) -> list:
     pending migration mentions. Entries look like 'table.name  [detail]',
     'table.name: …' or bare 'table'."""
     out = []
+    shapes = [re.compile(n[3:]) for n in in_flight if n.startswith("re:")]
     for item in items:
         key = item.split("  ")[0].split(":")[0]
         table, _, name = key.partition(".")
         if (name or table) in in_flight or table in in_flight:
+            continue
+        if name and any(rx.search(name) for rx in shapes):
             continue
         out.append(item)
     return out
