@@ -53,6 +53,7 @@ currencies
 customer_payment_events
 customer_statement_deliveries
 cwip_additions
+data_principal_requests
 debit_note_allocations
 debit_note_lines
 debit_notes
@@ -149,6 +150,7 @@ payroll_settlements
 payroll_slips
 pending_invites
 personal_data_access_log
+personal_data_breaches
 platform_admins
 platform_audit
 platform_purge_requests
