@@ -96,7 +96,8 @@ GUARDED_BY_537 = {"engagements", "properties", "tally_migration_jobs"}      # (a
 # and 778 (a time entry, written by the API only: see GUARDED_AND_CLOSED_BY_778 above)
 # and 799 (who opened a person's payroll, bank or document record: appended and read by the API only; the signed-in role holds no
 # privilege on it)
-READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "demo_filings", "gstr2b_bulk_drop_files", "personal_data_access_log"}
+READ_ONLY_TO_THE_SIGNED_IN_ROLE = ({"ai_recommendations", "workflow_instances", "demo_filings", "gstr2b_bulk_drop_files", "personal_data_access_log",
+                                    "data_principal_requests", "personal_data_breaches"}
                                    | GUARDED_AND_CLOSED_BY_778)
 
 
