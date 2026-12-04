@@ -197,6 +197,7 @@ export const SCREENS: Screen[] = [
   firm("/team", "Team", "Practice", ["staff", "users", "permissions"]),
   firm("/team/assignments", "Client assignments", "Practice", ["who handles which client"]),
   firm("/team/login-history", "Login history", "Practice", ["sign ins", "access log"]),
+  firm("/team/performance", "Team performance", "Practice", ["performance", "on time", "late tasks", "appraisal", "turnaround"]),
   // Work allocation is merged into this screen (practice_management-24); its URL
   // is a redirect, so it is not a screen of its own to search for.
   firm("/team/workload", "Workload", "Practice",

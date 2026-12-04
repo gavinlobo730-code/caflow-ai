@@ -844,6 +844,18 @@
   ]
  },
  {
+  "id": "firm:/team/performance",
+  "name": "Team performance",
+  "section": "Practice",
+  "words": [
+   "performance",
+   "on time",
+   "late tasks",
+   "appraisal",
+   "turnaround"
+  ]
+ },
+ {
   "id": "firm:/team/workload",
   "name": "Workload",
   "section": "Practice",

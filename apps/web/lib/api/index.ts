@@ -226,6 +226,36 @@ export interface ImsWorksheet {
   }[];
 }
 
+/** `GET /api/team/performance` (POST-B-344): one member's figures for the year, as the database counted them. */
+export interface TeamPerformanceMember {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  role: string | null;
+  is_active: boolean;
+  tasks_due: number; tasks_on_time: number; tasks_late: number; tasks_done_when_unrecorded: number;
+  tasks_overdue: number; tasks_open: number;
+  filings_due: number; filings_on_time: number; filings_late: number; filings_filed_undated: number;
+  filings_not_required: number; filings_overdue: number; filings_open: number;
+  /** Null when nothing was measured: never zero days. */
+  wait_median_days: number | null;
+  wait_measured: number; wait_unmeasured: number;
+  minutes_logged: number;
+  clients_carried: number;
+  client_filings_late: number; client_filings_overdue: number;
+}
+
+export interface TeamPerformance {
+  financial_year: string;
+  from: string;
+  to: string;
+  as_of: string;
+  scoped: boolean;
+  members: TeamPerformanceMember[];
+  /** The owner's measures nothing records yet, each with why. */
+  not_counted: { measure: string; why: string }[];
+}
+
 /** `GET /api/portal/employee/me`: the signed-in employee's own record. */
 export interface EmployeePortalRecord {
   id: string;
@@ -5450,6 +5480,9 @@ export const api = {
   },
   team: {
     list: () => request("/api/team"),
+    /** POST-B-344: each member's work for a financial year, counted by the server for the caller's own clients. */
+    performance: (financialYear: string) =>
+      request<ApiResp<TeamPerformance>>(`/api/team/performance?${new URLSearchParams({ financial_year: financialYear })}`),
   },
   reminders: {
     list: (params?: { client_id?: string; status?: string }) => {

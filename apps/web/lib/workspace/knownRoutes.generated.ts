@@ -172,6 +172,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["team"],
   ["team","assignments"],
   ["team","login-history"],
+  ["team","performance"],
   ["team","workload"],
   ["time"],
   ["work"],

@@ -86,6 +86,7 @@ export const PRACTICE_PEOPLE_SECTIONS: readonly PeopleSection[] = [
   { id: "approvals",     label: "Approvals",     href: "/approvals/",          requires: ["approval", "read"] },
   { id: "workload",      label: "Workload",      href: "/team/workload/",      requires: ["workload", "read"] },
   { id: "login-history", label: "Login History", href: "/team/login-history/", requires: ["team", "read"] },
+  { id: "performance",   label: "Performance",   href: "/team/performance/",   requires: ["team", "write"] },
 ];
 
 /**

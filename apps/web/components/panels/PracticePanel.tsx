@@ -2,10 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Building2, BookOpen, LayoutDashboard, IndianRupee, Receipt, Wallet, ClipboardList,
-  StickyNote, ShieldCheck, Gauge, TrendingUp, BarChart3, History, UserCheck, Link2,
-} from "lucide-react";
+import { Building2, BookOpen, LayoutDashboard, IndianRupee, Receipt, Wallet, ClipboardList, StickyNote, ShieldCheck, Gauge, TrendingUp, BarChart3, History, UserCheck, Link2 } from "lucide-react";
 import { cn, isExactPath } from "@/lib/utils";
 import { usePracticeClient } from "@/lib/workspace/usePracticeClient";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -48,6 +45,7 @@ const PEOPLE_ITEMS: Array<{ label: string; href: string; icon: typeof UserCheck;
   { label: "Approvals", href: "/approvals", icon: ShieldCheck, requires: ["approval", "read"] },
   { label: "Workload", href: "/team/workload", icon: Gauge, requires: ["workload", "read"] },
   { label: "Login History", href: "/team/login-history", icon: History, requires: ["team", "read"] },
+  { label: "Performance", href: "/team/performance", icon: TrendingUp, requires: ["team", "write"] },
 ];
 
 const ROW = "flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors mb-0.5";

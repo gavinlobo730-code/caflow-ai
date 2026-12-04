@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { UserCheck, Link2, ShieldCheck, History, Gauge } from "lucide-react";
+import { UserCheck, Link2, ShieldCheck, History, Gauge, TrendingUp } from "lucide-react";
 import { cn, isExactPath } from "@/lib/utils";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
@@ -41,6 +41,8 @@ const TEAM_ITEMS: Array<{
   // this panel nor any landing page — one of exactly two named screens in the
   // product reachable only by typing its name into ⌘K.
   { href: "/team/workload", label: "Workload", icon: Gauge, requires: ["workload", "read"] },
+  // team.team_performance → rbac("team", "write") (POST-B-344)
+  { href: "/team/performance", label: "Performance", icon: TrendingUp, requires: ["team", "write"] },
 ];
 
 export function TeamPanel() {
