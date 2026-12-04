@@ -15,10 +15,11 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller, whenever convenient: the Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment). It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
-## 0k. THE NIGHT OF 3 TO 4 DECEMBER 2026 (IST): one question that blocks a build
+## 0k. THE NIGHT OF 3 TO 4 DECEMBER 2026 (IST): answered on 4 December
 
-1. **Two-factor for every member of staff (POST-B-013) waits on one answer about the website.** You decided on 29 November that everyone who can see client data uses the authenticator code. The public website says "Executives and Reviewers are not asked for it today" and "Partners and Managers use two-factor authentication on firm administration, billing, payroll and approvals"; the first becomes false the day this is built, and your rule of 30 November is that nothing is done on the website until you say. Answer (a) or (b): (a) I change those few two-factor sentences on the website in the same change, so the site stays true and says no more than the code does, **my recommendation**; or (b) the build waits until you take up the website.
-2. **Four items wait only on sites Claude's environment refuses tonight; no money, about five minutes.** Schedule III's exact captions (POST-A-595) need India Code's current address, indiacode.gov.in (its old address times out on an Act's pages). The encryption citation (POST-B-019) needs supabase.com and render.com. The three-year bar on GST returns (POST-B-095) needs the portal's advisory pages, which load their text from services.gst.gov.in and static.gst.gov.in. The click path: in a Claude Code session on this repository, the cloud environment menu in the session's title bar, then Edit, then Network access, then add the five under Allowed domains (leave Allow package managers ticked). Or tell Claude in a session and approve the card it shows. **My recommendation: add all five**; each is a government or provider site that is only read.
+1. **Answered 4-12-2026 (IST): two-factor for every member of staff (POST-B-013) is built now, and the website waits.** You decided that the website's changes are made all at once after the platform is built. So the build goes ahead, and the website's two-factor sentences are a new item in the website group (POST-A-618), done when you take up the website. Until then, once the build lands, the site's sentence that Executives and Reviewers are not asked for two-factor will be out of date; the test that holds the site to the code will say so and name that item, rather than being quietly changed.
+2. **Done 4-12-2026 (IST): you approved the card.** Claude's environment now also reads India Code's current address, the two hosts the GST portal's advisories load from, the e-way bill portal, the income-tax e-filing site, MCA's short address, the e-Gazette, the MSME sites, EPFO's member portal, ICAI, and Supabase's and Render's sites (fourteen in all, each only read). Schedule III's captions (POST-A-595), the encryption citation (POST-B-019) and the three-year bar on GST returns (POST-B-095) no longer wait on you.
+3. **Kept with you, at your word:** the question whether an advance received under one GST registration may be adjusted against an invoice of another registration of the same client (S53, POST-A-608) stays on this list as waiting on you.
 
 ## 0j. THE SESSION RECORD: 3 December 2026 (IST), the seven things that waited on you, one at a time
 
@@ -842,6 +843,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Needed:** CGST Act sections 13(2), 25(4) and 31(3)(d) and (e) with Rule 50 and Rule 51 (the receipt and refund vouchers); the GSTR-1 instructions for Table 11; any circular on advances between distinct persons.
 - **Who can supply it:** a practising CA, or Claude once the GST texts are read (POST-B-047).
 - **Stays unbuilt meanwhile:** counting such an allocation in any Table 11B, and any refusal of it at the receipt. Nothing else waits on it; a client with one registration is untouched.
+- **Kept waiting on the owner:** his answer of 4-12-2026 (IST); nothing about it is assumed or built until he answers.
 - **Ledger:** POST-A-608
 
 ## 5. Wait-until-asked items the goal probably needs
