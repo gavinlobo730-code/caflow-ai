@@ -6,9 +6,9 @@ identical engine — no duplicated receipt math, no parallel AR.
 """
 import os
 import logging
-from typing import Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import ReceiptIn, ReceiptAllocationsUpdateIn
 from models.accounting import JournalReversalIn
@@ -25,6 +25,7 @@ from services import reversal_service
 from services.receipt_service import MOCK_RECEIPTS, MOCK_RECEIPT_ALLOCATIONS
 from domain.accounting.payment_account import stamp as _stamp_posting_account, stamp_all as _stamp_posting_accounts
 from domain.money_sentence import rupee_text
+from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.receipts")
@@ -185,7 +186,16 @@ def list_receipts(
 def create_receipt(
     data: ReceiptIn,
     current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
 ):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-B-279,
+    `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="receipt.create",
+                                body=data.model_dump(), make=lambda: _create_receipt(data, current_user))
+
+
+def _create_receipt(data: ReceiptIn, current_user: dict):
     """
     Create a customer receipt with optional invoice allocations. Thin wrapper over
     services.receipt_service.create_receipt_core — the single receipt engine

@@ -1,0 +1,159 @@
+"""A save sent again with the same key makes no second document (POST-B-279, migration 798, `services/idempotency.py`).
+
+THE RULES UNDER TEST
+    * Without a key a create runs as it always did.
+    * With a key, the first press creates and its answer is kept; a second press with the same key and the same body returns that
+      answer and creates nothing.
+    * The same key with a different body is refused (422): a key cannot pass one document's answer off as another's.
+    * A key whose save is still in progress, or stopped part way, is refused in words (409) and never run a second time blind.
+    * A save the server refused (a 4xx: nothing was written) gives its key back, so the corrected request runs with it; any other
+      failure keeps the claim.
+    * A key of the wrong shape is refused in words; a member's rows older than 48 hours are cleared as they claim a new one; keys
+      are the member's own, so the same key from another member is a different save.
+    * The four creates (receipt, supplier payment, manual journal, invoice) carry the header, and each asks the client's scope
+      before it claims the key.
+"""
+from __future__ import annotations
+
+import ast
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+from fastapi import HTTPException
+
+from services import idempotency as I
+from tests._schema_checked_db import SchemaCheckedDB
+
+API = Path(__file__).resolve().parents[1]
+FIRM = "00000000-0000-4000-8000-0000000000f1"
+ME = {"id": "00000000-0000-4000-8000-0000000000a1", "firm_id": FIRM, "role": "Executive"}
+YOU = {**ME, "id": "00000000-0000-4000-8000-0000000000a2"}
+KEY = "save-0001-abcdef"
+
+
+@pytest.fixture(autouse=True)
+def _fresh():
+    I._MOCK.clear()
+    yield
+    I._MOCK.clear()
+
+
+class _Maker:
+    """A create that counts how often it ran, and answers with the count."""
+    def __init__(self):
+        self.runs = 0
+
+    def __call__(self):
+        self.runs += 1
+        return {"success": True, "data": {"id": f"doc-{self.runs}"}, "error": None}
+
+
+def _run(db, maker, *, key=KEY, body=None, who=ME, op="receipt.create"):
+    return I.run_once(db, key=key, current_user=who, operation=op, body=body or {"amount_paise": 100}, make=maker)
+
+
+@pytest.mark.parametrize("db", [None, "schema"], ids=["mock", "table"])
+def test_a_second_press_with_the_same_key_returns_the_first_answer_and_creates_nothing(db):
+    db = SchemaCheckedDB({"idempotent_requests": []}) if db == "schema" else None
+    make = _Maker()
+    first = _run(db, make)
+    again = _run(db, make)
+    assert make.runs == 1 and again == first == {"success": True, "data": {"id": "doc-1"}, "error": None}
+    if db is not None:
+        [row] = db.rows["idempotent_requests"]
+        assert row["state"] == "done" and row["status_code"] == 200 and row["firm_id"] == FIRM and row["user_id"] == ME["id"]
+
+
+def test_without_a_key_a_create_runs_as_before():
+    make = _Maker()
+    _run(None, make, key=None)
+    _run(None, make, key=None)
+    assert make.runs == 2
+
+
+def test_the_same_key_with_another_body_is_refused():
+    make = _Maker()
+    _run(None, make)
+    with pytest.raises(HTTPException) as e:
+        _run(None, make, body={"amount_paise": 999})
+    assert e.value.status_code == 422 and e.value.detail == I.ANOTHER_REQUEST and make.runs == 1
+
+
+def test_a_save_still_in_progress_or_stopped_part_way_is_never_run_again():
+    def crashes():
+        raise RuntimeError("the connection to the database dropped after the insert")
+    with pytest.raises(RuntimeError):
+        _run(None, crashes)
+    make = _Maker()
+    with pytest.raises(HTTPException) as e:
+        _run(None, make)
+    assert e.value.status_code == 409 and e.value.detail == I.NOT_KNOWN and make.runs == 0
+
+
+def test_a_refused_save_gives_its_key_back_so_the_corrected_one_runs():
+    def refused():
+        raise HTTPException(status_code=422, detail="Amount must be positive")
+    with pytest.raises(HTTPException):
+        _run(None, refused, body={"amount_paise": 0})
+    make = _Maker()
+    _run(None, make, body={"amount_paise": 100})
+    assert make.runs == 1
+
+
+def test_a_key_of_the_wrong_shape_is_refused_in_words():
+    for bad in ("short", "has a space in it", "x" * 101, "semi;colon-key"):
+        with pytest.raises(HTTPException) as e:
+            _run(None, _Maker(), key=bad)
+        assert e.value.status_code == 422 and e.value.detail == I.BAD_KEY
+
+
+def test_keys_are_the_members_own_and_old_ones_are_cleared():
+    make = _Maker()
+    _run(None, make)
+    _run(None, make, who=YOU)
+    assert make.runs == 2, "another member's same key is another save"
+    old = datetime.now(timezone.utc) - timedelta(hours=49)
+    I._MOCK[(FIRM, ME["id"], "older-key-0001")] = {"id": "x", "operation": "receipt.create", "fingerprint": "f", "state": "done",
+                                                   "status_code": 200, "response": {}, "created_at": old}
+    I.claim(None, firm_id=FIRM, user_id=ME["id"], key="newer-key-0001", operation="receipt.create", body={})
+    assert (FIRM, ME["id"], "older-key-0001") not in I._MOCK
+
+
+def test_the_fingerprint_does_not_depend_on_the_order_of_the_fields():
+    assert I.fingerprint("op", {"a": 1, "b": 2}) == I.fingerprint("op", {"b": 2, "a": 1})
+    assert I.fingerprint("op", {"a": 1}) != I.fingerprint("other", {"a": 1})
+
+
+# ── the four creates ─────────────────────────────────────────────────────────────────────────────────────────────────
+
+CREATES = {
+    "routers/receipts.py": "create_receipt",
+    "routers/purchase_payments.py": "create_purchase_payment",
+    "routers/accounting.py": "create_journal_entry",
+    "routers/sales_invoices.py": "create_invoice",
+}
+
+
+@pytest.mark.parametrize("path, name", sorted(CREATES.items()))
+def test_each_money_create_takes_the_key_and_asks_the_clients_scope_before_it_claims_it(path, name):
+    tree = ast.parse((API / path).read_text(encoding="utf-8"))
+    [fn] = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == name]
+    src = ast.unparse(fn)
+    assert "idempotency_key" in [a.arg for a in fn.args.args], f"{name} takes no key"
+    assert "Header(alias=idempotency.HEADER)" in src
+    assert src.index("assert_client_access(") < src.index("idempotency.run_once("), f"{name} claims the key before the scope"
+
+
+def test_a_receipt_pressed_twice_with_one_key_is_one_receipt(monkeypatch):
+    """Through the real route in mock mode: the second press is the first answer, and the store holds one receipt."""
+    import routers.receipts as R
+    made = []
+    monkeypatch.setattr(R, "_create_receipt", lambda data, user: made.append(data) or {"success": True, "data": {"id": "r-1"},
+                                                                                        "error": None})
+    from models.invoices import ReceiptIn
+    body = ReceiptIn(client_id="00000000-0000-4000-8000-0000000000c1", customer_id="00000000-0000-4000-8000-0000000000d1",
+                     amount_paise=100_00, receipt_date="2026-11-30", payment_mode="bank")
+    first = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
+    second = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
+    assert first == second and len(made) == 1

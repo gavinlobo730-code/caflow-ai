@@ -79,6 +79,6 @@ test("the dead client-side LIST helper is gone, and the by-id one is not", () =>
   // The CREATE route shares the same URL as the retired LIST one (POST vs
   // GET) and must not be mistaken for it or deleted alongside it.
   assert.match(
-    src, /createJournalEntry:\s*\(data: unknown\)/,
+    src, /createJournalEntry:\s*\(data: unknown(, saveKey\?: string)?\)/,
     "POST /api/accounting/journal (create) is a different, live endpoint");
 });

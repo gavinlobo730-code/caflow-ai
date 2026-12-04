@@ -291,7 +291,9 @@ def test_only_settings_write_changes_the_switch_and_any_member_who_reads_account
 
 # ── the rule is asked at every door, by name ──────────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("fn, call", [
-    (acct.create_journal_entry, "journal_approval_rule.assert_may_post(current_user)"),
+    # The create route hands its body to `_create_journal_entry` through the save-key wrapper (POST-B-279); the tests above call the
+    # route itself and see the rule refuse, so the source read is of the function that holds the body.
+    (acct._create_journal_entry, "journal_approval_rule.assert_may_post(current_user)"),
     (acct.post_draft_journal, "journal_approval_rule.assert_may_post(current_user)"),
     (acct.import_vouchers_endpoint, "journal_approval_rule.assert_may_post(current_user)"),
     (acct.update_journal_entry, "journal_approval_rule.assert_may_change_posted(current_user)"),

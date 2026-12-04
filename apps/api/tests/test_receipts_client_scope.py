@@ -79,7 +79,9 @@ def test_creating_a_receipt_for_your_own_client_still_works(deny, monkeypatch):
     data = rc.ReceiptIn(client_id=MINE, customer_id="CUST-1", receipt_date="2026-04-15", amount_paise=1000)
     out = rc.create_receipt(data, current_user=USER)
     assert out["data"]["id"] == "R1"
-    assert deny == [MINE]
+    # Asked twice, about the same client: by the save-key wrapper before it claims a key, and by the create's own body
+    # (POST-B-279). Every time it is asked, it is asked about the caller's own client.
+    assert deny and set(deny) == {MINE}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

@@ -9,9 +9,9 @@ import uuid
 import logging
 from datetime import datetime, timezone, date, timedelta
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, ValidationError as PydanticValidationError
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
 from models.common import api_response
@@ -47,6 +47,7 @@ from domain.gst import invoice_series
 from services import sales_numbering_service
 from services.line_item_ownership import assert_items_are_the_clients
 from domain.money_sentence import rupee_whole_text
+from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.sales_invoices")
@@ -700,7 +701,16 @@ def _apply_due_date_credit_days(data: dict, base_invoice_date: Optional[str]) ->
 def create_invoice(
     data: SalesInvoiceIn,
     current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
 ):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-B-279,
+    `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="sales_invoice.create",
+                                body=data.model_dump(), make=lambda: _create_invoice(data, current_user))
+
+
+def _create_invoice(data: SalesInvoiceIn, current_user: dict):
     """
     Create a sales invoice with GST auto-computation.
     CGST Act §31: Tax invoice. CGST §8: CGST+SGST (intra), IGST (inter).

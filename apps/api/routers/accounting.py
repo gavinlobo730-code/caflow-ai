@@ -3,7 +3,7 @@ Accounting router — Chart of Accounts, Journal Entries, Ledger, Trial Balance,
 """
 import os
 import logging
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from pydantic import BaseModel, Field
 from typing import Annotated, Literal, Optional
 from datetime import datetime, timezone
@@ -39,6 +39,7 @@ from core.ist_clock import ist_fy_label
 from core import db_provider
 from core.query_day import query_day
 from models.iso_date import OptionalIsoDate
+from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
 
 def _reporting_service(current_user: Optional[dict] = None) -> ReportingService:
@@ -413,7 +414,19 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
 
 
 @router.post("/journal")
-def create_journal_entry(data: JournalEntryIn, current_user: dict = Depends(rbac("accounting", "write"))):
+def create_journal_entry(
+    data: JournalEntryIn,
+    current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
+):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-B-279,
+    `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="manual_journal.create",
+                                body=data.model_dump(), make=lambda: _create_journal_entry(data, current_user))
+
+
+def _create_journal_entry(data: JournalEntryIn, current_user: dict):
     """Create a manual journal entry (draft or posted).
 
     Production posts through the SINGLE posting kernel (manual_journal_service →

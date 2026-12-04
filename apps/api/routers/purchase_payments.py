@@ -10,9 +10,9 @@ import os
 import uuid
 import logging
 from datetime import datetime, timezone
-from typing import Optional
+from typing import Annotated, Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import PurchasePaymentIn, PurchasePaymentAllocationsUpdateIn
 from models.accounting import JournalReversalIn
@@ -35,6 +35,7 @@ from core.ist_clock import fy_code, ist_fy_label, ist_today
 from domain.money_sentence import rupee_text, rupee_whole_text
 from core import db_provider
 from core.query_day import query_day
+from services import idempotency  # POST-B-279: a save sent again with the same key makes no second document
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.purchase_payments")
@@ -276,7 +277,16 @@ def _vendor_and_account_of_the_client(db, firm_id: str, client_id: str, vendor_i
 def create_purchase_payment(
     data: PurchasePaymentIn,
     current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
 ):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-B-279,
+    `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="purchase_payment.create",
+                                body=data.model_dump(), make=lambda: _create_purchase_payment(data, current_user))
+
+
+def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
     """
     Record a vendor payment. Auto-creates journal entry:
       Dr Trade Payables = amount_paise

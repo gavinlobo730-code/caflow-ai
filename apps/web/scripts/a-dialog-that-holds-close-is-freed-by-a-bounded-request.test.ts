@@ -85,7 +85,8 @@ test("the shared prompt that records a filing holds Escape, the backdrop and its
 test("apiCall can be bounded and has no bound of its own, and the supplier form's save is bounded", () => {
   const shared = readFileSync(join(WEB, "lib/invoices/shared.ts"), "utf8");
   assert.match(shared, /export const HELD_DIALOG_MS = REQUEST_BOUND_MS;/);
-  assert.match(shared, /options: \{ timeoutMs\?: number \} = \{\},/, "apiCall takes no time limit");
+  // `saveKey` rides beside it since POST-B-279 (the money-document editors' key); the limit is still optional and has no default.
+  assert.match(shared, /options: \{ timeoutMs\?: number(; saveKey\?: string)? \} = \{\},/, "apiCall takes no time limit");
   assert.match(shared, /\.\.\.\(options\.timeoutMs \? \{ signal: AbortSignal\.timeout\(options\.timeoutMs\) \} : \{\}\),/, "apiCall's limit is not an abort signal, or it has a default");
   const purchases = readFileSync(join(WEB, "app/clients/[id]/purchases/page.tsx"), "utf8");
   for (const call of ['apiCall(`/api/vendors/${editingVendor.id}`, "PATCH", fields, token, { timeoutMs: HELD_DIALOG_MS })', 'apiCall("/api/vendors/", "POST", { client_id: clientId, ...fields }, token, { timeoutMs: HELD_DIALOG_MS })']) {

@@ -36,6 +36,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { GoodsReturnedChoice } from "@/components/inventory/GoodsReturnedChoice";
 import type { GoodsReturned } from "@/lib/inventory/goodsReturned";
 import { useNamesGoods } from "@/lib/inventory/useNamesGoods";
+import { useSaveKey } from "@/lib/api/saveKey";
 // Vendor-payment modes — must match the purchase_payments.payment_mode CHECK
 // constraint (migration 050, widened by 161: bank/cash/cheque/upi/neft/rtgs/
 // online). Identical to the sales-side receipt modes.
@@ -494,6 +495,8 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
   bill: PurchaseBillDetail; clientId: string; outstanding: number;
   onClose: () => void; onDone: () => void; onError: (m: string) => void;
 }) {
+  // The key this form sends with its save (POST-B-279): a second press after a lost answer makes no second payment.
+  const saveKey = useSaveKey();
   const today = todayIstISO();
   const [amount, setAmount] = useState(String(outstanding / 100));
   const [date, setDate] = useState(today);
@@ -530,8 +533,9 @@ function RecordVendorPaymentModal({ bill, clientId, outstanding, onClose, onDone
         // ACC-03 — see components/banking/PaymentAccountPicker. Without it the
         // resolver falls through to the firm's generic Bank ledger.
         bank_account_id: payFromAccountId || undefined,
-      }, token);
+      }, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to record payment");
+      saveKey.renew();
       onDone();
     } catch (e) {
       onError(e instanceof Error ? e.message : "Failed to record payment");

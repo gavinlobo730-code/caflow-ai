@@ -54,6 +54,7 @@ import {
 } from "@/lib/documents/activity";
 import { ActivityNote } from "@/components/documents/ActivityNote";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { useSaveKey } from "@/lib/api/saveKey";
 
 const fmtDateTime = formatDateTime;
 
@@ -491,6 +492,8 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
   invoice: InvoiceDetail; clientId: string; outstanding: number;
   onClose: () => void; onDone: () => void; onError: (m: string) => void;
 }) {
+  // The key this form sends with its save (POST-B-279): a second press after a lost answer makes no second receipt.
+  const saveKey = useSaveKey();
   const today = todayIstISO();
   const [amount, setAmount] = useState(String(outstanding / 100));
   const [date, setDate] = useState(today);
@@ -522,8 +525,9 @@ function RecordPaymentModal({ invoice, clientId, outstanding, onClose, onDone, o
         payment_mode: mode,
         reference_no: reference.trim() || undefined,
         allocations: [{ sales_invoice_id: invoice.id, allocated_paise: amountPaise }],
-      }, token);
+      }, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to record payment");
+      saveKey.renew();
       onDone();
     } catch (e) {
       onError(e instanceof Error ? e.message : "Failed to record payment");

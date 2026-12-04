@@ -66,6 +66,7 @@ import { removedDateProblem } from "@/lib/dates/removedDate";
 import { removedEvidenceProblem } from "@/lib/forms/removedEvidence";
 import { todayIstISO } from "@/lib/dates/format";
 import { editedChoice, editedText } from "@/lib/forms/editedValue";
+import { useSaveKey } from "@/lib/api/saveKey";
 
 type SaveAction = "draft" | "issue" | "send";
 
@@ -159,6 +160,8 @@ export function InvoiceEditor({
   /** Called when the user cancels (the caller navigates; guarded by dirty check). */
   onCancel: () => void;
 }) {
+  // The key this editor sends with the save that creates its invoice (POST-B-279): a second press after a lost answer makes no second invoice.
+  const saveKey = useSaveKey();
   const today = todayIstISO();
   const isEdit = !!existing;
   // Once an invoice is issued, the backend only accepts reference_no/notes/
@@ -920,8 +923,10 @@ export function InvoiceEditor({
           currency: isForeign ? currency : undefined,
           exchange_rate: isForeign ? exchangeRate : undefined,
           ...registrationPayload(registrations.list, chosenRegistration, null),
-        }, token);
+        }, token, { saveKey: saveKey.current() });
         if (!created.success) throw new Error(created.error ?? "Failed to create invoice");
+        // Saved: the next document this editor makes gets a key of its own (POST-B-279).
+        saveKey.renew();
         const inv = created.data as {
           id: string; invoice_no: string;
           // SALES-25 (b). ALWAYS present, and `state: "not_set"` is a
