@@ -597,18 +597,20 @@ class DemoBankRule:
     description_pattern: str
     #: `chart_of_accounts.account_name`.
     ledger: str
-    #: The GST inside the amount, where the CA can tell -- only the bank's own
-    #: charges (BANK-24).
+    #: The GST inside the amount: the bank's own charges carry 18% (BANK-24) and
+    #: the rest are stated as carrying none (0), which posts exactly what a rule
+    #: with no rate posted before. Every rule here books money out to an expense
+    #: ledger, and such a rule is saved only with its GST answer (POST-A-496).
     gst_rate_bps: Optional[int] = None
 
 
 #: The recurring operating lines of `_FACTORY_OUTFLOWS` / `_OFFICE_OUTFLOWS` /
 #: `_SMALL_OUTFLOWS`, each with the ledger a CA would code it to.
 _BANK_RULES = (
-    DemoBankRule("Rent", "Rent -", "Office Rent"),
-    DemoBankRule("Electricity", "electricity", "Electricity & Utilities"),
-    DemoBankRule("Broadband", "broadband", "Internet & Telephone"),
-    DemoBankRule("Courier", "courier", "General Expenses"),
+    DemoBankRule("Rent", "Rent -", "Office Rent", 0),
+    DemoBankRule("Electricity", "electricity", "Electricity & Utilities", 0),
+    DemoBankRule("Broadband", "broadband", "Internet & Telephone", 0),
+    DemoBankRule("Courier", "courier", "General Expenses", 0),
     DemoBankRule("Bank charges", "Bank charges", "Bank Charges", 1_800),
 )
 

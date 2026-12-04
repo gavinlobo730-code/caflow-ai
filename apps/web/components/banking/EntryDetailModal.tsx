@@ -397,6 +397,12 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
                   </label>
                 )}
                 <span className="text-3xs text-ps-hint">{t.credit_paise > 0 ? "Output tax owed — CGST Act s.9" : "Input credit claimed — CGST Act s.16"}</span>
+                {t.gst_answer_needed && (
+                  <p className="w-full text-3xs text-state-attention">
+                    The rule or the history that proposed this does not say what GST is inside the amount. Choose the rate, or
+                    &ldquo;0% — no GST&rdquo; if it carries none, before you pass it.
+                  </p>
+                )}
               </div>
             ) : (
               <p className="text-2xs text-ps-hint">{GST_WHY_LONG[gstWhy(asQueueTxn(t))] ?? "Not available on this line."}</p>

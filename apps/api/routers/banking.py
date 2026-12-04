@@ -80,6 +80,7 @@ from domain.banking.tie_out import statement_check, totals_agreement
 from domain.banking import account_kind
 from domain.banking.register import opening_balance_gap, OPENING_DATE_REQUIRED
 from domain.banking import vision
+from domain.banking import rules as bank_rules
 from services import statement_vision
 from domain.ai import gateway
 from middleware import rate_limit
@@ -2372,7 +2373,8 @@ def pass_ready_entries(
         batch_gst=None if data.only_trusted else {"rate": data.gst_rate_bps, "interstate": bool(data.is_interstate)},
         actor_id=current_user.get("id"), actor_auth_id=current_user.get("auth_user_id"))
     if passed.get("rules_not_posting"):       # the reason names a colleague's status; the run summary keeps it, a caller gets this
-        passed["rules_not_posting"] = [{"rule_id": x["rule_id"], "reason": WAITING_SENTENCE} for x in passed["rules_not_posting"]]
+        passed["rules_not_posting"] = [{"rule_id": x["rule_id"], "reason": _why_a_trusted_rule_waits(x.get("code"))}
+                                       for x in passed["rules_not_posting"]]
     return api_response(True, passed)
 
 
@@ -2831,11 +2833,27 @@ def list_rules(
            .order("priority").order("created_at").execute())
     rules = res.data or []
     # A trusted rule whose person can no longer let it post is NOT passing, and the screen must not say it is (POST-A-339). The
-    # specific reason names a colleague's status and goes to the run summary; the screen gets the neutral sentence.
+    # specific reason names a colleague's status and goes to the run summary; the screen gets the neutral sentence. A trusted rule
+    # that does not say its GST waits too, and says that (POST-A-496).
     waiting = bank_entry_service.waiting_rule_ids(db, current_user["firm_id"], client_id) if any(
-        x.get("is_trusted") for x in rules) else set()
-    return api_response(True, [({**x, "trusted_waiting": True, "trusted_waiting_reason": WAITING_SENTENCE}
-                                if x.get("id") in waiting else x) for x in rules])
+        x.get("is_trusted") for x in rules) else {}
+    # Every rule that books money out to an expense ledger and says nothing about GST says so, trusted or not (POST-A-496): its
+    # lines wait for a person until it does.
+    kinds = bank_entry_service.account_types(db, current_user["firm_id"], [x.get("suggested_account_id") for x in rules])
+    out = []
+    for x in rules:
+        if x.get("id") in waiting:
+            x = {**x, "trusted_waiting": True, "trusted_waiting_reason": _why_a_trusted_rule_waits(waiting[x["id"]])}
+        if bank_rules.rule_owes_a_gst_answer(x, kinds.get(x.get("suggested_account_id"))):
+            x = {**x, "gst_answer_needed": True, "gst_answer_reason": bank_rules.GST_UNSTATED_ON_THE_RULE}
+        out.append(x)
+    return api_response(True, out)
+
+
+def _why_a_trusted_rule_waits(code: Optional[str]) -> str:
+    """The sentence a caller is shown for a trusted rule that is not passing: its GST is not stated (POST-A-496), or else the
+    neutral one about the person who trusted it (the specific reason names a colleague's status)."""
+    return bank_rules.GST_UNSTATED_SWEEP if code == bank_rules.GST_UNSTATED_CODE else WAITING_SENTENCE
 
 
 # Fields of MatchingRuleIn that mean "not stated" when None and whose column is
@@ -2875,6 +2893,7 @@ def create_rule(
         return api_response(True, {"id": "mock-id", **data.model_dump()})
     # POST-A-373 — the party is asked when the rule is SAVED, not once for every line it is later applied to.
     _refuse_a_party_that_is_not_the_clients(db, current_user["firm_id"], data.model_dump())
+    _refuse_a_rule_that_does_not_say_its_gst(db, current_user["firm_id"], data.model_dump())
     row = privileged_for(db).table("bank_matching_rules").insert(
         {"firm_id": current_user["firm_id"], **_rule_fields(data)}
     ).execute()
@@ -2945,6 +2964,11 @@ def update_rule(
             detail=("A GST rate needs a ledger to code the amount to — "
                     "the split books the ex-tax amount there."))
     _refuse_an_unresolvable_party(merged)
+    # POST-A-496 — asked when this edit changes what the rule books or how (its ledger, its GST, the direction it covers) or lets it
+    # pass by itself: a rule stored before the question existed stays editable otherwise (a name, a priority, a switch off), and
+    # its lines wait for a person meanwhile, so nothing posts without the answer.
+    if any(k in fields for k in ("suggested_account_id", "suggested_gst_rate_bps", "txn_type")) or fields.get("is_trusted"):
+        _refuse_a_rule_that_does_not_say_its_gst(db, current_user["firm_id"], merged)
     # POST-A-373 — only when this edit names a party: a rule whose stored party has since been deleted must still be editable (its name, its
     # ledger, its switch), and the day it is applied the line simply carries no tag, as before.
     if "payee_type" in fields or "payee_id" in fields:
@@ -2994,6 +3018,17 @@ def _refuse_a_cleared_rule_that_no_longer_holds(rule: dict, fields: dict) -> Non
         _validate_rule_shape(SimpleNamespace(**{k: merged.get(k) for k in keys}))
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from None
+
+
+def _refuse_a_rule_that_does_not_say_its_gst(db, firm_id: str, rule: dict) -> None:
+    """A rule that books money out to an expense ledger is saved only with its GST answer: a rate, or 0 for "carries none"
+    (POST-A-496, the owner's answer (a) of 29-11-2026). Judged on the MERGED rule on an edit, for the GST pairing's reason above."""
+    account_id = rule.get("suggested_account_id")
+    if not account_id or rule.get("suggested_gst_rate_bps") is not None:
+        return
+    kind = bank_entry_service.account_types(db, firm_id, [account_id]).get(account_id)
+    if bank_rules.rule_owes_a_gst_answer(rule, kind):
+        raise HTTPException(status_code=422, detail=bank_rules.GST_UNSTATED_ON_THE_RULE)
 
 
 def _refuse_an_unresolvable_party(rule: dict) -> None:

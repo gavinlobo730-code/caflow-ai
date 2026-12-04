@@ -503,19 +503,15 @@ class BankPostingService:
             # once here. Both refuse rather than silently ignoring — a caller
             # that asked for a split and got a gross post would never find out.
             if gst_rate_bps is not None:
-                settles = self._settles_a_document(txn)
-                if not pmap.gst_split_allowed(cat, settles_document=settles):
-                    raise HTTPException(
-                        status_code=422,
-                        detail=("This transaction settles an invoice or bill, which already "
-                                "carries its own GST. Adding a rate here would count that tax "
-                                "twice. Unmatch it first if the GST belongs on the bank line.")
-                        if settles else
-                        ("A GST split needs an explicitly chosen ledger — it cannot go on "
-                         "a control account like Trade Receivables or Trade Payables."))
+                self._refuse_a_rate_the_line_cannot_carry(txn, cat)
+            if gst_rate_bps:
                 lines = self._charge_lines(db, firm_id, txn, amount, bank_id, counter_id,
                                            gst_rate_bps, is_interstate, is_credit=is_credit)
             else:
+                # 0 SAYS "THIS CARRIES NO GST" AND SPLITS NOTHING (POST-A-496): it posts the ordinary two lines, as no rate does,
+                # and is recorded on the line as the answer. Through the split builder it posted the same amounts with every leg
+                # narrated "Bank charges" / "Bank charge debited", which on a rent or a salary line is a false statement in the
+                # books.
                 # Same bargain as the GST builders above: the domain module
                 # states its rules as ValueError, and everything that reaches a
                 # CA has to be a refusal with a reason, never a 500.
@@ -524,6 +520,20 @@ class BankPostingService:
                 except ValueError as e:
                     raise HTTPException(status_code=422, detail=str(e)) from e
         return pmap.entry_type_for(cat, is_credit), lines, bank_id
+
+    def _refuse_a_rate_the_line_cannot_carry(self, txn: dict, cat) -> None:
+        """A GST rate (0 included: it is a statement about the line) on a line that settles a document or books to a control
+        account is refused, in the words the reason needs (the comment in `_plan` says why each)."""
+        settles = self._settles_a_document(txn)
+        if not pmap.gst_split_allowed(cat, settles_document=settles):
+            raise HTTPException(
+                status_code=422,
+                detail=("This transaction settles an invoice or bill, which already "
+                        "carries its own GST. Adding a rate here would count that tax "
+                        "twice. Unmatch it first if the GST belongs on the bank line.")
+                if settles else
+                ("A GST split needs an explicitly chosen ledger — it cannot go on "
+                 "a control account like Trade Receivables or Trade Payables."))
 
     # ── B.3 review preview (no writes) ───────────────────────────────────────
     def preview(self, db, firm_id, txn_id, bank_account_id=None, account_id=None,

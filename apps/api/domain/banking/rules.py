@@ -111,6 +111,38 @@ class RuleSuggestion:
         return not (self.category or self.account_id or self.narration)
 
 
+#: WHAT GST IS INSIDE MONEY PAID OUT TO AN EXPENSE LEDGER IS ALWAYS STATED (POST-A-496, the owner's answer (a) of 29-11-2026).
+#: A saved rule, or the payee's history, that books money out to an expense ledger and says nothing about GST used to post the
+#: whole amount to the expense with no input credit (CGST Act s.16), on a person's bulk pass, a row's Pass and the trusted sweep
+#: alike, without asking. Now: a rule that books money out to an expense ledger is saved only with its GST answer (a rate, or 0 for
+#: "carries none"), and a line such a draft proposes waits for a person to state it. Money IN to an expense ledger (a refund) and
+#: any other kind of ledger are untouched: the question is input credit, which only money out to an expense raises.
+EXPENSE = "Expense"
+
+GST_UNSTATED_ON_THE_RULE = ("A rule that books money out to an expense ledger must say what GST is inside the amount: choose the "
+                            "rate, or \"0% \u2014 no GST\" if the payments it covers carry none.")
+GST_UNSTATED_ON_THE_LINE = ("The rule or the history that proposed this line does not say what GST is inside the amount. State the "
+                            "rate, or say it carries none, when you pass it.")
+GST_UNSTATED_SWEEP = ("Not passing by itself: this rule books money out to an expense ledger and does not say what GST is inside "
+                      "the amount. Say it on the rule (a rate, or no GST) and it passes its lines again.")
+#: The code a trusted rule left out of the sweep for want of its GST answer carries, beside the codes of `trusted_rule_authority`.
+GST_UNSTATED_CODE = "gst_unstated"
+
+
+def rule_owes_a_gst_answer(rule: dict, account_type: Optional[str]) -> bool:
+    """Whether a rule books money out to an expense ledger without saying what GST is inside it. `account_type` is the
+    `chart_of_accounts.account_type` of the rule's `suggested_account_id` (None when it names none)."""
+    money_out = (rule.get("txn_type") or "any").strip().lower() in ("debit", "any")
+    return money_out and account_type == EXPENSE and rule.get("suggested_gst_rate_bps") is None
+
+
+def line_owes_a_gst_answer(txn: dict, account_type: Optional[str]) -> bool:
+    """Whether the draft on a bank line books money out to an expense ledger without saying what GST is inside it.
+    `account_type` is that of the draft's `draft_account_id`. Only a rule's or the history's draft codes a ledger this way."""
+    return (txn.get("draft_source") in ("rule", "history") and int(txn.get("debit_paise") or 0) > 0
+            and account_type == EXPENSE and txn.get("draft_gst_rate_bps") is None)
+
+
 #: The party kinds a rule may name — migration 404's CHECK and migration 257's
 #: are the same three, and a test reads BOTH files so a value added to one and
 #: not the other fails in CI rather than at INSERT time on production.

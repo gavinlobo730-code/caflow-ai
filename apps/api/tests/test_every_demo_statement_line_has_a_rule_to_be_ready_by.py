@@ -10,7 +10,9 @@ THE RULES
       nothing the statement does not carry: every operating outflow is covered by exactly one rule.
     * A rule names a ledger by NAME, and each name is one the standard chart seeds (`coa_seed_service.STANDARD_COA`),
       so the rule resolves on a real firm.
-    * Only the bank's own charge carries a GST rate (BANK-24) -- a rate on rent would split tax that is not there.
+    * Only the bank's own charge carries a GST rate (BANK-24) -- a rate on rent would split tax that is not there. Every other
+      rule states that its payments carry none (0), because a rule that books money out to an expense ledger is saved only
+      with its GST answer (POST-A-496), and 0 posts exactly what no rate posted before.
 """
 from __future__ import annotations
 
@@ -58,8 +60,9 @@ def test_every_rule_names_a_ledger_the_standard_chart_seeds():
 def test_only_the_banks_own_charge_carries_a_gst_rate():
     for c in FIRM.clients:
         for r in c.bank_rules:
-            assert (r.gst_rate_bps is not None) == (r.ledger == "Bank Charges"), (c.name, r)
-            if r.gst_rate_bps is not None:
+            assert r.gst_rate_bps is not None, (c.name, r, "every rule says its GST (POST-A-496)")
+            assert (r.gst_rate_bps != 0) == (r.ledger == "Bank Charges"), (c.name, r)
+            if r.gst_rate_bps:
                 assert r.gst_rate_bps == 1_800
 
 

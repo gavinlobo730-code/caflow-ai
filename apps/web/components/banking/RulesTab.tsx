@@ -62,6 +62,9 @@ interface BankRule {
    *  reason is the same neutral sentence for every cause. */
   trusted_waiting?: boolean;
   trusted_waiting_reason?: string;
+  /** POST-A-496 — books money out to an expense ledger and says nothing about GST; the server's sentence says what to do. */
+  gst_answer_needed?: boolean;
+  gst_answer_reason?: string;
 }
 
 const BLANK_RULE = {
@@ -496,6 +499,12 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
                     <span className="text-3xs px-1.5 py-0.5 rounded-full bg-ps-muted text-ps-label font-mono"
                       title="Lower runs first. The first rule that fires wins.">
                       priority {r.priority}
+                    </span>
+                  )}
+                  {r.gst_answer_needed && (
+                    <span className="inline-flex items-center gap-1 text-3xs px-1.5 py-0.5 rounded-full bg-state-attention-surface text-state-attention border border-state-attention-border"
+                      title={r.gst_answer_reason ?? "Say what GST is inside the amount: a rate, or no GST."}>
+                      <ShieldAlert size={10} /> GST not stated — its lines wait for you
                     </span>
                   )}
                   {r.is_trusted && r.trusted_waiting && (

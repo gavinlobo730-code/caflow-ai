@@ -37,6 +37,7 @@ from fastapi import HTTPException
 from domain.banking import entry as E
 from domain.banking import match_rule, parse_narration, parsed_view
 from domain.banking import posting_map as pmap
+from domain.banking import rules as bank_rules
 from services.bank_matching_service import bank_matching_service
 from services.bank_payee_service import bank_payee_service
 from services.bank_transfer_service import bank_transfer_service
@@ -382,7 +383,20 @@ class BankEntryService:
                 t["entry_state"] = E.entry_state(t)
         bank_matching_service._attach_splits(db, firm_id, rows)
         bank_matching_service._mark_gst_eligibility(rows)
+        self._mark_drafts_that_owe_a_gst_answer(db, firm_id, rows)
         self._attach_matched_documents(db, firm_id, rows)
+
+    def _mark_drafts_that_owe_a_gst_answer(self, db, firm_id: str, rows: list[dict]) -> None:
+        """A line whose draft books money out to an expense ledger and says nothing about GST (POST-A-496) carries
+        `gst_answer_needed`, and `gst_allowed` so its own screen offers the GST control: it is passed only with an answer. One
+        query for the page."""
+        drafted = [t for t in rows if not E.coded_by_a_human(t) and t.get("draft_account_id")
+                   and t.get("draft_gst_rate_bps") is None and int(t.get("debit_paise") or 0) > 0]
+        kinds = self.account_types(db, firm_id, [t["draft_account_id"] for t in drafted])
+        for t in drafted:
+            if bank_rules.line_owes_a_gst_answer(t, kinds.get(t["draft_account_id"])):
+                t["gst_answer_needed"] = True
+                t["gst_allowed"] = True
 
     @staticmethod
     def _attach_matched_documents(db, firm_id: str, rows: list[dict]) -> None:
@@ -676,6 +690,25 @@ class BankEntryService:
         return out
 
     @staticmethod
+    def account_types(db, firm_id: str, ids) -> dict:
+        """{chart account id: its account_type} for exactly these ledgers, in one query (POST-A-496: whether a rule or a draft books
+        money out to an EXPENSE ledger). An id the firm's chart does not hold is absent, and reads as no expense ledger."""
+        wanted = sorted({i for i in ids if i})
+        if not wanted:
+            return {}
+        rows = (db.table("chart_of_accounts").select("id, account_type")
+                .eq("firm_id", firm_id).in_("id", wanted).execute().data or [])
+        return {r["id"]: r.get("account_type") for r in rows}
+
+    def _a_draft_owes_a_gst_answer(self, db, firm_id: str, txn: dict) -> bool:
+        """Whether the line's draft books money out to an expense ledger and says nothing about GST (POST-A-496). A line a person
+        coded is not a draft's, and `_gst_for_a_persons_pass` asks it."""
+        if E.coded_by_a_human(txn) or not txn.get("draft_account_id") or txn.get("draft_gst_rate_bps") is not None:
+            return False
+        kind = self.account_types(db, firm_id, [txn["draft_account_id"]]).get(txn["draft_account_id"])
+        return bank_rules.line_owes_a_gst_answer(txn, kind)
+
+    @staticmethod
     def _account_names(db, firm_id, rules, index) -> dict:
         """Names for exactly the ledgers a draft could name — the rules' and
         the history's — in one query. The chart is not read whole."""
@@ -693,15 +726,28 @@ class BankEntryService:
     # ── passing ──────────────────────────────────────────────────────────────
 
     def _gst_for_a_persons_pass(self, db, firm_id: str, txn: dict, txn_id: str, gst_rate_bps: Optional[int], is_interstate: bool,
-                                batch_gst: Optional[dict]) -> tuple[Optional[dict], Optional[int], bool]:
-        """(an outcome that HOLDS the line | None, the rate to post with, whether it is inter-state): the GST treatment a person's bulk pass
-        gives a line they coded that can carry GST (POST-A-489; see `pass_entry`).
+                                batch_gst: Optional[dict], *, by_rule: Optional[dict] = None
+                                ) -> tuple[Optional[dict], Optional[int], bool]:
+        """(an outcome that HOLDS or refuses the line | None, the rate to post with, whether it is inter-state): the GST treatment a pass
+        gives a line whose GST nobody has stated (POST-A-489; see `pass_entry`).
 
-        Held on the row, so it is not read again by a later chunk and the screen can ask about it later: the line stays coded and READY, with
-        `GST_ANSWER_NEEDED` as its standing error (passing it from its own screen clears it on posting, and changing its coding clears it
-        through the same trigger as any standing error)."""
+        A line the person coded that can carry GST takes a bulk pass's answer, or is held. A line whose DRAFT books money out to an
+        expense ledger and says nothing about GST (POST-A-496, the owner's (a)) is never posted without an answer either: a bulk pass
+        gives it its answer or holds it, a row's Pass with no rate is refused in words and writes nothing, and a trusted rule's sweep
+        passes it by (`_trusted_rules` already leaves such a rule out).
+
+        Held on the row, so it is not read again by a later chunk and the screen can ask about it later: the line stays coded (or
+        drafted) with `GST_ANSWER_NEEDED` as its standing error (passing it from its own screen clears it on posting, and changing its
+        coding clears it through the same trigger as any standing error)."""
         gst_rate, interstate = gst_rate_bps, bool(is_interstate)
-        if batch_gst is None or gst_rate_bps is not None or not E.coded_by_a_human(txn) or not can_carry_gst(txn):
+        if gst_rate_bps is not None:
+            return None, gst_rate, interstate
+        if self._a_draft_owes_a_gst_answer(db, firm_id, txn):
+            if by_rule is not None:
+                return _outcome(txn_id, "skipped", bank_rules.GST_UNSTATED_SWEEP), None, False
+            if batch_gst is None:
+                return _outcome(txn_id, "failed", bank_rules.GST_UNSTATED_ON_THE_LINE), None, False
+        elif batch_gst is None or not E.coded_by_a_human(txn) or not can_carry_gst(txn):
             return None, gst_rate, interstate
         if batch_gst.get("rate") is None:
             (privileged_for(db).table("bank_transactions").update({"draft_error": GST_ANSWER_NEEDED, "updated_at": _now()})
@@ -761,7 +807,8 @@ class BankEntryService:
         post_id = txn_id
         # The GST treatment for a line the CA coded themselves comes from the
         # detail, the way it did from the old drawer; a draft carries its own.
-        held, gst_rate, interstate = self._gst_for_a_persons_pass(db, firm_id, txn, txn_id, gst_rate_bps, is_interstate, batch_gst)
+        held, gst_rate, interstate = self._gst_for_a_persons_pass(db, firm_id, txn, txn_id, gst_rate_bps, is_interstate, batch_gst,
+                                                                 by_rule=by_rule)
         if held:
             return held
         # What the row said before the draft touched it. A draft is applied
@@ -775,8 +822,9 @@ class BankEntryService:
                 post_id, draft_gst, draft_inter = self._apply_draft(db, firm_id, txn, actor_id, actor_auth_id)
                 applied = True
                 # The draft's GST treatment unless the CA said otherwise from
-                # the detail — a person's choice outranks a rule's proposal.
-                if gst_rate_bps is None:
+                # the detail, or answered for it in a bulk pass (POST-A-496) — a
+                # person's choice outranks a rule's proposal.
+                if gst_rate is None:
                     gst_rate, interstate = draft_gst, draft_inter
             result = bank_posting_service.post(
                 db, firm_id, post_id, gst_rate_bps=gst_rate, is_interstate=interstate,
@@ -1002,7 +1050,15 @@ class BankEntryService:
                 .eq("is_active", True).eq("is_trusted", True).execute().data or [])
         verdicts: dict = {}
         out: dict = {}
+        kinds = self.account_types(db, firm_id, [r.get("suggested_account_id") for r in rows])
         for rule in rows:
+            # A rule that books money out to an expense ledger and says nothing about GST does not pass its lines by itself
+            # (POST-A-496): they stay READY for a person, who is asked.
+            if bank_rules.rule_owes_a_gst_answer(rule, kinds.get(rule.get("suggested_account_id"))):
+                if refused is not None:
+                    refused.append({"rule_id": rule["id"], "code": bank_rules.GST_UNSTATED_CODE,
+                                    "reason": bank_rules.GST_UNSTATED_SWEEP})
+                continue
             who = rule.get("trusted_by")
             if who not in verdicts:
                 verdicts[who] = trusted_rule_authority.verdict(db, firm_id, client_id, who)
@@ -1014,12 +1070,12 @@ class BankEntryService:
                 refused.append({"rule_id": rule["id"], "code": found.gap.code, "reason": found.gap.sentence})
         return out
 
-    def waiting_rule_ids(self, db, firm_id: str, client_id: str) -> set:
-        """The active trusted rules that are NOT posting because the person who trusted them no longer answers for them, for the
-        Rules screen to say so."""
+    def waiting_rule_ids(self, db, firm_id: str, client_id: str) -> dict:
+        """{rule id: why it is not posting} for the active trusted rules that are NOT posting: the person who trusted them no longer
+        answers for them, or (`bank_rules.GST_UNSTATED_CODE`) the rule does not say its GST. For the Rules screen to say so."""
         refused: list = []
         self._trusted_rules(db, firm_id, client_id, refused)
-        return {r["rule_id"] for r in refused}
+        return {r["rule_id"]: r["code"] for r in refused}
 
     def pass_ready(self, db, firm_id: str, client_id: str, *, limit: int = PASS_CHUNK,
                    only_trusted: bool = False, actor_id: Optional[str] = None,
@@ -1053,8 +1109,11 @@ class BankEntryService:
         answered = person and batch_gst.get("rate") is not None
 
         def make(count: bool = False, held: bool = False):
-            q = self._base(db, firm_id, client_id, bank_account_id, count=count).eq("entry_state", E.READY)
-            q = q.eq("draft_error", GST_ANSWER_NEEDED) if held else q.is_("draft_error", "null")
+            q = self._base(db, firm_id, client_id, bank_account_id, count=count)
+            # A held line a DRAFT coded (POST-A-496) is in NEEDS_YOU: a standing error on a line no person has coded puts it there,
+            # and that is where it waits. A held line a person coded stays READY.
+            q = (q.in_("entry_state", [E.READY, E.NEEDS_YOU]).eq("draft_error", GST_ANSWER_NEEDED) if held
+                 else q.eq("entry_state", E.READY).is_("draft_error", "null"))
             if txn_ids:
                 q = q.in_("id", list(txn_ids))
             if only_trusted:
@@ -1083,7 +1142,10 @@ class BankEntryService:
         if person and not answered and remaining == 0:
             # The last chunk names every line now held in this pass's scope, those held by an earlier pass included.
             held_rows = make(held=True).order("transaction_date").order("id").limit(HELD_LIST_MAX).execute().data or []
-            unanswered = [{"id": r["id"], "category": r.get("category"),
+            # A drafted line has no category of its own until its draft is applied; the draft's is its kind (an expense, the one
+            # kind a draft is held for).
+            unanswered = [{"id": r["id"], "category": r.get("category") or r.get("draft_category") or (
+                               None if E.coded_by_a_human(r) else bank_rules.EXPENSE),
                            "money_in": int(r.get("credit_paise") or 0) > 0} for r in held_rows]
         return {**summary, "remaining": remaining, "results": results,
                 **({"gst_unanswered": unanswered} if unanswered else {}), "with_gst": with_gst,
