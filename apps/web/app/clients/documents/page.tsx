@@ -219,7 +219,7 @@ export default function ClientDocumentsPage() {
   useEffect(() => { load(); }, [load]);
 
   async function handleDelete(doc: ClientDocument) {
-    if (!(await confirmDialog({ message: `Delete "${doc.description ?? doc.file_name}"?`, danger: true, confirmLabel: "Delete" }))) return;
+    if (!(await confirmDialog({ message: `Delete "${doc.description ?? doc.file_name}"? It moves to Deleted documents on the client's Documents tab, where a Partner can restore it.`, danger: true, confirmLabel: "Delete" }))) return;
     setDeleting(true);
     try {
       // Asked of the server (POST-A-010): it removes the file and then the record (Partner only) and refuses, with the

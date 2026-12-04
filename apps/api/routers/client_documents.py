@@ -7,7 +7,8 @@ applies everywhere else (the Documents permission a Partner sets on the Team scr
 the file is stored under) were not asked at all: the browser chose the storage key from the file's own name and sent
 whatever bytes it was given.
 
-All four things those screens did are routes here: list, upload, a signed link, and delete.
+All four things those screens did are routes here: list, upload, a signed link, and delete; and two more since the delete was
+made soft: the deleted documents, and restoring one.
 
 WHAT EACH ROUTE ASKS
   * list and link: `document:read`, the client's assignment, and the firm. The rows are read in keyset pages of the
@@ -17,10 +18,14 @@ WHAT EACH ROUTE ASKS
     typed and renamed read every other upload goes through (`core.uploads.accept_upload`), a storage key the SERVER
     builds under the firm and the client, and a record that is written or the file is taken out again.
   * delete: `document:delete`, which is Partner only (migrations 261 and 469 ask `my_role_at_least('Partner')` of the
-    row and of the file, and the two have to agree). The file goes first and the record second, as the browser did,
-    so a deleted record never leaves the document's content behind; but the server FIRST asks whether anything still
-    points at the record (a later version, a tax claim's evidence, a Form 26AS upload), because the browser learned
-    that only after the file was gone and was left with an entry that would not open.
+    row and of the file, and the two have to agree). It is a SOFT delete (POST-B-017, the owner's decision of 1-12-2026,
+    migration 796): the record is marked deleted with who did it and when, and the file is KEPT, so a Partner can list the
+    deleted documents and restore one. Every read of the table here and in the portal (`services/portal_data_service`) and
+    the ownership check (`services/named_row_ownership`) asks for live documents only, and a guard holds that rule
+    (`tests/test_a_deleted_client_document_is_kept_and_a_partner_can_restore_it.py`). The server still FIRST asks whether
+    anything live points at the record (a later version, a tax claim's evidence, a Form 26AS upload). Nothing removes a
+    deleted document's file: the window after which it goes follows the keeping period for books of account, which is on
+    the owner's list for counsel (S3).
 
 THE ROWS ARE READ AND WRITTEN WITH THE API'S PRIVILEGED CLIENT (POST-A-339), the firm and the client having been proved above
 and being on every statement, and every statement carries the person (`privileged_for`), so the audit trigger names them; row
@@ -79,7 +84,7 @@ def _references(db, firm_id: str, doc_id: str):
     Each query is written out, with the firm on it, so the firm-scope guard can read every one of them."""
     return (
         ("a later version of it", privileged_for(db).table("client_documents").select("id")
-         .eq("firm_id", firm_id).eq("parent_document_id", doc_id).limit(1)),
+         .eq("firm_id", firm_id).eq("parent_document_id", doc_id).is_("deleted_at", "null").limit(1)),
         ("a Form 26AS upload", db.table("form_26as_uploads").select("id")
          .eq("firm_id", firm_id).eq("document_id", doc_id).limit(1)),
         ("a tax deduction claim", db.table("tax_deduction_claims").select("id")
@@ -129,14 +134,15 @@ def _own_row(current_user: dict, doc_id: str) -> dict:
     oracle (`routers/documents._assert_document_scope` says the same)."""
     db = _db()
     if db is None:
-        row = next((r for r in _MOCK_ROWS if r["id"] == doc_id), None)
+        row = next((r for r in _MOCK_ROWS if r["id"] == doc_id and not r.get("deleted_at")), None)
     else:
         # The columns a screen is given, plus the firm to check. They are spelled out in each query and not held in a
-        # constant, so the column-existence guard can read every one of them against the real schema.
+        # constant, so the column-existence guard can read every one of them against the real schema. A deleted document
+        # (POST-B-017) is not found here: it is not opened, versioned or deleted again, only restored.
         res = (privileged_for(db).table("client_documents").select(
             "id, client_id, firm_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
             "financial_year, uploaded_by, version, parent_document_id, created_at")
-            .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).execute())
+            .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").execute())
         row = (res.data or [None])[0]
     if not row or row.get("firm_id") != current_user["firm_id"] or not can_access_client(current_user, row.get("client_id")):
         raise HTTPException(status_code=404, detail="Document not found")
@@ -200,14 +206,15 @@ def list_client_documents(
     assert_client_access(current_user, client_id)
     db = _db()
     if db is None:
-        rows = [dict(r) for r in _MOCK_ROWS if r["client_id"] == client_id and r["firm_id"] == current_user["firm_id"]]
+        rows = [dict(r) for r in _MOCK_ROWS if r["client_id"] == client_id and r["firm_id"] == current_user["firm_id"]
+                and not r.get("deleted_at")]
     else:
         firm_id = current_user["firm_id"]
         rows = fetch_all(
             lambda: privileged_for(db).table("client_documents").select(
                 "id, client_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
                 "financial_year, uploaded_by, version, parent_document_id, created_at")
-            .eq("firm_id", firm_id).eq("client_id", client_id),
+            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
             "id", label="client_documents")
     rows = [_public(r) for r in rows]
     rows.sort(key=lambda r: str(r.get("id") or ""))
@@ -339,22 +346,24 @@ def delete_client_document(
     doc_id: str,
     current_user: dict = Depends(rbac("document", "delete")),
 ):
-    """Delete a document: its file, then its record. Partner only.
+    """Delete a document: the record is marked deleted, with who and when, and the file is KEPT (POST-B-017, migration 796), so
+    a Partner can restore it. Partner only.
 
-    Refused with the reason when something still points at the record, BEFORE the file is touched. If the record is
-    refused after all (something was added a moment ago), the file has already gone and the answer says so."""
+    Refused with the reason when something live still points at the record. Nothing is removed from storage here; the file
+    of a deleted document goes only after the keeping window, which waits on the owner's list (S3)."""
     row = _own_row(current_user, doc_id)
     db = _db()
     if db is None:
-        _MOCK_ROWS[:] = [r for r in _MOCK_ROWS if r["id"] != doc_id]
-        return api_response(True, {"deleted": True})
+        for r in _MOCK_ROWS:
+            if r["id"] == doc_id:
+                r["deleted_at"], r["deleted_by"] = _now_instant(), current_user.get("id")
+        return api_response(True, {"deleted": True, "restorable": True})
 
     for what, query in _references(db, current_user["firm_id"], doc_id):
         try:
             held = query.execute().data or []
         except Exception as exc:  # noqa: BLE001
-            # A check that cannot be made is not a check that passed: going on would remove the file and leave a record
-            # that refuses to go, which is the state this pre-check exists to prevent. Refuse, say why, and let them retry.
+            # A check that cannot be made is not a check that passed: refuse, say why, and let them retry.
             capture_soft_failure(exc, operation="client_documents.reference_check")
             raise HTTPException(
                 status_code=503,
@@ -365,36 +374,94 @@ def delete_client_document(
                 status_code=409,
                 detail=f"This document cannot be deleted because {what} still points at it. Remove that first.")
 
-    if not _owns_path(current_user["firm_id"], row["client_id"], row.get("file_path")):
-        raise HTTPException(
-            status_code=409,
-            detail="This document was not deleted: its stored file is not under this client's folder, so it is left alone. "
-                   "Ask support to look at it.")
-
     try:
-        removed = _storage(current_user["firm_id"], row["client_id"]).remove([row["file_path"]])
-    except Exception as exc:  # noqa: BLE001 - nothing was deleted, and the record is still there to try again
-        capture_soft_failure(exc, operation="client_documents.delete_file")
-        raise HTTPException(
-            status_code=502,
-            detail="This document was not deleted because its file could not be removed. Please try again.") from exc
-    file_went = bool(removed)
-    try:
-        gone = privileged_for(db).table("client_documents").delete().eq("id", doc_id).eq("firm_id", current_user["firm_id"]).execute()
-    except Exception as exc:  # noqa: BLE001 - say what happened to the file, in our own words; the database's go to the log
+        gone = (privileged_for(db).table("client_documents")
+                .update({"deleted_at": _now_instant(), "deleted_by": current_user.get("id")})
+                .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").execute())
+    except Exception as exc:  # noqa: BLE001 - nothing was deleted; the database's words go to the log
         capture_soft_failure(exc, operation="client_documents.delete_record")
-        raise HTTPException(
-            status_code=409,
-            detail=("The file was removed but its record could not be, so this entry will not open. Reload to see what is there now."
-                    if file_went else "The record could not be deleted. Reload to see what is there now.")) from exc
+        raise HTTPException(status_code=409, detail="This document was not deleted. Reload to see what is there now.") from exc
     if not (gone.data or []):
         raise HTTPException(
             status_code=409,
-            detail=("The file was removed but its record could not be, so this entry will not open. Reload to see what is there now."
-                    if file_went else
-                    "This document was not deleted: it may already have been removed by someone else. Reload to see what is there now."))
+            detail="This document was not deleted: it may already have been deleted by someone else. Reload to see what is there now.")
     _audit(current_user, doc_id, "delete", old={"file_name": row.get("file_name"), "client_id": row.get("client_id")})
-    return api_response(True, {"deleted": True})
+    return api_response(True, {"deleted": True, "restorable": True})
+
+
+@router.get("/deleted")
+def list_deleted_client_documents(
+    client_id: str = Query(...),
+    current_user: dict = Depends(rbac("document", "delete")),
+):
+    """The client's deleted documents, most recently deleted first, with who deleted each and when: what a Partner may restore.
+    Asks the permission a delete asks (`document:delete`), because restoring undoes one."""
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if db is None:
+        rows = [dict(r) for r in _MOCK_ROWS if r["client_id"] == client_id and r["firm_id"] == current_user["firm_id"]
+                and r.get("deleted_at")]
+    else:
+        firm_id = current_user["firm_id"]
+        rows = fetch_all(
+            lambda: privileged_for(db).table("client_documents").select(
+                "id, client_id, file_name, description, doc_type, file_size, mime_type, financial_year, version, created_at, "
+                "deleted_at, deleted_by")
+            .eq("firm_id", firm_id).eq("client_id", client_id).not_.is_("deleted_at", "null"),
+            "id", label="client_documents.deleted")
+    names = _member_names(db, current_user["firm_id"], {r.get("deleted_by") for r in rows})
+    out = []
+    for r in rows:
+        shown = {k: v for k, v in _public(r).items() if k not in ("file_path", "deleted_by")}
+        shown["deleted_by_name"] = names.get(r.get("deleted_by"))
+        out.append(shown)
+    out.sort(key=lambda r: str(r.get("id") or ""))
+    out.sort(key=lambda r: str(r.get("deleted_at") or ""), reverse=True)
+    return api_response(True, {"documents": out, "returned": len(out)})
+
+
+@router.post("/{doc_id}/restore")
+def restore_client_document(
+    doc_id: str,
+    current_user: dict = Depends(rbac("document", "delete")),
+):
+    """Restore a deleted document: it is live again, in every list and (where it was shared) in the client's portal. Partner only,
+    the permission a delete asks. One fixed 404 covers a missing id, a live document, another firm's and an unassigned client's."""
+    db = _db()
+    if db is None:
+        row = next((r for r in _MOCK_ROWS if r["id"] == doc_id and r["firm_id"] == current_user["firm_id"] and r.get("deleted_at")),
+                   None)
+        if not row or not can_access_client(current_user, row.get("client_id")):
+            raise HTTPException(status_code=404, detail="Deleted document not found")
+        row["deleted_at"], row["deleted_by"] = None, None
+        return api_response(True, {"restored": True})
+    found = (privileged_for(db).table("client_documents").select("id, client_id, file_name")
+             .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).not_.is_("deleted_at", "null").limit(1).execute().data) or []
+    if not found or not can_access_client(current_user, found[0].get("client_id")):
+        raise HTTPException(status_code=404, detail="Deleted document not found")
+    back = (privileged_for(db).table("client_documents").update({"deleted_at": None, "deleted_by": None})
+            .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).not_.is_("deleted_at", "null").execute())
+    if not (back.data or []):
+        raise HTTPException(status_code=409,
+                            detail="This document was not restored: it may already have been restored. Reload to see what is there now.")
+    _audit(current_user, doc_id, "restore", new={"file_name": found[0].get("file_name"), "client_id": found[0].get("client_id")})
+    return api_response(True, {"restored": True})
+
+
+def _member_names(db, firm_id: str, ids: set) -> dict:
+    """{users.id: full name} for the members who deleted the documents listed, in one query. A member no longer on the books is
+    absent, and the screen says the name is not recorded."""
+    wanted = sorted(i for i in ids if i)
+    if db is None or not wanted:
+        return {}
+    rows = (db.table("users").select("id, full_name").eq("firm_id", firm_id).in_("id", wanted).execute().data) or []
+    return {r["id"]: r.get("full_name") for r in rows}
+
+
+def _now_instant() -> str:
+    """The instant of a delete, as the database stores it (UTC, aware): an instant, not a calendar day."""
+    from datetime import datetime, timezone
+    return datetime.now(timezone.utc).isoformat()
 
 
 # ── small helpers ────────────────────────────────────────────────────────────

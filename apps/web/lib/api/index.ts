@@ -270,6 +270,23 @@ export interface ClientDocumentRow {
   download_url?: string | null;
 }
 
+/** One row of `GET /api/client-documents/deleted` (POST-B-017): a deleted document a Partner may restore. The stored path is not
+ *  served; `deleted_by_name` is null when the member is no longer on the books. */
+export interface DeletedClientDocumentRow {
+  id: string;
+  client_id: string;
+  file_name: string;
+  description: string | null;
+  doc_type: string;
+  file_size: number | null;
+  mime_type: string | null;
+  financial_year: string | null;
+  version: number | null;
+  created_at: string;
+  deleted_at: string;
+  deleted_by_name: string | null;
+}
+
 export interface ClientDocumentList {
   documents: ClientDocumentRow[];
   returned: number;
@@ -5245,9 +5262,17 @@ export const api = {
     /** A signed link, minted now. */
     downloadUrl: (docId: string) =>
       request<ApiResp<{ download_url: string; expires_in_seconds: number }>>(`/api/client-documents/${docId}/download-url`),
-    /** Delete the file and then the record (Partner only). Throws the server's sentence when nothing was deleted. */
+    /** Delete a document (Partner only). Since POST-B-017 it is kept, with who deleted it and when, and a Partner can restore it;
+     *  the file is not removed. Throws the server's sentence when nothing was deleted. */
     remove: (docId: string) =>
-      request<ApiResp<{ deleted: boolean }>>(`/api/client-documents/${docId}`, { method: "DELETE" }),
+      request<ApiResp<{ deleted: boolean; restorable?: boolean }>>(`/api/client-documents/${docId}`, { method: "DELETE" }),
+    /** The client's deleted documents, most recently deleted first (Partner only: the permission a delete asks). */
+    deleted: (clientId: string) =>
+      request<ApiResp<{ documents: DeletedClientDocumentRow[]; returned: number }>>(
+        `/api/client-documents/deleted?client_id=${encodeURIComponent(clientId)}`),
+    /** Restore a deleted document: it is live again in every list and, where it was shared, in the client's portal. */
+    restore: (docId: string) =>
+      request<ApiResp<{ restored: boolean }>>(`/api/client-documents/${docId}/restore`, { method: "POST" }),
   },
   assistant: {
     ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string }) =>

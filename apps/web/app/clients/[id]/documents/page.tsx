@@ -19,6 +19,7 @@ import { formatDate } from "@/lib/dates/format";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { DeletedDocuments } from "@/components/documents/DeletedDocuments";
 
 interface ClientDocument {
   id: string;
@@ -75,6 +76,8 @@ export default function DocumentsPage() {
   const [sent, setSent] = useState<BytesSent | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [deletingDocId, setDeletingDocId] = useState<string | null>(null);
+  // Bumped after a delete, so the Deleted documents list below reads again (POST-B-017).
+  const [deletedVersion, setDeletedVersion] = useState(0);
   const [actionError, setActionError] = useState<string | null>(null);
   // The server's bound on a file, as it served it with the list; the form states it only once it is known.
   const [maxUploadMb, setMaxUploadMb] = useState<number | null>(null);
@@ -183,15 +186,17 @@ export default function DocumentsPage() {
   }
 
   async function handleDeleteDocument(doc: ClientDocument) {
-    if (!(await confirmDialog({ message: `Delete "${docLabel(doc)}"? This cannot be undone.`, danger: true, confirmLabel: "Delete" }))) return;
+    if (!(await confirmDialog({ message: `Delete "${docLabel(doc)}"? It moves to Deleted documents on the client's Documents tab, where a Partner can restore it.`, danger: true, confirmLabel: "Delete" }))) return;
     setDeletingDocId(doc.id);
     setActionError(null);
     try {
-      // Asked of the server (POST-A-010): it removes the file and then the record (Partner only) and refuses, with the
-      // reason, when something still points at the record. The line leaves the page, and the timeline records the
-      // deletion, only after the server has said the record is gone; every refusal arrives as the server's own sentence.
+      // Asked of the server (POST-A-010): it marks the record deleted and keeps the file, so a Partner can restore it
+      // (POST-B-017), and refuses, with the reason, when something still points at the record. The line leaves the page, and
+      // the timeline records the deletion, only after the server has said it is deleted; every refusal arrives as the
+      // server's own sentence.
       await api.clientDocuments.remove(doc.id);
       setDocuments((prev) => prev.filter((d) => d.id !== doc.id));
+      setDeletedVersion((n) => n + 1);
 
       // Emit timeline event
       try {
@@ -325,6 +330,10 @@ export default function DocumentsPage() {
             </table>
           </div>
         </Card>
+      )}
+
+      {mayDeleteDocument && clientId && (
+        <DeletedDocuments clientId={clientId} refreshKey={deletedVersion} onRestored={() => { void loadDocuments(); }} />
       )}
 
       {/* Upload Modal */}
