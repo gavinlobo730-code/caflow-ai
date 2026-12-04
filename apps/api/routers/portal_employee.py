@@ -54,6 +54,7 @@ NOTHING HERE COMPUTES
 """
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -401,3 +402,41 @@ def file_employee_tax_declaration(
               new_data={"fy": body.fy, "regime": body.regime, "lines": len(lines)},
               metadata={"employee_id": employee_id, "principal": "PortalEmployee"})
     return api_response(True, _declaration_view(svc, employee, body.fy))
+
+
+# ── the employee's own salary TDS certificates, as TRACES issued them (POST-B-147) ───────────────────────────────────────
+
+_NO_CERTIFICATE = "Certificate not found."
+
+
+@router.get("/tax-certificates")
+def employee_tax_certificates(employee: dict = Depends(get_current_portal_employee)):
+    """The salary TDS certificates the employer has shown to the caller (Form 16, or Form 130 under the 2025 Act), newest year
+    first. Only certificates a member has looked at and shown are listed; the ids come from the principal."""
+    from services import salary_tds_certificate_service as certificates
+
+    rows = certificates.shown_to_employee(employee)
+    return api_response(True, {"rows": [{k: r.get(k) for k in ("id", "financial_year", "form", "file_name", "file_size_bytes",
+                                                               "shown_at")} for r in rows]})
+
+
+@router.get("/tax-certificates/{certificate_id}/pdf")
+def employee_tax_certificate_pdf(certificate_id: str, employee: dict = Depends(get_current_portal_employee)):
+    """One of the caller's shown certificates, as the PDF that was uploaded. Resolved only within the caller's own shown
+    certificates, so a colleague's, a held one and a made-up id are the same 404."""
+    from fastapi.responses import Response
+
+    from services import salary_tds_certificate_service as certificates
+
+    mine = next((r for r in certificates.shown_to_employee(employee) if str(r["id"]) == certificate_id), None)
+    if not mine:
+        raise HTTPException(status_code=404, detail=_NO_CERTIFICATE)
+    try:
+        content = certificates.file_bytes(str(employee["firm_id"]), str(employee["client_id"]), mine["storage_path"])
+    except Exception as exc:  # noqa: BLE001 - a key outside the folder or a storage failure: nothing is handed over
+        raise HTTPException(status_code=404, detail=_NO_CERTIFICATE) from exc
+    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", mine.get("file_name") or "certificate.pdf")[:100] or "certificate.pdf"
+    return Response(content=content, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{safe}"',
+                             # A certificate carries a PAN and a salary: nothing between the server and the employee's disk keeps a copy.
+                             "Cache-Control": "private, no-store"})

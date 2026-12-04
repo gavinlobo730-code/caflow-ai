@@ -87,6 +87,7 @@ from routers import purchase_bills, purchase_payments, document_intelligence_v1
 from routers import party_credits
 from routers import gst_workspace, tds_workspace, mca_workspace, document_intelligence_v2
 from routers import payroll, fixed_assets, banking
+from routers import salary_tds_certificates  # POST-B-147: the TRACES salary certificates, shown to employees in the portal
 from routers import fixed_asset_movements
 from routers import fixed_asset_verifications
 from routers import cwip as cwip_router
@@ -505,6 +506,8 @@ app.include_router(document_intelligence_v2.router, dependencies=_CLIENT_GUARD)
 # this router while the role list held only Partner would leave the people who
 # actually run payroll untouched — enforced-looking and not enforced.
 app.include_router(payroll.router, dependencies=_CLIENT_GUARD + _MFA_GUARD)
+# The TRACES salary certificates (POST-B-147): payroll data, so the same client scope and two-factor guard as payroll.
+app.include_router(salary_tds_certificates.router, dependencies=_CLIENT_GUARD + _MFA_GUARD)
 app.include_router(fixed_assets.router, dependencies=_CLIENT_GUARD)
 app.include_router(fixed_asset_movements.router, dependencies=_CLIENT_GUARD)
 app.include_router(fixed_asset_verifications.router, dependencies=_CLIENT_GUARD)

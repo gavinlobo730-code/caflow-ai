@@ -24,6 +24,7 @@ import { toCsv } from "@/lib/table/process";
 import { api } from "@/lib/api";
 import type { AnnexureIIResponse, ApiResp } from "@/lib/api";
 import { financialYearOfMonth } from "@/lib/dates/periods";
+import { SalaryTdsCertificatesPanel } from "@/components/payroll/SalaryTdsCertificatesPanel";
 import { DisburseModal } from "@/components/payroll/DisburseModal";
 import EmployeeDrawer from "@/components/payroll/EmployeeDrawer";
 import RecordedSettlementDialog from "@/components/payroll/RecordedSettlement";
@@ -1714,6 +1715,9 @@ function OutputsTab({ clientId }: { clientId: string }) {
       </p>
 
       <AnnexureIIPanel clientId={clientId} month={run?.month} />
+
+      {/* POST-B-147: what TRACES makes from that annexure, delivered to each employee in the portal once a member shows it. */}
+      <SalaryTdsCertificatesPanel clientId={clientId} month={run?.month} />
 
       {/* apex-payroll-yearend-09: the month actually selected on this shelf
           (e.g. "August 2026 - draft"), not the two tabs' own `new Date()`

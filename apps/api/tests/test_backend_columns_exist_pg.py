@@ -432,7 +432,10 @@ UNFIXED: dict[str, str] = {}
 # 477 (5-12-2026, POST-B-009): two more, unreadable by construction. The data-protection registers' change of a request and of a
 # breach is PATCH-shaped (`.update(change)` with the fields the request sent, so no literal payload exists to read), one per register;
 # every column either can write is named in the select list or the insert payload of the same file, so the columns are still checked.
-MAX_UNREADABLE = 477
+# 478 (5-12-2026, POST-B-147): one more, unreadable by construction. A salary TDS certificate's three steps (assigning it to an
+# employee, showing it, withdrawing it) go through one conditional write, `.update(change)` with the step's own fields, so no literal
+# payload exists to read; every column a step can write is named in the select list or the insert payload of the same router.
+MAX_UNREADABLE = 478
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

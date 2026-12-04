@@ -149,6 +149,57 @@ export interface PayrollAttendanceBoard {
   practice_client_id?: string | null;
 }
 
+/** `GET /api/payroll/tax-certificates` (POST-B-147): a salary TDS certificate as TRACES issued it, uploaded for a client's
+ *  employee and a year, matched by the PAN in its file name or assigned by a member, and held until a member shows it. */
+export interface SalaryTaxCertificate {
+  id: string;
+  client_id: string;
+  employee_id: string | null;
+  employee_name: string | null;
+  /** Whether the matched employee can sign in to the portal yet; null when it is not matched. */
+  employee_in_portal: boolean | null;
+  financial_year: string;
+  /** "16" for a year under the 1961 Act, "130" under the 2025 Act: the server's, from the TDS vocabulary. */
+  form: string;
+  file_name: string;
+  file_size_bytes: number;
+  pan_in_name: string | null;
+  status: "held" | "shown" | "withdrawn";
+  shown_at: string | null;
+  withdrawn_at: string | null;
+  created_at: string;
+  /** On an upload's answer only: why the file was not matched to an employee. */
+  why_not_matched?: string | null;
+}
+
+export interface SalaryTaxCertificateList {
+  rows: SalaryTaxCertificate[];
+  total: number;
+  returned: number;
+  offset: number;
+  limit: number;
+  form: string | null;
+}
+
+export interface SalaryTaxCertificateUpload {
+  rows: SalaryTaxCertificate[];
+  kept: number;
+  matched: number;
+  not_matched: number;
+  refused: { file_name: string; reason: string }[];
+  form: string;
+}
+
+/** `GET /api/portal/employee/tax-certificates`: the certificates the employer has shown to the signed-in employee. */
+export interface EmployeeTaxCertificate {
+  id: string;
+  financial_year: string;
+  form: string;
+  file_name: string;
+  file_size_bytes: number;
+  shown_at: string;
+}
+
 /** `GET /api/portal/employee/me`: the signed-in employee's own record. */
 export interface EmployeePortalRecord {
   id: string;
@@ -6382,6 +6433,32 @@ export const api = {
   // name, GSTIN and PAN to Groq and now returns 410. An unused helper that still
   // builds the URL is the thing someone wires a button to next.
   payroll: {
+    /** POST-B-147: the salary TDS certificates uploaded from TRACES, shown to employees in the portal once a member shows them. */
+    taxCertificates: {
+      list: (clientId: string, financialYear: string) =>
+        request<ApiResp<SalaryTaxCertificateList>>(
+          `/api/payroll/tax-certificates?${new URLSearchParams({ client_id: clientId, financial_year: financialYear, limit: "500" })}`),
+      /** Multipart (client_id, financial_year, files), so the browser sets the boundary: it cannot go through `request`. */
+      upload: async (form: FormData, onProgress?: (p: UploadProgress) => void) => {
+        const { data: { session } } = await supabase.auth.getSession();
+        const res = await uploadForm(`${BASE_URL}/api/payroll/tax-certificates`, session?.access_token, form, onProgress);
+        if (!res.ok) throw new Error(await errorMessage(res));
+        return jsonPlain<ApiResp<SalaryTaxCertificateUpload>>(res, "write");
+      },
+      assign: (id: string, employeeId: string | null) =>
+        request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}`,
+          { method: "PATCH", body: JSON.stringify({ employee_id: employeeId }) }),
+      show: (certificateIds: string[]) =>
+        request<ApiResp<{ shown: string[]; not_shown: { id: string; reason: string }[] }>>(
+          "/api/payroll/tax-certificates/show", { method: "POST", body: JSON.stringify({ certificate_ids: certificateIds }) }),
+      withdraw: (id: string) =>
+        request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}/withdraw`,
+          { method: "POST" }),
+      remove: (id: string) =>
+        request<ApiResp<{ deleted: string }>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}`, { method: "DELETE" }),
+      downloadUrl: (id: string) =>
+        request<ApiResp<{ download_url: string | null }>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}/download-url`),
+    },
     /** POST-A-082 — what each employee had been paid and had deducted this financial year BEFORE the client's payroll ran
      *  here. A record the CA enters, not a run. The server says what it carries and what it does not. */
     openingPositions: (clientId: string, financialYear: string) =>
@@ -7357,6 +7434,11 @@ export const api = {
     employeeMe: () => request<ApiResp<{ employee: EmployeePortalRecord }>>("/api/portal/employee/me"),
     employeePayslips: () => request<ApiResp<EmployeePortalPayslips>>("/api/portal/employee/payslips"),
     employeeLeaveBalances: () => request<ApiResp<EmployeePortalLeaveBalances>>("/api/portal/employee/leave-balances"),
+    /** The salary TDS certificates the employer has shown to this employee (POST-B-147). Who is asking comes from the session. */
+    employeeTaxCertificates: () =>
+      request<ApiResp<{ rows: EmployeeTaxCertificate[] }>>("/api/portal/employee/tax-certificates"),
+    employeeTaxCertificatePdf: (certificateId: string, fallbackFilename = "tds-certificate.pdf") =>
+      downloadFile(`/api/portal/employee/tax-certificates/${encodeURIComponent(certificateId)}/pdf`, fallbackFilename),
     employeeTaxDeclaration: (financialYear: string) =>
       request<ApiResp<EmployeeTaxDeclaration>>(
         `/api/portal/employee/tax-declaration?financial_year=${encodeURIComponent(financialYear)}`),

@@ -67,7 +67,8 @@ def test_a_manager_is_not_told_that_billing_or_the_practice_books_open_for_them(
 
 
 def test_a_partner_is_told_every_area():
-    assert locked_areas_for("Partner") == [label for label, *_ in MFA_LOCKED_AREAS]
+    assert locked_areas_for("Partner") == list(dict.fromkeys(label for label, *_ in MFA_LOCKED_AREAS))
+    assert locked_areas_for("Partner").count("Payroll") == 1, "an area two routers share is named once"
 
 
 def test_the_person_decides_not_the_role_alone():
