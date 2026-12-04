@@ -111,6 +111,7 @@ health_overrides
 health_score_history
 health_scores
 hsn_master
+idempotent_requests
 income_tax_asset_blocks
 income_tax_worksheets
 inventory_batches
