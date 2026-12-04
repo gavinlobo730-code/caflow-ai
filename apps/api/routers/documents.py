@@ -3,6 +3,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
+
 from fastapi.responses import JSONResponse
 from models.common import api_response
 from repositories.document_repository import document_repo
@@ -16,6 +17,7 @@ from core.uploads import accept_upload, safe_path_segment
 from core.authz import assert_client_access, can_access_client, effective_client_ids, filter_by_client
 from models.fy import OptionalFYLabel
 from services.internal_client_service import assert_partner_for_internal_id
+from services import personal_data_access
 
 
 def _scope_client(client_id, current_user):
@@ -253,6 +255,11 @@ def get_download_url(
     except StoragePathRefused as refused:
         raise HTTPException(status_code=404, detail="Document not found") from refused
     download_url = signed.get("signedURL") if isinstance(signed, dict) else None
+    if download_url:
+        # Who opened which document is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+        personal_data_access.record(current_user, kind="document", what=f"document: {doc.get('file_name') or doc_id}",
+                                    route="/api/documents/{doc_id}/download-url", client_id=doc.get("client_id"),
+                                    record_type="document", record_id=doc_id)
     return api_response(True, {"download_url": download_url})
 
 

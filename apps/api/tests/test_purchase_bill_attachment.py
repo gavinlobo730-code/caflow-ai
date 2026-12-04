@@ -26,7 +26,7 @@ from tests.e2e_harness import FakeDB, wire_e2e, seed_standard_coa
 from tests.test_ai_extraction_does_not_fabricate_data_or_persist_mock_notices import _TEXT_PDF
 
 FIRM = "FIRM-A"
-CALLER = {"firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
+CALLER = {"id": "u1-internal", "firm_id": FIRM, "auth_user_id": "u1", "email": "ca@firma.test", "role": "Partner"}
 PARTNER_A = {"id": "u-a", "auth_user_id": "u-a", "firm_id": "firm-aaa", "role": "Partner", "email": "a@f"}
 
 

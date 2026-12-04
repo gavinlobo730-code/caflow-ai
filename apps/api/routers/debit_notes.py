@@ -50,6 +50,7 @@ from services.numbering import sequence_after
 from core.ist_clock import fy_code, ist_fy_label
 from domain.money_sentence import rupee_text, rupee_whole_text
 from core.observability import capture_posting_failure
+from services import personal_data_access
 
 # Same private Storage bucket routers/documents.py and document_intelligence_v1.py
 # use — plain attachment (a scanned goods-return note, vendor acknowledgment),
@@ -532,6 +533,10 @@ def get_debit_note_document_url(dn_id: str, current_user: dict = Depends(rbac("a
         url = signed.get("signedURL") if isinstance(signed, dict) else None
         if not url:
             raise HTTPException(status_code=502, detail="Unable to generate a download link. Please try again.")
+        # Who opened which document is kept (POST-B-008): recorded before the link leaves, or the link is not given.
+        personal_data_access.record(current_user, kind="document", what="the debit note's attached document",
+                                    route="/api/debit-notes/{dn_id}/document-url", client_id=resp.data[0].get("client_id"),
+                                    record_type="debit_note", record_id=dn_id)
         return api_response(True, {"url": url})
     except HTTPException:
         raise

@@ -57,6 +57,7 @@ from models.fy import OptionalFYLabel
 from services.audit_service import log_event
 from services.internal_client_service import assert_partner_for_internal_id
 from core.db_provider import privileged_for
+from services import personal_data_access
 
 router = APIRouter(prefix="/api/client-documents", tags=["documents"])
 _logger = logging.getLogger("caflow.client_documents")
@@ -227,6 +228,10 @@ def list_client_documents(
         for r in rows:
             r["download_url"] = links.get(r.get("file_path"))
         unlinked = sum(1 for r in rows if not r["download_url"])
+        if len(rows) > unlinked:
+            # A link opens the file without asking the API again, so handing out the links is the read (POST-B-008).
+            personal_data_access.record(current_user, kind="document", what=f"links to {len(rows) - unlinked} documents of the vault",
+                                        route="/api/client-documents", client_id=client_id, record_type="client_documents")
     return api_response(True, {"documents": rows, "returned": len(rows), "without_link": unlinked,
                                "categories": list(CATEGORIES),
                                # Served so the upload form states the real bound and the browser carries no copy of it.
@@ -338,6 +343,9 @@ def client_document_link(
     url = links.get(row["file_path"])
     if not url:
         raise HTTPException(status_code=502, detail="The link to this document could not be made. Please try again.")
+    personal_data_access.record(current_user, kind="document", what=f"document: {row.get('file_name') or doc_id}",
+                                route="/api/client-documents/{doc_id}/download-url", client_id=row["client_id"],
+                                record_type="client_document", record_id=doc_id)
     return api_response(True, {"download_url": url, "expires_in_seconds": LINK_SECONDS})
 
 

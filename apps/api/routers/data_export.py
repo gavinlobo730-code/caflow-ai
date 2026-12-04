@@ -31,6 +31,7 @@ from core.permissions import can_user, rbac
 from domain.reporting.export_document import ExportRefused
 from services import audit_service
 from services import client_books_export_service as books
+from services import personal_data_access
 
 _logger = logging.getLogger("caflow.data_export")
 
@@ -124,4 +125,7 @@ def _export(current_user: dict, firm_id: str, client_id: str, db) -> Response:
     if out.problems:
         # A header holds one line: the problems are counted here and listed in manifest.json and README.txt inside the file.
         headers["X-Export-Problems"] = f"{len(out.problems)} problem(s) found; see manifest.json inside the file"
+    # Who exported whose books is kept (POST-B-008): recorded before the file leaves, or the file is not sent.
+    personal_data_access.record(current_user, kind="export", what="the client's books (ZIP of CSV files)",
+                                route="/api/data-export/client-books", client_id=client_id, record_type="client_books")
     return Response(content=out.content, media_type="application/zip", headers=headers)

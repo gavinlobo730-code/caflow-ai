@@ -10,6 +10,7 @@ import { Skeleton, LoadingRegion } from "@/components/ui/skeleton";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
+import { PersonalDataReads } from "@/components/audit/PersonalDataReads";
 
 // ── Formatting helpers ─────────────────────────────────────────────────────────
 // The audit_log table stores backend vocabulary: entity_type is snake_case
@@ -462,6 +463,8 @@ function AuditLogContent() {
           </div>
         )}
       </div>
+
+      <PersonalDataReads />
 
       <p className="text-xs text-ps-hint">
         Note: this is the authoritative, append-only audit trail — every sensitive change (invoices, journals,

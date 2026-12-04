@@ -7940,6 +7940,13 @@ export const api = {
         `${encodeURIComponent(entityId)}${q ? `?${q}` : ""}`,
       ) as Promise<ApiResp<AuditPage>>;
     },
+    /** Who opened one client's payroll, bank or document records, or exported them, newest first (POST-B-008). A window of
+     *  `limit` rows from `offset` with the total. */
+    personalDataReads: (clientId: string, params?: { limit?: number; offset?: number }) =>
+      request<ApiResp<PersonalDataReadsPage>>(
+        `/api/audit/personal-data-reads?client_id=${encodeURIComponent(clientId)}` +
+        `&limit=${params?.limit ?? 50}&offset=${params?.offset ?? 0}`,
+      ),
   },
   // "Verify Books" (task #244) — on-demand books-integrity check, mirroring
   // QuickBooks' Verify/Rebuild. Same engine as the nightly scheduled sweep
@@ -9307,6 +9314,29 @@ export type EmployeeYearTotalsRow = {
   pf_employee_paise: number;
   esi_employee_paise: number;
 };
+
+/** One row of the personal-data access log (POST-B-008, migration 799). */
+export interface PersonalDataRead {
+  id: string;
+  client_id: string | null;
+  read_by: string;
+  reader_email: string | null;
+  reader_role: string | null;
+  kind: "payroll" | "bank" | "document" | "export";
+  what: string;
+  route: string;
+  record_type: string | null;
+  record_id: string | null;
+  created_at: string;
+}
+
+export interface PersonalDataReadsPage {
+  rows: PersonalDataRead[];
+  total: number;
+  returned: number;
+  offset: number;
+  limit: number;
+}
 
 export type AuditPage = {
   entries: AuditEntry[];
