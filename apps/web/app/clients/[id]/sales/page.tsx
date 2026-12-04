@@ -103,6 +103,7 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { failureSentence, fetchBounded, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
+import { useSaveKey } from "@/lib/api/saveKey";
 // ── Types ──────────────────────────────────────────────────────────────────
 
 type SalesTab = "sales-cycle" | "invoices" | "recurring" | "customers" | "receipts" | "credit-notes" | "debit-notes" | "statements" | "interest" | "post-dated-cheques";
@@ -3845,6 +3846,8 @@ function ReceiptForm({
   onSaved: () => void;
   onCancel: () => void;
 }) {
+  // The key this form sends with its save (POST-B-279): a second press after a lost answer makes no second receipt.
+  const saveKey = useSaveKey();
   const today = todayIstISO();
   const [customerId, setCustomerId] = useState("");
   // The customers this client invoiced most recently go to the top of the picker (POST-A-155); nothing is pre-selected.
@@ -4113,8 +4116,9 @@ function ReceiptForm({
           ...registrationPayload(registrations.list, chosenRegistration, null),
         },
         token
-      , { timeoutMs: HELD_DIALOG_MS });
+      , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
       if (!result.success) throw new Error(result.error ?? "Failed to record receipt");
+      saveKey.renew();
 
       onSaved();
     } catch (err) {

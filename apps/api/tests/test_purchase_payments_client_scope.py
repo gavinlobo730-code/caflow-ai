@@ -79,7 +79,9 @@ def test_creating_a_payment_for_your_own_client_still_works(deny):
     data = pp.PurchasePaymentIn(client_id=MINE, vendor_id="V1", payment_date="2026-04-15", amount_paise=1000)
     out = pp.create_purchase_payment(data, current_user=USER)
     assert out["data"]["client_id"] == MINE
-    assert deny == [MINE]
+    # Asked twice, about the same client: by the save-key wrapper before it claims a key, and by the create's own body
+    # (POST-B-279). Every time it is asked, it is asked about the caller's own client.
+    assert deny and set(deny) == {MINE}
 
 
 # ══════════════════════════════════════════════════════════════════════════════

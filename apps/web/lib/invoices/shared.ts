@@ -10,6 +10,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { formatPaise } from "@/lib/services/formatting";
 import { errorMessage } from "@/lib/api";
 import { doingOf, fetchBounded, fetchPlain, jsonPlain, REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
+import { SAVE_KEY_HEADER } from "@/lib/api/saveKey";
 
 export * from "./gst";
 
@@ -43,7 +44,7 @@ export async function apiCall(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   body?: unknown,
   token?: string,
-  options: { timeoutMs?: number } = {},
+  options: { timeoutMs?: number; saveKey?: string } = {},
 ): Promise<{ success: boolean; data: unknown; error: string | null }> {
   // A connection that drops, or a gateway's page that arrives with a 200, throws the product's sentence (what the request was decides it: POST-A-410, POST-A-406).
   const doing = doingOf(method);
@@ -53,6 +54,8 @@ export async function apiCall(
     headers: {
       "Content-Type": "application/json",
       ...(t ? { Authorization: `Bearer ${t}` } : {}),
+      // A money-document create sends its editor's key, so a second press after a lost answer makes no second document (POST-B-279).
+      ...(options.saveKey ? { [SAVE_KEY_HEADER]: options.saveKey } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
   }, doing);

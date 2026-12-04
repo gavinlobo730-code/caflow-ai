@@ -31,6 +31,7 @@ import EntryHistory from "@/components/accounting/EntryHistory";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useJournalApprovalRule } from "@/lib/accounting/journalApprovalRule";
 import { editedJournalReference, removedJournalReferenceProblem } from "@/lib/accounting/journalReference";
+import { useSaveKey } from "@/lib/api/saveKey";
 
 function getEntryIdFromLocation(): string {
   if (typeof window === "undefined") return "";
@@ -44,6 +45,8 @@ function journalListHref(clientId: string): string {
 }
 
 export default function JournalEntryPageClient() {
+  // The key this page sends with the save that creates its entry (POST-B-279): a second press after a lost answer posts no second journal.
+  const saveKey = useSaveKey();
   const { clientId } = useClientNav();
   // Only used to stamp the timeline event below. An edit happened when it
   // happened, so the year is the current one — not whichever year a selector
@@ -167,7 +170,9 @@ export default function JournalEntryPageClient() {
           // not http(s) comes back as a 422 the CA can read rather than
           // becoming a click-to-execute "receipt" on the voucher.
           attachments: payload.attachments,
-        }) as ApiResp<{ id: string }>;
+        }, saveKey.current()) as ApiResp<{ id: string }>;
+        // Saved: a further entry from this page gets a key of its own (POST-B-279).
+        saveKey.renew();
         done(
           mode === "post" ? "journal_entry_posted" : "journal_entry_saved",
           mode === "post" ? "Journal entry posted" : "Journal entry saved (draft)",

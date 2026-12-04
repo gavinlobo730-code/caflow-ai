@@ -5474,7 +5474,9 @@ export const api = {
     // deployment, and this helper's one caller (six document-view drawers'
     // journal drill-through) now calls getJournalEntry below with the
     // document's own journal_entry_id instead of searching a date window.
-    createJournalEntry: (data: unknown) => request("/api/accounting/journal", { method: "POST", body: JSON.stringify(data) }),
+    /** `saveKey`: the editor's key (POST-B-279), so a second press after a lost answer posts no second journal. */
+    createJournalEntry: (data: unknown, saveKey?: string) => request("/api/accounting/journal", {
+      method: "POST", body: JSON.stringify(data), ...(saveKey ? { headers: { "Idempotency-Key": saveKey } } : {}) }),
     /** A spreadsheet of journals, payments, receipts and contras, posted voucher
      *  by voucher through the one posting kernel (accounting-17). `status` is required
      *  and has no default — `posted` goes on the books now, `draft` stays off

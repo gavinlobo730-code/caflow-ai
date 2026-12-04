@@ -79,6 +79,7 @@ import { removedDateProblem } from "@/lib/dates/removedDate";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
+import { useSaveKey } from "@/lib/api/saveKey";
 import { failureSentence } from "@/lib/api/failureSentence";
 // The page's request helpers are the invoice screens' (lib/invoices/shared): one place reads a refusal, and a request that gets no answer says the product's sentence
 // (POST-A-410). This page held a copy that read a failed status its own way and called `fetch` itself.
@@ -2571,6 +2572,9 @@ interface PaymentRow {
 }
 
 function Payments({ clientId, financialYear, onFinancialYearChange, openDoc }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void; openDoc?: string | null }) {
+  // The key the payment form sends with its save (POST-B-279): made afresh each time the form opens, so a second press after a lost
+  // answer makes no second payment, and the next payment is a save of its own.
+  const saveKey = useSaveKey();
   // Reversing a payment asks `accounting` `approve`, a Partner's alone (POST-A-455).
   const { can: canDo } = usePermissions();
   const mayReverse = canDo("accounting", "approve");
@@ -2786,7 +2790,7 @@ function Payments({ clientId, financialYear, onFinancialYearChange, openDoc }: {
 
   // Opening or closing the form starts it afresh: a refusal over the date is said in the banner at the top of the tab, and neither it nor
   // the date typed for the last payment may outlive the form it was said about.
-  function openPaymentForm() { setMsg(null); setPayDate(toDate()); setShowForm(true); }
+  function openPaymentForm() { setMsg(null); setPayDate(toDate()); saveKey.renew(); setShowForm(true); }
   function closePaymentForm() { setMsg(null); setShowForm(false); }
 
   async function handleSave() {
@@ -2848,8 +2852,9 @@ function Payments({ clientId, financialYear, onFinancialYearChange, openDoc }: {
           exchange_rate: isForeign ? exchangeRate : undefined,
         },
         token
-      , { timeoutMs: HELD_DIALOG_MS });
+      , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
       if (!result.success) throw new Error(result.error ?? "Failed to record payment");
+      saveKey.renew();
 
       // SAY WHAT WAS WITHHELD, IN THE ENGINE'S OWN WORDS. The server decides
       // whether any part of this payment is an advance (§194/§195 charge at
