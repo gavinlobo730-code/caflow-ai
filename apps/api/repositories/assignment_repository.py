@@ -64,6 +64,28 @@ class AssignmentRepository:
                .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return [r["client_id"] for r in (res.data or [])]
 
+    def read_only_for_user(self, firm_id: str, user_id: str) -> list[str]:
+        """Client ids a Partner has made read-only for this member (migration 797)."""
+        if _USE_MOCK:
+            return [a["client_id"] for a in _MOCK_ASSIGNMENTS
+                    if a["firm_id"] == firm_id and a["user_id"] == user_id and a.get("access") == "read_only"]
+        res = (_db().table("user_client_assignments").select("client_id")
+               .eq("firm_id", firm_id).eq("user_id", user_id).eq("access", "read_only").execute())
+        return [r["client_id"] for r in (res.data or [])]
+
+    def set_access(self, firm_id: str, user_id: str, client_id: str, access: str) -> "dict | None":
+        """Make an existing assignment full or read-only. None where the member is not assigned to the client: an assignment is
+        never created by this, because read-only access to a client the member does not reach would grant it."""
+        if _USE_MOCK:
+            for a in _MOCK_ASSIGNMENTS:
+                if a["firm_id"] == firm_id and a["user_id"] == user_id and a["client_id"] == client_id:
+                    a["access"] = access
+                    return a
+            return None
+        res = (_db().table("user_client_assignments").update({"access": access})
+               .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).execute())
+        return res.data[0] if res.data else None
+
     def list_for_client(self, firm_id: str, client_id: str) -> list[str]:
         """User ids assigned to a client."""
         if _USE_MOCK:

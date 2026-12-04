@@ -140,7 +140,11 @@ async def require_client_access(
         # M2: central client-assignment enforcement (Partner/Manager firm-wide;
         # Executive/Reviewer restricted to assigned clients). 404 on unauthorized.
         from core.authz import assert_client_access
-        assert_client_access(current_user, client_id)
+        # The guard gets the person before `rbac()` has marked a change on them, so it reads the route's own guards: a route that
+        # changes something is refused on a client a Partner has made read-only for this member (POST-B-345).
+        from core.permissions import ACTING_TO_CHANGE, route_change_actions
+        changes = route_change_actions(request.scope.get("route"))
+        assert_client_access({**current_user, ACTING_TO_CHANGE: changes[0]} if changes else current_user, client_id)
     return current_user
 
 

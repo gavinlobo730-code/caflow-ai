@@ -32,6 +32,8 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
     "domain/ai_copilot_service.py": (1, "the practice's own fee receivables are My practice's, a Partner's alone by role (guardrail G1), which no tick opens"),
     "domain/onboarding/first_run.py": (1, "says a Partner invites staff from the Team screen; `team:write` is a Partner's and is not given through a request"),
     "routers/lifecycle.py": (1, "tells the reader whom to ask: a Partner makes assignments"),
+    "routers/assignments.py": (1, "a statement about the role itself, which the code asks (`member.get('role') == 'Partner'`): a Partner "
+                                  "is firm-wide, so a Partner's access cannot be made read-only (POST-B-345)"),
     "routers/relationships.py": (1, "tells the reader whom to ask: a Partner makes assignments"),
     "routers/shared_reports.py": (1, "says a Partner can change access on the Team screen, which is true and does not say only"),
     "routers/year_end.py": (2, "the year-end's final approval and its reopen are a Partner's by role in the code (`allowed_roles`), not a permission"),

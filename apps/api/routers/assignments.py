@@ -9,6 +9,8 @@ core.authz). Every mutation is written to the audit_log.
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from typing import Literal
+
 from pydantic import BaseModel
 
 from models.common import api_response
@@ -27,6 +29,13 @@ _USE_MOCK = not os.environ.get("SUPABASE_URL")
 class AssignmentBody(BaseModel):
     user_id: str
     client_id: str
+
+
+class AccessBody(BaseModel):
+    user_id: str
+    client_id: str
+    #: 'read_only': the member reads the client and changes nothing in it (POST-B-345, migration 797). 'full': as an assignment gives.
+    access: Literal["full", "read_only"]
 
 
 class BulkAssignmentBody(BaseModel):
@@ -117,6 +126,29 @@ def remove_assignment(
     return api_response(True, {"user_id": user_id, "client_id": client_id, "removed": True})
 
 
+@router.patch("/access")
+def set_assignment_access(body: AccessBody, current_user: dict = Depends(rbac("assignment", "write"))):
+    """Make a member's access to one client read-only, or full again (POST-B-345, the owner's decision of 30-11-2026). A read-only member
+    reads the client and changes nothing in it, and works on their other clients as before. Only an existing assignment can be changed,
+    and a Partner, who sees every client, is never made read-only."""
+    firm_id = current_user.get("firm_id")
+    _validate_user_in_firm(body.user_id, firm_id)
+    _validate_client_in_firm(body.client_id, firm_id)
+    assert_client_access(current_user, body.client_id)
+    member = None if _USE_MOCK else user_repo.find_by_id(body.user_id, firm_id=firm_id)
+    if member and str(member.get("role") or "") == "Partner":
+        raise HTTPException(status_code=422, detail="A Partner sees every client, so a Partner's access cannot be made read-only.")
+    was = "read_only" if body.client_id in assignment_repo.read_only_for_user(firm_id, body.user_id) else "full"
+    row = assignment_repo.set_access(firm_id, body.user_id, body.client_id, body.access)
+    if row is None:
+        raise HTTPException(status_code=404, detail="This member is not assigned to this client. Assign the client to them first; "
+                                                    "then their access to it can be made read-only.")
+    log_event(firm_id, "user_client_assignment", body.client_id, "access",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"user_id": body.user_id, "access": was}, new_data={"user_id": body.user_id, "access": body.access})
+    return api_response(True, {"user_id": body.user_id, "client_id": body.client_id, "access": body.access})
+
+
 @router.get("/clients/{client_id}")
 def list_client_assignments(client_id: str, current_user: dict = Depends(rbac("assignment", "read"))):
     """User ids assigned to a client.
@@ -146,4 +178,6 @@ def list_user_assignments(user_id: str, current_user: dict = Depends(rbac("assig
     eff = effective_client_ids(current_user)
     if eff is not None:
         client_ids = [cid for cid in client_ids if str(cid) in eff]
-    return api_response(True, {"user_id": user_id, "client_ids": client_ids})
+    read_only = set(assignment_repo.read_only_for_user(firm_id, user_id))
+    return api_response(True, {"user_id": user_id, "client_ids": client_ids,
+                               "read_only_client_ids": [cid for cid in client_ids if cid in read_only]})

@@ -281,7 +281,11 @@ def test_the_endpoint_carries_that_gate_and_the_patch_does_not():
     # And it actually refuses. An Executive keeps the PATCH and loses the plug.
     executive = {"firm_id": FIRM, "id": "u-2", "auth_user_id": "auth-2",
                  "role": "Executive"}
-    assert patch(current_user=executive) is executive
+    # The guard lets the Executive through; since POST-B-345 a guard on a change hands on a copy marked as changing (so a client the
+    # person may only read refuses it), which is the same person with that one key more.
+    from core.permissions import ACTING_TO_CHANGE
+    passed = patch(current_user=executive)
+    assert {k: v for k, v in passed.items() if k != ACTING_TO_CHANGE} == executive and passed[ACTING_TO_CHANGE] == "banking:write"
     with pytest.raises(HTTPException) as e:
         adjustment(current_user=executive)
     assert e.value.status_code == 403
