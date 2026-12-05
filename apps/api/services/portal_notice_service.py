@@ -211,6 +211,42 @@ def client_wrote(firm_id: str, client_id: str, message: dict,
     return result
 
 
+def client_sent_document(firm_id: str, client_id: str, request: dict, document: dict,
+                         sender_name: Optional[str] = None) -> dict:
+    """The client sent a file through the portal against a request (POST-B-327): an in-app notification to each assigned member of
+    staff (the firm's Partners where nobody is), pointing at the client's portal requests. NO MAIL: the mail the staff can choose is
+    the one about a message, and a file is not a message; the notice says what arrived and where it is. Never raises."""
+    result = {"notified": 0}
+    try:
+        client_name = mail.client_names(firm_id, [client_id]).get(str(client_id), "A client")
+        title = str(request.get("title") or "").strip() or "a document request"
+        file_name = str(document.get("file_name") or "a file")
+        link = f"/client-portal?client={client_id}&tab=requests"
+        for person in mail.staff_for_client(firm_id, client_id):
+            try:
+                _create_notification({
+                    "firm_id": firm_id,
+                    "user_id": person["id"],
+                    "client_id": client_id,
+                    "type": rules.PORTAL_MESSAGE_NOTIFICATION_TYPE,
+                    "title": f"{client_name} sent a file through the portal",
+                    "body": f"{sender_name or client_name} sent {file_name} for: {title}. It is in the client's documents.",
+                    "severity": "medium",
+                    "action_url": link,
+                    "metadata": {"client_id": str(client_id), "document_request_id": str(request.get("id") or ""),
+                                 "document_id": str(document.get("id") or "")},
+                    "is_read": False,
+                    "is_archived": False,
+                })
+                result["notified"] += 1
+            except Exception:                                   # noqa: BLE001
+                _logger.warning("caflow.portal_notice: upload notification for user %s failed",
+                                person.get("id"), exc_info=True)
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: client_sent_document failed", exc_info=True)
+    return result
+
+
 # ── (c) the firm-wide unread count ───────────────────────────────────────────
 
 def unread_summary(firm_id: str, allowed_client_ids: Optional[set]) -> dict:

@@ -18,15 +18,16 @@ import os
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
 from models.common import api_response
 from core.portal_auth import get_current_portal_client
 from core.storage_door import storage_folder
+from core.uploads import accept_upload
 from core.query_day import query_day
-from services import portal_data_service
+from services import portal_data_service, portal_upload_service
 from services.payments import availability as online_payment
 
 router = APIRouter(prefix="/api/portal/self", tags=["portal_data"])
@@ -250,15 +251,25 @@ def portal_document_requests(portal: dict = Depends(get_current_portal_client)):
     rest, oldest before newest — the reverse of every other list here, because
     the request that has been waiting longest is the one holding work up.
 
-    READ-ONLY, AND THE UPLOAD IS DELIBERATELY NOT BUILT. Fulfilling a request
-    means writing a file into the firm's own document store, and migration
-    005's storage policies admit no portal principal; granting one is a
-    decision about quota, scanning and what lands in a CA's audit file rather
-    than a missing endpoint. Named on the screen so a client is told where to
-    send the papers instead of being shown a button that fails."""
+    `upload` is the server's own limits for sending a file against a request
+    (POST-B-327), so the screen states them and keeps no copy."""
     rows = portal_data_service.list_document_requests(
         portal["firm_id"], portal["client_id"])
-    return api_response(True, {"requests": rows})
+    return api_response(True, {"requests": rows, "upload": portal_upload_service.policy()})
+
+
+@router.post("/document-requests/{request_id}/upload")
+def portal_upload_against_request(request_id: str, file: UploadFile = File(...),
+                                  portal: dict = Depends(get_current_portal_client)):
+    """Send one file against one of this client's own document requests (POST-B-327, the owner's decision of 29-11-2026).
+
+    The file goes through the server and into the client's own folder (`services/portal_upload_service`): read within a bound,
+    recognised by its bytes, PDF, image or Excel only, 10 MB at most, twenty a request; the request records it and is fulfilled,
+    the upload is in the edit log naming the portal contact, and the staff assigned to the client are told. A request of another
+    client answers as a missing one. NOT scanned for viruses (the owner's cost question), and nothing in the client's books moves."""
+    req = portal_upload_service.open_request(portal, request_id)
+    accepted = accept_upload(file, **portal_upload_service.ACCEPT)
+    return api_response(True, portal_upload_service.receive(portal, req, accepted))
 
 
 @router.get("/messages")

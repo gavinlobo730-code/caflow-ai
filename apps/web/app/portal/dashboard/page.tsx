@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import { api, type ApiResp } from "@/lib/api";
 import type {
-  PortalDocument, PortalDocumentRequest, PortalMessage,
+  PortalDocument, PortalDocumentRequest, PortalMessage, PortalUploadPolicy,
 } from "@/lib/api";
+import { RequestUpload } from "@/components/portal/RequestUpload";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { hasEmployeePortalAccess } from "@/lib/portal/employeeAccess";
 import { formatPaise, formatDate } from "@/lib/services/formatting";
@@ -137,6 +138,8 @@ export default function PortalDashboardPage() {
   const [statement, setStatement] = useState<PortalStatement | null>(null);
   const [documents, setDocuments] = useState<PortalDocument[] | null>(null);
   const [requests, setRequests] = useState<PortalDocumentRequest[] | null>(null);
+  // The server's limits for sending a file against a request (POST-B-327), served with the list; null until it says.
+  const [uploadPolicy, setUploadPolicy] = useState<PortalUploadPolicy | null>(null);
   const [messages, setMessages] = useState<PortalMessage[] | null>(null);
   const [draft, setDraft] = useState("");
   const [stmtStart, setStmtStart] = useState<string>("");
@@ -281,6 +284,8 @@ export default function PortalDashboardPage() {
       } else if (key === "requests" && requests === null) {
         const r = await api.portalSelf.documentRequests(client);
         setRequests(arrayOrEmpty<PortalDocumentRequest>(r.data?.requests));
+        const policy = r.data?.upload;
+        setUploadPolicy(policy && Array.isArray(policy.accepted) && typeof policy.max_bytes === "number" ? policy : null);
       } else if (key === "messages" && messages === null) {
         const r = await api.portalSelf.messages(client);
         setMessages(arrayOrEmpty<PortalMessage>(r.data?.messages));
@@ -660,7 +665,9 @@ export default function PortalDashboardPage() {
               {requests === null ? (sectionFailed["requests"] ? <ErrorRetry onRetry={() => loadSection("requests", activeClient!)} /> : <Loading />) : requests.length === 0 ? (
                 <PortalEmpty label="Your accountant has not asked you for anything." />
               ) : (
-                <PortalTable head={["What is needed", "Asked", "Status"]}>
+                <>
+                {uploadPolicy && <p className="mb-2 text-2xs text-ps-label" data-upload-policy="">{uploadPolicy.sentence}</p>}
+                <PortalTable head={uploadPolicy ? ["What is needed", "Asked", "Status", "Send a file"] : ["What is needed", "Asked", "Status"]}>
                   {requests.map((r) => (
                     <PortalRow key={r.id}>
                       <td className="px-3 py-2">
@@ -683,9 +690,18 @@ export default function PortalDashboardPage() {
                           danger={r.status !== "fulfilled" && !!r.is_urgent}
                         />
                       </td>
+                      {uploadPolicy && (
+                        <td className="px-3 py-2">
+                          <RequestUpload requestId={r.id} title={r.title} clientId={activeClient ?? undefined} policy={uploadPolicy}
+                            onSent={(answer) => setRequests((rows) => (rows ?? []).map((x) => x.id === r.id
+                              ? { ...x, status: answer.request.status, fulfilled_at: answer.request.fulfilled_at }
+                              : x))} />
+                        </td>
+                      )}
                     </PortalRow>
                   ))}
                 </PortalTable>
+                </>
               )}
             </PortalPanel>
           )}

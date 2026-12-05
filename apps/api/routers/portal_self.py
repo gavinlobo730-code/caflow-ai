@@ -72,15 +72,17 @@ def portal_me(portal: dict = Depends(get_current_portal_client)):
 # present and complete, absent, or present with something a client has to be
 # told — and the one that matters is Document Requests, where fulfilling means
 # writing into the firm's own document store and migration 005's storage
-# policies admit no portal principal. Saying so beats a button that 403s, and
-# beats hiding the section, which is what the browser used to do.
+# policies admit no portal principal. Saying so beat a button that 403s, and
+# beat hiding the section, which is what the browser used to do. Since POST-B-327
+# the server takes the file itself (`portal_upload_service`), so the note says
+# where a file goes instead of that it cannot be sent.
 _DASHBOARD_SECTIONS = [
     {"key": "documents",  "label": "Documents",          "available": True,
      "note": None},
     {"key": "requests",   "label": "Document Requests",  "available": True,
-     "note": ("You can see what your accountant has asked for. Uploading here "
-              "is not available yet — send the papers the way you usually do, "
-              "or reply under Messages.")},
+     # The upload is built (POST-B-327): the limits are served with the list itself (`upload`), so this note says only where a file goes.
+     "note": ("Send what your accountant has asked for against each request: a PDF, a photo or an "
+              "Excel file. It goes into your folder with them, and they are told it has arrived.")},
     {"key": "messages",   "label": "Messages",           "available": True,
      "note": None},
     {"key": "invoices",   "label": "Invoices",           "available": True,

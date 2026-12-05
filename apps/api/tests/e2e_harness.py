@@ -266,6 +266,8 @@ class _Query:
     def like(self, col, pat): return self._add("like", col, pat)
     def ilike(self, col, pat): return self._add("ilike", col, pat)
     def or_(self, expr): return self._add("or", None, expr)
+    # An array column holding every one of the values (PostgREST `cs`, Postgres `@>`): a portal upload is found by its request's tag.
+    def contains(self, col, vals): return self._add("contains", col, list(vals))
 
     @property
     def not_(self):
@@ -331,6 +333,7 @@ class _Query:
         if kind == "ilike": return cls._ilike(rv, val)
         if kind == "not_eq": return rv != val
         if kind == "or":    return cls._or_expr(row, val)
+        if kind == "contains": return isinstance(rv, (list, tuple)) and all(v in rv for v in val)
         raise NotImplementedError(f"FakeDB filter not implemented: {kind}")
 
     _OR_OPS = {"eq", "neq", "gt", "gte", "lt", "lte", "is", "ilike", "like"}

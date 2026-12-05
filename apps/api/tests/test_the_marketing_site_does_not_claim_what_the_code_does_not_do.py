@@ -12,7 +12,9 @@ clients' books.
   07  Tally import of ledgers and journals that "post through the same ledger"
       (it writes customers and vendors only); "the ITR JSON, 24Q and 26Q ready to
       file" (keying sheets only); "they upload it to the portal" (the portal
-      upload is deliberately not built); "payslips to download" (the download is
+      upload was not built then; since 5-12-2026, POST-B-327, a client can send
+      a PDF, photo or Excel file against a request, and the site says so only in
+      the owner's website pass, so the pattern stays until then); "payslips to download" (the download is
       a staff-only route); "an assistant that already knows your practice"; and
       "100% of filings reviewed by a CA" (nothing can be filed, so it is true of
       everything and says nothing).
