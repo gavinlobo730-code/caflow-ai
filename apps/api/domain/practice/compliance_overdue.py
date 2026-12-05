@@ -43,6 +43,38 @@ def is_filed(status: Optional[str]) -> bool:
     return status in FILED
 
 
+#: The three words a reader that speaks the retired `compliance_calendar` vocabulary keys on (POST-B-326): filed, not applicable ("na",
+#: the browser's settled pair with "filed") and pending. The obligation's own workflow state is the fact; these words are derived from it.
+CALENDAR_FILED, CALENDAR_NOT_APPLICABLE, CALENDAR_PENDING = "filed", "na", "pending"
+
+
+def calendar_filing_status(status: Optional[str]) -> str:
+    """An obligation's workflow state in the three words the firm-level trackers, the risk register and the capacity forecast key on.
+
+    THE OLD CALENDAR IS RETIRED AND ITS WORDS ARE DERIVED HERE, ONCE (POST-B-326). Those readers used to read `compliance_calendar`,
+    a second deadline table whose `filing_status` nothing kept in step with `compliance_records`, so a partner could be told a return
+    was filed on one screen and not started on the next. They read the obligation store now and take its state through this function:
+    Filed or Completed is "filed", Not Required is "na", and everything else, a hand-set Overdue included, is "pending" (whether a
+    pending obligation is late is `is_overdue`'s question, asked of the date)."""
+    if is_filed(status):
+        return CALENDAR_FILED
+    if status == NOT_REQUIRED:
+        return CALENDAR_NOT_APPLICABLE
+    return CALENDAR_PENDING
+
+
+def obligation_kind(record: dict) -> str:
+    """The kind of return or deposit an obligation is, in the words the generator writes (GSTR1, TDS26Q, ADVANCE_TAX): its
+    `obligation_type`, or, for a record a CA created by hand with none, its `compliance_type`."""
+    return str(record.get("obligation_type") or record.get("compliance_type") or "")
+
+
+def as_calendar_entry(record: dict) -> dict:
+    """An obligation as the calendar-shaped entry those readers key on: `compliance_type` is its kind and `filing_status` its state in the
+    three words (`calendar_filing_status`). The record's own keys are kept, so nothing it carries is lost on the way."""
+    return {**record, "compliance_type": obligation_kind(record), "filing_status": calendar_filing_status(record.get("status"))}
+
+
 def is_overdue(record: dict, today: date) -> bool:
     status = record.get("status")
     if is_settled(status):

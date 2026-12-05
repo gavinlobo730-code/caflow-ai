@@ -91,15 +91,12 @@ const ITR_FORMS = ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6", "ITR-7"
 type ITRForm = (typeof ITR_FORMS)[number];
 
 /**
- * `compliance_calendar.compliance_type` is CHECK-constrained to a fixed
- * vocabulary (GSTR1/GSTR3B/GSTR9/ITR/TDS24Q/TDS26Q/ADVANCE_TAX/TCS_RETURN/
- * MCA_AOC4/MCA_MGT7) and holds no per-form ITR value — every insert of
- * "ITR-1".."ITR-7" violated `compliance_calendar_compliance_type_check` and
- * 400'd, so no CA could ever add a manual ITR deadline (the tracker stayed
- * permanently at "0 Total ITRs Due"). The row is always written as the bare
- * "ITR" the constraint allows; WHICH form it is has no column of its own, so
- * it travels in `notes` instead — the only place that fact can be recorded
- * without a migration. `itrFormLabel` is the one place that reads it back.
+ * An income-tax obligation's kind is the bare "ITR": the generator writes one
+ * ITR obligation per client per financial year, and the retired calendar's
+ * CHECK held no per-form value either (every insert of "ITR-1".."ITR-7" used
+ * to 400, so no CA could add a manual ITR deadline). WHICH form it is has no
+ * column of its own, so it travels in `notes` — the obligation's own notes
+ * since POST-B-326. `itrFormLabel` is the one place that reads it back.
  */
 function itrFormLabel(entry: ITREntry): string {
   return entry.notes?.trim() || "ITR";
@@ -110,9 +107,9 @@ function itrFormLabel(entry: ITREntry): string {
  * Year" while behaving as one — which was the second half of the same bug.
  *
  * FY_PERIOD (below) maps "2025-26" to 1 Apr 2025 – 31 Mar 2026, which is the
- * FINANCIAL year, and that pair is what is written to compliance_calendar's
+ * FINANCIAL year, and that pair is what is written to the obligation's
  * period_start / period_end. fyFromPeriodStart reads the same label back off a
- * stored row, and routers/compliance.py's seeder writes the same pair. Only the
+ * stored row, and the obligation generator writes the same pair. Only the
  * deleted DUE_DATE_* tables read the label the other way, giving 31 July 2025
  * for a period that ends in March 2026 — a return quoted a year before the year
  * it reports on had finished. The backend computes from the period, so the date
@@ -894,8 +891,9 @@ export default function IncomeTaxPage() {
           Deadlines screen, the hub, the dashboard and the health score read the obligation records. A person who finds fewer rows here
           than on Deadlines is told why, in words, rather than left to think something was lost. */}
       <p className="text-xs text-ps-label" data-testid="tracker-source-note">
-        This tracker lists the income-tax returns recorded in the filing calendar. It is not the full list of what is due:{" "}
-        <Link href="/deadlines" className="text-brand underline">Deadlines</Link> lists every obligation.
+        This tracker lists the income-tax returns on the deadline list, the same obligations Deadlines shows, and marking one filed here
+        marks it filed there. <Link href="/deadlines" className="text-brand underline">Deadlines</Link> lists every other kind of
+        obligation as well.
       </p>
 
       {/* Summary cards */}

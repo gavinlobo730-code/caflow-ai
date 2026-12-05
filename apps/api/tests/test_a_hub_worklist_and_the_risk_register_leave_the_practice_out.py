@@ -53,15 +53,15 @@ def _register_db(with_practice_rows: bool = True) -> FakeDB:
     db.seed("clients", {"id": A, "firm_id": FIRM, "client_name": "Acme Ltd", "gstin": "", "pan": "AABCU9603R", "is_internal": False})
     db.seed("clients", {"id": P, "firm_id": FIRM, "client_name": "Our Practice", "gstin": "", "pan": "AABFP1234Q", "is_internal": True})
     if with_practice_rows:
-        db.seed("compliance_calendar", {"id": "cal-p", "firm_id": FIRM, "client_id": P, "compliance_type": "GSTR3B",
-                                        "due_date": "2020-01-20", "filing_status": "pending"})
+        db.seed("compliance_records", {"id": "cal-p", "firm_id": FIRM, "client_id": P, "compliance_type": "GST",
+                                       "obligation_type": "GSTR3B", "due_date": "2020-01-20", "status": "Not Started"})
         db.seed("loans", {"id": "loan-p", "firm_id": FIRM, "client_id": P, "lender_name": "Bank", "loan_type": "term",
                           "outstanding_paise": 100_000_00, "status": "overdue"})
         db.seed("government_notices", {"id": "n-p", "firm_id": FIRM, "client_id": P, "notice_type": "income_tax",
                                        "authority": "Income Tax Dept", "reference_no": None, "issue_date": "2026-10-01",
                                        "response_due_date": "2026-10-30", "status": "open", "ca_approved": False})
-    db.seed("compliance_calendar", {"id": "cal-a", "firm_id": FIRM, "client_id": A, "compliance_type": "GSTR3B",
-                                    "due_date": "2020-01-20", "filing_status": "pending"})
+    db.seed("compliance_records", {"id": "cal-a", "firm_id": FIRM, "client_id": A, "compliance_type": "GST",
+                                   "obligation_type": "GSTR3B", "due_date": "2020-01-20", "status": "Not Started"})
     return db
 
 

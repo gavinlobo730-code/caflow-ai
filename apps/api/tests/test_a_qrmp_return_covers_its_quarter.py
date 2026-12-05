@@ -145,17 +145,21 @@ def test_a_quarters_key_is_still_a_six_digit_mmyyyy():
 
 
 def test_the_key_is_the_quarters_first_month_because_the_lock_path_already_is():
-    """`routers/compliance.py::mark_compliance_filed` writes the filings row for
-    a quarterly obligation with `period = f"{start[5:7]}{start[0:4]}"` off the
-    calendar row's own period_start, and `_unsubmitted_workspace_return` looks
-    the prepared return up under that same key. Keying on the quarter END here
-    would have left both reading a key nothing writes."""
+    """The filings row for a quarterly obligation is written with
+    `period = f"{start[5:7]}{start[0:4]}"` off the obligation's own period_start
+    (`gst_filing_record_service`, which the obligation's door calls; the
+    firm-level tracker's tick IS that door since POST-B-326), and the tracker's
+    `_unsubmitted_workspace_return` looks the prepared return up under the same
+    key. Keying on the quarter END here would have left both reading a key
+    nothing writes."""
     import routers.compliance as compliance_router
+    import services.gst_filing_record_service as filing_record
 
-    src = inspect.getsource(compliance_router)
-    assert 'f"{start[5:7]}{start[0:4]}"' in src, (
+    assert 'f"{start[5:7]}{start[0:4]}"' in inspect.getsource(filing_record), (
         "the merged half of GST-11 chose the quarter's FIRST month; if that "
         "moved, this module's key has to move with it")
+    assert 'f"{period_start[5:7]}{period_start[0:4]}"' in inspect.getsource(compliance_router), (
+        "the tracker's look-up of a prepared return no longer keys on the quarter's first month")
     assert return_period.resolve(JUNE, registrations.QUARTERLY).key == APRIL
 
 

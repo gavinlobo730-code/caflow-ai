@@ -29,8 +29,9 @@ WHAT THIS ASSERTS
       left exactly as it was.
     * A QRMP quarter is judged on the QUARTER's end (Rule 61A with the proviso
       to s.39(1)), not its first month's.
-    * The calendar door (`PATCH /api/compliance/calendar/{id}/filed`) refuses a
-      pre-period date BEFORE it writes the calendar row, for the same reason.
+    * The tracker door (`PATCH /api/compliance/calendar/{id}/filed`), the
+      obligation's own since POST-B-326, refuses a pre-period date BEFORE the
+      obligation moves, for the same reason.
     * Every status other than "submitted" is unaffected: approving a return does
       not need a filing date, because nothing has been filed.
 """
@@ -364,7 +365,7 @@ def test_a_qrmp_return_is_judged_on_its_quarter_through_the_route(world):
 
 
 # ══════════════════════════════════════════════════════════════════════════════
-# the calendar door — refused before the calendar row is written
+# the tracker door — the obligation's own, refused before anything moves
 # ══════════════════════════════════════════════════════════════════════════════
 
 PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
@@ -373,44 +374,51 @@ PARTNER = {"id": "u1", "firm_id": "F1", "role": "Partner",
 
 @pytest.fixture
 def calendar(monkeypatch):
+    """The firm-level tracker's Mark Filed (`PATCH /api/compliance/calendar/{id}/filed`) walks the OBLIGATION to Filed through its own
+    door since POST-B-326; the retired calendar row it used to write is gone. The obligation store runs in its mock mode and the filing
+    row lands in the one in-memory database."""
     import routers.compliance as mod
+    import services.audit_service as au
+    import services.timeline_service as ts
+    from domain import compliance_record_service as crs
+    from mock_data import MOCK_COMPLIANCE_RECORDS
+    from repositories.compliance_records_repository import compliance_records_repo
+    MOCK_COMPLIANCE_RECORDS.clear()
     d = FakeDB()
-    monkeypatch.setattr(mod, "_USE_MOCK", False)
-    monkeypatch.setattr(mod, "log_event", lambda *a, **k: None)
-    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: d)
-    # `filings` is written with the privileged client (see record_filing); in this test the one database is both.
-    monkeypatch.setattr("core.db_provider.service_db_or_none", lambda: d)
-    monkeypatch.setenv("SUPABASE_URL", "https://fake.supabase.test")
     d.seed("firms", {"id": "F1", "name": "F1", "locked_financial_years": []})
-    d.seed("compliance_calendar", {
-        "id": "CAL1", "firm_id": "F1", "client_id": "C1",
-        "compliance_type": "GSTR3B", "period_start": "2026-06-01",
-        "period_end": "2026-06-30", "due_date": "2026-07-20",
-        "filing_status": "pending", "filed_date": None, "arn_number": None})
+    monkeypatch.setattr(crs, "_filing_db", lambda: d)
+    monkeypatch.setattr(mod, "_USE_MOCK", False)
+    monkeypatch.setattr(mod, "_tracker_db", lambda: d)
+    monkeypatch.setattr(au, "log_event", lambda *a, **k: None)
+    monkeypatch.setattr(ts.timeline_service, "log", lambda *a, **k: None)
+    rec = compliance_records_repo.create({
+        "firm_id": "F1", "client_id": "C1", "compliance_type": "GST", "obligation_type": "GSTR3B", "period_label": "GSTR-3B June 2026",
+        "period_start": "2026-06-01", "period_end": "2026-06-30", "due_date": "2026-07-20", "status": "Not Started"})
     app = FastAPI()
     app.include_router(mod.router)
     app.dependency_overrides[get_current_user] = lambda: PARTNER
-    return TestClient(app, raise_server_exceptions=False), d
+    yield TestClient(app, raise_server_exceptions=False), d, rec, compliance_records_repo
+    MOCK_COMPLIANCE_RECORDS.clear()
 
 
 def test_the_calendar_door_refuses_a_pre_period_date_and_writes_nothing(calendar):
-    client, d = calendar
+    client, d, rec, repo = calendar
 
-    r = client.patch("/api/compliance/calendar/CAL1/filed",
+    r = client.patch(f"/api/compliance/calendar/{rec['id']}/filed",
                      json={"filed_date": "2026-06-10", "arn": "AA1"})
 
     assert r.status_code == 422, r.text
-    assert "before the period it declares ended on 2026-06-30" in r.text
-    assert d.rows("compliance_calendar")[0]["filing_status"] == "pending", \
-        "the tick was recorded and the period was not locked"
+    assert "2026-06-30" in r.text
+    assert repo.find_by_id(rec["id"])["status"] == "Not Started", "the tick was recorded and the period was not locked"
     assert d.rows("filings") == []
 
 
 def test_the_calendar_door_still_records_a_date_after_the_period(calendar):
-    client, d = calendar
+    client, d, rec, repo = calendar
 
-    r = client.patch("/api/compliance/calendar/CAL1/filed",
+    r = client.patch(f"/api/compliance/calendar/{rec['id']}/filed",
                      json={"filed_date": "2026-07-20", "arn": "AA1"})
 
     assert r.status_code == 200, r.text
     assert d.rows("filings")[0]["filed_date"] == "2026-07-20"
+    assert repo.find_by_id(rec["id"])["status"] == "Filed"

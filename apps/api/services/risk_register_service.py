@@ -18,14 +18,15 @@ SCOPE
 
 READS
 
-    Every one is paged through `core.db_paging.fetch_all`. `compliance_calendar`
-    carries a row per obligation per client per period, so a fifty-client book
+    Every one is paged through `core.db_paging.fetch_all`. The obligation store
+    (`compliance_records`, the one deadline list since POST-B-326 retired
+    `compliance_calendar`) carries a row per obligation per client per period, so a fifty-client book
     passes PostgREST's ~1000-row cap inside a year — and the cap is silent, so
     an unpaged read produces a register that is short by an unknown amount with
     nothing on the screen to say so. That is exactly the defect the browser's
     own Export had before it was paged.
 
-    The calendar is read ONCE and used three times — overdue filings, TDS
+    The obligations are read ONCE and used three times — overdue filings, TDS
     defaults and the recent-activity set — rather than once per question.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This reads and reports. It
@@ -39,6 +40,7 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
+from domain.practice.compliance_overdue import as_calendar_entry
 from domain.risk import register as rule
 from services.compliance_engine import advance_tax_due_dates
 
@@ -89,15 +91,19 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
     # a single fetch answers both; narrowing to only the overdue half would make
     # every client with nothing overdue look inactive.
     since = (as_at - timedelta(days=rule.INACTIVE_AFTER_DAYS)).isoformat()
-    calendar = fetch_all(
+    # The obligation store, each row put into the words the register's rule keys on by the one function that derives them (POST-B-326):
+    # this read `compliance_calendar`, a second deadline table nothing kept in step with this one, so the register could call a return
+    # overdue that Deadlines showed filed. A deleted obligation owes nothing.
+    calendar = [as_calendar_entry(r) for r in fetch_all(
         lambda: _scoped(
-            db.table("compliance_calendar")
-            .select("id, client_id, compliance_type, due_date, filing_status")
-            .eq("firm_id", firm_id),
+            db.table("compliance_records")
+            .select("id, client_id, obligation_type, compliance_type, due_date, status")
+            .eq("firm_id", firm_id)
+            .is_("deleted_at", "null"),
             client_ids,
         ),
-        label="risk_register.compliance_calendar",
-    )
+        label="risk_register.compliance_records",
+    )]
 
     recent = {
         str(e.get("client_id"))

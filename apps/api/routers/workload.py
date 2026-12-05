@@ -4,6 +4,7 @@ from models.common import api_response
 from core.permissions import rbac
 from core.authz import filter_by_client
 from domain.practice import obligation_estimate, task_estimate
+from domain.practice.compliance_overdue import obligation_kind
 from repositories.compliance_effort_repository import compliance_effort_repo
 from core.db_paging import fetch_all
 from repositories.capacity_repository import capacity_repo, DEFAULT_WEEKLY_HOURS, DEFAULT_MAX_TASKS
@@ -110,17 +111,18 @@ def _refuse_type(value: str) -> str:
 
 @router.get("/obligation-estimates")
 def list_obligation_estimates(current_user: dict = Depends(rbac("workload", "read"))):
-    """What this practice says one filing of each obligation type takes (POST-A-212), with the types its calendar holds that have no
+    """What this practice says one filing of each obligation type takes (POST-A-212), with the types its obligations hold that have no
     figure yet, so a screen can ask for them. Nothing is defaulted: a type with no figure is an unknown, and the forecast counts it as
     an item without an estimate. Firm-wide names only (no client, no count per client), read for the firm's own calendar."""
     firm_id = current_user["firm_id"]
     rows = compliance_effort_repo.find_all(firm_id=firm_id)
     recorded = {r["compliance_type"] for r in rows}
+    # The kinds the obligation store holds (POST-B-326: the retired calendar held a different population), in the generator's words.
     calendar = fetch_all(
-        lambda: _get_db().table("compliance_calendar").select("id, compliance_type, client_id").eq("firm_id", firm_id),
+        lambda: _get_db().table("compliance_records").select("id, obligation_type, compliance_type, client_id")
+        .eq("firm_id", firm_id).is_("deleted_at", "null"),
         label="workload.obligation_estimate_types")
-    seen = sorted({str(o["compliance_type"]) for o in filter_by_client(current_user, calendar)
-                   if o.get("compliance_type")} - recorded)
+    seen = sorted({obligation_kind(o) for o in filter_by_client(current_user, calendar) if obligation_kind(o)} - recorded)
     return api_response(True, {
         "estimates": [{"compliance_type": r["compliance_type"], "estimated_minutes": r["estimated_minutes"],
                        "updated_at": r.get("updated_at")} for r in rows],
@@ -207,7 +209,7 @@ def capacity_risk_forecast(
 
     Uses the SAME service-role client as the rest of this router (see
     `_get_db`'s docstring) — `capacity_risk_service.capacity_risk` reads
-    `users` for the roster alongside `tasks`/`compliance_calendar`/
+    `users` for the roster alongside `tasks`/`compliance_records`/
     `user_capacity`, and a caller-JWT client would silently under-report the
     team to "1 person" the same way `get_team_workload` did."""
     try:

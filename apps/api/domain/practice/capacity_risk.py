@@ -31,10 +31,11 @@ THE HARD PART IS WHAT NOT TO INVENT, and there are two of them.
     size and configured hours are reported BESIDE it, never multiplied into it.
 
 A COMPLIANCE OBLIGATION AND ITS TASK ARE ONE PIECE OF WORK.
-`compliance_calendar.task_id` (migration 006) exists precisely because a filing
-obligation is often worked as a task, so counting both would double every
-GSTR-1 in the forecast — the biggest single population in the table. Deduped on
-that column, and the answer says how many were folded.
+`tasks.compliance_record_id` (migration 003) names the obligation a task is
+working, because a filing obligation is often worked as a task, so counting both
+would double every GSTR-1 in the forecast — the biggest single population.
+Deduped on that column, and the answer says how many were folded. (The retired
+`compliance_calendar` carried the link the other way, `task_id`; POST-B-326.)
 
 NO DATABASE HANDLE. `services/capacity_risk_service.py` fetches.
 """
@@ -80,11 +81,6 @@ NOT_FORECAST: tuple[str, ...] = (
     "Anything about a task with no due date. It is counted in the backlog "
     "figure and falls in no week, because putting it in this week would make "
     "the first bar wrong every time somebody forgets a date.",
-    "The obligations listed on Deadlines and on each client's Compliance tab. "
-    "The forecast counts the filing calendar the firm-level GST and income-tax "
-    "trackers show; the obligations generated from an engagement are kept in a "
-    "second list it does not read yet, so they fall in no week here and no "
-    "filing time stated for their kind reaches them.",
 )
 
 
