@@ -37,6 +37,7 @@ from tests._property import kernel
 API = Path(__file__).resolve().parents[1]
 MODULE = API / "domain" / "reporting" / "report_schedule.py"
 MIGRATION_031 = API / "migrations" / "031_employee_portal.sql"
+MIGRATION_791 = API / "migrations" / "791_a_scheduled_report_is_prepared_and_kept_until_a_person_sends_it.sql"
 
 D = date.fromisoformat
 
@@ -68,20 +69,20 @@ def test_the_ids_are_unique_and_include_every_value_the_table_can_hold_today():
     stored = set(re.findall(r"'([a-z_]+)'", check.group(1)))
     assert stored == {"pl", "balance_sheet", "gst_summary", "tds_summary", "payroll_summary"}
     assert stored <= set(ids)
-    assert not {k.id for k in R.REPORT_KINDS if k.available} & stored, (
-        "an available kind is a NEW value for the CHECK; the run-table migration widens it")
+    # Migration 791 replaced that CHECK with one holding the five and the four it added; every kind, available or not, is a
+    # value the table takes, so making one schedulable needs no migration (POST-A-622 found this: its line assumed one).
+    widened = re.search(r"scheduled_reports_report_type_check\s+CHECK \(report_type IN \(([^)]*)\)\)", MIGRATION_791.read_text())
+    assert set(re.findall(r"'([a-z_]+)'", widened.group(1))) == set(ids)
 
 
-@pytest.mark.parametrize("report_type", ["pl", "balance_sheet"])
-def test_a_report_the_server_makes_but_the_run_register_does_not_take_is_refused_and_says_it_downloads(report_type):
-    """POST-B-171 made the Profit and Loss and the Balance Sheet downloadable; scheduling them waits for the run register to accept
-    the kind (POST-A-622), and the refusal must not say the server makes no document of a report it now makes."""
-    problem = R.kind_problem(report_type)
-    assert problem.code == "report_unavailable"
-    assert "cannot be scheduled" in problem.sentence and "can be downloaded" in problem.sentence
-    assert "makes no" not in problem.sentence
-    with pytest.raises(ValueError):
-        R.export_params(report_type, R._month_period(2026, 9))
+@pytest.mark.parametrize("report_type, export_id", [("pl", "profit-loss"), ("balance_sheet", "balance-sheet")])
+def test_the_two_statements_the_server_makes_can_be_scheduled(report_type, export_id):
+    """POST-B-171 made the Profit and Loss and the Balance Sheet; POST-A-622 lets a schedule hold them, each made by its own export
+    (the run register never refused the kind: the line that said so assumed a check that is not there)."""
+    assert R.kind_problem(report_type) is None
+    kind = R.kind_of(report_type)
+    assert kind.available and kind.export_id == export_id and export_id in exports.REPORTS
+    assert R.export_params(report_type, R._month_period(2026, 9))
 
 
 @pytest.mark.parametrize("report_type", ["gst_summary", "tds_summary", "payroll_summary"])
@@ -144,6 +145,14 @@ class _SpySvc:
         self.seen = {"start_date": start_date, "end_date": end_date}
         raise _Reached
 
+    def profit_loss(self, firm_id, client_id, start_date, end_date, basis="accrual"):
+        self.seen = {"start_date": start_date, "end_date": end_date}
+        raise _Reached
+
+    def balance_sheet(self, firm_id, client_id, as_of_date, basis="accrual"):
+        self.seen = {"as_of_date": as_of_date}
+        raise _Reached
+
 
 PERIODS = [R._month_period(2026, 9), R._month_period(2028, 2), R._quarter_periods("2026-27")[1],
            R._quarter_periods("2026-27")[3], R._year_period("2026-27")]
@@ -171,8 +180,10 @@ def test_the_dates_a_schedule_hands_the_export_are_the_dates_the_export_reads(ki
     start, end = period.start.isoformat(), period.end.isoformat()
     if kind.id == "trial_balance":
         assert spy.seen == {"as_of_date": end, "start_date": None}
-    elif kind.id == "cash_flow":
+    elif kind.id in ("cash_flow", "pl"):
         assert spy.seen == {"start_date": start, "end_date": end}
+    elif kind.id == "balance_sheet":
+        assert spy.seen == {"as_of_date": end}
     else:
         # No date: the ageing is read on the day it is prepared (see `test_a_scheduled_ageing_is_as_at_the_day_...`).
         assert params == {} and ageing == {"as_of": None}
@@ -276,9 +287,36 @@ def _trial_balance_total_debit(monkeypatch):
     return seen["tb"]["total_debit_paise"], held_on_the_last_day
 
 
+def _balance_sheet_total_assets() -> tuple[int, int]:
+    """The real Balance Sheet export, scheduled for September over the ledger of DOCUMENTS (one raised on 3 October). Returns
+    (the total assets it reports, what the ledger held on 30 September)."""
+    from domain.reporting import Account, InMemoryLedgerSource, JournalEntry, JournalLine, ReportingService
+    accounts = [Account("ar", "1100", "Trade Receivables", "Asset", "Receivable", system_key="ar"),
+                Account("rev", "4000", "Sales", "Revenue")]
+    entries = [JournalEntry(id=f"e{i}", entry_date=raised, client_id="C", firm_id="F", entry_type="x",
+                            lines=(JournalLine("ar", total, 0), JournalLine("rev", 0, total)), created_at=f"{raised}T00:00:00",
+                            reference_no=f"INV/{i}", narration="Sale")
+               for i, (_, raised, total, _s) in enumerate(DOCUMENTS)]
+    svc = ReportingService(InMemoryLedgerSource(accounts=accounts, entries=entries))
+    seen = {}
+    original = svc.balance_sheet
+
+    def recording(*a, **k):
+        seen["bs"] = original(*a, **k)
+        return seen["bs"]
+    svc.balance_sheet = recording
+    params = R.export_params("balance_sheet", R._month_period(2026, 9))
+    exports._document("balance-sheet", R.ATTACHMENT_FORMATS[0], svc=svc, db=None, firm_id="F", client_id="C", p=params)
+    held_on_the_last_day = sum(total for _, raised, total, _s in DOCUMENTS if D(raised) <= PERIOD_ENDS)
+    return seen["bs"]["total_assets_paise"], held_on_the_last_day
+
+
 def _the_report_rebuilds_the_position(kind_id, monkeypatch) -> bool:
     if kind_id == "trial_balance":
         reported, held = _trial_balance_total_debit(monkeypatch)
+        return reported == held
+    if kind_id == "balance_sheet":
+        reported, held = _balance_sheet_total_assets()
         return reported == held
     # A report that becomes schedulable and is not a stretch needs a driver here before it can claim a shape; failing
     # by name is better than failing inside the ageing driver.
@@ -595,4 +633,4 @@ def test_no_sentence_in_the_module_promises_future_work_or_names_an_off_switch()
 
 def test_the_unavailable_reasons_are_distinct_facts_not_one_sentence_repeated():
     reasons = [k.reason for k in R.REPORT_KINDS if not k.available]
-    assert len(reasons) == len(set(reasons)) == 5
+    assert len(reasons) == len(set(reasons)) == 3
