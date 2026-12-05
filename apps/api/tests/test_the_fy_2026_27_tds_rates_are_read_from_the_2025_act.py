@@ -41,9 +41,12 @@ def test_every_key_carries_last_years_figures_but_194q_s_no_pan_rate():
     old, new = TDS_RATES_BY_FY["2025-26"].sections, TDS_RATES_BY_FY["2026-27"].sections
     assert set(old) == set(new)
     for key in old:
-        if key == "194Q":
+        if key in ("194Q", "194J"):
             continue
         assert new[key] == old[key], key
+    # §194J's figures are last year's; only its sentence names the call-centre case (POST-A-613).
+    assert (new["194J"].single_threshold_paise, new["194J"].individual_rate_bps, new["194J"].company_rate_bps) == (
+        old["194J"].single_threshold_paise, old["194J"].individual_rate_bps, old["194J"].company_rate_bps)
     assert new["194Q"].no_pan_rate_bps == 500 and old["194Q"].no_pan_rate_bps is None
     assert (new["194Q"].single_threshold_paise, new["194Q"].individual_rate_bps, new["194Q"].charge_on_excess_only) == (
         50_00_000_00, 10, True)
