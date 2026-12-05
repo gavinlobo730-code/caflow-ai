@@ -12,9 +12,10 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
 import type { EmployeePortalLeaveBalances, EmployeePortalPayslips } from "@/lib/api";
 import { objectWithLists } from "@/lib/api/shape";
-import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp } from "lucide-react";
+import { User, FileText, Calendar, Download, Loader2, Receipt, TrendingUp, FileCheck2 } from "lucide-react";
 import { TaxDeclarationTab } from "@/components/portal/TaxDeclarationTab";
 import { TdsProjectionTab } from "@/components/portal/TdsProjectionTab";
+import { TaxCertificatesTab } from "@/components/portal/TaxCertificatesTab";
 import { PortalShell } from "@/components/portal/PortalShell";
 import { formatMonthYear } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -73,7 +74,7 @@ const LEAVE_TYPES: ReadonlyArray<{ label: string; key: LeaveBalanceKey }> = [
   { label: "Earned", key: "earned_leave_balance" },
 ];
 
-type TabId = "payslips" | "leave" | "declaration" | "tds" | "profile";
+type TabId = "payslips" | "leave" | "declaration" | "tds" | "certificates" | "profile";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -265,6 +266,7 @@ export default function EmployeePortalPage() {
     { id: "leave", label: "Leave Balance", icon: <Calendar size={15} /> },
     { id: "declaration", label: "Tax Declaration", icon: <Receipt size={15} /> },
     { id: "tds", label: "Tax Deducted", icon: <TrendingUp size={15} /> },
+    { id: "certificates", label: "TDS Certificates", icon: <FileCheck2 size={15} /> },
     { id: "profile", label: "Profile", icon: <User size={15} /> },
   ];
 
@@ -435,6 +437,8 @@ export default function EmployeePortalPage() {
             endpoint resolves the caller from their own Supabase identity, so
             this tab cannot be pointed at a colleague. */}
         {activeTab === "tds" && <TdsProjectionTab onToast={setToast} />}
+        {/* POST-B-147: the certificates TRACES issued, as the employer shared them; nothing about who is asking is sent. */}
+        {activeTab === "certificates" && <TaxCertificatesTab onToast={setToast} />}
 
         {/* Profile Tab */}
         {activeTab === "profile" && (

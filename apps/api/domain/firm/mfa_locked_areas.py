@@ -27,6 +27,8 @@ MFA_LOCKED_AREAS: tuple[tuple[str, str, str, str], ...] = (
     ("Team", "identity", "team", "read"),
     ("client assignments", "assignments", "assignment", "read"),
     ("Payroll", "payroll", "payroll", "read"),
+    # The salary TDS certificates from TRACES (POST-B-147) are payroll data behind the same permission: one area, named once.
+    ("Payroll", "salary_tds_certificates", "payroll", "read"),
     ("firm settings", "firms", "firm", "read"),
     ("Billing", "billing", "billing", "read"),
     ("the practice's own books", "practice", "practice", "read"),
@@ -40,8 +42,9 @@ def locked_areas_for(role: Optional[str], overrides: Optional[Mapping] = None) -
     nothing, so the list is empty rather than a guess."""
     if not role:
         return []
-    return [label for label, _module, resource, action in MFA_LOCKED_AREAS
-            if resolve_permission(role, dict(overrides or {}), resource, action)]
+    # An area two routers share (Payroll) is named once, in its first place.
+    return list(dict.fromkeys(label for label, _module, resource, action in MFA_LOCKED_AREAS
+                              if resolve_permission(role, dict(overrides or {}), resource, action)))
 
 
 def locked_sentence(areas: list[str]) -> Optional[str]:

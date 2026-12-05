@@ -232,7 +232,8 @@ def test_the_employee_api_is_exactly_these_doors(app_db):
     payroll tables, so the portal's own record, payslip list, leave balance and declaration are routes, each on THIS principal and
     none taking a person (the signature test above): `/access` is the one question two pages ask to decide where to send somebody,
     and `/me` is the record. The payslip PDF names a DOCUMENT, never a person: `slip_id` is resolved only within the principal's
-    own released slips (see test_an_employee_can_download_their_own_payslip)."""
+    own released slips (see test_an_employee_can_download_their_own_payslip). The salary TDS certificates (POST-B-147) are the
+    same shape: a list of the caller's own shown certificates and one by its id, resolved only within them."""
     assert sorted((sorted(m for m in r.methods if m != "HEAD")[0], r.path) for r in portal_mod.router.routes
                   if hasattr(r, "methods")) == [
         ("GET", "/api/portal/employee/access"),
@@ -240,6 +241,8 @@ def test_the_employee_api_is_exactly_these_doors(app_db):
         ("GET", "/api/portal/employee/me"),
         ("GET", "/api/portal/employee/payslips"),
         ("GET", "/api/portal/employee/payslips/{slip_id}/pdf"),
+        ("GET", "/api/portal/employee/tax-certificates"),
+        ("GET", "/api/portal/employee/tax-certificates/{certificate_id}/pdf"),
         ("GET", "/api/portal/employee/tax-declaration"),
         ("GET", "/api/portal/employee/tds-projection"),
         ("PUT", "/api/portal/employee/tax-declaration"),

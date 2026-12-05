@@ -90,7 +90,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** The repo notes say Part B must come from the government's TRACES system, while another vendor's help page describes generating it itself. Employees will ask for their certificate every June.
 - **Cost or time:** No cash cost; one conversation and then weeks of work.
 - **Roadmap points it unlocks:** payroll-06, the Q4 24Q and Form 16 round trip
-- **Open ledger items carrying them:** POST-B-147
+- **Open ledger items carrying them:** None open. DECIDED 1-12-2026 (the certificate reaches the employee as TRACES issued it, and the product makes no Part B of its own) and BUILT 5-12-2026 (closed, see checked-closed.md: the employee portal shows the uploaded certificate once a member releases it). Marking the TDS certificate register's row issued is POST-A-623.
 
 ### Decision 15. Approve moving the website hosting to Cloudflare Workers (decision D26) in your own Cloudflare account
 - **Why it matters:** A hidden limit of 100 rewrite rules already broke every reload of a client page once, and the budget now sits at 99 of 100, so one more client page goes past it. Workers removes the limit; it needs your account and a cutover.
