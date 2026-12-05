@@ -36,6 +36,7 @@ jobs/scheduler.py | _all_runs_today | scheduler_runs | read | 1 | system-job | c
 jobs/scheduler.py | _last_run_for_job | scheduler_runs | read | 1 | system-job | chain=7b00eaa17b
 jobs/scheduler.py | _list_firm_ids | tasks | read | 1 | system-job | chain=ea69865595
 jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_schedules_due | read | 1 | system-job | chain=eec2ce6129
+jobs/scheduler.py | run_due_schedules | repo:workflow_repo.list_waiting_delays | read | 1 | system-job | chain=db0788e596
 repositories/ai_copilot_repository.py | AICopilotRepository.list_messages | ai_messages | read | 1 | repository-contract | chain=dc4aef72e2
 repositories/ai_insights_repository.py | AIInsightsRepository.create | ai_insights | insert | 1 | repository-contract | chain=359d031c10
 repositories/approval_repository.py | ApprovalRepository.create | approval_requests | insert | 1 | repository-contract | chain=ce54dc54b4
@@ -78,6 +79,7 @@ repositories/user_repository.py | UserRepository.create | users | insert | 1 | r
 repositories/user_repository.py | UserRepository.find_by_invite_token | users | read | 1 | repository-contract | chain=82928d7f42
 repositories/user_repository.py | UserRepository.find_linked_member | users | read | 1 | principal-lookup | chain=5b744201c4
 repositories/workflow_repository.py | WorkflowRepository.list_schedules_due | workflow_schedules | read | 1 | repository-contract | chain=70a5d93bc6
+repositories/workflow_repository.py | WorkflowRepository.list_waiting_delays | workflow_instances | read | 1 | repository-contract | chain=a5306861af
 routers/banking.py | _delete_blockers._rows | <dynamic> | read | 1 | from-scoped-row | source=routers/banking.py::delete_bank_account chain=d11c62ac74
 routers/engagement_sign_public.py | _load_by_token | engagements | read | 1 | bearer-token | token=sign_token chain=9fbe581a04
 routers/engagement_sign_public.py | reject_letter | engagements | update | 1 | bearer-token | token=sign_token chain=02c8a8d422

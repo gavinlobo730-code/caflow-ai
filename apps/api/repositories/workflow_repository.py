@@ -25,9 +25,9 @@ _USE_MOCK = not os.environ.get("SUPABASE_URL")
 
 _logger = logging.getLogger("caflow.workflow_repository")
 
-#: A run in one of these has not finished: it is working, or it is waiting on a
-#: person. A template's steps cannot be replaced under it.
-IN_FLIGHT_STATUSES = ("pending", "running", "waiting_approval")
+#: A run in one of these has not finished: it is working, waiting on a person,
+#: or waiting out a delay step (POST-A-204). A template's steps cannot be replaced under it.
+IN_FLIGHT_STATUSES = ("pending", "running", "waiting_approval", "waiting_delay")
 
 #: A run that ended in one of these did not do its work, so it does not hold the
 #: idempotency key of the event that started it: the same event may start it
@@ -597,6 +597,32 @@ class WorkflowRepository(BaseRepository):
             .eq("firm_id", firm_id)
             .execute()
         )
+        return result.data[0] if result.data else None
+
+    def list_waiting_delays(self, limit: int = 500) -> list[dict]:
+        """Every run, in every firm, that is waiting out a delay step (POST-A-204): what the per-minute tick reads to resume the
+        ones whose moment has passed. Across firms on purpose, as the tick that fires schedules is: each row carries its firm, and
+        everything the resume then reads or writes names it."""
+        if _USE_MOCK:
+            return [i for i in MOCK_INSTANCES if i.get("status") == "waiting_delay"][:limit]
+        result = (_write_db().table("workflow_instances")
+                  .select("id, firm_id, template_id, client_id, status, current_step_id, context_data, trigger_data")
+                  .eq("status", "waiting_delay").order("updated_at").limit(limit).execute())
+        return result.data or []
+
+    def claim_instance(self, firm_id: str, instance_id: str, from_status: str, to_status: str) -> Optional[dict]:
+        """Move a run from one status to another ONLY where it is still in the first, and say whether it moved: the claim that
+        lets one runner resume a waiting run and every other runner see it already taken."""
+        if _USE_MOCK:
+            for i in MOCK_INSTANCES:
+                if i["id"] == instance_id and i["firm_id"] == firm_id and i.get("status") == from_status:
+                    i["status"], i["updated_at"] = to_status, _now()
+                    return i
+            return None
+        db = _write_db()
+        result = (db.table("workflow_instances")
+                  .update({"status": to_status, "updated_at": _now()})
+                  .eq("id", instance_id).eq("firm_id", firm_id).eq("status", from_status).execute())
         return result.data[0] if result.data else None
 
     # ── Idempotency ───────────────────────────────────────────────────────────

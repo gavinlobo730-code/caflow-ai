@@ -2,7 +2,7 @@
 from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional, List, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 # ── Enums (as Literal types) ─────────────────────────────────────────────────
@@ -72,7 +72,8 @@ class ApprovalConfig(BaseModel):
 
 
 class DelayConfig(BaseModel):
-    delay_hours: int = 1
+    #: How long the run waits at this step, in whole hours above zero and at most a year (POST-A-204: a delay now waits).
+    delay_hours: int = Field(default=1, gt=0, le=24 * 366)
 
 
 class BranchConfig(BaseModel):
@@ -92,6 +93,15 @@ class WorkflowStepIn(BaseModel):
     next_step_id: Optional[str] = None
     true_branch_step_id: Optional[str] = None
     false_branch_step_id: Optional[str] = None
+
+    @model_validator(mode="after")
+    def _a_delay_says_how_long(self):
+        """A delay step's hours are checked when the workflow is SAVED (POST-A-204): a delay now waits, so a figure that is not
+        hours above zero and at most a year would hold a run for ever or not at all. The engine refuses one at the run as well,
+        for a template saved before this check."""
+        if self.step_type == "delay":
+            DelayConfig(**(self.config or {}))
+        return self
 
 
 class WorkflowStepOut(WorkflowStepIn):

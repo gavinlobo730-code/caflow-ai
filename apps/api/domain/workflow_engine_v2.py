@@ -16,7 +16,7 @@ import hashlib
 import json
 import logging
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Any
 from core.db_errors import error_code
 from core.ist_clock import ist_today
@@ -489,6 +489,21 @@ class WorkflowEngineV2:
                 else:
                     current_step = None  # end of flow
 
+            except _DelayPause as pause:
+                self._repo.update_action_log(log["id"], "paused", result_data={"resume_at": pause.resume_at},
+                                             firm_id=firm_id, instance_id=instance["id"])
+                # The run stays AT the delay step, with what its earlier steps made and the moment it may go on: the tick reads
+                # both, and resumes it from the step after this one.
+                self._repo.update_instance_status(
+                    firm_id, instance["id"], WAITING_DELAY,
+                    current_step_id=step_id,
+                    context_data={**context, RESUME_AT: pause.resume_at},
+                )
+                self._repo.log_execution(instance["id"], firm_id, "delay_waiting",
+                                         {"step_id": step_id, "resume_at": pause.resume_at})
+                return {"status": WAITING_DELAY, "instance_id": instance["id"], "resume_at": pause.resume_at,
+                        "steps_executed": steps_executed}
+
             except _ApprovalPause as pause:
                 self._repo.update_action_log(log["id"], "paused", firm_id=firm_id, instance_id=instance["id"])
                 self._repo.log_execution(
@@ -561,8 +576,8 @@ class WorkflowEngineV2:
                         {"step_id": step["id"], "step_name": step["name"], "attempt": attempt + 1},
                     )
                 return result, next_step_id
-            except _ApprovalPause:
-                raise  # never retry approval pauses
+            except (_ApprovalPause, _DelayPause):
+                raise  # never retry a pause: an approval asked for, or a delay begun
             except WorkflowStepValidationError as exc:
                 self._repo.log_failure(
                     instance.get("firm_id", firm_id), instance["id"], step["id"],
@@ -659,13 +674,10 @@ class WorkflowEngineV2:
             raise _ApprovalPause(approval["id"])
 
         elif step_type == "delay":
-            # In production this schedules a deferred job; here we log and move on.
-            delay_hours = config.get("delay_hours", 1)
-            self._repo.log_execution(
-                instance["id"], firm_id, "delay_skipped",
-                {"step_id": step["id"], "delay_hours": delay_hours},
-            )
-            return {"delayed_hours": delay_hours}, step.get("next_step_id")
+            # A delay WAITS (POST-A-204). It used to log "delay_skipped" and carry straight on, so a workflow saved as "send the
+            # reminder, wait two days, then escalate" escalated in the same second. The run now stops here, says when it may go on,
+            # and the per-minute tick (`resume_due_delays`) takes it up from the step after this one once that moment has passed.
+            raise _DelayPause(step["id"], _resume_moment(config, datetime.now(timezone.utc)))
 
         return {}, step.get("next_step_id")
 
@@ -853,6 +865,97 @@ class WorkflowEngineV2:
         self._run_from(instance, steps, current_step, context, firm_id,
                        visited=visited, steps_executed=len(logs))
         return self._repo.get_instance(firm_id, instance_id) or instance
+
+
+    # ── Resume after a delay ──────────────────────────────────────────────────
+
+    def resume_due_delays(self, waiting_runs: list[dict], now: Optional[datetime] = None) -> list[dict]:
+        """Take up every run of `waiting_runs` whose delay has passed, from the step after the delay (POST-A-204). The per-minute
+        tick reads the waiting runs of every firm (`workflow_repo.list_waiting_delays`, the one read across firms, made where the
+        scheduler's other cross-firm reads are) and hands them here; everything this then reads or writes names the run's firm.
+
+        A run is CLAIMED before it is resumed: its status moves from waiting to running only where it is still waiting, so two
+        ticks on two instances cannot both resume it. It then goes on through the same loop a fresh run uses (`_run_from`), with
+        what it has already done and spent carried over, exactly as a run resumed after an approval does. A run whose workflow
+        has been deleted fails in words instead of waiting for ever."""
+        now = now or datetime.now(timezone.utc)
+        out: list[dict] = []
+        for waiting in waiting_runs:
+            resume_at = (waiting.get("context_data") or {}).get(RESUME_AT)
+            moment = _parse_moment(resume_at)
+            if moment is not None and moment > now:
+                continue
+            firm_id, instance_id = waiting["firm_id"], waiting["id"]
+            if not self._repo.claim_instance(firm_id, instance_id, WAITING_DELAY, "running"):
+                continue
+            if moment is None:
+                # The delay step writes the moment itself, so one that cannot be read is a damaged row; skipped, it would wait for
+                # ever with nothing said, so the run is stopped in words instead.
+                self._repo.update_instance_status(firm_id, instance_id, "failed", failed_at=datetime.now(timezone.utc).isoformat(),
+                                                  error_message="The moment this run was waiting until cannot be read, so it was "
+                                                                "stopped rather than left waiting.")
+                out.append({"status": "failed", "instance_id": instance_id})
+                continue
+            template = self._repo.get_template(firm_id, waiting["template_id"])
+            if not template:
+                self._repo.update_instance_status(firm_id, instance_id, "failed", failed_at=datetime.now(timezone.utc).isoformat(),
+                                                  error_message="The workflow this run belongs to no longer exists.")
+                out.append({"status": "failed", "instance_id": instance_id})
+                continue
+            steps = self._repo.list_steps(template["id"])
+            step_map: dict[str, dict] = {s["id"]: s for s in steps}
+            logs = self._repo.list_action_logs(instance_id)
+            paused = [log for log in logs if log.get("status") == "paused"]
+            if paused:
+                self._repo.update_action_log(paused[-1]["id"], "success", result_data={"waited_until": resume_at},
+                                             firm_id=firm_id, instance_id=instance_id)
+            delay_key = paused[-1].get("step_id") if paused else waiting.get("current_step_id")
+            delay_step = step_map.get(str(delay_key)) if delay_key else None
+            after = (delay_step or {}).get("next_step_id")
+            current_step = step_map.get(after) if after else None
+            context = {k: v for k, v in (waiting.get("context_data") or {}).items() if k != RESUME_AT}
+            self._repo.log_execution(instance_id, firm_id, "delay_resumed", {"resume_at": resume_at})
+            visited = {log["step_id"] for log in logs if log.get("step_id")}
+            out.append(self._run_from(waiting, steps, current_step, context, firm_id,
+                                      visited=visited, steps_executed=len(logs)))
+        return out
+
+
+#: The status of a run that is waiting out a delay step, and the key in its context that says until when (an ISO moment in UTC).
+WAITING_DELAY = "waiting_delay"
+RESUME_AT = "_resume_at"
+#: The longest a delay may wait. A year: a figure past it is a typing mistake, not a plan.
+MAX_DELAY_HOURS = 24 * 366
+
+
+def _resume_moment(config: dict, now: datetime) -> str:
+    """When a delay step may go on: now plus its hours, as an ISO moment in UTC. A delay that is not a number of hours above zero
+    and at most a year is refused in words (a template saved before the model checked it can still hold one)."""
+    raw = config.get("delay_hours", 1)
+    try:
+        hours = float(raw)
+    except (TypeError, ValueError):
+        hours = float("nan")
+    if isinstance(raw, bool) or not (0 < hours <= MAX_DELAY_HOURS):
+        raise WorkflowStepValidationError(
+            f"A delay step waits a number of hours above zero and at most a year; this one says {raw!r}.")
+    return (now + timedelta(hours=hours)).isoformat()
+
+
+def _parse_moment(value: Any) -> Optional[datetime]:
+    try:
+        moment = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        # no moment: the tick then stops the run in words (resume_due_delays), never leaves it waiting unseen
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
+
+class _DelayPause(Exception):
+    """Raised to halt a run at a delay step until its moment has passed."""
+    def __init__(self, step_id: str, resume_at: str) -> None:
+        self.step_id, self.resume_at = step_id, resume_at
+        super().__init__(f"Waiting until {resume_at}")
 
 
 class _ApprovalPause(Exception):
