@@ -1133,6 +1133,15 @@ def run_due_schedules() -> None:
     from repositories.workflow_repository import workflow_repo as repo
     from domain.workflow_engine_v2 import workflow_engine as engine
 
+    # Runs waiting out a delay step whose moment has passed go on first (POST-A-204). Each is claimed before it is resumed, so a
+    # second instance of this tick skips it; a failure here is logged and the schedules below still fire.
+    try:
+        resumed = engine.resume_due_delays(repo.list_waiting_delays())
+        if resumed:
+            logger.info("Workflow scheduler tick: %d run(s) resumed after a delay", len(resumed))
+    except Exception as e:
+        logger.error("Failed to resume workflow runs waiting out a delay: %s", e)
+
     try:
         schedules = repo.list_schedules_due(now_iso)
     except Exception as e:

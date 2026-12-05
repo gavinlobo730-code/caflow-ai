@@ -443,6 +443,8 @@ function WorkflowInstancesTab() {
     pending: "bg-gray-100 text-gray-600",
     cancelled: "bg-state-done-surface text-state-done",
     waiting_approval: "bg-state-attention-surface text-state-attention",
+    // A run waiting out a delay step (POST-A-204): the per-minute tick takes it up when its moment has passed.
+    waiting_delay: "bg-state-working-surface text-state-working",
   };
 
   return (
@@ -455,7 +457,7 @@ function WorkflowInstancesTab() {
           className="px-3 py-2 text-sm border border-ps-border rounded-lg bg-white"
         >
           <option value="all">All Statuses</option>
-          {["pending","running","completed","failed","cancelled","waiting_approval"].map(s => (
+          {["pending","running","completed","failed","cancelled","waiting_approval","waiting_delay"].map(s => (
             <option key={s} value={s}>{s.replace("_"," ")}</option>
           ))}
         </select>

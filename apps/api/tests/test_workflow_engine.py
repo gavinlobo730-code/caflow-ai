@@ -260,12 +260,18 @@ class TestActionExecution:
         assert "notification_id" in result
 
     def test_delay_action(self, engine):
+        """A delay WAITS (POST-A-204): the step stops the run with the moment it may go on, 24 hours on, instead of carrying
+        straight on. `tests/test_a_workflow_delay_waits_and_the_minute_tick_resumes_it.py` holds the wait and the resume."""
+        from datetime import datetime, timedelta, timezone
+        from domain.workflow_engine_v2 import _DelayPause
         step = {"step_type": "delay", "id": "s-3", "name": "Wait", "config": {"delay_hours": 24},
                 "next_step_id": "s-4"}
         instance = {"id": "i-1", "trigger_data": {}, "template_id": "t-1"}
-        result, next_id = engine._execute_step(step, instance, {}, "firm-001")
-        assert result["delayed_hours"] == 24
-        assert next_id == "s-4"
+        before = datetime.now(timezone.utc)
+        with pytest.raises(_DelayPause) as paused:
+            engine._execute_step(step, instance, {}, "firm-001")
+        waited = datetime.fromisoformat(paused.value.resume_at) - before
+        assert timedelta(hours=24) <= waited < timedelta(hours=24, minutes=1) and paused.value.step_id == "s-3"
 
     def test_branch_true_path(self, engine):
         step = {
