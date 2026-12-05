@@ -256,6 +256,25 @@ export interface TeamPerformance {
   not_counted: { measure: string; why: string }[];
 }
 
+/** One entry of the central list of due-date extensions (POST-B-324, migration 803). */
+export interface DueDateExtension {
+  id: string;
+  obligation_type: string;
+  covers_from: string;
+  covers_to: string;
+  /** Two-digit GST state codes; null where it applies everywhere. */
+  state_codes: string[] | null;
+  extended_due_date: string;
+  notification: string;
+  notification_date: string;
+  read_from: string;
+  recorded_by_email: string | null;
+  recorded_at: string;
+  withdrawn_at: string | null;
+  withdrawn_by_email: string | null;
+  withdrawn_reason: string | null;
+}
+
 /** `GET /api/portal/employee/me`: the signed-in employee's own record. */
 export interface EmployeePortalRecord {
   id: string;
@@ -5478,6 +5497,12 @@ export const api = {
       visibility?: string;
     }) => request("/api/timeline/events", { method: "POST", body: JSON.stringify(body) }),
   },
+  /** POST-B-324: the central list of due-date extensions, as a firm reads it. */
+  dueDateExtensions: {
+    list: (includeWithdrawn = false) =>
+      request<ApiResp<{ rows: DueDateExtension[]; total: number }>>(
+        `/api/due-date-extensions${includeWithdrawn ? "?include_withdrawn=true" : ""}`),
+  },
   team: {
     list: () => request("/api/team"),
     /** POST-B-344: each member's work for a financial year, counted by the server for the caller's own clients. */
@@ -7643,6 +7668,17 @@ export const api = {
     confirmPurge: (requestId: string, firmName: string) =>
       request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/confirm`,
         { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
+    /** POST-B-324: the central list of due-date extensions, every entry recorded from a notification that was read. */
+    dueDateExtensions: () =>
+      request<ApiResp<{ rows: DueDateExtension[]; total: number; obligation_types: string[] }>>("/api/platform/due-date-extensions"),
+    recordDueDateExtension: (body: {
+      obligation_type: string; covers_from: string; covers_to: string; state_codes: string[] | null;
+      extended_due_date: string; notification: string; notification_date: string; read_from: string;
+    }) => request<ApiResp<{ extension: DueDateExtension; obligations_moved: number }>>(
+      "/api/platform/due-date-extensions", { method: "POST", body: JSON.stringify(body) }),
+    withdrawDueDateExtension: (id: string, reason: string) =>
+      request<ApiResp<{ extension: DueDateExtension; obligations_moved: number }>>(
+        `/api/platform/due-date-extensions/${encodeURIComponent(id)}/withdraw`, { method: "POST", body: JSON.stringify({ reason }) }),
   },
   account: {
     /**

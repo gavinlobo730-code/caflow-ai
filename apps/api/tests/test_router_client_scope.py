@@ -1293,6 +1293,14 @@ EXEMPT: dict[str, str] = {
         "lists the platform's own permanent-delete requests (`platform_purge_requests`), rows about firms, never about a client.",
     "/api/platform/purge-requests/{request_id}/cancel":
         "cancels one of those requests: a row about a firm, never a client.",
+    # The central list of due-date extensions (POST-B-324, migration 803): one list for every firm, recorded and withdrawn by the
+    # platform owner from a notification that was read. An entry names an obligation type, the periods and the states it covers,
+    # never a client; the obligations it moves are every firm's, moved by the database function, not by these routes.
+    "/api/platform/due-date-extensions":
+        "the central list of due-date extensions (migration 803): rows name an obligation type, periods and states, never a client, "
+        "and are the same for every firm. Covers GET and POST, which share this path.",
+    "/api/platform/due-date-extensions/{extension_id}/withdraw":
+        "withdraws one entry of that list: a row about an obligation type and its periods, never a client.",
     "/api/platform/purge-requests/{request_id}/confirm":
         "carries out a request after its wait via platform_purge_firm: the firm IS the unit being removed, there is no narrower "
         "client to scope this to.",

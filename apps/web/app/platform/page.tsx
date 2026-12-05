@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { stepUpWithCode, withFreshCode } from "@/lib/auth/freshCodeStepUp";
+import { DueDateExtensionsPanel } from "@/components/platform/DueDateExtensionsPanel";
 
 interface FirmRow { id: string; name: string; created_at: string; users: number; clients: number; status: string }
 interface Stats { total_firms: number; active_firms: number; suspended_firms: number; total_users: number; total_clients: number }
@@ -420,6 +421,9 @@ export default function PlatformAdminPage() {
             </div>
         </Modal>
       )}
+
+      {/* POST-B-324: the central list of due-date extensions, recorded from notifications that were read. */}
+      <DueDateExtensionsPanel />
 
       {/* Permanent deletes asked for and waiting (POST-B-350): each waits 24 hours, can be cancelled, and is confirmed again to delete */}
       {purgeReqs.length > 0 && (

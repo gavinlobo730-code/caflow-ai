@@ -29,7 +29,8 @@ import { useToast } from "@/components/ui/use-toast";
 import { formatRangeLabel } from "@/lib/dates/periods";
 import { useClientEntityType, offerWhenKnown } from "@/lib/clients/useClientEntityType";
 import { hasMcaObligations, mcaRegime } from "@/lib/entityObligations";
-import { api, errorMessage } from "@/lib/api";
+import { api, errorMessage, type DueDateExtension } from "@/lib/api";
+import { arrayOrEmpty } from "@/lib/api/shape";
 import { browserFailureOf, doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { EmptyState } from "@/components/ui/states";
@@ -328,6 +329,18 @@ export default function CompliancePage() {
   const entityType = entity.entityType;
   const offerMcaWorkspace = offerWhenKnown(entity, hasMcaObligations);
   const [compliance, setCompliance] = useState<ComplianceEntry[]>([]);
+  // POST-B-324: the notification behind each recorded extension, by id, from the central list (read once; empty until one is recorded).
+  const [extensions, setExtensions] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let live = true;
+    api.dueDateExtensions.list()
+      .then((res) => {
+        if (!live || !res?.success) return;
+        setExtensions(Object.fromEntries(arrayOrEmpty<DueDateExtension>(res.data?.rows).map((r) => [r.id, r.notification])));
+      })
+      .catch(() => { /* the note still says the date was extended and from what; it names the notification once the list reads */ });
+    return () => { live = false; };
+  }, []);
   const [loading, setLoading] = useState(true);
   // Distinguishes "fetch failed" from "no compliance obligations yet".
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -848,6 +861,12 @@ export default function CompliancePage() {
                       }`}
                     >
                       {formatDate(c.due_date)}
+                      {c.due_date_extension_id && (
+                        // POST-B-324: a date a recorded extension moved says so, with the rule's date and the notification.
+                        <span className="block text-3xs text-ps-hint whitespace-normal">
+                          Extended from {formatDate(c.statutory_due_date)}{extensions[c.due_date_extension_id] ? ` by ${extensions[c.due_date_extension_id]}` : ""}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <Badge className={`text-xs ${FILING_STATUS_COLORS[c.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
