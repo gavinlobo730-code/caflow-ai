@@ -39,6 +39,7 @@ from datetime import timedelta
 from typing import Optional
 
 from core.db_paging import fetch_all
+from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain.practice.compliance_overdue import as_calendar_entry
 from domain.risk import register as rule
@@ -136,9 +137,11 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
         label="risk_register.dsc_records",
     )
 
+    # Read through the privileged client, naming the firm (POST-A-605): the signed-in role's grants on `loans` and `fixed_deposits` go in a later
+    # migration, and a read on the caller's own session would then come back empty under USE_USER_JWT.
     loans = fetch_all(
         lambda: _scoped(
-            db.table("loans")
+            privileged_for(db).table("loans")
             .select("id, client_id, lender_name, loan_type, outstanding_paise")
             .eq("firm_id", firm_id)
             .eq("status", "overdue"),
@@ -149,7 +152,7 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
 
     deposits = fetch_all(
         lambda: _scoped(
-            db.table("fixed_deposits")
+            privileged_for(db).table("fixed_deposits")
             .select("id, client_id, bank_name, maturity_date, maturity_amount_paise, maturity_amount_is_estimate")
             .eq("firm_id", firm_id)
             .eq("status", "active"),

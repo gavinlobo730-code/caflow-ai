@@ -177,10 +177,11 @@ _SECTIONS: tuple[Section, ...] = (
         lambda db, f, c, **kw: db.table("party_credit_balances").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("party_credit_ledger.csv", (
         lambda db, f, c, **kw: db.table("party_credit_ledger").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+    # The two below read through the privileged client (POST-A-605): the signed-in role's grants on both go in a later migration.
     Section("loans.csv", (
-        lambda db, f, c, **kw: db.table("loans").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+        lambda db, f, c, **kw: privileged_for(db).table("loans").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fixed_deposits.csv", (
-        lambda db, f, c, **kw: db.table("fixed_deposits").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
+        lambda db, f, c, **kw: privileged_for(db).table("fixed_deposits").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("related_party_loans.csv", (
         lambda db, f, c, **kw: db.table("related_party_loans").select("*", **kw).eq("firm_id", f).eq("client_id", c),)),
     Section("fx_revaluations.csv", (
