@@ -108,6 +108,9 @@ NOT_FOR_THE_API = {
     # on, nothing granted to a signed-in role; the data-protection routes read and write them on the service-role client.
     "data_principal_requests",
     "personal_data_breaches",
+    # Migration 803 (POST-B-324): the central list of due-date extensions. Row-level security on, nothing granted to a signed-in
+    # role; the platform routes write it and every firm reads it through the API, on the service-role client.
+    "due_date_extensions",
     # Migration 801 (POST-B-147): the salary TDS certificates uploaded from TRACES. Row-level security on, nothing granted to a
     # signed-in role; the staff routes and the employee portal read and write it on the service-role client.
     "employee_tax_certificates",
