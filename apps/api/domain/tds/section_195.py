@@ -192,8 +192,9 @@ def _surcharge_percent(rates: FY195Rates, amount_paise: int, payee_class: str,
     for band in bands:
         if amount_paise > band.above_paise:
             pct = band.rate_percent
-    # s.111A/112/112A surcharge is capped, as it is for a resident.
-    if nature in ("stcg_111a", "ltcg_112", "ltcg_112a"):
+    # The surcharge on capital gains (and, from FY 2026-27, dividend) is capped,
+    # as it is for a resident; which natures is the year's own list.
+    if nature in rates.surcharge_capped_natures:
         pct = min(pct, rates.capital_gains_surcharge_cap_percent)
     return pct
 

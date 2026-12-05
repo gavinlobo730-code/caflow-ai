@@ -16,8 +16,10 @@ WHAT THIS HOLDS, AND WHAT IT DELIBERATELY DOES NOT
 VERIFICATION STATUS — read before withholding real tax on this
 
     Same convention as domain/income_tax/statutory_rates.py, and it matters
-    more here. FY 2025-26 is the last year this module's author could reconcile
-    against a training-confirmed Finance Act. `RATES_BY_FY[fy].verified` is
+    more here. FY 2026-27 was read against the Finance Act 2026 and the
+    Income-tax Act 2025 on 06-12-2026 and is the one verified year; FY 2025-26
+    is this module's author's reconciliation against a training-confirmed
+    Finance Act, never read line by line. `RATES_BY_FY[fy].verified` is
     False for any entry carried forward on the standard "no change announced"
     assumption. A firm withholding on a verified=False year MUST confirm the
     figures against that year's Finance Act first.
@@ -187,6 +189,13 @@ class FY195Rates:
     capital_gains_surcharge_cap_percent: int
     cess_percent: int
     section_206aa_floor_bps: int
+    # The natures whose surcharge stops at `capital_gains_surcharge_cap_percent`.
+    # FY 2025-26 holds the three capital-gains natures, as this file always did.
+    # FY 2026-27 adds dividend, because Part II of the Finance Act 2026 caps the
+    # surcharge on "dividend income or capital gains under sections 196, 197 and
+    # 198" at 15% (its surcharge table, Sl. No. 1(vi) and 2(v)).
+    surcharge_capped_natures: frozenset[str] = frozenset(
+        {"stcg_111a", "ltcg_112", "ltcg_112a"})
 
 
 # ── FY 2025-26 ───────────────────────────────────────────────────────────────
@@ -260,14 +269,86 @@ _FY_2025_26 = FY195Rates(
     section_206aa_floor_bps=2000,
 )
 
+# ── FY 2026-27 — VERIFIED against the Income-tax Act 2025 and the Finance Act 2026 ──
+#
+# Read on 06-12-2026 (POST-A-626) in docs/compliance/sources/income-tax/: Part II
+# of the First Schedule to the Finance Act 2026 ("RATES FOR DEDUCTION OF TAX AT
+# SOURCE IN CERTAIN CASES", finance-act-2026-part-2.txt), the Income-tax Act
+# 2025's s. 393(2) table, s. 3(16) and (17) of the Finance Act 2026 for the cess,
+# and s. 397(2)(b)(i)(C) of the 2025 Act for the 20% no-PAN rate.
+#
+#   royalty, fees for technical services, interest on foreign-currency
+#   borrowing: 20% (Part II 1(b)(ii)(A) to (D); 2(b)(iv) to (vii)(B))
+#   interest under the former s. 194LC: 5% (s. 393(2) Table Sl. Nos. 2 and 3;
+#   the 4% and 9% rows for a bond listed only in an IFSC, Sl. No. 4, are not a
+#   nature here)
+#   dividend: 20% (1(b)(ii)(M); 2(b)(xiii)), 10% only for the dividend of
+#   s. 207(1) Table Sl. No. 2, which is not a nature here
+#   long-term gains under s. 197(4) and s. 198: 12.5% (1(b)(ii)(I) to (K);
+#   2(b)(ix) to (xi)); short-term gains under s. 196: 20% ((H); (viii))
+#   any other income: 30%, and 35% for a foreign company (1(b)(ii)(N); 2(b)(xiv))
+#   cess: 4% of tax and surcharge (s. 3(16)); s. 3(17) lifts it only where the
+#   payee is resident
+#
+# The surcharge table of Part II gives the ladders. Individual, HUF, AOP and
+# BOI: 10% above Rs 50 lakh, 15% above Rs 1 crore, 25% above Rs 2 crore and 37%
+# above Rs 5 crore (Sl. No. 1), with dividend and capital gains capped at 15%
+# (1(vi)). Two finer rows are not modelled and both make this ladder deduct
+# MORE, never less: a payee taxed under s. 202 tops at 25% (Sl. No. 2), and an
+# AOP of companies alone at 15% (Sl. No. 3). A foreign company: 2% above Rs 1
+# crore, 5% above Rs 10 crore (Sl. No. 6). Read for the first time and so held
+# from this year only: a firm (which includes an LLP, 2025 Act s. 2(45)) 12%
+# above Rs 1 crore (Sl. No. 5), and a co-operative society 7% above Rs 1 crore
+# and 12% above Rs 10 crore (Sl. No. 4).
 _FY_2026_27 = FY195Rates(
     fy="2026-27",
-    verified=False,
-    natures=_FY_2025_26.natures,
-    surcharge_by_class=_FY_2025_26.surcharge_by_class,
-    capital_gains_surcharge_cap_percent=_FY_2025_26.capital_gains_surcharge_cap_percent,
-    cess_percent=_FY_2025_26.cess_percent,
-    section_206aa_floor_bps=_FY_2025_26.section_206aa_floor_bps,
+    verified=True,
+    natures={
+        NATURE_ROYALTY: NatureRule(
+            2000, "Income-tax Act 2025 s. 393(2) with Finance Act 2026 First Schedule "
+                  "Part II 1(b)(ii)(B)-(C), 2(b)(v)-(vi) — royalty"),
+        NATURE_FTS: NatureRule(
+            2000, "Income-tax Act 2025 s. 393(2) with Finance Act 2026 First Schedule "
+                  "Part II 1(b)(ii)(D), 2(b)(vii) — fees for technical services"),
+        NATURE_INTEREST: NatureRule(
+            2000, "Income-tax Act 2025 s. 393(2) with Finance Act 2026 First Schedule "
+                  "Part II 1(b)(ii)(A), 2(b)(iv) — interest on foreign-currency borrowing"),
+        NATURE_INTEREST_194LC: NatureRule(
+            500, "Income-tax Act 2025 s. 393(2) Table Sl. Nos. 2 and 3 — interest on "
+                 "approved foreign-currency borrowing and long-term bonds"),
+        NATURE_DIVIDEND: NatureRule(
+            2000, "Finance Act 2026 First Schedule Part II 1(b)(ii)(M), 2(b)(xiii) — "
+                  "dividend"),
+        NATURE_LTCG_112: NatureRule(
+            1250, "Finance Act 2026 First Schedule Part II 1(b)(ii)(I), (K); 2(b)(ix), (xi) — "
+                  "long-term capital gains (s. 197(4))"),
+        NATURE_LTCG_112A: NatureRule(
+            1250, "Finance Act 2026 First Schedule Part II 1(b)(ii)(J), 2(b)(x) — long-term "
+                  "capital gains under s. 198 exceeding Rs 1,25,000"),
+        NATURE_STCG_111A: NatureRule(
+            2000, "Finance Act 2026 First Schedule Part II 1(b)(ii)(H), 2(b)(viii) — "
+                  "short-term capital gains under s. 196"),
+        NATURE_BUSINESS_PROFITS_NO_PE: _FY_2025_26.natures[NATURE_BUSINESS_PROFITS_NO_PE],
+        NATURE_OTHER_SUMS: NatureRule(
+            3000, "Finance Act 2026 First Schedule Part II 1(b)(ii)(N) — any other "
+                  "income, non-corporate payee; 2(b)(xiv) 35% for a foreign company",
+            company_rate_bps=3500),
+    },
+    surcharge_by_class={
+        **_FY_2025_26.surcharge_by_class,
+        PAYEE_FIRM_LLP: (
+            SurchargeBand(1_00_00_000_00, 12),
+        ),
+        PAYEE_CO_OPERATIVE: (
+            SurchargeBand(1_00_00_000_00, 7),
+            SurchargeBand(10_00_00_000_00, 12),
+        ),
+    },
+    capital_gains_surcharge_cap_percent=15,
+    cess_percent=4,
+    section_206aa_floor_bps=2000,
+    surcharge_capped_natures=frozenset(
+        {NATURE_STCG_111A, NATURE_LTCG_112, NATURE_LTCG_112A, NATURE_DIVIDEND}),
 )
 
 RATES_BY_FY: dict[str, FY195Rates] = {
@@ -275,11 +356,10 @@ RATES_BY_FY: dict[str, FY195Rates] = {
     "2026-27": _FY_2026_27,
 }
 
-# Nothing here is verified against primary legislation yet, so this names the
-# most recent year whose figures were at least reconciled rather than carried
-# forward. It is NOT a claim that they were checked against the Finance Act —
-# .verified says that, and it is False for both years.
-LATEST_VERIFIED_FY = "2025-26"
+# FY 2026-27 is the first year read against its primary text (see its entry).
+# FY 2025-26 stays unverified: the Finance Act 2025's Part II is not among the
+# sources read here.
+LATEST_VERIFIED_FY = "2026-27"
 
 # Every nature the registry can price. The migration's CHECK constraint and the
 # frontend's dropdown are both generated from this, so a nature can only be
@@ -289,7 +369,7 @@ ALL_NATURES = tuple(_FY_2025_26.natures)
 
 def rates_are_verified(fy: str | None = None) -> bool:
     """Whether somebody has confirmed this year's figures against the Finance
-    Act. Currently False for every year — see the module docstring.
+    Act. True for FY 2026-27 alone (06-12-2026) — see the module docstring.
 
     Exists so callers do not each reach into `.verified` and so a caller CANNOT
     accidentally ask about the year it fell back to: rates_for() substitutes

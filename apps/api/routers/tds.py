@@ -459,9 +459,10 @@ def tds_rate_coverage(user: dict = Depends(rbac("tds", "read"))):
     A firm withholding in a year marked unverified should be able to see that
     without asking an engineer.
 
-    Section 195's registry is currently unverified for EVERY year: those
-    figures were reconciled, not checked line by line against Part II of the
-    First Schedule. Confirming a year is a pure data change.
+    Section 195's registry is verified for FY 2026-27 alone (read against
+    Part II of the Finance Act 2026's First Schedule on 06-12-2026); FY 2025-26
+    was reconciled, not checked line by line. Confirming a year is a pure data
+    change.
     """
     from domain.tds.section_195_rates import coverage as s195_coverage
     from domain.tds.section_rates import TDS_RATES_BY_FY, LATEST_VERIFIED_TDS_FY
@@ -480,9 +481,10 @@ def tds_rate_coverage(user: dict = Depends(rbac("tds", "read"))):
             "section_195": {
                 "years": s195,
                 "any_verified": any(y["verified"] for y in s195),
-                "note": "Reconciled against s.115A and Part II of the First "
-                        "Schedule, NOT confirmed line by line. Confirm the year "
-                        "you are withholding in before relying on it.",
+                "note": "A year marked verified was read against Part II of "
+                        "the First Schedule to its own Finance Act. A year that "
+                        "is not was reconciled only, NOT confirmed line by line: "
+                        "confirm it before relying on it.",
             },
         },
         "error": None,

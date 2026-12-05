@@ -21,14 +21,13 @@ FY = "2025-26"
 
 def test_fy_2025_26_is_verified():
     assert TDS_RATES_BY_FY["2025-26"].verified is True
-    assert LATEST_VERIFIED_TDS_FY == "2025-26"
 
 
-def test_fy_2026_27_is_carried_forward_unverified():
-    r = TDS_RATES_BY_FY["2026-27"]
-    assert r.verified is False
-    # Carried forward = identical section data until verified against FA 2026
-    assert r.sections == TDS_RATES_BY_FY["2025-26"].sections
+def test_fy_2026_27_is_verified_and_the_latest():
+    # Read against the Income-tax Act 2025 and the Finance Act 2026 on 06-12-2026 (POST-A-626); the figures themselves are held in
+    # tests/test_the_fy_2026_27_tds_rates_are_read_from_the_2025_act.py.
+    assert TDS_RATES_BY_FY["2026-27"].verified is True
+    assert LATEST_VERIFIED_TDS_FY == "2026-27"
 
 
 def test_unknown_future_fy_falls_back_to_latest_verified():

@@ -83,11 +83,15 @@ def test_an_entity_computation_says_it_too():
 
 # ── the TDS registry already has the sentence; hold it ───────────────────────
 
-def test_tds_names_an_unverified_year_and_is_silent_on_the_verified_one():
+def test_tds_names_an_unverified_year_and_is_silent_on_the_verified_one(monkeypatch):
+    from tests._an_unverified_year import an_unverified_tds_2026_27
+    an_unverified_tds_2026_27(monkeypatch)
     assert tds.fy_rate_gap("2026-27") is not None
     assert "FY 2026-27" in tds.fy_rate_gap("2026-27")
     assert tds.fy_rate_gap(tds.LATEST_VERIFIED_TDS_FY) is None
 
 
-def test_tds_tells_a_substituted_year_apart_from_a_carried_forward_one():
+def test_tds_tells_a_substituted_year_apart_from_a_carried_forward_one(monkeypatch):
+    from tests._an_unverified_year import an_unverified_tds_2026_27
+    an_unverified_tds_2026_27(monkeypatch)
     assert tds.fy_rate_gap("2019-20") != tds.fy_rate_gap("2026-27")

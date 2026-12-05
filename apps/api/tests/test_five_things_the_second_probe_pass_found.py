@@ -58,7 +58,9 @@ def test_the_latest_verified_year_is_verified_and_carries_no_gap():
     assert fy_rate_gap(LATEST_VERIFIED_TDS_FY) is None
 
 
-def test_a_year_carried_forward_is_held_but_not_verified():
+def test_a_year_carried_forward_is_held_but_not_verified(monkeypatch):
+    from tests._an_unverified_year import an_unverified_tds_2026_27
+    an_unverified_tds_2026_27(monkeypatch)
     # FY 2026-27 shares FY 2025-26's table by design. That is a different
     # problem from a year nobody holds, and it gets a different sentence.
     assert "2026-27" in TDS_RATES_BY_FY

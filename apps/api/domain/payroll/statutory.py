@@ -215,10 +215,19 @@ _FY_2025_26 = PayrollRates(
     ),
 )
 
-# 2026-27 carries 2025-26's figures because no EPFO or ESIC notification has
-# changed them. It is a SEPARATE entry rather than a fallback so that the
-# coverage command reports the year as present, and so that changing one year
-# cannot silently move another.
+# 2026-27 carries 2025-26's rates, and three of them are read in the texts that
+# govern the year: the 12% employer's and employee's contribution, in the
+# Employees' Provident Funds Scheme, 2026, para 18(2), and ESI's 3.25% employer's
+# and 0.75% employee's contribution, each "rounded to the next higher rupee", in
+# rule 19(1) of the Code on Social Security (Central) Rules, 2026 (both
+# 06-12-2026, POST-A-626, docs/compliance/sources/labour-codes/), and the
+# pension share's "eight and thirty-three hundredths per cent." in the
+# Employees' Pension Scheme, 2026, para 4(1) (19-11-2026, owner list D11f). The
+# wage ceiling is the notification table above. NOT read, and so not claimed:
+# the EDLI and administrative charges (each "as notified"; owner list S49) and
+# ESI's Rs 21,000 coverage limit (not in the Central Rules read). It is a SEPARATE
+# entry rather than a fallback so that the coverage command reports the year as
+# present, and so that changing one year cannot silently move another.
 _FY_2026_27 = PayrollRates(
     fy="2026-27",
     pf=replace(

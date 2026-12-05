@@ -5,7 +5,7 @@ IT Act Section 206AA — mandatory PAN requirement (20% default rate).
 """
 import re
 
-from domain.tds.section_rates import tds_rates_for
+from domain.tds.section_rates import no_pan_floor_bps
 
 PAN_REGEX = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 TAN_REGEX = re.compile(r"^[A-Z]{4}[0-9]{5}[A-Z]$")
@@ -33,7 +33,7 @@ class TDSValidator:
         hardcoded 20.0s that could silently drift apart.
         """
         if not has_pan:
-            floor_rate_pct = tds_rates_for(fy).section_206aa_floor_rate_bps / 100
+            floor_rate_pct = no_pan_floor_bps(section, fy) / 100
             return max(base_rate, floor_rate_pct)
         return base_rate
 
