@@ -88,14 +88,16 @@ const SECTION_LABELS: Record<string, string> = {
   // registry's clause keys are sourced from —
   // apps/api/domain/income_tax/schemas/ITR6_2026_Main_V1.0.json.
   //
-  // The (a) limbs are charged at a LOWER rate the software does not hold, so
-  // choosing one records the clause correctly on the 26Q row and still
-  // withholds at the section's higher rate. The engine says so on the bill:
+  // The (a) limbs are charged at the lower rate the registry holds (TDS-22);
+  // choosing one records the clause on the 26Q row and withholds at it. The
+  // bare section withholds at the higher rate and says so on the bill:
   // GET /api/tds/sections carries `rate_gap`, and the computed bill's `why`
-  // relays the same sentence. Nothing here states a percentage.
+  // relays the same sentence. Nothing here states a percentage. From FY
+  // 2026-27 a payee engaged only in operating a call centre is in 194J(a)
+  // (Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii); POST-A-613).
   "194I(A)": "Rent — plant, machinery or equipment",
   "194I(B)": "Rent — land, building, furniture or fittings",
-  "194J(A)": "Fees for technical services",
+  "194J(A)": "Fees for technical services (from FY 2026-27, also a call-centre operator)",
   "194J(B)": "Professional fees or royalty",
 };
 const NONE_OPTION = { value: "", label: "None (No TDS)" };

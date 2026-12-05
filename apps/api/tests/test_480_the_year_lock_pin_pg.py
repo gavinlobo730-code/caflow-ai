@@ -141,7 +141,9 @@ def test_every_existing_pin_is_carried_over_as_a_hash_the_python_verifier_accept
     for firm, pin, wrong in ((FIRM, PIN_A, "4822"), (FIRM_B, PIN_B, PIN_B + "x")):
         stored = _hash_of(backfilled, firm)
         assert stored.startswith("sha256$"), stored
-        assert pin not in stored
+        # Not stored in plain text: no part of the stored value IS the PIN. A substring test was flaky, because a random hex
+        # salt or digest contains any given four digits about once in seven hundred runs (it failed CI on 06-12-2026).
+        assert pin not in stored.split("$"), stored
         assert lock_pin.verify(pin, stored) == lock_pin.Verdict(True, True), (firm, stored)
         assert not lock_pin.verify(wrong, stored).ok
 

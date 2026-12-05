@@ -383,7 +383,7 @@ def two_limb_block(fy: str) -> str:
     rather than given a figure, so withdrawing a rate from the registry changes the
     prompt with no other edit.
     """
-    from domain.tds.section_rates import tds_rates_for
+    from domain.tds.section_rates import call_centre_is_in_the_2_percent_limb, tds_rates_for
 
     rules = tds_rates_for(fy).sections
 
@@ -398,6 +398,13 @@ def two_limb_block(fy: str) -> str:
                 f"{r.company_rate_bps / 100:g}% others")
 
     limbs = "; ".join(one(*limb) for limb in _LIMBS)
+    call_centre = (
+        "A payee engaged only in operating a call centre is in 194J(a), the 2% limb "
+        "(Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii)); record such a supplier "
+        "under 194J(a)."
+        if call_centre_is_in_the_2_percent_limb(fy) else
+        "A payee whose business is only operating a call centre is charged the lower "
+        "rate under a separate proviso that this application does not model for this year.")
     return (
         f"Sections 194I and 194J each have TWO LIMBS with different rates — {limbs}. "
         "A payment recorded under the BARE section, with no limb chosen, withholds at "
@@ -405,9 +412,8 @@ def two_limb_block(fy: str) -> str:
         "applies (the excess is the payee's to reclaim, whereas under-deducting "
         "disallows the whole expenditure under s.40(a)(ia)). Say which limb the "
         "question is about and give that limb's rate, and say the limb should be "
-        "recorded instead of the bare section so the engine applies it directly. A "
-        "payee whose business is only operating a call centre is charged the lower "
-        "rate under a separate proviso that this application does not model."
+        "recorded instead of the bare section so the engine applies it directly. "
+        + call_centre
     )
 
 

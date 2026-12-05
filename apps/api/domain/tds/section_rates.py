@@ -75,8 +75,9 @@ silently under-deducts; the CA reviews every figure before filing anyway:
   * 194J: ₹50,000 threshold; 10% is the professional-fees rate. Fees for
     technical services are 2% and ARE separately modelled — see "194J(A)"
     below (TDS-22). A payee whose business is only operating a call centre
-    is charged 2% instead of 10% by a separate proviso and is NOT modelled:
-    that is a fact about the payee's business, not a clause of the bill.
+    is charged 2% instead of 10%: for FY 2025-26 by a separate proviso, NOT
+    modelled; from FY 2026-27 the 2025 Act puts it in limb (a), so such a
+    supplier is recorded under 194J(a) (POST-A-613).
   * 194D: 2% individual rate (Finance (No. 2) Act 2024, from 1 April 2025);
     10% remains the rate for payments to domestic companies.
 
@@ -470,12 +471,12 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # names the confirmed lower rate so a CA can record the clause and get it
     # directly.
     #
-    # NOT MODELLED, and named rather than guessed: s.194J's proviso also cuts
-    # the rate to 2% (from 10%) for a payee whose business is ONLY operating a
-    # call centre. That is a fact about the PAYEE'S BUSINESS, not a clause of
-    # the bill, and nothing in this registry carries payee-level facts of that
-    # kind (the same reason 194A's bank/senior-citizen thresholds aren't
-    # separately modelled — see the module docstring).
+    # FOR FY 2025-26, NOT MODELLED, and named rather than guessed: s.194J's
+    # proviso also cuts the rate to 2% (from 10%) for a payee whose business is
+    # ONLY operating a call centre, a fact about the PAYEE'S BUSINESS rather
+    # than a clause of the bill. From FY 2026-27 the 2025 Act puts that payee in
+    # limb (a) of the same row, so it is recorded under 194J(a) (POST-A-613; see
+    # the FY 2026-27 entry).
     "194I":  TDSSectionRule(
         50_000_00, 1000, 1000,
         rate_gap="Section 194I charges rent of PLANT, MACHINERY OR EQUIPMENT "
@@ -672,15 +673,49 @@ _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26
 #   194T   s. 393(3) Sl. 7: 10%, Rs 20,000.
 #   194Q   Sl. 8(ii): 0.1% on the sum exceeding Rs 50 lakh (Note 1(b)).
 #
-# ONE THING DOES CHANGE: the rate without a PAN. s. 397(2)(b)(i)(C) sets 5% for
+# TWO THINGS DO CHANGE. The rate without a PAN. s. 397(2)(b)(i)(C) sets 5% for
 # Sl. No. 8(ii) and 8(v) and 20% for every other row, so §194Q takes
 # `no_pan_rate_bps=500` from this year. FY 2025-26 keeps the 20% floor for every
 # key: the 1961 Act's s. 206AA, which governs that year, is not in the sources
 # read here, and 20% over-deducts, the direction the payee can reclaim.
+#
+# AND A CALL CENTRE IS RECORDED UNDER 194J(a) FROM THIS YEAR (POST-A-613). The
+# s. 393(1) Table puts "(iii) payee, engaged only in the business of operation of
+# call centre" in column D's limb (a), at 2%, beside fees for technical services
+# and film royalty, and the payment code that limb is reported under (1026) is
+# described the same way. So the fact the 1961 Act's proviso hung on the payee
+# is, under the 2025 Act, one more case of the (a) limb: a supplier engaged only
+# in operating a call centre is recorded on 194J(a) and takes 2% and code 1026,
+# with no new field. The bare section's sentence says so from this year. FY
+# 2025-26 keeps its own sentence: the 1961 proviso's text, and the statement
+# code a call-centre payment carried under it, are not among the sources read.
+_194J_RATE_GAP_FROM_2026_27 = (
+    "Section 194J charges fees for TECHNICAL services, royalty for films and "
+    "any fee to a payee engaged ONLY in operating a call centre at 2%, lower "
+    "than the 10% professional-fee rate (Income-tax Act 2025 s. 393(1) Table "
+    "Sl. No. 6(iii)) — and the bare section withholds at 10% by default "
+    "because it does not know which one this payment is. If this is one of "
+    "the 2% cases it has OVER-deducted; the excess is the payee's to reclaim, "
+    "so nothing is blocked — but record WHICH limb by choosing 194J(a) "
+    "(technical services, film royalty or a call-centre operator, 2%) or "
+    "194J(b) (professional fees, other royalty or a s.28(va) sum, 10%) instead "
+    "of the bare section, and the correct rate applies directly with no gap.")
+
 _SECTIONS_2026_27: dict[str, TDSSectionRule] = {
     **_SECTIONS_2025_26,
+    "194J": replace(_SECTIONS_2025_26["194J"], rate_gap=_194J_RATE_GAP_FROM_2026_27),
     "194Q": replace(_SECTIONS_2025_26["194Q"], no_pan_rate_bps=500),
 }
+
+#: The first financial year a payee engaged only in operating a call centre is
+#: recorded under 194J(a) (Income-tax Act 2025 s. 393(1) Table Sl. No.
+#: 6(iii).D(a)(iii)). Before it the 1961 Act's proviso governs and is not read.
+CALL_CENTRE_IN_194J_A_FROM_FY = "2026-27"
+
+
+def call_centre_is_in_the_2_percent_limb(fy: str | None = None) -> bool:
+    """Whether a call-centre operator's fee is recorded under 194J(a) in this year."""
+    return (fy or current_fy()) >= CALL_CENTRE_IN_194J_A_FROM_FY
 
 _FY_2026_27 = FYTDSRates(fy="2026-27", verified=True, sections=_SECTIONS_2026_27)
 
