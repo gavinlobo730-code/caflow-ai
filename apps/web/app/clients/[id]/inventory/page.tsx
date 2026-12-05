@@ -33,6 +33,7 @@ import { NrvReviewPanel } from "@/components/inventory/NrvReviewPanel";
 
 import { daysBetweenLocalISO } from "@/lib/dateMath";
 import { Callout } from "@/components/ui/callout";
+import { stockItemHref, usePanelAddress } from "@/lib/navigation/panelAddress";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
@@ -185,6 +186,8 @@ export default function InventoryPage() {
   // genuinely finding no stock-tracked products — otherwise a failed load would
   // render identically to an empty book: "No stock-tracked products" + ₹0 (M17).
   const [loadFailed, setLoadFailed] = useState(false);
+  // Whether a load has finished at least once (the first render has `loading` false before anything was asked).
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [drillDown, setDrillDown] = useState<StockItem | null>(null);
   // INV-10. Adjust Stock and Write Down to NRV lived only inside the drill-down
   // header, so acting on a row meant opening it first — and the register is
@@ -300,10 +303,20 @@ export default function InventoryPage() {
       setLoadFailed(true);
     } finally {
       if (isCurrent()) setLoading(false);
+      if (isCurrent()) setLoadedOnce(true);
     }
   }, [clientId, asAt]);
 
   useEffect(() => { load(); }, [load]);
+
+  // POST-A-588: the item whose ledger is open is kept in the address as ?item=<id>, so a stock item opened in a new tab, reloaded
+  // or pasted opens its ledger. Read once the register has been read; an item the register does not hold is said.
+  const missingItem = useCallback(() =>
+    "The stock item this address names is not in this client's stock register, so its ledger is not open.", []);
+  const itemAddressMiss = usePanelAddress("item", {
+    ready: loadedOnce && !loading && !loadFailed, rows: items, openId: drillDown?.id ?? null, open: setDrillDown,
+    missing: missingItem,
+  });
 
   if (!clientId || clientId === "_placeholder") {
     return (
@@ -473,6 +486,7 @@ export default function InventoryPage() {
             LAST thing on the page, after all three. Moved here, immediately
             after the cost formula and before Locations and Batches, so the
             DOM order finally matches what those comments already assert. */}
+        {itemAddressMiss && <Callout tone="attention">{itemAddressMiss}</Callout>}
         <DataTable
           data={items}
           columns={columns}
@@ -488,6 +502,8 @@ export default function InventoryPage() {
           emptyTitle="No stock-tracked products yet"
           emptyDescription="Mark a Product/Service as a Product (not Service) and give it an opening quantity to start tracking stock."
           onRowClick={(item) => setDrillDown(item)}
+          // POST-A-588: a row carries its item's address, so a middle-click or a Ctrl-click opens its ledger in a new tab.
+          rowHref={(item) => stockItemHref(clientId, item.id)}
         />
 
         {/* INV-03a — where the stock is and which lot it came from. Below the
