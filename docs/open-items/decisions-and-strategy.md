@@ -60,7 +60,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** A client cannot upload because granting a portal user storage write is a decision about size limits, file types, scanning and what lands in the CA's audit file. Automatic client reminders were removed on purpose; if rebuilt, they must be opt-in, capped and visible.
 - **Cost or time:** No cash cost for the policy; scanning service cost: unsure. Time: a short decision, then weeks.
 - **Roadmap points it unlocks:** practice_management-01, practice_management-05, ai-21, ai-22 later
-- **Open ledger items carrying them:** POST-B-327, POST-C-183, POST-B-083
+- **Open ledger items carrying them:** POST-C-183, POST-B-083 (the portal upload was built and closed on 5 December 2026; see `checked-closed.md`)
 
 ### Decision 10. Recruit 3 to 5 pilot firms in one city, set a founding price, and name a practising CA adviser
 - **Why it matters:** The trust score cannot pass about 6 without firms that will take a reference call. The site currently bans customer counts and testimonials until they are real, and that guard should stay. Check ICAI's rules on members endorsing vendors before naming anyone publicly.
