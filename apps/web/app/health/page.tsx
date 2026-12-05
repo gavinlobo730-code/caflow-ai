@@ -427,6 +427,8 @@ export default function HealthPage() {
         emptyTitle="No clients in this category"
         emptyDescription="Adjust the filters or recalculate scores to populate this list."
         onRowClick={(c) => router.push(`/health/${c.client_id}`)}
+        // The client's health page as an address (POST-A-588): a middle-click or a Ctrl-click opens it in a new tab.
+        rowHref={(c) => `/health/${c.client_id}`}
         rowActions={(c) => (
           <a
             href={`/health/${c.client_id}`}

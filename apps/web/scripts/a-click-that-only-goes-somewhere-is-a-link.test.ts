@@ -89,3 +89,51 @@ test("no control in app/ or components/ only navigates on click", () => {
   // equality, so a frozen file that loses its handler must come off the list, and one cannot gain a second
   assert.deepEqual(kept, Object.fromEntries(Object.entries(FROZEN).map(([f, v]) => [f, v.count])));
 });
+
+// ── A list row with an address (POST-A-588, second slice) ───────────────────────────────────────────────────────────────────────
+
+test("the shared table makes a row's address a real link and opens it in a new tab on a middle-click or a Ctrl/Cmd-click", () => {
+  const src = readFileSync(join(WEB, "components/ui/data-table.tsx"), "utf8");
+  assert.match(src, /rowHref\?: \(row: T\) => string \| null \| undefined;/, "the table takes an address per row");
+  assert.match(src, /<Link href=\{href\}/, "the first cell is a real link, so the browser's own new-tab gestures work on it");
+  assert.match(src, /if \(e\.button !== 0 \|\| e\.ctrlKey \|\| e\.metaKey \|\| e\.shiftKey \|\| e\.altKey \|\| !onRowClick\) return;/,
+    "only a plain click is the row's own; every other click on the link is the browser's");
+  assert.match(src, /onAuxClick=\{rowHref \? \(e\) => openRowInNewTab\(e, row\) : undefined\}/, "a middle-click on the rest of the row");
+  assert.match(src, /if \(href && \(e\.ctrlKey \|\| e\.metaKey\)\) \{ window\.open\(href, "_blank", "noopener"\); return; \}/,
+    "a Ctrl-click or a Cmd-click on the rest of the row");
+  assert.match(src, /if \(e\.button !== 1 \|\| isFromInteractiveControl/, "a middle-click on a control inside the row is that control's");
+});
+
+test("a table whose row click goes to another page, or opens a document the page reads from its address, gives the row that address", () => {
+  const health = readFileSync(join(WEB, "app/health/page.tsx"), "utf8");
+  assert.match(health, /onRowClick=\{\(c\) => router\.push\(`\/health\/\$\{c\.client_id\}`\)\}\s*\n\s*\/\/[^\n]*\n\s*rowHref=\{\(c\) => `\/health\/\$\{c\.client_id\}`\}/);
+  const sales = readFileSync(join(WEB, "app/clients/[id]/sales/page.tsx"), "utf8");
+  assert.match(sales, /rowHref=\{\(inv\) => invoiceDrawerHref\(clientId, inv\.id\)\}/);
+  assert.match(sales, /if \(p\.get\("invoice"\)\) setDetailId\(p\.get\("invoice"\)\);/, "the list opens the drawer the address names");
+  const purchases = readFileSync(join(WEB, "app/clients/[id]/purchases/page.tsx"), "utf8");
+  assert.match(purchases, /onRowClick=\{\(b\) => setDetailId\(b\.id\)\}\s*\n\s*rowHref=\{\(b\) => billDrawerHref\(clientId, b\.id\)\}/);
+  assert.match(purchases, /new URLSearchParams\(window\.location\.search\)\.get\("bill"\)/, "the bills list opens the drawer the address names");
+  assert.match(purchases, /if \(detailId\) p\.set\("bill", detailId\); else p\.delete\("bill"\);/, "and keeps the open bill in the address");
+  // every row click that is only a navigation carries the same address as its link
+  const pushRows = [...readTsx().matchAll(/onRowClick=\{\((\w+)\) => router\.push\(([^)]*)\)\}/g)];
+  assert.ok(pushRows.length >= 1, "the reader no longer sees a row that navigates");
+});
+
+function readTsx(): string {
+  const out: string[] = [];
+  for (const dir of ["app", "components"]) for (const f of tsxFiles(join(WEB, dir))) out.push(readFileSync(f, "utf8"));
+  return out.join("\n");
+}
+
+test("every row whose click only goes to another page has an address of its own", () => {
+  const missing: string[] = [];
+  for (const dir of ["app", "components"]) {
+    for (const file of tsxFiles(join(WEB, dir))) {
+      const src = readFileSync(file, "utf8");
+      for (const m of src.matchAll(/onRowClick=\{\(\w+\) => router\.push\([^)]*\)\}/g)) {
+        if (!src.slice(m.index!, m.index! + 400).includes("rowHref=")) missing.push(relative(WEB, file));
+      }
+    }
+  }
+  assert.deepEqual(missing, [], "a row that only navigates must carry rowHref, so a middle-click opens it in a new tab");
+});

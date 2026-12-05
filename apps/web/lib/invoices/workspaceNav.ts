@@ -44,6 +44,17 @@ export function newInvoiceHref(clientId: string): string {
   return editInvoiceHref(clientId, "new");
 }
 
+/** One invoice opened in the Sales list's drawer, as an address a new tab can open (POST-A-588): the list reads `?invoice=<id>` on
+ *  load and opens that invoice's drawer. */
+export function invoiceDrawerHref(clientId: string, invoiceId: string): string {
+  return `${salesListHref(clientId)}?invoice=${encodeURIComponent(invoiceId)}`;
+}
+
+/** One purchase bill opened in the Purchases list's drawer, as an address (POST-A-588): the list reads `?bill=<id>` on load. */
+export function billDrawerHref(clientId: string, billId: string): string {
+  return `/clients/${clientId}/purchases?bill=${encodeURIComponent(billId)}`;
+}
+
 /** Read the `?invoice=<id>` deep-link param from a location search string. */
 export function parseInvoiceParam(search: string): string | null {
   const v = new URLSearchParams(search).get("invoice");
