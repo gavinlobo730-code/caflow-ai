@@ -61,6 +61,9 @@ EXEMPT: dict[str, str] = {
     "test_reader": "data: a synthetic test module name in a directory the docs-lane finder's own tests write to tmp_path",
     "test_unrelated": "data: a synthetic test module name in a directory the docs-lane finder's own tests write to tmp_path",
     "test_user": "data: a synthetic test module name in a directory the docs-lane finder's own tests write to tmp_path",
+    "test_one": "data: a function in a sample test file the CI split's own test writes to tmp_path and runs under pytest",
+    "test_two": "data: a function in a sample test file the CI split's own test writes to tmp_path and runs under pytest",
+    "test_nobody_wrote_this_pg": "data: a module the CI split's own test puts in a report to show a file not in the suite is refused",
 }
 
 

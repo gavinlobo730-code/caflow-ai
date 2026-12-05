@@ -300,9 +300,14 @@ def test_the_required_jobs_keep_their_names_and_the_scope_job_reports_the_new_ou
 def test_the_whole_suite_lint_and_coverage_steps_skip_the_docs_lane_and_nothing_else_changed_for_them():
     jobs = _jobs()
     skipping = "needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'"
-    for starts in ("Lint — ruff", "Run tests (in-memory", "Coverage — report", "Keep the coverage report"):
+    for starts in ("Lint — ruff", "Every part of the suite passed", "Gather the parts' reports", "Every test file ran",
+                   "Combine the parts' coverage", "Coverage — report", "Keep the coverage report"):
         assert _step(jobs["test"], starts)["if"] == skipping, starts
-    assert _step(jobs["migrations"], "Run real-Postgres regression suite")["if"] == skipping
+    for starts in ("Every part of the suite passed", "Gather the parts' reports", "Every test file ran"):
+        assert _step(jobs["migrations"], starts)["if"] == skipping, starts
+    # The parts that run the whole suite (since 5-12-2026) skip the lane as whole jobs.
+    for part in ("test-part", "migrations-part"):
+        assert re.search(r"^    if: " + re.escape(skipping) + r"$", jobs[part], re.M), part
     # Steps both lanes need are unchanged: they key on the backend alone, so the lane has Python and its dependencies.
     assert _step(jobs["test"], "Install dependencies")["if"] == "needs.scope.outputs.api == 'true'"
     assert _step(jobs["migrations"], "Install dependencies")["if"] == "needs.scope.outputs.api == 'true'"

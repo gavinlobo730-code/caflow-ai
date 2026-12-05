@@ -666,7 +666,12 @@ def _pattern(path: str, literal_siblings: tuple[str, ...] = ()) -> re.Pattern:
     return re.compile(lazy.join(re.escape(c) for c in chunks))
 
 
-def _routes() -> set[tuple[str, str]]:
+@functools.lru_cache(maxsize=None)
+def _routes() -> frozenset[tuple[str, str]]:
+    """Every (method, path) the app mounts under /api/. Read ONCE: reading `app.routes` rebuilds each route's models, and this was
+    called again for every route by `_literal_siblings`, about 1.7 million rebuilds, which made the module fixture below take 24 of
+    the mock job's 60 minutes in CI (measured 5-12-2026). The answer is the same every time within a run, so a cached frozenset
+    gives the identical result."""
     out = set()
     for route in app.routes:
         path = getattr(route, "path", "")
@@ -675,7 +680,7 @@ def _routes() -> set[tuple[str, str]]:
         for method in (getattr(route, "methods", set()) or set()):
             if method not in ("HEAD", "OPTIONS"):
                 out.add((method, path))
-    return out
+    return frozenset(out)
 
 
 def _literal_siblings(path: str, method: str) -> tuple[str, ...]:

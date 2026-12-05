@@ -10,30 +10,32 @@ WHAT WAS WRONG
     `_pg` files now.
 
 THE RULE
-    Read from the workflow itself (the job's own pytest line, its globs expanded), not from a copy of it: every `tests/test_*.py`
-    that takes `pg_template` in a function or reads HARNESS_PG from the environment is a file that line collects.
+    Read from the workflow itself (since 5-12-2026 the job's own planning line, `scripts/ci/suite_parts.py --kind pg`, whose files
+    its required check proves were all run), not from a copy of it: every `tests/test_*.py` that takes `pg_template` in a function
+    or reads HARNESS_PG from the environment is a file that planner names.
 """
 from __future__ import annotations
 
 import ast
-import re
+import sys
 from pathlib import Path
 
 API = Path(__file__).resolve().parents[1]
 WORKFLOW = API.parents[1] / ".github" / "workflows" / "backend-ci.yml"
+sys.path.insert(0, str(API / "scripts" / "ci"))
+import suite_parts  # noqa: E402
 
 
 def collected_by_the_real_postgres_job(workflow: str = "") -> set[str]:
-    """The file names the real-Postgres job's pytest line collects, its globs expanded against tests/."""
+    """The file names the real-Postgres job collects. Since 5-12-2026 it runs in six parts, each planned by
+    `scripts/ci/suite_parts.py --kind pg`, and its required check proves the parts together ran every one of those files; so the
+    rule reads the job's own planning command (not a comment) and asks the same planner which files that is."""
     text = workflow or WORKFLOW.read_text(encoding="utf-8")
     job = text[text.index("name: migration apply — real Postgres 16"):]
-    lines = [ln for ln in job.splitlines() if re.search(r"\bpytest\b", ln) and "test_*_pg.py" in ln and not ln.lstrip().startswith("#")]
-    assert len(lines) == 1, f"expected one pytest line in the real-Postgres job, found {lines}"
-    names: set[str] = set()
-    for token in lines[0].split():
-        if token.startswith("tests/"):
-            names |= {p.name for p in API.glob(token)}
-    return names
+    lines = [ln for ln in job.splitlines()
+             if "suite_parts.py --kind pg" in ln and "--part" in ln and not ln.lstrip().startswith("#")]
+    assert len(lines) == 1, f"expected the real-Postgres parts to be planned by one suite_parts.py line, found {lines}"
+    return {Path(f).name for f in suite_parts.files("pg")}
 
 
 def needs_postgres(source: str) -> bool:
@@ -69,9 +71,16 @@ def test_the_rule_sees_each_way_a_module_asks_for_postgres_and_reads_the_jobs_ow
     assert needs_postgres("import os\nX = os.getenv('HARNESS_PG')\n")
     assert needs_postgres("import os\nX = os.environ['HARNESS_PG']\n")
     assert not needs_postgres('"""It only runs where HARNESS_PG is set; see pg_template."""\nfixture = "def pg_template():"\n')
-    job = ("  migrations:\n    name: migration apply — real Postgres 16\n    steps:\n"
-           "      # pytest tests/test_*_pg.py in a comment is not the command\n"
-           "      - run: pytest tests/test_migrations_apply.py tests/test_*_pg.py -q\n")
+    job = ("  migrations-part:\n    name: migration apply — real Postgres 16, part ${{ matrix.part }} of 6\n    steps:\n"
+           "      # listed=\"$(python3 scripts/ci/suite_parts.py --kind pg --of 6 --part 1)\" in a comment is not the command\n"
+           "      - run: listed=\"$(python3 scripts/ci/suite_parts.py --kind pg --of 6 --part \"$PART\")\"\n")
     names = collected_by_the_real_postgres_job(job)
-    assert "test_migrations_apply.py" in names and "test_users_fk_columns_take_the_internal_id_pg.py" in names
-    assert "test_atomic_journal_posting.py" not in names, "a file the line does not name is not collected"
+    assert {"test_migrations_apply.py", "test_atomic_journal_posting.py", "test_users_fk_columns_take_the_internal_id_pg.py"} <= names
+    assert "test_a_test_named_in_a_test_exists.py" not in names, "a mock-mode file the planner does not give the job is not collected"
+    commented = job.replace("      - run: listed", "      # - run: listed")
+    try:
+        collected_by_the_real_postgres_job(commented)
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError("a planning line in a comment was read as the command")
