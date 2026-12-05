@@ -62,6 +62,7 @@ delivery_challan_returns
 delivery_challans
 demo_filings
 dtaa_treaty_rates
+due_date_extensions
 ecommerce_operator_supplies
 ecommerce_operator_supply_amendments
 ecommerce_operator_unregistered_supplies
