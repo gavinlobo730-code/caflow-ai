@@ -70,6 +70,7 @@ einvoice_records
 email_outbox
 email_suppressions
 email_templates
+employee_tax_certificates
 engagement_events
 engagement_templates
 engagements
