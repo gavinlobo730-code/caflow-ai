@@ -218,6 +218,7 @@ export const SCREENS: Screen[] = [
   // ── Settings ──────────────────────────────────────────────────────────────
   firm("/settings", "Settings", "Settings", ["configuration", "preferences"]),
   firm("/settings/audit-log", "Audit log", "Settings", ["who changed what", "edit log", "rule 3(1)"]),
+  firm("/settings/data-protection", "Data protection", "Settings", ["dpdp", "data request", "erasure request", "breach register", "record of processing"]),
   firm("/settings/branding", "Branding", "Settings", ["logo", "letterhead"]),
   firm("/settings/dsc-tracker", "DSC tracker", "Settings", ["digital signature", "dsc expiry", "token"]),
   firm("/settings/email-templates", "Email templates", "Settings", ["mail wording"]),

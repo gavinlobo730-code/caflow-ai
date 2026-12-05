@@ -115,6 +115,11 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         label: "Audit log",
         says: "Who created, changed or deleted a client, a document or a ledger entry, and when.",
       },
+      {
+        href: "/settings/data-protection",
+        label: "Data protection",
+        says: "The register of people's requests about their data, the breach register, and the record of processing.",
+      },
     ],
   },
   {

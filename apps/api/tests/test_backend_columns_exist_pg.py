@@ -429,7 +429,10 @@ UNFIXED: dict[str, str] = {}
 # 476 (19-11-2026, POST-A-489): one more, unreadable by construction. The bulk pass's chart read for a client's ledgers filters
 # `or_(f"client_id.eq.{client_id},client_id.is.null")`, the interpolated client_id the other chart reads already use, with the select
 # list beside it naming the columns.
-MAX_UNREADABLE = 476
+# 477 (5-12-2026, POST-B-009): two more, unreadable by construction. The data-protection registers' change of a request and of a
+# breach is PATCH-shaped (`.update(change)` with the fields the request sent, so no literal payload exists to read), one per register;
+# every column either can write is named in the select list or the insert payload of the same file, so the columns are still checked.
+MAX_UNREADABLE = 477
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

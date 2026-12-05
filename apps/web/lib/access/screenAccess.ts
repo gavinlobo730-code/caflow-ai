@@ -122,6 +122,8 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/settings/ai", { all: [["firm", "admin"]] }],
   // The audit log has a pair of its own (POST-A-550): it was read on the pair that approves in the books, so one tick gave both.
   ["/settings/audit-log", { all: [read("audit")] }],
+  // The data-protection registers (POST-B-009): requests about a person's data and breaches, the firm's own admin pair.
+  ["/settings/data-protection", { all: [["firm", "admin"]] }],
   ["/settings/branding", { all: [read("branding")] }],
   ["/settings/email-templates", { all: [read("branding")] }],
   ["/settings/invoice-settings", { all: [read("branding")] }],

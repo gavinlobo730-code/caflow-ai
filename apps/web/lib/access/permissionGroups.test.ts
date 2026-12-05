@@ -21,7 +21,7 @@ test("Settings is a group and not an area: nothing puts it on the menu, and each
   assert.ok(settings.permissions.every((p) => !p.opensTheArea), "a permission is said to put Settings on the menu, where everybody has it");
   const opens = Object.fromEntries(settings.permissions.map((p) => [`${p.resource}:${p.action}`, p.screens]));
   assert.deepEqual(opens["branding:read"], ["/settings/branding", "/settings/email-templates", "/settings/invoice-settings", "/settings/invoice-templates"]);
-  assert.deepEqual(opens["firm:admin"], ["/settings/ai"]);
+  assert.deepEqual(opens["firm:admin"], ["/settings/ai", "/settings/data-protection"]);
   // The audit log opens on a permission of its own (POST-A-550). It used to open on the one that approves in the books, so one
   // tick decided both, and the screen had to say so beside the tick; that pair opens no Settings page now.
   assert.deepEqual(opens["audit:read"], ["/settings/audit-log"]);
