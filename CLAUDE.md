@@ -1167,9 +1167,9 @@ happened, because the fallback was the SECOND problem. `CII_BY_FY` stopped at
 2025-26 and held **380** for it — and 380 was itself wrong; six independent
 sources say **376**. So `cii_for("2026-27")` returned last year's index AND
 last year's index was a figure nobody had checked. Both are fixed: 2025-26 is
-376, 2026-27 is 384, and `LATEST_CII_FY` deliberately stays at `"2025-26"`
-because both figures are secondary-sourced and moving the anchor promotes a
-guess to a verified figure. Post Budget 2024 indexation survives only as the
+376, 2026-27 is 384, and `LATEST_CII_FY` stayed at `"2025-26"` until both
+notifications were read on 05-12-2026; it is `"2026-27"` now (POST-A-627).
+Post Budget 2024 indexation survives only as the
 grandfathered option on immovable property, so the blast radius was small —
 which is exactly why it sat there unnoticed.
 
@@ -2507,11 +2507,10 @@ than the code does.**
   year the registry does not hold (a substitution) and one it holds but has not read
   against its Finance Act (carried forward) — and `itr_engine._stamp_rate_provenance`
   and `routers/payroll._withholding_rate_gap` both take it from there. **Consequence
-  worth knowing: while FY 2026-27 is unverified, every payroll run for that year
-  carries a statutory gap, so finalising needs the typed reason the release path
-  already demands.** That is the finding's own design, not a side effect; verifying the
-  year (a human step, `docs/compliance/`) turns it off, and the gap is recomputed at
-  release so the draft need not be rebuilt.
+  worth knowing: while a year is unverified, every payroll run for it carries a
+  statutory gap, so finalising needs the typed reason the release path demands.**
+  By design; verifying the year turns it off (FY 2026-27 was verified on 05-12-2026),
+  and the gap is recomputed at release so the draft need not be rebuilt.
 - **THE PUBLIC SITE IS HELD TO THE CODE FROM THE PYTHON SIDE**
   (`tests/test_the_marketing_site_does_not_claim_what_the_code_does_not_do.py`). MFA is required of Partner and Manager on the routers
   that carry `mfa_guard`, not "every sign-in"; the audit log records changes, not views;

@@ -58,7 +58,11 @@ def test_explicit_fy_override_is_not_silently_replaced_by_current_fy():
         assert result["data"]["fy"] != current_fy()
 
 
-def test_two_different_explicit_fys_produce_different_responses():
+def test_two_different_explicit_fys_produce_different_responses(monkeypatch):
+    # Both years are verified since 05-12-2026, with the same figures, so the
+    # difference is proved on FY 2026-27 put back as unverified.
+    from tests._an_unverified_year import an_unverified_2026_27
+    an_unverified_2026_27(monkeypatch)
     r1 = _compute(fy="2025-26")
     r2 = _compute(fy="2026-27")
     assert r1["data"]["fy"] == "2025-26"

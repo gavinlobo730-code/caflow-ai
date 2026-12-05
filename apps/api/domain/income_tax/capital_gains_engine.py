@@ -155,16 +155,15 @@ CII_BY_FY: dict[str, int] = {
     "2021-22": 317, "2022-23": 331, "2023-24": 348, "2024-25": 363, "2025-26": 376,
     "2026-27": 384,
 }
-# DELIBERATELY still 2025-26, and behind the table's newest entry. This
-# marker means "the last year a human checked against the notification
-# itself", and both 376 and 384 are SECONDARY-sourced: this environment's
-# network policy blocks every government host, so neither notification was
-# read directly. Correcting 380 (no source) to 376 (six agreeing sources)
-# strictly improves the figure; moving this marker on the same evidence
-# would do the thing CLAUDE.md names — silently promote a guess to a
-# verified figure. To move it: read Notification 70/2025 and 85/2026 on
-# incometax.gov.in, confirm 376 and 384, then set this to "2026-27".
-LATEST_CII_FY = "2025-26"
+# This marker means "the last year a human checked against the notification
+# itself". It stayed at 2025-26 while 376 and 384 were secondary-sourced, and
+# moved on 05-12-2026, when both notifications the owner supplied were read
+# (docs/compliance/sources/income-tax/, POST-A-627): Notification 70/2025
+# (S.O. 2954(E), under s. 48 of the 1961 Act) inserts "25 2025-26 376", in
+# force from 01-04-2026; Notification 85/2026 (S.O. 3889(E) of 15-07-2026,
+# under s. 72(8)(a) of the Income-tax Act 2025) specifies 384 for 2026-27,
+# applying to tax year 2026-27 and later.
+LATEST_CII_FY = "2026-27"
 
 #: The newest year the TABLE holds, which is a different fact from the newest
 #: year a human has verified, and is what an unknown year must fall back to.

@@ -5,11 +5,23 @@ from the year whose rates were used. FY 2026-27 is held in the registry as an
 unverified copy of FY 2025-26, so the engine answered `rates_verified: False`
 with `warnings: []` — and a CA reading the words rather than the flag saw
 nothing. The same gap is asserted closed on the TDS side (`fy_rate_gap`).
+
+FY 2026-27 was verified on 05-12-2026 (POST-A-626), so the income-tax cases
+here put it back as an unverified copy of FY 2025-26 (`tests/_an_unverified_year`)
+rather than wait for next April to find out whether the warning still works.
 """
 
+import pytest
+
+from domain.income_tax import statutory_rates as sr
 from domain.income_tax.itr_engine import ITREngine, ITRComputeRequest
-from domain.income_tax.statutory_rates import RATES_BY_FY, LATEST_VERIFIED_FY
 from domain.tds import section_rates as tds
+from tests._an_unverified_year import an_unverified_2026_27
+
+
+@pytest.fixture(autouse=True)
+def _premise(monkeypatch):
+    an_unverified_2026_27(monkeypatch)
 
 
 def _compute(fy, **over):
@@ -21,25 +33,25 @@ def _compute(fy, **over):
 
 def test_the_registry_holds_a_year_that_is_unverified():
     """Guard. If no such year existed the cases below would be vacuous."""
-    unverified = [fy for fy, r in RATES_BY_FY.items() if not r.verified]
+    unverified = [fy for fy, r in sr.RATES_BY_FY.items() if not r.verified]
     assert unverified, "no unverified year in the registry — these tests prove nothing"
-    assert LATEST_VERIFIED_FY not in unverified
+    assert sr.LATEST_VERIFIED_FY not in unverified
 
 
 # ── the income-tax engine ────────────────────────────────────────────────────
 
 def test_a_held_but_unverified_year_carries_a_warning_naming_it():
-    for fy in [fy for fy, r in RATES_BY_FY.items() if not r.verified]:
+    for fy in [fy for fy, r in sr.RATES_BY_FY.items() if not r.verified]:
         r = _compute(fy)
         assert r.rates_verified is False
         assert r.warnings, f"FY {fy}: rates_verified is False and warnings is empty"
         joined = " ".join(r.warnings)
         assert f"FY {fy}" in joined
-        assert LATEST_VERIFIED_FY in joined, "it must say which year the figures came from"
+        assert sr.LATEST_VERIFIED_FY in joined, "it must say which year the figures came from"
 
 
 def test_the_verified_year_carries_no_provenance_warning():
-    r = _compute(LATEST_VERIFIED_FY)
+    r = _compute(sr.LATEST_VERIFIED_FY)
     assert r.rates_verified is True
     assert not [w for w in r.warnings if "carried forward" in w or "No rates are held" in w]
 

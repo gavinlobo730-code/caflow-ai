@@ -139,8 +139,9 @@ def test_rates_are_attributed_to_the_act_that_set_them():
     """Not to a financial year they were assumed to carry into. The original
     frontend prompt was headed "KEY FACTS FOR FY 2026-27" over Finance Act 2025
     figures, which is an assumption dressed as a fact."""
-    assert "Finance Act 2025" in assistant.SYSTEM_PROMPT
-    assert "FY 2025-26 / AY 2026-27" in assistant.SYSTEM_PROMPT
+    # FY 2026-27 was verified against the Finance Act 2026 on 05-12-2026.
+    assert "Finance Act 2026" in assistant.SYSTEM_PROMPT
+    assert "FY 2026-27 / AY 2027-28" in assistant.SYSTEM_PROMPT
 
 
 def test_the_model_is_told_to_flag_a_later_year_rather_than_answer_for_it():
@@ -179,17 +180,19 @@ def test_no_slab_table_is_labelled_with_an_unverified_forward_year():
     assert RATES_BY_FY[LATEST_VERIFIED_FY].verified
 
     # A year the registry has not held at all is never named as one it has.
-    assert "FY 2027-28" not in prompt and "AY 2027-28" not in prompt
+    assert "FY 2027-28" not in prompt and "AY 2028-29" not in prompt
 
     # The current year is named WITH what the registry says about it.
     for gap in (fy_rate_gap(current_fy()), section_rates.fy_rate_gap(current_fy())):
         if gap:
             assert gap in prompt, f"the prompt names the year without saying: {gap[:60]}…"
     # …and only ever inside those sentences or the two headings that carry them.
+    # The slab table's own heading names the year it is verified for.
     for ln in prompt.splitlines():
         if "FY 2026-27" in ln:
             assert (ln.startswith(("STATUS OF THE CURRENT YEAR", "TDS, FY",
                                    "TDS rates for FY", "- Statements"))
+                    or (ln.startswith("INCOME TAX RATES") and RATES_BY_FY["2026-27"].verified)
                     or "carried forward" in ln or "not held" in ln or "has verified" in ln), \
                 f"FY 2026-27 appears outside a status line: {ln[:90]}"
 

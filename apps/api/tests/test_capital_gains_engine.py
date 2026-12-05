@@ -63,13 +63,19 @@ def test_cii_2026_27_is_notified_and_present():
     assert cii_for("2026-27") == 384
 
 
-def test_latest_verified_cii_fy_is_not_moved_by_a_secondary_source():
-    """Both new figures are secondary-sourced (no government host is
-    reachable from this environment). Correcting a wrong value is right;
-    moving the human-verified marker on the same evidence is the
-    'silently promotes a guess to a verified figure' failure CLAUDE.md
-    names, so the marker stays behind the table."""
-    assert LATEST_CII_FY == "2025-26"
+def test_the_marker_moved_only_when_both_notifications_were_read():
+    """The marker stayed behind the table while 376 and 384 were secondary-
+    sourced, and moved on 05-12-2026 when the owner supplied both
+    notifications (POST-A-627). This looks the figures up in the notifications'
+    own text, so the marker cannot be ahead of what was read."""
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    n70 = " ".join((src / "cii-notification-70-2025.txt").read_text(encoding="utf-8").split())
+    n85 = " ".join((src / "cii-notification-85-2026.txt").read_text(encoding="utf-8").split())
+    assert "2025-26 376" in n70 and "S.O. 2954(E)" in n70
+    assert "2026-27 384" in n85 and "S.O. 3889(E)" in n85
+    assert (CII_BY_FY["2025-26"], CII_BY_FY["2026-27"]) == (376, 384)
+    assert LATEST_CII_FY == "2026-27"
 
 
 def test_cii_unknown_future_year_falls_back_to_the_newest_in_the_table():
@@ -84,7 +90,7 @@ def test_cii_unknown_future_year_falls_back_to_the_newest_in_the_table():
     """
     newest = max(CII_BY_FY)
     assert cii_for("2030-31") == CII_BY_FY[newest] == 384
-    assert cii_for("2030-31") > CII_BY_FY[LATEST_CII_FY], (
+    assert cii_for("2030-31") >= CII_BY_FY[LATEST_CII_FY], (
         "the fallback must not be older than the table's own newest entry")
     # Every year in the table still answers itself — the fallback is only for
     # years that are not there.

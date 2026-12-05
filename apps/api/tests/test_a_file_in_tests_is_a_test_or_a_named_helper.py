@@ -234,6 +234,10 @@ HELPERS = {
     # Which part of the product a test file is about, derived from its name and imports (POST-A-191): read by `conftest.py` for `--subsystem`,
     # by `scripts/tests_by_subsystem.py` and by the test that holds the grouping.
     "_subsystems.py",
+    # POST-A-626. FY 2026-27's income-tax rates were verified on 05-12-2026, so the tests of what an UNVERIFIED year says
+    # (the engine's warning, the payroll gap, the assistant's status line) put that year back as an unverified copy of FY 2025-26
+    # through this one function instead of waiting for next April.
+    "_an_unverified_year.py",
     # POST-A-070. A small set of books as the year-end statements serve them, every figure hand-chosen and balanced, so the tests of the
     # Part A schedules write their expected values out instead of deriving them from the function under test. Imported by
     # `test_the_books_schedules_place_every_line_once.py`, `test_the_depreciation_schedules_come_from_the_blocks.py` and

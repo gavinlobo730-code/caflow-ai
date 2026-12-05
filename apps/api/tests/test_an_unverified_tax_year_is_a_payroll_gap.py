@@ -8,8 +8,10 @@ sign of it, although §192(1) makes the EMPLOYER liable for a shortfall with
 §201(1A) interest on top. The release path already has a gap list that demands a
 typed reason; this is the gap that belongs in it, and the next April repeats it.
 
-These tests use the REAL registry (no monkeypatch of the gap), so they break the
-day a year is verified and say so — see `test_the_premise_*`.
+These tests used the REAL registry and broke, as intended, the day FY 2026-27
+was verified (05-12-2026, POST-A-626). They now put FY 2026-27 back as an
+unverified copy of FY 2025-26 (`tests/_an_unverified_year`), so the gap keeps
+being proved for the next year that is held but not yet read.
 """
 from __future__ import annotations
 
@@ -17,7 +19,8 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as payroll_mod
-from domain.income_tax.statutory_rates import RATES_BY_FY, LATEST_VERIFIED_FY
+from domain.income_tax import statutory_rates as sr
+from tests._an_unverified_year import an_unverified_2026_27
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "FIRM-RATES"
@@ -25,8 +28,13 @@ CALLER = {"firm_id": FIRM, "id": "u-1", "auth_user_id": "auth-1",
           "email": "ca@f.test", "role": "Partner"}
 REASON = "Rates for this year checked against the Finance Act by the partner."
 
-UNVERIFIED = sorted(fy for fy, r in RATES_BY_FY.items() if not r.verified)
-VERIFIED = LATEST_VERIFIED_FY
+UNVERIFIED = ["2026-27"]
+VERIFIED = "2025-26"
+
+
+@pytest.fixture(autouse=True)
+def _premise(monkeypatch):
+    an_unverified_2026_27(monkeypatch)
 
 
 def _first_month_of(fy: str) -> str:
@@ -79,8 +87,8 @@ def _rate_gaps(gaps):
 
 def test_the_premise_the_registry_holds_an_unverified_year():
     """If no year were unverified, every case below would be vacuous."""
-    assert UNVERIFIED, "no unverified year in the registry — these tests prove nothing"
-    assert VERIFIED not in UNVERIFIED
+    assert [fy for fy, r in sr.RATES_BY_FY.items() if not r.verified] == UNVERIFIED
+    assert sr.LATEST_VERIFIED_FY == VERIFIED
 
 
 # ── the draft says so ────────────────────────────────────────────────────────
