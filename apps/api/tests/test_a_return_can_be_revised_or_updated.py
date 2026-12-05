@@ -30,7 +30,9 @@ WHAT IS ASSERTED HERE, AND WHAT IS DELIBERATELY NOT
 """
 from __future__ import annotations
 
+import re
 from datetime import date
+from pathlib import Path
 
 import pytest
 
@@ -75,55 +77,113 @@ def test_an_original_has_no_window_of_this_sort():
 
 # ── s. 139(5): the revised return ────────────────────────────────────────────
 
-def test_the_revised_window_shuts_on_31_december_of_the_assessment_year():
+def test_from_ay_2026_27_the_revised_window_closes_at_the_end_of_the_assessment_year():
+    """POST-A-594. The Finance Act 2026, s. 5(b), substitutes s. 139(5) from
+    01-03-2026: a revised return "before the end of the relevant assessment
+    year". For AY 2026-27 that is 31-03-2027, not 31-12-2026, so a CA is not
+    told on 1 January that a return the portal still takes can no longer be
+    revised."""
     w = RT.revised_return_window("2026-27", as_at=date(2026, 9, 13))
-    assert w.closes_on == "2026-12-31"
+    assert w.closes_on == "2027-03-31"
     assert w.is_open is True
+    assert w.alternative_closes_on is None
+    assert any("Finance Act 2026" in c and "2027-03-31" in c for c in w.caveats)
 
 
-def test_the_revised_window_is_shut_the_day_after_for_a_year_before_the_fee():
-    """AY 2025-26 is before the fee CBDT's AY 2026-27 rules charge, so its
-    window shuts on 31 December 2025, and the answer says closed (`is False`,
-    not merely falsy: None means something else)."""
+def test_after_31_december_2026_the_window_is_open_and_the_fee_is_named_not_charged():
+    """The s. 234-I fee is worded "beyond nine months but before twelve months
+    from the end of the relevant assessment year", which read literally begins
+    after the window has shut; CBDT's validation rules charge it after
+    31/12/2026. Both are said and no figure is computed (S54)."""
+    on_31 = RT.revised_return_window("2026-27", as_at=date(2026, 12, 31))
+    assert on_31.is_open is True
+    assert not any("has passed" in g for g in on_31.gaps)
+    after = RT.revised_return_window("2026-27", as_at=date(2027, 1, 1))
+    assert after.is_open is True
+    assert after.closes_on == "2027-03-31"
+    assert any("234-I" in c and "after 31/12/2026" in c and "beyond nine months" in c
+               for c in after.caveats)
+    assert any("has passed" in g and "computes neither" in g for g in after.gaps)
+    assert any("COMPLETION OF THE ASSESSMENT" in g for g in after.gaps)
+
+
+def test_the_revised_window_for_ay_2026_27_is_shut_from_1_april_2027():
+    last = RT.revised_return_window("2026-27", as_at=date(2027, 3, 31))
+    assert last.is_open is True
+    shut = RT.revised_return_window("2026-27", as_at=date(2027, 4, 1))
+    assert shut.is_open is False
+
+
+def test_the_revised_window_is_shut_the_day_after_for_a_year_before_the_change():
+    """AY 2025-26's window shut on 31 December 2025 under the old rule, and the
+    answer says closed (`is False`, not merely falsy: None means something
+    else). No s. 234-I fee belongs to it."""
     assert RT.revised_return_window("2025-26", as_at=date(2025, 12, 31)).is_open is True
     shut = RT.revised_return_window("2025-26", as_at=date(2026, 1, 1))
     assert shut.is_open is False
     assert not any("234-I" in c for c in shut.caveats + shut.gaps)
+    assert RT.revised_return_window("2025-26", as_at=date(2026, 4, 1)).is_open is False
 
 
-def test_from_ay_2026_27_the_day_after_31_december_is_not_settled_rather_than_closed():
-    """POST-A-594. CBDT's own validation rules for AY 2026-27 charge a fee
-    under s. 234-I on a revised return filed "after 31/12/2026", so the portal
-    takes one after that day. The Act behind it is not read here, so the
-    answer stops calling the window closed and says why, without stating a
-    new last day or holding the fee as law. Calling it closed would refuse a
-    return the portal accepts."""
-    on_31 = RT.revised_return_window("2026-27", as_at=date(2026, 12, 31))
-    assert on_31.is_open is True
-    after = RT.revised_return_window("2026-27", as_at=date(2027, 1, 1))
-    assert after.is_open is None
-    assert after.closes_on == "2026-12-31"
-    assert after.alternative_closes_on is None
-    assert any("after 31/12/2026" in c and "234-I" in c for c in after.caveats)
-    assert any("has passed" in g and "not settled" in g for g in after.gaps)
-    assert any("COMPLETION OF THE ASSESSMENT" in g for g in after.gaps)
-
-
-def test_the_fee_evidence_is_on_the_answer_before_31_december_too():
-    """A CA planning a revision in November needs to know the portal's rule
-    as much as one in January does."""
-    w = RT.revised_return_window("2026-27", as_at=date(2026, 11, 30))
-    assert w.is_open is True
-    assert any("234-I" in c for c in w.caveats)
-    assert not any("has passed" in g for g in w.gaps)
-
-
-def test_a_later_year_is_treated_the_same_until_the_text_is_read():
-    """Nothing read says the change was for AY 2026-27 only, so a later year
-    is not called closed after its 31 December either."""
-    w = RT.revised_return_window("2027-28", as_at=date(2028, 1, 1))
+def test_whether_the_change_revived_ay_2025_26_in_march_2026_is_not_settled():
+    """The substitution began on 01-03-2026, after AY 2025-26's old window had
+    shut on 31-12-2025, and its new words would put that year's end at
+    31-03-2026. Whether it revived a shut window is not read here, so for that
+    month the answer is not settled and both dates are given."""
+    w = RT.revised_return_window("2025-26", as_at=date(2026, 3, 15))
     assert w.is_open is None
-    assert w.closes_on == "2027-12-31"
+    assert (w.closes_on, w.alternative_closes_on) == ("2025-12-31", "2026-03-31")
+    assert any("revived" in c for c in w.caveats)
+    assert any("disagree" in g for g in w.gaps)
+
+
+def test_an_older_year_keeps_the_31_december_rule():
+    w = RT.revised_return_window("2024-25", as_at=date(2024, 12, 31))
+    assert (w.is_open, w.closes_on, w.alternative_closes_on) == (True, "2024-12-31", None)
+    assert RT.revised_return_window("2024-25", as_at=date(2025, 1, 1)).is_open is False
+
+
+def test_from_tax_year_2026_27_the_2025_acts_twelve_months_and_its_fee_apply():
+    """The Finance Act 2026, s. 66(b), substitutes s. 263(5) of the 2025 Act:
+    twelve months from the end of the tax year; and s. 96's s. 428(b) charges
+    Rs 1,000 or Rs 5,000 beyond nine months. Tax year 2026-27 is what the 1961
+    Act would call AY 2027-28."""
+    w = RT.revised_return_window("2027-28", as_at=date(2027, 12, 31))
+    assert (w.is_open, w.closes_on) == (True, "2028-03-31")
+    assert any("263(5)" in c and "tax year 2026-27" in c for c in w.caveats)
+    assert any("428(b)" in c and "after 2027-12-31" in c for c in w.caveats)
+    assert not any("s. 428(b) fee" in g for g in w.gaps)
+    late = RT.revised_return_window("2027-28", as_at=date(2028, 1, 1))
+    assert late.is_open is True
+    assert any("s. 428(b) fee" in g for g in late.gaps)
+    assert RT.revised_return_window("2027-28", as_at=date(2028, 4, 1)).is_open is False
+
+
+def _act(name: str) -> str:
+    path = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax" / name
+    return " ".join(path.read_text(encoding="utf-8").split())
+
+
+def test_the_words_the_answer_quotes_are_the_finance_acts_own():
+    """The window and the fee are quoted from the Finance Act 2026 the owner
+    supplied. A transcription error here would be a wrong date told to a CA,
+    so the quoted words are looked up in the Act's text."""
+    act = _act("finance-act-2026-part-1.txt")
+    for words in (
+        "furnish a revised return at any time before the end of the relevant assessment year "
+        "or before the completion of the assessment, whichever is earlier",
+        # the Act prints a margin note ("revised return of income.") inside this sentence,
+        # so its two halves are looked up apart
+        "beyond nine months but before twelve months from the end of the relevant",
+        "assessment year, he shall pay by way of a fee",
+        "within twelve months from the end of the relevant tax year, or before the completion "
+        "of the assessment, whichever is earlier",
+        "beyond nine months from the end of relevant tax year",
+    ):
+        assert words in act, words
+    # the commencement, with the margin note "Amendment of section 139." printed inside it
+    assert re.search(r"5\. In section 139 of the Income-tax Act, with effect from the 1st day of "
+                     r"(?:section 139\. )?March, 2026", act)
 
 
 def test_the_revised_answer_names_the_limb_this_product_cannot_see():
@@ -396,7 +456,7 @@ def test_the_endpoint_serves_the_kinds_and_their_windows():
     kinds = {k["return_type"]: k for k in body["kinds"]}
     assert set(kinds) == set(RT.RETURN_TYPES)
     assert kinds["original"]["window"] is None
-    assert kinds["revised"]["window"]["closes_on"] == "2026-12-31"
+    assert kinds["revised"]["window"]["closes_on"] == "2027-03-31"
     assert kinds["updated"]["window"]["alternative_closes_on"] == "2029-03-31"
     assert kinds["revised"]["needs_the_earlier_receipt"] is True
     assert kinds["original"]["needs_the_earlier_receipt"] is False

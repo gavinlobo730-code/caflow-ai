@@ -12,10 +12,11 @@ rules over them.
 
 WHAT IS CERTAIN AND WHAT IS NOT, stated once here rather than trusted anywhere
 downstream. The three KINDS and what each requires of the document are settled
-law and are enforced. The two WINDOWS and §140B's additional-tax bands are
-graded `[S]` — read from knowledge, not confirmed against the bare Act, because
-this environment's egress proxy refuses every `.gov.in` (see
-`docs/audits/2026-09-07-market-research/`). Every answer carries the caveat, and
+law and are enforced. The REVISED return's window from AY 2026-27 was read on
+05-12-2026 from the Finance Act 2026 (`[P]`, its text is in
+`docs/compliance/sources/income-tax/`); the rule before it, the UPDATED
+return's window and §140B's additional-tax bands are graded `[S]`, read from
+knowledge and not confirmed against the bare Act. Every answer carries the caveat, and
 where the reading changes the answer BOTH readings are given rather than one
 picked silently — the shape `domain/gst/late_filing.interest_on_rule_37_reversal`
 already uses for its two Rule 37 clocks.
@@ -81,38 +82,61 @@ def validated_return_type(value: Optional[str]) -> str:
 
 # ── The windows ──────────────────────────────────────────────────────────────
 #
-# ⚠️ BOTH ARE `[S]`. Egress is refused here, so neither could be read off the
-# bare Act. What each one gets wrong, and in which direction, is written beside
-# it — that is the part that decides whether the answer is safe to show.
+# The REVISED return's window was read on 05-12-2026 from the Finance Act 2026
+# the owner supplied (`docs/compliance/sources/income-tax/finance-act-2026-part-1.txt`)
+# and is `[P]` from AY 2026-27; the rule before it is still `[S]`. The UPDATED
+# return's window stays `[S]`. What each one gets wrong, and in which direction,
+# is written beside it — that is the part that decides whether the answer is
+# safe to show.
 
-#: §139(5) as substituted by the Finance Act 2021 (w.e.f. AY 2021-22): a revised
-#: return may be furnished "at any time before three months prior to the end of
-#: the relevant assessment year or before the completion of the assessment,
-#: whichever is EARLIER". Three months before 31 March is 31 December.
+#: §139(5) as substituted by the Finance Act 2021 (w.e.f. AY 2021-22), the rule
+#: until 28-02-2026: a revised return may be furnished "at any time before three
+#: months prior to the end of the relevant assessment year or before the
+#: completion of the assessment, whichever is EARLIER". Three months before
+#: 31 March is 31 December. `[S]`: not read off the bare Act here.
 REVISED_RETURN_MONTH, REVISED_RETURN_DAY = 12, 31
 
-#: FROM AY 2026-27 THE PORTAL TAKES A REVISED RETURN AFTER 31 DECEMBER, FOR A
-#: FEE, and the Act that changed it has not been read here (POST-A-594). CBDT's
-#: own e-Filing validation rules for AY 2026-27 (ITR-1 "Version 1.0, 15th May
-#: 2026", and the same rule in ITR-2, 3, 5 and 6), read on 30-11-2026 at
-#: www.incometax.gov.in: "Fees for furnishing revised return under 234-I shall
-#: be equal to Rs. 1000 if ITR is filed after 31/12/2026 and filing section is
-#: 139(5) and total income does not exceed Rs. 5lakh" (Rs 5,000 above). A
-#: validation rule is the portal's reading of the Act, not the Act, so no new
-#: last day and no fee is held as law: after 31 December the answer for such a
-#: year is NOT SETTLED rather than closed, which is what the filing screen
-#: shows for `is_open is None`. Calling it closed would refuse a return the
-#: portal accepts. Later years are treated the same until the text is read,
-#: because the change is not known to have been for one year only.
-REVISED_RETURN_FEE_FROM_AY = "2026-27"
-REVISED_RETURN_FEE_EVIDENCE = (
-    "CBDT's e-Filing validation rules for AY 2026-27 (Version 1.0 of 15 May "
-    "2026) charge a fee under s. 234-I on a revised return under s. 139(5) "
-    "filed after 31/12/2026: Rs 1,000 where total income does not exceed "
-    "Rs 5 lakh, Rs 5,000 above. So the portal accepts a revised return after "
-    "31 December for this year. The amending Act has not been read here, so "
-    "no other last day is stated."
+#: THE FINANCE ACT 2026 MOVED THE LAST DAY TO THE END OF THE ASSESSMENT YEAR.
+#: Its section 5(b), "with effect from the 1st day of March, 2026", substitutes
+#: §139(5): a person who discovers an omission or wrong statement "may, subject
+#: to the provisions of section 234-I, furnish a revised return at any time
+#: before the end of the relevant assessment year or before the completion of
+#: the assessment, whichever is earlier." For AY 2026-27 that is 31-03-2027.
+REVISED_RETURN_FA2026_FROM = date(2026, 3, 1)
+
+#: AND THE FEE THAT CAME WITH IT IS WORDED IN A WAY THAT CANNOT BE APPLIED AS
+#: WRITTEN, so it is stated and not computed. Section 16 of the same Act
+#: inserts §234-I (deemed from 01-03-2026): Rs 1,000 where total income does
+#: not exceed Rs 5 lakh and Rs 5,000 otherwise, on a revised return furnished
+#: "beyond nine months but before twelve months from the end of the relevant
+#: assessment year". Read literally that is the three months AFTER the window
+#: has shut, when no revised return can be furnished. CBDT's e-Filing
+#: validation rules for AY 2026-27 (read 30-11-2026) charge it on a revised
+#: return "filed after 31/12/2026", i.e. nine months from the end of the
+#: PREVIOUS year. Which a CA applies is question S54 on the owner's list; until
+#: it is answered the answer gives both and charges neither.
+REVISED_RETURN_FEE_234I = (
+    "s. 234-I (Finance Act 2026, s. 16, from 01-03-2026): a fee of Rs 1,000 "
+    "where total income does not exceed Rs 5 lakh and Rs 5,000 otherwise, on a "
+    "revised return furnished \"beyond nine months but before twelve months "
+    "from the end of the relevant assessment year\". Read literally, that "
+    "period begins after this window has closed. CBDT's e-Filing validation "
+    "rules for AY 2026-27 charge the fee on a revised return filed after "
+    "31/12/2026. Both readings are shown and this product computes no fee "
+    "until a CA settles which applies."
 )
+
+#: §234-I amends the 1961 Act, which governs up to AY 2026-27. From tax year
+#: 2026-27 (what the 1961 Act would call AY 2027-28) the Income-tax Act 2025
+#: governs, and its own revised return reads plainly. The Finance Act 2026,
+#: s. 66(b), substitutes §263(5) of the 2025 Act: "within twelve months from the
+#: end of the relevant tax year, or before the completion of the assessment,
+#: whichever is earlier", "subject to the provisions of section 428(b)"; and
+#: s. 96 substitutes §428, whose clause (b) charges Rs 1,000 (total income not
+#: exceeding Rs 5,00,000) or Rs 5,000 on a return under §263(5) furnished
+#: "beyond nine months from the end of relevant tax year". Both from
+#: 01-04-2026 (s. 1(2)(a)).
+FIRST_AY_UNDER_THE_2025_ACT = "2027-28"
 
 #: §139(8A) as amended by the Finance Act 2025: forty-eight months from the end
 #: of the relevant assessment year. It was TWENTY-FOUR before that, and which
@@ -169,50 +193,124 @@ def _plus_months(d: date, months: int) -> date:
             day -= 1
 
 
+def _assessment_year_text(label: str) -> str:
+    """How the answer names the year: an assessment year under the 1961 Act,
+    the tax year it stands for under the 2025 Act."""
+    if label >= FIRST_AY_UNDER_THE_2025_ACT:
+        first = int(label[:4]) - 1
+        return f"tax year {first}-{str(first + 1)[2:]} (AY {label} under the 1961 Act's counting)"
+    return f"AY {label}"
+
+
 def revised_return_window(assessment_year: str, *,
                           as_at: Optional[date] = None) -> ReturnWindow:
-    """§139(5): 31 December of the assessment year, or the completion of the
-    assessment, WHICHEVER IS EARLIER.
+    """§139(5), or §263(5) of the 2025 Act: the last day a revised return may be
+    furnished, or the completion of the assessment, WHICHEVER IS EARLIER.
 
-    The second limb is a fact this product does not hold — an assessment order
-    is served on the client, not recorded in the books — so it is NAMED on
-    every answer rather than ignored. That matters because it can only make the
-    window shut EARLIER: an answer of "open" here means "open unless the
-    assessment is complete", and the caveat says so.
+    The second limb is a fact this product does not hold (an assessment order
+    is served on the client, not recorded in the books), so it is NAMED on every
+    answer rather than ignored. It can only make the window shut EARLIER: an
+    answer of "open" here means "open unless the assessment is complete".
 
-    From AY 2026-27 the portal takes a revised return after 31 December for a
-    fee (`REVISED_RETURN_FEE_EVIDENCE`), so after that day the answer is NOT
-    SETTLED rather than closed, until the amending Act is read.
+    Which rule governs depends on the year:
+      * AY 2027-28 onward (tax year 2026-27 onward): §263(5) of the 2025 Act,
+        twelve months from the end of the tax year, with §428(b)'s fee after
+        nine. Read, `[P]`.
+      * AY 2026-27: §139(5) as substituted from 01-03-2026, the end of the
+        assessment year, 31-03-2027. Read, `[P]`. The §234-I fee is stated in
+        both its readings and not computed (S54).
+      * AY 2025-26: its old window shut on 31-12-2025, BEFORE the substitution
+        began on 01-03-2026, and the new words would put its end at 31-03-2026.
+        Whether the substitution revived a window already shut is not settled
+        here, so between 01-03-2026 and 31-03-2026 the answer is not settled
+        and both dates are given. Outside that month both readings agree.
+      * Earlier years: the old rule, 31 December of the assessment year, `[S]`.
     """
     label = normalise_fy_label(assessment_year, field="assessment year")
-    closes = date(int(label[:4]), REVISED_RETURN_MONTH, REVISED_RETURN_DAY)
     today = as_at or ist_today()
-    fee_year = label >= REVISED_RETURN_FEE_FROM_AY
-    past_31_december = today > closes
-    is_open: Optional[bool] = not past_31_december
-    if fee_year and past_31_december:
-        is_open = None
+    old_close = date(int(label[:4]), REVISED_RETURN_MONTH, REVISED_RETURN_DAY)
+    new_close = _ay_end(label)
+    year_text = _assessment_year_text(label)
+    assessment_gap = (
+        "The window also shuts on the COMPLETION OF THE ASSESSMENT, whichever "
+        "is earlier. No assessment order is recorded against a client here, so "
+        "this date is the outer limit only: check whether the assessment for "
+        "this year is complete.",
+    )
+
+    if label >= FIRST_AY_UNDER_THE_2025_ACT:
+        fee_from = old_close
+        return ReturnWindow(
+            return_type="revised", assessment_year=label,
+            is_open=today <= new_close, closes_on=new_close.isoformat(),
+            caveats=(
+                f"Income-tax Act 2025, s. 263(5) as substituted by the Finance "
+                f"Act 2026: a revised return for {year_text} may be furnished "
+                f"within twelve months from the end of the tax year, that is by "
+                f"{new_close.isoformat()}.",
+                f"s. 428(b) of the 2025 Act: a revised return furnished more "
+                f"than nine months after the end of the tax year (after "
+                f"{fee_from.isoformat()}) pays a fee of Rs 1,000 where total "
+                f"income does not exceed Rs 5,00,000 and Rs 5,000 otherwise.",
+            ),
+            gaps=assessment_gap + ((
+                f"{fee_from.isoformat()} has passed, so a revised return "
+                f"furnished now pays the s. 428(b) fee.",
+            ) if fee_from < today <= new_close else ()),
+        )
+
+    if old_close >= REVISED_RETURN_FA2026_FROM:
+        # AY 2026-27: the whole window falls after the substitution began.
+        return ReturnWindow(
+            return_type="revised", assessment_year=label,
+            is_open=today <= new_close, closes_on=new_close.isoformat(),
+            caveats=(
+                f"s. 139(5) as substituted by the Finance Act 2026 (s. 5(b), "
+                f"from 01-03-2026): a revised return may be furnished before "
+                f"the end of the relevant assessment year, so for {year_text} "
+                f"by {new_close.isoformat()}. It was 31 December before.",
+                REVISED_RETURN_FEE_234I,
+            ),
+            gaps=assessment_gap + ((
+                f"{old_close.isoformat()} has passed. Under CBDT's reading a "
+                f"revised return furnished now pays the s. 234-I fee; under the "
+                f"Act's words read literally it does not. This product computes "
+                f"neither: confirm with a CA before filing.",
+            ) if old_close < today <= new_close else ()),
+        )
+
+    old_caveat = (
+        "s. 139(5) (Finance Act 2021): three months before the end of the "
+        "assessment year, which is 31 December. [S]: read from knowledge, "
+        "not confirmed against the bare Act here.",
+    )
+    if new_close >= REVISED_RETURN_FA2026_FROM:
+        # AY 2025-26: shut under the old rule before the new one began.
+        both_open, both_shut = today <= old_close, today > new_close
+        unsettled = REVISED_RETURN_FA2026_FROM <= today <= new_close
+        return ReturnWindow(
+            return_type="revised", assessment_year=label,
+            is_open=None if unsettled else both_open and not both_shut,
+            closes_on=old_close.isoformat(),
+            alternative_closes_on=new_close.isoformat(),
+            caveats=old_caveat + (
+                f"The Finance Act 2026 substituted s. 139(5) from 01-03-2026 "
+                f"(a revised return before the end of the assessment year, "
+                f"which for {year_text} is {new_close.isoformat()}). The old "
+                f"window for {year_text} had shut on {old_close.isoformat()}, "
+                f"before that day, and whether the substitution revived it is "
+                f"not settled here, so both dates are shown.",
+            ),
+            gaps=assessment_gap + ((
+                f"Between 01-03-2026 and {new_close.isoformat()} the two "
+                f"readings disagree: confirm with a CA before filing.",
+            ) if unsettled else ()),
+        )
+
     return ReturnWindow(
-        return_type="revised",
-        assessment_year=label,
-        is_open=is_open,
-        closes_on=closes.isoformat(),
-        caveats=(
-            "s. 139(5) (Finance Act 2021): three months before the end of the "
-            "assessment year, which is 31 December. [S] — read from knowledge, "
-            "not confirmed against the bare Act here.",
-        ) + ((REVISED_RETURN_FEE_EVIDENCE,) if fee_year else ()),
-        gaps=(
-            "s. 139(5) also shuts the window on the COMPLETION OF THE "
-            "ASSESSMENT, whichever is earlier. No assessment order is recorded "
-            "against a client here, so this date is the outer limit only — "
-            "check whether the assessment for this year is complete.",
-        ) + ((
-            f"31 December {closes.year} has passed, and the portal's own rules "
-            f"still accept a revised return for AY {label}, for a fee. Whether "
-            f"it can still be filed, and until when, is not settled until the "
-            f"amending Act is read: check on the portal before preparing one.",
-        ) if fee_year and past_31_december else ()),
+        return_type="revised", assessment_year=label,
+        is_open=today <= old_close, closes_on=old_close.isoformat(),
+        caveats=old_caveat, gaps=assessment_gap,
     )
 
 
