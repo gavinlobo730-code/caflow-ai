@@ -160,6 +160,10 @@ HELPERS = {
     # triggers of 539, 541 and 544, the internal-practice guard) write as a signed-in member, so each gives the privilege back in its
     # throwaway database through this one helper, which applies 563's rollback file and so cannot drift from what the migration took.
     "_signed_in_document_writes.py",
+    # POST-A-605, migration 806. The same device for the five tables the API alone uses (report schedules, tax audits, loans, fixed
+    # deposits, tax plans): 806 takes every privilege from the signed-in roles, and the modules that measure their policies and
+    # triggers (496, 540, 584, 797 and the role policies) give it back through this one helper, which applies 806's rollback file.
+    "_signed_in_five_table_access.py",
     # POST-A-008, the tranche migrations from 595 on. The same device for the tables each tranche closes: a migration takes INSERT,
     # UPDATE and DELETE from `authenticated` on the tables the API writes with its privileged client, and the older modules that
     # measure the second lock (a row policy, a guard trigger) by writing as a signed-in member give the privilege back in their

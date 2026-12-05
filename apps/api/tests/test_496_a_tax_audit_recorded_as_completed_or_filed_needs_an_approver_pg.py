@@ -30,6 +30,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_five_table_access import give_the_five_tables_access_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATIONS = API_ROOT / "migrations"
@@ -135,6 +137,9 @@ def db(pg_template):
             INSERT INTO user_permissions (firm_id, user_id, resource, action, granted) VALUES {grid};
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 806 took the signed-in role's privileges on this table (POST-A-605, the first lock); this module measures
+        # the policies and triggers behind it (the second), so the privilege is given back in this throwaway database.
+        give_the_five_tables_access_back(dsn)
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{dbname}" WITH (FORCE);')

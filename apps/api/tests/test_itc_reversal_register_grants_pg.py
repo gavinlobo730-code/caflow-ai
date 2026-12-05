@@ -215,6 +215,11 @@ NOT_FOR_THE_API = {
     "entities",
     "entity_relationships",
     "entity_to_entity_relationships",
+    # Migration 806 (POST-A-605): five tables the API alone uses: the report schedules, the tax-audit rows, the loans, the fixed
+    # deposits and the tax plans. Their readers and writers moved to the service-role client first, 806 took every privilege
+    # from `authenticated` and `anon`, and the row policies stay as the second lock. The deny-list test below proves the
+    # denial is real for each name.
+    "scheduled_reports", "tax_audits", "loans", "fixed_deposits", "tax_planning_records",
 }
 # Scaffolding left behind by data migrations. Prefixed, not enumerated, because
 # the next one will have a different number.
