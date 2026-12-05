@@ -137,3 +137,21 @@ test("every row whose click only goes to another page has an address of its own"
   }
   assert.deepEqual(missing, [], "a row that only navigates must carry rowHref, so a middle-click opens it in a new tab");
 });
+
+test("a list whose row opens a panel inside the page keeps the open row in its address and gives each row that address (third slice)", () => {
+  // The task list and a client's stock register: each reads ?task= / ?item= through the one hook, which opens the row the address
+  // names once the list has been read, says so when the list does not hold it, and mirrors the open row into the address.
+  const hook = readFileSync(join(WEB, "lib/navigation/panelAddress.ts"), "utf8");
+  assert.match(hook, /export function usePanelAddress</);
+  assert.match(hook, /const row = rows\.find\(\(r\) => r\.id === id\);\s*\n\s*if \(row\) open\(row\); else setMiss\(missing\(id\)\);/,
+    "an address naming a row the list does not hold is said, never ignored");
+  assert.match(hook, /window\.history\.replaceState\(null, "", next\)/, "the open row is mirrored into the address");
+  const tasks = readFileSync(join(WEB, "app/tasks/page.tsx"), "utf8");
+  assert.match(tasks, /usePanelAddress\("task", \{\s*\n\s*ready: !loading && !error, rows: tasks, openId: detailTask\?\.id \?\? null, open: setDetailTask/);
+  assert.match(tasks, /onRowClick=\{\(t\) => setDetailTask\(t\)\}\s*\n\s*\/\/[^\n]*\n\s*rowHref=\{\(t\) => taskHref\(t\.id\)\}/);
+  assert.match(tasks, /\{taskAddressMiss && <Callout tone="attention">\{taskAddressMiss\}<\/Callout>\}/);
+  const stock = readFileSync(join(WEB, "app/clients/[id]/inventory/page.tsx"), "utf8");
+  assert.match(stock, /usePanelAddress\("item", \{\s*\n\s*ready: loadedOnce && !loading && !loadFailed, rows: items, openId: drillDown\?\.id \?\? null, open: setDrillDown/);
+  assert.match(stock, /onRowClick=\{\(item\) => setDrillDown\(item\)\}\s*\n\s*\/\/[^\n]*\n\s*rowHref=\{\(item\) => stockItemHref\(clientId, item\.id\)\}/);
+  assert.match(stock, /\{itemAddressMiss && <Callout tone="attention">\{itemAddressMiss\}<\/Callout>\}/);
+});

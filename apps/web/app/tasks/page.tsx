@@ -27,6 +27,7 @@ import { Drawer } from "@/components/ui/drawer";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { taskHref, usePanelAddress } from "@/lib/navigation/panelAddress";
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const PRIORITY_BADGE: Record<TaskPriority, string> = {
@@ -498,6 +499,15 @@ export default function TasksPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  // POST-A-588: the open task is kept in the address as ?task=<id>, so a task opened in a new tab, reloaded or pasted opens its
+  // panel. Read once the list has been read; a task the list does not hold is said, never opened silently or not at all.
+  const missingTask = useCallback(() => tasksCapped
+    ? `The task this address names is not among the first ${TASK_FETCH_LIMIT.toLocaleString("en-IN")} tasks shown here, or it was deleted, so it is not open.`
+    : "The task this address names is not in this list: it was deleted, or it is not one you can see. Nothing is open.", [tasksCapped]);
+  const taskAddressMiss = usePanelAddress("task", {
+    ready: !loading && !error, rows: tasks, openId: detailTask?.id ?? null, open: setDetailTask, missing: missingTask,
+  });
   useEffect(() => { getStatusTransitions().then(setTransitions).catch(() => setTransitions(null)); }, []);
 
   // Summary stats
@@ -742,6 +752,7 @@ export default function TasksPage() {
       )}
 
       {actionError && <Callout tone="problem">{actionError}</Callout>}
+      {taskAddressMiss && <Callout tone="attention">{taskAddressMiss}</Callout>}
 
       {/* Task list — shared DataTable (global search, sort, filters, pagination, export, prefs) */}
       <DataTable
@@ -767,6 +778,8 @@ export default function TasksPage() {
           </EmptyStateActions>
         }
         onRowClick={(t) => setDetailTask(t)}
+        // POST-A-588: a row carries its task's address, so a middle-click or a Ctrl-click opens the task in a new tab.
+        rowHref={(t) => taskHref(t.id)}
         rowActions={(t) => (
           <div className="flex items-center justify-end gap-1">
             <button
