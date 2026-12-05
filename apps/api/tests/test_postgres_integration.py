@@ -14,7 +14,7 @@ What is tested:
   3. notifications.body NOT NULL — missing body raises
   4. fee_invoices.status CHECK — 'Issued' now allowed; bad status raises
   5. fee_invoices.status CHECK — 'Sent' still allowed (backward compat)
-  6. next_invoice_number() RPC — atomic, sequential, no duplicates
+  6. (deleted: next_invoice_number() was dropped by migration 805)
   7. UNIQUE(firm_id, invoice_no) — duplicate invoice_no within firm raises
   8. engagements RLS — service-role can read; anon cannot
   9. engagement_events FK cascade — deleting engagement cascades events
@@ -180,30 +180,8 @@ class TestFeeInvoicesStatusCheck:
             db.table("fee_invoices").insert(row).execute()
 
 
-# ── 6. next_invoice_number() RPC ─────────────────────────────────────────────
-
-class TestNextInvoiceNumberRPC:
-
-    def test_rpc_returns_integer(self, db, firm_id):
-        result = db.rpc("next_invoice_number", {"p_firm_id": firm_id}).execute()
-        assert isinstance(result.data, int), "next_invoice_number must return INTEGER"
-        assert result.data >= 1
-
-    def test_rpc_is_sequential(self, db, firm_id):
-        first = db.rpc("next_invoice_number", {"p_firm_id": firm_id}).execute().data
-        second = db.rpc("next_invoice_number", {"p_firm_id": firm_id}).execute().data
-        assert second == first + 1, "Each call must increment by 1"
-
-    def test_rpc_different_firms_independent(self, db, firm_id):
-        """Two firms should have independent counters."""
-        other_firm = db.table("firms").select("id").neq("id", firm_id).limit(1).execute()
-        if not other_firm.data:
-            pytest.skip("Only one firm in test DB")
-        other_id = other_firm.data[0]["id"]
-        n1 = db.rpc("next_invoice_number", {"p_firm_id": firm_id}).execute().data
-        n2 = db.rpc("next_invoice_number", {"p_firm_id": other_id}).execute().data
-        # They may or may not be equal numerically, but they're independent
-        assert isinstance(n1, int) and isinstance(n2, int)
+# ── 6. (deleted) next_invoice_number() RPC: the function was dropped by migration 805 (POST-A-607); the firm's series is
+#    services/sales_numbering_service and has its own tests. ───────────────────────────────────────────────────────────
 
 
 # ── 7. UNIQUE(firm_id, invoice_no) ────────────────────────────────────────────

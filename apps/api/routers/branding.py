@@ -263,21 +263,9 @@ def upsert_invoice_settings(body: InvoiceSettingsUpdate, current_user: dict = De
 
     saved = branding_repo.upsert_invoice_settings(firm_id, updates)
 
-    # Seed invoice sequence when starting_number is set above current DB counter
-    if "starting_number" in updates and not _USE_MOCK:
-        new_start = updates["starting_number"]
-        try:
-            from core.supabase_client import get_service_supabase
-            svc = get_service_supabase()
-            seq = svc.table("invoice_sequences").select("last_number").eq("firm_id", firm_id).maybe_single().execute()
-            current_seq = seq.data["last_number"] if seq.data else 0
-            if current_seq < new_start - 1:
-                svc.table("invoice_sequences").upsert(
-                    {"firm_id": firm_id, "last_number": new_start - 1},
-                    on_conflict="firm_id",
-                ).execute()
-        except Exception as swallowed:
-            capture_soft_failure(swallowed, operation="branding.invoice_sequence_seed", firm_id=firm_id)
+    # The starting number is read from these settings by the firm's invoice series (`services/sales_numbering_service`). This
+    # route used to seed `invoice_sequences` too, the counter of `next_invoice_number`, which nothing has called since the earlier
+    # fee engine was retired (POST-B-193) and migration 805 dropped (POST-A-607); the table goes in POST-A-625.
 
     _audit(firm_id, saved.get("id", firm_id), "update", current_user, old_data=existing, new_data=updates)
     return api_response(True, {"invoice_settings": saved})

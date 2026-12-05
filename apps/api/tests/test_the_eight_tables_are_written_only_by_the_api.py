@@ -138,9 +138,11 @@ def test_every_write_on_the_eight_tables_is_made_with_the_privileged_client():
             if not ok:
                 wrong.append((str(path.relative_to(API_ROOT)), fn, line, table, verbs))
     assert wrong == [], f"writes made on a caller's session: {wrong}"
-    # The rule must not be vacuous: the 13 writes known on 18-10-2026 across the 8 tables and 8 modules.
-    assert len(found) >= 13, f"the scan found {len(found)} writes: the collector is broken: {found}"
-    assert {t for _p, _f, t in found} >= {"credit_note_allocations", "invoice_sequences", "scheduler_runs",
+    # The rule must not be vacuous: the 13 writes known on 18-10-2026 across the 8 tables and 8 modules, less the two the branding
+    # route made on `invoice_sequences`, removed on 5-12-2026 with the function that read it (POST-A-607); nothing writes that table
+    # now and POST-A-625 drops it.
+    assert len(found) >= 11, f"the scan found {len(found)} writes: the collector is broken: {found}"
+    assert {t for _p, _f, t in found} >= {"credit_note_allocations", "scheduler_runs",
                                            "task_dependencies", "task_tags", "task_templates",
                                            "task_timeline_events", "user_capacity"}
 

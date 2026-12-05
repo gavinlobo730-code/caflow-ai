@@ -80,7 +80,9 @@ def test_every_report_names_its_operation_literally_and_none_is_shared_with_anot
             assert operation not in seen, f"{operation!r} is used at {seen[operation]} and {relative}:{call.lineno}"
             seen[operation] = f"{relative}:{call.lineno}"
     cleared = [v for v in seen.values() if v.split(":")[0] in CLEARED_FILES]
-    assert len(cleared) >= 90, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
+    # 90 -> 89 on 5-12-2026 (POST-A-607): the branding route's report of a failed seed of `invoice_sequences` went with the seed,
+    # which wrote a counter nothing reads (migration 805 dropped the function that did).
+    assert len(cleared) >= 89, f"only {len(cleared)} reports in the cleared files: the wiring has regressed"
 
 
 # ── driven for real ─────────────────────────────────────────────────────────────────────────────────
