@@ -1521,6 +1521,68 @@ def read_gstr2b_reconciliation(
         client_id=client_id, period=period, gstin=gstin))
 
 
+def _ims_sheet(current_user: dict, client_id: str, period: str, gstin: Optional[str]) -> dict:
+    """The stored reconciliation for the period and registration, turned into the IMS worksheet (POST-B-092)."""
+    from domain.gst import ims_worksheet
+    if _USE_MOCK:
+        return {**ims_worksheet.worksheet([]), "period": period, "reconciled": False, "gstin": gstin}
+    from core.supabase_client import get_supabase
+    saved = gst_2b_reconciliation_service.read_reconciliation(
+        get_supabase(), firm_id=current_user["firm_id"], client_id=client_id, period=period, gstin=gstin)
+    return {**ims_worksheet.worksheet(saved.get("records") or []), "period": period,
+            "reconciled": bool(saved.get("reconciled")), "gstin": saved.get("gstin") or gstin,
+            "reconciled_at": saved.get("reconciled_at")}
+
+
+@router.get("/gstr2b/ims-worksheet")
+def read_ims_worksheet(
+    client_id: str = Query(...),
+    *,
+    period: Annotated[PeriodMMYYYY, Query(description='MMYYYY e.g. 042025')],
+    gstin: Annotated[Optional[str], Query(description="Which registration; omit for the main one (POST-B-091)")] = None,
+    current_user: dict = Depends(rbac("gst", "read")),
+):
+    """For each supplier document in this month's reconciled GSTR-2B, a suggestion for the Invoice Management System on the
+    portal (accept, or keep pending) with the reason, read from the reconciliation (POST-B-092). Prepare-only: it writes nothing,
+    acts on nothing and never suggests a rejection by itself. `reconciled` false means there is no reconciliation to read yet,
+    which is not the same as a month with no supplier documents.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    assert_client_access(current_user, client_id)
+    return api_response(True, _ims_sheet(current_user, client_id, period, gstin))
+
+
+@router.get("/gstr2b/ims-worksheet.csv")
+def download_ims_worksheet(
+    client_id: str = Query(...),
+    *,
+    period: Annotated[PeriodMMYYYY, Query(description='MMYYYY e.g. 042025')],
+    gstin: Annotated[Optional[str], Query(description="Which registration; omit for the main one (POST-B-091)")] = None,
+    current_user: dict = Depends(rbac("gst", "read")),
+):
+    """The IMS worksheet as a CSV, headed by what it is (POST-B-092). Refused in words when the month has not been reconciled.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    import csv
+    import io
+
+    from fastapi.responses import Response
+
+    from domain.gst import ims_worksheet
+    assert_client_access(current_user, client_id)
+    sheet = _ims_sheet(current_user, client_id, period, gstin)
+    if not sheet["reconciled"]:
+        raise HTTPException(status_code=409, detail="This month's GSTR-2B has not been reconciled yet: upload it first, then "
+                                                    "download the IMS worksheet.")
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow([ims_worksheet.WHAT_THIS_IS])
+    for row in ims_worksheet.csv_rows(sheet):
+        writer.writerow(row)
+    return Response(content=buf.getvalue().encode("utf-8-sig"), media_type="text/csv",
+                    headers={"Content-Disposition": f'attachment; filename="ims-worksheet-{period}.csv"'})
+
+
 class GSTR9In(BaseModel):
     client_id: str
     financial_year: FYLabel  # e.g. "2025-26"

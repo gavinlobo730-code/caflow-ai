@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { ImsWorksheetPanel } from "@/components/gst/ImsWorksheetPanel";
 import { Badge } from "@/components/ui/badge";
 import { DashboardSkeleton, TableSkeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
@@ -2281,6 +2282,9 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
           </div>
 
           <Probable2BMatches clientId={clientId} matches={result.probable_matches ?? []} />
+
+          {/* POST-B-092: what to do with each supplier document in IMS on the portal, read from this reconciliation. */}
+          {period && <ImsWorksheetPanel clientId={clientId} period={period} gstin={registrationGstin} />}
 
           {(result.defaulters?.length ?? 0) > 0 && (
             <div>

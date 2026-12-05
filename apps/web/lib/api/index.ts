@@ -200,6 +200,32 @@ export interface EmployeeTaxCertificate {
   shown_at: string;
 }
 
+/** `GET /api/gst-workspace/gstr2b/ims-worksheet` (POST-B-092). `reconciled` false: there is no reconciliation to read yet. */
+export interface ImsWorksheet {
+  what_this_is: string;
+  period: string;
+  reconciled: boolean;
+  gstin: string | null;
+  reconciled_at?: string | null;
+  document_count: number;
+  counts: { accept: number; pending: number };
+  rows: {
+    record_id: string;
+    supplier_gstin: string;
+    supplier_name: string;
+    document_number: string;
+    document_date: string | null;
+    document_type: string;
+    section: string;
+    taxable_paise: number;
+    tax_paise: number;
+    match_status: string;
+    purchase_bill_id: string | null;
+    suggestion: "accept" | "pending";
+    reason: string;
+  }[];
+}
+
 /** `GET /api/portal/employee/me`: the signed-in employee's own record. */
 export interface EmployeePortalRecord {
   id: string;
@@ -8988,6 +9014,15 @@ export const api = {
    * # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
    */
   gstWorkspace: {
+    /** POST-B-092 — the IMS worksheet for a reconciled month: a suggestion per supplier document, read from the reconciliation. */
+    imsWorksheet: (clientId: string, period: string, gstin: string | null) =>
+      request<ApiResp<ImsWorksheet>>(
+        `/api/gst-workspace/gstr2b/ims-worksheet?${new URLSearchParams({ client_id: clientId, period, ...(gstin ? { gstin } : {}) })}`),
+    downloadImsWorksheet: (clientId: string, period: string, gstin: string | null) =>
+      downloadFile(
+        `/api/gst-workspace/gstr2b/ims-worksheet.csv?${new URLSearchParams({ client_id: clientId, period, ...(gstin ? { gstin } : {}) })}`,
+        `ims-worksheet-${period}.csv`),
+
     /** Every GSTR-1 / GSTR-3B row for a client — the read that turns a
      *  (client, period) into the return id the status route addresses. */
     listReturns: (clientId: string, returnType?: "gstr1" | "gstr9") => {
