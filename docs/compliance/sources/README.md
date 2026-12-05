@@ -71,13 +71,63 @@ fact about the dealer. So `domain/gst/composition.py` and `domain/gst/gstr8.py` 
 directory's own `README.md` says what each module is.
 
 **Not here:** any other utility (GSTR-9, GSTR-1, GSTR-3B and the rest): only these three
-have been fetched. Nor a later version of the three above. A utility's version moves within a year, so a layout read from `gstr9c/`
+have been extracted. (The GSTR-9 utility, version 2.2, was downloaded on 05-12-2026 and its
+extraction is POST-A-630.) Nor a later version of the three above. A utility's version moves within a year, so a layout read from `gstr9c/`
 may predate the one a CA is using today.
 
 ### `gst-notifications/` — CBIC
 Fetched **18-09-2026** from `taxinformation.cbic.gov.in`. These settled the §50(3)
 interest rate, which this repository had wrong three times; the reasoning is in
 `domain/gst/late_filing.py` and in CLAUDE.md.
+
+### Added to `gst-notifications/` on 05-12-2026
+Fetched by the owner from CBIC's sites on the evening of **05-12-2026** (IST), except
+10/2023 and 15/2024, which Claude downloaded the same evening from the GST Council's
+Central Tax list (`gstcouncil.gov.in`). Text only; `SHA256SUMS-2026-12-05.txt` records
+the checksum and size of each original PDF.
+
+| File | What it is |
+|---|---|
+| `35-2021-central-tax.txt` | rule 45(3) from 01-10-2021: ITC-04 half-yearly above Rs 5 crore, annual otherwise |
+| `01-2022-central-tax.txt`, `17-2022-central-tax.txt`, `10-2023-central-tax.txt` | the e-invoice turnover steps: Rs 20, 10 and 5 crore |
+| `15-2024-central-tax.txt` | section 52 TCS at 0.25% central tax |
+| `13-2025-central-tax.txt`, `15-2025-central-tax.txt` | the CGST (Third Amendment) Rules 2025 with the revised forms; the annual-return exemption up to Rs 2 crore from FY 2024-25 |
+| `09-2025-central-tax-rate.txt`, `02-2025-compensation-cess-rate.txt` | the rate schedules and the cess changes in force from 22-09-2025 |
+| `cgst-rules-consolidated-to-2022-12-26-part-1.txt`, `-part-2.txt` | CBIC's consolidated CGST Rules, current only to 26-12-2022: later amendments are read from the amending notifications |
+
+### `income-tax/` — Income Tax Department
+Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)
+and extracted to text with `pdftotext -layout`. `SHA256SUMS-2026-12-05.txt` records the
+checksum and size of each original PDF.
+
+| Files | What they are |
+|---|---|
+| `finance-act-2026-part-1.txt`, `-part-2.txt` | the Finance Act 2026 as passed (sections 139(1) Explanation 2, 139(5) and the new 234-I among them) |
+| `income-tax-act-2025.txt`, `income-tax-act-2025-navigator.txt` | the Income-tax Act 2025 (30 of 2025) and the Department's navigator of old to new sections |
+| `ita-1961-s*.txt` | fourteen sections of the 1961 Act as amended: 44AB, 44AD, 44ADA, 80CCD, 87A, 111A, 112, 112A, 115BAC, 115JB, 115JC, 234A, 234B, 234C |
+| `income-tax-rules-1962-part-1.txt` to `-part-7.txt` | the Income-tax Rules 1962 as on 01-04-2026, in the seven parts the site serves (Appendix I is in parts 6 and 7) |
+| `form-3ca.txt`, `form-3cb.txt`, `form-3cd.txt` | the tax-audit report forms under rule 6G |
+| `income-tax-rules-2026-*.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 |
+| `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
+
+### `labour-codes/` — the Gazette, ESIC
+Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
+(IST). `SHA256SUMS-2026-12-05.txt` records each original PDF.
+
+| Files | What they are |
+|---|---|
+| `commencement-*.txt` | S.O. 5319(E) to 5322(E) of 21-11-2025: the Social Security Code, the Industrial Relations Code, the OSH Code and the Code on Wages come into force |
+| `epf-scheme-2026-gazette-473-2026-06-29.txt` | the Employees' Provident Fund Scheme 2026 |
+| `social-security-central-rules-gsr-344e-2026-05-08.txt` | the Social Security (Central) Rules 2026 |
+| `esic-implementation-of-the-code-2025-11-28.txt`, `esic-wage-definition-s2-88.txt` | ESIC's letters of 28-11-2025 and 11-12-2025 |
+| `gratuity-so-1419e-and-1420e-2018-03-29.txt` | the gratuity ceiling of Rs 20 lakh |
+| `bonus-calculation-ceiling-so-4710e-2026-08-25.txt`, `bonus-eligibility-so-4711e-2026-08-25.txt` | the bonus notifications under section 26 of the Code on Wages |
+
+### `state-professional-tax/` — Maharashtra
+Fetched by the owner from `mahagst.gov.in` on the evening of **05-12-2026** (IST). The
+two rate schedules are text. **The Profession Tax (Amendment) Rules 2026 of 28-02-2026
+are kept as the PDF**, the one exception to the text-only rule here, because the Marathi
+font in it does not extract to text and it has to be read from the page images.
 
 ## How to add to this directory
 
