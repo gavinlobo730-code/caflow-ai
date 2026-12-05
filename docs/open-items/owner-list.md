@@ -681,13 +681,11 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** Recording an e-way bill against a delivery challan, and offering it on the challan's screen.
 - **Ledger:** POST-A-439
 
-### S38. The filing calendar and the obligation store: which obligation type each calendar entry is
+### S38. The filing calendar and the obligation store: which obligation type each calendar entry is: ANSWERED (5 December 2026)
 
-- **Question:** For moving the GST and income-tax trackers and the risk register off the filing calendar onto the obligation store, how does each calendar type (GSTR1, GSTR3B, ADVANCE_TAX, TDS26Q, and an ITR with its form held in the notes) map to an obligation type in the store? It is decided together with POST-B-326.
-- **Needed:** No document beyond the POST-B-326 decision; a practising CA can confirm the mapping.
-- **Who can supply it:** the owner, or a practising CA.
-- **Stays unbuilt meanwhile:** The trackers' and the risk register's move onto the obligation store, and the production carry-over of filed rows.
-- **Ledger:** POST-A-208
+- **ANSWERED by the owner's decision of 1 December 2026 (one deadline list, `compliance_records` survives), as the entry itself said it would be:** the calendar's types are the generator's own obligation types, spelled the same (GSTR1, GSTR3B, GSTR9, ITR, TDS24Q, TDS26Q, ADVANCE_TAX, MCA_AOC4, MCA_MGT7), one obligation per client, kind and period start, so the mapping is the identity and classifies nothing; the ITR form rides in the obligation's notes as it rode in the calendar's. The trackers, the capacity forecast, the risk register and the workload screen read the obligations since 5 December 2026, and migration 804 carried the calendar's rows the list did not hold and dropped the table, refusing to carry a filing with no lock behind it or a decision with no reason.
+- **Nothing is waiting on anyone here.** A CA who reads the mapping differently can still say so; it is one table in migration 804 and one function in the code.
+- **Ledger:** none open (the item that built it is closed; see checked-closed.md).
 
 ### S39. Salary TDS: which month the tax counts as deducted in when salary is paid after the month ends
 

@@ -1,0 +1,14 @@
+-- Rollback of migration 804.
+--
+-- WHAT IT CANNOT UNDO: the table `compliance_calendar` is NOT recreated, and the obligations 804 added or moved to Filed are NOT taken
+-- back. Every calendar row was carried onto `compliance_records` before the drop (the migration refuses to drop otherwise), nothing in
+-- apps/api or apps/web reads or writes the calendar, and an obligation taken back would remove a return from the deadline list and a
+-- filing from a return that was filed. Recreating an empty calendar would restore only the second list the migration set out to remove.
+--
+-- If a database needs the table back, do not rebuild it from the migrations alone: its columns are migration 006, its grants and
+-- policies are in 010, 039, 041, 084, 261 and 707, and production's real shape is `tests/fixtures/production_schema_2026-09-03.json`
+-- and `production_guards_2026-09-03.json`; read those first. The rows it held are the obligations 804 carried, found by kind and
+-- period start.
+--
+-- Nothing to run.
+SELECT 1;

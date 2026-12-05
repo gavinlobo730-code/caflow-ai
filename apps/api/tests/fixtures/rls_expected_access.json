@@ -183,18 +183,6 @@
       "suspended_partner": ["-", "-", "-", "x"],
       "anon": ["x", "x", "x", "x"]
     },
-    "compliance_calendar": {
-      "partner": ["A,B", "x", "x", "x"],
-      "manager": ["A", "x", "x", "x"],
-      "exec_assigned": ["A", "x", "x", "x"],
-      "exec_unassigned": ["-", "x", "x", "x"],
-      "reviewer": ["A", "x", "x", "x"],
-      "portal_client": ["-", "x", "x", "x"],
-      "employee": ["-", "x", "x", "x"],
-      "other_firm_partner": ["X", "x", "x", "x"],
-      "suspended_partner": ["-", "x", "x", "x"],
-      "anon": ["x", "x", "x", "x"]
-    },
     "compliance_records": {
       "partner": ["A,B", "x", "x", "x"],
       "manager": ["A", "x", "x", "x"],
