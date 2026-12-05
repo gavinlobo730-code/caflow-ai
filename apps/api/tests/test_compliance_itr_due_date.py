@@ -144,7 +144,10 @@ def test_a_private_limited_client_is_an_october_case():
     assert r["due_date"] == "2026-10-31"
     assert r["is_audit"] is True and r["decided"] is True
     assert r["statutory_gaps"] == []
-    assert "2(a)(i)" in r["basis"]
+    # FY 2025-26 is the first year of the table the Finance Act 2026 substituted
+    assert "table row 2(i)" in r["basis"] and "Finance Act 2026" in r["basis"]
+    # and a year before it is cited by the clause letters it had
+    assert "2(a)(i)" in ob.itr_due_date_for_client("2024-25", "Private Limited")["basis"]
 
 
 def test_a_public_limited_client_is_an_october_case():
@@ -159,7 +162,9 @@ def test_an_audit_engagement_decides_it_for_a_non_company():
     r = ob.itr_due_date_for_client(FY, "Partnership", has_tax_audit_engagement=True)
     assert r["due_date"] == "2026-10-31"
     assert r["decided"] is True and r["statutory_gaps"] == []
-    assert "2(a)(ii)" in r["basis"]
+    assert "table row 2(ii)" in r["basis"]
+    assert "2(a)(ii)" in ob.itr_due_date_for_client(
+        "2024-25", "Partnership", has_tax_audit_engagement=True)["basis"]
 
 
 def test_a_transfer_pricing_report_outranks_both():
@@ -168,7 +173,9 @@ def test_a_transfer_pricing_report_outranks_both():
     r = ob.itr_due_date_for_client(FY, "Private Limited",
                                    has_transfer_pricing_report=True)
     assert r["due_date"] == "2026-11-30" and r["decided"] is True
-    assert "2(aa)" in r["basis"]
+    assert "table row 1" in r["basis"] and "§92E" in r["basis"]
+    assert "2(aa)" in ob.itr_due_date_for_client(
+        "2024-25", "Private Limited", has_transfer_pricing_report=True)["basis"]
 
 
 def test_an_llp_is_no_longer_asserted_to_be_an_audit_case():
@@ -181,19 +188,76 @@ def test_an_llp_is_no_longer_asserted_to_be_an_audit_case():
 
 
 @pytest.mark.parametrize("entity_type", ["LLP", "Partnership", "Trust",
-                                         "Society", "Proprietorship", "Individual"])
+                                         "Society", "Individual"])
 def test_an_undecided_client_is_told_so(entity_type):
-    """Refused, not guessed. The date is the EARLIER of the two — being chased
-    early costs nothing, being told a date that has passed costs §234A interest,
-    a §234F fee and the §80 carry-forward — and the gap names what would settle
-    it."""
+    """Refused, not guessed. The date is the EARLIEST the facts held do not rule
+    out — being chased early costs nothing, being told a date that has passed
+    costs §234A interest, a §234F fee and the §80 carry-forward — and the gap
+    names what would settle it, including the 31 August row."""
     r = ob.itr_due_date_for_client(FY, entity_type)
     assert r["due_date"] == "2026-07-31"
     assert r["decided"] is False
     assert len(r["statutory_gaps"]) == 1
     gap = r["statutory_gaps"][0]
     assert entity_type in gap
-    assert "44AB" in gap and "31 October" in gap
+    assert "44AB" in gap and "31 October" in gap and "31 August" in gap
+
+
+def test_a_proprietorship_is_never_told_31_july_from_fy_2025_26():
+    """The Finance Act 2026's table (s. 5(a), from 01-03-2026) gives an
+    assessee with income from business or profession 31 August where its
+    accounts are not required to be audited and 31 October where they are, so
+    31 July is no date a proprietorship can have. With the audit unknown the
+    earlier of its two dates is shown, assumed, and the gap says why."""
+    r = ob.itr_due_date_for_client(FY, "Proprietorship")
+    assert r["due_date"] == "2026-08-31"
+    assert r["decided"] is False and r["is_audit"] is False
+    assert "table row 3(i)" in r["basis"]
+    gap = r["statutory_gaps"][0]
+    assert "31 August is shown" in gap and "31 October" in gap and "44AB" in gap
+    # an audit engagement still makes it 31 October, decided
+    audited = ob.itr_due_date_for_client(FY, "Proprietorship", has_tax_audit_engagement=True)
+    assert (audited["due_date"], audited["decided"]) == ("2026-10-31", True)
+    # and the year before the substitution keeps 31 July
+    before = ob.itr_due_date_for_client("2024-25", "Proprietorship")
+    assert before["due_date"] == "2025-07-31" and "31 August" not in before["statutory_gaps"][0]
+
+
+def test_from_tax_year_2026_27_the_2025_acts_section_is_cited():
+    """Tax year 2026-27 is under the Income-tax Act 2025, whose §263(1)(c) the
+    same Finance Act substituted with the same four rows (§172 for §92E)."""
+    co = ob.itr_due_date_for_client("2026-27", "Private Limited")
+    assert co["due_date"] == "2027-10-31" and "Income-tax Act 2025 §263(1)(c)" in co["basis"]
+    tp = ob.itr_due_date_for_client("2026-27", "Individual", has_transfer_pricing_report=True)
+    assert "§172 of the Income-tax Act 2025" in tp["basis"]
+    assert ob.itr_due_date_for_client("2026-27", "Proprietorship")["due_date"] == "2027-08-31"
+
+
+def test_the_engine_holds_the_31_august_row_and_its_first_year():
+    from domain import compliance_engine as ce
+    assert ce.itr_due_date(2026, business_income_not_audited=True) == date(2026, 8, 31)
+    assert ce.itr_due_date(2027, business_income_not_audited=True) == date(2027, 8, 31)
+    # FY 2024-25's return was due before the substitution began
+    assert ce.itr_due_date(2025, business_income_not_audited=True) == date(2025, 7, 31)
+    # an audit or a transfer-pricing report still outranks it
+    assert ce.itr_due_date(2026, is_audit=True, business_income_not_audited=True) == date(2026, 10, 31)
+    assert ce.itr_due_date(2026, has_transfer_pricing_report=True,
+                           business_income_not_audited=True) == date(2026, 11, 30)
+    # a caller that knows neither fact gets the earliest date, never a later one
+    assert ce.itr_due_date(2026) == date(2026, 7, 31)
+
+
+def test_the_31_august_row_is_in_the_finance_acts_own_table():
+    """The row is read from the Finance Act 2026 the owner supplied, and this
+    checks the text still says so (the PDF's columns are printed side by side,
+    so the row's words are looked for inside the substituted table)."""
+    act = " ".join((Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources"
+                    / "income-tax" / "finance-act-2026-part-1.txt").read_text(encoding="utf-8").split())
+    start = act.index("In section 139 of the Income-tax Act, with effect from the 1st day of")
+    table = act[start:act.index("Any other assessee.", start)]
+    assert "31st August." in table and "profits and gains of" in table
+    assert "accounts are not required to be" in table
+    assert "Explanation 2" in table
 
 
 def test_an_unrecorded_entity_type_is_a_different_gap_from_a_known_one():

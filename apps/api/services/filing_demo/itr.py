@@ -199,7 +199,8 @@ def _figures_from_snapshot(db, firm_id: str, client_id: str, filing: dict):
 def _due_date_line(financial_year: str) -> str | None:
     """§139(1) due dates via services/compliance_engine.py::itr_due_date —
     the single source for every statutory date. The filing row does not say
-    whether audit applies, so both dates are stated rather than guessed."""
+    whether audit applies or whether there is business income, so every date
+    that could apply is stated rather than one guessed."""
     try:
         # financial_year is stored as e.g. "2025-26"; the FY ends 31 March
         # of the starting year + 1.
@@ -209,6 +210,13 @@ def _due_date_line(financial_year: str) -> str | None:
         return None
     non_audit = compliance_engine.itr_due_date(fy_end, is_audit=False)
     audit = compliance_engine.itr_due_date(fy_end, is_audit=True)
+    business = compliance_engine.itr_due_date(fy_end, business_income_not_audited=True)
+    if business != non_audit:
+        # Row 3 of Explanation 2 as substituted by the Finance Act 2026.
+        return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}; "
+                f"{business.strftime('%d %b %Y')} with income from business or "
+                f"profession whose accounts are not required to be audited; "
+                f"{audit.strftime('%d %b %Y')} where audit applies.")
     return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}, or "
             f"{audit.strftime('%d %b %Y')} where audit applies.")
 

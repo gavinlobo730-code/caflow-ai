@@ -213,10 +213,27 @@ def correction_window_closes(
     return statutory
 
 
-# IT Act, Section 139(1) — ITR due date.
-#   31 July    — the ordinary case, no audit
-#   31 October — where accounts must be audited under the Act or any other law
+# IT Act, Section 139(1) — ITR due date, Explanation 2.
+#   31 July     — any other assessee
+#   31 August   — an assessee with income from business or profession whose
+#                 accounts are NOT required to be audited, and a partner of such
+#                 a firm (from FY 2025-26; see below)
+#   31 October  — a company, or an assessee whose accounts must be audited under
+#                 the Act or any other law (and a partner of such a firm)
 #   30 November — where a report under §92E (transfer pricing) is required
+#
+# THE 31 AUGUST ROW IS THE FINANCE ACT 2026's. Its section 5(a), "with effect
+# from the 1st day of March, 2026", substitutes Explanation 2 with a four-row
+# table, row 3 being "(i) Assessee having income from profits and gains of
+# business or profession whose accounts are not required to be audited under
+# this Act or under any other law for the time being in force; (ii) partner of a
+# firm whose accounts are not required to be audited ..." with "31st August".
+# Its section 66 gives §263(1)(c) of the Income-tax Act 2025 the same four rows
+# (§172 in place of §92E) for tax year 2026-27 onward. So the row reaches every
+# return whose due date falls after the substitution: FY 2025-26 (AY 2026-27)
+# onward. Read 05-12-2026 from docs/compliance/sources/income-tax/
+# finance-act-2026-part-1.txt. [P]
+UNAUDITED_BUSINESS_31_AUGUST_FROM_FY_END = 2026
 #
 # The third case was missing, and it is not a rarity that can be left to a CA's
 # memory: it governs any assessee with an international or specified domestic
@@ -225,11 +242,19 @@ def correction_window_closes(
 # the Act allows 30 November is pushed to file a month early or, worse, told
 # they are late when they are not.
 def itr_due_date(financial_year_end: int, is_audit: bool = False,
-                 has_transfer_pricing_report: bool = False) -> date:
+                 has_transfer_pricing_report: bool = False,
+                 business_income_not_audited: bool = False) -> date:
+    """`business_income_not_audited` is row 3: income from business or
+    profession AND accounts not required to be audited. A caller that does not
+    know both leaves it False and gets 31 July, the earliest date, never a later
+    one it cannot support."""
     if has_transfer_pricing_report:
         return date(financial_year_end, 11, 30)
     if is_audit:
         return date(financial_year_end, 10, 31)
+    if (business_income_not_audited
+            and financial_year_end >= UNAUDITED_BUSINESS_31_AUGUST_FROM_FY_END):
+        return date(financial_year_end, 8, 31)
     return date(financial_year_end, 7, 31)
 
 

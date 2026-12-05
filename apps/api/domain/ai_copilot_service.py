@@ -155,7 +155,11 @@ Key compliance dates (statutory, stable across years):
   Rules). Q4 is the exception — it is NOT the end of the month following quarter
   end, which would be 30 April.
 - Advance Tax: 15 Jun (15%), 15 Sep (45%), 15 Dec (75%), 15 Mar (100%)
-- ITR for companies: 31st October; individuals: 31st July
+- ITR (s.139(1), Explanation 2, as substituted by the Finance Act 2026): 31 July for
+  an assessee with no business or professional income; 31 August where there is such
+  income and the accounts are not required to be audited (from AY 2026-27); 31 October
+  for a company or an assessee whose accounts must be audited; 30 November where a
+  s.92E transfer-pricing report is required
 - MCA MGT-7: 60 days from AGM; AOC-4: 30 days from AGM
 
 Rules you MUST follow:

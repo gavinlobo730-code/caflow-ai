@@ -88,7 +88,9 @@ def itr_due_date_for_one_client(
 
     Ref: IT Act 1961 §139(1), Explanation 2 — 31 October for a company or for
     an assessee whose accounts are required to be audited, 30 November where a
-    §92E report is required, 31 July otherwise.
+    §92E report is required, 31 August (from FY 2025-26, the Finance Act 2026)
+    for business or professional income whose accounts are not required to be
+    audited, 31 July otherwise.
 
     THIS EXISTS SO THE BROWSER DOES NOT DECIDE IT. apps/web/app/income-tax
     carried its own table of entity types "that require audit" and matched it
@@ -356,8 +358,9 @@ def calculate_due_dates(year: int, month: int,
             "This endpoint names no assessee, so IT Act §139(1) Explanation 2 "
             "cannot be applied: 31 October is the due date for a company and "
             "for anyone whose accounts are required to be audited, 30 November "
-            "where a §92E report is required. The date above is the "
-            "Explanation 2(c) date. GET /api/compliance/itr-due-date resolves "
+            "where a §92E report is required, and from FY 2025-26 31 August for "
+            "business or professional income whose accounts are not required to "
+            "be audited. The date above is the earliest, 31 July. GET /api/compliance/itr-due-date resolves "
             "it for a named client and financial year."
         ],
         "advance_tax_schedule": advance_tax_due_dates(fy_end),

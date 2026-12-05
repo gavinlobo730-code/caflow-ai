@@ -1009,8 +1009,8 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   that is the residual category the section itself puts an unlisted donee in.
   §80G(5D) bars a cash donation over ₹2,000 outright.
 - Advance tax due dates: 15 Jun (15%), 15 Sep (45%), 15 Dec (75%), 15 Mar (100%)
-- ITR (IT Act §139): 31 July, or 31 October where audit applies, or 30 November
-  where a §92E transfer-pricing report is required
+- ITR (IT Act §139(1)): 31 July; 31 August from FY 2025-26 for unaudited business
+  income (Finance Act 2026 s. 5); 31 October where audit applies; 30 November with §92E
 - **The §44AB AUDIT REPORT is due a month before the RETURN, and they are two
   dates.** Explanation (ii) to §44AB (substituted by the Finance Act 2020,
   w.e.f. AY 2020-21) defines the "specified date" as "date one month prior to
@@ -1030,13 +1030,11 @@ _Longer design records for this area were moved to `docs/design-record/ledger-an
   §139(1) settles it on facts the app holds in exactly three cases: (a)(i) a
   Companies Act company is 31 October on entity type alone; (a)(ii) a client
   with an active audit engagement is 31 October; (aa) a §92E report is
-  30 November and outranks both. Everything else — LLP, Partnership, Trust,
-  Proprietorship, Individual — is REFUSED: §44AB turns on the year's turnover,
-  an LLP's audit on LLP Act §34(4) with Rule 24(8) (a different test entirely),
-  a trust's on §12A(1)(b), and none of those figures is held against a client.
-  The refusal returns 31 July, the EARLIER of the two, with `decided: false`
-  and a named gap — early costs nothing, late costs §234A interest at 1% a
-  month, a §234F fee and the §80 carry-forward.
+  30 November and outranks both. Everything else is REFUSED (§44AB turns on
+  turnover, an LLP's audit on LLP Act §34(4), a trust's on §12A(1)(b); no such
+  figure is held) and gets the EARLIEST date the facts do not rule out, with
+  `decided: false` and a named gap: 31 August for a proprietorship from FY
+  2025-26, 31 July otherwise. Early costs nothing; late costs §234A, §234F, §80.
 - MCA/ROC offsets from the AGM date: ADT-1 +15d (§139), AOC-4 +30d (§137), MGT-7 +60d (§92)
 - **GSTR-3B Table 4** follows Notification 14/2022-Central Tax with Circular
   170/02/2022-GST, live on the portal from 01-09-2022: 4(A) is **gross** (it is

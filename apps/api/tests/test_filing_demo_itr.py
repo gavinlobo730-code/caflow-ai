@@ -339,10 +339,12 @@ def test_no_snapshot_at_all_still_builds_with_zeros_and_says_so():
 
 def test_the_summary_states_the_139_1_due_dates():
     # IT Act §139(1) via services/compliance_engine.py::itr_due_date —
-    # FY 2025-26 ends 31-03-2026, so 31 Jul 2026 / 31 Oct 2026 (audit).
+    # FY 2025-26 ends 31-03-2026, so 31 Jul 2026, 31 Aug 2026 (business income,
+    # accounts not audited: the Finance Act 2026's row) and 31 Oct 2026 (audit).
     out = itr.build(_db(), FIRM, CLIENT, {"filing_id": "F1"})
     note = out["stages"][0]["note"]
     assert "31 Jul 2026" in note
+    assert "31 Aug 2026" in note and "not required to be audited" in note
     assert "31 Oct 2026" in note
 
 
