@@ -29,6 +29,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_five_table_access import give_the_five_tables_access_back
+
 from tests._signed_in_payroll_writes import give_the_leave_and_feed_writes_back, give_the_signed_in_payroll_access_back, give_the_signed_in_writes_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -142,6 +144,9 @@ def db(pg_template):
         # The same for migration 515 (leave allotments and the activity feed are written by the API): this module measures
         # the role policies on `leave_balances` and `client_timeline_events`, which the privilege now stands in front of.
         give_the_leave_and_feed_writes_back(dsn)
+        # The same for migration 806 (POST-A-605): the signed-in role holds no privilege on the report schedules, tax audits,
+        # loans, fixed deposits or tax plans, and this module measures their role policies (261, 346).
+        give_the_five_tables_access_back(dsn)
         yield dsn
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')

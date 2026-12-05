@@ -172,6 +172,10 @@ _M563 = "563_a_signed_in_session_writes_none_of_the_six_document_headers_or_thei
 _M563_ROLLBACK = _M563.replace(".sql", "_rollback.sql")
 _M680 = "680_the_mca_filings_are_written_by_the_api_only.sql"
 _M680_ROLLBACK = _M680.replace(".sql", "_rollback.sql")
+#: Migration 806 (POST-A-605) took EVERY privilege from the signed-in roles on the five tables the API alone uses (the report
+#: schedules, the tax audits, the loans, the fixed deposits and the tax plans), all of which the matrix observes: measured like 549's.
+_M806 = "806_a_signed_in_session_reads_and_writes_none_of_the_five_tables_the_api_alone_uses.sql"
+_M806_ROLLBACK = _M806.replace(".sql", "_rollback.sql")
 _ADMIN = os.environ.get("HARNESS_PG")
 
 _NEEDS_PG = pytest.mark.skipif(
@@ -245,12 +249,12 @@ ALSO_COVERED = {
     # threat the matrix models is a direct call with a person's own JWT, whoever the application itself calls as.
     # The browser stopped reading this table (POST-B-024): the Compliance tab asks GET /api/compliance/engagement-status.
     "fee_engagements": "the practice's engagements and their fees, read by the API under billing:read (495)",
-    # PRE-B-002: the Scheduled Reports screen reads and writes its schedules through /api/scheduled-reports/schedules, and the
-    # signed-in role still holds its grants until POST-A-605's migration takes them, so every actor is still tried against it.
+    # PRE-B-002: the Scheduled Reports screen reads and writes its schedules through /api/scheduled-reports/schedules. Migration 806
+    # (POST-A-605) took the signed-in role's grants on it and on the four below: every cell reads "no privilege", the policies are
+    # measured as the second lock, and the tables stay here so that a regrant turns their cells red.
     "scheduled_reports": "a client's report schedules: the Scheduled Reports screen asks /api/scheduled-reports/schedules since PRE-B-002",
     # POST-B-014: the Tax Audit tracker, the Loans and Fixed Deposits screen and the Section 80 planner read and write through the
-    # server, and the signed-in role still holds the grants until a migration of their own takes them, so every actor is still
-    # tried against the four tables.
+    # server; migration 806 took the grants on the four tables, as on the schedules above.
     "tax_audits": "a client's tax audits: the Tax Audit tracker asks /api/income-tax/tax-audits since POST-B-014",
     "loans": "a client's loans: the Loans screen asks /api/accounting/loans since POST-B-014",
     "fixed_deposits": "a client's fixed deposits: the Loans screen asks /api/accounting/fixed-deposits since POST-B-014",
@@ -1579,7 +1583,13 @@ def test_the_second_lock_file_covers_exactly_the_tables_migrations_499_515_549_5
     observed_551 = revoked_551 & set(matrix_tables())
     assert observed_551 == {"documents", "client_documents", "document_requests"}, sorted(observed_551)
     revoked |= observed_551 | set(STORAGE)
-    observed_closed = observed_549 | observed_550 | observed_551
+    # and the five tables migration 806 took EVERY privilege from, all of which the matrix observes: measured like 549's.
+    sql_806 = (_MIGRATIONS / _M806).read_text()
+    revoked_806 = set(re.findall(r"'([a-z_]+)'", sql_806.split("tables text[] := ARRAY[", 1)[1].split("]", 1)[0]))
+    assert revoked_806 == {"scheduled_reports", "tax_audits", "loans", "fixed_deposits", "tax_planning_records"}, sorted(revoked_806)
+    assert revoked_806 <= set(matrix_tables()), sorted(revoked_806 - set(matrix_tables()))
+    revoked |= revoked_806
+    observed_closed = observed_549 | observed_550 | observed_551 | revoked_806
     # and the seven tables migration 559 took every WRITE from (reading stays): four of them are tables the matrix observes, and the
     # other three (the note allocations) are held by test_559. They are measured like 499's: the write cells read x in the main file.
     sql_559 = (_MIGRATIONS / _M559).read_text()
@@ -1603,7 +1613,7 @@ def test_the_second_lock_file_covers_exactly_the_tables_migrations_499_515_549_5
     revoked |= revoked_680
     second = load_second_lock()
     assert {t for _a, t in second} == revoked, (
-        f"rls_expected_second_lock.json covers a different set of tables than migrations 499, 515, 549, 550, 551, 559, 563 and 680 revoke: "
+        f"rls_expected_second_lock.json covers a different set of tables than migrations 499, 515, 549, 550, 551, 559, 563, 680 and 806 revoke: "
         f"missing {sorted(revoked - {t for _a, t in second})}, extra {sorted({t for _a, t in second} - revoked)}")
     assert len(second) == len(revoked) * len(ACTORS)
     # and the main expectation reads "no privilege" in every cell of the tables 549 and 550 closed entirely, and in every WRITE
@@ -1636,6 +1646,7 @@ def test_the_second_lock_decides_when_the_first_is_lifted(world):
     exactly as they did before 550."""
     copy = clone_world(_ADMIN, world)
     try:
+        _ok(copy.dsn, _migration_sql(_M806_ROLLBACK))
         _ok(copy.dsn, _migration_sql(_M680_ROLLBACK))
         _ok(copy.dsn, _migration_sql(_M563_ROLLBACK))
         _ok(copy.dsn, _migration_sql(_M559_ROLLBACK))

@@ -47,6 +47,8 @@ import uuid
 from pathlib import Path
 
 import pytest
+
+from tests._signed_in_five_table_access import give_the_five_tables_access_back
 from tests._signed_in_writes_handed_back import hand_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -224,6 +226,9 @@ def seeded(pg_template):
             INSERT INTO user_client_assignments (firm_id, user_id, client_id) VALUES {assigned};
         """)
         assert seed.returncode == 0, seed.stderr
+        # Migration 806 took the signed-in role's privileges on this table (POST-A-605, the first lock); this module measures
+        # the policies and triggers behind it (the second), so the privilege is given back in this throwaway database.
+        give_the_five_tables_access_back(d)
         w = World(d)
         _seed(w)
         yield name, w.ids

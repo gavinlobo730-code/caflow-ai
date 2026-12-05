@@ -1,5 +1,5 @@
 {
-  "_what": "What each actor may select, insert, update and delete in each table, as the PRODUCT INTENDS it. A value is the seeded rows reached (A and B are clients of firm 1, X the client of firm 2, F1/F2 firms, G a global row), - nothing, x no privilege. Generated from observation by RLS_MATRIX_REGENERATE=1 and then reviewed cell by cell; the tables migrations 549, 550 and 551 closed entirely read x in every cell, and the two stored-file rows read - for every signed-in actor (their policies are the second lock, in rls_expected_second_lock.json); the cells that observation disagrees with are NOT here, they are KNOWN_DEVIATIONS in test_rls_role_by_table_matrix_pg.py, which holds their observed value, the intended one and why.",
+  "_what": "What each actor may select, insert, update and delete in each table, as the PRODUCT INTENDS it. A value is the seeded rows reached (A and B are clients of firm 1, X the client of firm 2, F1/F2 firms, G a global row), - nothing, x no privilege. Generated from observation by RLS_MATRIX_REGENERATE=1 and then reviewed cell by cell; the tables migrations 549, 550, 551 and 806 closed entirely read x in every cell, and the two stored-file rows read - for every signed-in actor (their policies are the second lock, in rls_expected_second_lock.json); the cells that observation disagrees with are NOT here, they are KNOWN_DEVIATIONS in test_rls_role_by_table_matrix_pg.py, which holds their observed value, the intended one and why.",
   "actors": ["partner", "manager", "exec_assigned", "exec_unassigned", "reviewer", "portal_client", "employee", "other_firm_partner", "suspended_partner", "anon"],
   "ops": ["select", "insert", "update", "delete"],
   "tables": {
@@ -364,15 +364,15 @@
       "anon": ["x", "x", "x", "x"]
     },
     "fixed_deposits": {
-      "partner": ["A,B", "A,B", "A,B", "A,B"],
-      "manager": ["A", "A", "A", "A"],
-      "exec_assigned": ["A", "A", "A", "A"],
-      "exec_unassigned": ["-", "-", "-", "-"],
-      "reviewer": ["A", "-", "-", "-"],
-      "portal_client": ["-", "-", "-", "-"],
-      "employee": ["-", "-", "-", "-"],
-      "other_firm_partner": ["X", "X", "X", "X"],
-      "suspended_partner": ["-", "-", "-", "-"],
+      "partner": ["x", "x", "x", "x"],
+      "manager": ["x", "x", "x", "x"],
+      "exec_assigned": ["x", "x", "x", "x"],
+      "exec_unassigned": ["x", "x", "x", "x"],
+      "reviewer": ["x", "x", "x", "x"],
+      "portal_client": ["x", "x", "x", "x"],
+      "employee": ["x", "x", "x", "x"],
+      "other_firm_partner": ["x", "x", "x", "x"],
+      "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
     "form_26as_reconciliations": {
@@ -580,15 +580,15 @@
       "anon": ["x", "x", "x", "x"]
     },
     "loans": {
-      "partner": ["A,B", "A,B", "A,B", "A,B"],
-      "manager": ["A", "A", "A", "A"],
-      "exec_assigned": ["A", "A", "A", "A"],
-      "exec_unassigned": ["-", "-", "-", "-"],
-      "reviewer": ["A", "-", "-", "-"],
-      "portal_client": ["-", "-", "-", "-"],
-      "employee": ["-", "-", "-", "-"],
-      "other_firm_partner": ["X", "X", "X", "X"],
-      "suspended_partner": ["-", "-", "-", "-"],
+      "partner": ["x", "x", "x", "x"],
+      "manager": ["x", "x", "x", "x"],
+      "exec_assigned": ["x", "x", "x", "x"],
+      "exec_unassigned": ["x", "x", "x", "x"],
+      "reviewer": ["x", "x", "x", "x"],
+      "portal_client": ["x", "x", "x", "x"],
+      "employee": ["x", "x", "x", "x"],
+      "other_firm_partner": ["x", "x", "x", "x"],
+      "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
     "mca_companies": {
@@ -904,15 +904,15 @@
       "anon": ["x", "x", "x", "x"]
     },
     "scheduled_reports": {
-      "partner": ["A,B", "A,B", "A,B", "A,B"],
-      "manager": ["A", "A", "A", "A"],
-      "exec_assigned": ["A", "-", "-", "-"],
-      "exec_unassigned": ["-", "-", "-", "-"],
-      "reviewer": ["A", "-", "-", "-"],
-      "portal_client": ["-", "-", "-", "-"],
-      "employee": ["-", "-", "-", "-"],
-      "other_firm_partner": ["X", "X", "X", "X"],
-      "suspended_partner": ["-", "-", "-", "-"],
+      "partner": ["x", "x", "x", "x"],
+      "manager": ["x", "x", "x", "x"],
+      "exec_assigned": ["x", "x", "x", "x"],
+      "exec_unassigned": ["x", "x", "x", "x"],
+      "reviewer": ["x", "x", "x", "x"],
+      "portal_client": ["x", "x", "x", "x"],
+      "employee": ["x", "x", "x", "x"],
+      "other_firm_partner": ["x", "x", "x", "x"],
+      "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
     "service_catalogue": {
@@ -988,15 +988,15 @@
       "anon": ["x", "x", "x", "x"]
     },
     "tax_audits": {
-      "partner": ["A,B", "A,B", "A,B", "A,B"],
-      "manager": ["A", "A", "A", "A"],
-      "exec_assigned": ["A", "A", "A", "-"],
-      "exec_unassigned": ["-", "-", "-", "-"],
-      "reviewer": ["A", "-", "-", "-"],
-      "portal_client": ["-", "-", "-", "-"],
-      "employee": ["-", "-", "-", "-"],
-      "other_firm_partner": ["X", "X", "X", "X"],
-      "suspended_partner": ["-", "-", "-", "-"],
+      "partner": ["x", "x", "x", "x"],
+      "manager": ["x", "x", "x", "x"],
+      "exec_assigned": ["x", "x", "x", "x"],
+      "exec_unassigned": ["x", "x", "x", "x"],
+      "reviewer": ["x", "x", "x", "x"],
+      "portal_client": ["x", "x", "x", "x"],
+      "employee": ["x", "x", "x", "x"],
+      "other_firm_partner": ["x", "x", "x", "x"],
+      "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
     "tax_computation_snapshots": {
@@ -1024,15 +1024,15 @@
       "anon": ["x", "x", "x", "x"]
     },
     "tax_planning_records": {
-      "partner": ["A,B", "A,B", "A,B", "A,B"],
-      "manager": ["A", "A", "A", "A"],
-      "exec_assigned": ["A", "A", "A", "-"],
-      "exec_unassigned": ["-", "-", "-", "-"],
-      "reviewer": ["A", "-", "-", "-"],
-      "portal_client": ["-", "-", "-", "-"],
-      "employee": ["-", "-", "-", "-"],
-      "other_firm_partner": ["X", "X", "X", "X"],
-      "suspended_partner": ["-", "-", "-", "-"],
+      "partner": ["x", "x", "x", "x"],
+      "manager": ["x", "x", "x", "x"],
+      "exec_assigned": ["x", "x", "x", "x"],
+      "exec_unassigned": ["x", "x", "x", "x"],
+      "reviewer": ["x", "x", "x", "x"],
+      "portal_client": ["x", "x", "x", "x"],
+      "employee": ["x", "x", "x", "x"],
+      "other_firm_partner": ["x", "x", "x", "x"],
+      "suspended_partner": ["x", "x", "x", "x"],
       "anon": ["x", "x", "x", "x"]
     },
     "tds_challans": {
