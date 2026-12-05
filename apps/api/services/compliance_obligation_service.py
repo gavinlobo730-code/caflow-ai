@@ -1094,6 +1094,28 @@ def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_yea
     return seen3, blocked_ps, gaps
 
 
+#: Said when a newly generated obligation could not be given a recorded extension's date (POST-B-324).
+EXTENSION_NOT_APPLIED = ("A due-date extension recorded for these periods could not be applied just now, so the dates shown are the "
+                         "rule's. Generate again to apply it.")
+
+
+def _apply_extensions(firm_id: str, client_id: str) -> Optional[str]:
+    """After a client's obligations are generated, give the ones a live extension covers its date (POST-B-324, migration 803).
+    A failure leaves the rule's dates and is said, never swallowed."""
+    from services import due_date_extension_service
+    try:
+        due_date_extension_service.apply_for_client(firm_id, client_id)
+        return None
+    except Exception as exc:  # noqa: BLE001 - the obligations are created; a missed extension is reported and named
+        capture_soft_failure(exc, operation="compliance.apply_due_date_extensions", firm_id=firm_id, client_id=client_id)
+        return EXTENSION_NOT_APPLIED
+
+
+def _note_extension_gap(out: dict, gap: Optional[str]) -> None:
+    if gap:
+        out["statutory_gaps"] = sorted(set(out.get("statutory_gaps", [])) | {gap})
+
+
 def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                             actor: Optional[dict] = None, agm_date: Optional[str] = None) -> dict:
     """Idempotently generate obligations for one engagement + FY. One obligation per
@@ -1181,6 +1203,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())} | set(reconciliation_gaps))
     if gaps:
         out["statutory_gaps"] = gaps
+    _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
     return out
 
 
@@ -1249,6 +1272,7 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     out = {"generated": len(generated), "skipped": skipped, "generated_ids": generated}
     if reconciliation_gaps:
         out["statutory_gaps"] = sorted(reconciliation_gaps)
+    _note_extension_gap(out, _apply_extensions(firm_id, client_id) if generated else None)
     return out
 
 
@@ -1315,6 +1339,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     gaps = sorted({g for s in specs for g in s.get("statutory_gaps", ())})
     if gaps:
         out["statutory_gaps"] = gaps
+    _note_extension_gap(out, _apply_extensions(firm_id, practice) if generated else None)
     return out
 
 

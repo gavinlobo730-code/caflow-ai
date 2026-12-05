@@ -1,0 +1,128 @@
+"""The central list of due-date extensions, and the one call that moves the obligations an extension covers (POST-B-324,
+migration 803).
+
+WHAT THE OWNER DECIDED (29-11-2026)
+    One list, kept by the product for every firm; each entry names its notification; an extension moves the due date for every
+    client it covers in every firm, and a firm cannot change a statutory date itself. The list ships EMPTY and an entry goes in only
+    from a notification that was read. So nothing here holds a date of its own: every extended date is one a person recorded.
+
+WHO
+    The product's own administrators record and withdraw an entry (the platform pages, with a fresh authenticator code); every
+    firm's members read the list. The table and the function are the API's alone (migration 803 grants a signed-in session
+    nothing), so this module uses the service-role client.
+
+WHERE THE DATE IS MOVED
+    In the database, by `public.apply_due_date_extensions`: after an entry is recorded or withdrawn (every firm, that obligation
+    type), and after a client's obligations are generated (that client), so a new obligation for a covered period is born with the
+    extended date. Mock mode has no list, so nothing is moved.
+"""
+from __future__ import annotations
+
+import logging
+from datetime import date
+from typing import Optional
+
+from core import db_provider
+from domain.gst.gstin import VALID_STATE_CODES
+
+log = logging.getLogger("caflow.due_date_extensions")
+
+#: Every obligation type the compliance calendar generates (services/compliance_obligation_service), and so the types an
+#: extension may name. A test holds this to what the generator writes, so a new type cannot be generated and never be extendable.
+EXTENDABLE_OBLIGATION_TYPES: frozenset[str] = frozenset({
+    "GSTR1", "GSTR3B", "PMT06", "GSTR9", "GSTR9C",
+    "TDS24Q", "TDS26Q", "TDS27Q", "TDS27EQ", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT",
+    "EPF_DEPOSIT", "ESI_DEPOSIT",
+    "ITR", "TAX_AUDIT", "ADVANCE_TAX",
+    "MCA_ADT1", "MCA_AOC4", "MCA_MGT7",
+})
+
+class ExtensionRefused(ValueError):
+    """An entry that cannot be recorded, with the sentence a person reads."""
+
+
+def problem_with(*, obligation_type: str, covers_from: date, covers_to: date, state_codes: Optional[list[str]],
+                 extended_due_date: date, notification: str, notification_date: date, read_from: str, today: date) -> Optional[str]:
+    """What is wrong with an entry, in words, or None. The database's checks hold the same shapes as a second lock."""
+    if obligation_type not in EXTENDABLE_OBLIGATION_TYPES:
+        return ("That is not an obligation the calendar keeps. It is one of: "
+                + ", ".join(sorted(EXTENDABLE_OBLIGATION_TYPES)) + ".")
+    if covers_to < covers_from:
+        return "The last period it covers cannot be before the first."
+    if state_codes is not None:
+        if not state_codes:
+            return "Name at least one state, or leave the states out for an extension that applies everywhere."
+        bad = [s for s in state_codes if s not in VALID_STATE_CODES]
+        if bad:
+            return f"These are not state codes: {', '.join(bad)}. A state is its two-digit GST code (27 for Maharashtra)."
+    if notification_date > today:
+        return "The notification's date cannot be after today."
+    if extended_due_date < covers_from:
+        return "The extended due date cannot be before the first period it covers begins."
+    if not 3 <= len(notification.strip()) <= 300:
+        return "Cite the notification: its number and the authority that issued it."
+    if not 3 <= len(read_from.strip()) <= 500:
+        return "Say what was read to record it: the notification itself, where it was published and when it was read."
+    return None
+
+
+def _db():
+    return db_provider.service_db_or_none()
+
+
+def listing(*, include_withdrawn: bool) -> list[dict]:
+    """The list, newest recorded first. Mock mode has none."""
+    db = _db()
+    if db is None:
+        return []
+    q = db.table("due_date_extensions").select(
+        "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification, notification_date, "
+        "read_from, recorded_by_email, recorded_at, withdrawn_at, withdrawn_by_email, withdrawn_reason")
+    if not include_withdrawn:
+        q = q.is_("withdrawn_at", None)
+    return list((q.order("recorded_at", desc=True).order("id").limit(500).execute().data) or [])
+
+
+def apply(obligation_type: Optional[str] = None, *, firm_id: Optional[str] = None, client_id: Optional[str] = None) -> int:
+    """Move the obligations the live extensions cover (and put back the ones none covers any more); how many changed."""
+    db = _db()
+    if db is None:
+        return 0
+    moved = db.rpc("apply_due_date_extensions", {"p_obligation_type": obligation_type, "p_firm_id": firm_id,
+                                                 "p_client_id": client_id}).execute().data
+    return int(moved or 0)
+
+
+def apply_for_client(firm_id: str, client_id: str) -> int:
+    """After a client's obligations are generated: a new obligation for a covered period takes the extended date at once."""
+    return apply(None, firm_id=firm_id, client_id=client_id)
+
+
+def record(admin: dict, entry: dict) -> tuple[dict, int]:
+    """Record an extension and move every obligation it covers, in every firm. Returns the row and how many obligations moved."""
+    db = _db()
+    if db is None:
+        raise ExtensionRefused("Extensions are recorded in the database, which is not connected here.")
+    row = (db.table("due_date_extensions").insert({
+        "obligation_type": entry["obligation_type"], "covers_from": entry["covers_from"], "covers_to": entry["covers_to"],
+        "state_codes": entry["state_codes"], "extended_due_date": entry["extended_due_date"],
+        "notification": entry["notification"], "notification_date": entry["notification_date"],
+        "read_from": entry["read_from"], "recorded_by_email": admin.get("email"),
+    }).execute().data or [None])[0]
+    if not row:
+        raise ExtensionRefused("The extension was not recorded. Nothing was moved; try again.")
+    return row, apply(entry["obligation_type"])
+
+
+def withdraw(admin: dict, extension_id: str, reason: str, withdrawn_at: str) -> tuple[dict, int]:
+    """Withdraw an extension (kept, never deleted) and put the obligations it moved back on the rule's date, or the next live
+    extension's. Returns the row and how many obligations changed."""
+    db = _db()
+    if db is None:
+        raise ExtensionRefused("Extensions are recorded in the database, which is not connected here.")
+    done = (db.table("due_date_extensions").update({
+        "withdrawn_at": withdrawn_at, "withdrawn_by_email": admin.get("email"), "withdrawn_reason": reason,
+    }).eq("id", extension_id).is_("withdrawn_at", None).execute().data) or []
+    if not done:
+        raise LookupError(extension_id)
+    return done[0], apply(done[0]["obligation_type"])

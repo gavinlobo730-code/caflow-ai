@@ -41,6 +41,7 @@ _ALLOWED_ORIGINS = allowed_origins()
 _logger.info("CORS allowed origins: %s", _ALLOWED_ORIGINS)
 
 from routers import clients, compliance, documents, assistant, insights, tasks, reminders, team
+from routers import due_date_extensions  # POST-B-324: the central list of due-date extensions
 from routers import accounting, compliance_records
 from routers import currencies  # Multi-Currency Phase 1 (read-only currency master + policy)
 from routers import firms  # the practice's own profile — the one door that writes it
@@ -342,6 +343,8 @@ _MFA_GUARD = [Depends(mfa_guard)]
 
 app.include_router(clients.router, dependencies=_CLIENT_GUARD)
 app.include_router(compliance.router, dependencies=_CLIENT_GUARD)
+# POST-B-324: the central list of due-date extensions, read by every firm (no client in it; written on the platform pages).
+app.include_router(due_date_extensions.router)
 app.include_router(documents.router, dependencies=_CLIENT_GUARD)
 from routers import client_documents  # POST-A-010 — the vault, a client's Documents tab and the files shared to its portal
 app.include_router(client_documents.router, dependencies=_CLIENT_GUARD)

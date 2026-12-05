@@ -48,6 +48,9 @@ export interface ComplianceEntry {
   preparer_name?: string | null;
   reviewer_id?: string | null;
   reviewer_name?: string | null;
+  /** POST-B-324: the date the rule gave, where a recorded extension moved `due_date`, and the extension's id; both absent otherwise. */
+  statutory_due_date?: string | null;
+  due_date_extension_id?: string | null;
 }
 
 interface RawObligation {
@@ -69,6 +72,8 @@ interface RawObligation {
   reviewer_id?: string | null;
   preparer_name?: string | null;
   reviewer_name?: string | null;
+  statutory_due_date?: string | null;
+  due_date_extension_id?: string | null;
 }
 
 const STATUS_TO_FILING_STATUS: Record<string, string> = {
@@ -116,6 +121,8 @@ function toEntry(raw: RawObligation): ComplianceEntry {
     preparer_name: raw.preparer_name ?? null,
     reviewer_id: raw.reviewer_id ?? null,
     reviewer_name: raw.reviewer_name ?? null,
+    statutory_due_date: raw.statutory_due_date ?? null,
+    due_date_extension_id: raw.due_date_extension_id ?? null,
   };
 }
 
@@ -247,7 +254,7 @@ export async function getComplianceCalendarDirect(clientId: string): Promise<Com
   const { data, error } = await selectAll(() => supabaseForCalendar
     .from("compliance_records")
     .select(
-      "id, client_id, compliance_type, obligation_type, period_start, period_end, due_date, status, filed_date, acknowledgement_no, notes"
+      "id, client_id, compliance_type, obligation_type, period_start, period_end, due_date, status, filed_date, acknowledgement_no, notes, statutory_due_date, due_date_extension_id"
     )
     .eq("client_id", clientId)
     .is("deleted_at", null)
