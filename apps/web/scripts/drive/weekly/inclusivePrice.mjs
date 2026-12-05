@@ -10,7 +10,10 @@
  *      and closes the box;
  *   2. an answer that is the nearest rate and not an exact one is shown as such, in the attention colour, with the server's
  *      sentence saying by how much; closing the box without accepting leaves the rate as it was;
- *   3. a refusal from the server (a line with compensation cess) is shown in the server's words and the rate is untouched.
+ *   3. a refusal from the server (a line with compensation cess) is shown in the server's words and the rate is untouched;
+ *   4. on a new purchase bill (POST-A-587) the same box asks the BILL's route, sends no discount, mentions no discount on the
+ *      whole document, and writes the server's rate into the bill line's rate box when accepted; ticking reverse charge takes
+ *      the calculator away, because the supplier then charges no tax.
  *
  * No scenario has a date of its own, so none has a zone.
  */
@@ -21,6 +24,7 @@ import { ok, refuse } from "../stub.mjs";
 export const group = "inclusive-price";
 
 const RATE = /\/api\/sales-invoices\/inclusive-rate$/;
+const BILL_RATE = /\/api\/purchase-bills\/inclusive-rate$/;
 const dialog = (page) => page.getByRole("dialog");
 const result = (page) => page.locator("[data-inclusive-answer]");
 const rateBox = (page) => page.getByLabel("Line 1 rate", { exact: true });
@@ -129,6 +133,38 @@ export const scenarios = [
       await page.keyboard.press("Escape");
       await until(async () => (await dialog(page).count()) === 0, "the box to close");
       assert.equal(await rateBox(page).inputValue(), "");
+    },
+  },
+  {
+    id: "a-bills-inclusive-price-asks-the-bills-route",
+    title: "on a purchase bill the box asks the bill's route with no discount, says nothing of a document discount, and accepting writes the rate; reverse charge takes the calculator away",
+    async run(env) {
+      const { page } = env;
+      const asked = [], wrongRoute = [];
+      env.stub.route({ method: "POST", re: RATE, reply: (_req, body) => { wrongRoute.push(body); return ok(EXACT); } });
+      env.stub.route({ method: "POST", re: BILL_RATE, reply: (_req, body) => { asked.push(JSON.parse(body)); return ok(EXACT); } });
+      await page.goto(env.at("/purchases/bills/new/edit/"), { waitUntil: "networkidle" });
+      await rateBox(page).waitFor();
+      const gstPercent = Number(await page.getByLabel("Line 1 GST rate", { exact: true }).inputValue());
+      await openBox(page);
+      assert.doesNotMatch(await dialog(page).innerText(), /discount/i, "a bill line has no discount, and the box spoke of one");
+      await dialog(page).getByLabel("Price including GST (₹)").fill("11800");
+      await dialog(page).getByRole("button", { name: "Work out the rate" }).click();
+      await until(async () => (await result(page).getAttribute("data-inclusive-answer")) === "exact", "the answer");
+      assert.deepEqual(asked, [{
+        client_id: env.clientId, inclusive_paise: 1180000, basis: "line", quantity: 1,
+        gst_rate_bps: Math.round(gstPercent * 100), has_cess: false,
+      }]);
+      assert.equal(wrongRoute.length, 0, "a bill asked the sales invoice's route");
+      assert.doesNotMatch(await result(page).innerText(), /discount/i);
+      await dialog(page).getByRole("button", { name: /Use ₹10,000\.00 as the rate/ }).click();
+      await until(async () => (await dialog(page).count()) === 0, "the box to close");
+      assert.equal(await rateBox(page).inputValue(), "10000.00");
+
+      const opener = page.getByRole("button", { name: "Line 1: work out the rate from a price including GST" });
+      assert.equal(await opener.count(), 1);
+      await page.getByLabel("Reverse Charge (RCM)").check();
+      await until(async () => (await opener.count()) === 0, "the calculator to go under reverse charge");
     },
   },
 ];

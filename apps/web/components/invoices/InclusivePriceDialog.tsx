@@ -3,8 +3,9 @@
 /**
  * "PRICE INCLUDING GST": TYPE THE PRICE YOU HAVE, AND THE SERVER WORKS OUT THE RATE BEFORE TAX (POST-A-490).
  *
- * A person raising a sales invoice often knows only the price including GST. This box takes that figure for one line and
- * asks the server which unit rate before tax it stands for. `lib/invoices/inclusivePrice.ts` builds the question from what
+ * A person raising a sales invoice often knows only the price including GST, and a CA keying a supplier's bill most often
+ * has only the printed total, tax in (POST-A-587). This box takes that figure for one line and asks the server which unit
+ * rate before tax it stands for: the invoice's route for an invoice, the bill's for a bill, one rule behind both. `lib/invoices/inclusivePrice.ts` builds the question from what
  * was typed and reads the answer; this draws them.
  *
  * NO ARITHMETIC HAPPENS HERE. Every figure shown is the server's, formatted, and the sentence explaining them is the
@@ -26,9 +27,12 @@ import {
 } from "@/lib/invoices/inclusivePrice";
 
 export function InclusivePriceDialog({
-  clientId, lineNumber, line, onUse, onClose,
+  clientId, lineNumber, line, onUse, onClose, documentKind = "invoice",
 }: {
   clientId: string;
+  /** Which document the line is on: it decides the route asked and whether a discount on the whole document is mentioned
+   *  (a purchase bill has none). */
+  documentKind?: "invoice" | "bill";
   /** The line's position as the person counts it, from 1. */
   lineNumber: number;
   line: LineFacts;
@@ -52,7 +56,11 @@ export function InclusivePriceDialog({
     if ("problem" in built) { setProblem(built.problem); return; }
     setAsking(true);
     try {
-      const got = inclusiveAnswer(await api.salesInvoices.inclusiveRate(built.question));
+      const q = built.question;
+      const got = inclusiveAnswer(documentKind === "bill"
+        ? await api.purchaseBills.inclusiveRate({ client_id: q.client_id, inclusive_paise: q.inclusive_paise, basis: q.basis,
+          quantity: q.quantity, gst_rate_bps: q.gst_rate_bps, has_cess: q.has_cess })
+        : await api.salesInvoices.inclusiveRate(q));
       if (!got) throw new Error("The server's answer could not be read. Nothing was changed; try again.");
       setAnswer(got);
     } catch (e) {
@@ -78,8 +86,8 @@ export function InclusivePriceDialog({
     >
       <form onSubmit={(e) => { e.preventDefault(); void work(); }} className="space-y-3" data-inclusive-price="">
         <p className="text-xs text-ps-label">
-          Type the price including GST. The rate before tax is worked out from this line&apos;s quantity, GST rate and discount as
-          they stand now, and nothing changes until you accept it.
+          Type the price including GST. The rate before tax is worked out from this line&apos;s quantity, GST rate
+          {documentKind === "invoice" ? " and discount" : ""} as they stand now, and nothing changes until you accept it.
         </p>
         <div>
           <label htmlFor={priceId} className="block text-xs font-medium text-ps-ink">Price including GST (₹)</label>
@@ -121,7 +129,9 @@ export function InclusivePriceDialog({
               <dt className="text-ps-label">GST</dt><dd className="text-right">{formatPaise(figures.tax_paise)}</dd>
               <dt className="text-ps-label">Line total</dt><dd className="text-right font-medium">{formatPaise(figures.total_paise)}</dd>
             </dl>
-            <p className="mt-2 text-xs text-ps-label">A discount on the whole invoice, if there is one, is taken off after this.</p>
+            {documentKind === "invoice" && (
+              <p className="mt-2 text-xs text-ps-label">A discount on the whole invoice, if there is one, is taken off after this.</p>
+            )}
           </Callout>
         )}
       </div>

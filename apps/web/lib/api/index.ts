@@ -7865,6 +7865,14 @@ export const api = {
       request(`/api/sales-invoices/${id}/resend`, { method: "POST", body: JSON.stringify({ to_email: toEmail ?? null }) }),
     deliveries: (id: string) => request(`/api/sales-invoices/${id}/deliveries`),
   },
+  purchaseBills: {
+    /** The unit rate before GST that a GST-inclusive price on a supplier's bill stands for, as the bill will compute the line
+     *  (POST-A-587). The same rule as the sales invoice's; a bill line has no discount, so none is sent. Computes and writes
+     *  nothing; a figure it cannot work back is refused in a sentence. */
+    inclusiveRate: (question: {
+      client_id: string; inclusive_paise: number; basis: "unit" | "line"; quantity: number; gst_rate_bps: number; has_cess: boolean;
+    }) => request<ApiResp<unknown>>("/api/purchase-bills/inclusive-rate", { method: "POST", body: JSON.stringify(question) }),
+  },
   hsn: {
     // Smart HSN/SAC lookup — the firm's own library + firm history. Never
     // reads a Caflow-shipped master (HSN/SAC redesign). See routers/hsn.py.
