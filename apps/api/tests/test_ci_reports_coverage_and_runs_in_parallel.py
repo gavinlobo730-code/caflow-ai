@@ -160,7 +160,9 @@ def _run_step(job: str, name_fragment: str) -> str:
 
 
 def test_the_test_step_runs_in_parallel_in_the_distribution_mode_that_was_measured():
-    job = _job("pytest — mock mode (Python 3.11)")
+    # Since 5-12-2026 the suite runs in six parts (`tests/test_the_backend_checks_run_in_parts_and_every_test_runs_once.py`); each
+    # part runs its files exactly as the one job did, so the measured configuration is read off the part's step.
+    job = _job("pytest — mock mode, part")
     step = " ".join(_run_step(job, "Run tests").split())
     assert re.search(r"-n auto\b", step), "the suite is no longer run in parallel"
     assert "--dist loadfile" in step, "`loadfile` is the measured mode; `load` is the weaker promise"
@@ -168,15 +170,17 @@ def test_the_test_step_runs_in_parallel_in_the_distribution_mode_that_was_measur
 
 
 def test_the_test_step_writes_the_coverage_report_for_exactly_the_two_packages():
-    step = " ".join(_run_step(_job("pytest — mock mode (Python 3.11)"), "Run tests").split())
+    step = " ".join(_run_step(_job("pytest — mock mode, part"), "Run tests").split())
     assert "--cov=domain" in step and "--cov=services" in step
-    assert "--cov-report=json:coverage.json" in step
     assert "--cov=routers" not in step, "routers hold no rules; their lines would only dilute the figure"
+    # The six parts' data are combined by the required job into the one report the floor reads.
+    combine = " ".join(_run_step(_job("pytest — mock mode (Python 3.11)"), "Combine the parts' coverage").split())
+    assert "coverage combine" in combine and "coverage json -o coverage.json" in combine
 
 
 def test_the_floor_is_checked_after_the_tests_and_only_when_the_backend_changed():
     job = _job("pytest — mock mode (Python 3.11)")
-    assert job.index("name: Run tests") < job.index("name: Coverage")
+    assert job.index("name: Combine the parts' coverage") < job.index("name: Coverage")
     step = _run_step(job, "Coverage")
     assert "needs.scope.outputs.api == 'true'" in step
     assert "if: always()" not in step and "continue-on-error" not in step and "|| true" not in step, \
@@ -203,10 +207,11 @@ def test_the_real_postgres_job_runs_on_workers_by_file_and_in_the_configuration_
     cite belong to `tests/test_batch*_migration.py`, which the job's glob does not run; every database a `_pg` test makes is uniquely
     named and cloned from a per-worker template. What is pinned is the configuration that was measured: workers, by file (a module's
     fixtures are built once per module). `load` mode was not measured. The hosted runner's time is read off the first run."""
-    job = _job("migration apply — real Postgres 16")
+    # The suite runs in six parts since 5-12-2026; each part runs its files in the measured configuration.
+    job = _job("migration apply — real Postgres 16, part")
     pytest_lines = [line for line in job.splitlines() if re.search(r"\bpytest\b", line) and not line.lstrip().startswith("#")]
     assert pytest_lines, "the migration job no longer runs pytest where this test looks; update the reading"
-    suite = [line for line in pytest_lines if "test_*_pg.py" in line]
+    suite = [line for line in pytest_lines if '"${files[@]}"' in line]
     assert len(suite) == 1, pytest_lines
     assert re.search(r"(^|\s)-n (auto|\d+)\b", suite[0]), f"the real-Postgres suite no longer runs on workers: {suite[0].strip()}"
     assert "--dist loadfile" in suite[0], f"the distribution is not the one that was measured: {suite[0].strip()}"

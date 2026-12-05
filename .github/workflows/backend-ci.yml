@@ -138,10 +138,76 @@ jobs:
           fi
           echo "docs_lane=$docs_lane" >> "$GITHUB_OUTPUT"
 
+  # THE MOCK SUITE RUNS IN SIX PARTS, ON SIX MACHINES AT ONCE (5-12-2026, the owner's decision). It took about an hour on one
+  # machine and every change in the merge queue waited for it. Standard GitHub-hosted machines cost nothing on a public repository,
+  # so the suite is split into whole test files (`scripts/ci/suite_parts.py` decides which, the same way on every machine), each part
+  # runs its files exactly as the one job did (in parallel, by file, with coverage), and the REQUIRED check below is the gate: it
+  # fails unless every part passed AND the parts' own reports show every test file ran in exactly one part with no test twice.
+  # A part is not a required check; the gate is, under the same name as before, so nothing about what main requires changed.
+  test-part:
+    name: pytest — mock mode, part ${{ matrix.part }} of 6
+    runs-on: ubuntu-latest
+    needs: scope
+    if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+    permissions:
+      contents: read
+    strategy:
+      # Every part runs to the end even when another fails, so one push names every failing test, not the first part's.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            apps/api/requirements.txt
+            apps/api/requirements-dev.txt
+
+      - name: Install dependencies
+        working-directory: apps/api
+        run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+      # This part's files, in parallel by file, with coverage, as the whole suite used to run (the measurements and the reasons for
+      # `-n auto --dist loadfile` are in the gate job's notes below). The coverage data and the junit report go to the gate, which
+      # combines the coverage of all six and proves the six reports together are the whole suite. A part with no file is an error.
+      - name: Run tests (in-memory / FakeDB), in parallel, with coverage
+        id: tests
+        working-directory: apps/api
+        env:
+          APP_ENV: development
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          listed="$(python3 scripts/ci/suite_parts.py --kind mock --of 6 --part "$PART")"
+          mapfile -t files <<<"$listed"
+          echo "Part $PART of 6 runs ${#files[@]} test files."
+          pytest "${files[@]}" -v --tb=short -n auto --dist loadfile \
+            --cov=domain --cov=services --cov-report= --junitxml=junit.xml
+          mv .coverage coverage.part
+
+      - name: Keep this part's report and coverage for the gate
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-part-${{ matrix.part }}
+          path: |
+            apps/api/junit.xml
+            apps/api/coverage.part
+          include-hidden-files: true
+          retention-days: 3
+
   test:
     name: pytest — mock mode (Python 3.11)
     runs-on: ubuntu-latest
-    needs: scope
+    # THE GATE. It runs whatever the parts did (`!cancelled()`: unless the whole run was cancelled, when it is cancelled too and does
+    # not pass), so a failed part or a failed scope job turns THIS check red rather than leaving it skipped, which branch protection
+    # would count as passing.
+    needs: [scope, test-part]
+    if: ${{ !cancelled() }}
     # THE ONE JOB IN THIS FILE THAT WRITES ANYTHING TO GITHUB, and only a pull-request comment (POST-A-041): the coverage step's
     # figures, in one comment the last step below edits on every push. `pull-requests: write` is for that comment and nothing
     # else; `contents: read` is what the checkout needs. Naming a permission sets every one not named to none, so this job's token
@@ -152,6 +218,14 @@ jobs:
       pull-requests: write
 
     steps:
+      - name: The scope job answered
+        if: needs.scope.result != 'success'
+        env:
+          SCOPE: ${{ needs.scope.result }}
+        run: |
+          echo "The scope job did not succeed ($SCOPE), so nothing can say whether the backend changed: this check fails." >&2
+          exit 1
+
       - uses: actions/checkout@v7
 
       - if: needs.scope.outputs.api == 'true'
@@ -221,19 +295,46 @@ jobs:
       # no second pass. It covers domain/ and services/, the two places the statutory and money rules live, and
       # scripts/ci/coverage_floor.py holds each above a recorded floor in the next step. Only the mock-mode suite is
       # measured here: the real-Postgres tests run in the other job and are not part of this number.
-      - name: Run tests (in-memory / FakeDB), in parallel, with coverage
+      # THE SIX PARTS (job `test-part` above) RAN THE SUITE; this gate proves they did. First that every part passed: the matrix's
+      # result is `success` only when all six did, and anything else (a failure, a cancellation) fails here with the result named.
+      - name: Every part of the suite passed
+        if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+        env:
+          PARTS: ${{ needs.test-part.result }}
+        run: |
+          if [ "$PARTS" != "success" ]; then
+            echo "A part of the mock suite did not pass (the parts' result: $PARTS). Each part's own check names its failing tests." >&2
+            exit 1
+          fi
+
+      - name: Gather the parts' reports
+        if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: mock-part-*
+          path: apps/api/parts
+
+      # Then that the six reports together ARE the suite: every test file `pytest tests/` would collect ran in exactly one part, each
+      # part ran only the files the plan gives it, and no test ran twice. Without this a part whose list came out short would pass
+      # with tests never run, which is the one way a split could be weaker than the single job it replaced.
+      - name: Every test file ran in exactly one part, and no test twice
         id: tests
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
         working-directory: apps/api
-        env:
-          APP_ENV: development
-        # Includes the database-free schema-contract test
-        # (tests/test_schema_contract.py), which fails if code references a
-        # table/RPC that no migration creates.
-        run: >-
-          pytest tests/ -v --tb=short -n auto --dist loadfile
-          --cov=domain --cov=services
-          --cov-report=term:skip-covered --cov-report=json:coverage.json
+        run: python3 scripts/ci/suite_parts.py --kind mock --of 6 --verify parts
+
+      # THE COVERAGE REPORT IS THE SIX PARTS' DATA COMBINED, so the figure and the floor below read the whole suite as before. Six data
+      # files are expected; any other number fails here rather than reporting the coverage of part of the suite.
+      - name: Combine the parts' coverage
+        if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+        working-directory: apps/api
+        run: |
+          set -euo pipefail
+          n=0
+          for f in parts/*/coverage.part; do n=$((n + 1)); cp "$f" ".coverage.part$n"; done
+          if [ "$n" -ne 6 ]; then echo "expected the coverage of 6 parts, found $n" >&2; exit 1; fi
+          python3 -m coverage combine .coverage.part*
+          python3 -m coverage json -o coverage.json
 
       # A TOOL THAT DID NOT RUN IS NOT A CLEAN RESULT: `if: always()` is NOT used. If the tests failed there is no
       # honest coverage figure to compare, and the floor step would only add a second red mark to a red job. It
@@ -304,10 +405,20 @@ jobs:
         if: needs.scope.outputs.api != 'true'
         run: echo "Nothing under apps/api changed — the backend suite has nothing to prove here."
 
-  migrations:
-    name: migration apply — real Postgres 16
+  # THE REAL-POSTGRES SUITE RUNS IN SIX PARTS TOO, each with a database server of its own, on the same terms as the mock suite's
+  # parts above: whole files, planned by scripts/ci/suite_parts.py, and the required check below is the gate that proves the six
+  # reports together are the whole suite.
+  migrations-part:
+    name: migration apply — real Postgres 16, part ${{ matrix.part }} of 6
     runs-on: ubuntu-latest
     needs: scope
+    if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
 
     services:
       postgres:
@@ -327,6 +438,131 @@ jobs:
           --health-retries 5
 
     steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+          cache: "pip"
+          cache-dependency-path: |
+            apps/api/requirements.txt
+            apps/api/requirements-dev.txt
+
+      # THIRD-PARTY APT SOURCES ARE DROPPED BEFORE THE UPDATE, and that is not
+      # belt-and-braces — it is what keeps this REQUIRED check from being taken
+      # down by a repository nothing here uses.
+      #
+      # `apt-get update` exits 100 if ANY configured source is inconsistent, and
+      # the runner image ships several this job has no use for. On 2026-09-09
+      # Google's Chrome repository served a Packages.gz whose SHA256 was
+      # bc1428ab... while its own Release file said 233e56de..., and this check
+      # failed on a pull request that touches neither Chrome nor apt. It failed
+      # identically on a re-run twenty minutes later, so it was not a blip: it
+      # would have blocked every PR in this repository until Google fixed their
+      # CDN.
+      #
+      # Only dl.google.com sources are removed, matched by CONTENT rather than
+      # by filename so the .list/.sources format change does not matter. The
+      # Ubuntu archive is untouched and a genuine failure there is still fatal,
+      # which is the property worth keeping: postgresql-client comes from
+      # Ubuntu, and if THAT cannot be fetched this job must not proceed.
+      - name: Install psql client
+        run: |
+          sudo grep -rlE 'dl\.google\.com' /etc/apt/sources.list.d/ 2>/dev/null \
+            | sudo xargs -r rm -f
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends postgresql-client
+
+      # Full requirements, not just pytest. The glob below collects every
+      # tests/test_*_pg.py, and such a test may legitimately import application
+      # code — test_169_the_health_score_tables_accept_the_routers_payload_pg.py imports routers.health to
+      # check the Python scoring against the DB schema it asserts on. A
+      # module-level import like that runs at COLLECTION time, so a
+      # pytest.mark.skipif on the module cannot protect it: with only pytest
+      # installed, collection died on ModuleNotFoundError: fastapi and pytest
+      # exited 2, failing the whole job before a single migration was applied.
+      # Installing the real dependency set is what makes the glob's
+      # "picks up future ones automatically" promise actually hold.
+      - name: Install dependencies
+        working-directory: apps/api
+        run: pip install --require-hashes -r requirements.txt -r requirements-dev.txt
+
+      # THE SERVER'S OWN LOG IS QUIETED SO A FAILURE IN THE STEP BELOW CAN BE READ.
+      # The log service that returns a job's output hands back only its last 5,000
+      # lines, and the service container's log is dumped AFTER every step. With
+      # checkpoints logged (the suite creates and drops hundreds of databases, and
+      # each one forces a CHECKPOINT) and every deliberate constraint violation the
+      # tests provoke logged as an ERROR, that dump is far longer than 5,000 lines,
+      # so the pytest summary above it was unreachable: on 2 October 2026 this job
+      # failed on two consecutive pushes to main while passing on the pull requests
+      # carrying the same tree, and the failing test could not be named from the
+      # log. Nothing here asserts on the server's log, so only what is not a FATAL
+      # is silenced; the test output is untouched and now sits inside the window.
+      - name: Quiet the Postgres server's own log
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h 127.0.0.1 -U postgres -d postgres -v ON_ERROR_STOP=1 <<'SQL'
+          ALTER SYSTEM SET log_checkpoints = off;
+          ALTER SYSTEM SET log_min_messages = fatal;
+          ALTER SYSTEM SET log_min_error_statement = fatal;
+          SELECT pg_reload_conf();
+          SQL
+
+      # This part's files, four workers by file, as the whole suite used to run (the reasons are in the gate job's notes below).
+      - name: Run real-Postgres regression suite (migration ratchet + atomic RPCs + RLS)
+        working-directory: apps/api
+        env:
+          HARNESS_PG: "host=127.0.0.1 port=5432 user=postgres password=postgres"
+          PART: ${{ matrix.part }}
+        run: |
+          set -euo pipefail
+          listed="$(python3 scripts/ci/suite_parts.py --kind pg --of 6 --part "$PART")"
+          mapfile -t files <<<"$listed"
+          echo "Part $PART of 6 runs ${#files[@]} real-Postgres test files."
+          pytest "${files[@]}" -q -n 4 --dist loadfile --tb=short --durations=25 --junitxml=junit.xml
+
+      - name: Keep this part's report for the gate
+        uses: actions/upload-artifact@v7
+        with:
+          name: pg-part-${{ matrix.part }}
+          path: apps/api/junit.xml
+          retention-days: 3
+
+  migrations:
+    name: migration apply — real Postgres 16
+    runs-on: ubuntu-latest
+    # THE GATE, as for the mock suite: it runs whatever the parts did, and turns red on a failed part, a failed scope job or a
+    # report that does not add up to the whole suite. Its database server is used by the docs lane alone.
+    needs: [scope, migrations-part]
+    if: ${{ !cancelled() }}
+
+    services:
+      postgres:
+        # Pinned minor (not the floating `postgres:16` tag) so the migration-apply
+        # ratchet stays deterministic across runner image updates.
+        image: postgres:16.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: The scope job answered
+        if: needs.scope.result != 'success'
+        env:
+          SCOPE: ${{ needs.scope.result }}
+        run: |
+          echo "The scope job did not succeed ($SCOPE), so nothing can say whether the backend changed: this check fails." >&2
+          exit 1
+
       - uses: actions/checkout@v7
 
       - if: needs.scope.outputs.api == 'true'
@@ -426,14 +662,29 @@ jobs:
       # `tests/test_the_cluster_roles_are_created_before_the_workers_build_their_templates.py` holds that and this line together).
       # `-q` and `--durations=25` instead of `-v`: five thousand PASSED lines would push the failure summary out of the 5,000-line
       # window the log service returns, and the slowest tests are the next thing to attack.
-      - name: Run real-Postgres regression suite (migration ratchet + atomic RPCs + RLS)
+      # THE SIX PARTS (job `migrations-part` above) RAN THE SUITE; this gate proves it: every part passed, and their reports together
+      # hold every file of the suite, each in exactly one part, with no test twice.
+      - name: Every part of the suite passed
+        if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+        env:
+          PARTS: ${{ needs.migrations-part.result }}
+        run: |
+          if [ "$PARTS" != "success" ]; then
+            echo "A part of the real-Postgres suite did not pass (the parts' result: $PARTS). Each part's own check names its failures." >&2
+            exit 1
+          fi
+
+      - name: Gather the parts' reports
+        if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
+        uses: actions/download-artifact@v7
+        with:
+          pattern: pg-part-*
+          path: apps/api/parts
+
+      - name: Every test file ran in exactly one part, and no test twice
         if: needs.scope.outputs.api == 'true' && needs.scope.outputs.docs_lane != 'true'
         working-directory: apps/api
-        env:
-          # 127.0.0.1 (not localhost) so libpq targets the IPv4-published service
-          # port directly and never stalls on an IPv6 ::1 attempt first.
-          HARNESS_PG: "host=127.0.0.1 port=5432 user=postgres password=postgres"
-        run: pytest tests/test_migrations_apply.py tests/test_atomic_journal_posting.py tests/test_*_pg.py -q -n 4 --dist loadfile --tb=short --durations=25
+        run: python3 scripts/ci/suite_parts.py --kind pg --of 6 --verify parts
 
       # THE DOCS LANE'S RUN, in place of the step above: only the real-Postgres modules that read docs/ or CLAUDE.md (the guard that every
       # client table is assignment-scoped or says why is one). It needs the database the job already started and nothing else; the

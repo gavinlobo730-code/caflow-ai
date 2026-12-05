@@ -396,8 +396,9 @@ def _job(name_fragment: str) -> str:
 def test_the_lint_runs_inside_the_required_pytest_job_before_the_tests_and_gated_on_scope():
     job = _job("pytest — mock mode (Python 3.11)")
     assert "scripts/ci/ruff_ratchet.py" in job
-    assert job.index("ruff_ratchet.py") < job.index("pytest tests/"), "the lint is cheap and should fail first"
-    step = job[job.index("name: Lint"):job.index("name: Run tests")]
+    # Since 5-12-2026 the tests run in six parts and this required job is their gate: the lint runs here, before the gate's proof.
+    assert job.index("ruff_ratchet.py") < job.index("name: Every part of the suite passed"), "the lint is cheap and should fail first"
+    step = job[job.index("name: Lint"):job.index("name: Every part of the suite passed")]
     assert "needs.scope.outputs.api == 'true'" in step, "a frontend-only diff must not pay for the lint"
     assert "|| true" not in step and "continue-on-error" not in step, "the gate's exit code is being discarded"
 

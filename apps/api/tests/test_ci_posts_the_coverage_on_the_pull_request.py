@@ -223,7 +223,10 @@ def test_the_comment_step_follows_the_floor_and_cannot_fail_the_job():
     assert "always()" not in cond, "a cancelled run must not edit the comment"
     assert "GITHUB_TOKEN: ${{ github.token }}" in step and "TESTS_OUTCOME: ${{ steps.tests.outcome }}" in step
     assert "scripts/ci/coverage_comment.py coverage.json" in step
-    assert re.search(r"^\s+id: tests$", _step(job, "Run tests"), re.MULTILINE), "TESTS_OUTCOME reads the tests step by its id"
+    # Since 5-12-2026 the tests run in six parts and this job proves they ran; that proof is the step TESTS_OUTCOME reads, and it is
+    # skipped (an outcome other than success, so the comment says there is no figure) when a part failed.
+    proof = _step(job, "Every test file ran in exactly one part")
+    assert re.search(r"^\s+id: tests$", proof, re.MULTILINE), "TESTS_OUTCOME reads the tests step by its id"
 
 
 def test_the_job_asks_for_exactly_the_two_permissions_and_no_other_job_or_the_file_asks_for_a_write():
