@@ -10,7 +10,7 @@ Budget 2025's ₹12L new-regime rebate and marginal relief.
 from datetime import date
 
 from domain.income_tax.statutory_rates import (
-    RATES_BY_FY, current_fy, rates_for, slab_tax_paise,
+    LATEST_VERIFIED_FY, RATES_BY_FY, current_fy, rates_for, slab_tax_paise,
     apply_rebate_87a, apply_surcharge_with_marginal_relief, cess_paise,
 )
 
@@ -41,12 +41,28 @@ def test_rates_for_defaults_to_current_fy():
 
 def test_rates_for_unknown_future_fy_falls_back_to_latest_verified():
     r = rates_for("2030-31")
-    assert r.fy == "2025-26"
+    assert r.fy == "2026-27"
     assert r.verified is True
 
 
-def test_fy_2026_27_is_flagged_unverified():
-    assert RATES_BY_FY["2026-27"].verified is False
+def test_fy_2026_27_is_verified_against_the_finance_act_2026():
+    """Read on 05-12-2026 (POST-A-626): s. 202(1) and s. 156 of the Income-tax
+    Act 2025 for the new regime and the rebates, s. 19(1) Sl. No. 2 for the
+    standard deduction, the Finance Act 2026's First Schedule Part I-B for the
+    old regime and surcharge, s. 3(4)(b) Sl. No. 10 for the 25% cap, ss. 196 to
+    198 for capital gains and s. 3(15)/(16) for cess. Every figure is FY
+    2025-26's, found in the text."""
+    r = RATES_BY_FY["2026-27"]
+    assert r.verified is True
+    prior = RATES_BY_FY["2025-26"]
+    for field in ("new_regime_slabs", "old_regime_slabs_general", "old_regime_slabs_senior",
+                  "old_regime_slabs_very_senior", "new_regime_standard_deduction_paise",
+                  "old_regime_standard_deduction_paise", "new_regime_rebate", "old_regime_rebate",
+                  "surcharge_brackets", "new_regime_surcharge_cap_percent",
+                  "capital_gains_surcharge_cap_percent", "stcg_111a_rate_bps", "ltcg_112a_rate_bps",
+                  "ltcg_112a_exemption_paise", "ltcg_112_other_rate_bps", "cess_percent"):
+        assert getattr(r, field) == getattr(prior, field), field
+    assert LATEST_VERIFIED_FY == "2026-27"
 
 
 def test_fy_2025_26_is_verified():

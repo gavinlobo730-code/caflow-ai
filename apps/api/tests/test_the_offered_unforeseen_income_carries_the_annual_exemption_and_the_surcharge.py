@@ -140,7 +140,10 @@ def test_a_year_the_registry_does_not_hold_is_not_filled_with_another_years_figu
     assert any("NOT applied" in n for n in notes)
 
 
-def test_a_held_but_unverified_year_applies_the_registry_and_says_it_is_unverified():
+def test_a_held_but_unverified_year_applies_the_registry_and_says_it_is_unverified(monkeypatch):
+    # FY 2026-27 was verified on 05-12-2026 (POST-A-626); the premise is built, not borrowed from the live registry.
+    from tests._an_unverified_year import an_unverified_2026_27
+    an_unverified_2026_27(monkeypatch)
     assert sr.RATES_BY_FY["2026-27"].verified is False
     got, notes = _offer([_t("a", "2026-06-01", 2_00_000_00)], "2026-27", None)
     assert got[0].tax_before_surcharge_paise == 75_000_00 * 1250 // 10_000

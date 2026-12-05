@@ -197,7 +197,30 @@ def test_the_verified_year_carries_the_checked_figures():
     assert r.amt_threshold_paise == 20 * LAKH
 
 
-def test_an_unverified_year_carries_forward_and_says_so():
+def test_tax_year_2026_27_charges_mat_at_14_percent_and_earns_no_credit():
+    """The Finance Act 2026, s. 59 (from 01-04-2026): s. 206(1)(b)(ii) of the
+    2025 Act goes from 15% to 14%, and clauses (m) to (p) of s. 206(1), the
+    credit for MAT paid, are omitted. The alternate minimum tax (s. 206(2)) is
+    not amended: 18.5%, the Rs 20 lakh limit, and its credit continue."""
     later = minimum_tax_rates_for("2026-27")
-    assert later.verified is False
-    assert later.mat_rate_percent == minimum_tax_rates_for(FY).mat_rate_percent
+    assert later.verified is True
+    assert later.mat_rate_percent == 14
+    assert later.mat_credit_arises is False
+    assert (later.amt_rate_percent_x10, later.amt_threshold_paise) == (185, 20 * LAKH)
+    mat = compute_mat(book_profit_paise=1 * CRORE_PAISE, fy="2026-27")
+    assert mat.minimum_tax_before_surcharge_paise == 14 * LAKH
+    assert "s. 206(1) of the Income-tax Act 2025" in mat.reasons[0]
+    out = apply_minimum_tax(regular_tax_paise=1 * LAKH, minimum=mat,
+                            assessment_year_end=2027, fy="2026-27")
+    assert out.tax_payable_paise == mat.minimum_tax_paise
+    assert (out.credit_generated_paise, out.credit_expires_after_ay) == (0, None)
+    assert any("creates no credit" in r for r in out.reasons)
+
+
+def test_the_year_before_keeps_15_percent_and_its_credit():
+    mat = compute_mat(book_profit_paise=1 * CRORE_PAISE, fy=FY)
+    assert mat.minimum_tax_before_surcharge_paise == 15 * LAKH
+    out = apply_minimum_tax(regular_tax_paise=1 * LAKH, minimum=mat,
+                            assessment_year_end=2026, fy=FY)
+    assert out.credit_generated_paise == mat.minimum_tax_paise - 1 * LAKH
+    assert out.credit_expires_after_ay == 2041

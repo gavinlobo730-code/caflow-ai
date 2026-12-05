@@ -203,16 +203,18 @@ def test_the_verified_year_carries_the_figures_checked_against_sources():
     assert lim.s44ae_max_goods_carriages == 10
 
 
-def test_an_unverified_year_carries_figures_forward_and_says_so():
-    """Never guesses at new numbers. A firm filing on an unverified year has to
-    confirm against that year's Finance Act, and the flag is how they know."""
+def test_tax_year_2026_27_is_verified_and_unchanged():
+    """Section 58(2) Table and 58(11) of the Income-tax Act 2025, read on
+    05-12-2026 (POST-A-626): the same limits and rates as FY 2025-26."""
     later = limits_for("2026-27")
-    assert later.verified is False
-    assert later.s44ad_rate_percent == limits_for(FY).s44ad_rate_percent
+    assert later.verified is True
+    prior = limits_for(FY)
+    assert {k: v for k, v in later.__dict__.items() if k not in ("fy", "verified")} == \
+        {k: v for k, v in prior.__dict__.items() if k not in ("fy", "verified")}
 
 
 def test_a_year_beyond_the_registry_falls_back_rather_than_failing():
-    assert limits_for("2099-00").fy == "2025-26"
+    assert limits_for("2099-00").fy == "2026-27"
 
 
 # ── Wired into the return ────────────────────────────────────────────────────

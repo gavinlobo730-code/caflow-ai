@@ -87,16 +87,24 @@ _FY_2025_26 = PresumptiveLimits(
     s44ae_max_goods_carriages=10,
 )
 
-# Carried forward, not guessed — see VERIFICATION STATUS above.
+# Read on 05-12-2026 against the Income-tax Act 2025, s. 58(2) Table and
+# s. 58(11) (docs/compliance/sources/income-tax/income-tax-act-2025.txt): Sl. No. 1, any business, Rs 2 crore
+# or Rs 3 crore where cash receipts do not exceed 5%, at 6% of receipts by
+# banking or online mode and 8% of the rest; Sl. No. 2, goods carriages, Rs
+# 1,000 a ton a month for a heavy goods vehicle and Rs 7,500 a month for any
+# other, at most ten carriages; Sl. No. 3, a specified profession, Rs 50 lakh
+# or Rs 75 lakh, 50%; s. 58(11)(e), a heavy goods vehicle exceeds 12,000 kg.
+# The Finance Act 2026's s. 40 omits only s. 58(11)(a)(i), a condition of who
+# is an eligible assessee, not a figure. Nothing changed from FY 2025-26.
 _FY_2026_27 = PresumptiveLimits(**{**_FY_2025_26.__dict__, "fy": "2026-27",
-                                   "verified": False})
+                                   "verified": True})
 
 LIMITS_BY_FY: dict[str, PresumptiveLimits] = {
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-LATEST_VERIFIED_FY = "2025-26"
+LATEST_VERIFIED_FY = "2026-27"
 
 
 def limits_for(fy: Optional[str] = None) -> PresumptiveLimits:

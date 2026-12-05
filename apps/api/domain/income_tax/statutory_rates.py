@@ -161,13 +161,29 @@ _FY_2025_26 = FYTaxRates(
 )
 
 
-# ── FY 2026-27 — NOT YET VERIFIED (see module docstring) ─────────────────────
-# Carried forward from FY 2025-26 unchanged. Confirm against Finance Act 2026 /
-# CBDT circulars before relying on this for real filings or withholding.
+# ── FY 2026-27 (tax year 2026-27, the Income-tax Act 2025) — VERIFIED 05-12-2026 ─
+# Read against the Finance Act 2026 and the Income-tax Act 2025 the owner
+# supplied (docs/compliance/sources/income-tax/). Every figure is the same as FY 2025-26, and each was
+# found in the text rather than assumed:
+#   new-regime slabs ........ 2025 Act s. 202(1) Table (the Finance Act's s. 56
+#                             amends only s. 202(2)(a), omitting sub-clause (iii))
+#   old-regime slabs ........ Finance Act 2026, First Schedule Part I-B Paragraph A
+#                             (and Part III Paragraph A for salary TDS and advance tax)
+#   standard deduction ...... 2025 Act s. 19(1) Table Sl. No. 2: Rs 75,000 under
+#                             s. 202(1), Rs 50,000 otherwise
+#   rebate .................. 2025 Act s. 156(1) (Rs 5 lakh / Rs 12,500, no relief)
+#                             and s. 156(2) (Rs 12 lakh / Rs 60,000, marginal relief)
+#   surcharge ............... Part I-B Paragraph F Table 1 Sl. No. 1 (10/15/25/37%,
+#                             capital gains and dividend capped at 15%); for income
+#                             under s. 202, Finance Act s. 3(4)(b) Table Sl. No. 10,
+#                             whose top rate is 25%
+#   capital gains ........... 2025 Act s. 196 (20%), s. 197 (12.5%), s. 198 (12.5%
+#                             above Rs 1,25,000); none amended by the Finance Act
+#   cess .................... Finance Act 2026 s. 3(15) and (16): 4%
 
 _FY_2026_27 = FYTaxRates(
     fy="2026-27",
-    verified=False,
+    verified=True,
     new_regime_slabs=_FY_2025_26.new_regime_slabs,
     old_regime_slabs_general=_FY_2025_26.old_regime_slabs_general,
     old_regime_slabs_senior=_FY_2025_26.old_regime_slabs_senior,
@@ -191,7 +207,7 @@ RATES_BY_FY: dict[str, FYTaxRates] = {
     "2026-27": _FY_2026_27,
 }
 
-LATEST_VERIFIED_FY = "2025-26"
+LATEST_VERIFIED_FY = "2026-27"
 
 
 def current_fy(today: date | None = None) -> str:
@@ -219,7 +235,7 @@ def fy_rate_gap(fy: str | None = None) -> str | None:
     can act on only one of them. A year the registry has never heard of is a
     SUBSTITUTION — `rates_for` silently answered with `LATEST_VERIFIED_FY`'s
     figures — and every number may be wrong in either direction. A year held but
-    unverified (FY 2026-27 today) is this year's own table, carried forward on
+    unverified (FY 2026-27 until 05-12-2026) is a year's own table, carried forward on
     the assumption that the Finance Act changed nothing and not yet read against
     it. Both used to live inline in `itr_engine._stamp_rate_provenance`, and only
     the first was ever said in words: the second returned `rates_verified:

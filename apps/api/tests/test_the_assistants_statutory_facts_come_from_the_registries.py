@@ -82,7 +82,10 @@ def test_moving_the_registry_moves_the_prompt_with_no_other_edit(monkeypatch):
     assert "Rs 12,00,000" not in p, "the old figure survived somewhere in the prose"
 
 
-def test_the_table_is_headed_with_the_verified_year_and_the_current_one_is_named_with_its_gap():
+def test_the_table_is_headed_with_the_verified_year_and_the_current_one_is_named_with_its_gap(monkeypatch):
+    # FY 2026-27 was verified on 05-12-2026; the gap sentence is proved on it put back as unverified.
+    from tests._an_unverified_year import an_unverified_2026_27
+    an_unverified_2026_27(monkeypatch)
     p = _prompt()
     heading = next(ln for ln in p.splitlines() if ln.startswith("INCOME TAX RATES"))
     assert f"verified for FY {sr.LATEST_VERIFIED_FY} / AY 2026-27" in heading
@@ -173,7 +176,16 @@ def test_the_event_rule_and_the_refusals_are_stated():
     assert "falls under the Income-tax Act, 2025" in p
 
 
-def test_the_copilot_prompts_name_both_acts_too():
+def test_the_live_registry_heads_the_table_with_fy_2026_27_and_no_gap():
+    p = _prompt()
+    heading = next(ln for ln in p.splitlines() if ln.startswith("INCOME TAX RATES"))
+    assert "verified for FY 2026-27 / AY 2027-28" in heading and "Finance Act 2026" in heading
+    assert sr.fy_rate_gap("2026-27") is None
+
+
+def test_the_copilot_prompts_name_both_acts_too(monkeypatch):
+    from tests._an_unverified_year import an_unverified_2026_27
+    an_unverified_2026_27(monkeypatch)
     from domain.ai_copilot_service import _system_prompt
     p = _system_prompt()
     assert "Income-tax Act 2025" in p and "Income-tax Act 1961" in p

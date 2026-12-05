@@ -197,8 +197,9 @@ def test_a_substituted_financial_year_is_not_reported_as_verified():
     r = ITREngine().compute(ITRComputeRequest(
         fy="2024-25", assessee_kind="domestic_company",
         book_profit_paise=50_00_000_00, business_income_paise=50_00_000_00))
+    from domain.income_tax.statutory_rates import LATEST_VERIFIED_FY
     assert r.rates_verified is False
-    assert any("2024-25" in w and "2025-26" in w for w in r.warnings), (
+    assert any("2024-25" in w and LATEST_VERIFIED_FY in w for w in r.warnings), (
         "the warning must name BOTH years — 'not verified' alone does not tell a "
         "CA which rates their computation actually used")
 

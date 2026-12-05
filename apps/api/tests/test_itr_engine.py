@@ -553,10 +553,17 @@ class TestFYResolution:
         assert r.fy == "2025-26"
         assert r.rates_verified is True
 
-    def test_unverified_fy_flagged(self):
+    def test_unverified_fy_flagged(self, monkeypatch):
+        # FY 2026-27 was verified on 05-12-2026; the flag is proved on a year put back as unverified.
+        from tests._an_unverified_year import an_unverified_2026_27
+        an_unverified_2026_27(monkeypatch)
         r = engine.compute(req(gross_salary_paise=10 * L, use_new_regime=True, fy="2026-27"))
         assert r.fy == "2026-27"
         assert r.rates_verified is False
+
+    def test_fy_2026_27_is_verified(self):
+        r = engine.compute(req(gross_salary_paise=10 * L, use_new_regime=True, fy="2026-27"))
+        assert r.fy == "2026-27" and r.rates_verified is True
 
     def test_no_fy_resolves_to_current(self):
         r = engine.compute(ITRComputeRequest(gross_salary_paise=10 * L, use_new_regime=True))

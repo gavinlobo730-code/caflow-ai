@@ -119,6 +119,14 @@ class MinimumTaxRates:
     amt_rate_percent_x10: int          # §115JC — 18.5%, held x10 to stay integer
     amt_threshold_paise: int           # §115JEE — 20 lakh
     credit_carry_forward_years: int    # §115JAA / §115JD — 15
+    # Whether tax paid as MAT in this year earns a credit. From tax year 2026-27
+    # it does not: see _FY_2026_27.
+    mat_credit_arises: bool = True
+    # The provisions as a person cites them for this year.
+    mat_cite: str = "§115JB"
+    mat_credit_cite: str = "§115JAA"
+    amt_cite: str = "§115JC"
+    amt_credit_cite: str = "§115JD"
 
 
 _FY_2025_26 = MinimumTaxRates(
@@ -133,15 +141,42 @@ _FY_2025_26 = MinimumTaxRates(
     credit_carry_forward_years=15,
 )
 
-_FY_2026_27 = MinimumTaxRates(**{**_FY_2025_26.__dict__, "fy": "2026-27",
-                                 "verified": False})
+# TAX YEAR 2026-27 IS THE INCOME-TAX ACT 2025, AND THE FINANCE ACT 2026 CHANGED
+# MAT IN TWO WAYS. Read on 05-12-2026 (docs/compliance/sources/income-tax/finance-act-2026-part-1.txt, s. 59,
+# in force from 01-04-2026 by s. 1(2)(a)):
+#   * s. 59(a)(i): in s. 206(1)(b)(ii) of the 2025 Act, "15%" becomes "14%", so
+#     MAT on a company other than an IFSC unit is 14% of book profit;
+#   * s. 59(a)(iv): clauses (m), (n), (o) and (p) of s. 206(1) are omitted, and
+#     they were the whole of the credit for MAT paid (clause (m) allowed it,
+#     clause (o) carried it forward fifteen years). So MAT paid from tax year
+#     2026-27 creates no credit. Credit already carried forward under the 1961
+#     Act's §115JAA is dealt with by the new s. 206(3) and (4) (set off up to 25%
+#     of the tax for a company that opts for s. 200 or 201; a foreign company's
+#     in a year its tax exceeds MAT); that set-off is not computed here.
+# The alternate minimum tax is unchanged: it is s. 206(2) of the 2025 Act, 18.5%
+# (clause (b)(ii)(III)) with the Rs 20 lakh limit in clause (d), and the Finance
+# Act amends only s. 206(1) and (3), so its credit (clauses (e) to (h), fifteen
+# tax years) continues.
+_FY_2026_27 = MinimumTaxRates(
+    fy="2026-27",
+    verified=True,
+    mat_rate_percent=14,
+    amt_rate_percent_x10=185,
+    amt_threshold_paise=20 * LAKH_PAISE,
+    credit_carry_forward_years=15,
+    mat_credit_arises=False,
+    mat_cite="s. 206(1) of the Income-tax Act 2025",
+    mat_credit_cite="s. 206(1) of the Income-tax Act 2025",
+    amt_cite="s. 206(2) of the Income-tax Act 2025",
+    amt_credit_cite="s. 206(2)(e) of the Income-tax Act 2025",
+)
 
 RATES_BY_FY: dict[str, MinimumTaxRates] = {
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-LATEST_VERIFIED_FY = "2025-26"
+LATEST_VERIFIED_FY = "2026-27"
 
 
 def minimum_tax_rates_for(fy: Optional[str] = None) -> MinimumTaxRates:
@@ -213,9 +248,9 @@ def compute_mat(
         rate_description=f"{rates.mat_rate_percent}% of book profit",
         minimum_tax_before_surcharge_paise=tax, surcharge_paise=surcharge,
         cess_paise=cess, minimum_tax_paise=tax + surcharge + cess,
-        reasons=(f"§115JB charges {rates.mat_rate_percent}% of book profit, "
-                 f"which is the profit under the Companies Act as adjusted by "
-                 f"Explanation 1 — not taxable income.",),
+        reasons=(f"{rates.mat_cite} charges {rates.mat_rate_percent}% of book "
+                 f"profit, which is the profit under the Companies Act as "
+                 f"adjusted for the purpose — not taxable income.",),
     )
 
 
@@ -354,8 +389,9 @@ def apply_minimum_tax(
     if not minimum.applies or minimum.minimum_tax_paise <= regular:
         if minimum.applies:
             reasons.append(
-                f"Ordinary tax of {rupee_text(regular)} is at least the §"
-                f"{minimum.section} minimum of {rupee_text(minimum.minimum_tax_paise)}, "
+                f"Ordinary tax of {rupee_text(regular)} is at least the minimum "
+                f"under {rates.mat_cite if minimum.section == '115JB' else rates.amt_cite}, "
+                f"{rupee_text(minimum.minimum_tax_paise)}, "
                 f"so the ordinary liability stands and no credit arises."
             )
         return MinimumTaxOutcome(
@@ -365,14 +401,30 @@ def apply_minimum_tax(
         )
 
     credit = minimum.minimum_tax_paise - regular
+    if minimum.section == "115JB" and not rates.mat_credit_arises:
+        reasons.append(
+            f"The minimum under {rates.mat_cite}, "
+            f"{rupee_text(minimum.minimum_tax_paise)}, exceeds ordinary tax of "
+            f"{rupee_text(regular)}, so the minimum is payable. From tax year "
+            f"2026-27 the Finance Act 2026 omitted the clauses of s. 206(1) that "
+            f"gave a credit for it, so the excess of {rupee_text(credit)} creates "
+            f"no credit."
+        )
+        return MinimumTaxOutcome(
+            tax_payable_paise=minimum.minimum_tax_paise, minimum_tax_applied=True,
+            credit_generated_paise=0, credit_expires_after_ay=None,
+            reasons=tuple(reasons + list(minimum.reasons)),
+        )
     expiry = (assessment_year_end + rates.credit_carry_forward_years
               if assessment_year_end is not None else None)
     reasons.append(
-        f"§{minimum.section} minimum of {rupee_text(minimum.minimum_tax_paise)} "
+        f"The minimum under "
+        f"{rates.mat_cite if minimum.section == '115JB' else rates.amt_cite}, "
+        f"{rupee_text(minimum.minimum_tax_paise)}, "
         f"exceeds ordinary tax of {rupee_text(regular)}, so the minimum is payable "
         f"and the excess of {rupee_text(credit)} becomes a credit under "
-        f"§{'115JAA' if minimum.section == '115JB' else '115JD'}, available "
-        f"for {rates.credit_carry_forward_years} assessment years."
+        f"{rates.mat_credit_cite if minimum.section == '115JB' else rates.amt_credit_cite}, "
+        f"available for {rates.credit_carry_forward_years} assessment years."
     )
     return MinimumTaxOutcome(
         tax_payable_paise=minimum.minimum_tax_paise, minimum_tax_applied=True,

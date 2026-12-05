@@ -97,16 +97,24 @@ _FY_2025_26 = EntityTaxRates(
     concessional_surcharge_percent=10,
 )
 
-# Carried forward, not guessed — same contract as statutory_rates.
+# The same figures, now read against the Finance Act 2026 (see LATEST_VERIFIED_FY).
 _FY_2026_27 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2026-27",
-                                "verified": False})
+                                "verified": True})
 
 RATES_BY_FY: dict[str, EntityTaxRates] = {
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-LATEST_VERIFIED_FY = "2025-26"
+#: FY 2026-27 read on 05-12-2026 against the Finance Act 2026, First Schedule
+#: Part I-B (docs/compliance/sources/income-tax/finance-act-2026-part-2.txt): Paragraph C, a firm, 30%;
+#: Paragraph E, a domestic company 25% where its turnover or gross receipts "in
+#: the tax year 2024-25" did not exceed Rs 400 crore (the two-year lookback) and
+#: 30% otherwise; Paragraph F Table 1, a firm 12% above Rs 1 crore and a
+#: domestic company 7% and 12%; the 2025 Act's s. 200 (22%) and s. 201 (15%),
+#: with Finance Act s. 3(4)(b) Table Sl. No. 9 putting the surcharge on both at
+#: 10%. Nothing changed from FY 2025-26.
+LATEST_VERIFIED_FY = "2026-27"
 
 
 def entity_rates_for(fy: Optional[str] = None) -> EntityTaxRates:
