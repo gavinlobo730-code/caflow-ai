@@ -9,9 +9,9 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Optional
+from typing import Optional, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ValidationError as PydanticValidationError, field_validator
 from models.iso_date import a_real_date_text
 from dataclasses import asdict
@@ -34,6 +34,7 @@ from services.audit_service import log_document_edit, log_event
 from services.document_header_writer import update_header
 from domain.accounting import draft_integrity
 from services import draft_integrity_service
+from services import idempotency
 from services import draft_document_lines
 from services import document_registration
 from services.credit_terms import resolve_credit_terms, apply_credit_days_due_date, apply_due_date_credit_days
@@ -240,10 +241,20 @@ def list_purchase_bills(
 
 
 @router.post("/")
-def create_purchase_bill(
+def create_purchase_bill_keyed(
     data: PurchaseBillIn,
     current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
 ):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-A-620, the rule
+    of POST-B-279: `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key
+    is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="purchase_bill.create",
+                                body=data.model_dump(), make=lambda: create_purchase_bill(data, current_user))
+
+
+def create_purchase_bill(data: PurchaseBillIn, current_user: dict):
     """
     Create a purchase bill with automatic GST computation and TDS deduction.
     IT Act §194C/194I/194J: TDS rates sourced from vendor master.

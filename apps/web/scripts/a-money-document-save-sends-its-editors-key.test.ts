@@ -26,6 +26,17 @@ const SITES: Array<{ file: string; call: RegExp; success: RegExp }> = [
     success: /if \(!result\.success\) throw new Error\(result\.error \?\? "Failed to record receipt"\);/ },
   { file: "app/clients/[id]/purchases/page.tsx", call: /"\/api\/purchase-payments",\s*"POST"/,
     success: /if \(!result\.success\) throw new Error\(result\.error \?\? "Failed to record payment"\);/ },
+  // POST-A-620: the purchase bill and the four section 34 notes.
+  { file: "components/purchases/PurchaseBillEditor.tsx", call: /"\/api\/purchase-bills\/",\s*"POST"/,
+    success: /if \(!result\.success\) throw new Error\(result\.error \?\? "Failed to create bill"\);/ },
+  { file: "components/invoices/InvoiceViewDrawer.tsx", call: /apiCall\("\/api\/credit-notes\/", "POST"/,
+    success: /if \(!r\.success\) throw new Error\(r\.error \?\? "Failed to create credit note"\);/ },
+  { file: "components/invoices/InvoiceViewDrawer.tsx", call: /apiCall\("\/api\/sales-debit-notes\/", "POST"/,
+    success: /if \(!r\.success\) throw new Error\(r\.error \?\? "Failed to create debit note"\);/ },
+  { file: "components/purchases/PurchaseBillViewDrawer.tsx", call: /apiCall\("\/api\/debit-notes\/", "POST"/,
+    success: /if \(!r\.success\) throw new Error\(r\.error \?\? "Failed to create debit note"\);/ },
+  { file: "components/purchases/PurchaseBillViewDrawer.tsx", call: /apiCall\("\/api\/purchase-credit-notes\/", "POST"/,
+    success: /if \(!r\.success\) throw new Error\(r\.error \?\? "Failed to create credit note"\);/ },
 ];
 
 for (const site of SITES) {
