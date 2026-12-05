@@ -1,5 +1,6 @@
 "use client";
 import * as React from "react";
+import Link from "next/link";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import {
   ArrowDown,
@@ -133,6 +134,13 @@ export interface DataTableProps<T> {
    * after it.
    */
   rowClickable?: (row: T) => boolean;
+  /**
+   * Where a row lives, as an address (POST-A-588). Given, the row's first cell is a real link to it, so a middle-click, a Ctrl-click,
+   * a Cmd-click or "Open link in new tab" opens the row in a new tab, and a middle-click or a Ctrl/Cmd-click anywhere on the row does
+   * the same. A plain click still does what `onRowClick` does (open the drawer, go to the page), so nothing a person already does
+   * changes. Null for a row that has no address.
+   */
+  rowHref?: (row: T) => string | null | undefined;
   /** Extra toolbar controls (e.g. a financial-year selector). */
   toolbarExtra?: React.ReactNode;
   /** Per-row classes — a status tint, say. Returning "" keeps the default. */
@@ -240,6 +248,7 @@ export function DataTable<T>({
   emptyAction,
   rowActions,
   onRowClick,
+  rowHref,
   rowClickable,
   toolbarExtra,
   rowClassName,
@@ -305,7 +314,19 @@ export function DataTable<T>({
    *  document AND following the link is two actions from one gesture. */
   const openRow = (e: React.MouseEvent<HTMLTableRowElement>, row: T) => {
     if (isFromInteractiveControl(e.target as Element, e.currentTarget)) return;
+    // A Ctrl-click or a Cmd-click on a row with an address opens it in a new tab, as it would on a link (POST-A-588).
+    const href = rowHref?.(row);
+    if (href && (e.ctrlKey || e.metaKey)) { window.open(href, "_blank", "noopener"); return; }
     onRowClick!(row);
+  };
+  /** A middle-click anywhere on a row with an address opens it in a new tab (POST-A-588). On the first cell's link the browser
+   *  does it itself, so this answers the rest of the row only. */
+  const openRowInNewTab = (e: React.MouseEvent<HTMLTableRowElement>, row: T) => {
+    if (e.button !== 1 || isFromInteractiveControl(e.target as Element, e.currentTarget)) return;
+    const href = rowHref?.(row);
+    if (!href) return;
+    e.preventDefault();
+    window.open(href, "_blank", "noopener");
   };
   const onRowKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>, row: T) => {
     const action = rowKeyAction({
@@ -601,6 +622,7 @@ export function DataTable<T>({
                     tabIndex={clickable ? 0 : undefined}
                     data-row-clickable={clickable ? "true" : undefined}
                     onClick={clickable ? (e) => openRow(e, row) : undefined}
+                    onAuxClick={rowHref ? (e) => openRowInNewTab(e, row) : undefined}
                     onKeyDown={clickable ? (e) => onRowKeyDown(e, row) : undefined}
                   >
                     {hasBulk && (
@@ -614,14 +636,30 @@ export function DataTable<T>({
                         />
                       </td>
                     )}
-                    {t.visibleColumns.map((c) => (
-                      <td
-                        key={c.key}
-                        className={cn("px-3 py-2 text-ps-body", align(c.align), c.sticky && "sticky left-0 bg-white", c.className)}
-                      >
-                        {c.render ? c.render(row) : String(c.accessor(row) ?? "")}
-                      </td>
-                    ))}
+                    {t.visibleColumns.map((c, i) => {
+                      const content = c.render ? c.render(row) : String(c.accessor(row) ?? "");
+                      const href = i === 0 ? rowHref?.(row) : null;
+                      return (
+                        <td
+                          key={c.key}
+                          className={cn("px-3 py-2 text-ps-body", align(c.align), c.sticky && "sticky left-0 bg-white", c.className)}
+                        >
+                          {href ? (
+                            // The row's address as a real link (POST-A-588): a plain click keeps doing what the row does, so it is
+                            // the row's own click, and any other click is the browser's (a new tab, a copied address).
+                            <Link href={href} className="text-inherit no-underline hover:underline"
+                              onClick={(e) => {
+                                if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !onRowClick) return;
+                                e.preventDefault();
+                                e.stopPropagation();
+                                onRowClick(row);
+                              }}>
+                              {content}
+                            </Link>
+                          ) : content}
+                        </td>
+                      );
+                    })}
                     {rowActions && (
                       <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
                         {rowActions(row)}

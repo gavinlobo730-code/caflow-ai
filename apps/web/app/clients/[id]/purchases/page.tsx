@@ -9,6 +9,7 @@ import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } fr
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Upload, AlertCircle, AlertTriangle, CheckCircle, Trash2, X, Loader2, Paperclip, MoreHorizontal, Ban, RotateCcw, Pencil } from "lucide-react";
 import { PurchaseBillViewDrawer } from "@/components/purchases/PurchaseBillViewDrawer";
+import { billDrawerHref } from "@/lib/invoices/workspaceNav";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillsOfEntryTab } from "@/components/purchases/BillsOfEntryTab";
@@ -530,6 +531,18 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
   // the Sales Invoices tab's own menu pattern. Anchored to the viewport since
   // the table scrolls/clips an in-flow dropdown.
   const [detailId, setDetailId] = useState<string | null>(null);
+  // POST-A-588: the open bill is kept in the address as ?bill=<id> (as the Sales list keeps ?invoice=), so a bill opened in a new tab,
+  // reloaded or pasted opens its drawer. Read once on mount; mirrored after, leaving every other parameter as it was.
+  useEffect(() => {
+    const opened = new URLSearchParams(window.location.search).get("bill");
+    if (opened && opened.trim()) setDetailId(opened.trim());
+  }, []);
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (detailId) p.set("bill", detailId); else p.delete("bill");
+    const qs = p.toString();
+    window.history.replaceState(null, "", qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
+  }, [detailId]);
   const [menu, setMenu] = useState<({ id: string } & RowMenuPlace) | null>(null);
   // The s.31(3)(f) / s.31(3)(g) panel. One piece of state for both kinds,
   // because the panel takes the kind and the server decides everything else.
@@ -1067,6 +1080,10 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
         columns={billColumns}
         filters={billFilters}
         getRowId={(b) => b.id}
+        // POST-A-588: a row opens its bill, as an invoice row does, and carries the bill's address, so a middle-click or a Ctrl-click
+        // opens the bill in a new tab.
+        onRowClick={(b) => setDetailId(b.id)}
+        rowHref={(b) => billDrawerHref(clientId, b.id)}
         highlightRowId={openDoc ?? null}
         loading={loading}
         error={loadFailed ? "Couldn't load purchase bills — the request failed or timed out." : null}

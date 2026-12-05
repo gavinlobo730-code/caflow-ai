@@ -69,7 +69,7 @@ import { ProductServiceFormModal } from "@/components/catalogue/ProductServiceFo
 import { serviceToLine, type ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
 import { useRouter, useSearchParams } from "next/navigation";
-import { newInvoiceHref, editInvoiceHref } from "@/lib/invoices/workspaceNav";
+import { newInvoiceHref, editInvoiceHref, invoiceDrawerHref } from "@/lib/invoices/workspaceNav";
 import { writeDuplicateSeed } from "@/lib/invoices/duplicateSeed";
 import {
   API, apiCall, apiGet, getAuthToken, fmt, STATUS_BADGE, DELIVERY_STATUS_LABEL,
@@ -2332,6 +2332,8 @@ function SalesInvoices({
         error={loadFailed ? "Couldn't load invoices — the request failed or timed out." : null}
         onRetry={load}
         onRowClick={(inv) => setDetailId(inv.id)}
+        // The invoice's own address (POST-A-588): a middle-click or a Ctrl-click opens its drawer in a new tab.
+        rowHref={(inv) => invoiceDrawerHref(clientId, inv.id)}
         bulkActions={[
           {
             id: "issue",
