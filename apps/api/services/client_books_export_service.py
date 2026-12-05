@@ -12,7 +12,10 @@ WHAT IT IS, AND WHAT IT IS NOT
     lists, recurring templates, quotations and orders with their lines, delivery and job-work challans with the lots returned, goods receipts, bills of entry and
     post-dated cheques) and, under the GST permission, the registrations, the returns with their JSON, GST challans, GSTR-2B lines and reconciliations, the ITC
     reversal register, reverse-charge documents and the e-invoice and e-way bill records.
-    It is NOT the whole client. Payroll, document bytes, the audit log, income tax, PDFs and the whole-firm scope are not
+    Slice 4 (5-12-2026) added, under the income-tax permission, the returns of income with their saved versions, the tax computations, advance-tax and
+    self-assessment challans, capital gains and reinvestments, carried-forward losses, the AIS and Form 26AS uploads, lines and reconciliations, the tax audits
+    with their checklists, the income-tax notices and the tax-planning records.
+    It is NOT the whole client. Payroll, document bytes, the audit log, PDFs and the whole-firm scope are not
     in it, and `manifest.json` and `README.txt` say so in words, because an export that looks complete and is not is worse than none.
 
 WHY THE SHAPE
@@ -56,7 +59,7 @@ from domain.reporting.export_document import ExportRefused
 
 _logger = logging.getLogger("caflow.data_export")
 
-SCHEMA = "practicesync-books-export/3"
+SCHEMA = "practicesync-books-export/4"
 
 #: Refused above this many journal entries (the largest client measured has 12,836) or this many rows in all.
 MAX_JOURNAL_ENTRIES = 25_000
@@ -258,10 +261,62 @@ _SECTIONS: tuple[Section, ...] = (
         lambda db, f, c, **kw: privileged_for(db).table("bank_reconciliations").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="banking"),
     Section("bank_matching_rules.csv", (
         lambda db, f, c, **kw: privileged_for(db).table("bank_matching_rules").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="banking"),
+    # ── income tax (slice 4, 5-12-2026): the returns of income and their saved versions, the computations as the product made them, the challans, capital gains,
+    #    carried-forward losses, AIS and Form 26AS, tax audits, notices and tax planning. Read on the privileged client, visibly, after the door's Partner,
+    #    client-scope and two-factor checks, as the bank is: some of these tables are the API's alone, and the export must not depend on which ──
+    Section("itr_filings.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("itr_filings").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        (Child("itr_filing_versions.csv", "itr_filing_id",
+               lambda db, f: privileged_for(db).table("itr_filing_versions").select("*").eq("firm_id", f)),), tier="income_tax"),
+    Section("tax_computation_snapshots.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tax_computation_snapshots").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("advance_tax_payments.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("advance_tax_payments").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("self_assessment_challans.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("self_assessment_challans").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("capital_gains.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("capital_gains").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("capital_gain_reinvestments.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("capital_gain_reinvestments").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("brought_forward_losses.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("brought_forward_losses").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("ais_uploads.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("ais_uploads").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("ais_records.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("ais_records").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("ais_reconciliations.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("ais_reconciliations").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("ais_computation_decisions.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("ais_computation_decisions").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("form_26as_uploads.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("form_26as_uploads").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("form_26as_records.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("form_26as_records").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("form_26as_reconciliations.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("form_26as_reconciliations").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("tax_audits.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tax_audits").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("tax_audit_checklists.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tax_audit_checklists").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
+    Section("it_notices.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("it_notices").select("*", **kw).eq("firm_id", f).eq("client_id", c),), tier="income_tax"),
+    Section("tax_planning_records.csv", (
+        lambda db, f, c, **kw: privileged_for(db).table("tax_planning_records").select("*", **kw).eq("firm_id", f).eq("client_id", c),),
+        tier="income_tax"),
 )
 
 #: The tiers the sections belong to, and what a person blocked from one is not handed, in words.
-TIERS: tuple[str, ...] = ("accounting", "tds", "banking", "gst")
+TIERS: tuple[str, ...] = ("accounting", "tds", "banking", "gst", "income_tax")
 _TIER_WORDS = {
     "accounting": "the books, fixed assets and stock (the chart, parties, journal, documents, receipts and payments, the asset and stock registers, the "
                   "records beside the books, and the trial balance and stock position made from them)",
@@ -269,6 +324,8 @@ _TIER_WORDS = {
     "banking": "the bank (accounts, imported statements and lines, splits, matches, reconciliations and matching rules)",
     "gst": "GST (registrations, returns with their JSON, GST challans, GSTR-2B lines and reconciliations, the ITC reversal register, reverse-charge "
            "documents, and e-invoice and e-way bill records)",
+    "income_tax": "income tax (returns of income and their saved versions, computations, advance-tax and self-assessment challans, capital gains and "
+                  "reinvestments, carried-forward losses, AIS and Form 26AS, tax audits, notices and tax planning)",
 }
 
 #: What this export does not hold, said in the manifest and the README. Kept as data so a test can hold the list against the claim in the screen.
@@ -284,7 +341,8 @@ NOT_INCLUDED: tuple[str, ...] = (
     "GST: the GST portal's own snapshots and sync jobs, the annual reconciliation (GSTR-9C) working tables, the GSTR-4 and e-commerce operator tables, and "
     "the GSTR-2B files as uploaded (their lines are in gstr2a_records.csv). A return here is the one the product built and the CA recorded; what was filed on "
     "the portal is the portal's.",
-    "Income tax: computations, ITR filings, tax audit, losses and advance tax.",
+    "Income tax: the documents uploaded with a notice (the notices themselves are in it_notices.csv), the house-property and salary workings kept "
+    "inside a computation's JSON only, and anything filed on the portal (a return here is the one the product prepared and the CA recorded).",
     "The depreciation schedule as a report and the income-tax blocks of assets (the depreciation postings themselves are journal entries, and each asset's "
     "accumulated depreciation and written-down value are columns of fixed_assets.csv).",
     "Statements and reports as PDF or Excel (use the report exports for those).",

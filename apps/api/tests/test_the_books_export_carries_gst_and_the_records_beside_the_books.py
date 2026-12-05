@@ -82,7 +82,7 @@ def test_every_new_file_is_in_the_archive_and_the_manifest_with_the_clients_rows
         assert listed[name]["matches_database_count"] is True, name
     everything = b"".join(v for k, v in files.items() if k.endswith(".csv")).decode("utf-8-sig")
     assert "StrangerFirm" not in everything and "StrangerClient" not in everything
-    assert out.manifest["schema"] == "practicesync-books-export/3"
+    assert out.manifest["schema"] == svc.SCHEMA  # slice 4 moved it on; its own test pins the number
 
 
 def test_a_returns_json_is_exported_as_the_return(files):
@@ -141,5 +141,5 @@ def test_what_is_not_here_no_longer_names_what_is_and_the_screen_agrees(files):
     for now_exported in ("GST returns", "advances", "loans", "orders", "challans", "rate cards"):
         assert now_exported not in not_yet, now_exported
     in_it = " ".join(re.search(r"In it:</span>(.*?)</p>", card, re.S).group(1).split())
-    for exported in ("GST", "e-way bill", "delivery and job-work challans", "price lists", "the bank or GST"):
+    for exported in ("GST", "e-way bill", "delivery and job-work challans", "price lists", "the bank, GST or income tax"):
         assert exported in in_it, exported

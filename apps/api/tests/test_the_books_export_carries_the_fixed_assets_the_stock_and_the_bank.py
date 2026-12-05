@@ -162,7 +162,7 @@ def test_the_screen_says_what_the_service_exports_and_what_it_does_not():
     not_yet = re.search(r"Not in it yet:</span>(.*?)</p>", card, re.S)
     assert not_yet, "the card no longer has its 'Not in it yet' sentence"
     sentence = " ".join(not_yet.group(1).split())
-    for still_missing in ("payroll", "uploaded documents", "the audit log", "income tax", "PDFs"):
+    for still_missing in ("payroll", "uploaded documents", "the audit log", "income-tax notice", "PDFs"):
         assert still_missing in sentence, still_missing
     for now_exported in ("the bank", "fixed assets", "stock", "service catalogue"):
         assert now_exported not in sentence, now_exported
