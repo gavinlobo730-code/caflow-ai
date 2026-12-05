@@ -62,8 +62,10 @@ function noteCreations(rel: string, src: string): Array<{ line: number; endpoint
 
 /** The sites that hand over a payload a CSV builder made. A new one has to be read and added. */
 const BUILT_BY_AN_IMPORT: Record<string, string> = {
-  "app/clients/[id]/sales/page.tsx": "note",
-  "app/clients/[id]/purchases/page.tsx": "note",
+  "components/sales/SalesCreditNotes.tsx": "note",
+  "components/sales/SalesDebitNotesTab.tsx": "note",
+  "components/purchases/PurchaseDebitNotesTab.tsx": "note",
+  "components/purchases/PurchaseCreditNotesTab.tsx": "note",
 };
 
 test("every place the browser creates a credit note or a purchase debit note carries the answer or hands over a builder's payload", () => {
@@ -117,8 +119,8 @@ test("the two imports whose notes can move stock offer the column, and the two t
 });
 
 test("every place that issues a credit note or a purchase debit note prints the sentence the server says when it left stock alone", () => {
-  const sales = read("app/clients/[id]/sales/page.tsx");
-  const purchases = read("app/clients/[id]/purchases/page.tsx");
+  const sales = read("components/sales/SalesCreditNotes.tsx");   // the Credit Notes tab, in its own file since POST-A-133
+  const purchases = read("components/purchases/PurchaseDebitNotesTab.tsx");   // the Debit Notes tab, in its own file since POST-A-133
   // single issue
   assert.match(sales, /const left = stockNotMovedSentence\(result\.data\);\s*showToast\(joinSentences\(\["Credit note issued", lateNote, stock, left\]\)/, "the sales page's single issue does not print it");
   assert.match(purchases, /const left = stockNotMovedSentence\(result\.data\);\s*setMsg\(\{ type: "ok", text: left \? joinSentences\(\["Debit note issued", left\]\)/, "the purchases page's single issue does not print it");

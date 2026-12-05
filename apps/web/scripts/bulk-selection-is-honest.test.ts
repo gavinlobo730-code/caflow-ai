@@ -149,7 +149,7 @@ test("a selection never outlives the rows it named", () => {
     "useDataTable no longer prunes the selection when data changes");
   // The three screens that keep their own selection prune the same way, with
   // the same helper — one implementation, four callers.
-  for (const rel of ["app/clients/[id]/sales/page.tsx", "app/clients/[id]/compliance/page.tsx", "app/clients/page.tsx"]) {
+  for (const rel of ["components/sales/RecurringInvoices.tsx", "app/clients/[id]/compliance/page.tsx", "app/clients/page.tsx"]) {
     const src = fs.readFileSync(path.join(__dirname, "..", rel), "utf8");
     assert.match(src, /setSelected\(\(s\) => pruneSelection\(s, /, `${rel} keeps a selection without pruning it`);
   }

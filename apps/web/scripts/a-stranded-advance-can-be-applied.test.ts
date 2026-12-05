@@ -27,7 +27,7 @@ const read = (...p: string[]) =>
   stripComments(fs.readFileSync(path.join(__dirname, "..", ...p), "utf8"));
 
 const MODAL = read("components", "purchases", "AllocatePaymentModal.tsx");
-const PAGE = read("app", "clients", "[id]", "purchases", "page.tsx");
+const PAGE = read("components", "purchases", "PurchasePayments.tsx");   // the Payments tab, in its own file since POST-A-133
 const AP = read("lib", "purchases", "paymentAllocation.ts");
 const AR = read("lib", "sales", "receiptAllocation.ts");
 const SHARED = read("lib", "allocation", "documentAllocation.ts");

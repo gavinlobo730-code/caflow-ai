@@ -82,17 +82,17 @@ test("a pager call that is not awaited is not this rule's", () => {
 // ═══ THE SIXTEEN SITES: each is pinned to the thing that was wrong ═════════════════════════════════════════════════════════════════
 
 test("the receipt form and the vendor payment form say a failed read of the open documents", () => {
-  const sales = read("app/clients/[id]/sales/page.tsx");
+  const sales = read("components/sales/SalesReceipts.tsx");   // the receipt form, in its own file since POST-A-133
   assert.match(sales, /setOpenInvoicesUnread\(!!error\)/);
   assert.match(sales, /open invoices could not be read, so none can be allocated here/);
-  const purchases = read("app/clients/[id]/purchases/page.tsx");
+  const purchases = read("components/purchases/PurchasePayments.tsx");   // the vendor payment form, in the Payments tab's own file since POST-A-133
   assert.match(purchases, /setOpenBillsUnread\(!!error\)/);
   assert.ok(purchases.indexOf("openBillsUnread ? (") > 0 && purchases.indexOf("openBillsUnread ? (") < purchases.indexOf("This vendor has no open bills."),
     "the vendor payment form says the vendor has no open bills before it checks that the bills were read");
 });
 
 test("the customer import stops when it cannot read the customers already on file", () => {
-  const src = read("app/clients/[id]/sales/page.tsx");
+  const src = read("components/sales/SalesCustomers.tsx");   // the customer import, in its own file since POST-A-133
   const at = src.indexOf("const { records, errors } = buildCustomers(rows, clientId);");
   assert.ok(at > 0, "the customer import is no longer where this test looks");
   const body = src.slice(at, at + 3000);

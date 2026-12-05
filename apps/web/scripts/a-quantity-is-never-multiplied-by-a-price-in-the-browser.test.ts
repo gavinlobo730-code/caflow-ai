@@ -121,7 +121,7 @@ test("the write-down preview is the server's, and the modal computes nothing", (
 });
 
 test("the recurring template totals are made by the one helper, which values a line with the mirror", () => {
-  for (const rel of ["app/clients/[id]/sales/page.tsx", "components/purchases/RecurringBills.tsx"]) {
+  for (const rel of ["components/sales/RecurringInvoices.tsx", "components/purchases/RecurringBills.tsx"]) {
     const src = code(readFileSync(join(WEB, rel), "utf8"));
     assert.ok(/templateBasePaise\(/.test(src), `${rel} no longer totals its template through lib/recurring/templateBase`);
   }

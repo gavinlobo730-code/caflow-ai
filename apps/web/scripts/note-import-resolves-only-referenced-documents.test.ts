@@ -25,8 +25,12 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(WEB, rel), "utf8");
 }
 
-const SALES_SRC = stripComments(read("app/clients/[id]/sales/page.tsx"));
-const PURCHASES_SRC = stripComments(read("app/clients/[id]/purchases/page.tsx"));
+// The client Sales screen and the tabs it loads on demand (POST-A-133): the look-up is in the shared module, the two note tabs in
+// files of their own. Read together, so every rule below asks the code wherever it now sits.
+const SALES_SRC = stripComments(["app/clients/[id]/sales/page.tsx", "components/sales/salesShared.tsx", "components/sales/SalesCreditNotes.tsx",
+  "components/sales/SalesDebitNotesTab.tsx"].map(read).join("\n"));
+const PURCHASES_SRC = stripComments(["app/clients/[id]/purchases/page.tsx", "components/purchases/purchasesShared.tsx",
+  "components/purchases/PurchaseDebitNotesTab.tsx", "components/purchases/PurchaseCreditNotesTab.tsx"].map(read).join("\n"));
 
 test("lookupOriginalInvoices fetches ONLY the CSV's own invoice numbers, chunked", () => {
   const m = /async function lookupOriginalInvoices\([\s\S]*?\n\}/.exec(SALES_SRC);

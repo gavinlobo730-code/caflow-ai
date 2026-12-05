@@ -89,7 +89,7 @@ test("the picker renders the server's list and nothing when there is none", () =
 
 test("both screens that record a supplier's TDS section use it", () => {
   const recordsASection = sources().filter((s) =>
-    /app\/(accounting\/suppliers|clients\/\[id\]\/purchases)\/page\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+    /(app\/accounting\/suppliers\/page|components\/purchases\/PurchaseVendors)\.tsx$/.test(s.rel.replace(/\\/g, "/")));
   assert.equal(recordsASection.length, 2, "expected the Supplier Master and the client Vendors tab");
   for (const s of recordsASection) {
     assert.match(s.body, /<InterestThresholdClassSelect/, `${s.rel} records a TDS section without the limit-class picker`);
@@ -100,7 +100,7 @@ test("a recorded class is taken back with the word for it, never by omission", (
   // A PATCH drops a null, so omitting the field leaves the stored class standing
   // while the screen shows 'Not stated'. Both writers send 'ordinary'.
   const writers = sources().filter((s) =>
-    /app\/(accounting\/suppliers|clients\/\[id\]\/purchases)\/page\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+    /(app\/accounting\/suppliers\/page|components\/purchases\/PurchaseVendors)\.tsx$/.test(s.rel.replace(/\\/g, "/")));
   for (const s of writers) {
     assert.match(s.body, /"ordinary"/, `${s.rel} cannot take a recorded class back`);
   }

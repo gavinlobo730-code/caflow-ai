@@ -25,13 +25,16 @@ import path from "node:path";
 import { stripComments } from "./stripComments.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const SRC = stripComments(fs.readFileSync(path.join(WEB, "app/clients/[id]/purchases/page.tsx"), "utf8"));
+// The client Purchases screen and its Vendors tab (in its own file since POST-A-133), read as one source.
+const SRC = stripComments(["app/clients/[id]/purchases/page.tsx", "components/purchases/PurchaseVendors.tsx"]
+  .map((rel) => fs.readFileSync(path.join(WEB, rel), "utf8")).join("\n"));
 
 // The page defines several tabs' worth of near-identical row-menu blocks
 // (Bills, Vendors, Payments, Debit/Credit Notes) — scope to the Vendors
 // component specifically, or a test asserting something about ITS menu can
 // silently pass by matching a sibling tab's instead.
-const VENDORS_FN = /function Vendors\(\{ clientId \}: \{ clientId: string \}\) \{([\s\S]*?)\n\}\n\nfunction /.exec(SRC);
+// The component ends where the next top-level function starts, or where its own file (the Vendors tab's, since POST-A-133) ends.
+const VENDORS_FN = /function Vendors\(\{ clientId \}: \{ clientId: string \}\) \{([\s\S]*?)\n\}\n(?:\nfunction |$)/.exec(SRC);
 assert.ok(VENDORS_FN, "the Vendors component was not found");
 const VENDORS_SRC = VENDORS_FN[1];
 

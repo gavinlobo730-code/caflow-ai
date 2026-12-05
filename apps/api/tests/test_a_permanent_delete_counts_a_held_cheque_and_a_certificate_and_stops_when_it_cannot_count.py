@@ -137,12 +137,14 @@ def test_the_unreadable_sentence_names_each_table_in_words_a_ca_reads():
 
 # ── the screen names what the server counts ────────────────────────────────────────────────────────────────────────────
 @pytest.mark.parametrize("page,tables", [
-    ("sales", cu._DEPENDENCY_TABLES),
-    ("purchases", vn._VENDOR_DEPENDENCY_TABLES),
+    # The client Sales screen's Customers tab is in its own file since POST-A-133.
+    ("components/sales/SalesCustomers.tsx", cu._DEPENDENCY_TABLES),
+    # And the Purchases screen's Vendors tab, likewise.
+    ("components/purchases/PurchaseVendors.tsx", vn._VENDOR_DEPENDENCY_TABLES),
 ])
 def test_the_delete_dialog_has_a_line_for_every_kind_of_record_the_server_counts(page, tables):
     """A kind of record the server counts and the dialog does not name is a refusal with nothing listed under it."""
-    source = (WEB / "app" / "clients" / "[id]" / page / "page.tsx").read_text(encoding="utf-8")
+    source = (WEB / page).read_text(encoding="utf-8")
     for label, _table, _date in tables:
-        assert f'["{label}", "' in source, f"apps/web/app/clients/[id]/{page}/page.tsx names no line for {label!r}"
+        assert f'["{label}", "' in source, f"apps/web/{page} names no line for {label!r}"
     assert '["opening_balance", "Opening balance"]' in source

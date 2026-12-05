@@ -456,7 +456,7 @@ const ENDS: Record<string, string[]> = {
   "app/settings/dsc-tracker/page.tsx": ["New expiry date"],
   "app/clients/[id]/accounting/page.tsx": ["Ledger to"],
   "app/clients/[id]/inventory/page.tsx": ["Stock ledger to"],
-  "app/clients/[id]/sales/page.tsx": ["Statement to"],
+  "components/sales/SalesStatements.tsx": ["Statement to"],
   "app/portal/dashboard/page.tsx": ["Statement to"],
   "app/reports/page.tsx": ["Report to"],
   "app/settings/audit-log/page.tsx": ["Audit log to date"],
@@ -568,8 +568,8 @@ test("the voucher, invoice, purchase bill, receipt and payment editors use the f
     "components/journal/JournalEditor.tsx": { n: 1 },
     "components/invoices/InvoiceEditor.tsx": { n: 3 },
     "components/purchases/PurchaseBillEditor.tsx": { n: 3 },
-    "app/clients/[id]/sales/page.tsx": { n: 1, ids: ["receipt-date"] },
-    "app/clients/[id]/purchases/page.tsx": { n: 1, ids: ["vendor-payment-date"] },
+    "components/sales/SalesReceipts.tsx": { n: 1, ids: ["receipt-date"] },
+    "components/purchases/PurchasePayments.tsx": { n: 1, ids: ["vendor-payment-date"] },
   };
   for (const [file, { n, ids }] of Object.entries(want)) {
     const us = uses[file] ?? [];

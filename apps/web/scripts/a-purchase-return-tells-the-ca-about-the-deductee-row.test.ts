@@ -16,9 +16,11 @@ import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "purchases", "page.tsx");
+// The client Purchases screen's two note tabs, in files of their own since POST-A-133, read with the page as one source.
+const PAGE = ["app/clients/[id]/purchases/page.tsx", "components/purchases/PurchaseDebitNotesTab.tsx", "components/purchases/PurchaseCreditNotesTab.tsx"]
+  .map((rel) => path.join(__dirname, "..", rel));
 const NOTES = path.join(__dirname, "..", "lib", "purchases", "registerNotes.ts");
-const code = stripComments(fs.readFileSync(PAGE, "utf8"));
+const code = stripComments(PAGE.map((p) => fs.readFileSync(p, "utf8")).join("\n"));
 const notes = stripComments(fs.readFileSync(NOTES, "utf8"));
 
 function handler(name: string): string {

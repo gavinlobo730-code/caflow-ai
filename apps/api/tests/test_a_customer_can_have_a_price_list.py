@@ -563,5 +563,6 @@ def test_the_editor_applies_the_resolved_rate_only_to_an_untouched_prefill():
 
 
 def test_the_panel_is_reachable_from_the_customers_tab():
-    page = (WEB / "app" / "clients" / "[id]" / "sales" / "page.tsx").read_text()
+    # The client Sales screen's Customers tab is in its own file since POST-A-133.
+    page = (WEB / "components" / "sales" / "SalesCustomers.tsx").read_text()
     assert "PriceListsPanel" in page and re.search(r"<PriceListsPanel clientId=\{clientId\}", page)

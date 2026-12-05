@@ -138,7 +138,7 @@ def test_the_seven_doors_ask_the_authority():
         "app/settings/page.tsx",
         "app/onboarding/page.tsx",
         "app/clients/page.tsx",
-        "app/clients/[id]/purchases/page.tsx",
+        "components/purchases/PurchaseVendors.tsx",   # the Purchases screen's supplier form, in its own file since POST-A-133
         "components/ClientFormModal.tsx",
         "lib/imports/mappers.ts",
     ]

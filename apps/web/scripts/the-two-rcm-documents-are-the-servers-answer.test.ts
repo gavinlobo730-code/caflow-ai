@@ -15,6 +15,9 @@ import path from "node:path";
 const WEB = path.resolve(import.meta.dirname, "..");
 const PANEL = "components/purchases/RcmDocumentPanel.tsx";
 const PAGE = "app/clients/[id]/purchases/page.tsx";
+// The Vendors and Payments tabs, in files of their own since POST-A-133.
+const VENDORS = "components/purchases/PurchaseVendors.tsx";
+const PAYMENTS = "components/purchases/PurchasePayments.tsx";
 const API = "lib/api/index.ts";
 
 function code(rel: string): string {
@@ -89,7 +92,7 @@ test("the issue button cannot be pressed twice or on a document already issued",
 });
 
 test("both entry points exist and neither gates on the statute", () => {
-  const src = code(PAGE);
+  const src = code(PAGE) + "\n" + code(PAYMENTS);
   assert.match(src, /setRcmDoc\(\{ kind: "self_invoice"/,
     "a bill can be taken to its s.31(3)(f) self-invoice");
   assert.match(src, /setVoucherFor\(p\.id\)/,
@@ -122,7 +125,7 @@ test("the api layer carries shapes and no statute", () => {
 const SUPPLIERS = "app/accounting/suppliers/page.tsx";
 
 for (const [rel, state] of [
-  [PAGE, "gstRegistrationOptions"],
+  [VENDORS, "gstRegistrationOptions"],
   [SUPPLIERS, "registrationStates"],
 ] as const) {
   test(`${rel} offers the server's registration states, not its own`, () => {
@@ -141,7 +144,7 @@ test("neither door can store the third state as a value", () => {
   /* `unrecorded` is the ABSENCE of an answer. Offering it as an option would
      make NULL and the string 'unrecorded' two spellings of one thing — and the
      column's CHECK refuses the string, so the save would simply fail. */
-  for (const rel of [PAGE, SUPPLIERS]) {
+  for (const rel of [VENDORS, SUPPLIERS]) {
     assert.match(code(rel), /!==\s*"unrecorded"/,
       `${rel} must filter the third state out of the picker`);
   }

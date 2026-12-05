@@ -303,7 +303,10 @@ const DRIVEN: Record<string, string[]> = {
   "components/fixed-assets/CwipTab.tsx": ["[Started on]", "[Approved completion date]", "[Now expected to complete on]", "[Incurred on]", "[Ready for use on]"],
   "components/purchases/PurchaseCycleTab.tsx": ["#po-date", "#po-expected", "#grn-received"],
   "components/sales/SalesCycleTab.tsx": ["#sc-date", "#sc-valid-until", "#sc-expected-delivery", "[Date the goods came back, challan ${c.document_no}]"],
-  "app/clients/[id]/sales/page.tsx": ["#receipt-date", "#statement-from", "#statement-to", "#rec-inv-start", "#rec-inv-end"],
+  "components/sales/SalesReceipts.tsx": ["#receipt-date"],
+  // The Statements and Recurring tabs left the page for files of their own (POST-A-133); their boxes are driven as before.
+  "components/sales/SalesStatements.tsx": ["#statement-from", "#statement-to"],
+  "components/sales/RecurringInvoices.tsx": ["#rec-inv-start", "#rec-inv-end"],
   // The third slice (4-11-2026).
   "components/sales/SalesCreditNoteEditor.tsx": ["#sales-cn-date"],
   "components/sales/SalesDebitNoteEditor.tsx": ["#sales-dn-date"],
@@ -348,7 +351,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/purchases/RecurringBills.tsx": ["#rec-bill-start", "#rec-bill-end"],
   "app/accounting/recurring/page.tsx": ["#rj-start", "#rj-end"],
   "app/accounting/trial-balance-import/page.tsx": ["#tb-opening-date"],
-  "app/clients/[id]/purchases/page.tsx": ["#vendor-payment-date", "#no-pe-on"],
+  "components/purchases/PurchasePayments.tsx": ["#vendor-payment-date"],
+  "components/purchases/PurchaseVendors.tsx": ["#no-pe-on"],
   // The twelfth slice (5-11-2026): the filing prompts that record a return as filed and lock its period, the loan-claim date and a year-end adjustment.
   "app/gst/gstr1/page.tsx": ["#gstr1-filed-date"],
   "app/gst/gstr3b/page.tsx": ["#gstr3b-filed-date"],

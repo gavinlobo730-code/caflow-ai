@@ -22,9 +22,9 @@ const SITES: Array<{ file: string; call: RegExp; success: RegExp }> = [
     success: /if \(!r\.success\) throw/ },
   { file: "app/clients/[id]/accounting/journal/[entryId]/edit/_page.tsx", call: /api\.accounting\.createJournalEntry\(/,
     success: /as ApiResp<\{ id: string \}>;/ },
-  { file: "app/clients/[id]/sales/page.tsx", call: /"\/api\/receipts\/",\s*"POST",\s*\{\s*client_id: clientId,\s*customer_id/,
+  { file: "components/sales/SalesReceipts.tsx", call: /"\/api\/receipts\/",\s*"POST",\s*\{\s*client_id: clientId,\s*customer_id/,
     success: /if \(!result\.success\) throw new Error\(result\.error \?\? "Failed to record receipt"\);/ },
-  { file: "app/clients/[id]/purchases/page.tsx", call: /"\/api\/purchase-payments",\s*"POST"/,
+  { file: "components/purchases/PurchasePayments.tsx", call: /"\/api\/purchase-payments",\s*"POST"/,
     success: /if \(!result\.success\) throw new Error\(result\.error \?\? "Failed to record payment"\);/ },
   // POST-A-620: the purchase bill and the four section 34 notes.
   { file: "components/purchases/PurchaseBillEditor.tsx", call: /"\/api\/purchase-bills\/",\s*"POST"/,
@@ -53,10 +53,10 @@ for (const site of SITES) {
 }
 
 test("a payment form that stays on the page makes a fresh key each time it opens, so the next payment is a save of its own", () => {
-  const src = read("app/clients/[id]/purchases/page.tsx");
+  const src = read("components/purchases/PurchasePayments.tsx");
   assert.match(src, /function openPaymentForm\(\) \{[^}]*saveKey\.renew\(\);[^}]*setShowForm\(true\);/);
   // the Sales page's receipt form is mounted only while it is shown, so it makes its key when it opens
-  assert.match(read("app/clients/[id]/sales/page.tsx"), /\{showForm && \(\s*<ReceiptForm/);
+  assert.match(read("components/sales/SalesReceipts.tsx"), /\{showForm && \(\s*<ReceiptForm/);
 });
 
 test("the key is sent in the header the server reads, and a fresh one is inside the server's shape", () => {

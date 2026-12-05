@@ -1,0 +1,92 @@
+// A screen file stays under 2,000 lines, and the ones already over it only shrink (POST-A-133).
+//
+// WHAT WAS WRONG
+//   Seven app files had grown past 2,000 lines, the client Sales screen to 5,308, because each new tab of a client workspace was
+//   written into the page that hosts it (decision D10 keeps new sections as query-parameter tabs of an existing route, which is why
+//   those pages grow). Every tab's code then shipped on the page's first load, whichever tab a person opened, and a file of that size
+//   is one nobody reads whole before changing it.
+//
+// WHAT THIS HOLDS
+//   * no .tsx under app/ or components/ is over 2,000 lines, except the ones listed below, each at most the size it had when it
+//     was listed: a listed file may shrink (and then its entry is lowered here, in the same change) and never grow;
+//   * a listed file that has come under 2,000 lines leaves the list, so the list only empties;
+//   * the client Sales screen loads every tab but its first two on demand (`next/dynamic`), and their code is not in the page.
+//
+// Run with: node --experimental-strip-types --test scripts/a-screen-file-stays-under-two-thousand-lines.test.ts
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const LIMIT = 2000;
+
+/** The files over the limit on 5-12-2026 and the most lines each may have. Lower an entry when its file shrinks; delete it under 2,000.
+ *  (The client Sales screen, 5,308 lines, and the Purchases screen, 4,254, left the list the same day, their later tabs moved out.) */
+const OVER: Record<string, number> = {
+  "app/clients/[id]/accounting/page.tsx": 4552,
+  "app/clients/[id]/tax/computation/page.tsx": 2789,
+  "app/clients/[id]/payroll/page.tsx": 2762,
+  "app/clients/[id]/compliance/gst/page.tsx": 2635,
+  "app/clients/[id]/fixed-assets/page.tsx": 2625,
+};
+
+function lines(rel: string): number {
+  const text = fs.readFileSync(path.join(WEB, rel), "utf8");
+  return text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+}
+
+function screenFiles(): string[] {
+  const out: string[] = [];
+  const walk = (dir: string) => {
+    for (const entry of fs.readdirSync(path.join(WEB, dir), { withFileTypes: true })) {
+      const rel = path.posix.join(dir, entry.name);
+      if (entry.isDirectory()) { if (entry.name !== "node_modules") walk(rel); }
+      else if (entry.name.endsWith(".tsx")) out.push(rel);
+    }
+  };
+  walk("app");
+  walk("components");
+  return out;
+}
+
+test("no screen file is over 2,000 lines unless it is listed, and a listed one has not grown", () => {
+  const files = screenFiles();
+  assert.ok(files.length > 300, `only ${files.length} screen files found: the walk has gone blind`);
+  const problems: string[] = [];
+  for (const rel of files) {
+    const n = lines(rel);
+    const cap = OVER[rel];
+    if (cap === undefined && n > LIMIT) problems.push(`${rel} has ${n} lines: split it (a tab into its own component, loaded on demand)`);
+    if (cap !== undefined && n > cap) problems.push(`${rel} has grown to ${n} lines from ${cap}: move code out of it, never into it`);
+  }
+  assert.deepEqual(problems, []);
+});
+
+test("the list only empties: an entry is exact, and a file under the limit leaves it", () => {
+  const stale: string[] = [];
+  for (const [rel, cap] of Object.entries(OVER)) {
+    assert.ok(fs.existsSync(path.join(WEB, rel)), `${rel} is listed and no longer exists: delete its entry`);
+    const n = lines(rel);
+    if (n <= LIMIT) stale.push(`${rel} is ${n} lines, under the limit: delete its entry`);
+    else if (n < cap) stale.push(`${rel} shrank to ${n} lines: lower its entry from ${cap}`);
+  }
+  assert.deepEqual(stale, []);
+});
+
+test("the client Sales screen loads every tab but its first two on demand", () => {
+  const page = fs.readFileSync(path.join(WEB, "app/clients/[id]/sales/page.tsx"), "utf8");
+  const moved: [string, string][] = [
+    ["RecurringInvoices", "components/sales/RecurringInvoices"], ["Statements", "components/sales/SalesStatements"],
+    ["Customers", "components/sales/SalesCustomers"], ["Receipts", "components/sales/SalesReceipts"],
+    ["CreditNotes", "components/sales/SalesCreditNotes"], ["SalesDebitNotes", "components/sales/SalesDebitNotesTab"],
+  ];
+  for (const [name, file] of moved) {
+    assert.match(page, new RegExp(`const ${name} = dynamic\\(\\(\\) => import\\("@/${file}"\\)`), `${name} is not loaded on demand`);
+    assert.doesNotMatch(page, new RegExp(`^import [^\\n]*from "@/${file}"`, "m"), `${name} is also imported statically`);
+    assert.ok(fs.existsSync(path.join(WEB, `${file}.tsx`)), `${file}.tsx is missing`);
+  }
+  assert.doesNotMatch(page, /function (RecurringInvoices|RecurringEditor|RecurringHistoryDrawer|Statements|Customers|Receipts|ReceiptForm|CreditNotes|SalesDebitNotes)\(/,
+    "a moved tab is still defined in the page as well");
+});

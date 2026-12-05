@@ -51,8 +51,10 @@ const SALES_CYCLE = "components/sales/SalesCycleTab.tsx";
 const TDS_FIRM = "app/tds/page.tsx";
 const TDS_CLIENT = "app/clients/[id]/compliance/tds/page.tsx";
 const INVOICE_EDITOR = "components/invoices/InvoiceEditor.tsx";
-const PURCHASES = "app/clients/[id]/purchases/page.tsx";
-const SALES_PAGE = "app/clients/[id]/sales/page.tsx";
+// The client Purchases screen's Vendors tab (the supplier form), in its own file since POST-A-133.
+const PURCHASES = "components/purchases/PurchaseVendors.tsx";
+// The client Sales screen's Recurring tab, in its own file since POST-A-133.
+const SALES_PAGE = "components/sales/RecurringInvoices.tsx";
 const INVENTORY = "app/clients/[id]/inventory/page.tsx";
 const DRIVE = "scripts/drive/scenarios/dates.mjs";
 

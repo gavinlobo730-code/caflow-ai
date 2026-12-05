@@ -13,7 +13,7 @@ different ledgers".
 Three doors were still sending no account, and the third is the one that had no
 excuse:
 
-  * `app/clients/[id]/purchases/page.tsx` — the Purchases payment form;
+  * `components/purchases/PurchasePayments.tsx` — the Purchases payment form (in its own file since POST-A-133);
   * `components/purchases/PurchaseBillViewDrawer.tsx` — Record Payment on a bill;
   * `bank_posting_service.match_and_settle_multi` — the BANK MATCH QUEUE, which
     settles a statement line against documents. That line came off a statement
@@ -147,9 +147,9 @@ def test_resolve_bank_uses_the_same_lookup():
 
 
 @pytest.mark.parametrize("screen", [
-    "app/clients/[id]/purchases/page.tsx",
+    "components/purchases/PurchasePayments.tsx",   # the Purchases payment form, in its own file since POST-A-133
     "components/purchases/PurchaseBillViewDrawer.tsx",
-    "app/clients/[id]/sales/page.tsx",
+    "components/sales/SalesReceipts.tsx",   # the client Sales screen's receipt form, in its own file since POST-A-133
 ])
 def test_every_money_door_offers_the_account(screen):
     """The three screens that record money moving. Read from the PYTHON side for

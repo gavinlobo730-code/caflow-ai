@@ -249,7 +249,7 @@ def test_a_b2b_amendment_does_not_grow_shipping_bill_keys():
 # ── SALES-07: the receipt carries the customer's TDS ─────────────────────────
 
 def _receipt_form() -> str:
-    page = (WEB / "app/clients/[id]/sales/page.tsx").read_text()
+    page = (WEB / "components/sales/SalesReceipts.tsx").read_text()   # the receipt form, in the Receipts tab's own file since POST-A-133
     start = page.index("function ReceiptForm") if "function ReceiptForm" in page \
         else page.index('const amountPaise = paiseFromRupeeInput(amount || "0");')
     return page[start:]
