@@ -97,7 +97,7 @@ def test_a_schedule_that_is_made_is_switched_on_and_keeps_the_addresses_the_rule
     ({"recipients": ["gone@firm.in"]}, "not active"),
     ({"recipients": ["ca@firm.in", "x@other.in"]}, "x@other.in is not someone this report may go to"),
     ({"recipients": ["a@firm.in, b@firm.in"]}, "is not an email address"),
-    ({"report_type": "pl"}, "cannot be scheduled"),
+    ({"report_type": "gst_summary"}, "cannot be scheduled"),
     ({"report_type": "gstr1"}, "is not a report a schedule can run"),
     ({"frequency": "weekly"}, "is not a frequency a schedule can have"),
     ({"day_of_month": 30}, "Day 30 cannot be used"),
@@ -128,13 +128,13 @@ def test_every_problem_of_the_schedule_is_named_at_once():
 # ═══ Switching ═══════════════════════════════════════════════════════════════════════════════════════════════════════
 
 def test_a_schedule_is_switched_off_whatever_it_holds():
-    db = _db([_schedule("s-1", report_type="pl", is_active=True)])
+    db = _db([_schedule("s-1", report_type="gst_summary", is_active=True)])
     out = X.set_active(db, db, FIRM, X.get_schedule(db, FIRM, "s-1"), on=False)
     assert out["is_active"] is False and db.rows["scheduled_reports"][0]["is_active"] is False
 
 
 @pytest.mark.parametrize("over, words", [
-    ({"report_type": "pl"}, "cannot be scheduled"),
+    ({"report_type": "gst_summary"}, "cannot be scheduled"),
     ({"client_id": None}, "names no client"),
     ({"client_id": ARCHIVED}, "archived"),
     ({"client_id": INTERNAL}, "the practice's own record"),
@@ -185,7 +185,7 @@ def test_a_schedule_that_has_prepared_nothing_is_deleted():
 # ═══ Listing ═════════════════════════════════════════════════════════════════════════════════════════════════════════
 
 def test_the_list_narrows_to_the_callers_clients_keeps_a_firm_row_and_says_why_one_is_not_prepared():
-    db = _db([_schedule("old", report_type="pl", created_at="2026-10-01T00:00:00+00:00"),
+    db = _db([_schedule("old", report_type="gst_summary", created_at="2026-10-01T00:00:00+00:00"),
               _schedule("mine", created_at="2026-11-20T00:00:00+00:00"),
               _schedule("theirs", client_id=OTHER_CLIENT, created_at="2026-11-25T00:00:00+00:00"),
               _schedule("firm-row", client_id=None, created_at="2026-09-01T00:00:00+00:00"),

@@ -157,7 +157,7 @@ def test_the_older_owed_slots_are_written_down_as_missed_and_only_the_latest_is_
 
 @pytest.mark.parametrize("schedule, client, code", [
     (_schedule(client_id=None), _client(), "no_client"),
-    (_schedule(report_type="balance_sheet"), _client(), "report_unavailable"),
+    (_schedule(report_type="tds_summary"), _client(), "report_unavailable"),
     (_schedule(day_of_month=31), _client(), "day_not_schedulable"),
     (_schedule(), _client(is_internal=True), "client_internal"),
     (_schedule(), _client(is_archived=True), "client_archived"),
