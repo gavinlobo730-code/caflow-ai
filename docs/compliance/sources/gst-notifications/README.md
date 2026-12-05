@@ -27,3 +27,7 @@ Not committed — it is a 147-page Gazette PDF. What matters from it is **sectio
 page 65, quoted in full in `domain/gst/late_filing.py`: it substitutes §50(3) with effect
 from 01-07-2017 and **delegates** the rate, "at such rate not exceeding twenty-four per
 cent. as may be notified". No percentage appears in the Act.
+
+## Added on 05-12-2026
+
+Nine more notifications and CBIC's consolidated CGST Rules (to 26-12-2022) are in this directory as text; the table is in `../README.md` under "Added to `gst-notifications/` on 05-12-2026", and `SHA256SUMS-2026-12-05.txt` records the original PDFs.

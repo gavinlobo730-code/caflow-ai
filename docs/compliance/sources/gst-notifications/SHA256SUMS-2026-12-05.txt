@@ -1,0 +1,13 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (05-12-2026)
+# Lines below cover only the files added on 05-12-2026.
+0c71eaa187f3cc47c450f414f03e552aaf45c293e028d1c3dd823af6f2fdfd62     150221  35-2021-central-tax.txt  (from 3cf07922-notfctn-35-central-tax-english-2021.pdf)
+a3e1db501461735179cd38b34801ad649f2e0e231fbcdd44535567d1811998c2     205383  01-2022-central-tax.txt  (from 512e6f54-notfctn-01-2022-English_1.pdf)
+bd42e41778deb697eae2d539506d51f425692cd983d1fbe4edd1a3d48cf2ef71     204150  17-2022-central-tax.txt  (from 414c6f1c-17-2022-ct-eng.pdf)
+7bfff4c6a0e1be844212280b2b3b397217eed2909d3dca564563c35cc02418a2     201776  10-2023-central-tax.txt  (from ct-10-2023.pdf)
+fdb2b828b6e3048e9725b8ea09bd5f576c63a711450b273d129eb9a361dc3fbe     112488  15-2024-central-tax.txt  (from ct-15-2024.pdf)
+fc9e9d83f5506dc14cad21bbc79175541520b67ff95bc576f76fb7eceeb50459     798361  13-2025-central-tax.txt  (from 57084b94-centaltax-13-2025.pdf)
+5546720d0ff3a551ca80fe3e12c8e20e16da0565e5476c3c7a4137b0bf25ac2c     123136  15-2025-central-tax.txt  (from 05e292c7-centaltax-15-2025.pdf)
+0362838d241f2e6752deb1ef93e0418e55418da3a67a4cf1f4294e7b7cf8b4f5     552779  09-2025-central-tax-rate.txt  (from 81a11473-09-2025-CTR-eng.pdf)
+1b1b174cda87f14f587540ff2e5e14b288993ddae2cb89f24e744d1400ccdbde     113190  02-2025-compensation-cess-rate.txt  (from 5e137eb7-02-2025-CSR-Eng.pdf)
+815b15d4e03845a9be895945ced455f88ee102fe0bff4cdc2733cc82d45ffc5a     561435  cgst-rules-consolidated-to-2022-12-26-part-1.txt  (from 8d1677a1-download_3-1.pdf)
+c48215b05f71ade73ef5ce14bc15dd09cb1d8baa663200373d5c7e1c350c8a70     592480  cgst-rules-consolidated-to-2022-12-26-part-2.txt  (from e6cd0b1f-download_3-2.pdf)

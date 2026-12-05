@@ -379,7 +379,7 @@ class DemoIncomeTax:
     shares and a deduction the client has proof of are things somebody tells the CA; the business income is NOT here,
     because the books hold it (the seeder asks the book-to-tax bridge). No rate, slab, limit or rule appears: every
     figure that is tax is the engine's answer to these facts. A client with a business that owns assets cannot have a
-    computed return from the books until the section 32 block rates are entered by a human (POST-C-205), so such a
+    computed return from the books until the section 32 block rates are entered by a human (POST-A-634), so such a
     client carries only what needs no computation (`losses`) and no `itr_form`, UNLESS it is on the section 44AD
     presumptive scheme, which allows depreciation as part of the deemed income and needs no section 32 figure. A client
     with losses carries no `itr_form` either: a computation prepared here sets no loss off.
@@ -1976,7 +1976,7 @@ def build(financial_year: str = "2025-26") -> DemoFirm:
                             "reconciliation is judged on",
                # A business loss from the year before these books begin, as the previous accountant's return left it. No
                # return is prepared: the client owns assets, so its section 32 allowance, and with it the book-to-tax
-               # bridge, waits on the block rates a human enters (POST-C-205).
+               # bridge, waits on the block rates a human enters (POST-A-634).
                income_tax=DemoIncomeTax(losses=(
                    DemoLoss("business", earlier_ay, 12_00_000_00,
                             "Brought forward from the previous accountant's return"),)),

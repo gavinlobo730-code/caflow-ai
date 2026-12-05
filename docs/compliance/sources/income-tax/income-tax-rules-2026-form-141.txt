@@ -1,0 +1,400 @@
+                                                             FORM NO. 141
+                                                   [See rules 218(3) and 219(5)]
+        Challan-cum-statement of deduction of tax under section 393(1) [Table Sl. No. 2(i), 3(i), 6(ii) and 8(vi)]
+                                     1[and section 393(2) [Table Sl. No. 17]]
+
+
+                                                Part A: Particulars of the deductor
+
+
+ Acknowledgement Number:                    Date of E-filing:     Tax year of transaction:         Month of deduction: mm/yyyy
+   1.            Name                                                          (refer Note 1)
+   2.            Address                                                       (refer Note 2)
+   3.            Permanent Account
+                 Number
+   4.            Email id
+   5.            Contact number                   Country Code                                      Number
+
+
+
+   6.            Nature of Transaction      o     Payment of rent
+                 (select one)               o     Transfer of immovable property
+                                            o     Payment by way of commission/brokerage or fee for professional services
+                                                  or payment in pursuance of a contract
+                                            o     Transfer of virtual digital asset
+                                                 1
+                                            ○      [Transfer of any immovable property by a non-resident
+                                                 to a resident individual or Hindu undivided family]
+
+                                                   Part B: Transaction Details
+
+                  Schedule A: TDS on rent paid by Individual/HUF under section 393(1) [Table: Sl.No. 2(i)]
+ 1. Address of property rented                                                    (refer Note 2)
+ (i )
+
+ (ii) Type of property                               o   Land or
+      (select one)                                   o   Building or
+                                                     o   Land and building both
+(iii ) Details in respect of all tenant/lessee/payer:
+        Sl.             Permanent Account          Name                  Proportion of rent to be paid/credited by the
+        No.                 Number                                                 tenant/lessee/payer (%)
+         (i)                                     (refer Note
+                                                      1)
+         (ii)                                    (refer Note
+                                                      1)
+         .....                                                                             Total: 100%
+(iv) Details of all deductees (landlord/lessor/payee): (refer Note 4)
+         Sl.        Permanent   Name Contact      Email id       Proportion of rent to be received by the landlord/lessor/payee (%)
+         No.         Account         Number
+                     Number
+         (i)                    (refer
+                                 Note
+                                  1)
+         (ii)                   (refer
+
+
+______________________________
+  1. Inserted by the IT (Fifth Amdt.) Rules, 2026, w.e.f. 1-10-2026.
+                                Note
+                                 1)
+         .....                                                                                 Total: 100%
+ 2.     Period of tenancy during tax year
+        (in months)
+ 3.     Is the income tax being deducted                               (End of the tax year / End of the tenancy)
+        due to the end of the tax year or
+        due to end of the tenancy? (select
+        one)
+ 4.     Total amount of rent
+        credited/paid during the tax year
+ 5.     Total amount of rent
+        credited/paid in last month
+ 6.     Deductee wise TDS details:
+                 Permanent Name of                               in respect of deductee mentioned in column (B)
+        Sl.       Account deductee      Amount         Amount of tax             Date of       Certificate         Rate at     Date of
+        No         Number               on which     deducted at source      credit/payment     Number            which tax   deduction
+         .           of                   tax is        in respect of        (dd/mm/yyyy)        under            deducted
+                  deductee              liable to   deductee mentioned                          section             (refer
+                                            be         in column (B)                           395(1), if          Note 3)
+                                        deducted                                               applicable
+                                       in respect
+                                            of
+                                        deductee
+                                       mentioned
+                                       in column
+                                         (B) (In
+                                           Rs.)
+        (A)         (B)      (C)          (D)                (E)                   (F)             (G)              (H)          (I)
+        (i)                 (refer
+                             Note
+                              1)
+        (ii)                (refer
+                             Note
+                              1)
+          .....
+                                     Total:         Total:
+
+
+
+                 Schedule B: TDS on transfer of immovable property under section 393(1) [Table: Sl. No. 3(i)]
+
+                                                                    Particulars
+ 1.     Address of property transferred/to be           (refer Note 2)
+ (i)    transferred
+(ii)    Type of immovable property                           o      Land (other than agricultural land)
+        (select one)                                         o      Building or part of a building
+(iii)   Details of all buyers
+
+        Sl.         Permanent Account Number                 Name                 Proportion of total sale consideration to be
+        No.                                                                            paid/credited by the buyer (%)
+         (i)                                             (refer Note
+                                                              1)
+      (ii)                                         (refer Note
+                                                        1)
+      …                                                                                    Total: 100%
+(i   Details of all deductees (sellers): (refer Note 4)
+v)
+     Sl.     Perman      Name        Contact          Email id             Proportion of total sale consideration to be
+     No.       ent                   Number                                    received/debited by the seller (%)
+             Accoun
+                t
+             Number
+      (i)                 (refer
+                         Note 1)
+      (ii)                (refer
+                         Note 1)
+      …                                                                                    Total: 100%
+2.   Date of agreement                                                            (dd/mm/yyyy)
+3.   Date of registration (if available)                                          (dd/mm/yyyy)
+4.   Total Stamp Duty Value of the
+     property
+5.   Total sale consideration in respect of
+     the property
+6.   Is the payment being made in                                           (Lumpsum / Instalments)
+     lumpsum or instalments?
+     (a) If in instalments, whether first,              o    First instalment
+     subsequent or last instalment                      o    Subsequent instalment
+     (select one)                                       o    Last instalment
+
+
+     (b) In case of subsequent or last
+     instalment, please mention the
+     previous acknowledgement number
+     (c) In case of last instalment, total
+     consideration paid/credited (including
+     payment in this instalment)
+7.   Transaction Details
+
+     Sl. PAN        Name                              in respect of deductee mentioned in column (B)
+     No. of the     of the
+         deduct     deduct    Proportio          Total       Amount      Amo      Amo      Date     Certifi    Rate        Date
+         ee         ee        nate             amount       paid/cred      unt    unt of     of       cate       at         of
+                              amount         paid/cred        ited in      on      tax     credit   Numb      which       deduct
+                              of stamp          ited in       present    which    deduc       /         er      tax        ion
+                              duty            previous      transactio   tax is   ted at   paym      under    deduc
+                              value          instalmen           n       liable   sourc     ent     section   ted at
+                                              ts, if any                 to be      e               395(1)    sourc
+                                                                         deduc                         , if      e
+                                                                           ted                      applic    (refer
+                                                                                                      able     Note
+                                                                                                                 3)
+     (A)     (B)      (C)          (D)          (E)              (F)      (G)      (H)      (I)       (J)      (K)         (L)
+
+     (i)             (refer
+                      Note
+                       1)
+              (ii)                   (refer
+                                      Note
+                                       1)
+
+              …
+
+
+            Schedule C: TDS on payment made by Individual / HUF to Contractor / Professionals under section 393(1)
+                                                   [Table Sl. No. 6(ii)]
+                                                                         Transaction Details
+  Sl.           Perma            Name         Nature of       Date       Aggregate     Amount           Date     Amo        Certifi           Rate       Amo       Date
+  No.            nent            of the       payment          of              of      paid/cre           of       unt       cate              at         unt       of
+                Accou            Dedu         (work in       contra      payments/      dited           paym       on       Numb             whic        of tax   deduc
+                   nt             ctee     pursuance of a      ct/          credit                       ent/    whic          er            h tax       dedu      tion
+                Numb                         contract or     agree       during the                     credit   h tax      under            dedu         cted
+                 er of                     commission/br      ment          period                                  is      sectio            cted         at
+                  the                        okerage or                    from 1st                              liable        n               at        sourc
+                deduct                         fee for                     April to                              to be      395(1)           sourc          e
+                   ee                       professional                 the end of                              dedu         , if              e
+                                              services)                  the month                                cted      applic           (refer
+                                                                          in which                                  at       able             Note
+                                            (select one)
+                                                                              the                                sourc                         3)
+                                                                          payment                                   e
+                                                                          has been
+                                                                         made/cred
+                                                                             ited
+  (A)                (B)          (C)           (D)              (E)        (F)             (G)         (H)       (I)           (J)            (K)        (L)     (M)
+
+   (i)
+
+  (ii)
+
+       ..
+
+
+
+
+            Schedule D: TDS on payment made by Individual/HUF on transfer of Virtual Digital Asset (VDA) under
+                                           section 393(1) [Table Sl. No. 8(vi)]
+                                                                         Transaction Details
+ Type of transaction                                                                                      Cash
+ (select one) (refer Note 5)                                                                              In kind/ In exchange of another VDA
+ Sl          Perm          Nam      Dat      Total       Amount           Date of      Details of tax deposited,          Am          Certi      Rate      Am     Date
+  .          anent         e of     e of     value     paid/credited      paymen       where payment made is              ount        ficat        at      ount     of
+ N           Acco          the      Tra       of          (in Rs.)        t/credit    in kind or in exchange of             on          e         whi        of   dedu
+ o.           unt          Ded      nsfe    Consid                                               VDA                      whic        Num          ch       tax   ction
+             Num           ucte     r of    eration                                                                          h         ber        tax      ded
+                                                      in    in     In                 Am      BS        Date     Cha
+              ber           e       VD                                                                                     tax        unde         to      ucte
+                                                      ca    ki    exch                ount     R         on      llan
+             of the                  A                                                                                      is          r          be      d at
+                                                      sh    nd    ange                  of    cod       whic     seri
+             dedu                                                                                                         liabl       secti       ded      sour
+                                                                   of                  tax     e        h tax     al
+              ctee                                                                                                         e to        on        ucte        ce
+                                                                  anot                paid              depo      nu
+                                                                                                                            be        395(         d
+                                                                   her                                  sited    mb
+                                                                                                                          dedu        1), if     (refe
+                                                                   VD                                             er
+                                                                                                                          cted        appli         r
+                                                                    A
+                                                                                                                                      cable       Not
+                                                                                                                                                  e 3)
+(A)           (B)          (C)      (D)       (E)     (F) (G)      (H)       (I)      (J)     (K)        (L)     (M)      (N)          (O)       (P)        (Q)    (R)
+
+(i)
+
+(ii)
+
+  ..
+                 2[Schedule E: TDS on any consideration on transfer of any immovable property
+                                  covered under section 393(2)[Table: Sl. No. 17]
+                                                          Particulars
+1.(i) Address of property transferred/to be         (refer Note 2)
+      transferred
+(ii) Type of immovable property                           O   Land (other than agricultural land)
+      (select one)                                        O   Building or part of a building
+                                                          O   Both
+(iii) Details of all buyers
+      Sl.        Permanent Account Number             Name                Proportion of total sale consideration to be
+      No.                                                                      paid/credited by the buyer (%)
+       (i)                                            (refer
+                                                     Note 1)
+      (ii)                                            (refer
+                                                     Note 1)
+       …                                                                                  Total: 100%
+(iv) Details of all deductees (sellers): (refer Note 4)
+                                                                     (refer Note 6)
+      Sl. Permanent Name Status Contact              Email-       Address      Tax        Tax                Proportion
+      No. Account    (C)  (D) Number                 id (F)         in the  residency Identification           of total
+      (A) Number,                 (E)                              country certificate Number (I)                sale
+              if                                                      or     Number                         consideration
+           available                                              specified    (H)                              to be
+             (B)                                                  territory                                   received/
+                                                                   outside                                     debited
+                                                                   India of                                     by the
+                                                                    which                                       seller
+                                                                  deductee                                     (%) (J)
+                                                                     is a
+                                                                   resident
+                                                                     (G)
+       (i)                (refer (refer                               (refer     (refer      (refer Note
+                           Note Note                                 Note 2)    Note 8)           9)
+                            1)     7)
+      (ii)                (refer (refer                               (refer     (refer      (refer Note
+                           Note Note                                 Note 2)    Note 8)           9)
+                            1)     7)
+       ...                                                                                                 Total: 100%
+ 2.   Date of agreement                                                               (dd/mm/yyyy)
+ 3.   Date of registration (if available)                                             (dd/mm/yyyy)
+ 4.   Total Stamp Duty Value of the property
+ 5.   Total sale consideration in respect of the
+      property
+ 6.   Is the payment being made in lumpsum or                                  (Lumpsum/Instalments)
+      instalments?
+________________
+2. Inserted by the IT (Fifth Amdt.) Rules, 2026, w.e.f. 1-10-2026.
+     (a) If in instalments, whether first,              O   First instalment
+     subsequent or last instalment (select one)         O   Subsequent instalment
+                                                        O   Last instalment
+     (b) In case of subsequent or last instalment,
+     please mention the previous
+     acknowledgement number
+     (c) In case of last instalment, total
+     consideration paid/credited (including
+     payment in this instalment)
+7.   Transaction Details
+      (i)   PAN of the deductee (seller)
+     (ii) Name of the deductee (seller)
+     (iii) Whether deductee (seller) opting out Yes/No
+           of taxation regime u/s 202(1) for the
+           relevant tax year? (if applicable)
+     (iv) Type of capital gains in the hands of       (Long Term Capital Gains as referred to in section 197(1)/Short
+          deductee (seller)                           Term Capital Gains excluding those referred to in section 196)
+     (v)                  Proportionate amount of
+                          stamp duty value
+                          Total amount
+                          paid/credited in
+                          previous instalments, if
+                          any
+                          Amount paid/credited in
+                          present transaction
+                          Date of credit/payment
+                          Amount on which tax is
+                          liable to be deducted
+                          Rate at which tax
+            In respect    deducted at source
+            of            (refer Note 3)
+            deductee      Certificate Number u/s
+            mentioned     395(1) of the Act, if
+            in row (ii)   obtained by the
+                          deductee
+                          Certificate Number u/s
+                          395(2) of the Act, if
+                          obtained by the deductor
+                          Amount of tax deducted
+                          at source (refer Note 10)
+                          Date of deduction
+                          Unique
+                          acknowledgement
+                          number of the
+                          corresponding Form No.
+                          145, if applicable
+            (Repeat rows (i) to (v) if required)
+                              Part C: Summary of Transactions and Details of Tax, Interest and Fee
+                                  Major      Minor                                                            Challan Identification
+                                  Head       Head                                                               Number (CIN)*
+     Nature of                    Code*      Code*      Amount                           Total    Mode of
+                     Section*                                         Interest   Fee                                          Challan
+    Transaction*                                       deducted*                       Payments   Payment   BSR    Date of
+                                                                                                                               Serial
+                                                                                                            Code   Deposit
+                                                                                                                              Number
+
+
+
+
+    Notes:
+    1.    In case of individual, the first, middle and last name shall be provided in full without any abbreviations. In any
+          other case also, name shall be provided in full.
+    2.    The address shall contain i. Country/Region, ii. Flat/Door/Building, iii. Road/Street/ Block/Sector, iv. PIN/ZIP
+          Code, v. Post Office, vi. Area/locality, vii. District, viii. State.
+    3.    Tax to be deducted at––
+          (a) at the rate as per the provision of the Act; or
+          (b) higher rates where provisions of section 397(2) are applicable; or
+                                                                                                                   3
+          (c) at the rate mentioned in the certificate issued under section 395(1) by the Assessing Officer [or under section
+              395(6) issued by the prescribed income-tax authority, as the case may be].
+
+    4.    Details of multiple deductees can be filled in the relevant schedule in the same Form, where the deductees are of
+          similar status i.e. corporate or non-corporate. However, where deductees are of different status, separate Forms
+          are to be filed for corporate deductee(s) and non-corporate deductee(s).
+    5.    (i) Select ―
+                     Type of Transaction‖ as cash, in case, consideration is wholly in cash or partly in cash and partly in
+          kind but the part in cash is sufficient to meet the liability of deduction of tax in respect of whole of such transfer.
+          (ii) Select ―Type of Transaction‖ as in kind/ in exchange of another VDA, in case, consideration is wholly in kind
+          or partly in cash and partly in kind but the part in cash is not sufficient to meet the liability of deduction of tax in
+          respect of whole of such transfer.
+4
+ [6. (a) Contact Number, Email id and Address in the country or specified territory outside India of which
+     deductee is a resident is to be mandatorily provided whether PAN of the non-resident is available or not.
+         (b) In case of non-availability of PAN of the non-resident, details as mentioned in column no. (H) and (I) of
+         Sl. No. 1(iv) of Schedule E are required to be furnished as per rule 217 for ensuring that tax is not deducted at
+         higher rate.
+    7. Fill one of the following in column 1(iv)(D) of Schedule E:
+           Sl. No.       Status       Description
+              1             01        Company, other than domestic company
+              2             02        Individual
+              3             03        Hindu undivided family
+              4             04        Association of Persons (AOP) except in case of AOP consisting of only companies as
+                                      its members
+              5             05        Association of Persons (AOP) consisting of only companies as its members
+              6             06        Co-operative society
+              7             07        Firm
+              8             08        Body of individuals
+              9             09        Artificial juridical person
+             10             10        Others
+
+    8. Tax residency certificate is a certificate of being resident in any country or specified territory outside India
+       from the Government of that country or specified territory if the law of that country or specified territory
+       provides for issuance of such certificate.
+
+
+______________________________
+      3. Inserted by the IT (Fifth Amdt.) Rules, 2026, w.e.f. 1-10-2026.
+      4. Substituted by the IT (Fifth Amdt.) Rules, 2026, w.e.f. 1-10-2026.
+ 9. Tax identification number of the deductee in the country or specified territory of his residence and in case no
+    such number is available, then a unique number on the basis of which the deductee is identified by the
+    Government of that country or the specified territory of which he claims to be a resident.
+10. Amount of tax deducted at source shall include surcharge, if applicable, and cess.
+11. In case of more than one deductor, each deductor has to file separate form.
+12. Some of the information in the form would be pre-filled to the extent possible.
+13. Amounts to be filled in ` unless otherwise provided.]
+

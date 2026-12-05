@@ -1,0 +1,4 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (05-12-2026)
+0d4878fc53a2bde868c3f2fd5b358309c3a27f021be5f93be2a40cca79a5f29c     178263  maharashtra-pt-rate-schedules.txt  (from 2af6f39b-1760511588PT_Rate_Schedule_updated_0_01.04.2023_1_1.pdf)
+9aa96ef3dc4263281c691c3f454ad71e047bf22b0406ad79ba7f6f4d7aad33e5     214377  maharashtra-pt-schedule-of-rates.txt  (from 716bd9d4-1761635638Schedule_of_Rates_of_Tax_on_Professions_Trades_Callings_and_Employments.pdf)
+529ad0cd6132bb4b827e88ebb848367830f97f7f5b17861f0239a81748c2f24d     232286  maharashtra-pt-amendment-rules-2026-02-28.pdf  (kept as PDF)

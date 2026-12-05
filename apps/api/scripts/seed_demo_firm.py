@@ -1149,7 +1149,7 @@ def _income_tax(api: Api, c, client_id: str, financial_year: str, written: dict)
     come from the doors a CA's screen posts to. Nothing here has a rate, a slab or a limit in it.
 
     A client that owns assets has no computed return, deliberately: its book-to-tax bridge needs the section 32 block
-    rates, which a human enters (POST-C-205), and the bridge says it is incomplete rather than assuming them. The
+    rates, which a human enters (POST-A-634), and the bridge says it is incomplete rather than assuming them. The
     fixture gives such a client no `itr_form`, so the demo shows the refusal and not a made-up number.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT: nothing here reaches the income-tax portal, and the acknowledgement
     number stored on a seeded return is labelled as a seed's.
