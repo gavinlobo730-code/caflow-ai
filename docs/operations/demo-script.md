@@ -29,7 +29,7 @@ holds the sentence, the long form, the forbidden words, the ids this file cites 
    written by `apps/api/scripts/seed_demo_firm.py`. That script has not been run against the deployment yet
    (PRE-B-001), so until it has there is no firm to demonstrate on. After seeding, open **Verify Books**, the
    **GSTR-1** and **GSTR-3B** tabs and the client's overview, and stop if anything is empty or red. Stay on
-   FY 2025-26, the year the product has verified (section 6).
+   FY 2025-26, the seeded books' year (section 6).
 3. Sign-in. A Partner account with its authenticator code to hand: a second factor is required in
    production (the security status screen showed it on, 16 Nov 2026).
 4. The AI. Press **Check now** for Groq and for Gemini on Settings, AI status, once before anyone arrives.
@@ -140,24 +140,27 @@ the product's source. Cut from the bottom if time is short: first the Schedule I
 
 ## 6. Avoid or explain
 
-The Decision column is a proposal that the owner overwrites in the cell (PRE-B-004). **avoid** means do not
+The Decision column was decided on 6 December 2026 under the owner's standing rule that Claude decides an open
+question; the owner may still overwrite any cell. Each row cites the open item that, once
+done, lets the row go. The row that steered round anything dated FY 2026-27 went the same day: that year's
+income-tax and TDS rates were read against the Finance Act 2026 and the Income-tax Act 2025 and are marked
+verified. **avoid** means do not
 open it and do not volunteer it; if a CA opens it, say the line. **explain** means open it if asked and say
 the line. A row whose register row is marked unsafe (the screen's words overstate what it does) is always
 avoid: a screen that overstates is steered round, not explained away.
 
 | Decision | Screen or claim | The line to say if it comes up | Held by |
 |---|---|---|---|
-| avoid | Anything dated FY 2026-27: income-tax, TDS and payroll-withholding figures, the assistant's statutory brief, a payroll run for that year | "Last year's rates are carried forward for FY 2026-27 and the screen says they are not yet verified. The seeded books are FY 2025-26, which is." | PRE-B-004 |
-| avoid | A payroll month that ended on or after 21 November 2025: the PF wage base | "From that date PF follows the wage definition in the Code on Social Security. That reading is corroborated from secondary sources only and is not yet verified, so a CA computing on basic plus DA will see different figures." | PRE-B-004 |
-| avoid | The ECR file under Payroll, File | "The file is produced from the payslips. Its line layout has not been checked against an EPFO sample, so I will not call it ready to upload." | PRE-B-004 |
-| avoid | Importing a real AIS | "The importer's field names have not been checked against a real portal download." | PRE-B-004 |
-| avoid | Uploading a CA's own Form 26AS | "It reads tab or pipe separated text and refuses anything else in words naming the lines it skipped. It has not been run on a real file from the portal." | PRE-B-004 |
-| explain | `/practice/profitability` on the seeded firm: pick Financial year 2025-26 (the seeded books' year) | "Revenue is the fee before GST on invoices that are issued; cost is the seeded member's cost per hour, a figure the demo data supplies and not a real rate, times the hours recorded. Realization is a dash because the demo's hours are not billable: this practice bills a fixed fee. Nothing here has been walked on the live deployment yet." | PRE-B-004 |
-| avoid | Saying the GSTR-1 or GSTR-3B file was accepted by the department's offline tool | "I will not say that. No accepted-upload record exists." | PRE-B-004 |
-| explain | The IMS, DSC and MCA-signatory sentences in the filing walk-throughs | "They are worded as reported in the department's own notes and say to confirm on the portal. Treat them as a guide to the sequence, not as the rule." | PRE-B-004 |
-| explain | Payroll for a state other than Maharashtra, Tamil Nadu, Karnataka or West Bengal | "Four states' professional-tax slabs are modelled. For any other state the run reports a gap instead of deducting. The seeded employees are in Mumbai, so it will not show unless you ask." | PRE-B-004 |
-| avoid | The s.89 relief worksheet for arrears before FY 2025-26 | "The relief compares years at their own rates, and the rate tables hold only FY 2025-26 and 2026-27, so earlier years are refused." | PRE-B-004 |
-| explain | "Nothing files, so it is not finished" | The sentence in section 2, and the banner on the walk-through. | PRE-B-004, COMING-010 |
+| avoid | A payroll month that ended on or after 21 November 2025: the PF wage base | "From that date PF follows the wage definition in the Code on Social Security. That reading is corroborated from secondary sources only and is not yet verified, so a CA computing on basic plus DA will see different figures." | POST-C-121 |
+| avoid | The ECR file under Payroll, File | "The file is produced from the payslips and its columns follow EPFO's own manual. No file has been uploaded to the portal yet, so I will not call it ready to upload." | POST-C-128 |
+| avoid | Importing a real AIS | "The importer's field names have not been checked against a real portal download." | POST-C-074 |
+| avoid | Uploading a CA's own Form 26AS | "It reads tab or pipe separated text and refuses anything else in words naming the lines it skipped. It has not been run on a real file from the portal." | POST-C-080, POST-B-138 |
+| explain | `/practice/profitability` on the seeded firm: pick Financial year 2025-26 (the seeded books' year) | "Revenue is the fee before GST on invoices that are issued; cost is the seeded member's cost per hour, a figure the demo data supplies and not a real rate, times the hours recorded. Realization is a dash because the demo's hours are not billable: this practice bills a fixed fee. Nothing here has been walked on the live deployment yet." | PRE-B-008 |
+| avoid | Saying the GSTR-1 or GSTR-3B file was accepted by the department's offline tool | "I will not say that. No accepted-upload record exists." | POST-C-032 |
+| explain | The IMS, DSC and MCA-signatory sentences in the filing walk-throughs | "They are worded as reported in the department's own notes and say to confirm on the portal. Treat them as a guide to the sequence, not as the rule." | POST-C-176, POST-B-258 |
+| explain | Payroll for a state other than Maharashtra, Tamil Nadu, Karnataka or West Bengal | "Four states' professional-tax slabs are modelled. For any other state the run reports a gap instead of deducting. The seeded employees are in Mumbai, so it will not show unless you ask." | POST-C-134, POST-C-146 |
+| avoid | The s.89 relief worksheet for arrears before FY 2025-26 | "The relief compares years at their own rates, and the rate tables hold only FY 2025-26 and 2026-27, so earlier years are refused." | POST-C-084, POST-C-136 |
+| explain | "Nothing files, so it is not finished" | The sentence in section 2, and the banner on the walk-through. | COMING-010 |
 | explain | The File (demo) walk-throughs for GSTR-1, GSTR-3B, GSTR-9, TDS, ITR and MCA, and what each says changes when filing is real | "Nothing is transmitted. At the end the screen says which registration would change it, and that the signature stays the taxpayer's." | COMING-010, COMING-011, COMING-012, COMING-013, COMING-014, COMING-015, COMING-018 |
 | avoid | The last stage of the PF and ESI walk-throughs | "The file is produced today. That paragraph is worded as if it were not." | COMING-016, COMING-017 |
 | avoid | Pay Now in the client portal, the payment link on an invoice and the Pay Now button in an emailed invoice | "Online payment is not switched on yet: it needs a payment gateway account that the owner holds. I will not click it." | COMING-001 |
@@ -227,7 +230,9 @@ Why the others are on the list:
 - Write down, in the CA's words, every question this script did not answer.
 - Write down every screen that failed. A server error ends with a reference code; keep it, and
   `docs/operations/finding-one-request.md` says what to do with it.
-- Ask which states their payroll staff are in (PRE-B-004), how many CAs attended and whether any wants to try
+- Ask which states their payroll staff are in (the owner said on 30 November 2026 that the practising CA
+  attending is in Maharashtra, which is modelled; POST-C-134 adds a state), how many CAs attended and whether
+  any wants to try
   their own client's data (PRE-C-001).
 - Write down which registrations they asked about and whether the sentence in section 2 was enough or was
   challenged.
