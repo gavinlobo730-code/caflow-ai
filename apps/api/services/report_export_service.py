@@ -82,6 +82,9 @@ REPORTS: dict[str, tuple[str, ...]] = {
     B.AR_AGEING: (PDF,),
     B.AP_AGEING: (PDF,),
     B.DAY_BOOK: (PDF, XLSX),
+    # POST-B-171: the two statements a CA hands a banker, from the same functions the screen calls.
+    B.PROFIT_LOSS: (PDF, XLSX),
+    B.BALANCE_SHEET: (PDF, XLSX),
 }
 
 
@@ -195,6 +198,12 @@ def _document(report: str, fmt: str, *, svc, db, firm_id: str, client_id: str,
         cf = svc.cash_flow_statement(firm_id, client_id, p.get("start_date"),
                                      p.get("end_date"), basis=basis)
         return B.cash_flow_document(cf, basis=basis)
+    if report == B.PROFIT_LOSS:
+        pl = svc.profit_loss(firm_id, client_id, p.get("start_date"), p.get("end_date"), basis=basis)
+        return B.profit_loss_document(pl, basis=basis)
+    if report == B.BALANCE_SHEET:
+        bs = svc.balance_sheet(firm_id, client_id, p.get("as_of_date"), basis=basis)
+        return B.balance_sheet_document(bs, basis=basis)
     if report == B.AR_AGEING:
         from services.customer_statement_service import customer_statement_service
         data = customer_statement_service.ar_aging(db, firm_id, client_id, p.get("as_of"))

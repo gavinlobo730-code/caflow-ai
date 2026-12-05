@@ -2469,6 +2469,12 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
     () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
     [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan],
   );
+  // The whole window as ONE statement for the server-made file, the way the cash flow's export does (POST-B-171): the columns on
+  // screen split it, and the file is the period they add up to.
+  const overall = useMemo(
+    () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, "total", undefined, ledgerSpan)[0],
+    [periodMode, financialYear, customFrom, customTo, ledgerSpan],
+  );
   const splitNotice = useMemo(
     () => periodSplitNotice(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
     [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan],
@@ -2635,6 +2641,9 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
           />
           <BasisToggle />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          {/* The server-made Profit and Loss for the whole period, from the same function the columns call (POST-B-171). */}
+          <ReportExportButtons report="profit-loss" clientId={clientId} formats={["pdf", "xlsx"]}
+            params={{ start_date: overall.start, end_date: overall.end, basis }} disabled={plExportDisabled || overall.start > overall.end} />
           <button
             onClick={() => {
               // A period whose read failed is refused in words, never written as 0.00 (POST-A-464).
@@ -2810,6 +2819,12 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
   const columnDefs = useMemo(
     () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
     [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan],
+  );
+  // The whole window as ONE statement for the server-made file, the way the cash flow's export does (POST-B-171): the columns on
+  // screen split it, and the file is the period they add up to.
+  const overall = useMemo(
+    () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, "total", undefined, ledgerSpan)[0],
+    [periodMode, financialYear, customFrom, customTo, ledgerSpan],
   );
   const splitNotice = useMemo(
     () => periodSplitNotice(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
@@ -2998,6 +3013,9 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
           />
           <BasisToggle />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
+          {/* The server-made Balance Sheet as at the period's end, from the same function the columns call (POST-B-171). */}
+          <ReportExportButtons report="balance-sheet" clientId={clientId} formats={["pdf", "xlsx"]}
+            params={{ as_of_date: overall.end, basis }} disabled={bsExportDisabled} />
           <button
             onClick={() => {
               // A period whose read failed is refused in words, never written as 0.00 (POST-A-464).

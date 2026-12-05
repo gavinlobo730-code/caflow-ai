@@ -155,6 +155,11 @@ def _no_document(what: str) -> str:
     return f"The server makes no {what} document, so there is nothing to prepare or mail."
 
 
+def _waits_for_the_run_register(what: str) -> str:
+    return (f"The {what} can be downloaded as a PDF or a spreadsheet, but a schedule of it is not offered yet: the register of "
+            "prepared runs does not accept it so far.")
+
+
 #: The stored vocabulary, in the order a picker shows it. The LAST five ids are the ones the table's CHECK allows
 #: today (a row written by the old screen can hold any of them); the four available kinds in front are new values,
 #: which the run-table migration adds to that CHECK. A report becomes schedulable by giving it an `export_id` and
@@ -164,10 +169,10 @@ REPORT_KINDS: tuple[ReportKind, ...] = (
     ReportKind("cash_flow", "Cash Flow Statement", "cash-flow", PERIOD, True),
     ReportKind("ar_ageing", "Receivables Ageing", "ar-ageing", LIVE, True),
     ReportKind("ap_ageing", "Payables Ageing", "ap-ageing", LIVE, True),
-    ReportKind("pl", "Profit and Loss Statement", None, PERIOD, False,
-               _no_document("Profit and Loss")),
-    ReportKind("balance_sheet", "Balance Sheet", None, AS_AT, False,
-               _no_document("Balance Sheet")),
+    # The server makes both documents since POST-B-171 (5-12-2026); a schedule of either waits for the register of prepared runs
+    # to accept the kind (a migration, POST-A-622), so neither is offered yet and the reason says so rather than "no document".
+    ReportKind("pl", "Profit and Loss Statement", None, PERIOD, False, _waits_for_the_run_register("Profit and Loss")),
+    ReportKind("balance_sheet", "Balance Sheet", None, AS_AT, False, _waits_for_the_run_register("Balance Sheet")),
     ReportKind("gst_summary", "GST Summary", None, PERIOD, False,
                _no_document("GST summary")),
     ReportKind("tds_summary", "TDS Summary", None, PERIOD, False,
@@ -182,6 +187,8 @@ NOT_SCHEDULABLE_EXPORTS: dict[str, str] = {
     "ledger": "A ledger is one account's book and a schedule names no account, so a ledger cannot be scheduled.",
     "day-book": "The Day Book lists every entry in a period and is downloaded from its own tab for the period you choose; "
                 "it is not offered as a scheduled report.",
+    "profit-loss": _waits_for_the_run_register("Profit and Loss"),
+    "balance-sheet": _waits_for_the_run_register("Balance Sheet"),
 }
 
 #: For each export, the query parameter `report_export_service` reads the period's dates from. Keyed by the export's

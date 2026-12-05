@@ -47,6 +47,8 @@ CASH_FLOW = "cash-flow"
 AR_AGEING = "ar-ageing"
 AP_AGEING = "ap-ageing"
 DAY_BOOK = "day-book"
+PROFIT_LOSS = "profit-loss"
+BALANCE_SHEET = "balance-sheet"
 
 #: A sheet's name may not carry these, nor exceed 31 characters.
 _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
@@ -392,6 +394,98 @@ def cash_flow_document(cf: dict, *, basis: str = "accrual") -> ReportDocument:
                       rows=tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),), notes=tuple(notes),
         file_stem=f"cash-flow-{start}-to-{end}", sheet_name="Cash Flow",
+    )
+
+
+# ── Profit and Loss, and the Balance Sheet (POST-B-171) ───────────────────────
+
+def _section_lines(section: dict, amount_key: str, *, report: str) -> tuple[list[Row], int]:
+    """A section's account lines, and its total, refused if the lines do not add up to the total the report returned."""
+    label = section.get("label") or ""
+    lines = list(section.get("lines") or [])
+    total = int(section.get("total_paise") or 0)
+    added = sum(int(ln.get(amount_key) or 0) for ln in lines)
+    if added != total:
+        raise ExportRefused(
+            f"The {report}'s {label or 'section'} does not add up: its lines come to {_rs(added)} and its total is {_rs(total)}. "
+            "Nothing was printed; open the report on the screen and tell us, because a statement that does not add up is not sent.")
+    rows = [Row((f"{ln.get('account_code') or ''}  {ln.get('account_name') or ''}".strip(), int(ln.get(amount_key) or 0)))
+            for ln in lines]
+    return rows, total
+
+
+def profit_loss_document(pl: dict, *, basis: str = "accrual") -> ReportDocument:
+    """The Profit and Loss the screen shows, as a document: Revenue, Cost of Sales, Gross Profit, Operating Expenses, Net Profit.
+    Every figure is the report's own; the document only checks that each section adds up and that the two profits follow from them."""
+    rows: list[Row] = []
+    totals = {}
+    for key, fallback in (("revenue", "Revenue"), ("cost_of_sales", "Cost of Sales"), ("operating_expenses", "Operating Expenses")):
+        section = pl.get(key) or {}
+        label = section.get("label") or fallback
+        lines, total = _section_lines(section, "amount_paise", report="Profit and Loss")
+        totals[key] = total
+        rows.append(Row((label, None), SECTION))
+        rows.extend(lines)
+        rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total), EMPHASIS))
+        if key == "cost_of_sales":
+            gross = int(pl.get("gross_profit_paise") or 0)
+            if gross != totals["revenue"] - totals["cost_of_sales"]:
+                raise ExportRefused("The Profit and Loss's gross profit is not its revenue less its cost of sales. Nothing was printed; "
+                                    "open the report on the screen and tell us.")
+            rows.append(Row(("Gross profit", gross), EMPHASIS))
+    net = int(pl.get("net_profit_paise") or 0)
+    if net != int(pl.get("gross_profit_paise") or 0) - totals["operating_expenses"]:
+        raise ExportRefused("The Profit and Loss's net profit is not its gross profit less its operating expenses. Nothing was printed; "
+                            "open the report on the screen and tell us.")
+    rows.append(Row(("Net profit" if net >= 0 else "Net loss", net), EMPHASIS))
+    start, end = pl.get("start_date") or "", pl.get("end_date") or ""
+    return ReportDocument(
+        report_id=PROFIT_LOSS, title="Profit and Loss", subject="", period=f"{start} to {end}",
+        tables=(Table(columns=(Column("particulars", "Particulars", TEXT, 4.2), Column("amount", "Amount", MONEY, 1.4)),
+                      rows=tuple(rows)),),
+        meta=(("Basis", _basis_label(basis)),),
+        notes=("Every figure is the Profit and Loss the screen shows for the same client, period and basis.",),
+        file_stem=f"profit-and-loss-{start}-to-{end}", sheet_name="Profit and Loss",
+    )
+
+
+def balance_sheet_document(bs: dict, *, basis: str = "accrual") -> ReportDocument:
+    """The Balance Sheet the screen shows, as a document: assets, then liabilities, then equity, section by section. Each section must
+    add up to the total the report returned, or nothing is printed; a balance sheet whose two sides differ is printed with that said,
+    as the trial balance is, because it is a fact about the books and not a slip in the document."""
+    rows: list[Row] = []
+    side_totals = {}
+    for key, heading in (("assets", "Assets"), ("liabilities", "Liabilities"), ("equity", "Equity")):
+        rows.append(Row((heading, None), SECTION))
+        side = 0
+        for section in bs.get(key) or []:
+            label = section.get("label") or heading
+            lines, total = _section_lines(section, "balance_paise", report="Balance Sheet")
+            rows.append(Row((label, None), SECTION))
+            rows.extend(lines)
+            rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total), EMPHASIS))
+            side += total
+        side_totals[key] = side
+    assets, le = int(bs.get("total_assets_paise") or 0), int(bs.get("total_liabilities_equity_paise") or 0)
+    if assets != side_totals["assets"] or le != side_totals["liabilities"] + side_totals["equity"]:
+        raise ExportRefused("The Balance Sheet's totals are not the sum of its sections. Nothing was printed; open the report on the "
+                            "screen and tell us.")
+    rows.append(Row(("Total assets", assets), EMPHASIS))
+    rows.append(Row(("Total liabilities and equity", le), EMPHASIS))
+    notes = ["Every figure is the Balance Sheet the screen shows for the same client, date and basis."]
+    if bs.get("is_balanced", assets == le):
+        notes.append("The balance sheet balances: total assets equal total liabilities and equity.")
+    else:
+        diff = assets - le
+        notes.append(f"THE BALANCE SHEET DOES NOT BALANCE. Assets exceed liabilities and equity by {_rs(diff)}." if diff > 0 else
+                     f"THE BALANCE SHEET DOES NOT BALANCE. Liabilities and equity exceed assets by {_rs(-diff)}.")
+    as_of = bs.get("as_of_date") or ""
+    return ReportDocument(
+        report_id=BALANCE_SHEET, title="Balance Sheet", subject="", period=f"As at {as_of}",
+        tables=(Table(columns=(Column("particulars", "Particulars", TEXT, 4.2), Column("amount", "Amount", MONEY, 1.4)),
+                      rows=tuple(rows)),),
+        meta=(("Basis", _basis_label(basis)),), notes=tuple(notes),
+        file_stem=f"balance-sheet-{as_of}", sheet_name="Balance Sheet",
     )
 
 

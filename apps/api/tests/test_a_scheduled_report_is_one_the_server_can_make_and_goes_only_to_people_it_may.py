@@ -72,7 +72,19 @@ def test_the_ids_are_unique_and_include_every_value_the_table_can_hold_today():
         "an available kind is a NEW value for the CHECK; the run-table migration widens it")
 
 
-@pytest.mark.parametrize("report_type", ["pl", "balance_sheet", "gst_summary", "tds_summary", "payroll_summary"])
+@pytest.mark.parametrize("report_type", ["pl", "balance_sheet"])
+def test_a_report_the_server_makes_but_the_run_register_does_not_take_is_refused_and_says_it_downloads(report_type):
+    """POST-B-171 made the Profit and Loss and the Balance Sheet downloadable; scheduling them waits for the run register to accept
+    the kind (POST-A-622), and the refusal must not say the server makes no document of a report it now makes."""
+    problem = R.kind_problem(report_type)
+    assert problem.code == "report_unavailable"
+    assert "cannot be scheduled" in problem.sentence and "can be downloaded" in problem.sentence
+    assert "makes no" not in problem.sentence
+    with pytest.raises(ValueError):
+        R.export_params(report_type, R._month_period(2026, 9))
+
+
+@pytest.mark.parametrize("report_type", ["gst_summary", "tds_summary", "payroll_summary"])
 def test_a_report_the_server_makes_no_document_of_is_refused_with_why(report_type):
     problem = R.kind_problem(report_type)
     assert problem.code == "report_unavailable"

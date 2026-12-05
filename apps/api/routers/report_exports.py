@@ -43,7 +43,7 @@ router = APIRouter(prefix="/api/report-exports", tags=["accounting"])
 #: header, so it is refused at the door.
 _DATE = r"^\d{4}-\d{2}-\d{2}$"
 
-ReportName = Literal["ledger", "trial-balance", "cash-flow", "ar-ageing", "ap-ageing", "day-book"]
+ReportName = Literal["ledger", "trial-balance", "cash-flow", "ar-ageing", "ap-ageing", "day-book", "profit-loss", "balance-sheet"]
 
 
 # The privileged client, or None with no database (mock/dev).
@@ -68,8 +68,8 @@ def export_report(
 ):
     """Download one report as a PDF (or, for the ledger, the Day Book and cash
     flow, a spreadsheet). The parameters are the screen's own: `start_date`/`end_date`
-    for the ledger, the Day Book and cash flow, `as_of_date` (+ optional `start_date`) for the
-    trial balance, `as_of` for the two ageing reports."""
+    for the ledger, the Day Book, cash flow and the Profit and Loss, `as_of_date` (+ optional `start_date`) for the
+    trial balance and `as_of_date` for the Balance Sheet, `as_of` for the two ageing reports."""
     assert_client_access(current_user, client_id)
     for label, day in (("start_date", start_date), ("end_date", end_date), ("as_of_date", as_of_date), ("as_of", as_of)):
         problem = real_day_problem(day, label)

@@ -22,7 +22,9 @@ export type ExportReport =
   | "cash-flow"
   | "ar-ageing"
   | "ap-ageing"
-  | "day-book";
+  | "day-book"
+  | "profit-loss"
+  | "balance-sheet";
 
 export type ExportFormat = "pdf" | "xlsx";
 
