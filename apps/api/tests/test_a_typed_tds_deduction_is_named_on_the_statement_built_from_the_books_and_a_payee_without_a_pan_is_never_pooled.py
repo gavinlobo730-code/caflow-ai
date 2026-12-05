@@ -491,10 +491,13 @@ def test_the_year_is_said_to_be_added_up_exactly_for_the_sections_that_have_a_ye
     assert judged["with"] >= 5 and judged["without"] >= 2, f"the registry loop judged too little to mean anything: {judged}"
 
 
-def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db):
+def test_a_year_nobody_has_confirmed_is_never_called_added_up_and_says_so(app_db, monkeypatch):
     """The review's reproduction: s.194J at Rs 40,000 typed for FY 2024-25 comes back nil from the substituted year's bar (Rs 4,000 was due), and the typed door said
-    nothing, as the bill and advance paths do. FY 2026-27 (the current year) is held but not confirmed. Both get the gap and neither is told the year was added up."""
+    nothing, as the bill and advance paths do. A year held but not confirmed (FY 2026-27 until 06-12-2026, rebuilt here) is the other case. Both get the gap and
+    neither is told the year was added up."""
     from domain.tds.residency import GAP_RESIDENT_RATES_UNVERIFIED
+    from tests._an_unverified_year import an_unverified_tds_2026_27
+    an_unverified_tds_2026_27(monkeypatch)
     app, _ = app_db
     for day in (NOT_HELD_DAY, UNCONFIRMED_DAY):
         explain = _post(app, section="194J", payment_amount_paise=40_000_00, transaction_date=day).json()["data"]["explain"]

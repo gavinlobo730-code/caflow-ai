@@ -46,10 +46,11 @@ date table was pinned to FY 2025-26's literal calendar dates. Rates here are
 integer BASIS POINTS — never float (CLAUDE.md: integer paise arithmetic only).
 
 VERIFICATION STATUS — same convention as statutory_rates.py, per explicit
-product instruction: FY 2025-26 is the last financial year verified against a
-training-confirmed Finance Act (Finance Act 2025 / Budget of February 2025,
-plus the Finance (No. 2) Act 2024 mid-year rate cuts already in force).
-Entries with verified=False are populated by CARRYING FORWARD the last
+product instruction: FY 2025-26 was verified against a training-confirmed
+Finance Act (Finance Act 2025 / Budget of February 2025, plus the Finance
+(No. 2) Act 2024 mid-year rate cuts already in force), and FY 2026-27 against
+the Income-tax Act 2025's s. 393 tables and the Finance Act 2026, both read
+from the primary text on 06-12-2026 (see the FY 2026-27 entry). Entries with verified=False are populated by CARRYING FORWARD the last
 verified year's figures — the standard "no change announced" assumption — and
 MUST be confirmed against the actual Finance Act / CBDT notifications for
 that year before being relied on for real withholding. Updating them is a
@@ -127,7 +128,7 @@ the vendor, and the table answers "given 194Q applies, how much".
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 # One FY-string resolver for the whole codebase — do not re-implement.
 from domain.income_tax.statutory_rates import current_fy
@@ -201,6 +202,14 @@ class TDSSectionRule:
     # direction that cannot under-deduct. See "THE THREE THINGS A VENDOR CAN
     # SAY" below.
     class_thresholds_paise: dict[str, int] | None = None
+    # THE RATE WHERE THE PAYEE FURNISHED NO PAN, where this row has its own, or
+    # None to take the year's floor (`FYTDSRates.section_206aa_floor_rate_bps`).
+    # Income-tax Act 2025 s. 397(2)(b)(i) deducts at the higher of the row's own
+    # rate, the rates in force and "(C) ... 5% where tax is required to be
+    # deducted under section 393(1) [Table: Sl. No. 8(ii) or 8(v)]; or 20% in any
+    # other case". Of the keys held here only §194Q (Sl. No. 8(ii), purchase of
+    # goods) takes the 5%; FY 2026-27 is the first year it is read and set.
+    no_pan_rate_bps: int | None = None
 
 
 #: THE THREE THINGS A VENDOR CAN SAY ABOUT ITS §194A INTEREST (TDS-30).
@@ -621,9 +630,59 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
 
 _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26)
 
-# ── FY 2026-27 — NOT YET VERIFIED (carried forward, see module docstring) ────
+# ── FY 2026-27 (Income-tax Act 2025 as amended by the Finance Act 2026) — VERIFIED ──
+#
+# Read on 06-12-2026 (POST-A-626) in docs/compliance/sources/income-tax/: the
+# Income-tax Act 2025's s. 393 tables (income-tax-act-2025.txt) and Part II of
+# the First Schedule to the Finance Act 2026 (finance-act-2026-part-2.txt, "RATES
+# FOR DEDUCTION OF TAX AT SOURCE IN CERTAIN CASES"), which gives "the rates in
+# force" a row names instead of a figure. The Finance Act 2026's own changes to
+# s. 393 (its s. 84) are a cross-reference, a co-operative bank and a motor
+# accident award in the no-deduction table, and a depository declaration from
+# 01-04-2027: none moves a rate or a limit held here. Its change to s. 394 (TCS)
+# is outside this table; the "206C" entry stays the historic reference figure no
+# computation reads.
+#
+# Every key against its row, figures UNCHANGED from FY 2025-26:
+#   193    s. 393(1) Sl. 5(i): rates in force (Part II 1(a)(vi) and (vii), 2(a)(v):
+#          10%), Rs 10,000; s. 393(1)(a) charges on "the amount or aggregate of
+#          amounts", so the one limit is both limbs, here and on every row below
+#          that names one amount.
+#   194    Sl. 7: 10%, limit Nil, with s. 393(4) Sl. 10(f): no deduction for an
+#          individual paid other than in cash up to Rs 10,000 in the year. The
+#          Rs 10,000 held for every payee is the existing simplification.
+#   194A   Sl. 5(ii) and (iii): rates in force (10%); Rs 1,00,000 for a senior
+#          citizen and Rs 50,000 otherwise where a bank, co-operative bank or post
+#          office pays, Rs 10,000 for another payer.
+#   194B   s. 393(3) Sl. 1: rates in force (30%), Rs 10,000 "in case of a single
+#          transaction".
+#   194C   Sl. 6(i): 1% for an individual or HUF, 2% otherwise; Rs 30,000 a sum and
+#          Rs 1,00,000 in aggregate.
+#   194D   Sl. 1(i): rates in force (2% for a person other than a company, Part II
+#          1(a)(v); 10% for a domestic company, 2(a)(v)), Rs 20,000.
+#   194G   s. 393(3) Sl. 4: 2%, Rs 20,000.
+#   194H   Sl. 1(ii): 2%, Rs 20,000.
+#   194I   Sl. 2(ii): 2% plant, machinery or equipment, 10% land, building,
+#          furniture or fittings; Rs 50,000 "for a month or part of a month".
+#   194J   Sl. 6(iii): 2% technical services, film royalty or a call-centre payee,
+#          10% otherwise; Rs 50,000 (a director's fee has no limit, as before, and
+#          is not a separate key here).
+#   194K   Sl. 4(i): 10%, Rs 10,000.
+#   194LA  Sl. 3(iii): 10%, Rs 5,00,000.
+#   194T   s. 393(3) Sl. 7: 10%, Rs 20,000.
+#   194Q   Sl. 8(ii): 0.1% on the sum exceeding Rs 50 lakh (Note 1(b)).
+#
+# ONE THING DOES CHANGE: the rate without a PAN. s. 397(2)(b)(i)(C) sets 5% for
+# Sl. No. 8(ii) and 8(v) and 20% for every other row, so §194Q takes
+# `no_pan_rate_bps=500` from this year. FY 2025-26 keeps the 20% floor for every
+# key: the 1961 Act's s. 206AA, which governs that year, is not in the sources
+# read here, and 20% over-deducts, the direction the payee can reclaim.
+_SECTIONS_2026_27: dict[str, TDSSectionRule] = {
+    **_SECTIONS_2025_26,
+    "194Q": replace(_SECTIONS_2025_26["194Q"], no_pan_rate_bps=500),
+}
 
-_FY_2026_27 = FYTDSRates(fy="2026-27", verified=False, sections=_SECTIONS_2025_26)
+_FY_2026_27 = FYTDSRates(fy="2026-27", verified=True, sections=_SECTIONS_2026_27)
 
 TDS_RATES_BY_FY: dict[str, FYTDSRates] = {
     "2025-26": _FY_2025_26,
@@ -663,7 +722,7 @@ SECTION_206C_1H_CEASED_FROM_FY = "2025-26"
 #: dict contains is not a rule.
 SECTION_194T_FIRST_FY = "2025-26"
 
-LATEST_VERIFIED_TDS_FY = "2025-26"
+LATEST_VERIFIED_TDS_FY = "2026-27"
 
 
 def parent_of(section: str, fy: str | None = None) -> str:
@@ -694,6 +753,16 @@ def parent_of(section: str, fy: str | None = None) -> str:
     if rule is None:
         return (section or "").upper().strip()
     return rule.parent_section or (section or "").upper().strip()
+
+
+def no_pan_floor_bps(section: str, fy: str | None = None) -> int:
+    """The least a payee with no PAN is deducted at under this section and year:
+    the row's own figure where it has one, the year's floor otherwise."""
+    rates = tds_rates_for(fy)
+    rule = rates.sections.get((section or "").upper().strip())
+    if rule is not None and rule.no_pan_rate_bps is not None:
+        return rule.no_pan_rate_bps
+    return rates.section_206aa_floor_rate_bps
 
 
 def rate_gap_for(section: str, fy: str | None = None) -> str | None:
@@ -734,7 +803,7 @@ def rates_are_verified(fy: str | None = None) -> bool:
 
     False both for a year the registry does not hold at all — where
     `tds_rates_for` silently substituted another year's — and for one held but
-    carried forward unverified (FY 2026-27 today). Deliberately the same
+    carried forward unverified (FY 2026-27 until 06-12-2026). Deliberately the same
     signature and the same meaning as `section_195_rates.rates_are_verified`,
     because a caller should not have to remember which side of the resident /
     non-resident line it is on to ask the same question.

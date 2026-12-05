@@ -24,7 +24,7 @@ from typing import Optional
 
 from domain.tds.section_rates import (
     LATEST_VERIFIED_TDS_FY, THRESHOLD_CLASS_ORDINARY, TDSSectionRule,
-    class_thresholds_in_force, quarter_dates, tds_rates_for,
+    class_thresholds_in_force, no_pan_floor_bps, quarter_dates, tds_rates_for,
 )
 from domain.money_sentence import rupee_text
 
@@ -490,7 +490,12 @@ class TDSComputer:
         )
         rate_bps = rule.company_rate_bps if is_company else rule.individual_rate_bps
         if not has_pan:
-            rate_bps = max(rate_bps, rates.section_206aa_floor_rate_bps)
+            # s. 206AA / Income-tax Act 2025 s. 397(2)(b)(i): the higher of the
+            # row's rate and the no-PAN rate, which is the row's own where it has
+            # one (5% for §194Q from FY 2026-27) and the year's 20% otherwise.
+            rate_bps = max(rate_bps, rule.no_pan_rate_bps
+                           if rule.no_pan_rate_bps is not None
+                           else rates.section_206aa_floor_rate_bps)
         rate = rate_bps / 100  # display only — computation stays in integer bps
         if not applies:
             return TDSResolution(False, section, 0, rate, rate_bps, is_company, "below_threshold",
@@ -564,8 +569,8 @@ class TDSComputer:
             errors.append("TAN must be 10 characters")
         if not payload.deductor_pan or len(payload.deductor_pan) != 10:
             errors.append("Deductor PAN must be 10 characters")
-        floor_rate_pct = tds_rates_for(payload.financial_year).section_206aa_floor_rate_bps / 100
         for d in payload.deductees:
+            floor_rate_pct = no_pan_floor_bps(d.section, payload.financial_year) / 100
             if d.deductee_pan not in ("PANNOTAVBL", "PANAPPLIED") and len(d.deductee_pan) != 10:
                 errors.append(f"Invalid PAN for {d.deductee_name}: {d.deductee_pan}")
             if d.tds_deducted_paise < 0:
@@ -573,7 +578,7 @@ class TDSComputer:
             # IT Act Section 206AA — floor rate if PAN not available
             if d.deductee_pan == "PANNOTAVBL" and d.tds_rate_pct < floor_rate_pct:
                 errors.append(
-                    f"{d.deductee_name}: PAN not available — rate must be ≥{floor_rate_pct:.0f}% "
+                    f"{d.deductee_name}: PAN not available — rate must be ≥{floor_rate_pct:g}% "
                     f"per IT Act Section 206AA"
                 )
         # Deducted vs deposited mismatch is an error if gap > 0

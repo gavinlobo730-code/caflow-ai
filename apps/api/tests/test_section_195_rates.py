@@ -394,14 +394,51 @@ def test_withholding_never_exceeds_the_payment():
 
 # ── The registry itself ──────────────────────────────────────────────────────
 
-def test_nothing_in_this_registry_claims_to_be_verified():
-    """Deliberate, and the point of the module docstring. These figures were
-    reconciled, not checked line by line against the Finance Act's Part II
-    First Schedule. Flipping a year to verified=True is a claim a human makes."""
-    for fy, rates in RATES_BY_FY.items():
-        assert rates.verified is False, (
-            f"{fy} is marked verified — if somebody confirmed it against the "
-            f"Finance Act, this test should be the thing they updated too")
+def test_only_the_year_read_against_its_finance_act_claims_to_be_verified():
+    """Flipping a year to verified=True is a claim a human makes after reading
+    the primary text. FY 2026-27 was read on 06-12-2026 (POST-A-626); FY
+    2025-26 was reconciled, never read line by line, and says so."""
+    assert {fy: r.verified for fy, r in RATES_BY_FY.items()} == {
+        "2025-26": False, "2026-27": True}
+
+
+def _finance_act_2026_part_ii() -> str:
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[3]
+    text = (root / "docs/compliance/sources/income-tax/finance-act-2026-part-2.txt").read_text()
+    start = text.index("RATES FOR DEDUCTION OF TAX AT SOURCE IN CERTAIN CASES")
+    end = text.index("RATES FOR CHARGING INCOME-TAX IN CERTAIN CASES", start)
+    return re.sub(r"\s+", " ", text[start:end])
+
+
+def test_the_verified_year_says_what_part_ii_of_the_finance_act_2026_says():
+    """The figures FY 2026-27 holds, each against the words it was read from, so
+    a later edit of either side fails here."""
+    part = _finance_act_2026_part_ii()
+    for words in (
+        "(D) on income by way of fees for technical 20%;",
+        "(M) on income by way of dividend other than 20%",
+        "(N) on the whole of the other income 30%",
+        "(xiv) on any other income 35%",
+        "(H) on income by way of short-term capital 20%",
+        "exceeds ₹ 10000000, at the rate of 12%.",
+        "exceeds ₹ 100000000, at the rate of 12%.",
+        "at the rate of 7%",
+        "shall not exceed 15%",
+    ):
+        assert words in part, words
+    r = RATES_BY_FY["2026-27"]
+    assert r.natures["fees_for_technical_services"].rate_bps == 2000
+    assert r.natures["dividend"].rate_bps == 2000
+    assert r.natures["other_sums"].rate_bps == 3000 and r.natures["other_sums"].company_rate_bps == 3500
+    assert r.natures["stcg_111a"].rate_bps == 2000
+    assert r.natures["interest_194lc"].rate_bps == 500
+    assert [(b.above_paise, b.rate_percent) for b in r.surcharge_by_class["firm_llp"]] == [(1_00_00_000_00, 12)]
+    assert [(b.above_paise, b.rate_percent) for b in r.surcharge_by_class["co_operative"]] == [
+        (1_00_00_000_00, 7), (10_00_00_000_00, 12)]
+    assert "dividend" in r.surcharge_capped_natures
+    assert "dividend" not in RATES_BY_FY["2025-26"].surcharge_capped_natures
 
 
 def test_a_year_the_registry_does_not_hold_falls_back_and_says_so():
@@ -453,7 +490,7 @@ def test_coverage_lists_every_year_and_its_status():
     from domain.tds.section_195_rates import coverage
     got = coverage()
     assert [y["fy"] for y in got] == sorted(RATES_BY_FY)
-    assert all(y["verified"] is False for y in got)
+    assert {y["fy"]: y["verified"] for y in got} == {fy: r.verified for fy, r in RATES_BY_FY.items()}
     assert all(y["natures"] == len(ALL_NATURES) for y in got)
 
 
@@ -506,7 +543,8 @@ def test_the_coverage_endpoint_reports_both_registries():
     """So a firm can see it without reading a Python docstring."""
     from routers.tds import tds_rate_coverage
     data = tds_rate_coverage(user={"firm_id": "f1"})["data"]
-    assert data["section_195"]["any_verified"] is False
+    assert data["section_195"]["any_verified"] is True
+    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]}["2025-26"] is False
     assert data["section_195"]["years"]
     assert data["resident_sections"]["years"]
 
@@ -759,15 +797,38 @@ def test_a_firm_no_longer_silently_takes_the_foreign_company_ladder():
     against Rs 6,00,000: an UNDER-deduction, which disallows the whole
     expenditure under s.40(a)(i).
 
-    Part II's ladder for a firm is not held here, so the answer is a refusal
-    naming what IS held — not the other ladder, which would be a second guess.
+    Part II's ladder for a firm is not held for FY 2025-26, so that year's
+    answer is a refusal naming what IS held — not the other ladder, which would
+    be a second guess. FY 2026-27's was read (Finance Act 2026, Part II
+    surcharge table Sl. No. 5: 12% above Rs 1 crore) and is applied.
     """
     r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty",
-                            payee_class=PAYEE_FIRM_LLP)
+                            payee_class=PAYEE_FIRM_LLP, fy="2025-26")
     assert not r.applies
     assert r.refusal == REFUSED_PAYEE_CLASS_UNKNOWN
     assert "Firm or LLP" in r.refusal_detail
     assert "Foreign company" in r.refusal_detail, "say which ladders ARE held"
+
+    r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty",
+                            payee_class=PAYEE_FIRM_LLP, fy="2026-27")
+    assert r.applies and r.refusal is None
+    # 20% of Rs 2 crore, 12% surcharge on it, 4% cess on both.
+    assert r.base_tax_paise == 40_00_000_00
+    assert r.surcharge_paise == 4_80_000_00
+    assert r.cess_paise == 1_79_200_00
+
+
+def test_from_fy_2026_27_a_dividend_s_surcharge_stops_at_15_percent():
+    """Part II's surcharge table, Sl. No. 1(vi): the surcharge on dividend or
+    capital gains "shall not exceed 15%". A Rs 6 crore dividend to an individual
+    is in the 37% band and takes 15%; FY 2025-26, not read, keeps the old list."""
+    six = 6_00_00_000_00
+    new = resolve_section_195(amount_paise=six, nature="dividend",
+                              payee_class=PAYEE_INDIVIDUAL_HUF, fy="2026-27")
+    old = resolve_section_195(amount_paise=six, nature="dividend",
+                              payee_class=PAYEE_INDIVIDUAL_HUF, fy="2025-26")
+    assert new.surcharge_paise == new.base_tax_paise * 15 // 100
+    assert old.surcharge_paise == old.base_tax_paise * 37 // 100
 
 
 def test_an_unrecorded_payee_class_refuses_rather_than_defaulting():
