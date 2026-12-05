@@ -856,12 +856,13 @@ Each row: the exact question, the document or section needed, who can supply it,
 
 ### S54. The new revised-return fee (section 234-I): from when is it charged?
 
-- **What the product does today (6-12-2026):** it answers 31 December of the assessment year as the last day for a revised return, which the Finance Act 2026 has changed (POST-A-594 builds the new window).
+- **What the product does today (6-12-2026):** the revised-return window follows the Finance Act 2026 (31-03-2027 for AY 2026-27, built 6-12-2026). For the fee it shows both readings below and computes none.
 - **Question:** The Finance Act 2026 substitutes section 139(5) so a revised return may be furnished before the end of the relevant assessment year (or the completion of the assessment, if earlier), and inserts section 234-I, with effect from 1 March 2026, charging Rs 1,000 (total income up to Rs 5 lakh) or Rs 5,000 on a revised return furnished "beyond nine months but before twelve months from the end of the relevant assessment year". Read literally, that period falls after the window has closed; the e-filing site's validation rules charge the fee from 1 January of the assessment year, that is, nine months from the end of the previous year. Which does a CA apply, and is there a correction or a CBDT clarification?
 - **Needed:** sections 5 and 16 of the Finance Act 2026 (received, `docs/compliance/sources/income-tax/finance-act-2026-part-1.txt`); any corrigendum, CBDT circular or FAQ on section 234-I; the e-filing utility's rule.
 - **Who can supply it:** a practising CA, or Claude if a corrigendum or circular is found on the income-tax site.
-- **Stays unbuilt meanwhile:** the product computes no section 234-I fee. The screen states both readings and the date each gives, and picks neither. The window itself is built (POST-A-594).
-- **Ledger:** POST-A-594
+- **Stays unbuilt meanwhile:** the product computes no section 234-I fee. The screen states both readings and the date each gives, and picks neither. The window itself is built.
+- **Also read:** the 2025 Act's own revised-return fee (section 428(b), as substituted by the same Finance Act) counts its nine months from the end of the TAX year, which is the portal's reading; that is a different Act and does not settle this one.
+- **Ledger:** none open (the window was POST-A-594, closed 6-12-2026)
 
 ## 5. Wait-until-asked items the goal probably needs
 
