@@ -22,7 +22,7 @@ WHAT IS ASSERTED, FOR EVERY KIND OF CALLER
     * edit/discard_posted_journal: accounting:write, the caller's firm and client, and the actor recorded must be the
       caller (the auth id or the users id).
     * replace_gstr2b_reconciliation: gst:compute (Executive) on a client the caller reaches.
-    * record_fee_receipt_atomic: billing:write (Partner).
+    * record_fee_receipt_atomic was guarded here too; migration 805 (POST-A-607) dropped it with the fee engine that called it.
     * get_cash_payments_above_threshold: a read; the caller's firm and reach of the client, no tier.
     * increment_message_count: the conversation belongs to the caller's firm.
     * The originals (`<name>__unguarded`) are not executable by `authenticated` or `anon`; the wrappers are executable
@@ -188,10 +188,6 @@ def _replace_2b(firm: str = FIRM, client: str = CLIENT_A) -> str:
     return f"SELECT * FROM replace_gstr2b_reconciliation('{firm}','{client}','2026-04','[]'::jsonb,'{{}}'::jsonb);"
 
 
-def _fee_receipt(firm: str = FIRM) -> str:
-    return (f"SELECT record_fee_receipt_atomic('{firm}','{MISSING}','2026-04-01',100,'cash',NULL,NULL);")
-
-
 def _cash(firm: str = FIRM, client: str = CLIENT_A) -> str:
     return f"SELECT count(*) FROM get_cash_payments_above_threshold('{firm}','{client}',1);"
 
@@ -284,14 +280,6 @@ def test_a_2b_is_replaced_by_gst_compute_on_a_client_the_caller_reaches(db):
         assert _guard_refuses(db, who, _replace_2b()), who
 
 
-def test_a_fee_receipt_is_a_partners(db):
-    for who in ("partner", "service", None):
-        state, _ = _call(db, who, _fee_receipt())
-        assert state != "42501", (who, state)
-    for who in ("manager", "exec_a", "reviewer", "other_partner", "outsider"):
-        assert _guard_refuses(db, who, _fee_receipt()), who
-
-
 def test_the_cash_payments_read_needs_the_firm_and_the_clients_reach_and_no_tier(db):
     for who in ("partner", "manager", "exec_a", "reviewer", "service", None):
         state, out = _call(db, who, _cash())
@@ -352,7 +340,6 @@ SIGNATURES = {
     "edit_posted_journal": "uuid,uuid,uuid,jsonb,text,text,date,uuid",
     "discard_posted_journal": "uuid,uuid,uuid,uuid,boolean",
     "replace_gstr2b_reconciliation": "uuid,uuid,text,jsonb,jsonb",
-    "record_fee_receipt_atomic": "uuid,uuid,date,bigint,text,text,text",
     "increment_message_count": "uuid",
     "get_cash_payments_above_threshold": "uuid,uuid,bigint",
     "hub_client_worklist": "uuid,text,uuid[]",
@@ -386,7 +373,10 @@ def test_the_originals_cannot_be_called_by_a_signed_in_user_by_their_new_name(db
 # ── the negative control ─────────────────────────────────────────────────────
 def test_its_own_rollback_puts_the_hole_back(db):
     """Without this the refusals above would pass on a database that never had the hole."""
-    r = _psql(db, ROLLBACK.read_text(), tuples=False)
+    # Migration 805 dropped the fee-receipt pair this rollback renames back, so its three lines for that pair have nothing to act
+    # on; the rest of the rollback is run as written.
+    rollback = "\n".join(line for line in ROLLBACK.read_text().splitlines() if "record_fee_receipt_atomic" not in line)
+    r = _psql(db, rollback, tuples=False)
     assert r.returncode == 0, r.stderr
     state, _ = _call(db, "outsider", _partner_row_via("outsider"))
     assert state is None, "the rollback did not restore the unguarded function: the control is vacuous"

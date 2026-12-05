@@ -49,7 +49,6 @@ pytestmark = pytest.mark.skipif(
 RPCS = {
     "numbered_document_atomic":  "public.numbered_document_atomic(text,jsonb,text,jsonb,text)",
     "settle_receipt_atomic":     "public.settle_receipt_atomic(jsonb,jsonb,jsonb,jsonb)",
-    "record_fee_receipt_atomic": "public.record_fee_receipt_atomic(uuid,uuid,date,bigint,text,text,text)",
     # 271's function. Not what this migration changes — here so a later edit
     # that re-widens it fails in the same place as the three it accompanies.
     "post_journal_atomic":       "public.post_journal_atomic(jsonb,jsonb)",
@@ -84,11 +83,12 @@ def test_the_functions_all_exist(migrated_db):
           FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
          WHERE n.nspname = 'public'
            AND p.proname IN ('numbered_document_atomic','settle_receipt_atomic',
-                             'record_fee_receipt_atomic','post_journal_atomic')
+                             'post_journal_atomic')
          ORDER BY 1;
     """, tuples=True)
     found = [line for line in r.stdout.strip().splitlines() if line]
-    assert len(found) == 4, f"expected all 4 atomic write RPCs, found: {found}"
+    # record_fee_receipt_atomic was the fourth until migration 805 (POST-A-607) dropped it with the fee engine that called it.
+    assert len(found) == 3, f"expected all 3 atomic write RPCs, found: {found}"
 
 
 @pytest.mark.parametrize("name", sorted(RPCS))

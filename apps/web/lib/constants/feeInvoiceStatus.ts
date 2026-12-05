@@ -13,8 +13,8 @@
  * migration 123 for rows written before it, and a row carrying it is owed
  * exactly as much. NOT owed:
  *   · Draft     — nobody has been sent it, so nothing is due on it yet;
- *   · Paid      — settled (record_fee_receipt_atomic sets it once receipts
- *                 cover the total, migration 172);
+ *   · Paid      — settled (once receipts cover the total; the database function
+ *                 that once set it, migration 172's, was dropped by 805);
  *   · Cancelled — withdrawn.
  *
  * WHY THIS IS ONE CONSTANT: /billing asked the question three ways at once.
