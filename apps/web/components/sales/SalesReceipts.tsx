@@ -1,0 +1,897 @@
+"use client";
+
+/**
+ * The client Sales screen's Receipts tab (with its receipt form), in a file of its own and loaded when the tab is opened (POST-A-133). Moved unchanged
+ * from `app/clients/[id]/sales/page.tsx`.
+ */
+import { PAYMENT_MODES } from "@/lib/payments/modes";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
+import { api } from "@/lib/api";
+import { Plus, X, Upload } from "lucide-react";
+import FinancialYearPicker from "@/components/FinancialYearPicker";
+import { getSupabaseClient } from "@/lib/supabase/client";
+import { PaymentAccountPicker } from "@/components/banking/PaymentAccountPicker";
+import { postingAccountNotice } from "@/lib/accounting/postingAccountNotice";
+import { selectAll } from "@/lib/supabase/selectAll";
+import { fetchActiveBankAccounts } from "@/lib/banking/activeBankAccounts";
+import { formatPaise, formatMoney } from "@/lib/services/formatting";
+import { bpsFromPercentInput, paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { DataTable } from "@/components/ui/data-table";
+import type { Column, FilterDef } from "@/lib/table/types";
+import { CustomerLookup } from "@/components/lookups/CustomerLookup";
+import CsvImportModal from "@/components/LazyCsvImportModal";
+import type { ImportRow } from "@/components/CsvImportModal";
+import AllocateReceiptModal from "@/components/sales/AllocateReceiptModal";
+import { unallocatedOf } from "@/lib/sales/receiptAllocation";
+import { buildReceipts, RECEIPT_IMPORT_COLUMNS } from "@/lib/imports/mappers";
+import { apiCall, apiGet, getAuthToken, fmt, STATUS_BADGE, type Customer, type SalesInvoice, type CurrencyOption, HELD_DIALOG_MS } from "@/lib/invoices/shared";
+import { usePermissions } from "@/lib/auth/AuthContext";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { StateLookup } from "@/components/lookups/StateLookup";
+import { Callout } from "@/components/ui/callout";
+import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
+import { registrationPayload, shownGstin } from "@/lib/invoices/documentRegistration";
+import { useSaveKey } from "@/lib/api/saveKey";
+import { Toast, fyRange, Receipt } from "@/components/sales/salesShared";
+
+// ── Receipts Tab ───────────────────────────────────────────────────────────
+
+export default function Receipts({
+  clientId,
+  financialYear,
+  onFinancialYearChange,
+  openDoc,
+}: {
+  clientId: string;
+  financialYear: string;
+  onFinancialYearChange: (fy: string) => void;
+  /** ACC-22 — the document a ledger drill-through arrived at, ringed in the
+   *  table below. Null when the screen was opened any other way. */
+  openDoc?: string | null;
+}) {
+  // Reversing a receipt asks `accounting` `approve`, a Partner's alone (POST-A-455).
+  const mayReverse = usePermissions().can("accounting", "approve");
+  const [receipts, setReceipts] = useState<Receipt[]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
+  // True when the LAST receipt fetch failed (thrown OR a non-null PostgREST
+  // error from selectAll, which never throws) rather than genuinely finding no
+  // receipts — otherwise a failed load reads identically to an empty FY (M17).
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [showForm, setShowForm] = useState(false);
+  const [showImport, setShowImport] = useState(false);
+  // SALES-14. PATCH /api/receipts/{id}/allocate has existed and been correct
+  // since task H3 and no screen called it — so this table showed an
+  // "Unallocated" column and an "Unallocated only" filter every month, and
+  // offered no way to apply the money to the invoice it was for.
+  const [allocating, setAllocating] = useState<Receipt | null>(null);
+  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    const supabase = getSupabaseClient();
+    const { start, end } = fyRange(financialYear);
+
+    try {
+      const [{ data: recData, error: recError }, { data: custData }] = await Promise.all([
+        selectAll(() => supabase
+          .from("receipts")
+          // tds_paise and unallocated_paise: the SETTLEMENT value is amount +
+          // customer-deducted TDS (a §194J receipt of ₹98,000 cash + ₹2,000 TDS
+          // settles ₹1,00,000 of invoices), and unallocated_paise is what the
+          // server actually recorded rather than a subtraction done here.
+          .select("id, receipt_no, receipt_date, customer_id, amount_paise, tds_paise, payment_mode, bank_account_id, reference_no, allocated_paise, unallocated_paise, is_reversed, customers(name)")
+          .eq("client_id", clientId)
+          .gte("receipt_date", start)
+          .lte("receipt_date", end)
+          .order("receipt_date", { ascending: false })
+          .order("id")),
+        selectAll(() => supabase
+          .from("customers")
+          .select("id, name, gstin, state_code, pan, tan, email, phone, city, state, opening_balance_paise, credit_days, is_active")
+          .eq("client_id", clientId)
+          .eq("is_active", true)
+          .order("name")
+          .order("id")),
+      ]);
+      // selectAll returns the PostgREST error without throwing — surface it so
+      // a failed fetch isn't rendered as an empty FY (audit M17).
+      if (recError) throw recError;
+
+      const mapped: Receipt[] = ((recData ?? []) as unknown as Array<
+        Receipt & { customers: { name: string } | null }
+      >).map((r) => ({
+        ...r,
+        customer_name: r.customers?.name ?? "—",
+      }));
+
+      setReceipts(mapped);
+      setCustomers((custData as Customer[]) ?? []);
+    } catch {
+      setReceipts([]);
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, [clientId, financialYear]);
+
+  useEffect(() => { load(); }, [load]);
+
+  function showToast(msg: string, type: "success" | "error") {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 4000);
+  }
+
+  /** Reverse a receipt (task #102): rolls back its invoice allocation(s) and
+   * reverses its posted journal server-side. Partner-only on the backend
+   * (accounting.approve) — the frontend just calls it and surfaces whatever
+   * error string comes back. */
+  async function reverseReceipt(r: Receipt) {
+    const ok = await confirmDialog({
+      title: `Reverse ${r.receipt_no}?`,
+      message:
+        "This reverses the receipt's posted journal entry and rolls back its invoice allocation(s) — " +
+        "the invoice(s) it settled become outstanding again. The receipt stays on record as reversed. This cannot be undone.",
+      confirmLabel: "Reverse Receipt",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const token = await getAuthToken();
+      const result = await apiCall(`/api/receipts/${r.id}/reverse`, "POST",
+        { reversal_date: todayIstISO() }, token, { timeoutMs: HELD_DIALOG_MS });
+      if (!result.success) throw new Error(result.error ?? "Failed to reverse receipt");
+      showToast(`${r.receipt_no} reversed — journal and allocations rolled back`, "success");
+      load();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to reverse receipt", "error");
+    }
+  }
+
+  /** Bulk-import unallocated receipts through the EXISTING /api/receipts/ endpoint. */
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+    const { records, errors } = buildReceipts(rows, clientId, customers);
+    const token = await getAuthToken();
+    let imported = 0;
+    for (const rec of records) {
+      const result = await apiCall("/api/receipts/", "POST", rec, token);
+      if (result.success) imported++;
+      else errors.push(`Receipt for "${rec.customer_id}" on ${rec.receipt_date}: ${result.error ?? "failed to create"}`);
+    }
+    if (imported > 0) load();
+    return { imported, errors };
+  }
+
+  // ── DataTable columns / filters ───────────────────────────────────────────
+  const columns: Column<Receipt>[] = useMemo(() => [
+    { key: "receipt_no", header: "Receipt No", accessor: (r) => r.receipt_no, searchable: true, sortable: true, sticky: true, hideable: false,
+      render: (r) => <span className="font-mono font-medium text-ps-ink">{r.receipt_no}</span> },
+    { key: "receipt_date", header: "Date", accessor: (r) => r.receipt_date, sortable: true,
+      render: (r) => <span className="text-ps-label whitespace-nowrap">{formatDate(r.receipt_date)}</span> },
+    { key: "customer_name", header: "Customer", accessor: (r) => r.customer_name ?? "", searchable: true,
+      render: (r) => <span className="text-ps-body">{r.customer_name}</span> },
+    { key: "amount_paise", header: "Amount", accessor: (r) => r.amount_paise, sortable: true, align: "right", exportValue: (r) => formatPaise(r.amount_paise),
+      render: (r) => <span className="font-mono font-semibold text-ps-ink">{fmt(r.amount_paise)}</span> },
+    { key: "payment_mode", header: "Mode", accessor: (r) => r.payment_mode, searchable: true,
+      render: (r) => (
+        <div className="flex flex-col items-start gap-0.5">
+          <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-ps-muted text-ps-label uppercase">
+            {r.payment_mode}
+          </span>
+          {/* D14: a posting that could not be attributed to one of the
+              client's own accounts went to the firm's GENERAL Bank ledger.
+              The double entry is right and the sub-ledger is not, and until
+              now nothing said so on any screen.
+
+              VISIBLE TEXT, not a dot with a tooltip. A hover title is unread
+              by a keyboard user, invisible in a screenshot and invisible on a
+              printed list, and this is a thing the CA is meant to ACT on —
+              open the receipt and set the account — rather than a footnote.
+              The full sentence is the `title`, and the posting confirmation
+              carries it in full at the moment it is cheapest to fix.
+
+              The rule is `domain/accounting/payment_account.row_notice`; this
+              is its pinned mirror, needed because this tab reads PostgREST
+              and never sees the API's stamped answer. */}
+          {postingAccountNotice(r.bank_account_id, r.payment_mode) && (
+            <span
+              className="text-3xs text-amber-700 whitespace-nowrap"
+              title={postingAccountNotice(r.bank_account_id, r.payment_mode) ?? undefined}
+            >
+              general ledger
+            </span>
+          )}
+        </div>
+      ) },
+    { key: "allocated_paise", header: "Allocated", accessor: (r) => r.allocated_paise ?? 0, align: "right", exportValue: (r) => formatPaise(r.allocated_paise ?? 0),
+      render: (r) => <span className="font-mono text-green-700">{fmt(r.allocated_paise ?? 0)}</span> },
+    { key: "unallocated_paise", header: "Unallocated", accessor: unallocatedOf, align: "right",
+      exportValue: (r) => formatPaise(unallocatedOf(r)),
+      render: (r) => <span className="font-mono text-state-attention">{fmt(unallocatedOf(r))}</span> },
+    { key: "is_reversed", header: "Status", accessor: (r) => (r.is_reversed ? "Reversed" : "Active"),
+      render: (r) => r.is_reversed ? (
+        <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-red-100 text-red-600">Reversed</span>
+      ) : null },
+  ], []);
+
+  const filters: FilterDef<Receipt>[] = useMemo(() => [
+    { key: "unallocated", label: "Unallocated only", type: "boolean", accessor: (r) => unallocatedOf(r) > 0,
+      trueLabel: "Unallocated", falseLabel: "Fully allocated" },
+  ], []);
+
+  return (
+    <div className="space-y-4 max-w-ps-data mx-auto">
+      {toast && <Toast msg={toast.msg} type={toast.type} />}
+
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold text-ps-body">
+          {receipts.length} receipt{receipts.length !== 1 ? "s" : ""} in FY {financialYear}
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setShowImport(true)}
+            className="flex items-center gap-1.5 text-xs border border-ps-border text-ps-label px-3 py-1.5 rounded-lg hover:bg-ps-bg"
+          >
+            <Upload size={12} /> Import
+          </button>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+          >
+            <Plus size={12} /> Record Receipt
+          </button>
+        </div>
+      </div>
+
+      {showImport && (
+        <CsvImportModal
+          title="Import Receipts"
+          columns={RECEIPT_IMPORT_COLUMNS}
+          templateFilename="receipts-template.csv"
+          onImport={handleImport}
+          onClose={() => setShowImport(false)}
+        />
+      )}
+
+      {showForm && (
+        <ReceiptForm
+          clientId={clientId}
+          customers={customers}
+          onSaved={() => { setShowForm(false); load(); showToast("Receipt recorded", "success"); }}
+          onCancel={() => setShowForm(false)}
+        />
+      )}
+
+      {/* Table — shared DataTable (search, sort, filters, pagination, export, prefs) */}
+      <DataTable
+        data={receipts}
+        columns={columns}
+        filters={filters}
+        getRowId={(r) => r.id}
+        highlightRowId={openDoc ?? null}
+        loading={loading}
+        onRefresh={load}
+        searchPlaceholder="Search receipt no., customer, or mode…"
+        initialSort={{ key: "receipt_date", dir: "desc" }}
+        exportFilename="receipts"
+        persistKey="sales.receipts"
+        emptyTitle={`No receipts in FY ${financialYear}`}
+        emptyDescription="A receipt records money a customer has paid and settles the invoices it covers."
+        emptyAction={
+          <EmptyStateActions>
+            <EmptyStateAction requires={["accounting", "write"]} icon={<Plus size={14} />} label="Record Receipt"
+              onClick={() => setShowForm(true)} />
+            <EmptyStateAction requires={["accounting", "write"]} variant="secondary" icon={<Upload size={14} />} label="Import from CSV"
+              onClick={() => setShowImport(true)} />
+          </EmptyStateActions>
+        }
+        toolbarExtra={<FinancialYearPicker value={financialYear} onChange={onFinancialYearChange} />}
+        error={loadFailed ? "Couldn't load receipts — the request failed or timed out." : null}
+        onRetry={load}
+        rowActions={(r) => !r.is_reversed && (
+          <div className="flex items-center gap-3">
+            <button onClick={() => setAllocating(r)}
+              className="text-2xs text-blue-600 hover:text-blue-800 hover:underline">
+              Apply
+            </button>
+            {mayReverse && (
+              <Button variant="plain" size="none" onClick={() => reverseReceipt(r)}
+                className="text-2xs text-red-600 hover:text-red-800 hover:underline">
+                Reverse
+              </Button>
+            )}
+          </div>
+        )}
+      />
+
+      {allocating && (
+        <AllocateReceiptModal
+          receipt={allocating}
+          clientId={clientId}
+          onClose={() => setAllocating(null)}
+          onSaved={(msg) => { setAllocating(null); load(); showToast(msg, "success"); }}
+        />
+      )}
+    </div>
+  );
+}
+
+// ── Receipt Form ───────────────────────────────────────────────────────────
+
+function ReceiptForm({
+  clientId,
+  customers,
+  onSaved,
+  onCancel,
+}: {
+  clientId: string;
+  customers: Customer[];
+  onSaved: () => void;
+  onCancel: () => void;
+}) {
+  // The key this form sends with its save (POST-B-279): a second press after a lost answer makes no second receipt.
+  const saveKey = useSaveKey();
+  const today = todayIstISO();
+  const [customerId, setCustomerId] = useState("");
+  // The customers this client invoiced most recently go to the top of the picker (POST-A-155); nothing is pre-selected.
+  const recentCustomerIds = useRecentPartyIds(api.customers.recent, clientId, true);
+  const recentCustomers = useMemo(() => recentFirst(recentCustomerIds, customers), [recentCustomerIds, customers]);
+  const [receiptDate, setReceiptDate] = useState(today);
+  // A date typed as text that is not a date reads as blank to the form; the
+  // save has to know which it was (frontend_ux-19).
+  const dates = useDateProblems();
+  const [amount, setAmount] = useState("");
+  // TDS THE CUSTOMER WITHHELD (SALES-07). `ReceiptIn.tds_paise` and
+  // `receipt_service` have handled this since the model was written — the
+  // journal is Dr Bank + Dr TDS Receivable / Cr Trade Receivables, and the
+  // SETTLEMENT is amount + TDS — and this form never sent it. So a ₹1,00,000
+  // invoice settled by a ₹90,000 receipt with ₹10,000 withheld under §194J
+  // was recorded as ₹90,000 received, leaving ₹10,000 outstanding on an
+  // invoice the customer has paid in full and no TDS Receivable to claim
+  // credit for under §199.
+  const [tds, setTds] = useState("");
+  const [paymentMode, setPaymentMode] = useState("bank");
+  // WHICH ACCOUNT THE MONEY WAS RECEIVED INTO (SALES-08). The API has accepted
+  // ReceiptIn.bank_account_id since the model was written and this form never
+  // sent it, so every receipt posted to one firm-wide Bank ledger regardless of
+  // which of the client's accounts actually took the money.
+  const [bankAccountId, setBankAccountId] = useState("");
+  const [bankAccounts, setBankAccounts] = useState<{ id: string; bank_name: string; account_no: string }[]>([]);
+  const [bankAccountsUnreadable, setBankAccountsUnreadable] = useState(false);
+  // GSTR-1 TABLE 11A (migration 286). CGST s.13(2) charges tax on an advance
+  // for SERVICES when it is received; Notification 66/2017-Central Tax removed
+  // the charge for goods. So these fields are asked for only where the client
+  // is marked as one whose advances bear tax — otherwise they would be three
+  // more boxes on every receipt of every goods client, which is how a field
+  // that matters stops being filled in.
+  //
+  // The columns have existed since migration 286 and gst_advance_service has
+  // read them since; nothing ever wrote them, so Table 11 was empty for every
+  // client on the platform.
+  const [advanceTaxApplicable, setAdvanceTaxApplicable] = useState(false);
+  // WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091, migration 795): offered only where the client holds two or
+  // more; for a client whose advances bear tax it is the registration whose Table 11 declares the advance.
+  const registrations = useDocumentRegistrations(clientId);
+  const [registrationChoice, setRegistrationChoice] = useState<string | null>(null);
+  const chosenRegistration = registrationChoice ?? shownGstin(registrations.list, null);
+  const [clientStateCode, setClientStateCode] = useState("");
+  const [advanceRate, setAdvanceRate] = useState("");
+  const [advancePos, setAdvancePos] = useState("");
+
+  useEffect(() => {
+    if (!clientId) return;
+    (async () => {
+      const sb = getSupabaseClient();
+      const [accounts, { data: cli }] = await Promise.all([
+        // Asked of the server (POST-A-010), which asks the caller's Banking
+        // permission; a refusal leaves the picker empty and says so.
+        fetchActiveBankAccounts(clientId).catch(() => null),
+        sb.from("clients")
+          .select("gst_advance_tax_applicable, state_code")
+          .eq("id", clientId)
+          .maybeSingle(),
+      ]);
+      setBankAccounts(accounts ?? []);
+      setBankAccountsUnreadable(accounts === null);
+      const c = cli as { gst_advance_tax_applicable?: boolean | null; state_code?: string | null } | null;
+      setAdvanceTaxApplicable(Boolean(c?.gst_advance_tax_applicable));
+      setClientStateCode(c?.state_code ?? "");
+      setAdvancePos((prev) => prev || (c?.state_code ?? ""));
+    })();
+  }, [clientId]);
+  const [referenceNo, setReferenceNo] = useState("");
+  const [openInvoices, setOpenInvoices] = useState<SalesInvoice[]>([]);
+  // A read of the customer's open invoices that did not come is not a customer with none (POST-A-527): a receipt recorded now would be an advance.
+  const [openInvoicesUnread, setOpenInvoicesUnread] = useState(false);
+  const [allocations, setAllocations] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Multi-Currency (Phase 3 backend, UI added here). A receipt is either
+  // wholly domestic or wholly foreign — the backend rejects allocating a
+  // foreign receipt against an INR invoice or vice versa (currency
+  // mismatch), so the open-invoice list below is filtered to the selected
+  // currency to make that mismatch unreachable from the UI.
+  const [currency, setCurrency] = useState("");
+  const [exchangeRate, setExchangeRate] = useState("");
+  const [mcActive, setMcActive] = useState(false);
+  const [currencies, setCurrencies] = useState<CurrencyOption[]>([]);
+
+  useEffect(() => {
+    if (!clientId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const token = await getAuthToken();
+        const pol = await apiGet(`/api/currencies/policy?client_id=${clientId}`, token);
+        if (cancelled) return;
+        const active = Boolean(pol.success && (pol.data as { active?: boolean } | null)?.active);
+        setMcActive(active);
+        if (!active) return;
+        const list = await apiGet(`/api/currencies?active_only=true`, token);
+        if (!cancelled && list.success) setCurrencies((list.data as CurrencyOption[]) ?? []);
+      } catch {
+        // Best-effort: multi-currency is optional; on failure the form stays INR-only.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [clientId]);
+
+  const isForeign = currency !== "" && currency !== "INR";
+  const rateNum = parseFloat(exchangeRate);
+
+  function fmtAmt(paise: number): string {
+    return isForeign ? formatMoney(paise, currency, currencies.find((c) => c.code === currency)?.minor_unit) : fmt(paise);
+  }
+
+  // Load open invoices for selected customer, then keep only those in the
+  // receipt's own currency (INR when domestic, matching code when foreign).
+  useEffect(() => {
+    if (!customerId) { setOpenInvoices([]); setOpenInvoicesUnread(false); return; }
+    async function loadInvoices() {
+      const supabase = getSupabaseClient();
+      const { data, error } = await selectAll(() => supabase
+        .from("client_sales_invoices")
+        // `outstanding_paise` (migration 278, a GENERATED column: total +
+        // debit notes − paid − credited) is what a CA allocates against.
+        .select("id, invoice_no, invoice_date, total_paise, outstanding_paise, status, txn_currency, exchange_rate, txn_total, paid_txn")
+        .eq("client_id", clientId)
+        .eq("customer_id", customerId)
+        .in("status", ["issued", "partially_paid"])
+        .order("invoice_date")
+        .order("id"));
+      // The pager hands a failure back as `error` and does not throw.
+      setOpenInvoicesUnread(!!error);
+      setOpenInvoices(error ? [] : (data as SalesInvoice[]) ?? []);
+    }
+    loadInvoices();
+  }, [customerId, clientId]);
+
+  const visibleInvoices = openInvoices.filter(
+    (inv) => (inv.txn_currency || "INR").toUpperCase() === (currency || "INR").toUpperCase()
+  );
+
+  // WHAT THE INVOICE STILL OWES, not what it was for (SALES-26). This showed
+  // the invoice TOTAL and said so in its own comment, so a CA allocating a
+  // receipt read the figure from before every earlier payment: a ₹5,00,000
+  // invoice with ₹4,90,000 already received offered ₹5,00,000 to allocate
+  // against, and the save path's over-allocation refusal was the only thing
+  // between that and a wrong entry.
+  //
+  // INR takes `outstanding_paise` — migration 278's generated column, which is
+  // total plus debit notes less paid less credited, so it already carries the
+  // §34 notes. A FOREIGN receipt allocates in the invoice's own currency, and
+  // there is no generated column in that unit, so it is txn_total − paid_txn;
+  // that figure does NOT net a foreign-currency credit note, which is why the
+  // INR path is not made to match it.
+  function invoiceOutstanding(inv: SalesInvoice): number {
+    if (isForeign) {
+      return Math.max(0, (inv.txn_total ?? 0) - (inv.paid_txn ?? 0));
+    }
+    return inv.outstanding_paise ?? inv.total_paise;
+  }
+
+  // Integer paise through the exact parser, never Math.round(parseFloat(x)*100).
+  // A receipt is cash the client actually banked: parseFloat("1,25,000") is 1,
+  // so a CA recording a receipt the way Indian amounts are grouped would have
+  // allocated one rupee against a 1.25 lakh invoice and left it looking unpaid.
+  // null here means "not an amount", which the save path refuses below rather
+  // than treating as zero.
+  const amountPaise = paiseFromRupeeInput(amount || "0");
+  const tdsPaise = paiseFromRupeeInput(tds || "0");
+  // What can be applied against invoices. IT Act §198 deems the tax deducted
+  // to be income received, and §199 gives the deductee credit for it — so the
+  // customer who banked ₹90,000 and deposited ₹10,000 to the government has
+  // discharged ₹1,00,000 of the invoice, and the settlement is the sum.
+  const settlementPaise =
+    amountPaise === null || tdsPaise === null ? null : amountPaise + tdsPaise;
+  const allocationPaise = Object.fromEntries(
+    Object.entries(allocations).map(([id, v]) => [id, paiseFromRupeeInput(v || "0")]),
+  ) as Record<string, number | null>;
+  const badAllocation = Object.entries(allocationPaise).find(([, v]) => v === null)?.[0];
+  const totalAllocated = Object.values(allocationPaise)
+    .reduce<number>((s, v) => s + (v ?? 0), 0);
+
+  async function handleSave() {
+    if (dates.first) { dates.refuseWith(setError); return; }
+    if (!customerId) { setError("Select a customer"); return; }
+    if (amountPaise === null) {
+      setError("Amount must be a number of rupees, e.g. 125000 or 125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
+      return;
+    }
+    if (badAllocation) {
+      setError("An allocation is not an amount in rupees — enter it as 125000 or "
+               + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
+      return;
+    }
+    if (amountPaise <= 0) { setError("Amount must be greater than zero"); return; }
+    if (tdsPaise === null) {
+      setError("TDS must be a number of rupees, e.g. 10000 or 10000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
+      return;
+    }
+    // The server refuses it too (`create_foreign_receipt`, 422). Said here as
+    // well so the CA sees which box to clear while it is still on the screen —
+    // the same rule, before the round trip rather than instead of it.
+    if (isForeign && tdsPaise > 0) {
+      setError(`TDS on a ${currency} receipt is not supported yet — record the receipt without it.`);
+      return;
+    }
+    if (!receiptDate) { setError("Receipt date required"); return; }
+    if (isForeign && (!exchangeRate.trim() || !(rateNum > 0))) {
+      setError(`Enter a valid exchange rate for ${currency} → INR`);
+      return;
+    }
+
+    setSaving(true); setError(null);
+    try {
+      const token = await getAuthToken();
+
+      // Build allocations array for the API
+      // Built from the SAME parsed figures the screen totalled, so what is
+      // saved cannot differ from what the CA was shown adding up.
+      const allocationsList = Object.entries(allocationPaise)
+        .filter(([, v]) => (v ?? 0) > 0)
+        .map(([invoiceId, v]) => ({
+          sales_invoice_id: invoiceId,
+          allocated_paise: v as number,
+        }));
+
+      const result = await apiCall(
+        "/api/receipts/",
+        "POST",
+        {
+          client_id: clientId,
+          customer_id: customerId,
+          receipt_date: receiptDate,
+          amount_paise: amountPaise,
+          // Omitted rather than sent as 0 on a foreign receipt: the server
+          // refuses any non-zero value there and 0 is this field's default.
+          ...(tdsPaise > 0 ? { tds_paise: tdsPaise } : {}),
+          payment_mode: paymentMode,
+          bank_account_id: bankAccountId || undefined,
+          reference_no: referenceNo.trim() || undefined,
+          allocations: allocationsList.length > 0 ? allocationsList : undefined,
+          currency: isForeign ? currency : undefined,
+          exchange_rate: isForeign ? exchangeRate : undefined,
+          // Table 11A. Sent only for a client whose advances bear tax. The
+          // inter/intra split is NOT sent: it is derived, and it is derived on
+          // the SERVER (domain/gst/place_of_supply.py), because IGST Act ss.7
+          // and 8 are a statutory rule and this codebase keeps those out of the
+          // browser.
+          //
+          // It used to be computed here as `advancePos !== clientStateCode`,
+          // and the comment that stood in this place said the split was derived
+          // "rather than asked as a third question" — which was the right
+          // instinct on the wrong side of the wire. `clients.state_code` is
+          // nullable, so for a client with none recorded that comparison was
+          // true for every place of supply and EVERY advance was declared
+          // inter-state: IGST in Table 11A where CGST and SGST were due, on a
+          // return the CA files. The server can see the client's GSTIN, which
+          // carries the state under CGST s.25, and refuses to decide when it
+          // cannot — an advance whose treatment is undecided is named in the
+          // advances report rather than defaulted.
+          ...(advanceTaxApplicable && advanceRate !== "" && advancePos
+            ? {
+                gst_rate_bps: bpsFromPercentInput(advanceRate),
+                place_of_supply: advancePos,
+              }
+            : {}),
+          ...registrationPayload(registrations.list, chosenRegistration, null),
+        },
+        token
+      , { timeoutMs: HELD_DIALOG_MS, saveKey: saveKey.current() });
+      if (!result.success) throw new Error(result.error ?? "Failed to record receipt");
+      saveKey.renew();
+
+      onSaved();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to record receipt");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+      <div className="flex items-center justify-between">
+        <h3 className="text-sm font-semibold text-ps-ink">Record Receipt</h3>
+        <button onClick={onCancel} className="text-ps-hint hover:text-ps-label"><X size={16} /></button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+        <div className="col-span-2 lg:col-span-1">
+          <label className="block text-xs font-medium text-ps-label mb-1">Customer *</label>
+          <CustomerLookup
+            customers={customers}
+            recent={recentCustomers}
+            value={customerId}
+            onChange={setCustomerId}
+            ariaLabel="Customer"
+          />
+        </div>
+        <div>
+          <label htmlFor="receipt-date" className="block text-xs font-medium text-ps-label mb-1">Receipt Date *</label>
+          <DateInput
+            id="receipt-date"
+            value={receiptDate}
+            onChange={setReceiptDate}
+            onStateChange={dates.watch("receiptDate", "Receipt date")}
+            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-medium text-ps-label mb-1">Amount ({isForeign ? currency : "₹"}) *</label>
+          <input aria-label={`Amount (${isForeign ? currency : "₹"})`}
+            type="number"
+            min="0"
+            step="0.01"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            placeholder="0.00"
+            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+          />
+        </div>
+        {/* TDS THE CUSTOMER WITHHELD. Hidden on a foreign receipt because the
+            server refuses it there (`create_foreign_receipt`, 422) — offering a
+            box whose only outcome is a rejection is worse than not having one.
+            The settlement is amount + TDS: §198 deems the tax deducted to be
+            income received and §199 gives the deductee credit for it, so a
+            customer who banked ₹90,000 and deposited ₹10,000 has settled the
+            whole ₹1,00,000 invoice. */}
+        {!isForeign && (
+          <div>
+            <label className="block text-xs font-medium text-ps-label mb-1">TDS withheld (₹)</label>
+            <input aria-label="TDS withheld (₹)"
+              type="number"
+              min="0"
+              step="0.01"
+              value={tds}
+              onChange={(e) => { setTds(e.target.value); setError(null); }}
+              placeholder="0.00"
+              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+            />
+            <p className="mt-1 text-3xs text-ps-hint">
+              {tdsPaise !== null && tdsPaise > 0 && amountPaise !== null
+                ? `Settles ${fmtAmt(amountPaise + tdsPaise)} of invoices — the cash plus the tax deducted (IT Act §199).`
+                : "What the customer deducted at source and paid to the government, if any."}
+            </p>
+          </div>
+        )}
+        <div>
+          <label className="block text-xs font-medium text-ps-label mb-1">Payment Mode</label>
+          <select aria-label="Payment Mode"
+            value={paymentMode}
+            onChange={(e) => setPaymentMode(e.target.value)}
+            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+          >
+            {PAYMENT_MODES.map((m) => (
+              <option key={m} value={m}>{m.toUpperCase()}</option>
+            ))}
+          </select>
+        </div>
+        {/* The SAME picker the two vendor-payment doors now use (ACC-03), so
+            the "not specified" option cannot say one thing here and something
+            neutral there — that sentence is the disclosure that the posting
+            falls through to the firm's generic Bank ledger. Rows are passed in
+            rather than re-fetched: this form already reads them alongside the
+            client's own advance-tax flags in one round trip. */}
+        <PaymentAccountPicker
+          clientId={clientId}
+          value={bankAccountId}
+          onChange={setBankAccountId}
+          label="Deposited Into"
+          paymentMode={paymentMode}
+          accounts={bankAccounts}
+          accountsUnreadable={bankAccountsUnreadable}
+        />
+        <div>
+          <label className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
+          <input aria-label="Reference No."
+            value={referenceNo}
+            onChange={(e) => setReferenceNo(e.target.value)}
+            placeholder="UTR / cheque no."
+            className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+          />
+        </div>
+      </div>
+
+      {/* GSTR-1 Table 11A — only for a client whose advances bear tax. CGST
+          s.13(2) charges an advance for SERVICES when it is received;
+          Notification 66/2017-Central Tax removed the charge for goods, so on
+          most clients these three boxes would be noise on every receipt.
+
+          The inter/intra split is DERIVED from the place of supply against the
+          client's own state (IGST Act ss.7, 8) rather than asked — it is not an
+          independent fact, and a third box a CA can contradict is a third box
+          that gets it wrong. */}
+      <DocumentRegistrationField id="receipt-registration" registrations={registrations} stored={null}
+        value={chosenRegistration} onChange={setRegistrationChoice}
+        note={advanceTaxApplicable ? "The registration whose GSTR-1 Table 11 declares this advance." : null} />
+      {advanceTaxApplicable && (
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2.5">
+          <p className="text-2xs font-medium text-state-attention mb-2">
+            Advance — GSTR-1 Table 11A
+            <span className="ml-1 font-normal">
+              Fill these in for any part of this receipt that is NOT settling an
+              invoice. Without them the advance is recorded but cannot be
+              declared: the rate and the place of supply are what the row is
+              declared at, and neither can be guessed without guessing the tax.
+            </span>
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">GST rate on the advance</label>
+              <input aria-label="GST rate on the advance"
+                value={advanceRate}
+                onChange={(e) => setAdvanceRate(e.target.value)}
+                inputMode="decimal"
+                placeholder="18"
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+              />
+              <p className="mt-1 text-3xs text-ps-hint">Per cent, e.g. 18.</p>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">Place of supply</label>
+              <StateLookup
+                placeOfSupply
+                value={advancePos}
+                onChange={setAdvancePos}
+                placeholder="— Select —"
+                ariaLabel="Place of supply for the advance"
+              />
+              {/* A PREVIEW of what the server will conclude, never the stored
+                  answer — that is derived in domain/gst/place_of_supply.py from
+                  the client's own GSTIN. Shown so a CA is not surprised, and
+                  honest about the one case where nobody can decide. */}
+              <p className={`mt-1 text-3xs ${advancePos && !clientStateCode ? "text-state-attention" : "text-ps-hint"}`}>
+                {!advancePos
+                  ? "Decides CGST+SGST against IGST."
+                  : clientStateCode
+                    ? (advancePos === clientStateCode
+                        ? "Intra-state — CGST + SGST."
+                        : "Inter-state — IGST.")
+                    : "This client has no state recorded, so whether the advance is "
+                      + "inter-state cannot be decided (IGST Act ss.7, 8) and Table 11A "
+                      + "will report it undeclared. Record the client's GSTIN or state."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Multi-Currency (Phase 3 backend, UI added here). A receipt settles
+          against invoices in ONE currency only — the backend rejects mixing
+          a foreign receipt with an INR invoice (and vice versa) — so this
+          picker also drives which open invoices are offered for allocation
+          below. */}
+      {mcActive && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div>
+            <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
+            <select aria-label="Currency"
+              value={currency}
+              onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); setAllocations({}); }}
+              className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+            >
+              <option value="">INR (default)</option>
+              {currencies.filter((c) => c.code !== "INR").map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.code}{c.display_name ? ` — ${c.display_name}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+          {isForeign && (
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">Cash Exchange Rate *</label>
+              <input aria-label="Cash Exchange Rate"
+                type="number"
+                min="0"
+                step="0.0001"
+                value={exchangeRate}
+                onChange={(e) => setExchangeRate(e.target.value)}
+                placeholder={`1 ${currency} = ? INR`}
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono"
+              />
+              <p className="mt-1 text-3xs text-ps-hint">
+                Rate on the day cash was received — may differ from an invoice&apos;s booking rate; the
+                difference posts as Realized FX Gain/Loss.
+              </p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {openInvoicesUnread && (
+        <p role="alert" className="text-xs text-state-problem">
+          This customer&apos;s open invoices could not be read, so none can be allocated here. That is not a customer with none: pick the customer
+          again to read them before you record the receipt, or it is recorded as an advance.
+        </p>
+      )}
+      {/* Allocate against open invoices */}
+      {visibleInvoices.length > 0 && (
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-ps-label">Allocate against open invoices (optional)</p>
+          <div className="space-y-1.5">
+            {visibleInvoices.map((inv) => (
+              <div key={inv.id} className="flex items-center gap-3">
+                <span className="text-xs text-ps-label flex-1">
+                  {inv.invoice_no} — {formatDate(inv.invoice_date)} — {fmtAmt(invoiceOutstanding(inv))} due
+                  {isForeign && inv.exchange_rate && (
+                    <span className="ml-1 text-3xs text-ps-hint">(booked @ {inv.exchange_rate})</span>
+                  )}
+                  <span className={`ml-2 px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[inv.status]}`}>
+                    {inv.status}
+                  </span>
+                </span>
+                <input aria-label={`Amount to apply to ${inv.invoice_no}`}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={allocations[inv.id] ?? ""}
+                  onChange={(e) => setAllocations((prev) => ({ ...prev, [inv.id]: e.target.value }))}
+                  placeholder={isForeign ? `${currency} 0.00` : "₹ 0.00"}
+                  className="w-28 px-2 py-1 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right font-mono"
+                />
+              </div>
+            ))}
+          </div>
+          {totalAllocated > 0 && (
+            <p className="text-xs text-ps-label">
+              Allocated: {fmtAmt(totalAllocated)}
+              {/* Against the SETTLEMENT, not the cash. The server's own
+                  over-allocation refusal is `amount + tds`, so measuring the
+                  unallocated figure against the cash alone showed a receipt
+                  with TDS as over-allocated on a screen the server would
+                  accept.
+
+                  With no readable amount there is no unallocated figure to show.
+                  Printing one computed from a coerced zero would tell the CA
+                  the whole receipt is unallocated, which is not what is wrong. */}
+              {settlementPaise !== null && ` / Unallocated: ${fmtAmt(settlementPaise - totalAllocated)}`}
+            </p>
+          )}
+        </div>
+      )}
+
+      {error && <Callout tone="problem">{error}</Callout>}
+      <div className="flex gap-3 justify-end">
+        <button onClick={onCancel} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
+        <Button variant="plain" size="none"
+          onClick={handleSave}
+          disabled={saving}
+          className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50"
+        >
+          {saving ? "Saving…" : "Record Receipt"}
+        </Button>
+      </div>
+    </div>
+  );
+}

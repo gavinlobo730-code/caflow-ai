@@ -127,8 +127,9 @@ def test_the_route_is_declared_before_the_one_that_takes_an_id():
 
 
 #: Party pickers that choose what a LIST shows, not the party of a document or record, so recent-first does not apply.
-#: (file, how many such pickers it holds): the customer statement chooser and the invoice list's customer filter.
-NOT_A_DOCUMENTS_PARTY = {"app/clients/[id]/sales/page.tsx": 2}
+#: (file, how many such pickers it holds): the invoice list's customer filter, and the customer statement chooser (in the Statements tab's
+#: own file since POST-A-133).
+NOT_A_DOCUMENTS_PARTY = {"app/clients/[id]/sales/page.tsx": 1, "components/sales/SalesStatements.tsx": 1}
 
 
 def _party_pickers(src: str) -> list[str]:

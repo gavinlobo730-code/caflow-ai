@@ -108,7 +108,9 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "app/clients/[id]/ai-insights/page.tsx": ntd(1, "rule-based insights derived from the books; nothing to add"),
   "app/clients/[id]/compliance/gst/page.tsx": ntd(2, "a working panel's own 'not available' note, and the history of returns filed (made by Mark Filed on a return, not here)"),
   "app/clients/[id]/fixed-assets/page.tsx": ntd(1, "a disposal picker with no active asset; the register behind it is where assets are added"),
-  "app/clients/[id]/sales/page.tsx": ntd(4, "four sub-lists inside a document drawer: histories of what happened to one document, and a pointer at a control in the same drawer"),
+  "app/clients/[id]/sales/page.tsx": ntd(3, "three sub-lists inside a document drawer: histories of what happened to one document, and a pointer at a control in the same drawer"),
+  // The fourth left with the Recurring tab (POST-A-133): the history of what one template generated.
+  "components/sales/RecurringInvoices.tsx": ntd(1, "the history of the drafts one template generated, inside that template's drawer"),
   "app/clients/[id]/tax/filing/page.tsx": ntd(1, "an explanation that a figure has no mapped field in the offline utility; not a list"),
   "app/clients/[id]/year-end/[engagementId]/notes/_page.tsx": ntd(1, "one note with no generated content; the editor above it is the action"),
   "app/copilot/page.tsx": ntd(1, "a sidebar of past conversations; the composer beside it is the action"),

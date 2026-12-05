@@ -67,7 +67,7 @@ const SCREENS: Screen[] = [
   },
   {
     name: "the client's vendor form",
-    file: "app/clients/[id]/purchases/page.tsx",
+    file: "components/purchases/PurchaseVendors.tsx",
     from: "const fields = {",
     to: "const result = editingVendor",
     clearable: ["email", "phone", "residential_status", "gst_registration_status", "country_of_residence", "section_195_nature_of_income",

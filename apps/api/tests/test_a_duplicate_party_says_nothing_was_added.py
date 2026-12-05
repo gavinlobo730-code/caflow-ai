@@ -84,7 +84,7 @@ def test_the_sentence_names_the_identifier_the_guard_actually_matched():
 def test_every_screen_that_creates_a_party_reads_the_flag():
     """The screen half. Each door that POSTs a new vendor or customer must look
     at `duplicate` before saying it was added."""
-    for rel in ("app/clients/[id]/purchases/page.tsx",
+    for rel in ("components/purchases/PurchaseVendors.tsx",   # the Purchases screen's supplier form since POST-A-133
                 "components/customers/CustomerFormModal.tsx",
                 "app/accounting/suppliers/page.tsx"):
         src = (WEB / rel).read_text(encoding="utf-8")

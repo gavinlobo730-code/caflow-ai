@@ -133,8 +133,8 @@ def test_the_sales_list_shows_a_balance():
 
 def test_the_allocation_screen_offers_the_outstanding_not_the_total():
     """A CA allocating a receipt against the invoice TOTAL is reading the
-    figure from before every earlier payment."""
-    page = _code(WEB_ROOT / "app" / "clients" / "[id]" / "sales" / "page.tsx")
+    figure from before every earlier payment. The receipt form is in its own file since POST-A-133."""
+    page = _code(WEB_ROOT / "components" / "sales" / "SalesReceipts.tsx")
     assert "invoiceOutstanding" in page, (
         "the allocation list is back to showing the invoice total")
     assert "invoiceDisplayTotal" not in page, (

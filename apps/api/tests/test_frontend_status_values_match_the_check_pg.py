@@ -112,7 +112,9 @@ KNOWN: dict[str, set[str]] = {
     # past the query they belong to — an apostrophe inside a comment in a
     # payload had desynchronised it (see _frontend_select_parser.blank_comments).
     # Blanking comments before the walk removed the false positive.
-    "app/clients/[id]/sales/page.tsx": {"failed", "generated", "paused"},
+    # The sales page left this list on 5-12-2026 (POST-A-133), when its Recurring tab moved into
+    # components/sales/RecurringInvoices.tsx: "failed", "generated" and "paused" were never defects, they are
+    # recurring_invoice_runs and recurring_invoice_templates values, and the component is recorded in UNMEASURED below.
     # loans.status ('active', 'closed', 'overdue', migration 026), read through the API since POST-B-014 (4-12-2026), when the
     # screen stopped reading `loans` itself and its only remaining direct read is `clients`.
     "app/accounting/loans/page.tsx": {"closed", "overdue"},
@@ -182,6 +184,18 @@ UNMEASURED: dict[str, set[str]] = {
     # no status CHECK. It left KNOWN by losing its last measurable table, which is the case this list records.
     # Whether the lowercase convention should be renamed off the `status`-shaped name is real work and separate.
     "app/clients/[id]/compliance/page.tsx": {"filed"},
+    # recurring_invoice_templates.status ('active'|'paused'|'archived') and recurring_invoice_runs.status
+    # ('generated'|'skipped'|'failed'), migration 107 — the recurring-bills shape above. The Recurring tab moved out of
+    # the client Sales page into this component on 5-12-2026 (POST-A-133); it reads both through /api/recurring-invoices and
+    # touches only `customers` directly, which has no status column. While the tab sat in the page, the page's other tables
+    # made the union non-empty and three of these five were reported in KNOWN as values no table allows. Checked by hand
+    # against migration 107's two CHECKs on 5-12-2026.
+    "components/sales/RecurringInvoices.tsx": {"active", "archived", "failed", "generated", "paused"},
+    # debit_notes.status has NO CHECK (migration 145 declares it `TEXT NOT NULL DEFAULT 'draft'`, and no later migration
+    # adds one); routers/debit_notes.py writes 'draft' on create. The tab moved out of the client Purchases page on
+    # 5-12-2026 (POST-A-133), where `purchase_bills`' CHECK happened to allow 'draft' and so measured it by coincidence;
+    # the tab reads `debit_notes`, `vendors` and `service_catalogue`, none with a status CHECK. Checked by hand on 5-12-2026.
+    "components/purchases/PurchaseDebitNotesTab.tsx": {"draft"},
 }
 
 _SKIP_DIRS = {"node_modules", ".next", "out", ".vercel"}

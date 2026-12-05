@@ -108,23 +108,23 @@ const ROWS: Row[] = [
   { what: "Cancel E-Way Bill", file: ["components", "invoices", "CompliancePanel.tsx"], anchor: `onClick={() => setModal("cancelEway")}`, gate: "mayRecord",
     server: () => routePair(router("eway_bill.py"), "post", "/records/{record_id}/cancel") },
   // Customers, vendors and documents
-  { what: "customer Edit", file: [...C, "sales", "page.tsx"], anchor: "setEditCustomer(c); setShowForm(true); }}", gate: "mayEditParty",
+  { what: "customer Edit", file: ["components", "sales", "SalesCustomers.tsx"], anchor: "setEditCustomer(c); setShowForm(true); }}", gate: "mayEditParty",
     server: () => routePair(router("customers.py"), "patch", "/{customer_id}") },
-  { what: "customer Add", file: [...C, "sales", "page.tsx"], anchor: "onClick={() => { setEditCustomer(null); setShowForm(true); }}", gate: "mayEditParty",
+  { what: "customer Add", file: ["components", "sales", "SalesCustomers.tsx"], anchor: "onClick={() => { setEditCustomer(null); setShowForm(true); }}", gate: "mayEditParty",
     server: () => routePair(router("customers.py"), "post", "/") },
   // The single-row Deactivate writes the table directly, under the row policy that asks `client` `write` (the same pair as the
   // PATCH route and as Reactivate); the bulk Deactivate and Delete call DELETE /api/customers/{id} and ask `client` `delete`.
-  { what: "customer Deactivate", file: [...C, "sales", "page.tsx"], anchor: "setMenu(null); setDeactivateTarget(c); }}", gate: "mayEditParty",
+  { what: "customer Deactivate", file: ["components", "sales", "SalesCustomers.tsx"], anchor: "setMenu(null); setDeactivateTarget(c); }}", gate: "mayEditParty",
     server: () => routePair(router("customers.py"), "patch", "/{customer_id}") },
-  { what: "customer Reactivate", file: [...C, "sales", "page.tsx"], anchor: "onClick={() => { setMenu(null); return reactivateCustomer(c); }}", gate: "mayEditParty",
+  { what: "customer Reactivate", file: ["components", "sales", "SalesCustomers.tsx"], anchor: "onClick={() => { setMenu(null); return reactivateCustomer(c); }}", gate: "mayEditParty",
     server: () => routePair(router("customers.py"), "patch", "/{customer_id}") },
-  { what: "customer Delete", file: [...C, "sales", "page.tsx"], anchor: "setMenu(null); startDelete(c); }}", gate: "mayRemoveParty",
+  { what: "customer Delete", file: ["components", "sales", "SalesCustomers.tsx"], anchor: "setMenu(null); startDelete(c); }}", gate: "mayRemoveParty",
     server: () => routePair(router("customers.py"), "delete", "/{customer_id}") },
-  { what: "vendor Edit", file: [...C, "purchases", "page.tsx"], anchor: "setMenu(null); openEdit(v); }}", gate: "mayEditParty",
+  { what: "vendor Edit", file: ["components", "purchases", "PurchaseVendors.tsx"], anchor: "setMenu(null); openEdit(v); }}", gate: "mayEditParty",
     server: () => routePair(router("vendors.py"), "patch", "/{vendor_id}") },
-  { what: "vendor Deactivate", file: [...C, "purchases", "page.tsx"], anchor: "setMenu(null); setDeactivateTarget(v); }}", gate: "mayRemoveParty",
+  { what: "vendor Deactivate", file: ["components", "purchases", "PurchaseVendors.tsx"], anchor: "setMenu(null); setDeactivateTarget(v); }}", gate: "mayRemoveParty",
     server: () => routePair(router("vendors.py"), "delete", "/{vendor_id}") },
-  { what: "vendor Delete", file: [...C, "purchases", "page.tsx"], anchor: "setMenu(null); startDelete(v); }}", gate: "mayRemoveParty",
+  { what: "vendor Delete", file: ["components", "purchases", "PurchaseVendors.tsx"], anchor: "setMenu(null); startDelete(v); }}", gate: "mayRemoveParty",
     server: () => routePair(router("vendors.py"), "delete", "/{vendor_id}") },
   { what: "document Delete", file: [...C, "documents", "page.tsx"], anchor: "onClick={() => handleDeleteDocument(doc)}", gate: "mayDeleteDocument",
     server: () => routePair(router("client_documents.py"), "delete", "/{doc_id}") },
@@ -133,9 +133,9 @@ const ROWS: Row[] = [
     server: () => routePair(router("accounting.py"), "post", "/journal") },
   { what: "voucher import", file: [...C, "accounting", "page.tsx"], anchor: "<VoucherImportButton clientId={clientId} onImported={loadEntries}", gate: "mayWriteBooks",
     server: () => routePair(router("accounting.py"), "post", "/vouchers/import") },
-  { what: "Record Payment", file: [...C, "purchases", "page.tsx"], anchor: "onClick={() => (showForm ? closePaymentForm() : openPaymentForm())}", gate: "mayWriteBooks",
+  { what: "Record Payment", file: ["components", "purchases", "PurchasePayments.tsx"], anchor: "onClick={() => (showForm ? closePaymentForm() : openPaymentForm())}", gate: "mayWriteBooks",
     server: () => routePair(router("purchase_payments.py"), "post", "") },
-  { what: "payment Apply", file: [...C, "purchases", "page.tsx"], anchor: "onClick={() => setAllocateFor(p)}", gate: "mayWriteBooks",
+  { what: "payment Apply", file: ["components", "purchases", "PurchasePayments.tsx"], anchor: "onClick={() => setAllocateFor(p)}", gate: "mayWriteBooks",
     server: () => routePair(router("purchase_payments.py"), "patch", "/{payment_id}/allocate") },
   { what: "Add Asset", file: FA, anchor: "onClick={() => setShowAdd(true)}", gate: "mayWriteBooks", server: () => routePair(router("fixed_assets.py"), "post", "") },
   { what: "asset Correct", file: FA, anchor: "onClick={() => setCorrecting(a)}", gate: "mayWriteBooks", server: () => routePair(router("fixed_assets.py"), "patch", "/{asset_id}") },
@@ -197,9 +197,9 @@ test("the two GST tabs, the TDS tab and the MCA tab each ask the pair their gate
 });
 
 test("the vendor list's Deactivate and Delete permanently are offered only to someone who may delete a vendor", () => {
-  const src = read(WEB, ...C, "purchases", "page.tsx");
+  const src = read(WEB, "components", "purchases", "PurchaseVendors.tsx");   // the Vendors tab, in its own file since POST-A-133
   assert.match(src, /\.filter\(\(a\) => mayRemoveParty \|\| \(a\.id !== "deactivate" && a\.id !== "delete-permanent"\)\)/);
-  const sales = read(WEB, ...C, "sales", "page.tsx");
+  const sales = read(WEB, "components", "sales", "SalesCustomers.tsx");   // the Customers tab, in its own file since POST-A-133
   assert.match(sales, /\.\.\.\(mayRemoveParty \? \[/, "the customer list's bulk Deactivate and Delete permanently are not gated");
 });
 

@@ -88,7 +88,7 @@ test("apiCall can be bounded and has no bound of its own, and the supplier form'
   // `saveKey` rides beside it since POST-B-279 (the money-document editors' key); the limit is still optional and has no default.
   assert.match(shared, /options: \{ timeoutMs\?: number(; saveKey\?: string)? \} = \{\},/, "apiCall takes no time limit");
   assert.match(shared, /\.\.\.\(options\.timeoutMs \? \{ signal: AbortSignal\.timeout\(options\.timeoutMs\) \} : \{\}\),/, "apiCall's limit is not an abort signal, or it has a default");
-  const purchases = readFileSync(join(WEB, "app/clients/[id]/purchases/page.tsx"), "utf8");
+  const purchases = readFileSync(join(WEB, "components/purchases/PurchaseVendors.tsx"), "utf8");   // the supplier form, in the Vendors tab's own file since POST-A-133
   for (const call of ['apiCall(`/api/vendors/${editingVendor.id}`, "PATCH", fields, token, { timeoutMs: HELD_DIALOG_MS })', 'apiCall("/api/vendors/", "POST", { client_id: clientId, ...fields }, token, { timeoutMs: HELD_DIALOG_MS })']) {
     assert.ok(purchases.includes(call), `the supplier form's save is not bounded: ${call}`);
   }
@@ -125,7 +125,7 @@ test("the rule sees a write flag set before an await that a throw would leave se
 test("a bounded write is never inside a loop: a row of an import or a bulk action that takes long must not throw the whole loop and lose its tally", () => {
   const LOOPY = /(^|\.)(map|forEach|mapWithConcurrency|all|allSettled|filter|reduce|flatMap)$/;
   const offenders: string[] = [];
-  for (const rel of ["app/clients/[id]/purchases/page.tsx", "app/clients/[id]/sales/page.tsx", "components/customers/CustomerFormModal.tsx", "components/purchases/LandedCostPanel.tsx", "components/purchases/RecurringBills.tsx"]) {
+  for (const rel of ["app/clients/[id]/purchases/page.tsx", "components/purchases/PurchaseVendors.tsx", "components/purchases/PurchasePayments.tsx", "components/purchases/PurchaseDebitNotesTab.tsx", "components/purchases/PurchaseCreditNotesTab.tsx", "app/clients/[id]/sales/page.tsx", "components/customers/CustomerFormModal.tsx", "components/purchases/LandedCostPanel.tsx", "components/purchases/RecurringBills.tsx"]) {
     const sf = ts.createSourceFile(rel, readFileSync(join(WEB, rel), "utf8"), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
     let bounded = 0;
     const visit = (n: ts.Node) => {

@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = fs.readFileSync(path.join(HERE, "..", "app", "clients", "[id]", "purchases", "page.tsx"), "utf8");
+const PAGE = fs.readFileSync(path.join(HERE, "..", "components", "purchases", "PurchaseVendors.tsx"), "utf8");   // the supplier form, in the Vendors tab's own file since POST-A-133
 
 test("the name is the server's, read when an edit opens, and a late answer for another supplier is dropped", () => {
   assert.ok(/apiGet\(`\/api\/vendors\/\$\{v\.id\}`, await getAuthToken\(\)\)/.test(PAGE), "the form does not ask the server for the supplier");

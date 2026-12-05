@@ -94,7 +94,7 @@ const FORMS: Form[] = [
     latched: "form15caCleared", drawn: /form15caRefusal\.shown\s*&&/, asks: /if \(form15caCleared\) \{[^}]*form15caRefusal\.refuse\(\);\s*return;\s*\}/,
   },
   {
-    name: "the supplier form's no-PE declaration date", file: "app/clients/[id]/purchases/page.tsx", what: "The no-PE declaration date",
+    name: "the supplier form's no-PE declaration date", file: "components/purchases/PurchaseVendors.tsx", what: "The no-PE declaration date",
     onFile: "editingVendor.no_pe_declaration_on", box: "noPeDeclarationOn", derived: "noPeCleared", latch: "noPeRefusal", dates: "noPeDates", key: "noPe",
     latched: "noPeDates.first ?? noPeCleared", drawn: /noPeRefusal\.shown/, asks: /if \(noPeDates\.first \?\? noPeCleared\) \{\s*noPeRefusal\.refuse\(\);\s*return;\s*\}/,
   },
@@ -148,7 +148,7 @@ for (const f of FORMS) {
 }
 
 test("the supplier form says the way out of a declaration, and the others offer no way out they do not have", () => {
-  const supplier = stripComments(read("app/clients/[id]/purchases/page.tsx"));
+  const supplier = stripComments(read("components/purchases/PurchaseVendors.tsx"));
   assert.match(supplier, /"untick the declaration if there is none"/, "the supplier form's sentence does not say how a declaration is withdrawn");
   for (const f of FORMS.filter((x) => x.derived !== "noPeCleared")) {
     assert.doesNotMatch(stripComments(read(f.file)), /removedDateProblem\([^)]*untick/, `${f.file} names a tick that is not on its form`);

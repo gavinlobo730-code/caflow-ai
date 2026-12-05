@@ -117,7 +117,7 @@ test("the place-of-supply list adds 96 and 97 to the states, and nothing else (P
   for (const rel of ["components/invoices/InvoiceEditor.tsx", "components/customers/CustomerFormModal.tsx"]) {
     assert.match(code(rel), /<StateLookup\s+placeOfSupply\b/, `${rel} must offer 96 and 97`);
   }
-  assert.match(code("app/clients/[id]/sales/page.tsx"), /<StateLookup\s+placeOfSupply\b/, "the advance's place of supply too");
+  assert.match(code("components/sales/SalesReceipts.tsx"), /<StateLookup\s+placeOfSupply\b/, "the advance's place of supply too");
 });
 
 test("the dead codes are not offered for a new document", () => {

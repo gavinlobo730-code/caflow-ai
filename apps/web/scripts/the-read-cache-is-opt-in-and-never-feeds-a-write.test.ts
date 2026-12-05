@@ -35,11 +35,11 @@ const READERS: Record<string, string> = {
   "lib/cache/readCache.ts": "the store",
   "lib/auth/AuthContext.tsx": "does not read: it only empties the cache on sign-out and binds it to the signed-in person",
   "app/clients/[id]/accounting/page.tsx": "report screens through cachedReport (60 s, cleared by the screen's own postings)",
-  "app/clients/[id]/sales/page.tsx": "report screens through cachedReport",
+  "components/sales/SalesCustomers.tsx": "the Customers tab (its own file since POST-A-133) paints its last list; its own customer writes forget the family and clear the reports",
   "app/clients/[id]/accounting/journal/[entryId]/edit/_page.tsx": "clears reports after the edit",
   "components/customers/CustomerFormModal.tsx": "clears reports after the save, and forgets the customer lists",
   "lib/data/partyLists.ts": "defines the customer and supplier list readers and their forgets",
-  "app/clients/[id]/purchases/page.tsx": "the Vendors tab paints its last list; its own supplier writes forget the family",
+  "components/purchases/PurchaseVendors.tsx": "the Vendors tab (its own file since POST-A-133) paints its last list; its own supplier writes forget the family",
   "app/accounting/suppliers/page.tsx": "does not read: its supplier writes forget the cached supplier lists",
   "app/migration/page.tsx": "does not read: a Tally import or rollback writes both masters and forgets both lists",
 };
@@ -91,9 +91,9 @@ test("the cache keeps nothing in browser storage", () => {
 // ── The customer and supplier lists (POST-A-124, second slice) ──────────────────────────────────────────────────────────────────────
 
 test("the cached customer and supplier lists are read by their own list tabs alone", () => {
-  assert.deepEqual(importers(/readCustomerList\b/).filter((f) => f !== "lib/data/partyLists.ts"), ["app/clients/[id]/sales/page.tsx"]);
-  assert.deepEqual(importers(/readVendorList\b/).filter((f) => f !== "lib/data/partyLists.ts"), ["app/clients/[id]/purchases/page.tsx"]);
-  for (const [page, word] of [["app/clients/[id]/sales/page.tsx", "readCustomerList"], ["app/clients/[id]/purchases/page.tsx", "readVendorList"]] as const) {
+  assert.deepEqual(importers(/readCustomerList\b/).filter((f) => f !== "lib/data/partyLists.ts"), ["components/sales/SalesCustomers.tsx"]);
+  assert.deepEqual(importers(/readVendorList\b/).filter((f) => f !== "lib/data/partyLists.ts"), ["components/purchases/PurchaseVendors.tsx"]);
+  for (const [page, word] of [["components/sales/SalesCustomers.tsx", "readCustomerList"], ["components/purchases/PurchaseVendors.tsx", "readVendorList"]] as const) {
     const src = read(page);
     assert.match(src, /readAtText\(paintedFrom\)/, `${page} paints a list without saying when it was read`);
     assert.match(src, /could not be refreshed, so it may not be current/);

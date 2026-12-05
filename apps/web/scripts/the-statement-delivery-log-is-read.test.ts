@@ -18,7 +18,8 @@ function code(rel: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 const LOG = "components/sales/StatementDeliveryLog.tsx";
-const SALES = "app/clients/[id]/sales/page.tsx";
+// The client Sales screen's Statements tab, in its own file since POST-A-133.
+const SALES = "components/sales/SalesStatements.tsx";
 
 test("the component asks for one customer's log in a window and reads it through the one reader", () => {
   const src = code(LOG);

@@ -115,7 +115,7 @@ test("the two create paths that do send it send a literal zero", () => {
   const zeros = sources().filter(({ body }) => /\btds_rate_bps\s*:\s*0\b/.test(body))
                          .map(({ rel }) => rel);
   assert.deepEqual(zeros.sort(), [
-    "app/clients/[id]/purchases/page.tsx",
+    "components/purchases/PurchaseVendors.tsx",
     "lib/imports/mappers.ts",
   ], (
     "the create paths that pin the rate to zero have moved. If one legitimately " +

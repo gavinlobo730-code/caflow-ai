@@ -74,7 +74,7 @@ test("formatMoney shows an unknown exponent as unknown and never divides by a gu
 
 test("the editors and pages take the exponent from the master they already load", () => {
   for (const rel of ["components/purchases/PurchaseBillEditor.tsx", "components/invoices/InvoiceEditor.tsx",
-                     "app/clients/[id]/sales/page.tsx", "app/clients/[id]/purchases/page.tsx"]) {
+                     "components/sales/SalesReceipts.tsx", "components/purchases/PurchasePayments.tsx"]) {
     const s = fs.readFileSync(path.join(ROOT, rel), "utf8");
     assert.match(s, /formatMoney\((paise|minor), currency, currencies\.find\(\(c\) => c\.code === currency\)\?\.minor_unit\)/,
       `${rel} must pass the master's minor_unit`);
