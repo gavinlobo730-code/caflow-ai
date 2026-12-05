@@ -24,6 +24,7 @@ import logging
 from typing import Optional
 
 from core.db_paging import fetch_all
+from core.db_provider import privileged_for
 from domain.income_tax import form_3cd as f3cd
 from domain.tds import deposit_state  # the one definition of a duplicated challan, shared with the TDS screen
 
@@ -46,7 +47,9 @@ def _clause_8(db, firm_id: str, client_id: str, financial_year: str,
     row for this client and year, because that is the turnover the audit was
     actually opened against.
     """
-    rows = (db.table("tax_audits").select("turnover_paise, form_type")
+    # Read through the privileged client, naming the firm (POST-A-605): the signed-in role's grants on `tax_audits` go in a later
+    # migration, and a read on the caller's own session would then come back empty under USE_USER_JWT.
+    rows = (privileged_for(db).table("tax_audits").select("turnover_paise, form_type")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("financial_year", financial_year).limit(1)
             .execute().data or [])

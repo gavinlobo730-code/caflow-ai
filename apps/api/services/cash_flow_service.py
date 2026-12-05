@@ -31,6 +31,7 @@ from datetime import date
 from typing import Optional
 
 from core.db_paging import fetch_all
+from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain.banking.account_category import _looks_like_bank_or_cash
 from domain.cash_flow import forecast as rule
@@ -117,8 +118,10 @@ def _payables(db, firm_id: str, client_id: str):
 
 
 def _loans(db, firm_id: str, client_id: str):
+    # Read through the privileged client, naming the firm (POST-A-605): the signed-in role's grants on `loans` go in a later
+    # migration, and a read on the caller's own session would then come back empty under USE_USER_JWT.
     def page():
-        return (db.table("loans")
+        return (privileged_for(db).table("loans")
                 .select("id, lender_name, emi_paise, disbursement_date, "
                         "maturity_date, status")
                 .eq("firm_id", firm_id).eq("client_id", client_id)
