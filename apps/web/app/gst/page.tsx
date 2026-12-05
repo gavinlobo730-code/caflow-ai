@@ -226,7 +226,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
       const filedDate = status === "Filed" ? filedOn : null;
 
       // CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
-      // Map ReturnType to compliance_calendar compliance_type values
+      // Map ReturnType to the obligation kinds the deadline list keys on (GSTR1, GSTR3B, GSTR9)
       const complianceTypeMap: Record<string, "GSTR1" | "GSTR3B" | "GSTR9"> = { "GSTR-1": "GSTR1", "GSTR-3B": "GSTR3B", "GSTR-9": "GSTR9" };
       const bounds = periodBounds(period);
       if (!bounds) throw new Error("Pick a filing period.");
@@ -652,12 +652,12 @@ export default function GSTPage() {
         const cls = await getClients().catch(() => [] as Client[]);
         setClients(cls);
 
-        // Load from compliance_calendar with client join for GST types
+        // The GST obligations, with their clients, from the one deadline list
         if (resolvedFirmId) {
-          // The calendar's GST rows through the API (POST-A-208): the server reads every page (one row per return per client per period,
-          // every year, is more than one PostgREST answer holds, and the newest filings are what the counts above the table are about)
-          // and narrows to the caller's clients. The list is still the calendar, not the obligation store, and the sentence under the
-          // heading says so.
+          // Through the API (POST-A-208): the server reads every page (one row per return per client per period, every year, is more
+          // than one PostgREST answer holds, and the newest filings are what the counts above the table are about) and narrows to the
+          // caller's clients. The obligations Deadlines shows (POST-B-326: the retired calendar was a second list), and the sentence
+          // under the heading says so.
           let dbErr: { message: string } | null = null;
           let data: Array<Record<string, unknown>> | null = null;
           try {
@@ -923,8 +923,9 @@ export default function GSTPage() {
           Deadlines screen, the hub, the dashboard and the health score read the obligation records. A person who finds fewer rows here
           than on Deadlines is told why, in words, rather than left to think something was lost. */}
       <p className="text-xs text-ps-label" data-testid="tracker-source-note">
-        This tracker lists the GST returns recorded in the filing calendar. It is not the full list of what is due:{" "}
-        <Link href="/deadlines" className="text-brand underline">Deadlines</Link> lists every obligation.
+        This tracker lists the GST returns on the deadline list, the same obligations Deadlines shows, and marking one filed here
+        marks it filed there. <Link href="/deadlines" className="text-brand underline">Deadlines</Link> lists every other kind of
+        obligation as well.
       </p>
 
       {/* Error banner */}

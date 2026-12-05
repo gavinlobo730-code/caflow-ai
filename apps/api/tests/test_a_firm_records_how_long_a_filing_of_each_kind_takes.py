@@ -10,7 +10,7 @@ WHAT THIS HOLDS
     * an obligation worked as a task is still counted once, by the task (the fold is untouched);
     * the figure is whole minutes above zero and the type a plain word, refused in a sentence otherwise;
     * the doors are `workload` read and write (Manager and above, the capacity doors' own tier), the firm's own, audited under the sign-in id;
-    * the list names the calendar's types that have no figure yet, and clearing a figure makes the type an unknown again.
+    * the list names the kinds on the deadline list that have no figure yet, and clearing a figure makes the type an unknown again.
 """
 from __future__ import annotations
 
@@ -46,9 +46,9 @@ def _db():
     return d
 
 
-def _obligation(db, *, days=2, kind="GSTR3B", task_id=None):
-    return db.seed("compliance_calendar", {
-        "firm_id": FIRM, "client_id": CLIENT, "filing_status": "pending", "task_id": task_id, "compliance_type": kind,
+def _obligation(db, *, days=2, kind="GSTR3B"):
+    return db.seed("compliance_records", {
+        "firm_id": FIRM, "client_id": CLIENT, "status": "Not Started", "obligation_type": kind, "compliance_type": "GST",
         "due_date": (MONDAY + timedelta(days=days)).isoformat()})
 
 
@@ -88,9 +88,9 @@ def test_another_firms_figure_is_not_read():
 
 def test_an_obligation_worked_as_a_task_is_counted_once_by_the_task():
     db = _db()
-    t = db.seed("tasks", {"firm_id": FIRM, "client_id": CLIENT, "status": "todo", "title": "GSTR-3B",
-                          "due_date": (MONDAY + timedelta(days=2)).isoformat(), "estimated_minutes": 30})
-    _obligation(db, task_id=t["id"])
+    ob = _obligation(db)
+    db.seed("tasks", {"firm_id": FIRM, "client_id": CLIENT, "status": "todo", "title": "GSTR-3B", "compliance_record_id": ob["id"],
+                      "due_date": (MONDAY + timedelta(days=2)).isoformat(), "estimated_minutes": 30})
     compliance_effort_repo.upsert(FIRM, "GSTR3B", 600, "u1")
 
     w = _week0(svc.capacity_risk(db, PARTNER, today=MONDAY))
@@ -145,13 +145,12 @@ def _tables_the_forecast_reads() -> set[str]:
 
 
 def test_the_forecast_says_it_does_not_read_the_list_deadlines_shows_for_as_long_as_it_does_not():
-    """The figures reach the obligations the forecast reads, which are the filing calendar's (`compliance_calendar`). The obligations
-    the generator writes and Deadlines lists (`compliance_records`) were never read, so on a firm whose obligations are all generated
-    no figure reaches anything, and the panel used to tell such a firm it held no obligations. The forecast now says so in its own
-    list of what it cannot see, and this holds the sentence to the code: the day the service reads the store, the sentence must go."""
+    """The figures reach the obligations the forecast reads. It used to read the retired filing calendar (`compliance_calendar`) and not
+    the obligations Deadlines lists (`compliance_records`), and it said so in its own list of what it cannot see. Since POST-B-326 it
+    reads the one list, so the sentence is gone; this holds the sentence to the code in both directions."""
     from domain.practice import capacity_risk as forecast_rule
     tables = _tables_the_forecast_reads()
-    assert "compliance_calendar" in tables, tables                    # the scan is reading the service, not nothing
+    assert "tasks" in tables and "compliance_calendar" not in tables, tables    # the scan is reading the service, not nothing
     reads_the_store = "compliance_records" in tables
     says_it_does_not = any("Deadlines" in s and "does not read" in s for s in forecast_rule.NOT_FORECAST)
     assert says_it_does_not is not reads_the_store
@@ -194,7 +193,7 @@ def test_the_firm_states_a_figure_and_it_is_listed_and_audited(api):
     assert r.status_code == 200, r.text
     got = client.get("/api/workload/obligation-estimates").json()["data"]
     assert got["estimates"][0]["compliance_type"] == "GSTR3B" and got["estimates"][0]["estimated_minutes"] == 45
-    assert got["types_without_an_estimate"] == ["TDS26Q"]                   # the calendar's other kind still has no figure
+    assert got["types_without_an_estimate"] == ["TDS26Q"]                   # the list's other kind still has no figure
     (args, kwargs), = audited
     assert args[1:4] == ("compliance_effort_estimate", args[2], "obligation_estimate_set") and kwargs["actor_id"] == "auth-1"
 

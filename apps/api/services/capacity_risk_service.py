@@ -35,6 +35,7 @@ from domain.practice import capacity_risk as rule
 from domain.practice import obligation_estimate, task_estimate
 from repositories.compliance_effort_repository import compliance_effort_repo
 from domain.risk.register import SETTLED_FILING_STATUSES
+from domain.practice.compliance_overdue import as_calendar_entry
 from repositories.capacity_repository import DEFAULT_WEEKLY_HOURS
 
 #: Statuses that mean the work is done. Everything else is outstanding —
@@ -43,11 +44,9 @@ from repositories.capacity_repository import DEFAULT_WEEKLY_HOURS
 #: "still to do" rather than silently vanishing from the forecast.
 _TASK_DONE = frozenset({"completed", "cancelled"})
 
-#: `compliance_calendar.filing_status` values that mean nothing is owed.
-#: 'na' is the CA saying the obligation does not apply to this client, which is
-#: a decision and not a gap. THE SAME PAIR THE RISK REGISTER SETTLES ON, taken from it and not written a second time (POST-A-208): this was an
-#: unpinned copy of that pair, and a status added to one and not the other would have counted an obligation as owed in the capacity forecast
-#: that the register called settled.
+#: The calendar words that mean nothing is owed: filed, and 'na', the CA saying the obligation does not apply to this client, which is a
+#: decision and not a gap. THE SAME PAIR THE RISK REGISTER SETTLES ON, taken from it and not written a second time (POST-A-208). An
+#: obligation's state reaches them through `compliance_overdue.calendar_filing_status` (POST-B-326).
 _COMPLIANCE_SETTLED = SETTLED_FILING_STATUSES
 
 _logger = logging.getLogger("caflow.capacity_risk")
@@ -101,7 +100,7 @@ def capacity_risk(db, current_user: dict, *,
     # filter_by_client narrows this firm-wide read to the caller's own book.
     tasks = fetch_all(
         lambda: db.table("tasks")
-        .select("id, due_date, status, client_id, workflow_step_id, title, estimated_minutes")
+        .select("id, due_date, status, client_id, workflow_step_id, title, estimated_minutes, compliance_record_id")
         .eq("firm_id", firm_id)
         .lt("due_date", window_end),
         label="capacity_risk_service.tasks")
@@ -133,9 +132,11 @@ def capacity_risk(db, current_user: dict, *,
                         if (t.get("status") or "") not in _TASK_DONE)
 
     items: list[rule.DueItem] = []
-    task_ids: set[str] = set()
+    #: The obligations an open task in the list above is working (`tasks.compliance_record_id`, migration 003).
+    worked_as_tasks: set[str] = set()
     for t in tasks:
-        task_ids.add(str(t["id"]))
+        if t.get("compliance_record_id"):
+            worked_as_tasks.add(str(t["compliance_record_id"]))
         step = t.get("workflow_step_id")
         own = task_estimate.hours_from_minutes(t.get("estimated_minutes"))
         items.append(rule.DueItem(
@@ -147,28 +148,27 @@ def capacity_risk(db, current_user: dict, *,
         ))
 
     # ── compliance obligations ───────────────────────────────────────────────
+    # The obligation store, the one deadline list (POST-B-326): this read `compliance_calendar`, a second table nothing kept in step
+    # with it, so the forecast counted a different population from the one Deadlines shows. A deleted obligation owes nothing.
     obligations = fetch_all(
-        lambda: db.table("compliance_calendar")
-        .select("id, due_date, filing_status, client_id, compliance_type, task_id")
+        lambda: db.table("compliance_records")
+        .select("id, due_date, status, client_id, obligation_type, compliance_type")
         .eq("firm_id", firm_id)
+        .is_("deleted_at", "null")
         .lt("due_date", window_end),
         label="capacity_risk_service.compliance")
-    obligations = [o for o in filter_by_client(current_user, obligations)
+    obligations = [o for o in (as_calendar_entry(r) for r in filter_by_client(current_user, obligations))
                    if (o.get("filing_status") or "") not in _COMPLIANCE_SETTLED]
 
-    # ONE PIECE OF WORK, NOT TWO. `compliance_calendar.task_id` (migration 006)
-    # means this obligation is already being worked as a task that is in the
-    # list above — counting both would double every GSTR-1 in the forecast,
-    # which is the biggest population in that table. The fold is COUNTED, not
-    # silent: a partner comparing this with the deadline list would otherwise
-    # read the difference as the forecast being short.
+    # ONE PIECE OF WORK, NOT TWO. A task naming the obligation (`tasks.compliance_record_id`) means it is already being worked as a task
+    # that is in the list above — counting both would double every GSTR-1 in the forecast, which is the biggest population. The fold is
+    # COUNTED, not silent: a partner comparing this with the deadline list would otherwise read the difference as the forecast being short.
     # What the firm itself says one filing of each kind takes (POST-A-212, migration 671). An obligation worked as a task is counted by
     # that task's own estimate above and never here; a kind the firm has not stated stays None, which the rule counts and never averages.
     stated = _stated_hours(firm_id)
     folded = 0
     for o in obligations:
-        linked = o.get("task_id")
-        if linked and str(linked) in task_ids:
+        if str(o.get("id")) in worked_as_tasks:
             folded += 1
             continue
         items.append(rule.DueItem(

@@ -111,7 +111,7 @@ def test_the_domain_module_touches_no_database():
 
 def test_the_service_pages_every_read():
     """PostgREST caps a response at ~1000 rows and says nothing when it does.
-    `compliance_calendar` carries a row per obligation per client per period, so
+    The obligation store carries a row per obligation per client per period, so
     a fifty-client book passes that inside a year — and a register short by an
     unknown amount reads exactly like a clean one."""
     src = (API / "services" / "risk_register_service.py").read_text(encoding="utf-8")
@@ -191,7 +191,7 @@ def test_an_obligation_recorded_as_not_applicable_is_not_late_whatever_its_date(
 
 
 def test_the_service_treats_a_not_applicable_filing_and_instalment_as_settled(monkeypatch):
-    """The register service reads the calendar and hands the domain rule its rows and the set of advance-tax instalments that are settled; both
+    """The register service reads the obligations and hands the domain rule its rows and the set of advance-tax instalments that are settled; both
     used to count only "filed". Run on the in-memory database with the day fixed, so the financial year the instalments belong to is known."""
     from datetime import date
     from services import risk_register_service as service
@@ -202,10 +202,15 @@ def test_the_service_treats_a_not_applicable_filing_and_instalment_as_settled(mo
     db = FakeDB()
     db.seed("clients", {"id": "c1", "firm_id": firm, "client_name": "Acme Ltd", "gstin": "", "pan": "AABCU9603R"})
     base = {"firm_id": firm, "client_id": "c1"}
-    db.seed("compliance_calendar", {**base, "id": "gst-na", "compliance_type": "GSTR3B", "due_date": "2026-09-20", "filing_status": "na"})
-    db.seed("compliance_calendar", {**base, "id": "gst-open", "compliance_type": "GSTR1", "due_date": "2026-09-11", "filing_status": "pending"})
-    db.seed("compliance_calendar", {**base, "id": "adv-na", "compliance_type": "ADVANCE_TAX", "due_date": "2026-06-15", "filing_status": "na"})
-    db.seed("compliance_calendar", {**base, "id": "adv-open", "compliance_type": "ADVANCE_TAX", "due_date": "2026-09-15", "filing_status": "pending"})
+    # The obligation store (POST-B-326): the state is the obligation's own, and Not Required and Filed are the settled ones.
+    gst, it = {**base, "compliance_type": "GST"}, {**base, "compliance_type": "Income Tax"}
+    db.seed("compliance_records", {**gst, "id": "gst-na", "obligation_type": "GSTR3B", "due_date": "2026-09-20", "status": "Not Required"})
+    db.seed("compliance_records", {**gst, "id": "gst-filed", "obligation_type": "GSTR3B", "due_date": "2026-08-20", "status": "Filed"})
+    db.seed("compliance_records", {**gst, "id": "gst-open", "obligation_type": "GSTR1", "due_date": "2026-09-11", "status": "Not Started"})
+    db.seed("compliance_records", {**gst, "id": "gst-gone", "obligation_type": "GSTR1", "due_date": "2026-08-11", "status": "Not Started",
+                                   "deleted_at": "2026-08-01T00:00:00+00:00"})
+    db.seed("compliance_records", {**it, "id": "adv-na", "obligation_type": "ADVANCE_TAX", "due_date": "2026-06-15", "status": "Not Required"})
+    db.seed("compliance_records", {**it, "id": "adv-open", "obligation_type": "ADVANCE_TAX", "due_date": "2026-09-15", "status": "In Progress"})
     payload = service.build_register(db, firm, None)
     # Both open obligations are late and neither not-applicable one is. The unfiled advance-tax instalment is ONE row, the Advance Tax Default
     # below, and not also an Overdue Filing (POST-A-208: it used to be listed twice, once with a GST section's advice).

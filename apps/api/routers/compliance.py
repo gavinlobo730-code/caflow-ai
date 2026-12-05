@@ -5,7 +5,7 @@ from pydantic import BaseModel, field_validator
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access, filter_by_client
-from services.audit_service import log_event
+from core import db_provider
 # itr_due_date is deliberately NOT imported here any more. It answers "which
 # date is 31 July and which is 31 October"; it does not answer "which one does
 # THIS assessee have", and calling it with is_audit defaulting to False is what
@@ -18,9 +18,10 @@ from services.compliance_engine import (
     advance_tax_due_dates,
 )
 from services.gst_filing_record_service import (
-    FILING_TYPE_FOR_RETURN, NO_FILING_ROW_DEFAULT, NO_FILING_ROW_REASON,
-    FiledDateRefused, checked_filed_date, record_filing)
-from domain.compliance_record_service import clean_filed_date
+    FILING_TYPE_FOR_RETURN, NO_FILING_ROW_DEFAULT, NO_FILING_ROW_REASON)
+from domain.compliance_record_service import clean_filed_date, compliance_record_service
+from domain.practice.compliance_overdue import as_calendar_entry
+from core.exceptions import NotFoundError, ValidationError as RecordValidationError
 from typing import Annotated, Literal, Optional
 from models.fy import FYLabel
 from models.iso_date import a_real_date
@@ -363,13 +364,14 @@ def calculate_due_dates(year: int, month: int,
     })
 
 
-# ── The firm-level trackers' calendar rows (POST-A-208) ──────────────────────
+# ── The firm-level trackers' rows (POST-A-208, POST-B-326) ──────────────────
 #
 # The firm-level /gst and /income-tax trackers READ `compliance_calendar` and the income-tax one INSERTED into it from the browser, over
-# PostgREST, so `rbac()` never ran, the assignment scope was whatever row security said, and the insert wrote no audit event. Only their
-# Mark Filed went through the server (above). Both now come through here. WHICH LIST THEY SHOW IS UNCHANGED: the calendar, not the
-# obligation store (`compliance_records`), and each screen still says so and links to Deadlines. Whether they should move onto the store
-# is decided in `docs/design-record/filing-and-compliance.md`, not here.
+# PostgREST (POST-A-208 moved both behind these routes). That table was a second deadline list nothing kept in step with the obligation
+# store, so a partner could be told a return was filed on the tracker and not started on Deadlines. The owner decided on 1-12-2026 that
+# there is ONE list (POST-B-326): the trackers read, add to and mark filed the obligations in `compliance_records`, through the
+# obligation's own door, and the calendar is retired. The routes keep their paths and their answer's shape, so the screens are unchanged
+# in what they draw; a row's `filing_status` is derived from the obligation's state by `compliance_overdue.calendar_filing_status`.
 
 #: The return types each tracker lists. Both read one client embed (name, GSTIN, PAN, entity type: the GST screen shows the GSTIN, the
 #: income-tax one the PAN and entity type), so the select below is ONE literal that test_backend_columns_exist_pg.py can check against the
@@ -380,32 +382,42 @@ _TRACKER_FAMILIES = {
 }
 
 
+def _tracker_row(record: dict) -> dict:
+    """An obligation as a tracker row: its kind as `compliance_type`, its state as `filing_status` (filed, na or pending), and its
+    acknowledgement as `arn_number`, the names the screens draw from. The obligation's own fields ride along unchanged."""
+    return {**as_calendar_entry(record), "arn_number": record.get("acknowledgement_no")}
+
+
 @router.get("/calendar/tracker")
 def calendar_tracker_rows(
     family: Annotated[Literal["gst", "itr"], Query()],
     current_user: dict = Depends(rbac("compliance_record", "read")),
 ):
-    """Every calendar row one firm-level tracker lists (`gst`: GSTR-1, GSTR-3B, GSTR-9; `itr`: the income-tax return), oldest due date
-    first, each with its client's name (and GSTIN, or PAN and entity type).
+    """Every obligation one firm-level tracker lists (`gst`: GSTR-1, GSTR-3B, GSTR-9; `itr`: the income-tax return), oldest due date
+    first, each with its client's name (and GSTIN, or PAN and entity type). The deadline list itself, not a copy (POST-B-326).
 
     FIRM-SCOPED, AND NARROWED TO THE CALLER'S CLIENTS: a Partner reads the firm, anyone else the clients assigned to them (a row of a
     client outside that set is dropped, as the other firm screens do). READ IN PAGES: one row per return per client per period, every year,
     is more than PostgREST returns in one answer, and the screen counts the newest filings, so a cut list would lose exactly those.
-    A row's `clients` is None when the client row could not be read; the screen shows no name then, and does not guess one."""
-    if _USE_MOCK:
-        return api_response(True, [])
+    A deleted obligation is not listed. A row's `clients` is None when the client row could not be read; the screen shows no name then,
+    and does not guess one."""
     types = _TRACKER_FAMILIES[family]
+    firm_id = current_user.get("firm_id") or ""
+    if _USE_MOCK:
+        from repositories.compliance_records_repository import compliance_records_repo
+        rows = sorted((r for r in compliance_records_repo.find_all(firm_id=firm_id) if r.get("obligation_type") in types),
+                      key=lambda r: (str(r.get("due_date") or ""), str(r.get("id") or "")))
+        return api_response(True, [_tracker_row({**r, "clients": None}) for r in filter_by_client(current_user, rows)])
     from core.db_paging import fetch_all_ordered
     from core.supabase_client import get_supabase
-    firm_id = current_user.get("firm_id") or ""
     db = get_supabase()
     rows = fetch_all_ordered(
-        lambda: (db.table("compliance_calendar")
-                 .select("id, firm_id, client_id, compliance_type, period_start, period_end, due_date, filing_status, filed_date, "
-                         "arn_number, notes, created_at, clients(client_name, gstin, pan, entity_type)")
-                 .eq("firm_id", firm_id).in_("compliance_type", list(types))),
+        lambda: (db.table("compliance_records")
+                 .select("id, firm_id, client_id, compliance_type, obligation_type, period_label, period_start, period_end, due_date, "
+                         "status, filed_date, acknowledgement_no, notes, created_at, clients(client_name, gstin, pan, entity_type)")
+                 .eq("firm_id", firm_id).in_("obligation_type", list(types)).is_("deleted_at", "null")),
         order=[("due_date", False)], label=f"compliance.calendar_tracker.{family}")
-    return api_response(True, filter_by_client(current_user, rows))
+    return api_response(True, [_tracker_row(r) for r in filter_by_client(current_user, rows)])
 
 
 class CalendarEntryIn(BaseModel):
@@ -414,7 +426,7 @@ class CalendarEntryIn(BaseModel):
     period_start: str
     period_end: str
     due_date: str
-    #: The ITR form the CA picked: `compliance_type` is the bare "ITR" (the table's CHECK has no per-form value), so the form rides here.
+    #: The ITR form the CA picked: the kind is the bare "ITR" (the generator writes one ITR obligation a year), so the form rides here.
     notes: Optional[str] = None
 
     @field_validator("period_start", "period_end", "due_date")
@@ -436,41 +448,29 @@ def add_calendar_entry(
     body: CalendarEntryIn,
     current_user: dict = Depends(rbac("compliance_record", "write")),
 ):
-    """Add one return to the calendar, PENDING. It is never created filed: recording a filing is `PATCH /calendar/{id}/filed`, which writes the
-    filing row that locks the period (a third path recording a filing would not).
+    """Add one return to the deadline list, NOT STARTED, as an ordinary obligation (POST-B-326: this added a row to the retired calendar,
+    which no other screen read). It is never created filed: recording a filing is `PATCH /calendar/{id}/filed`, the obligation's own door,
+    which writes the filing row that locks the period.
 
-    The client is the caller's (404 otherwise, existence not disclosed). The calendar holds one row per client, return type and period start,
-    so a second is answered in a sentence and not as the database's own words."""
+    The client is the caller's (404 otherwise, existence not disclosed). The list holds one obligation per client, return type and period
+    start, the generator's key, so a second is answered in a sentence and not as the database's own words."""
     assert_client_access(current_user, body.client_id)
-    if _USE_MOCK:
-        raise HTTPException(status_code=503, detail="Adding a return to the calendar needs the database.")
-    firm_id = current_user.get("firm_id") or ""
-    from core.db_provider import privileged_for
-    from core.supabase_client import get_supabase
-    db = privileged_for(get_supabase())
+    from services import compliance_obligation_service as obligations
     notes = (body.notes or "").strip() or None
-    # The payload is written INLINE, as `mark_calendar_entry_filed`'s is and for its reason: test_backend_columns_exist_pg.py reads column
-    # names only out of a literal dict, and an .insert(variable) is an unreadable reference whose columns are never checked.
     try:
-        rows = db.table("compliance_calendar").insert({
-            "firm_id": firm_id, "client_id": body.client_id, "compliance_type": body.compliance_type,
-            "period_start": body.period_start, "period_end": body.period_end, "due_date": body.due_date,
-            "filing_status": "pending", "filed_date": None,
-            "notes": notes,
-        }).execute().data or []
+        row = obligations.add_one(current_user.get("firm_id") or "", body.client_id, body.compliance_type,
+                                  period_start=body.period_start, period_end=body.period_end, due_date=body.due_date,
+                                  notes=notes, actor=current_user)
+    except obligations.AlreadyOnTheList as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
     except Exception as exc:                                    # noqa: BLE001
         text = str(exc)
-        if "23505" in text or "duplicate key" in text:
+        if "23505" in text or "duplicate key" in text:          # two people adding the same return at once: the index answers
             raise HTTPException(status_code=409, detail=(
-                f"This client already has a {body.compliance_type} on the calendar for the period starting {body.period_start}. "
+                f"This client already has a {body.compliance_type} on the deadline list for the period starting {body.period_start}. "
                 "Nothing was added.")) from None
         raise
-    added = {"client_id": body.client_id, "compliance_type": body.compliance_type, "period_start": body.period_start,
-             "period_end": body.period_end, "due_date": body.due_date, "notes": notes}
-    row = rows[0] if rows else {"firm_id": firm_id, **added, "filing_status": "pending", "filed_date": None}
-    log_event(firm_id, "compliance_calendar", str(row.get("id") or ""), "create",
-              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), new_data=added)
-    return api_response(True, row)
+    return api_response(True, _tracker_row(row))
 
 
 @router.patch("/calendar/{record_id}/filed")
@@ -479,115 +479,65 @@ def mark_calendar_entry_filed(
     body: MarkFiledIn,
     current_user: dict = Depends(rbac("compliance_record", "write")),
 ):
-    """Record that a calendar obligation was filed — and, for a GST return,
-    close its period.
+    """Record that an obligation on a firm-level tracker was filed — and, for a GST return, close its period.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here talks to a portal.
     # This records what a human has already filed there, which is exactly the
     # genuine path CLAUDE.md describes: the CA files on gst.gov.in, then tells
     # the software.
 
-    Answers three things the caller must be able to see, because the previous
-    implementation answered none of them:
+    THE OBLIGATION'S OWN DOOR (POST-B-326). This wrote the retired calendar and recorded the filing beside it, so the obligation on
+    Deadlines stayed "Not Started" for a return the tracker called filed. It now walks the obligation to Filed through
+    `compliance_record_service.mark_filed`, which asks the filing date (not before the period ends, not in the future), records the
+    filing row that locks the period for a GSTR-1 or GSTR-3B, and keeps the ARN as the acknowledgement. One door, so the two screens
+    cannot disagree.
+
+    Answers what the caller must be able to see:
 
       * `filing_recorded` — whether a public.filings row was written, which is
         the same as whether the period is now locked;
-      * `filing_not_recorded_reason` — if not, WHY, per compliance type. A
-        GSTR-9 tick is a real thing to record and still locks nothing;
+      * `filing_not_recorded_reason` — if not, WHY. A GSTR-9 tick is a real
+        thing to record and still locks nothing;
       * `workspace_return` — a prepared GSTR-1/3B for the same client and
         period that is NOT yet submitted in the client workspace. That is the
         disagreement GST-14 is about, and it is surfaced rather than resolved:
         moving a prepared return to "submitted" needs Manager+ and an explicit
-        ca_approved on the workspace endpoint (CGST §37), and marking a
-        calendar row is not that approval.
+        ca_approved on the workspace endpoint (CGST §37), and marking an
+        obligation filed is not that approval.
     """
     firm_id = current_user.get("firm_id") or ""
-    if _USE_MOCK:
-        # No compliance_calendar in mock mode — the table is written by the
-        # frontend and read here; there is nothing to stand in for.
-        raise HTTPException(status_code=503,
-                            detail="Recording a filing needs the database.")
-
-    from core.supabase_client import get_supabase
-    db = get_supabase()
-
-    rows = (db.table("compliance_calendar")
-            .select("id, firm_id, client_id, compliance_type, period_start, "
-                    "period_end, due_date, filing_status, filed_date, arn_number")
-            .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data) or []
-    if not rows:
-        raise HTTPException(status_code=404, detail="Compliance entry not found")
-    row = rows[0]
-    # The caller may only touch a client they are assigned to (M2). Reading the
-    # row firm-scoped is not enough: firm_id alone let one staff member mark
-    # another's client filed.
-    assert_client_access(current_user, row.get("client_id"), detail="Compliance entry not found")
-
-    ctype = str(row.get("compliance_type") or "")
+    try:
+        record = compliance_record_service.get_record(record_id, firm_id=firm_id)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Compliance entry not found") from None
+    # The caller may only touch a client they are assigned to (M2). Reading the row firm-scoped is not enough: firm_id alone let one staff
+    # member mark another's client filed.
+    assert_client_access(current_user, record.get("client_id"), detail="Compliance entry not found")
     arn = (body.arn or "").strip() or None
-    filing_type = _CALENDAR_TYPE_TO_FILING_TYPE.get(ctype)
-    start = str(row.get("period_start") or "")[:10]
-    end = str(row.get("period_end") or "")[:10]
-    # PRE-A-007: `record_filing` refuses a GSTR-1 or GSTR-3B filed before the
-    # period it declares ended, as the obligation door always has. It is asked
-    # HERE too, before the calendar row is written, because the refusal from
-    # inside `record_filing` would arrive after `filing_status` had already
-    # moved to filed: a tick recorded and a period not locked.
-    if filing_type and len(start) == 10 and len(end) == 10:
-        try:
-            checked_filed_date(filing_type, body.filed_date, bounds=(start, end))
-        except FiledDateRefused as e:
-            raise HTTPException(status_code=422, detail=e.sentence) from None
-    # The payload is written INLINE rather than built into a variable, because
-    # test_backend_columns_exist_pg.py can only read the column names out of a
-    # literal dict — an .update(variable) is counted as an unreadable reference
-    # and its columns stop being checked against the real schema.
-    # The write goes on the privileged client, acting as the request's person (POST-A-208): the signed-in role holds no write on
-    # `compliance_calendar` once migration 707 applies. That client has no row security, so the statement names the firm AND the client
-    # `assert_client_access` just checked.
-    from core.db_provider import privileged_for
-    updated = (privileged_for(db).table("compliance_calendar").update({
-        "filing_status": "filed",
-        "filed_date": body.filed_date,
-        "arn_number": arn,
-    }).eq("id", record_id).eq("firm_id", firm_id).eq("client_id", row.get("client_id")).execute().data or [])
-    record = updated[0] if updated else {
-        **row, "filing_status": "filed",
-        "filed_date": body.filed_date, "arn_number": arn}
-
-    filing_row = None
-    # Both bounds, or no filings row. compliance_calendar has them NOT NULL, so
-    # this cannot happen against the real schema — but record_filing would
-    # otherwise fall back to period_bounds("") and raise ValueError, turning a
-    # malformed row into a 500 instead of a recorded tick with a stated reason.
-    if filing_type and len(start) == 10 and len(end) == 10:
-        # The calendar's OWN bounds, not a month derived from them: a QRMP
-        # client's GSTR-1 obligation covers a quarter, and locking only its
-        # first month would leave two filed months editable.
-        filing_row = record_filing(
-            db, firm_id=firm_id, client_id=row.get("client_id") or "",
-            filing_type=filing_type, period=f"{start[5:7]}{start[0:4]}",
-            filed_date=body.filed_date, arn=arn, bounds=(start, end),
-        )
-
-    log_event(firm_id, "compliance_calendar", record_id, "mark_filed",
-              actor_id=current_user.get("auth_user_id"),
-              actor_email=current_user.get("email"),
-              new_data={"compliance_type": ctype, "filed_date": body.filed_date,
-                        "arn": arn, "period_locked": bool(filing_row)})
-
+    try:
+        updated = compliance_record_service.mark_filed(
+            record_id, firm_id=firm_id, actor=current_user, acknowledgement_no=arn, filed_date=body.filed_date)
+    except NotFoundError:
+        raise HTTPException(status_code=404, detail="Compliance entry not found") from None
+    except RecordValidationError as e:
+        raise HTTPException(status_code=422, detail=e.message) from None
+    lock = updated.pop("filing_lock", None) or {}
+    kind = str(record.get("obligation_type") or record.get("compliance_type") or "")
+    start = str(record.get("period_start") or "")[:10]
     return api_response(True, {
-        "record": record,
-        "filing_recorded": bool(filing_row),
-        "filing_not_recorded_reason": (
-            None if filing_row
-            else _NO_FILING_ROW_REASON.get(ctype, _NO_FILING_ROW_DEFAULT)
-        ),
-        "period_locked_from": (filing_row or {}).get("period_start"),
-        "period_locked_to": (filing_row or {}).get("period_end"),
-        "workspace_return": _unsubmitted_workspace_return(
-            db, firm_id, row.get("client_id") or "", ctype, start),
+        "record": _tracker_row(updated),
+        "filing_recorded": bool(lock.get("recorded")),
+        "filing_not_recorded_reason": None if lock.get("recorded") else (
+            lock.get("reason") or _NO_FILING_ROW_REASON.get(kind, _NO_FILING_ROW_DEFAULT)),
+        "period_locked_from": lock.get("locked_from"),
+        "period_locked_to": lock.get("locked_to"),
+        "workspace_return": None if _USE_MOCK else _unsubmitted_workspace_return(
+            _tracker_db(), firm_id, record.get("client_id") or "", kind, start),
     })
+
+
+#: The database the tracker's look-up of a prepared return reads, the request's own (`core.db_provider`, the one door).
+_tracker_db = db_provider.request_db
 
 
 def _unsubmitted_workspace_return(db, firm_id: str, client_id: str,

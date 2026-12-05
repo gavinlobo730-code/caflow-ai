@@ -980,7 +980,7 @@ def _records_for(firm_id: str, client_id: Optional[str] = None) -> list[dict]:
     return compliance_record_service.list_records(firm_id=firm_id, client_id=client_id)
 
 
-def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict]) -> None:
+def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict], source: str = "compliance_generation") -> None:
     actor = actor or {}
     try:
         from services.audit_service import log_event
@@ -988,7 +988,7 @@ def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict]) -> 
                   actor_id=actor.get("auth_user_id"), actor_email=actor.get("email"),
                   new_data={"obligation_type": rec.get("obligation_type"),
                             "due_date": rec.get("due_date"), "engagement_id": rec.get("engagement_id")},
-                  metadata={"source": "compliance_generation"})
+                  metadata={"source": source})
     except Exception as exc:  # pragma: no cover
         capture_soft_failure(exc, operation="compliance.generated.audit", firm_id=firm_id, record_id=rec.get("id"))
     try:
@@ -999,6 +999,56 @@ def _audit_timeline_generate(firm_id: str, rec: dict, actor: Optional[dict]) -> 
                              firm_id=firm_id, entity_type="compliance_record", entity_id=rec.get("id"))
     except Exception as exc:  # pragma: no cover
         capture_soft_failure(exc, operation="compliance.generated.timeline", firm_id=firm_id, record_id=rec.get("id"))
+
+
+#: The returns a person may add to the deadline list by hand from a firm-level tracker (POST-B-326), with the family each is filed under
+#: and the name a person reads. Everything else is generated from the client's engagements and registrations.
+HAND_ADDED_RETURNS: dict[str, tuple[str, str]] = {
+    "GSTR1": ("GST", "GSTR-1"), "GSTR3B": ("GST", "GSTR-3B"), "GSTR9": ("GST", "GSTR-9"), "ITR": ("Income Tax", "ITR"),
+}
+
+
+class AlreadyOnTheList(ValueError):
+    """The client already has this return for this period on the deadline list; nothing was added."""
+
+
+def _hand_added_label(obligation_type: str, period_start: str, period_end: str) -> str:
+    """A period label in the generator's own shape: "GSTR-1 April 2026" for one calendar month, "GSTR-9 FY 2026-27" for a return of a
+    financial year, and the two days otherwise (a quarter added by hand says its own bounds rather than a name that could be wrong)."""
+    shown = HAND_ADDED_RETURNS[obligation_type][1]
+    start, end = date.fromisoformat(period_start[:10]), date.fromisoformat(period_end[:10])
+    if obligation_type in ("GSTR9", "ITR"):
+        return f"{shown} FY {ist_fy_label(start)}"
+    if start.day == 1 and end == ce.last_day_of_month(start.year, start.month):
+        return f"{shown} {month_name[start.month]} {start.year}"
+    return f"{shown} {start.isoformat()} to {end.isoformat()}"
+
+
+def add_one(firm_id: str, client_id: str, obligation_type: str, *, period_start: str, period_end: str, due_date: str,
+            notes: Optional[str] = None, actor: Optional[dict] = None) -> dict:
+    """One return a person adds to the deadline list by hand, NOT STARTED, as an ordinary obligation (POST-B-326).
+
+    The firm-level GST and income-tax trackers used to add a row to `compliance_calendar`, a second deadline table, so a return added
+    there was on the tracker and on no other screen. It is an obligation now, keyed the way the generator keys one (firm, client, kind,
+    period start; migration 108's index), so the generator never adds it a second time and every screen that reads the list sees it.
+    It is never added filed: recording a filing is the obligation's own door, which writes the filing row that locks the period."""
+    if obligation_type not in HAND_ADDED_RETURNS:
+        raise ValueError(f"{obligation_type} cannot be added by hand here.")
+    existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, include_practice=True)
+    if any(r.get("obligation_type") == obligation_type and str(r.get("period_start") or "")[:10] == period_start[:10]
+           for r in existing):
+        raise AlreadyOnTheList(
+            f"This client already has a {HAND_ADDED_RETURNS[obligation_type][1]} on the deadline list for the period starting "
+            f"{period_start[:10]}. Nothing was added.")
+    rec = compliance_records_repo.create({
+        "firm_id": firm_id, "client_id": client_id, "engagement_id": None,
+        "compliance_type": HAND_ADDED_RETURNS[obligation_type][0], "obligation_type": obligation_type,
+        "period_label": _hand_added_label(obligation_type, period_start, period_end),
+        "period_start": period_start[:10], "period_end": period_end[:10], "due_date": due_date[:10],
+        "status": "Not Started", "priority": "medium", "notes": notes,
+    })
+    _audit_timeline_generate(firm_id, rec, actor, source="added_by_hand")
+    return rec
 
 
 def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_year: str,
