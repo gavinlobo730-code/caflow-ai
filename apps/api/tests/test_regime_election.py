@@ -44,12 +44,21 @@ def test_business_income_decides_the_whole_shape_of_the_election():
 def test_the_form_deadline_is_the_return_due_date():
     """Rule 21AGA ties Form 10-IEA to §139(1). A second copy of those dates
     here is the thing that drifts when a year is extended by circular."""
-    assert form_10iea_due_date(FYE) == itr_due_date(FYE)
+    assert form_10iea_due_date(FYE) == itr_due_date(FYE, business_income_not_audited=True)
     assert form_10iea_due_date(FYE, is_audit=True) == itr_due_date(FYE, is_audit=True)
+
+
+def test_an_unaudited_form_filer_is_31_august_from_fy_2025_26():
+    """Only a person with income from business or profession files Form
+    10-IEA, so an unaudited one is row 3 of Explanation 2 as substituted by the
+    Finance Act 2026: 31 August, not 31 July. The year before keeps 31 July."""
+    assert form_10iea_due_date(FYE) == date(2026, 8, 31)
+    assert form_10iea_due_date(FYE - 1) == date(2025, 7, 31)
 
 
 def test_the_three_section_139_dates():
     assert itr_due_date(FYE) == date(2026, 7, 31)
+    assert itr_due_date(FYE, business_income_not_audited=True) == date(2026, 8, 31)
     assert itr_due_date(FYE, is_audit=True) == date(2026, 10, 31)
     assert itr_due_date(FYE, has_transfer_pricing_report=True) == date(2026, 11, 30)
 
@@ -104,7 +113,7 @@ def test_without_the_form_the_new_regime_applies_whatever_the_return_says():
                           financial_year_end=FYE, prior_elections=[])
     assert r.regime == "new"
     assert r.form_10iea_required is True
-    assert r.due_date == date(2026, 7, 31)
+    assert r.due_date == date(2026, 8, 31)
     assert any("has not been filed" in x for x in r.reasons)
 
 
@@ -128,10 +137,20 @@ def test_filing_on_the_due_date_itself_counts():
 def test_one_day_late_is_not_an_election_and_cannot_be_cured():
     r = evaluate_election(wants_old_regime=True, has_business_income=True,
                           financial_year_end=FYE,
-                          form_10iea_filed_on=date(2026, 8, 1), prior_elections=[])
+                          form_10iea_filed_on=date(2026, 9, 1), prior_elections=[])
     assert r.regime == "new"
     assert r.election_is_available is False
     assert any("cannot be cured" in x for x in r.reasons)
+
+
+def test_a_form_filed_in_august_is_in_time_from_fy_2025_26():
+    """Before the Finance Act 2026 a form filed on 1 August was one day late and
+    lost the old regime for good. From FY 2025-26 an unaudited filer has until
+    31 August (Explanation 2, row 3), so the same form is an election."""
+    r = evaluate_election(wants_old_regime=True, has_business_income=True,
+                          financial_year_end=FYE,
+                          form_10iea_filed_on=date(2026, 8, 1), prior_elections=[])
+    assert r.regime == "old" and r.election_is_available is True
 
 
 def test_an_audit_case_has_until_the_thirty_first_of_october():

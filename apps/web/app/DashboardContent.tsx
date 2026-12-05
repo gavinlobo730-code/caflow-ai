@@ -55,9 +55,9 @@ interface UpcomingDeadline {
 
 // ─── Deadline generator ───────────────────────────────────────────────────────
 // CGST Act §39 — GSTR-1 due 11th; GSTR-3B due 20th of following month
-// IT Act §139 — ITR due 31st July; §208 — advance tax instalments
+// IT Act §139 — ITR due 31 July, 31 August or 31 October by Explanation 2 (the server decides); §208 — advance tax instalments
 // CGST Act §44 — GSTR-9 annual 31st December
-// IT Act §200 — TDS return 31st of month following quarter end
+// Rule 31A(2) — TDS return Q1 31 Jul, Q2 31 Oct, Q3 31 Jan, Q4 31 May (not the month after the quarter)
 function getUpcomingDeadlines(today: Date): UpcomingDeadline[] {
   const year = today.getFullYear();
   const month = today.getMonth();
@@ -86,7 +86,9 @@ function getUpcomingDeadlines(today: Date): UpcomingDeadline[] {
   deadlines.push({ name: "TDS Return Q2", date: new Date(fyYear, 9, 31) });
   deadlines.push({ name: "TDS Return Q3", date: new Date(fyYear + 1, 0, 31) });
   deadlines.push({ name: "TDS Return Q4", date: new Date(fyYear + 1, 4, 31) });
-  deadlines.push({ name: "ITR Filing Deadline", date: new Date(fyYear + 1, 6, 31) });
+  // Only the 31 July case of Explanation 2 to §139(1): a company or an audited assessee is 31 October and, from FY 2025-26, an unaudited
+  // business 31 August, so the label says which case this is (the whole list moving to the server is POST-A-635).
+  deadlines.push({ name: "ITR (31 July case: no business income)", date: new Date(fyYear + 1, 6, 31) });
 
   // Both operands here were locally-built Dates, so the arithmetic was right —
   // but it was right by construction, not by rule, and nothing said so. The

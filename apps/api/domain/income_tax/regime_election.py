@@ -99,13 +99,18 @@ def form_10iea_due_date(
     """Rule 21AGA ties Form 10-IEA to the §139(1) due date, so this defers to
     domain.compliance_engine.itr_due_date rather than restating it.
 
+    The form is filed only by a person with income from business or profession
+    (`election_route`), so an unaudited filer is row 3 of Explanation 2 as
+    substituted by the Finance Act 2026: 31 August from FY 2025-26, not 31 July.
+
     CLAUDE.md names compliance_engine as the single source for every due date
     in the product; a second copy here would be the thing that drifts when a
     year's dates are extended by circular.
     """
     from domain.compliance_engine import itr_due_date
     return itr_due_date(financial_year_end, is_audit=is_audit,
-                        has_transfer_pricing_report=has_transfer_pricing_report)
+                        has_transfer_pricing_report=has_transfer_pricing_report,
+                        business_income_not_audited=not is_audit)
 
 
 def _option_is_spent(prior: list[PriorElection]) -> bool:

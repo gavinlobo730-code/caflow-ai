@@ -213,7 +213,7 @@ export default function TaxPage() {
         <p className="text-xs font-semibold text-ps-body">Tax Filing Rules</p>
         <ul className="text-2xs text-ps-label space-y-1">
           <li>• Advance tax: 15 Jun (15%), 15 Sep (45%), 15 Dec (75%), 15 Mar (100%)</li>
-          <li>• ITR due date: 31st July (individuals), 31st October (audited entities)</li>
+          <li>• ITR due date (§139(1)): 31st July with no business or professional income; 31st August with such income where the accounts are not required to be audited (from FY 2025-26); 31st October for a company or where the accounts must be audited</li>
           <li>• Tax audit report (§44AB) due date: 30th September — one month before the ITR itself</li>
           <li>• ITR due date: 30th November where a §92E transfer-pricing report is required</li>
           <li>• All monetary values computed in integer paise — never floating point</li>

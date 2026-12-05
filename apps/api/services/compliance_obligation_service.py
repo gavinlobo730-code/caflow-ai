@@ -601,6 +601,31 @@ def is_companies_act_company(entity_type: Optional[str]) -> bool:
     return normalise_entity_type(entity_type) in _COMPANIES_ACT_COMPANY
 
 
+#: Entity types whose label is itself the statement that the client carries on
+#: a business: a sole proprietorship is an individual's business. Such a client
+#: is row 2(ii) or row 3(i) of Explanation 2 as substituted by the Finance Act
+#: 2026, never row 4, so its earliest possible date is 31 August, not 31 July.
+#: A partnership firm and an LLP are deliberately NOT here: that each carries on
+#: a business rests on the Indian Partnership Act 1932 and the LLP Act 2008,
+#: neither read here, so they keep the earliest date of all.
+_CARRIES_ON_BUSINESS = frozenset({"proprietorship", "sole proprietorship"})
+
+
+def _explanation_2(fye: int, row: str, before_2026: str) -> str:
+    """The provision that fixes the ITR due date for the year, as a person cites
+    it. Up to FY 2024-25 Explanation 2 to §139(1) had lettered clauses; the
+    Finance Act 2026 substituted a numbered table from 01-03-2026 (FY 2025-26);
+    from tax year 2026-27 the Income-tax Act 2025's §263(1)(c) carries the same
+    table, as substituted by s. 66 of that Act."""
+    if fye >= 2027:
+        return (f"Income-tax Act 2025 §263(1)(c), table row {row} (as "
+                f"substituted by the Finance Act 2026)")
+    if fye >= ce.UNAUDITED_BUSINESS_31_AUGUST_FROM_FY_END:
+        return (f"IT Act §139(1), Explanation 2, table row {row} (as "
+                f"substituted by the Finance Act 2026 from 01-03-2026)")
+    return f"IT Act §139(1), Explanation 2{before_2026}"
+
+
 def itr_due_date_for_client(financial_year: str,
                             entity_type: Optional[str] = None,
                             has_tax_audit_engagement: bool = False,
@@ -613,10 +638,11 @@ def itr_due_date_for_client(financial_year: str,
                         told is ASSUMED is.
         is_audit        whether the 31 October branch was taken.
         decided         True where the statute settles it on facts held here.
-                        False means due_date is the EARLIER of the two dates,
-                        taken because early costs nothing and late costs
-                        §234A interest, a §234F fee and the §80 carry-forward.
-        basis           the clause relied on, in words, for display.
+                        False means due_date is the EARLIEST date the facts held
+                        do not rule out, taken because early costs nothing and
+                        late costs §234A interest, a §234F fee and the §80
+                        carry-forward.
+        basis           the provision relied on, in words, for display.
         statutory_gaps  named, machine-readable, empty when decided.
 
     Pure and deterministic: every fact is a parameter, so the FY-boundary
@@ -626,17 +652,18 @@ def itr_due_date_for_client(financial_year: str,
     reading.
     """
     fye = fy_end_year(financial_year)
+    tp_section = "§172 of the Income-tax Act 2025" if fye >= 2027 else "§92E"
 
     if has_transfer_pricing_report:
-        # Explanation 2(aa) — and it outranks (a): a company with a §92E
-        # report is 30 November, not 31 October.
+        # Row 1 (Explanation 2(aa) before 2026), and it outranks the company
+        # row: a company with a transfer-pricing report is 30 November.
         return {
             "financial_year": financial_year,
             "due_date": ce.itr_due_date(fye, has_transfer_pricing_report=True).isoformat(),
             "is_audit": True,
             "decided": True,
-            "basis": ("IT Act §139(1), Explanation 2(aa) — a report under §92E "
-                      "is required, so the due date is 30 November."),
+            "basis": (f"{_explanation_2(fye, '1', '(aa)')} — a report under "
+                      f"{tp_section} is required, so the due date is 30 November."),
             "statutory_gaps": [],
         }
 
@@ -646,10 +673,11 @@ def itr_due_date_for_client(financial_year: str,
             "due_date": ce.itr_due_date(fye, is_audit=True).isoformat(),
             "is_audit": True,
             "decided": True,
-            "basis": (f"IT Act §139(1), Explanation 2(a)(i) — a {str(entity_type).strip()} "
-                      "is a company, whose due date is 31 October whatever its "
-                      "turnover. Its accounts are required to be audited under "
-                      "Companies Act 2013 §139 read with §143 in any event."),
+            "basis": (f"{_explanation_2(fye, '2(i)', '(a)(i)')} — a "
+                      f"{str(entity_type).strip()} is a company, whose due date "
+                      "is 31 October whatever its turnover. Its accounts are "
+                      "required to be audited under Companies Act 2013 §139 read "
+                      "with §143 in any event."),
             "statutory_gaps": [],
         }
 
@@ -659,43 +687,81 @@ def itr_due_date_for_client(financial_year: str,
             "due_date": ce.itr_due_date(fye, is_audit=True).isoformat(),
             "is_audit": True,
             "decided": True,
-            "basis": ("IT Act §139(1), Explanation 2(a)(ii) — the accounts are "
-                      "required to be audited: the firm holds an active audit "
-                      f"engagement for this client, so FY {financial_year} is "
-                      "31 October."),
+            "basis": (f"{_explanation_2(fye, '2(ii)', '(a)(ii)')} — the "
+                      "accounts are required to be audited: the firm holds an "
+                      "active audit engagement for this client, so FY "
+                      f"{financial_year} is 31 October."),
             "statutory_gaps": [],
         }
 
+    new_table = fye >= ce.UNAUDITED_BUSINESS_31_AUGUST_FROM_FY_END
     shown = str(entity_type).strip() if entity_type else ""
-    if shown:
-        gap = (
-            f"ITR due date assumed for a {shown}: whether the accounts are "
-            "required to be audited is not established. §44AB turns on the "
-            "year's turnover or gross receipts (₹1 crore, or ₹10 crore where "
-            "cash receipts and cash payments are each within 5%; ₹50 lakh for "
-            "a profession), an LLP's audit on LLP Act 2008 §34(4) with Rule "
-            "24(8), a trust's on §12A(1)(b) — and no turnover, contribution or "
-            "total income is held against this client. 31 July is shown, the "
-            "earlier of the two dates. Record an audit engagement for FY "
-            f"{financial_year} if the accounts are audited and the date "
-            "becomes 31 October under Explanation 2(a)(ii) to §139(1)."
+    audit_tests = (
+        "§44AB turns on the year's turnover or gross receipts (₹1 crore, or "
+        "₹10 crore where cash receipts and cash payments are each within 5%; "
+        "₹50 lakh for a profession), an LLP's audit on LLP Act 2008 §34(4) with "
+        "Rule 24(8), a trust's on §12A(1)(b) — and no turnover, contribution or "
+        "total income is held against this client."
+    )
+    record_audit = (
+        f"Record an audit engagement for FY {financial_year} if the accounts "
+        "are audited and the date becomes 31 October under "
+        f"{_explanation_2(fye, '2(ii)', '(a)(ii)')}."
+    )
+
+    if new_table and normalise_entity_type(entity_type) in _CARRIES_ON_BUSINESS:
+        # A business, audit unknown: row 3(i) (31 August) or row 2(ii) (31 October).
+        return {
+            "financial_year": financial_year,
+            "due_date": ce.itr_due_date(fye, business_income_not_audited=True).isoformat(),
+            "is_audit": False,
+            "decided": False,
+            "basis": (f"{_explanation_2(fye, '3(i)', '(c)')} — ASSUMED. A "
+                      f"{shown} carries on a business, so the due date is "
+                      "31 August where its accounts are not required to be "
+                      "audited and 31 October where they are; the audit "
+                      "question could not be settled from the facts held, so "
+                      "the earlier date is shown."),
+            "statutory_gaps": [
+                f"ITR due date assumed for a {shown}: whether the accounts are "
+                f"required to be audited is not established. {audit_tests} "
+                f"31 August is shown, the earlier of the two dates. {record_audit}"
+            ],
+        }
+
+    if new_table:
+        four = (
+            "From FY 2025-26 Explanation 2 has a further date: 31 August for "
+            "income from business or profession whose accounts are not required "
+            "to be audited. Whether this client has such income is not recorded "
+            "either, so 31 July, the earliest date that could apply, is shown."
         )
+        basis = (f"{_explanation_2(fye, '4', '(c)')} — ASSUMED. Neither the "
+                 "audit question nor whether there is income from business or "
+                 "profession could be settled from the facts held, so the "
+                 "earliest date that could apply is shown.")
     else:
-        gap = (
-            "ITR due date assumed: this client's entity type is not recorded, "
-            "so not even the company test could be applied. Explanation "
-            "2(a)(i) to §139(1) gives a company 31 October whatever its "
-            "turnover. 31 July is shown, the earlier of the two dates."
-        )
+        four = "31 July is shown, the earlier of the two dates."
+        basis = ("IT Act §139(1), Explanation 2(c) — ASSUMED. The audit "
+                 "question could not be settled from the facts held, so the "
+                 "earlier of the two dates is shown.")
+
+    if shown:
+        gap = (f"ITR due date assumed for a {shown}: whether the accounts are "
+               f"required to be audited is not established. {audit_tests} "
+               f"{four} {record_audit}")
+    else:
+        gap = ("ITR due date assumed: this client's entity type is not "
+               "recorded, so not even the company test could be applied. "
+               f"{_explanation_2(fye, '2(i)', '(a)(i)')} gives a company "
+               f"31 October whatever its turnover. {four}")
 
     return {
         "financial_year": financial_year,
         "due_date": ce.itr_due_date(fye).isoformat(),
         "is_audit": False,
         "decided": False,
-        "basis": ("IT Act §139(1), Explanation 2(c) — ASSUMED. The audit "
-                  "question could not be settled from the facts held, so the "
-                  "earlier of the two dates is shown."),
+        "basis": basis,
         "statutory_gaps": [gap],
     }
 
