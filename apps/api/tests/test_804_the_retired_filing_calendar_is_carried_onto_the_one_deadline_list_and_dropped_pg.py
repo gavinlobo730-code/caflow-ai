@@ -5,8 +5,12 @@ table rebuilt in a throwaway copy and the migration run again over seeded rows
     * a row whose obligation is on the list leaves that obligation as it is, and is not added twice;
     * a row the calendar records as filed carries the filing onto an obligation still open (date and ARN), a GSTR-1 or GSTR-3B only where
       the filing row the period lock reads exists, and a GSTR-9 as it stands;
-    * a row with no obligation becomes one, Not Started, on the generator's key, with a label in the generator's shape; a deleted
-      obligation is not one; a note and a task link are carried;
+    * a row with no obligation on its key, live or deleted, becomes one, Not Started, on the generator's key, with a label in the
+      generator's shape; a note and a task link are carried;
+    * a row whose obligation a person DELETED is not carried and the deletion stands (production on 5-12-2026: a client moved to
+      quarterly filing kept sixteen monthly rows here, and one filed GSTR-1's obligation was deleted while its filing row holds it);
+      such a row holding a note, a task link, or a filing the filing record does not hold stops the migration, because leaving the
+      deletion in place would lose it;
     * a GST return filed with no filing row, a filing with no obligation, a not-applicable decision the list does not hold, and a return
       type the list does not generate each stop the migration in words, with nothing carried and the table still there;
     * once the table is gone a second run does nothing.
@@ -142,12 +146,19 @@ def test_the_rows_are_carried_and_the_table_is_dropped(fresh):
         # a GSTR-9 filed: it locks no period, so no filing row is asked for
         _ob("GSTR9", "2025-04-01", "2026-03-31", "2026-12-31"),
         _cal("GSTR9", "2025-04-01", "2026-03-31", "2026-12-31", "filed", filed="2026-11-30"),
-        # no obligation: added; a deleted obligation is not one
+        # no obligation on the key: added, with its note
         _cal("GSTR1", "2026-05-01", "2026-05-31", "2026-06-11", client=C2),
         _cal("GSTR9", "2026-04-01", "2027-03-31", "2027-12-31", client=C2),
-        _ob("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", client=C2, deleted=True),
-        _cal("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", "in_progress", client=C2, notes="awaiting bank statement"),
+        _cal("GSTR3B", "2026-06-01", "2026-06-30", "2026-07-20", "in_progress", client=C2, notes="awaiting bank statement"),
         _cal("GSTR1", "2026-04-01", "2026-06-30", "2026-07-13", client=C2),
+        # its obligation deleted by a person (a client moved to quarterly filing): not carried, the deletion stands
+        _ob("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", client=C2, deleted=True),
+        _cal("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", "overdue", client=C2),
+        # filed, its obligation deleted, the filing row holding the same filing: not carried, the filing record untouched
+        _ob("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", client=C2, deleted=True),
+        _cal("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", "filed", client=C2, filed="2026-09-10", arn="AA270926000002"),
+        f"INSERT INTO filings (firm_id, client_id, filing_type, period_start, period_end, filed_date, status, acknowledgement_number) "
+        f"VALUES ('{FIRM}', '{C2}', 'GSTR-1', '2026-08-01', '2026-08-31', '2026-09-10', 'filed', 'AA270926000002');",
     ]))
     before = int(_val(d, "SELECT count(*) FROM compliance_records WHERE deleted_at IS NULL"))
 
@@ -164,8 +175,12 @@ def test_the_rows_are_carried_and_the_table_is_dropped(fresh):
     assert row(C1, "GSTR9", "2025-04-01").startswith("Filed|2026-11-30|")
     assert row(C2, "GSTR1", "2026-05-01") == "Not Started|GSTR-1 May 2026|GST"
     assert row(C2, "GSTR9", "2026-04-01") == "Not Started|GSTR-9 FY 2026-27|GST"
-    assert row(C2, "GSTR3B", "2026-05-01") == "Not Started|GSTR-3B May 2026|GST|awaiting bank statement"
+    assert row(C2, "GSTR3B", "2026-06-01") == "Not Started|GSTR-3B June 2026|GST|awaiting bank statement"
     assert row(C2, "GSTR1", "2026-04-01") == "Not Started|GSTR-1 2026-04-01 to 2026-06-30|GST"
+    assert row(C2, "GSTR3B", "2026-05-01") == "", "an obligation a person deleted is not put back"
+    assert row(C2, "GSTR1", "2026-08-01") == "", "nor is a filed one, whose filing the filing record holds"
+    assert _val(d, f"SELECT concat_ws('|', filed_date, acknowledgement_number) FROM filings WHERE client_id = '{C2}' "
+                   f"AND period_start = '2026-08-01'") == "2026-09-10|AA270926000002"
     assert _val(d, f"SELECT r.obligation_type FROM tasks t JOIN compliance_records r ON r.id = t.compliance_record_id "
                    f"WHERE t.id = '{task}'") == "GSTR1", "the task the calendar linked names its obligation"
     assert _run_migration(d).returncode == 0                            # and once it is gone, a second run does nothing
@@ -179,8 +194,19 @@ def test_the_rows_are_carried_and_the_table_is_dropped(fresh):
     ([_ob("GSTR1", "2026-06-01", "2026-06-30", "2026-07-11"),
       _cal("GSTR1", "2026-06-01", "2026-06-30", "2026-07-11", "na")], "not-applicable decision the list does not hold"),
     ([_cal("TCS_RETURN", "2026-04-01", "2026-06-30", "2026-07-15")], "does not generate"),
+    ([_ob("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", deleted=True),
+      _cal("GSTR3B", "2026-05-01", "2026-05-31", "2026-06-20", notes="awaiting bank statement")], "an obligation a person deleted"),
+    ([_ob("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", deleted=True),
+      _cal("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", "filed", filed="2026-09-10", arn="AA270926000002")],
+     "an obligation a person deleted"),
+    ([_ob("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", deleted=True),
+      _cal("GSTR1", "2026-08-01", "2026-08-31", "2026-09-11", "filed", filed="2026-09-10", arn="AA270926000002"),
+      f"INSERT INTO filings (firm_id, client_id, filing_type, period_start, period_end, filed_date, status, acknowledgement_number) "
+      f"VALUES ('{FIRM}', '{C1}', 'GSTR-1', '2026-08-01', '2026-08-31', '2026-09-10', 'filed', 'AA270926009999');"],
+     "an obligation a person deleted"),
 ], ids=["gst-filed-without-a-filing-row", "filed-with-no-obligation", "not-applicable-with-no-obligation",
-        "not-applicable-on-an-open-obligation", "tcs-return"])
+        "not-applicable-on-an-open-obligation", "tcs-return", "deleted-obligation-with-a-note",
+        "deleted-obligation-filed-with-no-filing-row", "deleted-obligation-filed-under-another-acknowledgement"])
 def test_what_would_be_lost_or_invented_stops_the_migration_with_nothing_changed(fresh, rows, words):
     d = fresh()
     _ok(d, "".join(rows))
