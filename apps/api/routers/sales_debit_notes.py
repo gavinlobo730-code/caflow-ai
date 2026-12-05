@@ -30,9 +30,9 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import ClassVar, FrozenSet, Optional
+from typing import ClassVar, FrozenSet, Optional, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
@@ -44,6 +44,7 @@ from services.note_target_guard import assert_a_note_can_reach
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
+from services import idempotency
 from services import named_row_ownership
 from services import document_registration
 from services import draft_document_lines
@@ -229,7 +230,20 @@ def list_sales_debit_notes(
 
 
 @router.post("/")
-def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict = Depends(rbac("accounting", "write"))):
+def create_sales_debit_note_keyed(
+    data: SalesDebitNoteIn,
+    current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
+):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-A-620, the rule
+    of POST-B-279: `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key
+    is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="sales_debit_note.create",
+                                body=data.model_dump(), make=lambda: create_sales_debit_note(data, current_user))
+
+
+def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):
     """Create a DRAFT sales debit note. Never auto-posts — a human must issue it."""
     try:
         data = data.model_dump()

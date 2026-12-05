@@ -135,7 +135,7 @@ services/payment_service.py | _resolve_payment | customer_payments | read | 1 | 
 services/payment_service.py | process_webhook | call:_apply_event | update | 1 | provider-callback | signature=process_webhook chain=c1eeee5560
 services/payment_service.py | process_webhook | call:_event_seen | read | 1 | provider-callback | signature=process_webhook chain=b6e608e728
 services/payment_service.py | process_webhook | call:_resolve_payment | read | 1 | provider-callback | signature=process_webhook chain=e166a7af51
-services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note via=assert_open chain=0ba6d36b11
+services/period_lock_service.py | reason_from_tables | filings | read | 1 | gated-by-route | route=routers/debit_notes.py::create_debit_note_keyed via=create_debit_note chain=0ba6d36b11
 services/phase2_journal_service.py | Phase2JournalService._currency_kwargs | clients | read | 1 | helper-of-allowlisted-call | chain=642feb22c7
 services/phase2_journal_service.py | Phase2JournalService.journal_for_purchase_payment | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=20c9769976
 services/phase2_journal_service.py | Phase2JournalService.journal_for_receipt | call:_currency_kwargs | read | 1 | helper-of-allowlisted-call | chain=c3ab704eba

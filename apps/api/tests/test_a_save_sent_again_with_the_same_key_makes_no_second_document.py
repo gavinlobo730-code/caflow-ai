@@ -125,13 +125,19 @@ def test_the_fingerprint_does_not_depend_on_the_order_of_the_fields():
     assert I.fingerprint("op", {"a": 1}) != I.fingerprint("other", {"a": 1})
 
 
-# ── the four creates ─────────────────────────────────────────────────────────────────────────────────────────────────
+# ── the money creates ─────────────────────────────────────────────────────────────────────────────────────────────────
 
 CREATES = {
     "routers/receipts.py": "create_receipt",
     "routers/purchase_payments.py": "create_purchase_payment",
     "routers/accounting.py": "create_journal_entry",
     "routers/sales_invoices.py": "create_invoice",
+    # POST-A-620: the purchase bill and the four section 34 notes.
+    "routers/purchase_bills.py": "create_purchase_bill_keyed",
+    "routers/credit_notes.py": "create_credit_note_keyed",
+    "routers/debit_notes.py": "create_debit_note_keyed",
+    "routers/purchase_credit_notes.py": "create_purchase_credit_note_keyed",
+    "routers/sales_debit_notes.py": "create_sales_debit_note_keyed",
 }
 
 
@@ -157,3 +163,27 @@ def test_a_receipt_pressed_twice_with_one_key_is_one_receipt(monkeypatch):
     first = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
     second = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
     assert first == second and len(made) == 1
+
+
+@pytest.mark.parametrize("module, inner", [
+    ("routers.purchase_bills", "create_purchase_bill"), ("routers.credit_notes", "create_credit_note"),
+    ("routers.debit_notes", "create_debit_note"), ("routers.purchase_credit_notes", "create_purchase_credit_note"),
+    ("routers.sales_debit_notes", "create_sales_debit_note"),
+])
+def test_a_bill_or_a_note_pressed_twice_with_one_key_is_one_document(monkeypatch, module, inner):
+    """POST-A-620: through the real route in mock mode, the second press of Save is the first answer and the store holds one document,
+    and the route still runs as before when no key is sent (its direct callers, the recurring bill among them, send none)."""
+    import importlib
+    R = importlib.import_module(module)
+    made = []
+    monkeypatch.setattr(R, inner, lambda data, user: made.append(data) or {"success": True, "data": {"id": "d-1"}, "error": None})
+    monkeypatch.setattr(R, "assert_client_access", lambda user, client_id, **k: None)
+    public = getattr(R, inner + "_keyed")
+    body = type("Body", (), {"client_id": "00000000-0000-4000-8000-0000000000c1",
+                             "model_dump": lambda self: {"client_id": "00000000-0000-4000-8000-0000000000c1", "total_paise": 100}})()
+    key = KEY + inner[-6:].replace("_", "y")
+    first = public(body, current_user=ME, idempotency_key=key)
+    second = public(body, current_user=ME, idempotency_key=key)
+    assert first == second and len(made) == 1, module
+    public(body, ME)
+    assert len(made) == 2, f"{module}: without a key the create runs as before"

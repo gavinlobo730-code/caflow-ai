@@ -429,11 +429,13 @@ def test_the_scan_sees_the_doors_it_is_meant_to(real):
     handlers = {(r, h) for r, h, _n, _m in real}
     for expected in (("receipts", "create_receipt"), ("purchase_payments", "create_purchase_payment"), ("eway_bill", "create_eway_bill"),
                      ("recurring_invoices", "create_recurring"), ("recurring_purchase_bills", "create_recurring_bill"),
-                     ("debit_notes", "create_debit_note"), ("fixed_assets", "create_asset"), ("bills_of_entry", "create_bill_of_entry"),
+                     ("debit_notes", "create_debit_note_keyed"), ("fixed_assets", "create_asset"), ("bills_of_entry", "create_bill_of_entry"),
                      ("form_26as", "create_upload"), ("itr_workspace", "create_disallowance"), ("itr_workspace", "create_deduction"),
                      ("payroll", "put_attendance"), ("inventory", "transfer_stock"),
                      ("task_recurring", "create_recurring"), ("engagements", "create_engagement"), ("lifecycle", "update_lead"),
                      ("compliance_ops", "assign_obligation"), ("notifications", "create_notification"), ("tasks", "create_task")):
+        # The debit note's route is `create_debit_note_keyed` since POST-A-620 (the save key); it asserts the client and calls the
+        # creator it wraps, which asks whose the named rows are as before.
         assert expected in handlers, f"{expected} is no longer found as a door"
 
 

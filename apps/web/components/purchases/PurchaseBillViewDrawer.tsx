@@ -579,6 +579,8 @@ function CreateDebitNoteModal({ bill, clientId, onClose, onDone, onError }: {
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  // POST-A-620: one key for every press of Save on this document, renewed only after the server saved it.
+  const saveKey = useSaveKey();
   // Did the goods go back to the supplier? (POST-A-378) Asked only when a line's item is a good, and not required to save a DRAFT: the server refuses to issue a note that names goods and has not said.
   const [goodsReturned, setGoodsReturned] = useState<GoodsReturned>(null);
   const namesGoods = useNamesGoods(clientId, bill.lines.map((l) => l.service_catalogue_id));
@@ -609,8 +611,9 @@ function CreateDebitNoteModal({ bill, clientId, onClose, onDone, onError }: {
         is_reverse_charge: !!bill.is_reverse_charge,
         reason: reason.trim() || undefined,
         goods_returned: namesGoods && goodsReturned !== null ? goodsReturned : undefined,
-      }, token);
+      }, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create debit note");
+      saveKey.renew();
       const data = r.data as { debit_note_no?: string; dn_no?: string } | null;
       onDone(data?.debit_note_no ?? data?.dn_no ?? "");
     } catch (e) {
@@ -642,6 +645,8 @@ function CreatePurchaseCreditNoteModal({ bill, clientId, onClose, onDone, onErro
   const [date, setDate] = useState(today);
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
+  // POST-A-620: one key for every press of Save on this document, renewed only after the server saved it.
+  const saveKey = useSaveKey();
   // A date typed as text that is not a date reads as blank; the save has to
   // know which it was (frontend_ux-19).
   const dates = useDateProblems();
@@ -668,8 +673,9 @@ function CreatePurchaseCreditNoteModal({ bill, clientId, onClose, onDone, onErro
         is_interstate: !!bill.is_interstate,
         is_reverse_charge: !!bill.is_reverse_charge,
         reason: reason.trim() || undefined,
-      }, token);
+      }, token, { saveKey: saveKey.current() });
       if (!r.success) throw new Error(r.error ?? "Failed to create credit note");
+      saveKey.renew();
       const data = r.data as { credit_note_no?: string } | null;
       onDone(data?.credit_note_no ?? "");
     } catch (e) {

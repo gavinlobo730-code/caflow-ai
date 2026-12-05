@@ -9,6 +9,7 @@
  * matches the backend's own _compute_line_gst exactly); the backend remains
  * authoritative and recomputes everything on save.
  */
+import { useSaveKey } from "@/lib/api/saveKey";
 import { fitForExtraction, reducedSentence } from "@/lib/images/fitUpload";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Trash2, Plus, Loader2, AlertCircle, AlertTriangle, Upload } from "lucide-react";
@@ -342,6 +343,8 @@ export function PurchaseBillEditor({
   const keyRef = useRef(initialLines.length);
   const nextKey = () => keyRef.current++;
   const [saving, setSaving] = useState(false);
+  // POST-A-620: one key for every press of Save on a new bill, renewed only after the server saved it.
+  const saveKey = useSaveKey();
   const [error, setError] = useState<string | null>(null);
   // PUR-32. A bill the server thinks may already be recorded under a different
   // number. Held HERE rather than passed to onDone, because onDone closes the
@@ -1069,8 +1072,10 @@ export function PurchaseBillEditor({
             form_15cb_udin: form15Drawn ? form15cbUdin.trim() || undefined : undefined,
           },
           token,
+          { saveKey: saveKey.current() },
         );
         if (!result.success) throw new Error(result.error ?? "Failed to create bill");
+        saveKey.renew();
         // Saved — including when the near-duplicate warning below keeps this
         // screen open: a draft left behind would be offered back as a bill that
         // was never recorded, and restoring it would record it twice.

@@ -7,9 +7,9 @@ import uuid
 import logging
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import ClassVar, FrozenSet, Optional
+from typing import ClassVar, FrozenSet, Optional, Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, field_validator
 from models.iso_date import IsoDate, PatchIsoDate
 from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft, without
@@ -21,6 +21,7 @@ from core.exceptions import unexpected_failure
 from domain.gst import compensation_cess
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
+from services import idempotency
 from services import named_row_ownership
 from services import document_registration
 from services import draft_document_lines
@@ -300,10 +301,20 @@ def list_credit_notes(
 
 
 @router.post("/")
-def create_credit_note(
+def create_credit_note_keyed(
     data: CreditNoteIn,
     current_user: dict = Depends(rbac("accounting", "write")),
+    idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
 ):
+    """The same save sent again with the same key returns the first answer and makes no second document (POST-A-620, the rule
+    of POST-B-279: `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key
+    is claimed."""
+    assert_client_access(current_user, data.client_id)
+    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="credit_note.create",
+                                body=data.model_dump(), make=lambda: create_credit_note(data, current_user))
+
+
+def create_credit_note(data: CreditNoteIn, current_user: dict):
     """
     Create a credit note.
     If sales_invoice_id is provided, inherit is_interstate from that invoice.
