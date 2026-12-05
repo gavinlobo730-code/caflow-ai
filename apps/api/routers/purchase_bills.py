@@ -9,13 +9,14 @@ import uuid
 import logging
 from datetime import datetime, timezone
 from decimal import Decimal
-from typing import Optional, Annotated
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Header
 from pydantic import BaseModel, ValidationError as PydanticValidationError, field_validator
 from models.iso_date import a_real_date_text
 from dataclasses import asdict
 from domain.purchases import near_duplicate
+from domain.sales import inclusive_price
 from domain.inventory import stock_effect as stock_effects
 from domain.gst import compensation_cess, draft_bill_from_2b, gstr2b_intake
 from domain.gst.gstr2b import parse_gstr2b
@@ -238,6 +239,46 @@ def list_purchase_bills(
     except Exception as e:
         _logger.error("list_purchase_bills: %s", e)
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="list the purchase bills")) from e
+
+
+class BillInclusiveRateIn(BaseModel):
+    """A price including GST typed for one bill line, to have the rate before GST worked back (POST-A-587). A bill line carries
+    no discount, so there is none to send."""
+    client_id: str
+    #: The figure typed, including GST: the price of one unit, or of the whole line, per `basis`.
+    inclusive_paise: int
+    basis: Literal["unit", "line"]
+    quantity: float = 1.0
+    gst_rate_bps: int
+    #: Whether the line carries compensation cess. Such a line is refused in words, not answered without the cess.
+    has_cess: bool = False
+
+
+@router.post("/inclusive-rate")
+def bill_inclusive_rate(
+    data: BillInclusiveRateIn,
+    current_user: dict = Depends(rbac("accounting", "write")),
+):
+    """The unit rate before GST that a GST-inclusive figure on a supplier's bill stands for, with the line it gives, as the
+    bill will compute it (POST-A-587). A CA keying a bill often has only the printed total, tax in.
+
+    THE SAME RULE AS THE SALES INVOICE'S, NOT A SECOND ONE. `domain/sales/inclusive_price` values a line as the quantity
+    times the rate, truncated, and takes the full tax rounded down to the paisa before halving it, and `create_purchase_bill`
+    values a bill line the same way (`_compute_line_gst`), so its answer is the bill's own line; a test creates a bill at
+    the answered rate and compares. A bill line has no discount of its own, so none is asked.
+
+    IT COMPUTES AND WRITES NOTHING. The rate goes into the line's rate box only when the person accepts it, and the bill is
+    then saved as any other, so the credit under CGST s.16, the journal and GSTR-3B Table 4 are untouched by this route.
+    It asks what creating a bill asks and asserts the client the caller named.
+    """
+    assert_client_access(current_user, data.client_id)
+    try:
+        answer = inclusive_price.rate_for_inclusive(
+            inclusive_paise=data.inclusive_paise, basis=data.basis, quantity=data.quantity,
+            gst_rate_bps=data.gst_rate_bps, has_cess=data.has_cess)
+    except inclusive_price.CannotWorkBack as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return api_response(True, answer.as_dict())
 
 
 @router.post("/")

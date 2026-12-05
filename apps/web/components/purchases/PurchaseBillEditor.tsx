@@ -12,7 +12,8 @@
 import { useSaveKey } from "@/lib/api/saveKey";
 import { fitForExtraction, reducedSentence } from "@/lib/images/fitUpload";
 import { useState, useRef, useEffect, useMemo } from "react";
-import { Trash2, Plus, Loader2, AlertCircle, AlertTriangle, Upload } from "lucide-react";
+import { Trash2, Plus, Loader2, AlertCircle, AlertTriangle, Upload, Calculator } from "lucide-react";
+import { InclusivePriceDialog } from "@/components/invoices/InclusivePriceDialog";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
@@ -346,6 +347,8 @@ export function PurchaseBillEditor({
   // POST-A-620: one key for every press of Save on a new bill, renewed only after the server saved it.
   const saveKey = useSaveKey();
   const [error, setError] = useState<string | null>(null);
+  // The line whose "price including GST" box is open, by its key (POST-A-587); null when none is.
+  const [inclusiveFor, setInclusiveFor] = useState<number | null>(null);
   // PUR-32. A bill the server thinks may already be recorded under a different
   // number. Held HERE rather than passed to onDone, because onDone closes the
   // editor and a warning the CA cannot read is not a warning. The bill IS
@@ -1749,9 +1752,23 @@ export function PurchaseBillEditor({
                         </select>
                       </td>
                       <td className="py-1.5 px-1">
-                        <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
-                          title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
-                          className={`w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
+                        <div className="flex items-center gap-1">
+                          <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
+                            title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
+                            className={`w-full min-w-0 px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "rate") ? UNREAD_CLASS : "border-ps-border"}`} />
+                          {/* A price that includes GST, worked back by the server (POST-A-587). Not offered on a bill that is no
+                              longer a draft, nor in a foreign currency (an import carries no GST on the supplier's bill, and the rate
+                              is not in rupees), nor under reverse charge (the supplier charges no tax, so the printed total has none in it),
+                              nor while the line's GST rate was not stated on the document read, since the answer turns on that rate. */}
+                          {!isLocked && !isForeign && !isReverseCharge && !unreadOn(line, "gst_rate") && (
+                            <button type="button" onClick={() => setInclusiveFor(line._k)} tabIndex={-1}
+                              aria-label={`Line ${idx + 1}: work out the rate from a price including GST`}
+                              title="Work out the rate from a price including GST" data-inclusive-open=""
+                              className="shrink-0 rounded p-1 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                              <Calculator size={13} aria-hidden />
+                            </button>
+                          )}
+                        </div>
                       </td>
                       <td className="py-1.5 px-1">
                         <select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
@@ -1868,6 +1885,21 @@ export function PurchaseBillEditor({
         {billEvidenceRefusal.shown && <div ref={billEvidenceRefusalRef} data-removed-evidence><Callout tone="problem">{billEvidenceRefusal.shown}</Callout></div>}
         {dueDateRefusal.shown && <div ref={dueDateRefusalRef}><Callout tone="problem">{dueDateRefusal.shown}</Callout></div>}
       </div>
+      {(() => {
+        const at = inclusiveFor === null ? -1 : lines.findIndex((l) => l._k === inclusiveFor);
+        if (at < 0) return null;
+        const line = lines[at];
+        return (
+          <InclusivePriceDialog
+            clientId={clientId}
+            documentKind="bill"
+            lineNumber={at + 1}
+            line={{ qty: line.qty, gstRatePercent: line.gst_rate, cessPercent: line.cessPercent, cessPerUnit: line.cessPerUnit }}
+            onUse={(rate) => setLine(at, { rate })}
+            onClose={() => setInclusiveFor(null)}
+          />
+        );
+      })()}
     </InvoiceWorkspaceLayout>
   );
 }
