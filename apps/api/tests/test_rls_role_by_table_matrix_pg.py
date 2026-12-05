@@ -284,10 +284,7 @@ ALSO_COVERED = {
     "statutory_remittances": "payroll (490): PF, ESI and professional tax paid over",
     "epfo_ecr_filings": "payroll (490): the ECR filed for a month",
     "bonus_declarations": "payroll (490): the employer's own bonus determination for a year",
-    # The firm-level GST and income-tax trackers stopped reading and inserting this table from the browser (POST-A-208), and
-    # migration 707 took the signed-in write away; reading stays under its policies. It stays in this list so a regrant turns its
-    # write cells red.
-    "compliance_calendar": "the firm-level GST and ITR trackers ask GET /api/compliance/calendar/tracker and POST /api/compliance/calendar since POST-A-208; migration 707 revoked the signed-in write",
+    # (compliance_calendar was here until migration 804 dropped it, POST-B-326: the firm-level trackers read the one deadline list.)
 }
 
 #: rows seeded per table: label -> (firm, client). Anything else is per table.

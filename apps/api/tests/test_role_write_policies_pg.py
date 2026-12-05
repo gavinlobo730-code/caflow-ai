@@ -316,8 +316,8 @@ GUARDED = [
     # migration 260
     "chart_of_accounts", "clients", "customers", "tasks", "documents",
     "fee_invoices", "fee_engagements", "mca_filings", "firms",
-    # migration 261
-    "attendance", "leave_balances", "compliance_calendar", "it_notices",
+    # migration 261 (compliance_calendar was here until migration 804 dropped the table, POST-B-326)
+    "attendance", "leave_balances", "it_notices",
     "tax_audits", "tax_planning_records", "shared_reports", "scheduled_reports",
     "client_documents", "document_requests", "suppliers", "msme_payments",
     "client_timeline_events",
