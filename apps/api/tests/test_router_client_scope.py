@@ -822,7 +822,11 @@ AUDITED: dict[str, tuple[str, ...]] = {
     # only, so lower severity than workload.py's raw-row leak, but the same
     # underlying firm-wide read; narrowed with filter_by_client. The role
     # change is EXEMPT below (users has no client_id).
-    "/api/team": ("filter_by_client",),
+    # /team/performance (POST-B-344) is counted in the database by
+    # `public.team_performance`, which takes the caller's clients as an argument:
+    # `effective_client_ids` is the narrowing, done where the rows are, because
+    # filter_by_client narrows a row list and this answer is one row per member.
+    "/api/team": ("filter_by_client", "effective_client_ids"),
     # ai_copilot.py — the FIRM-context copilot on /api/ai-copilot. NOT the
     # same router as ai_copilot_v2.py, which owns /api/copilot and is already
     # audited above; two files, two prefixes, one feature name — the same

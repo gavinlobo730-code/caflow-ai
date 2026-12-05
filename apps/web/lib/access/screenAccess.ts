@@ -50,7 +50,7 @@ export const AREA_RULES: Readonly<Record<string, AccessRule>> = {
   clients: { all: [read("client")] },
   deadlines: { any: [read("compliance"), read("compliance_record"), read("gst"), read("income_tax"), read("tds"), read("mca")] },
   work: { any: [read("task"), read("time_entry"), read("workflow")] },
-  team: { any: [read("team"), read("assignment"), read("approval"), read("workload")] },
+  team: { any: [read("team"), read("assignment"), read("approval"), read("workload"), ["team", "write"]] },
   ai: { any: [read("ai"), read("copilot"), read("risk"), read("report")] },
   accounting: { all: [read("accounting")] },
   payroll: { all: [read("payroll")] },
@@ -95,6 +95,8 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/team/assignments", { all: [read("assignment")] }],
   ["/team/workload", { all: [read("workload")] }],
   ["/team/login-history", { all: [read("team")] }],
+  // POST-B-344: whoever may manage the team (a Partner to start with) reads each member's figures.
+  ["/team/performance", { all: [["team", "write"]] }],
   ["/approvals", { all: [read("approval")] }],
   // AI
   ["/ai-assistant", { all: [read("ai")] }],
