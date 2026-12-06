@@ -231,10 +231,13 @@ def test_the_migration_runs_twice_and_its_rollback_is_refused_while_a_recipe_exi
     refused = _run_file(dsn, ROLLBACK)
     assert refused.returncode != 0 and "holds recipes" in refused.stderr
     _ok(dsn, "DELETE FROM bills_of_materials")
-    # Migration 813's production runs name a recipe, so 813 is rolled back first, as a rollback runs newest first.
-    later = API_ROOT / "migrations" / "813_a_production_run_makes_goods_from_their_components_rollback.sql"
-    if later.exists():
-        assert _run_file(dsn, later).returncode == 0
+    # Migration 813's production runs name a recipe, so the migrations built on it are rolled back first, newest first, as a
+    # rollback runs.
+    for stem in ("814_a_production_run_records_its_by_products_scrap_and_joint_products",
+                 "813_a_production_run_makes_goods_from_their_components"):
+        later = API_ROOT / "migrations" / f"{stem}_rollback.sql"
+        if later.exists():
+            assert _run_file(dsn, later).returncode == 0, stem
     assert _run_file(dsn, ROLLBACK).returncode == 0
     for t in TABLES:
         assert _val(dsn, f"SELECT to_regclass('public.{t}') IS NULL") == "t", t

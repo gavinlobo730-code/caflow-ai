@@ -1413,7 +1413,7 @@ class _Rpc:
 
         p = self.params
         firm, client, run = p["p_firm_id"], p["p_client_id"], p.get("p_voucher_id")
-        components, costs = p.get("p_components"), p.get("p_costs") or []
+        components, costs, outputs = p.get("p_components"), p.get("p_costs") or [], p.get("p_outputs") or []
         if not isinstance(components, list) or not components:
             refuse("23514", "run_needs_a_component")
         now = datetime.now(timezone.utc).isoformat()
@@ -1433,14 +1433,14 @@ class _Rpc:
                 "output_value_paise": None, "output_movement_id": None, "journal_entry_id": None, "posting_stopped": None,
                 "created_by": p.get("p_actor"), "created_at": now, "posted_by": None, "posted_at": None, "reversal_reason": None,
                 "reversal_output_movement_id": None, "reversal_journal_entry_id": None, "reversed_by": None, "reversed_at": None,
-                **fields})
+                "other_outputs_value_paise": None, **fields})
         else:
             head = next((h for h in heads if str(h["id"]) == str(run) and h["firm_id"] == firm and h["client_id"] == client
                          and h.get("status") == "draft"), None)
             if head is None:
                 refuse("P0002", "run_not_a_draft")
             head.update(fields)
-        for table in ("production_voucher_components", "production_voucher_costs"):
+        for table in ("production_voucher_components", "production_voucher_costs", "production_voucher_outputs"):
             self.db._tables[table] = [r for r in self.db.rows(table) if str(r.get("production_voucher_id")) != str(head["id"])]
         for n, c in enumerate(components, 1):
             self.db.seed("production_voucher_components", {
@@ -1452,6 +1452,12 @@ class _Rpc:
                 "firm_id": firm, "client_id": client, "production_voucher_id": head["id"], "line_no": n,
                 "account_id": c["account_id"], "description": str(c["description"]).strip(),
                 "amount_paise": int(c["amount_paise"]), "created_at": now})
+        for n, o in enumerate(outputs, 1):
+            self.db.seed("production_voucher_outputs", {
+                "firm_id": firm, "client_id": client, "production_voucher_id": head["id"], "line_no": n,
+                "output_item_id": o["output_item_id"], "kind": o["kind"], "quantity": Decimal(str(o["quantity"])),
+                "value_paise": int(o["value_paise"]), "basis": str(o["basis"]).strip(), "movement_id": None,
+                "reversal_movement_id": None, "created_at": now})
         return head["id"]
 
 # --------------------------------------------------------------------------- #

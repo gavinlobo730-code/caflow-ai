@@ -123,6 +123,8 @@ NOT_FOR_THE_API = {
     "production_vouchers",
     "production_voucher_components",
     "production_voucher_costs",
+    # Migration 814 (POST-B-217): a run's by-products, scrap and joint products, the same shape.
+    "production_voucher_outputs",
     # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.

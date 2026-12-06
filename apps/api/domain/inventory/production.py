@@ -47,11 +47,12 @@ def _text(value) -> str:
 
 
 def problems(*, production_date, finished_item_id, quantity_produced, notes,
-             components: Sequence[Mapping], costs: Sequence[Mapping]) -> list[str]:
+             components: Sequence[Mapping], costs: Sequence[Mapping], outputs: Sequence[Mapping] = ()) -> list[str]:
     """Every reason this run cannot be saved, as sentences naming the line, in the order a person reads the form."""
     return (_header_problems(production_date, finished_item_id, quantity_produced, notes)
             + _component_problems(finished_item_id, list(components or []))
-            + _cost_problems(list(costs or [])))
+            + _cost_problems(list(costs or []))
+            + _output_problems(finished_item_id, list(components or []), list(outputs or [])))
 
 
 def _header_problems(production_date, finished_item_id, quantity_produced, notes) -> list[str]:
@@ -108,6 +109,66 @@ def _cost_problems(cost_lines: list) -> list[str]:
         if problem:
             out.append(f"Conversion cost {n}'s amount {problem}")
     return out
+
+
+#: What another output of a run may be (AS-2 paragraph 10).
+OUTPUT_KINDS = {"by_product": "by-product", "scrap": "scrap", "joint_product": "joint product"}
+MAX_OUTPUTS = 50
+BASIS_LIMIT = 300
+
+
+def _output_problems(finished_item_id, components: list, outputs: list) -> list[str]:
+    """The other outputs: each the client's goods (asked by the service), never the finished item or one of the components, once
+    each, a known kind, a positive quantity the ledger keeps, a value in whole paise, and how the value was arrived at."""
+    if len(outputs) > MAX_OUTPUTS:
+        return [f"A run holds at most {MAX_OUTPUTS} other outputs; this one has {len(outputs)}."]
+    out: list[str] = []
+    finished = _text(finished_item_id).lower()
+    used = {_text(c.get("component_item_id")).lower() for c in components}
+    seen: dict[str, int] = {}
+    for n, o in enumerate(outputs, 1):
+        item = _text(o.get("output_item_id")).lower()
+        if not item:
+            out.append(f"Other output {n} names no item.")
+        elif item == finished:
+            out.append(f"Other output {n} is the item the run makes. Record the quantity made above instead.")
+        elif item in used:
+            out.append(f"Other output {n} is also a component of this run. An item is used or made by a run, not both.")
+        elif item in seen:
+            out.append(f"Other outputs {seen[item]} and {n} name the same item. Write it once, with the total quantity.")
+        else:
+            seen[item] = n
+        if o.get("kind") not in OUTPUT_KINDS:
+            out.append(f"Other output {n} must be a by-product, scrap or a joint product.")
+        q = quantity_problem(o.get("quantity"), f"Other output {n}'s quantity")
+        if q:
+            out.append(q)
+        value = o.get("value_paise")
+        if isinstance(value, bool) or not isinstance(value, int):
+            out.append(f"Other output {n}'s value must be a whole number of paise.")
+        elif value < 0:
+            out.append(f"Other output {n}'s value cannot be below nil.")
+        elif value > AMOUNT_LIMIT_PAISE:
+            out.append(f"Other output {n}'s value is too large to keep.")
+        basis = _text(o.get("basis"))
+        if not basis:
+            out.append(f"Other output {n} needs the basis of its value, for example net realisable value at the price it sells "
+                       "for less the cost to sell it.")
+        elif len(basis) > BASIS_LIMIT:
+            out.append(f"Other output {n}'s basis is longer than {BASIS_LIMIT} characters.")
+    return out
+
+
+def outputs_exceed_cost(outputs_value_paise: int, components_value_paise: int, conversion_paise: int) -> Optional[str]:
+    """Refuses other outputs valued above the whole run's cost: the finished item takes what is left (AS-2 paragraph 10), and
+    nothing can be left below nil. Said in rupees, with the parts of the cost."""
+    from domain.money_sentence import rupee_text
+    total = int(components_value_paise) + int(conversion_paise)
+    if int(outputs_value_paise) <= total:
+        return None
+    return (f"The other outputs are valued at {rupee_text(outputs_value_paise)}, more than the run's whole cost of "
+            f"{rupee_text(total)} (components {rupee_text(components_value_paise)} at their cost now, conversion "
+            f"{rupee_text(conversion_paise)}). The finished item takes what is left, so lower their values.")
 
 
 def _amount_problem(amount) -> Optional[str]:

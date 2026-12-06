@@ -44,6 +44,24 @@ class ProductionCostIn(BaseModel):
     amount_paise: int
 
 
+class ProductionOutputIn(BaseModel):
+    """A by-product, scrap or joint product the run makes beside its finished item (AS-2 paragraph 10)."""
+    output_item_id: str
+    #: by_product, scrap or joint_product.
+    kind: str
+    #: In the item's own stock unit.
+    quantity: Decimal
+    #: The value the CA states for it, in whole paise (net realisable value, or a joint product's share).
+    value_paise: int
+    #: How the value was arrived at.
+    basis: str
+
+    @field_validator("quantity")
+    @classmethod
+    def quantity_is_kept(cls, v: Decimal) -> Decimal:
+        return _kept_quantity(v)
+
+
 class ProductionRunIn(BaseModel):
     client_id: str
     production_date: date
@@ -54,6 +72,7 @@ class ProductionRunIn(BaseModel):
     notes: Optional[str] = None
     components: list[ProductionComponentIn]
     costs: list[ProductionCostIn] = []
+    outputs: list[ProductionOutputIn] = []
 
     @field_validator("quantity_produced")
     @classmethod

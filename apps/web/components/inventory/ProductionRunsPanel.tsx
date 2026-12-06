@@ -297,6 +297,14 @@ export function ProductionRunsPanel({ clientId, goods, onPosted, openRunId }: {
 
 interface ComponentLine { key: number; itemId: string; quantity: string }
 interface CostLine { key: number; accountId: string; description: string; amount: string }
+interface OutputLine { key: number; itemId: string; kind: string; quantity: string; value: string; basis: string }
+
+/** AS-2 paragraph 10's three kinds, as the server takes them. */
+const OUTPUT_KINDS: { value: string; label: string }[] = [
+  { value: "by_product", label: "By-product" },
+  { value: "scrap", label: "Scrap" },
+  { value: "joint_product", label: "Joint product" },
+];
 interface Account { id: string; account_name: string; account_type: string | null; is_active: boolean | null }
 
 let nextKey = 1;
@@ -318,6 +326,10 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
   const [costs, setCosts] = useState<CostLine[]>(() =>
     arrayOrEmpty<NonNullable<ProductionRun["costs"]>[number]>(run?.costs).map((c) => ({
       key: nextKey++, accountId: c.account_id, description: c.description, amount: rupeeInputFromPaise(c.amount_paise) })));
+  const [outputs, setOutputs] = useState<OutputLine[]>(() =>
+    arrayOrEmpty<NonNullable<ProductionRun["outputs"]>[number]>(run?.outputs).map((o) => ({
+      key: nextKey++, itemId: o.output_item_id, kind: o.kind, quantity: o.quantity, value: rupeeInputFromPaise(o.value_paise),
+      basis: o.basis })));
   const [recipes, setRecipes] = useState<BillOfMaterials[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [saving, setSaving] = useState(false);
@@ -365,6 +377,8 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
       ["Quantity made", made, "quantity"],
       ...lines.map((l, i) => [`Component line ${i + 1}'s quantity`, l.quantity, "quantity"] as const),
       ...costs.map((c, i) => [`Conversion cost ${i + 1}'s amount`, c.amount, "amount"] as const),
+      ...outputs.map((o, i) => [`Other output ${i + 1}'s quantity`, o.quantity, "quantity"] as const),
+      ...outputs.map((o, i) => [`Other output ${i + 1}'s value`, o.value, "amount"] as const),
     ]);
     if (unreadable) { setError(unreadable); return; }
     const body: ProductionRunIn = {
@@ -372,6 +386,8 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
       quantity_produced: parseQuantity(made) ?? 0, bill_of_materials_id: recipeId || null, notes: notes.trim() || null,
       components: lines.map((l) => ({ component_item_id: l.itemId, quantity: parseQuantity(l.quantity) ?? 0 })),
       costs: costs.map((c) => ({ account_id: c.accountId, description: c.description.trim(), amount_paise: paiseFromRupeeInput(c.amount) ?? 0 })),
+      outputs: outputs.map((o) => ({ output_item_id: o.itemId, kind: o.kind, quantity: parseQuantity(o.quantity) ?? 0,
+                                     value_paise: paiseFromRupeeInput(o.value) ?? 0, basis: o.basis.trim() })),
     };
     setSaving(true);
     try {
@@ -419,7 +435,8 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
         )}
         {run && run.output_value_paise !== null && (
           <Callout tone="note">
-            Components {formatPaise(run.components_value_paise ?? 0)} + conversion {formatPaise(run.conversion_paise)} ={" "}
+            Components {formatPaise(run.components_value_paise ?? 0)} + conversion {formatPaise(run.conversion_paise)}
+            {(run.other_outputs_value_paise ?? 0) > 0 && <> − other outputs {formatPaise(run.other_outputs_value_paise ?? 0)}</>} ={" "}
             {formatPaise(run.output_value_paise ?? 0)}
             {run.unit_cost_paise !== null && <> ({formatPaise(run.unit_cost_paise)} a unit)</>}.
           </Callout>
@@ -550,6 +567,48 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
             <button type="button" onClick={() => setCosts((prev) => [...prev, { key: nextKey++, accountId: "", description: "", amount: "" }])}
               className="text-xs text-brand underline">
               Add a conversion cost
+            </button>
+          )}
+        </div>
+
+        <div>
+          <span className="block text-xs text-ps-hint mb-1">
+            Other outputs: a by-product, scrap or a joint product, at the value you state and its basis (AS-2 paragraph 10). The
+            finished item takes what is left of the run&apos;s cost.
+          </span>
+          {outputs.length === 0 && readOnly && <p className="text-xs text-ps-label">None recorded.</p>}
+          {outputs.map((o, i) => (
+            <div key={o.key} className="grid grid-cols-[1fr_8rem_6rem_7rem_2rem] gap-2 mb-1">
+              <select value={o.itemId} disabled={readOnly} aria-label={`Other output ${i + 1} item`} className={INPUT}
+                onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, itemId: e.target.value } : x)))}>
+                <option value="">Choose…</option>
+                {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+              <select value={o.kind} disabled={readOnly} aria-label={`Other output ${i + 1} kind`} className={INPUT}
+                onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, kind: e.target.value } : x)))}>
+                {OUTPUT_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+              </select>
+              <input value={o.quantity} disabled={readOnly} inputMode="decimal" placeholder="Quantity"
+                aria-label={`Other output ${i + 1} quantity`} className={`${INPUT} font-mono`}
+                onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, quantity: e.target.value } : x)))} />
+              <input value={o.value} disabled={readOnly} inputMode="decimal" placeholder="Value ₹"
+                aria-label={`Other output ${i + 1} value in rupees`} className={`${INPUT} font-mono text-right`}
+                onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, value: e.target.value } : x)))} />
+              {!readOnly ? (
+                <button type="button" aria-label={`Remove other output ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg"
+                  onClick={() => setOutputs((prev) => prev.filter((x) => x.key !== o.key))}>
+                  <Trash2 size={12} />
+                </button>
+              ) : <span />}
+              <input value={o.basis} disabled={readOnly} placeholder="Basis of the value, e.g. net realisable value at ₹8 a kg"
+                aria-label={`Other output ${i + 1} basis`} className={`${INPUT} col-span-4`}
+                onChange={(e) => setOutputs((prev) => prev.map((x) => (x.key === o.key ? { ...x, basis: e.target.value } : x)))} />
+            </div>
+          ))}
+          {!readOnly && (
+            <button type="button" className="text-xs text-brand underline"
+              onClick={() => setOutputs((prev) => [...prev, { key: nextKey++, itemId: "", kind: "by_product", quantity: "", value: "", basis: "" }])}>
+              Add another output
             </button>
           )}
         </div>
