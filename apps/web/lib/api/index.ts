@@ -1286,6 +1286,10 @@ export interface Form3cdClause {
   derived: boolean;
   value: unknown;
   note: string;
+  /** The books answer this clause in part and the CA's own answer is kept beside the figures (clause 35). */
+  ca_completes?: boolean;
+  /** What the CA recorded beside the figures, where the clause takes it; null when nothing is recorded. */
+  ca_answer?: unknown;
 }
 export interface Form3cdRegister {
   financial_year: string;

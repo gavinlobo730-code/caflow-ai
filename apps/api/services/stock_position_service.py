@@ -138,3 +138,52 @@ def opening_for_item(db, firm_id: str, client_id: str, item_id: str,
             return (Decimal(str(row.get("qty_units") or "0")),
                     int(row.get("value_paise") or 0))
     return Decimal("0"), 0
+
+
+def movement_totals(db, firm_id: str, client_id: str, start: str, end: str) -> dict:
+    """A period's stock movements totalled per item and movement kind, the posted production runs' yields, and how many runs are
+    part-way through posting or reversal (POST-B-217, Form 3CD clause 35). Tries `public.stock_movement_totals` (migration 815)
+    first; falls back to `domain/reporting/stock_movement_totals.py` over the rows, which is the same rule, pinned by
+    `tests/test_stock_movement_totals_parity_pg.py`. The fallback reads the period's rows and is for mock mode and local
+    development, as `position`'s is; it logs loudly when it is reached with a database that has the function."""
+    from domain.reporting import stock_movement_totals
+
+    if db is None:
+        return {"movements": [], "yields": [], "runs_in_flight": 0}
+    if hasattr(db, "rpc"):
+        try:
+            res = db.rpc("stock_movement_totals", {
+                "p_firm": firm_id, "p_client": client_id, "p_from": start, "p_to": end,
+            }).execute()
+            out = getattr(res, "data", None)
+            if isinstance(out, dict) and "movements" in out:
+                return out
+            raise ValueError(f"stock_movement_totals returned {type(out).__name__}, not totals")
+        except Exception as e:                              # noqa: BLE001
+            _logger.error("stock_movement_totals failed (%s %s %s..%s) — falling back to the Python rule: %s",
+                          firm_id, client_id, start, end, e)
+
+    def movements_q():
+        return (db.table("inventory_stock_ledger").select("service_catalogue_id, movement_date, movement_type, quantity_delta, value_delta_paise")
+                .eq("firm_id", firm_id).eq("client_id", client_id)
+                .gte("movement_date", start).lte("movement_date", end))
+
+    def runs_q():
+        return (db.table("production_vouchers").select("id, production_date, finished_item_id, quantity_produced, status")
+                .eq("firm_id", firm_id).eq("client_id", client_id)
+                .gte("production_date", start).lte("production_date", end))
+
+    movements = fetch_all_ordered(movements_q, ("movement_date", "created_at"), label="stock_movement_totals.movements",
+                                  page_size=_PAGE)
+    runs = fetch_all_ordered(runs_q, ("production_date",), label="stock_movement_totals.runs", page_size=_PAGE)
+    posted = [str(r["id"]) for r in runs if r.get("status") == "posted"]
+    components = []
+    if posted:
+        from core.db_paging import fetch_all_in
+
+        def components_q():
+            return (db.table("production_voucher_components").select("id, production_voucher_id, component_item_id, quantity")
+                    .eq("firm_id", firm_id).eq("client_id", client_id))
+
+        components = fetch_all_in(components_q, "production_voucher_id", posted, label="stock_movement_totals.components")
+    return stock_movement_totals.totals(movements, runs, components, start, end)

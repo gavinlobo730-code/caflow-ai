@@ -117,7 +117,7 @@ def test_clause_40_ties_to_the_profit_and_loss_to_the_paisa_for_both_years(books
 
 def test_clause_40_names_material_consumed_and_goods_produced_as_a_gap_and_computes_no_figure(books):
     value, _ = svc._clause_40(None, FIRM, CLIENT, "2025-26", USER)
-    assert any("Material consumed and finished goods produced are not derivable" in g for g in value["gaps"])
+    assert any("Material consumed / finished goods produced is not computed" in g for g in value["gaps"])
     assert "material_consumed_paise" not in value["this_year"] and "finished_goods_produced_paise" not in value["this_year"]
 
 

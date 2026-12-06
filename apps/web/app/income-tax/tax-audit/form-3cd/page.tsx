@@ -40,6 +40,20 @@ function ClauseRow({ clause, manualValue, onManualChange }: {
   onManualChange: (code: string, value: string) => void;
 }) {
   const hasDerivedValue = clause.derived && clause.value !== null && clause.value !== undefined;
+  // A clause the books answer only in part (clause 35) shows its figures AND keeps the CA's own answer box under them, so a saved
+  // answer is neither hidden behind the figures nor dropped by the next save, which writes the checklist whole.
+  const takesAnswerBeside = hasDerivedValue && clause.ca_completes === true;
+  const answerBox = (
+    <textarea aria-label={`The CA's own answer for clause ${clause.code}`}
+      className="w-full min-w-[16rem] text-xs border border-ps-border rounded p-2"
+      rows={2}
+      placeholder={takesAnswerBeside
+        ? "Record what the books cannot answer: which items are principal, the percentage of yield…"
+        : "Record the CA's own answer for this clause…"}
+      value={manualValue}
+      onChange={(e) => onManualChange(clause.code, e.target.value)}
+    />
+  );
   return (
     <tr className="border-b border-ps-border align-top">
       <td className="py-2 pr-3 text-sm font-mono text-ps-label whitespace-nowrap">{clause.code}</td>
@@ -57,18 +71,13 @@ function ClauseRow({ clause, manualValue, onManualChange }: {
       </td>
       <td className="py-2 pr-3 text-sm">
         {hasDerivedValue ? (
-          <pre className="whitespace-pre-wrap break-words text-xs bg-ps-muted rounded p-2 max-w-md">
-            {renderValue(clause.value)}
-          </pre>
-        ) : (
-          <textarea aria-label={`The CA's own answer for clause ${clause.code}`}
-            className="w-full min-w-[16rem] text-xs border border-ps-border rounded p-2"
-            rows={2}
-            placeholder="Record the CA's own answer for this clause…"
-            value={manualValue}
-            onChange={(e) => onManualChange(clause.code, e.target.value)}
-          />
-        )}
+          <div className="space-y-2">
+            <pre className="whitespace-pre-wrap break-words text-xs bg-ps-muted rounded p-2 max-w-md">
+              {renderValue(clause.value)}
+            </pre>
+            {takesAnswerBeside && answerBox}
+          </div>
+        ) : answerBox}
       </td>
       <td className="py-2 text-xs text-ps-hint max-w-sm">{clause.note}</td>
     </tr>
@@ -120,6 +129,7 @@ export default function Form3cdPage() {
       const prefill: Record<string, string> = {};
       for (const c of j.data.clauses) {
         if (!c.derived && typeof c.value === "string") prefill[c.code] = c.value;
+        else if (c.ca_completes && typeof c.ca_answer === "string") prefill[c.code] = c.ca_answer;
       }
       setManualDrafts(prefill);
     } catch (e) {
@@ -157,7 +167,7 @@ export default function Form3cdPage() {
       <PageHeader
         back={{ href: "/income-tax/tax-audit", label: "Tax Audit" }}
         title="Form 3CD"
-        subtitle="The 44-clause statement of particulars annexed to the §44AB audit report. Derived clauses are computed from the books; every other clause is the CA&apos;s own to record."
+        subtitle="The 44-clause statement of particulars annexed to the §44AB audit report. Derived clauses are computed from the books, and where the books answer one only in part the CA&apos;s own answer is kept beside the figures; every other clause is the CA&apos;s own to record."
       />
 
       <div className="flex flex-wrap gap-3 items-end">

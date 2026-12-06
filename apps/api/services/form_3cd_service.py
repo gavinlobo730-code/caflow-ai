@@ -392,8 +392,10 @@ def _clause_33(db, firm_id: str, client_id: str, financial_year: str) -> tuple[O
 # ── Clause 40 — the five ratios, this year and the preceding year (POST-A-069) ────────────────────────────────────────────────
 
 _NO_PRODUCTION_RECORD = (
-    "Material consumed and finished goods produced are not derivable: the books record purchases and sales but no consumption of "
-    "material into a product and no production, so no figure is offered for either (and no approximation is computed).")
+    "Material consumed / finished goods produced is not computed. The form does not say whether this ratio is taken by quantity or "
+    "by value, and a material and a product are usually kept in different units. Where the client records production runs, the "
+    "quantity of each material used and of each product made is in clause 35; otherwise the books hold no consumption or "
+    "production to take it from. No approximation is computed.")
 
 
 def _year_figures(db, firm_id: str, client_id: str, fy: str, current_user: dict) -> tuple[Optional[dict], Optional[str]]:
@@ -477,6 +479,33 @@ def _clause_40(db, firm_id: str, client_id: str, financial_year: str,
         "under 'gaps' and gives no number.")
 
 
+# ── Clause 35 — quantitative details of the principal items traded or manufactured (POST-B-217) ─────────────────────────────
+
+def _clause_35(db, firm_id: str, client_id: str, financial_year: str) -> tuple[Optional[object], str]:
+    """Clause 35's quantities for the year, from the stock ledger: the closing position at the year end and the year's movements
+    totalled by item and kind (migration 815), assembled by `domain/income_tax/form_3cd_clause_35`. A client whose stock ledger
+    holds no item is named and not answered: stock kept only as a ledger balance is not seen there, and a nil would be an unknown
+    shown as a value."""
+    from domain.income_tax import form_3cd_clause_35 as c35
+    from services import stock_position_service
+    start, end = _fy_window(financial_year)
+    try:
+        closing = stock_position_service.position(privileged_for(db), firm_id, client_id, end)
+        totals = stock_position_service.movement_totals(privileged_for(db), firm_id, client_id, start, end)
+    except Exception as e:                                        # noqa: BLE001
+        _logger.warning("form 3CD clause 35 for %s %s: %s", client_id, financial_year, e)
+        return None, "The stock ledger could not be read for this client and year."
+    value = c35.quantitative_details(totals, closing, start, end)
+    if value is None:
+        return None, (f"No item is kept in the stock ledger for this client up to {end}, so no quantity is read from it (stock kept "
+                      "only as a ledger balance is not seen there). Enter this clause directly.")
+    return value, (
+        "The stock ledger: closing stock is the position at the year end, the year's purchases, sales, production and adjustments "
+        "are its movements totalled by item and kind, and opening stock is the closing stock less the year's net movement. An item "
+        "a posted production run used is a raw material, one a run made is a finished product or by-product, and any other is a "
+        "traded good. Quantities only, each in the item's own unit; the percentage of yield is not computed (see the notes).")
+
+
 def build(db, firm_id: str, client_id: str, financial_year: str, *,
          nature: Optional[str] = None,
          bank_rate_bps: Optional[int] = None,
@@ -492,6 +521,7 @@ def build(db, firm_id: str, client_id: str, financial_year: str, *,
     derived["32"] = _clause_32(db, firm_id, client_id)
     derived["33"] = _clause_33(db, firm_id, client_id, financial_year)
     derived["34"] = _clause_34(db, firm_id, client_id, financial_year)
+    derived["35"] = _clause_35(db, firm_id, client_id, financial_year)
     derived["40"] = _clause_40(db, firm_id, client_id, financial_year, current_user)
     derived["44"] = _clause_44(db, firm_id, client_id, financial_year)
 

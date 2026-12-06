@@ -873,6 +873,15 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Also read:** the 2025 Act's own revised-return fee (section 428(b), as substituted by the same Finance Act) counts its nine months from the end of the TAX year, which is the portal's reading; that is a different Act and does not settle this one.
 - **Ledger:** none open (the window was POST-A-594, closed 6-12-2026)
 
+### S55. Form 3CD clause 35: how is the "percentage of yield" taken?
+
+- **What the product does today (6-12-2026):** clause 35 is answered from the stock ledger (opening stock, purchases, consumption, sales, closing stock, quantity manufactured, shortage and excess, per item and in its own unit), and the yield of finished products is the quantity each product's posted production runs made from each material. The percentage of yield is not computed: the CA records it in the box kept beside the figures.
+- **Question:** Clause 35(b)A(vii) asks for the "percentage of yield" of each principal raw material and the form (read in `docs/compliance/sources/income-tax/form-3cd.txt`) does not say how it is taken. Is it the finished product made divided by the material consumed, by quantity? What is done when the two are kept in different units (kilograms of steel, numbers of brackets), and where one material goes into several products?
+- **Needed:** the ICAI Guidance Note on Tax Audit under section 44AB, its note on clause 35.
+- **Who can supply it:** a practising CA, or the owner by sending the Guidance Note's clause 35 pages.
+- **Stays unbuilt meanwhile:** no percentage is computed; the quantities it would be taken from are shown and the CA types the percentage. Clause 40's "material consumed / finished goods produced" ratio waits on the same reading (by quantity or by value).
+- **Ledger:** none open (clause 35 was POST-B-125 and POST-B-217, closed 6-12-2026)
+
 ## 5. Wait-until-asked items the goal probably needs
 
 **DECIDED 30-11-2026: the owner went through the whole waiting list in chat, and nearly all of it is now 'build'** (each item's line says so; the table below is kept for the record, and its POST-B-134, POST-B-142 and POST-B-144 are reopened as POST-A-590 to POST-A-592). Because the goal is to replace every platform, some items I decided to leave until a client asks will probably be needed. They stay parked, and you do not have to answer; this is the list to pull from. Say the word and I move any of them to the front. My default: build them in the order a pilot firm or the demo audience asks, after the base is solid.
@@ -888,7 +897,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 | POST-B-282 | Decide the interface-language posture: D8 extraction or regional languages |
 | POST-B-102 | Decide whether to build ISD (GSTR-6, Rule 39) and GSTR-7 returns |
 | POST-B-127 | Decide whether to build the named house-property and Schedule S gaps |
-| POST-B-217 | Decide whether manufacturing (bill of materials, production voucher) is in scope |
+| POST-B-217 | Decide whether manufacturing (bill of materials, production voucher) is in scope (built and closed 6-12-2026) |
 | POST-B-338 | Decide whether PracticeSync prepares an LLP's Form 11 and Form 8 |
 | POST-B-153 | Decide on pay-head formulas, bulk employee invites and portal Form 12BB |
 | POST-B-154 | Decide the scope of leave management: full workflow or typed balances |
