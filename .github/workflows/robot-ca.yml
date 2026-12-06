@@ -1,0 +1,75 @@
+# The robot CA (POST-A-648): every night, a robot signed in as the six-hourly smoke check's account works as a chartered
+# accountant on ONE made-up company of its own, Demo Fabrication Works Private Limited, through the product's own requests.
+# The owner's decision, the night of 6 to 7 December 2026 (IST). What it does, and what it never does, is written at the head
+# of apps/api/scripts/robot_ca/__init__.py.
+#
+# WHY IT IS NOT ON PULL REQUESTS. It writes into the live product, as a real member, and it needs the live deployment and the
+# smoke account's secrets. A pull request is checked by the tests instead: every request the robot sends is checked against the
+# app's own routes before it is merged (tests/test_every_request_the_robot_ca_sends_is_one_its_door_accepts.py).
+#
+# WHAT A RED RUN MEANS. The robot stops at the first refusal and prints what it was doing, the request and the product's own
+# words: "go and look", a broken screen found before a CA finds it. Every step looks before it writes, so the next run (or a
+# re-run from the Actions page) carries on from where this one stopped and makes nothing twice.
+#
+# WHEN. 21:13 UTC is 02:43 IST: after the evening's work, clear of the wake-up pings at 00:00 to 00:30 UTC and of the daily sweep
+# at 06:00 IST. One run at a time (`concurrency`): two robots working the same company at once could each find a document
+# missing and both make it.
+#
+# IF THE SECRETS ARE NOT SET it says it was skipped and goes green having done nothing, as the smoke check does.
+name: Robot CA
+
+on:
+  schedule:
+    - cron: "13 21 * * *"
+  workflow_dispatch:
+    inputs:
+      until:
+        description: "The last day to work on (YYYY-MM-DD). Blank means yesterday, India time, within the robot's own limit."
+        required: false
+        type: string
+      max_days:
+        description: "At most this many days in one run."
+        required: false
+        default: "45"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robot-ca
+  cancel-in-progress: false
+
+jobs:
+  robot:
+    name: the robot CA's night
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+
+      # The robot needs only an HTTP client: everything else it imports is the standard library (its own test, run with
+      # nothing else installed, holds that).
+      - name: Install httpx
+        run: pip install --no-cache-dir httpx
+
+      - name: Work the night
+        working-directory: apps/api
+        env:
+          SMOKE_BASE_URL: ${{ secrets.SMOKE_BASE_URL }}
+          SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
+          SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_TOTP_SECRET: ${{ secrets.SMOKE_TOTP_SECRET }}
+          ROBOT_UNTIL: ${{ inputs.until }}
+          ROBOT_MAX_DAYS: ${{ inputs.max_days || '45' }}
+        run: |
+          set -euo pipefail
+          args=(--max-days "${ROBOT_MAX_DAYS}")
+          if [ -n "${ROBOT_UNTIL}" ]; then args+=(--until "${ROBOT_UNTIL}"); fi
+          python3 -m scripts.robot_ca "${args[@]}"

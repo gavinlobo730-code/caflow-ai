@@ -243,6 +243,15 @@ OUTBOUND_MODULES: dict[str, str] = {
     "scripts/smoke_api.py":
         "this product's OWN deployed API, over its public URL. A smoke test, "
         "and not part of the running service",
+    "scripts/robot_ca/api.py":
+        "this product's OWN deployed API (SMOKE_BASE_URL) and its own Supabase "
+        "sign-in, through scripts/smoke_api.py's sign-in: the nightly robot CA "
+        "(POST-A-648), run by .github/workflows/robot-ca.yml and not part of the "
+        "running service. It writes only made-up data into its own made-up "
+        "company and never reaches a government portal, a mail service or a model",
+    "scripts/robot_ca/__main__.py":
+        "the same as scripts/robot_ca/api.py: it opens the robot's one HTTP "
+        "client and wakes this product's own API before the night begins",
     "scripts/ci/coverage_comment.py":
         "GitHub's REST API (api.github.com, or GITHUB_API_URL), from the backend "
         "CI workflow only: it lists and edits the one coverage comment on the "
