@@ -602,12 +602,26 @@ def is_companies_act_company(entity_type: Optional[str]) -> bool:
 
 
 #: Entity types whose label is itself the statement that the client carries on
-#: a business: a sole proprietorship is an individual's business. Such a client
-#: is row 2(ii) or row 3(i) of Explanation 2 as substituted by the Finance Act
-#: 2026, never row 4, so its earliest possible date is 31 August, not 31 July.
-#: A partnership firm and an LLP are deliberately NOT here: that each carries on
-#: a business rests on the Indian Partnership Act 1932 and the LLP Act 2008,
-#: neither read here, so they keep the earliest date of all.
+#: a business: a sole proprietorship is an individual's business, with no
+#: existence apart from it. Such a client is row 2(ii) or row 3(i) of
+#: Explanation 2 as substituted by the Finance Act 2026, never row 4, so its
+#: earliest possible date is 31 August, not 31 July.
+#:
+#: A partnership firm and an LLP are deliberately NOT here, and that is a
+#: reading of both Acts (POST-A-636, read on India Code on 06-12-2026, the text
+#: in docs/compliance/sources/partnership-and-llp/). Each is FORMED to carry on
+#: a business: Partnership Act 1932 s. 4 ("the profits of a business carried on
+#: by all or any of them") and LLP Act 2008 s. 11(1)(a) ("associated for
+#: carrying on a lawful business with a view to profit"). But row 3(i) asks
+#: whether the assessee has "income from profits and gains of business or
+#: profession" in the year, a head of income under the Income-tax Act, and
+#: neither Act settles that. An LLP is a body corporate with perpetual
+#: succession (s. 3) and goes on existing while not carrying on business, which
+#: s. 75 provides for by striking it off; and rent from a house a firm owns is
+#: charged under "Income from house property", not business (Income-tax Act 2025
+#: s. 20(1) and s. 26(4), from tax year 2026-27; the 1961 Act's equivalent was
+#: not read here). So row 4, 31 July, is not ruled out for either, and they keep
+#: the earliest date of all until the client's business income is recorded.
 _CARRIES_ON_BUSINESS = frozenset({"proprietorship", "sole proprietorship"})
 
 
