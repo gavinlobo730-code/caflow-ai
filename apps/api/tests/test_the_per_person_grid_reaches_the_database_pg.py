@@ -374,7 +374,10 @@ READ_THROUGH_THE_GRID = {"payroll_employees", "payroll_runs", "payroll_slips",
                          # 524: a client's bank lines ask banking:read, an Executive's by default. NOT bank_accounts
                          # (the master the payment pickers read) and not the column mappings
                          "bank_transactions", "bank_statements", "bank_transaction_splits",
-                         "bank_reconciliations", "bank_reconciliation_matches", "bank_matching_rules"}
+                         "bank_reconciliations", "bank_reconciliation_matches", "bank_matching_rules",
+                         # 811: the assignment list, whose firm-wide read follows assignment:write (a Partner's by default);
+                         # a member's own rows need no grant
+                         "user_client_assignments"}
 
 
 def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn):
@@ -402,7 +405,7 @@ def test_only_the_payroll_fee_and_bank_line_tables_are_read_through_the_grid(dsn
     from services.user_permission_service import DENIAL_REACH_NOTICE
     text = DENIAL_REACH_NOTICE.lower()
     for family, table in (("payroll", "payroll_employees"), ("billing", "fee_engagements"),
-                          ("banking", "bank_transactions")):
+                          ("banking", "bank_transactions"), ("the list of client assignments", "user_client_assignments")):
         assert table in reads and family in text, (family, table)
 
 

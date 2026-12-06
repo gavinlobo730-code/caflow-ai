@@ -166,8 +166,10 @@ class _Query:
         else:
             sql = (f"WITH d AS (DELETE FROM {t}{where} RETURNING *) "
                    f"SELECT coalesce(json_agg(d), '[]'::json) FROM d")
+        # No sign-in is the server's own client (the repository's reads since migration 811), which row security does not
+        # bind: run as the harness's owner, as the service role would.
         script = (f"SET request.jwt.claims = '{json.dumps({'sub': self._auth, 'role': 'authenticated'})}'; "
-                  f"SET ROLE authenticated; {sql};")
+                  f"SET ROLE authenticated; {sql};") if self._auth else f"{sql};"
         r = subprocess.run(["psql", self._dsn, "-v", "ON_ERROR_STOP=1", "-X", "-tA", "-c", script],
                            capture_output=True, text=True)
         if r.returncode != 0:
@@ -191,6 +193,9 @@ def repo_as(db, monkeypatch):
     import repositories.assignment_repository as repo_mod
 
     monkeypatch.setattr(repo_mod, "_USE_MOCK", False)
+
+    # Since migration 811 the repository READS as the server (`_server_db`) and WRITES as the member (`_db`).
+    monkeypatch.setattr(repo_mod, "_server_db", lambda: _AuthDb(db, None))
 
     def _as(member: str):
         monkeypatch.setattr(repo_mod, "_db", lambda: _AuthDb(db, AUTH[member]))
@@ -253,7 +258,10 @@ def test_a_partner_can_still_update_a_row_and_cannot_move_it_to_another_firm(db)
 def test_another_firms_partner_neither_sees_nor_writes_this_firms_assignments(db, repo_as):
     repo_as("partner").create(FIRM, USER["exec"], CLIENT_A)
     other = repo_as("other_partner")
-    assert other.list_for_client(FIRM, CLIENT_A) == []
+    # Since migration 811 the repository reads as the server and the route names the caller's own firm, so the read is held
+    # where a signed-in session meets it, the database: the other firm's Partner reads none of this firm's rows.
+    seen = _AuthDb(db, AUTH["other_partner"]).table("user_client_assignments").select("user_id").execute()
+    assert seen.data == []
     with pytest.raises(RuntimeError, match="row-level security"):
         other.create(FIRM, USER["exec"], CLIENT_B)
     assert other.remove(FIRM, USER["exec"], CLIENT_A) is False
@@ -321,7 +329,7 @@ def test_the_policies_are_one_select_and_three_partner_writes(db):
     rows = _ok(db, "SELECT policyname || '|' || cmd || '|' || permissive || '|' || roles::text "
                    "FROM pg_policies WHERE tablename = 'user_client_assignments' ORDER BY policyname;").splitlines()
     assert rows == [
-        "firm_members_see_assignments|SELECT|PERMISSIVE|{authenticated}",
+        "members_see_own_assignments|SELECT|PERMISSIVE|{authenticated}",  # migration 811 narrowed the read
         "partners_delete_assignments|DELETE|PERMISSIVE|{authenticated}",
         "partners_insert_assignments|INSERT|PERMISSIVE|{authenticated}",
         "partners_update_assignments|UPDATE|PERMISSIVE|{authenticated}",
@@ -332,9 +340,11 @@ def test_the_policies_are_one_select_and_three_partner_writes(db):
         assert "get_my_firm_id" in body and "my_permission" in body and "'assignment'" in body, (name, body)
 
 
-def test_the_select_policy_is_untouched_so_a_member_still_reads_their_own_rows(db, repo_as):
+def test_a_member_still_reads_their_own_rows_and_the_assignments_screen_reads_the_firms(db, repo_as):
+    """478 left the read alone; 811 narrowed it to the member's own rows. The screen's reads run as the server since then."""
     repo_as("partner").create(FIRM, USER["exec"], CLIENT_A)
     assert repo_as("exec").list_for_user(FIRM, USER["exec"]) == [CLIENT_A]
+    assert repo_as("reviewer").list_for_client(FIRM, CLIENT_A) == [USER["exec"]]
 
 
 def test_478_is_idempotent(db):
