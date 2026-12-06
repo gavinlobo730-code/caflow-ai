@@ -41,8 +41,8 @@ question; the audit documents that used to answer it were deleted on 8 October
 - **Filing is part of the goal, and it is the last stage of the build.** The best platform has to file as well as
   prepare, and the product is not complete until real filing works. Until then the product **prepares** and the CA files
   on the government portal and records it here. The filing walk-throughs are simulations: each shows how real filing will
-  work, says on the screen that it is a simulation, and transmits and files nothing. The only genuine filing record is
-  the one the CA makes after filing on the portal. When real filing arrives, nothing is ever auto-submitted: each return
+  work, says on the screen that it is a simulation, and transmits nothing; finishing one may record the return as filed
+  here, under its `SIM-NOT-FILED` reference (the owner, 7-12-2026), so no record can be taken for a real filing. When real filing arrives, nothing is ever auto-submitted: each return
   needs the CA's explicit confirmation. Real filing needs registrations (GSP, ERI, NIC) that are the owner's.
 - **The next milestone.** Showing practising CAs the seeded demo firm on the live deployment, once the owner says it is
   ready. Real filing, then the pilot firms, follow. The demo has no date, so everything is built now.
@@ -2107,8 +2107,9 @@ wrong: the OTP is typed on the portal, never in the software that prepared the
 return.
 
 They are portal-faithful
-in sequence, transmit nothing, write nothing, and every response carries an
-honest `SIM-NOT-FILED` reference; any realistic-looking reference they display
+in sequence and transmit nothing. The walk-through writes nothing; its last step
+(POST-A-649) may record the return as filed through the module's OWN status door,
+never a second path, with the honest `SIM-NOT-FILED` reference every response carries; any realistic-looking reference they display
 is labelled SPECIMEN at the point of display. `ENABLE_FILING_SIMULATION`
 defaults **on** — an owner decision of 2026-08-29, reversing the original
 default-off, because demo filing is a core product capability and this

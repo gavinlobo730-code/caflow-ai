@@ -69,10 +69,19 @@ def test_no_flow_module_performs_any_write():
             )
 
 
-def test_the_router_performs_no_write_either():
+def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_door():
+    """The preview writes nothing. The record step (POST-A-649, the owner's decision of the night of 6 to 7 December 2026)
+    DOES write, and its whole safety argument is that it writes nothing of its own: it calls the module's genuine status route,
+    the one a CA uses to record a filing made on the portal, with the honest SIM-NOT-FILED reference as the acknowledgement.
+    So the router may hold no write marker, and its one write is that call."""
     src = inspect.getsource(fd_router)
     for marker in _WRITE_MARKERS:
         assert marker not in src, f"routers/filing_demo.py contains {marker!r}"
+    record = inspect.getsource(fd_router.record)
+    assert "gst_workspace.update_gstr1_status" in record and "gst_workspace.update_gstr3b_status" in record
+    assert "arn=reference" in record and "honest_reference(flow, return_id)" in record
+    preview = inspect.getsource(fd_router.preview)
+    assert "gst_workspace" not in preview and "status=" not in preview, "the preview reached a status door"
 
 
 def test_that_write_detector_would_catch_a_real_write():

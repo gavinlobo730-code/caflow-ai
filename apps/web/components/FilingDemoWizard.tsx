@@ -4,15 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { Modal } from "@/components/ui/modal";
+import { Button } from "@/components/ui/button";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-async function apiFetch(path: string, opts?: RequestInit) {
+async function apiFetch(path: string, opts?: RequestInit, doing: Doing = "read") {
   const { data: { session } } = await getSupabaseClient().auth.getSession();
   const token = session?.access_token ?? "";
-  // A SIMULATION: every call of this component asks (the walk-through transmits, files and records nothing, and says so on each answer), so a request that failed says that no result came
-  // back, and never that something may have been recorded.
-  const doing = "read" as const;
+  // The walk-through itself only READS: it transmits and records nothing, so a request that failed says that no result came
+  // back. Its one write is the record step at the end (POST-A-649), sent as a write, so a failure there is never retried and
+  // says the filing may or may not have been recorded.
   const res = await fetchBounded(`${API}${path}`, {
     ...opts,
     headers: {
@@ -75,7 +76,7 @@ export async function fetchFilingDemoCapabilities(): Promise<{ enabled: boolean;
  */
 
 import { FILING_POSTURE, type FilingPosture } from "@/lib/filing/posture";
-import { fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { fetchBounded, jsonPlain, type Doing, type UntypedJson } from "@/lib/api/failureSentence";
 
 interface Figure { label: string; paise?: number; text?: string }
 interface Cell { text?: string; paise?: number }
@@ -105,6 +106,9 @@ export interface FilingDemoScript {
    *  Optional so a frontend ahead of its backend still renders — it falls
    *  back to `lib/filing/posture`, which that module's own guard pins. */
   posture?: FilingPosture;
+  /** Whether this walk-through may end by recording the return as filed in PracticeSync, as a simulation (POST-A-649). The
+   *  server decides it (the flow records, and this person may approve its returns); a screen never infers it. */
+  recordable?: boolean;
 }
 
 function rupees(paise: number) {
@@ -141,6 +145,29 @@ export default function FilingDemoWizard({
   // as well as the input is the point: a component that still holds a
   // six-digit value is one edit away from rendering a box for it again.
   const [done, setDone] = useState(-1);
+  // The record step (POST-A-649): the answer the server gave, or why it did not record.
+  const [recorded, setRecorded] = useState<{ reference: string; sentence: string } | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [recording, setRecording] = useState(false);
+
+  async function recordTheFiling() {
+    if (recording || recorded) return;
+    setRecording(true);
+    setRecordError(null);
+    try {
+      const r = await apiFetch(`/api/filing-demo/${flow}/record`, {
+        method: "POST",
+        body: JSON.stringify({ client_id: clientId, ref: refData }),
+      }, "write");
+      if (!r.success) { setRecordError(r.error ?? "The filing was not recorded."); return; }
+      const d = r.data as { reference?: string; recorded?: string };
+      setRecorded({ reference: d.reference ?? "", sentence: d.recorded ?? "" });
+    } catch (e) {
+      setRecordError(e instanceof Error ? e.message : "The filing was not recorded.");
+    } finally {
+      setRecording(false);
+    }
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -200,15 +227,17 @@ export default function FilingDemoWizard({
   }, [stage?.kind, idx]);
 
   return (
-    // The shared dialog (POST-A-130): named, modal, Tab kept inside, Escape closes it, focus given back. It transmits and writes nothing, so
-    // nothing holds its close. Its name is neutral on purpose: what this is, is said by the banner under it, in the server's words.
-    <Modal title="Filing walk-through" maxWidthClass="max-w-2xl" onClose={onClose}
+    // The shared dialog (POST-A-130): named, modal, Tab kept inside, Escape closes it, focus given back. The walk-through transmits and
+    // writes nothing; its one write is the record step at the end (POST-A-649), and while that is out Escape, the backdrop, the X and
+    // Close are all held, so the person cannot leave without learning whether the filing was recorded. Its name is neutral on purpose:
+    // what this is, is said by the banner under it, in the server's words.
+    <Modal title="Filing walk-through" maxWidthClass="max-w-2xl" onClose={recording ? () => {} : onClose}
       footer={<>
         <span className="mr-auto text-2xs text-ps-hint">
           {stage?.kind === "result" ? "Nothing was transmitted." : "Step through as the portal would."}
         </span>
-        <button onClick={onClose}
-          className="px-3 py-1.5 text-sm border rounded hover:bg-ps-bg">Close</button>
+        <button onClick={recording ? () => {} : onClose} disabled={recording}
+          className="px-3 py-1.5 text-sm border rounded hover:bg-ps-bg disabled:opacity-60">Close</button>
       </>}>
         {/* Never scrolls away: whoever glances at this screen — including the
             person who did not watch it start — has to see what it is.
@@ -504,6 +533,34 @@ export default function FilingDemoWizard({
                     <p className="text-2xs font-semibold text-ps-body">What changes when this is real</p>
                     <p className="text-2xs text-ps-label">{script.when_this_is_real}</p>
                   </div>
+                  {/* THE RECORD STEP (POST-A-649, the owner's decision of the night of 6 to 7 December 2026). Offered only where
+                      the server says this walk-through may record. It marks the return filed IN PRACTICESYNC through the same
+                      door a filing recorded after the portal uses, under the SIM-NOT-FILED reference, and transmits nothing. */}
+                  {script.recordable && (
+                    <div className="rounded border border-amber-300 bg-white p-3 space-y-2">
+                      <p className="text-2xs font-semibold text-ps-body">Record this return as filed in PracticeSync</p>
+                      <p className="text-2xs text-ps-label">
+                        This marks the return filed here, as a simulation: its month is locked and its deadline closed,
+                        under the reference {script.acknowledgement}. Nothing is sent to the portal.
+                      </p>
+                      {recorded ? (
+                        <p className="text-xs font-semibold text-green-800" role="status">
+                          {recorded.sentence} Reference: <span className="font-mono">{recorded.reference}</span>
+                        </p>
+                      ) : (
+                        <Button
+                          variant="plain"
+                          size="none"
+                          onClick={() => recordTheFiling()}
+                          disabled={recording}
+                          className="text-xs font-semibold px-3 py-1.5 rounded bg-brand hover:bg-brand-dark text-white disabled:opacity-60"
+                        >
+                          {recording ? "Recording…" : "Record as filed (simulation)"}
+                        </Button>
+                      )}
+                      {recordError && <p className="text-xs text-state-problem" role="alert">{recordError}</p>}
+                    </div>
+                  )}
                 </div>
               )}
             </>
