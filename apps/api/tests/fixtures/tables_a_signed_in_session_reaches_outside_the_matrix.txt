@@ -107,7 +107,6 @@ income_tax_worksheets	write
 inventory_batches	write
 inventory_stock_ledger	read
 invoice_deliveries	write
-invoice_sequences	read
 invoice_settings	read
 invoice_templates	read
 it_deductions	write

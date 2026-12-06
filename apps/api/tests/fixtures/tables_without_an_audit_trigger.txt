@@ -120,7 +120,6 @@ income_tax_worksheets
 inventory_batches
 inventory_stock_ledger
 invoice_deliveries
-invoice_sequences
 invoice_settings
 invoice_templates
 itc_reversal_register

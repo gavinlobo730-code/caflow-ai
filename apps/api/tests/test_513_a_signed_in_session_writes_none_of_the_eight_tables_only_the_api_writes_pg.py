@@ -45,6 +45,9 @@ EIGHT = (
     "credit_note_allocations", "invoice_sequences", "scheduler_runs", "task_dependencies", "task_tags", "task_templates",
     "task_timeline_events", "user_capacity",
 )
+#: Of the eight, the ones a later migration dropped: they are absent from a database built from every migration, 513 skips an
+#: absent table, and its rollback (which grants on them) runs after the dropping migration's own rollback has put them back.
+DROPPED_SINCE = {"invoice_sequences": "810_the_invoice_counter_only_the_dropped_number_function_advanced_is_dropped"}
 #: What production held for a signed-in role on 18-10-2026, so the rollback has something to restore and the test something to
 #: check it against. The other two (`scheduler_runs`, `task_templates`) held no write there.
 PRODUCTION_WRITES = {
@@ -141,7 +144,7 @@ def _writable_by_a_signed_in_role(dsn: str) -> set[str]:
 
 @_NEEDS_PG
 def test_the_rule_is_not_vacuous_the_eight_tables_exist_on_a_scratch_database(db):
-    assert _present(db) == set(EIGHT), sorted(set(EIGHT) - _present(db))
+    assert _present(db) == set(EIGHT) - set(DROPPED_SINCE), sorted(set(EIGHT) - set(DROPPED_SINCE) - _present(db))
 
 
 @_NEEDS_PG
@@ -190,6 +193,9 @@ def test_a_manager_of_the_firm_is_refused_by_the_privilege_on_every_table(db, ve
 
 @_NEEDS_PG
 def test_the_rollback_gives_back_what_production_held_so_each_refusal_above_was_the_privilege(db):
+    # Rolled back newest first: a table a later migration dropped comes back through that migration's rollback.
+    for stem in DROPPED_SINCE.values():
+        assert _psql(db, (MIGRATIONS / f"{stem}_rollback.sql").read_text(encoding="utf-8")).returncode == 0, stem
     assert _psql(db, ROLLBACK.read_text(encoding="utf-8")).returncode == 0
     for t, verbs in PRODUCTION_WRITES.items():
         for v in verbs:

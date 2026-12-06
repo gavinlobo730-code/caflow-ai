@@ -49,7 +49,7 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
-CEILING = 191  # 777 takes the related-party register's three tables out of every signed-in session's reach (POST-A-544)
+CEILING = 190  # 810 drops invoice_sequences (POST-A-625)
 WRITABLE_CEILING = 68  # 778 takes the write of time_entries away (POST-A-546)
 
 _REACHABLE = """

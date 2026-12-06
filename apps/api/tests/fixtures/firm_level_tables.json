@@ -116,11 +116,6 @@
       "writes": "",
       "why": "The HSN and SAC code list, the same for every firm; it has no firm column and nobody signed in can change it."
     },
-    "invoice_sequences": {
-      "category": "firm_wide",
-      "writes": "",
-      "why": "The firm's atomic invoice number counter (its table comment says it is moved only by the numbering function). The signed-in role holds no write."
-    },
     "invoice_settings": {
       "category": "firm_wide",
       "writes": "",
