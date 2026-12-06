@@ -194,6 +194,28 @@ it as fact about *this codebase*, not as a legal claim.
 
 It corrects the section above in three places.
 
+### Encryption at rest: what each provider says, read 6-12-2026 (POST-B-019)
+
+Rule 6's first safeguard is encryption in transit and at rest, or obfuscation, masking or tokenisation. The
+product encrypts nothing at rest itself: it relies on where the data is kept. The owner decided on 1-12-2026 to
+record the providers' own statements, with no code, and to protect individual identifier columns (PAN, UAN, ESIC
+number, bank account) only if counsel or a client firm's agreement asks. These are the statements, read by Claude
+on 6 December 2026 (IST) from each provider's own site:
+
+| Where | What is kept there | What the provider says | Read at |
+|---|---|---|---|
+| Supabase, project in ap-south-1 (Mumbai) | the database (every client record, the ledger, payroll, the audit log), the stored files, the sign-in service | "All customer data is encrypted at rest with AES-256 and in transit via TLS." and "Sensitive information like access tokens and keys are encrypted at the application level before they are stored in the database." | supabase.com/security |
+| Render, Singapore | the API, which runs as a Docker web service with no persistent disk and no Render database (`render.yaml` declares neither), so no client record is kept there at rest; what Render does keep is the service's environment variables (the keys) and its logs | For disks: "All disks are encrypted at rest, and so are their automatic daily snapshots." For Render Postgres: "encrypted at rest using AES-256". Neither is used. The pages read say nothing about how the environment variables or the logs are kept at rest, and that is left unknown rather than assumed. | render.com/docs/disks, render.com/docs/postgresql-creating-connecting; render.com/security names no encryption |
+| Cloudflare Pages | the two web sites' static files, which hold no client data | not read: nothing personal is kept there | — |
+
+The AI providers are in section 8. In transit, every hop is TLS: the browser to the sites and the API, the API to
+Supabase.
+
+**What this is and is not.** It is each provider's own statement on its public site, which is what the decision
+asked for. It is not an audit: a provider's SOC 2 or ISO 27001 report would be stronger evidence and is usually
+given only under a non-disclosure agreement, which would be the owner's to ask for if a client firm wants it. The
+audit log already keeps PAN, UAN, ESIC and account numbers out of its snapshots (migration 336).
+
 ### MFA is BUILT, and it ships dark
 
 Not a gap to fill — a switch to throw, plus a scope decision.
