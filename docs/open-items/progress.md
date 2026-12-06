@@ -23,6 +23,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 4 Dec | 493 | 9 | 0 | 66 | 13 | 5 |
 | 5 Dec | 486 | 7 | 0 | 67 | 4 | 3 |
 | 6 Dec | 454 | 32 | 0 | 74 | 17 | 10 |
+| 7 Dec | 451 | 3 | 0 | 90 | 19 | 3 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -30,3 +31,4 @@ How to read it.
 - 1 December's 36 are the owner's phone answers of that day: 26 lines moved to the two set-aside groups (money, and marketing and website) and 10 left the ledger. Its row was written on 3 December, from the ledger as it stood at the end of 1 December; 2 December changed nothing on the ledger and has no row.
 - 6 November's 29 new findings are the lines `POST-A-381` to `POST-A-409`: 11 were fixed the same day, 18 were still open at its end. "Fixed" counts any new finding closed that day, whenever it was found.
 - The Claude-alone items are counted in the README ("WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP"). Until 30 November 2026 the A files also held lines that waited on the owner and the README said "72 are Claude's, of which 33 need no help"; the owner asked for the true number only, those lines moved to the B files (ids unchanged) and the headline is the count of what needs no one.
+- 7 December's row is the owner's night session of 6 to 7 December (21:00 to about 01:40 IST), written at about 02:30 IST: two of its three backlog closures (POST-C-121 and POST-C-211) are owner items that moved to Claude as POST-A-656 and POST-A-657, so two of the 19 new findings are those two, not new problems; the other 17 are the owner's decisions and what the session found.

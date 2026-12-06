@@ -25,11 +25,10 @@ question; the audit documents that used to answer it were deleted on 8 October
 - **How it gets to market, in order.**
   1. Build and test now, until the base works smoothly.
   2. The demo to practising CAs, once the owner says it is ready.
-  3. **Pilot firms.** After the demo the first firms get the software and run it **in parallel** with the tools they use
-     today. They tell us what is not working and what to change. They are small CA firms with about 15 to 150 SME
-     clients that keep their books in Tally today, starting in one city. They are told plainly that the filing
-     walk-throughs are simulations and that they file on the portal themselves.
-  4. The portal integrations are added last (see Filing).
+  3. The portal integrations (see Filing), connected and tested **before any firm uses the software**: no real client's
+     data goes in until then (the owner, 7-12-2026).
+  4. **Pilot firms.** Then the first firms run it **in parallel** with the tools they use today and tell us what to
+     change: small CA firms with about 15 to 150 SME clients that keep their books in Tally, starting in one city.
   5. **Public release only when the product is fully complete**, which means after the full integrations. The aim then
      widens to larger firms and more cities.
 
@@ -46,7 +45,7 @@ question; the audit documents that used to answer it were deleted on 8 October
   the one the CA makes after filing on the portal. When real filing arrives, nothing is ever auto-submitted: each return
   needs the CA's explicit confirmation. Real filing needs registrations (GSP, ERI, NIC) that are the owner's.
 - **The next milestone.** Showing practising CAs the seeded demo firm on the live deployment, once the owner says it is
-  ready. The pilot firms follow. The demo has no date, so everything is built now.
+  ready. Real filing, then the pilot firms, follow. The demo has no date, so everything is built now.
 - **What the goal does and does not change.** It decides what gets built and in what order. It relaxes no rule in this
   file.
 - **The owner.** A founder with chartered-accountant domain knowledge who does not read code, wants plain-English

@@ -67,6 +67,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Cost or time:** Founder time, discounted licences, support time. Founding price: decide with pilots; do not publish a list price until Tally import and filing gaps close. Time: 3 to 9 months to a first reference.
 - **Roadmap points it unlocks:** market_and_trust-26, accounting-26, payroll-12, references, real accuracy data for the AI, every moat below
 - **Open ledger items carrying them:** POST-C-131, POST-C-002
+- **CHANGED BY THE OWNER on the night of 6 to 7 December 2026 (IST): the pilot firms come AFTER real filing is connected and tested, not before.** No real client's data goes into the product until then, and the filing walk-throughs will record a filing as a real one would (POST-A-648, POST-A-649). The order to market is now: build and test, the demo to practising CAs, the portal integrations received and tested, the pilot firms, public release. The roadmap below was written on the earlier order (pilots live from 1 April 2027, the government rails after), so its dates and exit criteria for stages 3 and 4 no longer describe the plan; CLAUDE.md's "How it gets to market" is the current statement.
 
 ### Decision 11. Choose the surviving fee-billing path and the surviving deadline table, and the maker-checker policy
 - **Why it matters:** Two billing systems and two deadline stores are live, so screens disagree and some fee income never reaches the firm's own books or GST return. Dropping an old table is a production migration.
@@ -96,7 +97,7 @@ Written on 30 Sep 2026 from the per-area improvement plans. Each decision gates 
 - **Why it matters:** A hidden limit of 100 rewrite rules already broke every reload of a client page once, and the budget now sits at 99 of 100, so one more client page goes past it. Workers removes the limit; it needs your account and a cutover.
 - **Cost or time:** About a day of work per the plan; no new subscription per the plan's own research (not re-checked). The repo says it is your call.
 - **Roadmap points it unlocks:** ops-26, frontend_ux-27, new client sections without breaking reloads
-- **Open ledger items carrying them:** POST-B-055
+- **Open ledger items carrying them:** None open. BUILT 6-12-2026 as Pages Functions on the existing project, not a Worker (a Worker's custom domain needs Cloudflare to manage the domain's DNS, which is at GoDaddy); live the same evening, every one of 215 addresses answered. POST-A-652 deletes the old redirect file after two weeks.
 
 ## 2. Parked by the owner until after the demo (2 Oct 2026)
 
@@ -147,6 +148,8 @@ Plain answer first. PracticeSync can realistically become the preferred practice
 25. **Not scheduled for certain in this window: each needs an owner decision, a registration, or a pilot firm to ask for it** — effort: weeks to months each; needs: owner decision, external registration, or pilot demand. Manufacturing, price lists, post-dated cheques, bank feeds through individual banks, e-way bill files, refund workings, TDS for clients whose books are elsewhere, payroll into the employee's own ITR, trusts, foreign-asset schedules, TCS, TRACES, leave management, WhatsApp, and regional languages all have real demand somewhere, but none is on the path to the first referenceable firms. Some appear in Stage 4 or 5 of the roadmap only if a pilot firm asks; the rest stay on the list.
 
 ## 5. Staged roadmap and its exit criteria
+
+> **Owner update, 7 December 2026 (IST).** The pilot firms now come after real filing (Decision 10 above), so stages 3 and 4 below are in the wrong order and their dates stand only as written history.
 
 ### Stage 1: Make it true and make it safe to show — Oct 2026 to Nov 2026 (months 0 to 2)
 Fix the wrong-number bugs, correct every public claim, put the API on an always-on host with alerts, take the AI path off unsafe defaults, turn on dependency scanning, and write the one-page house rules (no tying, no exclusivity, no data hostage). Also make the Tally test files from Tally's free educational mode and have the owner do the free, reversible registration steps (nothing marketed as applied for). No new big features.

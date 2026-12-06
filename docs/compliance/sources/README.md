@@ -125,6 +125,15 @@ checksum and size of each original PDF.
 | `income-tax-rules-2026-*.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 |
 | `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
 
+**Added on the night of 6 to 7 December 2026 (IST)**, fetched by the owner from the e-Gazette and the
+Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original PDF.
+
+| File | What it is |
+|---|---|
+| `taxation-and-other-laws-amendment-act-2026-act-21.txt` | the Taxation and Other Laws (Amendment) Act, 2026 (21 of 2026), deemed in force from 01-04-2026: Schedules I, IV and V of the 2025 Act, section 10A of the Payment and Settlement Systems Act, serial 9 and the new 9A of the Finance Act 2026's surcharge tables (POST-C-217, POST-A-654) |
+| `notification-157-2026-so-6485e-s393-business-trust.txt` | CBDT Notification 157/2026, S.O. 6485(E) of 30-11-2026: no deduction under section 393(1) Table serial 4(ii) on a business trust's unit income that is a dividend from a special purpose vehicle that exercised the section 200 option (tax year 2026-27) |
+| `ita-1961-s206AA.txt` | section 206AA of the 1961 Act as amended: the twenty per cent floor and the two provisos giving five per cent for sections 194-O and 194Q (POST-A-638) |
+
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
 (IST). `SHA256SUMS-2026-12-05.txt` records each original PDF.
@@ -137,6 +146,18 @@ Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-1
 | `esic-implementation-of-the-code-2025-11-28.txt`, `esic-wage-definition-s2-88.txt` | ESIC's letters of 28-11-2025 and 11-12-2025 |
 | `gratuity-so-1419e-and-1420e-2018-03-29.txt` | the gratuity ceiling of Rs 20 lakh |
 | `bonus-calculation-ceiling-so-4710e-2026-08-25.txt`, `bonus-eligibility-so-4711e-2026-08-25.txt` | the bonus notifications under section 26 of the Code on Wages |
+
+**Added on the night of 6 to 7 December 2026 (IST)**, fetched by the owner from the e-Gazette;
+`SHA256SUMS-2026-12-07.txt` records each original PDF. The schemes were first read on 19-11-2026
+from the same Gazette copies (owner list rows D11d to D11h); these are the copies kept.
+
+| Files | What they are |
+|---|---|
+| `eps-scheme-2026-gsr-527e-2026-06-29.txt`, `eps-scheme-2026-corrigendum-gsr-704e-2026-08-04.txt` | the Employees' Pension Scheme, 2026 and its corrigendum |
+| `eps-scheme-2026-amendment-gsr-847e-2026-09-25.txt`, `eps-scheme-2026-amendment-gsr-890e-2026-10-15.txt` | its two amendments, both in force from 17-09-2026: paragraph 7(1)(iii) (who joins on the new wage ceiling) and the Central Government's 1.16% limited to wages up to Rs 15,000 |
+| `eps-contribution-rate-so-3580e-2026-07-01.txt` | S.O. 3580(E): the employer's pension contribution, eight and one-third per cent, from 29-06-2026 |
+| `edli-scheme-2026-gsr-526e-2026-06-29.txt`, `edli-scheme-2026-corrigendum-gsr-705e-2026-08-04.txt` | the Employees' Deposit-Linked Insurance Scheme, 2026 and its corrigendum |
+| `edli-contribution-rate-so-3581e-2026-07-01.txt` | S.O. 3581(E): the insurance contribution, one-half per cent of wages, from 29-06-2026 |
 
 ### `partnership-and-llp/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the

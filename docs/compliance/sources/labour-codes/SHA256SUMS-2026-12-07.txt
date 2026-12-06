@@ -1,0 +1,9 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (07-12-2026, IST), fetched by the owner from the e-Gazette and the Income Tax Department's site
+86fd628ab0c61f22f9e801138c51a107d8a4d4618d2c077c6234e9c5a10eb22f     496370  eps-scheme-2026-amendment-gsr-847e-2026-09-25.txt  (from 52e0f552-276595_1.pdf)
+a4a61bcf182dcaab026ad49ab50044d088f91930b9967494ac559054daecc957    1022320  edli-scheme-2026-gsr-526e-2026-06-29.txt  (from 352f0525-273942_1.pdf)
+8e739f4b6aa49e5de351dbcd79c47df9e9ff84daab56cc4c524286ad9bf508b0     434837  edli-scheme-2026-corrigendum-gsr-705e-2026-08-04.txt  (from 20d10c66-275188.pdf)
+836fddb3bc4b54657ea26c847c9fc061e19b4f6f0d8097b3a68f3751c10528dc     423471  eps-scheme-2026-amendment-gsr-890e-2026-10-15.txt  (from 93b5e2a1-277193_1.pdf)
+6bd9d6fb82a1e0e6efcc6dff3901485aaf101dd621a68b8592409585e18a6592    1324116  eps-scheme-2026-gsr-527e-2026-06-29.txt  (from d7ad3aa1-273951_1.pdf)
+642aded84463e48119fea7bf846dfe30d77233f0623bbe99f2239f32d066a7fc     420552  eps-scheme-2026-corrigendum-gsr-704e-2026-08-04.txt  (from d65f05cc-275187.pdf)
+893a07e9f802efee5809d9d3f6f6265808f6199dcbe360587f3b99584bbf4915     453798  eps-contribution-rate-so-3580e-2026-07-01.txt  (from 26b42a95-274111.pdf)
+17dd4c74680ec21fe1bdf03d662341e59c67556cf9f3d12464a2b00abd5cfa27     585326  edli-contribution-rate-so-3581e-2026-07-01.txt  (from 471b1780-274104.pdf)
