@@ -40,6 +40,7 @@ WHAT IT CAN SEE, AND WHAT IT CANNOT
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -95,17 +96,33 @@ def test_a_name_nobody_declared_is_caught_and_one_only_a_later_migration_declare
     """Not blind, in both directions, on the real files. The pinned regressions of the real guard are names nothing ever
     declared, so this reading must still refuse them; and a column a migration added after the snapshot was taken must pass."""
     schema = _schema()
+    relations = {s.split(".", 1)[0] for s in schema}
     for col in FIXED_HERE:
         table, name = col.split(".", 1)
         assert col not in schema, f"{col} is known to the committed files, so this guard could not catch it coming back"
+        if table not in relations:
+            # The whole table is gone (compliance_calendar, dropped by migration 804 and absent from the snapshot refreshed
+            # on 06-12-2026), so a column of it cannot be judged; what must hold instead is that no screen reads the table.
+            assert not any(rel == table for _p, rel, _c in scan(WEB)[0]), f"a screen still reads {table}, which no longer exists"
+            continue
         assert _bad([("app/probe.tsx", table, name)], schema) == {col: {"app/probe.tsx"}}
     assert _bad([("app/probe.tsx", "tds_challans", "journal_entry_idd")], schema), "a typo of a real column was not caught"
 
-    later = [f"{t}.{c}" for t, c in production_types.ADDED_AFTER_THE_SNAPSHOT]
-    assert later, "production_types names no column added after the snapshot; pick another probe for this direction"
-    for col in later:
+    listed = [f"{t}.{c}" for t, c in production_types.ADDED_AFTER_THE_SNAPSHOT]
+    for col in listed:
         assert col not in files.snapshot_columns(), f"{col} is in the snapshot now: delete its ADDED_AFTER_THE_SNAPSHOT entry"
-        assert col in schema, f"{col} was added by a migration after the snapshot and this reading does not know it"
+    # With the list empty (the snapshot refreshed to the newest merged migration), the direction is probed with columns the
+    # migrations declare and production does not have, which is the same question: a name only the migrations know must pass.
+    declared = files.migration_columns()
+    # A real column of a table the migrations declare and production does not have: an identifier, in a table with an `id`
+    # (the replay also reads some words out of a view's or a constraint's text, which are not columns).
+    later = listed or sorted(
+        c for c in declared - files.snapshot_columns()
+        if c.split(".", 1)[0] not in production_types._SCHEMA and re.fullmatch(r"[a-z_][a-z0-9_]*", c.split(".", 1)[1])
+        and f"{c.split('.', 1)[0]}.id" in declared)[:5]
+    assert later, "no column is declared by the migrations alone; pick another probe for this direction"
+    for col in later:
+        assert col in schema, f"{col} is declared by a migration and not in the snapshot, and this reading does not know it"
 
 
 # ── status values ────────────────────────────────────────────────────────────────────────────────────────────────────────
