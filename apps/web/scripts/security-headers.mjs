@@ -285,6 +285,22 @@ export function headersFor(rules, requestPath) {
   return out;
 }
 
+/** Where the build publishes the same rules as JSON, for the Pages Functions under functions/ (POST-B-055). */
+export const EDGE_RULES_PATH = "/__edge/security-headers.json";
+
+/**
+ * The same rules as JSON, published with the site at EDGE_RULES_PATH. Cloudflare does not apply `_headers` to a Function's
+ * response, so the client pages those Functions serve set these headers themselves, read at run time from this file. It is
+ * written from the SAME text as `_headers`, in the same build, so the two cannot say different things. It is read at run
+ * time, not imported, because Cloudflare compiles the Functions before this script runs (an import of a generated module
+ * failed the preview build of 6-12-2026 with "Could not resolve").
+ * @param {string} content the `_headers` text
+ * @returns {string}
+ */
+export function edgeRulesJson(content) {
+  return JSON.stringify({ rules: parseHeadersFile(content) }) + "\n";
+}
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.join(HERE, "..", "out");
 
@@ -305,6 +321,9 @@ async function main() {
     process.exit(1);
   }
   fs.writeFileSync(path.join(OUT_DIR, "_headers"), content);
+  const edgeRules = path.join(OUT_DIR, ...EDGE_RULES_PATH.split("/").filter(Boolean));
+  fs.mkdirSync(path.dirname(edgeRules), { recursive: true });
+  fs.writeFileSync(edgeRules, edgeRulesJson(content));
   console.log(`security-headers: wrote out/_headers (CSP ${mode}; connect-src ${origins.join(" ") || "'self' only"})`);
   if (missing.length) {
     console.error(

@@ -1899,17 +1899,13 @@ _Longer design records for this area were moved to `docs/design-record/engineeri
   section there is a QUERY PARAMETER on an existing route. A route with no `:` of its
   own can still be shadowed by a sibling's placeholder (`/health/critical` vs
   `/health/:client_id`), which is what `staticLeafShadowRules` is for.
-  **THE PLANNED WAY OUT IS DECISION D26 (`docs/plan/THE-PLAN.md`) AND NOTHING OF IT IS
-  BUILT**: migrate `apps/web` from Pages to a Cloudflare Worker with static assets, and
-  do the `_placeholder` rewrite in ~15 lines of a `fetch` handler that runs only on
-  `/clients/*` page loads. The cap disappears, and so do `generate-redirects.js` and D10
-  as a constraint. **Moving to Workers alone does NOT help** — `_redirects` has the
-  identical 100-dynamic limit there, so the rewrite must move out of the file and into
-  code. No new subscription (Workers Free is 100,000 requests a day; static-asset
-  requests are free and unlimited). It is the OWNER'S Cloudflare account and it changes
-  how the live site is served, so it needs their cutover: verify every route shape on a
-  preview URL first, then move the domain. Status is OPEN and is the owner's call; do
-  not start it unasked.
+  **D26 IS BUILT AS PAGES FUNCTIONS, NOT A WORKER** (6-12-2026): `functions/<section>/[[path]].js`
+  pick the `_placeholder` file in code (`lib/edge/sectionPages.ts`, held to every address the
+  redirect file answers by its test) for `/clients/*`, `/health/*` and `/relationships/*` only,
+  and set the security headers themselves, since Cloudflare applies `_headers` to no Function's
+  response. Not a Worker: a Worker custom domain needs Cloudflare DNS and `jlgsfinance.com` is at
+  GoDaddy. `_redirects` stays as the fail-open fallback until the Functions have run live;
+  deleting it then ends D10.
   **To verify a redirect change live**, request every rule's own URL on
   `caflow-ai.pages.dev` after the deploy lands (about 4 minutes) — but a splat's test URL
   must be a REAL page under it (`/clients/x/accounting/`, not `/clients/x/a/b/`), or it
