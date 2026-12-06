@@ -134,10 +134,13 @@ from domain.money_sentence import rupee_text
 
 VERIFIED = False
 
-#: [S]-graded — see the module docstring. Notification 15/2024-Central Tax is
-#: widely reported as halving the CGST Act s.52 TCS rate; the offline
-#: utility's own validation logic proves a change occurred without carrying
-#: its literal percentages in the VBA text this was read from.
+#: READ 05-12-2026 (POST-A-632): Notification 15/2024-Central Tax, dated 10 July
+#: 2024 and in force from its publication, substitutes "half per cent." with
+#: "0.25 per cent." in Notification 52/2018-Central Tax, the s.52 rate of CENTRAL
+#: tax (docs/compliance/sources/gst-notifications/15-2024-central-tax.txt). With
+#: the State's mirror that is 1% before and 0.5% after, as held below. The month
+#: the band starts is still the offline utility's (July 2024, coarse to the
+#: month, so a supply of 1 to 9 July 2024 at 1% is inside the band too).
 TCS_RATE_BPS_BEFORE_CHANGE = 100   # 1% — 0.5% CGST + 0.5% SGST, or 1% IGST
 TCS_RATE_BPS_FROM_CHANGE = 50      # 0.5% — 0.25% + 0.25%, or 0.5% IGST
 

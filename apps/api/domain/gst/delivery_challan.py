@@ -868,29 +868,63 @@ def rule_55_5_gaps(*, reason: str, invoice_id: Optional[str],
 
 # ── FORM GST ITC-04, Rule 45(3) ──────────────────────────────────────────────
 #
-# REPORTED, NEVER CHOSEN. See the module docstring.
+# READ 05-12-2026 (POST-A-631) from Notification 35/2021-Central Tax and CBIC's
+# consolidated CGST Rules (docs/compliance/sources/gst-notifications/). From
+# 01-10-2021 rule 45(3) reports a "specified period", due "on or before the
+# twenty-fifth day of the month succeeding the said period", and its Explanation
+# defines it: "(a) the period of six consecutive months commencing on the 1st day
+# of April and the 1st day of October in respect of a principal whose aggregate
+# turnover during the immediately preceding financial year exceeds five crore
+# rupees; and (b) a financial year in any other case." Before that day the text
+# said "during a quarter". So the period IS chosen once the preceding year's
+# turnover is recorded, and only then: an unrecorded turnover is not nil.
+# Notification 13/2025-Central Tax does not amend rule 45; amendments between
+# 26-12-2022 and 2025 have not all been read, which the answer says.
+ITC_04_LIMIT_PAISE = 5_00_00_000_00        # five crore rupees
+ITC_04_SPECIFIED_PERIOD_FROM_FY = "2022-23"  # the first whole year under it
+ITC_04_RULE_TEXT_READ = (
+    "Rule 45(3) as amended by Notification 35/2021-Central Tax from 01-10-2021, "
+    "read in CBIC's consolidated CGST Rules (to 26-12-2022); Notification "
+    "13/2025-Central Tax does not amend it, and amendments between those dates "
+    "have not all been read."
+)
 ITC_04_READINGS = (
-    "Above the turnover limit in the preceding financial year: HALF-YEARLY — "
+    "Above Rs 5 crore of turnover in the preceding financial year: HALF-YEARLY — "
     "April to September due 25 October, October to March due 25 April.",
-    "At or below it: ANNUALLY for the financial year, due 25 April.",
+    "Up to Rs 5 crore: ANNUALLY for the financial year, due 25 April.",
 )
 ITC_04_REFUSAL = (
     "Rule 45(3) requires the job-work challans of a period to be reported in "
     "FORM GST ITC-04, and which period applies turns on the principal's own "
-    "aggregate turnover in the preceding financial year — a figure this "
-    "product does not hold against a client. Both readings are shown; neither "
-    "is chosen, because a wrong due date on a statutory return is worse than "
-    "none. Confirm the current limit and dates against the notification in "
-    "force."
+    "aggregate turnover in the preceding financial year: half-yearly above Rs 5 "
+    "crore, annually otherwise. That turnover is not recorded for this client, "
+    "so both readings are shown and neither is chosen. Record it on the "
+    "client's GST registrations and the period is chosen."
 )
 
 
-def itc_04_period(_turnover_paise: Optional[int] = None) -> dict:
-    """What a CA has to settle before an ITC-04 can be prepared.
+def itc_04_period(turnover_paise: Optional[int] = None,
+                  financial_year: Optional[str] = None) -> dict:
+    """Which ITC-04 period applies, or both readings and why neither is chosen.
 
-    The parameter exists and is deliberately UNUSED: the moment a turnover
-    figure is held against a client, the limit is the only thing still missing
-    and this becomes a one-line change rather than a new signature.
+    `turnover_paise` is the aggregate turnover of the PRECEDING financial year;
+    None is "not recorded" and is never treated as nil. A year before FY
+    2022-23 is not chosen either: FY 2021-22 began under the quarterly text and
+    ended under the specified period, and nothing before it is prepared here.
     """
-    return {"decided": False, "readings": list(ITC_04_READINGS),
-            "refusal": ITC_04_REFUSAL}
+    undecided = {"decided": False, "cadence": None, "readings": list(ITC_04_READINGS),
+                 "refusal": ITC_04_REFUSAL, "basis": ITC_04_RULE_TEXT_READ}
+    if turnover_paise is None or not financial_year \
+            or financial_year < ITC_04_SPECIFIED_PERIOD_FROM_FY:
+        return undecided
+    above = turnover_paise > ITC_04_LIMIT_PAISE
+    return {
+        "decided": True,
+        "cadence": "half_yearly" if above else "annual",
+        "readings": [ITC_04_READINGS[0] if above else ITC_04_READINGS[1]],
+        "refusal": None,
+        "basis": (f"The preceding year's aggregate turnover is "
+                  f"{'above' if above else 'not above'} Rs 5 crore, so the period "
+                  f"is {'six months (April to September, October to March)' if above else 'the financial year'}. "
+                  + ITC_04_RULE_TEXT_READ),
+    }

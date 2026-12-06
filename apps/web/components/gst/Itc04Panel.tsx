@@ -15,11 +15,11 @@
  * numbering and column names are `[S]`-graded there and the sentence saying so
  * is rendered here, not omitted.
  *
- * WHICH PERIOD APPLIES IS NOT CHOSEN. Rule 45(3)'s cadence turns on the
- * principal's own preceding-year turnover and on a limit this product does not
- * hold, so every reading's windows are listed and the CA opens the one that
- * applies. A turnover on record is shown as context and is not turned into an
- * answer.
+ * WHICH PERIOD APPLIES IS THE SERVER'S ANSWER. Rule 45(3)'s period turns on the
+ * principal's preceding-year turnover (half-yearly above Rs 5 crore, annually
+ * otherwise); the server chooses it when that turnover is recorded and says why,
+ * and marks the reading that applies. Every reading's windows are still listed
+ * and the CA opens one: nothing is pre-selected and nothing is decided here.
  *
  * IT IS PREPARE-ONLY. ITC-04 is furnished on the GST portal by the principal;
  * nothing here reaches a portal, posts a journal or moves stock.
@@ -252,14 +252,13 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
 
       {st && (
         <>
-          {/* WHICH PERIOD IS NOT CHOSEN — said where the windows are. */}
+          {/* Which period applies, or why none is chosen — said where the windows are. */}
           <div className="px-5 py-3 border-b border-ps-border space-y-1">
-            <p className="text-xs text-ps-body">{period?.refusal}</p>
+            <p className="text-xs text-ps-body">{period?.decided ? period.basis : period?.refusal}</p>
             {period?.preceding_year_aato_paise != null && (
               <p className="text-xs text-ps-label">
                 Aggregate turnover on record for the preceding year:{" "}
-                {formatPaise(period.preceding_year_aato_paise)}. Shown for context;
-                it does not choose a reading.
+                {formatPaise(period.preceding_year_aato_paise)}.
               </p>
             )}
           </div>
@@ -267,7 +266,10 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
           <div className="px-5 py-3 border-b border-ps-border space-y-3">
             {readings.map((reading) => (
               <div key={reading.cadence}>
-                <p className="text-xs font-medium text-ps-ink">{reading.label}</p>
+                <p className="text-xs font-medium text-ps-ink">
+                  {reading.label}
+                  {reading.chosen && <span className="ml-2 text-state-ready">· applies to this client</span>}
+                </p>
                 <div className="mt-1 flex flex-wrap gap-2">
                   {arrayOrEmpty<Itc04Window>(reading.windows).map((w) => (
                     <button

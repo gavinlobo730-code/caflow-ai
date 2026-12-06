@@ -11,3 +11,6 @@ fc9e9d83f5506dc14cad21bbc79175541520b67ff95bc576f76fb7eceeb50459     798361  13-
 1b1b174cda87f14f587540ff2e5e14b288993ddae2cb89f24e744d1400ccdbde     113190  02-2025-compensation-cess-rate.txt  (from 5e137eb7-02-2025-CSR-Eng.pdf)
 815b15d4e03845a9be895945ced455f88ee102fe0bff4cdc2733cc82d45ffc5a     561435  cgst-rules-consolidated-to-2022-12-26-part-1.txt  (from 8d1677a1-download_3-1.pdf)
 c48215b05f71ade73ef5ce14bc15dd09cb1d8baa663200373d5c7e1c350c8a70     592480  cgst-rules-consolidated-to-2022-12-26-part-2.txt  (from e6cd0b1f-download_3-2.pdf)
+438e1b6be2944aa533d3f9cdb9d9fe31581e500812c89e4294923db4168f8a48     306696  21-2021-central-tax.txt  (fetched by Claude from gstcouncil.gov.in on 06-12-2026)
+0553242615e8e8abf1517e84eca7a9037e9b28bd25eb5e87e5306d261c5c45b0     260022  23-2024-central-tax.txt  (fetched by Claude from gstcouncil.gov.in on 06-12-2026)
+24e7f71d16499010409f25c7b2d619f96f056b02d046381c9a4a3c39cc243a79     116005  73-2017-central-tax.txt  (fetched by Claude from gstcouncil.gov.in on 06-12-2026)

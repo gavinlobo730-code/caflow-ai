@@ -490,7 +490,7 @@ def balances(challans: list[dict], lines: list[dict], returns: list[dict],
 # ── The statement ────────────────────────────────────────────────────────────
 
 def window_counts(challans: list[dict], lines: list[dict], returns: list[dict],
-                  financial_year: str) -> list[dict]:
+                  financial_year: str, chosen: Optional[str] = None) -> list[dict]:
     """Every reading, every window, with how many rows it would carry — so the
     CA can see which windows have anything in them before opening one."""
     ch_by_id = {str(c.get("id")): c for c in challans if is_job_work_sent(c)}
@@ -507,7 +507,7 @@ def window_counts(challans: list[dict], lines: list[dict], returns: list[dict],
                        if str(r.get("challan_id")) in ch_by_id
                        and w.contains(r.get("returned_on")))
             wins.append({**w.as_dict(), "table_4_rows": sent, "table_5a_rows": back})
-        out.append({"cadence": cadence, "label": label, "chosen": False,
+        out.append({"cadence": cadence, "label": label, "chosen": cadence == chosen,
                     "windows": wins})
     return out
 

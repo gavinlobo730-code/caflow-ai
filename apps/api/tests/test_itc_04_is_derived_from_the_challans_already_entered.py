@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import ast
 import inspect
+from pathlib import Path
 from datetime import date
 
 import pytest
@@ -258,16 +259,58 @@ def test_the_window_counts_say_where_there_is_something_to_open(db):
     assert (a["table_4_rows"], a["table_5a_rows"]) == (1, 1)
 
 
-def test_a_turnover_on_record_is_context_and_decides_nothing(db):
+def _turnover(db, paise, fy="2025-26"):
     db.seed("client_gst_turnover", {"firm_id": FIRM, "client_id": CLIENT,
-                                    "financial_year": "2025-26",
-                                    "aggregate_turnover_paise": 90_00_00_000_00})
+                                    "financial_year": fy,
+                                    "aggregate_turnover_paise": paise})
+
+
+def test_a_preceding_year_above_5_crore_chooses_the_half_year(db):
+    """POST-A-631. Rule 45(3)'s Explanation, from Notification 35/2021-CT:
+    six months from 1 April and 1 October where the preceding year's aggregate
+    turnover "exceeds five crore rupees". FY 2026-27's governing year is the
+    PRECEDING one, FY 2025-26."""
+    _turnover(db, 90_00_00_000_00)
     out = _statement(db)
-    assert out["period"]["decided"] is False
-    assert all(r["chosen"] is False for r in out["readings"])
-    # The figure is shown beside the readings, never turned into one of them.
-    # FY 2026-27's governing year is the PRECEDING one.
+    assert out["period"]["decided"] is True
+    assert out["period"]["cadence"] == itc.HALF_YEARLY
+    assert [r["cadence"] for r in out["readings"] if r["chosen"]] == [itc.HALF_YEARLY]
+    # every reading is still listed, so the CA can see what was not chosen
+    assert [r["cadence"] for r in out["readings"]] == [itc.QUARTERLY, itc.HALF_YEARLY, itc.ANNUAL]
     assert out["period"]["preceding_year_aato_paise"] == 90_00_00_000_00
+    assert "35/2021" in out["period"]["basis"]
+
+
+@pytest.mark.parametrize("paise", [5_00_00_000_00, 4_99_99_999_99, 0])
+def test_up_to_5_crore_the_period_is_the_financial_year(db, paise):
+    """Exactly Rs 5 crore does not EXCEED it, and a recorded nil is a turnover."""
+    _turnover(db, paise)
+    out = _statement(db)
+    assert (out["period"]["decided"], out["period"]["cadence"]) == (True, itc.ANNUAL)
+    assert [r["cadence"] for r in out["readings"] if r["chosen"]] == [itc.ANNUAL]
+
+
+def test_an_unrecorded_turnover_chooses_nothing(db):
+    out = _statement(db)
+    assert out["period"]["decided"] is False and out["period"]["cadence"] is None
+    assert not any(r["chosen"] for r in out["readings"])
+    assert "not recorded" in out["period"]["refusal"]
+
+
+def test_a_year_before_fy_2022_23_is_not_chosen(db):
+    """FY 2021-22 began under the quarterly text and ended under the specified
+    period, so no single cadence is right for it."""
+    _turnover(db, 90_00_00_000_00, fy="2020-21")
+    out = _statement(db, fy="2021-22")
+    assert out["period"]["decided"] is False
+
+
+def test_the_limit_is_the_notifications_own_words():
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+    text = " ".join((src / "35-2021-central-tax.txt").read_text(encoding="utf-8").split())
+    assert "exceeds five crore rupees" in text and "a financial year in any other case" in text
+    from domain.gst import delivery_challan as dc
+    assert dc.ITC_04_LIMIT_PAISE == 5 * 1_00_00_000 * 100
 
 
 def test_an_unrecorded_turnover_is_none_and_never_zero(db):
@@ -684,26 +727,22 @@ def test_the_module_posts_nothing_and_reaches_no_portal():
     assert "DO NOT AUTO-SUBMIT" in inspect.getsource(router.itc_04_statement)
 
 
-def test_no_cadence_is_chosen_in_the_domain_module(db):
-    """The module lays out every reading; it never marks one as the answer and
-    never reads a turnover to pick between them."""
-    src = inspect.getsource(itc)
-    assert '"chosen": True' not in src and "'chosen': True" not in src
+def test_the_windows_are_laid_out_whatever_is_chosen(db):
+    """The domain module still lays out every reading's windows and never reads
+    a turnover itself: the choice is made once, from the recorded turnover, in
+    `delivery_challan.itc_04_period`, and only marks one reading."""
     assert "turnover" not in inspect.getsource(itc.window_counts)
     assert "turnover" not in inspect.getsource(itc.windows_for)
-    # The three readings exist as named windows...
     keys = {w.cadence for ws in itc.windows_for("2026-27").values() for w in ws}
     assert keys == {itc.QUARTERLY, itc.HALF_YEARLY, itc.ANNUAL}
-    # ...and a statement built for ANY recorded turnover lists all three.
-    for aato in (None, 1_00_00_000, 500_00_00_000_00):
+    # one recorded figure per database: a second row for the same year is not a correction here
+    for aato, chosen in ((None, []), (500_00_00_000_00, [itc.HALF_YEARLY])):
         if aato is not None:
-            db.seed("client_gst_turnover", {"firm_id": FIRM, "client_id": CLIENT,
-                                            "financial_year": "2025-26",
-                                            "aggregate_turnover_paise": aato})
+            _turnover(db, aato)
         readings = _statement(db)["readings"]
         assert [r["cadence"] for r in readings] == [
             itc.QUARTERLY, itc.HALF_YEARLY, itc.ANNUAL]
-        assert not any(r["chosen"] for r in readings)
+        assert [r["cadence"] for r in readings if r["chosen"]] == chosen
 
 
 def test_the_form_is_graded_unverified_and_says_so_on_every_answer(db):

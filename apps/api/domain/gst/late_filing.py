@@ -601,6 +601,53 @@ LATE_FEE_RATES: dict[tuple[str, str], LateFeeRate] = {
     },
 }
 
+# ── GSTR-4, GSTR-7 and GSTR-8 (POST-A-603), read 06-12-2026 off the notifications ──
+#
+# Fetched from the GST Council's site and kept in docs/compliance/sources/gst-notifications/.
+# Figures doubled for the State mirror, as everywhere else in this module.
+#
+#   GSTR-4 (the composition dealer's annual return, furnished under s.39(2), so s.47(1)'s fee): Notification
+#     73/2017-Central Tax waives the fee above Rs 25 a day, and above Rs 10 a day "where the total amount payable in
+#     lieu of central tax in the said return is nil"; Notification 21/2021-Central Tax adds, "for financial year
+#     2021-22 onwards", a waiver of the total above Rs 250 where the central tax payable is nil and above Rs 1,000
+#     otherwise. The years before FY 2021-22 also fall under COVID-period provisos not read here, so they are not held.
+#   GSTR-7 (tax deducted at source under s.51): Notification 23/2024-Central Tax (in force 01-11-2024, superseding
+#     22/2021) waives, "for the month of June, 2021 onwards", the fee above Rs 25 a day, the total above Rs 1,000,
+#     and the whole fee for a month in which the central tax deducted is nil. April and May 2021 are not covered.
+#   GSTR-8 (tax collected at source under s.52): no waiver was found, so s.47(1)'s own Rs 100 a day under each Act
+#     capped at Rs 5,000 under each Act applies (read on India Code on 30-11-2026). Collection began on 01-10-2018.
+_SOURCE_GSTR4 = (
+    "Notifications 73/2017-Central Tax (Rs 25 a day central tax, Rs 10 where the central tax payable is nil) and "
+    "21/2021-Central Tax (from FY 2021-22, the total capped at Rs 1,000 central tax, Rs 250 where nil), read off the "
+    "notifications."
+)
+_SOURCE_GSTR7 = (
+    "Notification 23/2024-Central Tax (in force 01-11-2024, for the months from June 2021): Rs 25 a day central tax "
+    "capped at Rs 1,000, and no fee for a month in which the central tax deducted is nil, read off the notification."
+)
+_SOURCE_GSTR8 = (
+    "CGST Act s.47(1): Rs 100 a day under each Act capped at Rs 5,000 under each Act. No notification reducing it "
+    "for GSTR-8 was found; one issued later would lower this."
+)
+_FY_GSTR4 = ("2021-22", "2022-23", "2023-24", "2024-25", "2025-26", "2026-27")
+_FY_GSTR7 = _FY_2021
+_FY_GSTR8 = ("2018-19", "2019-20", "2020-21") + _FY_2021
+LATE_FEE_RATES.update({
+    **{("gstr4", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=20_00, nil_cap_paise=500_00,
+                                  turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=2_000_00),),
+                                  source=_SOURCE_GSTR4, verified=True) for fy in _FY_GSTR4},
+    **{("gstr7", fy): LateFeeRate(per_day_paise=50_00, nil_return_per_day_paise=0, nil_cap_paise=0,
+                                  turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=2_000_00),),
+                                  source=_SOURCE_GSTR7, verified=True) for fy in _FY_GSTR7},
+    **{("gstr8", fy): LateFeeRate(per_day_paise=200_00, nil_return_per_day_paise=200_00, nil_cap_paise=10_000_00,
+                                  turnover_caps=(TurnoverCap(upto_paise=None, cap_paise=10_000_00),),
+                                  source=_SOURCE_GSTR8, verified=True) for fy in _FY_GSTR8},
+})
+
+#: The returns whose held figures start in the month of June 2021 within FY 2021-22, and what the two months before
+#: it fall back to: GSTR-1 and GSTR-3B to the 2018 notifications, GSTR-7 to nothing held.
+_JUNE_2021_RETURNS = ("gstr1", "gstr3b", "gstr7")
+
 #: The first year ANY ladder is held for. Everything from here is computed;
 #: GSTR-1 did not exist before July 2017 and neither did the fee.
 LATE_FEE_FIRST_HELD_FY = "2017-18"
@@ -908,12 +955,12 @@ def late_fee(
     # than the notification. A caller who says which month gets the right
     # ladder; one who does not gets the banded caps and a caveat naming them.
     ladder_month_assumed = False
-    if rate is not None and fy == LATE_FEE_BANDED_FROM_FY:
+    if rate is not None and fy == LATE_FEE_BANDED_FROM_FY and kind in _JUNE_2021_RETURNS:
         if tax_period_start is not None:
             if ((tax_period_start.year, tax_period_start.month)
                     < LATE_FEE_2021_LADDER_FIRST_MONTH):
-                rate = LateFeeRate(**_NOTIFIED_2018, source=_SOURCE_2018[kind],
-                                   verified=True)
+                rate = (LateFeeRate(**_NOTIFIED_2018, source=_SOURCE_2018[kind], verified=True)
+                        if kind in _SOURCE_2018 else None)
         else:
             ladder_month_assumed = True
     if rate is None:
@@ -933,10 +980,11 @@ def late_fee(
                 f"This return is {days} day(s) late and the section 47 late fee "
                 f"for {return_type.upper()} in FY {financial_year} is not "
                 f"recorded. This product holds the GSTR-1 and GSTR-3B fee for "
-                f"FY {held_years[0]} to FY {held_years[-1]} and the GSTR-9 fee "
-                f"from FY {GSTR9_FEE_FIRST_HELD_FY}; any other return, or a "
-                f"year outside those, has not been entered, and its own "
-                f"notification has to be read. "
+                f"FY {held_years[0]} to FY {held_years[-1]}, GSTR-4 from FY "
+                f"{_FY_GSTR4[0]}, GSTR-7 from June 2021, GSTR-8 from FY "
+                f"{_FY_GSTR8[0]} and the GSTR-9 fee from FY {GSTR9_FEE_FIRST_HELD_FY}; "
+                f"any other return, or a period outside those, has not been "
+                f"entered, and its own notification has to be read. "
                 f"The statutory figure is ₹100 a day under each Act capped at "
                 f"₹5,000 (₹200 and ₹10,000 combined) and is deliberately NOT "
                 f"used as a fallback, because charging four times the notified "
@@ -955,7 +1003,13 @@ def late_fee(
         f"Figures from {rate.source} The portal computes the fee itself at "
         f"filing — check this against it before paying."
     ]
-    if ladder_month_assumed:
+    if ladder_month_assumed and kind == "gstr7":
+        caveats.append(
+            "Notification 23/2024 reaches the months from June 2021, and April "
+            "and May 2021 fall inside FY 2021-22 and outside it. No tax period "
+            "was supplied, so June 2021 onwards was assumed. Pass the tax period "
+            "to remove the assumption.")
+    elif ladder_month_assumed:
         caveats.append(
             "Notifications 19/2021 and 20/2021 run from the tax period June "
             "2021, and April and May 2021 fall inside FY 2021-22 and outside "

@@ -4603,7 +4603,7 @@ export interface Itc04Window {
 export interface Itc04Reading {
   cadence: string;
   label: string;
-  /** Always false: the cadence turns on a limit this product does not hold. */
+  /** True for the one reading the server chose from the recorded turnover; all false when none is recorded. */
   chosen: boolean;
   windows: Itc04Window[];
 }
@@ -4679,8 +4679,13 @@ export interface Itc04Statement {
   as_of: string;
   period: {
     decided: boolean;
+    /** The reading Rule 45(3) gives this client, chosen by the server; null when none is. */
+    cadence: string | null;
     readings: string[];
-    refusal: string;
+    /** Why none is chosen; null when one is. */
+    refusal: string | null;
+    /** What was read and, when chosen, why this reading. */
+    basis: string;
     preceding_year_aato_paise: number | null;
     verified: boolean;
   };

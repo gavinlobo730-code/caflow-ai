@@ -385,7 +385,9 @@ def test_every_answer_says_what_it_cannot_see(db):
     text = " ".join(out["caveats"])
     assert "advisory of 5 November 2024" in text
     assert "Credit notes and debit notes are not listed" in text
-    assert out["verified"] is False and out["ca_review_required"] is True
+    # The limits were read (POST-A-632); how far a later change was looked for is said.
+    assert "11/2025" in text
+    assert out["verified"] is True and out["ca_review_required"] is True
 
 
 def test_a_record_linked_to_another_invoice_does_not_lend_its_irn_by_number(db):

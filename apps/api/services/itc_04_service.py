@@ -48,10 +48,10 @@ def _dedupe(rows: list[dict]) -> list[dict]:
 def _preceding_year_turnover(db, firm_id: str, client_id: str, fy_start: str) -> Optional[int]:
     """The aggregate turnover recorded for the PRECEDING financial year, or None.
 
-    CONTEXT AND NOTHING ELSE. Rule 45(3)'s cadence turns on it AND on a limit
-    this environment could not confirm, so it decides nothing here — see
-    `itc_04_period`. None is a third state and is never 0: a client who turned
-    over nothing and a client nobody recorded are different answers.
+    It decides Rule 45(3)'s period (`itc_04_period`: above Rs 5 crore half-
+    yearly, otherwise the financial year). None is a third state and is never
+    0: a client who turned over nothing and a client nobody recorded are
+    different answers, and the second leaves the period unchosen.
     """
     from services.client_gst_turnover_service import turnover_governing_period
     # NOT wrapped in a broad `except`: a failed read turned into None would say
@@ -153,6 +153,9 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
             .eq("firm_id", firm_id).eq("client_id", client_id), live),
             "challan_id", no_day, key="id", label="itc_04.no_day_returns")))
 
+    aato = _preceding_year_turnover(db, firm_id, client_id, fy_start)
+    period = dc.itc_04_period(aato, financial_year)
+
     lines = fetch_all_in(
         lambda: db.table("delivery_challan_lines").select(
             "id, challan_id, line_order, description, hsn_sac, quantity, unit, "
@@ -165,15 +168,15 @@ def statement(db, firm_id: str, client_id: str, financial_year: str,
         "client_id": client_id,
         "financial_year": financial_year,
         "as_of": as_at.isoformat(),
-        # BOTH READINGS, NEITHER CHOSEN. `decided` is False and stays False until
-        # the limit is held; the recorded turnover is context, not an answer.
+        # Rule 45(3): chosen from the preceding year's recorded turnover, or both
+        # readings shown where none is recorded (an unrecorded turnover is not nil).
         "period": {
-            **dc.itc_04_period(),
-            "preceding_year_aato_paise": _preceding_year_turnover(
-                db, firm_id, client_id, fy_start),
+            **period,
+            "preceding_year_aato_paise": aato,
             "verified": itc.VERIFIED,
         },
-        "readings": itc.window_counts(challans, lines, returns, financial_year),
+        "readings": itc.window_counts(challans, lines, returns, financial_year,
+                                      chosen=period["cadence"]),
         "selected_window": chosen.as_dict() if chosen else None,
         "table_4": None,
         "table_5a": None,
