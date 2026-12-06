@@ -33,9 +33,10 @@ test("the two calls go to the request's own door, which every member of staff ma
   assert.match(api, /"\/api\/approvals\/access-requests", \{ method: "POST"/);
   assert.match(api, /"\/api\/approvals\/access-requests\/mine"/);
   const router = fs.readFileSync(path.join(WEB, "..", "api", "routers", "approvals.py"), "utf8");
-  const post = router.slice(router.indexOf('@router.post("/access-requests")'));
+  // POST-B-013: both routes now also ask for the authenticator, route by route, so the decorator is matched up to its arguments.
+  const post = router.slice(router.indexOf('@router.post("/access-requests"'));
   assert.match(post.slice(0, post.indexOf("@router.", 1)), /rbac\("identity", "write"\)/);
-  const mine = router.slice(router.indexOf('@router.get("/access-requests/mine")'));
+  const mine = router.slice(router.indexOf('@router.get("/access-requests/mine"'));
   assert.match(mine.slice(0, mine.indexOf("@router.", 1)), /rbac\("identity", "read"\)/);
 });
 

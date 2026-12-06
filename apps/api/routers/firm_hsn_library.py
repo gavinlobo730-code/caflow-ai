@@ -30,6 +30,7 @@ from core import db_provider
 from core.db_provider import privileged_for
 from core.list_window import split
 from core.permissions import rbac
+from core.auth import mfa_guard
 from services.audit_service import audited
 from domain.gst.goods_or_services import kind_word
 
@@ -79,7 +80,7 @@ def _rank_library(term: str, rows: list[dict]) -> list[dict]:
 LIBRARY_LIST_MAX = 200
 
 
-@router.get("/")
+@router.get("/", dependencies=[Depends(mfa_guard)])
 def list_library(
     q: str = Query("", description="Search by code or description"),
     hsn_type: Optional[str] = Query(None, description="Filter: 'goods' or 'services'"),
@@ -143,6 +144,8 @@ def _library_window(rows: list[dict], limit: int):
     })
 
 
+# NOT behind mfa_guard (POST-B-013): the new-firm wizard adds the firm's HSN codes here before its last step sends the owner to
+# set up an authenticator. It holds no client's data; every other route of this router asks for the authenticator.
 @router.post("/")
 @audited("hsn_library_code", "create")
 def add_code(
@@ -210,7 +213,7 @@ class FirmHsnLibraryBulkIn(BaseModel):
     codes: list[dict]
 
 
-@router.post("/bulk")
+@router.post("/bulk", dependencies=[Depends(mfa_guard)])
 @audited("hsn_library_code", "bulk_create")
 def bulk_add_codes(
     data: FirmHsnLibraryBulkIn,
@@ -320,7 +323,7 @@ def bulk_add_codes(
         return api_response(False, None, "Unable to complete the HSN/SAC library import. Please try again.")
 
 
-@router.patch("/{library_id}")
+@router.patch("/{library_id}", dependencies=[Depends(mfa_guard)])
 @audited("hsn_library_code", "update")
 def update_code(
     library_id: str,
@@ -360,7 +363,7 @@ def update_code(
         return api_response(False, None, "Unable to update the code. Please try again.")
 
 
-@router.delete("/{library_id}")
+@router.delete("/{library_id}", dependencies=[Depends(mfa_guard)])
 @audited("hsn_library_code", "retire")
 def retire_code(
     library_id: str,
@@ -505,7 +508,7 @@ def _blocked_message(used_in: list[str]) -> str:
     return f"This code is used on {', '.join(used_in)} and can't be permanently deleted. Retire it instead."
 
 
-@router.delete("/{library_id}/purge")
+@router.delete("/{library_id}/purge", dependencies=[Depends(mfa_guard)])
 @audited("hsn_library_code", "delete")
 def purge_code(
     library_id: str,
@@ -550,7 +553,7 @@ class FirmHsnLibraryBulkDeleteIn(BaseModel):
     ids: list[str]
 
 
-@router.post("/bulk-delete")
+@router.post("/bulk-delete", dependencies=[Depends(mfa_guard)])
 @audited("hsn_library_code", "bulk_delete")
 def bulk_purge_codes(
     data: FirmHsnLibraryBulkDeleteIn,

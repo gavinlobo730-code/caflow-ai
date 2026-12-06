@@ -61,7 +61,8 @@ test("a refusal raised as an HTTP error reaches the caller as its sentence", () 
   const fetchFn = bodyFrom(DATA, "async function authedFetch<T>", "");
   assert.ok(/!\("success" in body\) && typeof body\.detail === "string"/.test(fetchFn),
     "a body with only a detail sentence is not passed on as the error");
-  assert.ok(/error: body\.detail/.test(fetchFn), "the sentence is not what the error becomes");
+  // The authenticator's refusal is said as the set-up sentence (POST-B-013); every other sentence passes through unchanged.
+  assert.ok(/error: explainMfaRefusal\(body\.detail\)/.test(fetchFn), "the sentence is not what the error becomes");
   assert.ok(/return body;/.test(fetchFn), "a body that is an ordinary answer is not returned as it came");
 });
 

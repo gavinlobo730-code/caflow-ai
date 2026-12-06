@@ -2512,8 +2512,9 @@ than the code does.**
   By design; verifying the year turns it off (FY 2026-27 was verified on 05-12-2026),
   and the gap is recomputed at release so the draft need not be rebuilt.
 - **THE PUBLIC SITE IS HELD TO THE CODE FROM THE PYTHON SIDE**
-  (`tests/test_the_marketing_site_does_not_claim_what_the_code_does_not_do.py`). MFA is required of Partner and Manager on the routers
-  that carry `mfa_guard`, not "every sign-in"; the audit log records changes, not views;
+  (`tests/test_the_marketing_site_does_not_claim_what_the_code_does_not_do.py`). MFA is required, since POST-B-013, of every staff role on every staff route
+  with a client's data (five named routes excepted), not "every sign-in", and the site still names Partners and Managers only until
+  POST-A-618, by the owner's decision to change the website at once later; the audit log records changes, not views;
   the database is in Mumbai, the API in Singapore, and AI calls leave India; the Tally
   importer writes customer and vendor masters only (the Migration Center's copy is built
   from `lib/migration/writtenTypes.ts`, pinned to `WRITTEN_ITEM_TYPES`); no ITR JSON or FVU

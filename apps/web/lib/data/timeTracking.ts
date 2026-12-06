@@ -2,6 +2,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import type { TimeEntry, TimerState, TimeSummary, ApiResponse } from "@/lib/types";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -28,7 +29,7 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<ApiRespons
 function refusal(resp: unknown, fallback: string): Error {
   const r = objectOrNull<{ error?: unknown; detail?: unknown }>(resp);
   if (r && typeof r.error === "string" && r.error) return new Error(r.error);
-  if (r && typeof r.detail === "string" && r.detail) return new Error(r.detail);
+  if (r && typeof r.detail === "string" && r.detail) return new Error(explainMfaRefusal(r.detail));
   return new Error(fallback);
 }
 

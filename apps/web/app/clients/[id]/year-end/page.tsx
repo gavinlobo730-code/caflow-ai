@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { openedAt } from "@/lib/accounting/sourceDocument";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -128,7 +129,7 @@ export default function YearEndPage() {
         if (!live) return;
         const engagementId = res?.success ? res.data?.engagement_id : null;
         // A refusal arrives as FastAPI's `{detail: "<sentence>"}` with an error status: the server's own words are shown when it gave some.
-        const said = typeof res?.error === "string" ? res.error : typeof res?.detail === "string" ? res.detail : null;
+        const said = typeof res?.error === "string" ? res.error : typeof res?.detail === "string" ? explainMfaRefusal(res.detail) : null;
         if (!engagementId) throw new Error(said ?? "The adjustment the ledger named could not be found for this client.");
         // REPLACE, not push: this list is only a hop, and a pushed hop would answer Back by going forward again, so the CA could never
         // return to the ledger row they came from.

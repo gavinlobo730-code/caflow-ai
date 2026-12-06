@@ -51,7 +51,8 @@ test("the §197 tab reads its window and its suppliers from one server read and 
   assert.ok(/lower_deduction_certificates: "\/api\/tds-workspace\/lower-deduction-certificates"/.test(TAB), "the window's path is not the API's");
   assert.ok(/certs\.payload\.vendors/.test(body) && /Array\.isArray\(offered\)/.test(body), "the suppliers are not the server's, read as a list");
   assert.ok(/apiFetch\("\/api\/tds-workspace\/lower-deduction-certificates", \{\s*method: "POST"/.test(body), "the certificate is not recorded through the API");
-  assert.ok(/res\.detail/.test(body), "the server's sentence for a refusal (FastAPI's `detail`) is not shown");
+  // The page's apiFetch turns a failed status into `error` through lib/api's errorMessage, which reads FastAPI's `detail`.
+  assert.ok(/failure = res\?\.error \?\? "Couldn't save the certificate\.";/.test(body), "the server's sentence for a refusal (FastAPI's `detail`) is not shown");
   assert.ok(/<ListWindowNotice /.test(body), "the tab does not say when the server cut its list short");
 });
 

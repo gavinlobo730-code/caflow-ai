@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { doingOf, errorPageSentence, fetchBounded, looksLikeMarkup, notOursSentence } from "@/lib/api/failureSentence";
 import { promptDialog } from "@/components/ui/confirm-dialog";
 import { withFreshCode } from "@/lib/auth/freshCodeStepUp";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -37,7 +38,7 @@ async function callApi(
   if (!res.ok) {
     // A gateway's page under a failed status is said as one, and not printed as the markup it is.
     const detail = json.detail ?? json.error ?? (looksLikeMarkup(text) ? errorPageSentence(res.status) : text);
-    return { success: false, data: null, error: typeof detail === "string" ? detail : "Request failed" };
+    return { success: false, data: null, error: typeof detail === "string" ? explainMfaRefusal(detail) : "Request failed" };
   }
   // A success whose body is not JSON (a proxy's page that arrives with a 200, or nothing at all) says nothing about whether the change went through, and "Failed to update" over a period lock was a claim
   // that it did not (POST-A-406).

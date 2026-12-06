@@ -51,6 +51,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 const EMPTY_LINE: DebitNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "NOS", service_catalogue_id: "" };
@@ -340,7 +341,7 @@ export function DebitNoteEditor({
       } else {
         // A refusal at the door (too large, not an allowed kind) is an HTTP status
         // with FastAPI's `{detail}` body, not this API's {success,error} envelope.
-        setError(json.error || (typeof json.detail === "string" ? json.detail : null) || "Attachment upload failed.");
+        setError(json.error || (typeof json.detail === "string" ? explainMfaRefusal(json.detail) : null) || "Attachment upload failed.");
       }
     } catch (e) {
       // a connection that dropped may have dropped after the file was kept: the sentence says that it is not known (POST-A-410)

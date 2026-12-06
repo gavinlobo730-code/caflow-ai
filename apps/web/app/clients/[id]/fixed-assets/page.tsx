@@ -39,6 +39,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 // NO local API base and no bare fetch. Every call on this screen used to be
 // `fetch(`${API}/api/fixed-assets/...`, { credentials: "include" })`, and
 // `credentials` carries a COOKIE — which this API does not read. core/auth.py
@@ -242,14 +243,13 @@ function scheduleIINote(cat: AssetCategory | undefined, cls: ScheduleIIClass | u
 /** The sentence out of a refusal. FastAPI answers with {"detail": "..."} and
  *  these details are written for the CA — "Depreciation for 2026-09 has not
  *  been posted". Swallowing them is what made a skipped month invisible. */
-/** Every backend response is { success, data, error } — models/common.api_response.
- *  `detail` is FastAPI's own shape for a 4xx and rides along so refusalMessage
- *  can read either. */
+/** Every backend response is { success, data, error } (models/common.api_response); `detail` is FastAPI's own shape for a 4xx
+ *  and rides along so refusalMessage can read either, the authenticator's refusal said as the set-up sentence. */
 interface ApiEnvelope<T = unknown> { success: boolean; data?: T; error?: string; detail?: unknown }
 
 function refusalMessage(body: { detail?: unknown; error?: unknown }, fallback: string): string {
   const detail = body?.detail ?? body?.error;
-  if (typeof detail === "string" && detail.trim()) return detail.trim();
+  if (typeof detail === "string" && detail.trim()) return explainMfaRefusal(detail.trim());
   return fallback;
 }
 

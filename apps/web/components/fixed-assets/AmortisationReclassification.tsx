@@ -39,13 +39,14 @@ import {
   readPostResult, readPreview, readSummary,
   type ReclassPostResult, type ReclassPreview, type ReclassSummary,
 } from "@/lib/fixedAssets/amortisationReclass";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 interface Envelope<T = unknown> { success: boolean; data?: T; error?: string | null; detail?: unknown }
 
 /** The sentence out of an answer. FastAPI's own refusals arrive as `detail`, the product's as `error`. */
 function sentence(body: { detail?: unknown; error?: unknown } | null | undefined, fallback: string): string {
   const text = body?.detail ?? body?.error;
-  return typeof text === "string" && text.trim() ? text.trim() : fallback;
+  return typeof text === "string" && text.trim() ? explainMfaRefusal(text.trim()) : fallback;
 }
 
 function plural(n: number, one: string, many: string): string {

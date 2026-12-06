@@ -209,13 +209,29 @@ def test_the_render_region_the_site_names_is_the_one_render_uses():
     assert re.search(r"region:\s*singapore", yaml), "the site says Singapore; render.yaml must agree"
 
 
+_WEBSITE_GROUP = Path(__file__).resolve().parents[3] / "docs" / "open-items" / "marketing-website-later.md"
+_OUT_OF_DATE = "Executives and Reviewers are not asked for it today"
+
+
 def test_the_mfa_sentence_names_who_is_asked():
-    """`mfa_required_roles` decides; the copy must name the same two roles."""
+    """`mfa_required_roles` decides who is asked, and the site's sentence is held to it.
+
+    Since POST-B-013 (6-12-2026) the code asks all four staff roles, so the site's "Executives and Reviewers are not
+    asked for it today" is out of date. That is the owner's decision of 4-12-2026, not an oversight: the website's
+    changes are made all at once after the platform is built, and the two-factor sentences are POST-A-618 in the
+    website group until then. So while POST-A-618 is open this holds that the out-of-date sentence is still the one it
+    names (anything else about who is asked would be a new drift), and once it closes the site must have stopped
+    saying it and must name all four roles."""
     from core.security_config import mfa_required_roles
-    assert mfa_required_roles() == {"Partner", "Manager"}
+    assert mfa_required_roles() == {"Partner", "Manager", "Executive", "Reviewer"}
     site = _site()
-    assert "Partners and Managers" in site
-    assert "Executives and Reviewers are not asked for it today" in site
+    assert "Partners and Managers" in site  # still true: they are asked
+    if "**POST-A-618**" in _WEBSITE_GROUP.read_text(encoding="utf-8"):
+        assert _OUT_OF_DATE in site, (
+            "the site no longer carries the sentence POST-A-618 waits to change: close POST-A-618 or update it")
+    else:
+        assert _OUT_OF_DATE not in site, "POST-A-618 is closed and the site still says Executives and Reviewers are not asked"
+        assert "Executives" in site and "Reviewers" in site
 
 
 # ── 08: the TDS return dates ─────────────────────────────────────────────────

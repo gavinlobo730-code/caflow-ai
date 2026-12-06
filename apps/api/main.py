@@ -340,16 +340,25 @@ _CLIENT_GUARD = [Depends(require_client_access)]
 # No-op pass-through while the flag is off, so it ships dark.
 from core.auth import mfa_guard
 _MFA_GUARD = [Depends(mfa_guard)]
+# POST-B-013 (the owner's decision of 29-11-2026): every staff router that can reach a client's data carries the
+# authenticator guard as well as the client guard, and MFA_REQUIRED_ROLES covers all four staff roles, so the books,
+# the bank, GST, TDS, income tax, payroll, the documents and the client records answer an aal1 session with the one
+# refusal the browser turns into "Set up your authenticator app". Only what must answer BEFORE a person has an
+# authenticator stays off it, each named in tests/test_every_staff_route_asks_for_the_authenticator.py with its reason:
+# the policy question the enrol screen asks, the lost-authenticator request and its cancel, the new firm's chart seeding
+# and the adding of a code to the firm's own HSN list, which the new-firm wizard does before its last step sends the owner
+# to enrol (the HSN router and the three mixed routers, approvals, onboarding and payments, carry the guard route by route).
+_STAFF = _CLIENT_GUARD + _MFA_GUARD
 
-app.include_router(clients.router, dependencies=_CLIENT_GUARD)
-app.include_router(compliance.router, dependencies=_CLIENT_GUARD)
+app.include_router(clients.router, dependencies=_STAFF)
+app.include_router(compliance.router, dependencies=_STAFF)
 # POST-B-324: the central list of due-date extensions, read by every firm (no client in it; written on the platform pages).
-app.include_router(due_date_extensions.router)
-app.include_router(documents.router, dependencies=_CLIENT_GUARD)
+app.include_router(due_date_extensions.router, dependencies=_MFA_GUARD)
+app.include_router(documents.router, dependencies=_STAFF)
 from routers import client_documents  # POST-A-010 — the vault, a client's Documents tab and the files shared to its portal
-app.include_router(client_documents.router, dependencies=_CLIENT_GUARD)
+app.include_router(client_documents.router, dependencies=_STAFF)
 from routers import it_notice_attachments  # POST-A-010 — a tax notice's own document and the reply to it
-app.include_router(it_notice_attachments.router, dependencies=_CLIENT_GUARD)
+app.include_router(it_notice_attachments.router, dependencies=_STAFF)
 # ⚠️ GUARDED FROM 25-09-2026, AND THE ORDER MATTERED. `routers/assistant`
 # was a pure Groq passthrough that loaded no client data, and its own
 # model recorded why it must not grow a `client_id` before this line
@@ -361,31 +370,31 @@ app.include_router(it_notice_attachments.router, dependencies=_CLIENT_GUARD)
 # `require_client_access` inspects a JSON POST body as well as the path
 # and query (the Module 9.0 hardening), which is where this endpoint's
 # client_id lives.
-app.include_router(assistant.router, dependencies=_CLIENT_GUARD)
-app.include_router(insights.router, dependencies=_CLIENT_GUARD)
-app.include_router(tasks.router, dependencies=_CLIENT_GUARD)
+app.include_router(assistant.router, dependencies=_STAFF)
+app.include_router(insights.router, dependencies=_STAFF)
+app.include_router(tasks.router, dependencies=_STAFF)
 # The legacy Phase-2 workflows router was DELETED in R2.7 (audit F11): its
 # GET /{workflow_id} catch-all shadowed every single-segment GET on the
 # /api/workflows prefix (/templates, /instances, /approvals, /schedules,
 # /analytics, /failures, /executions all 404'd), and all three of its
 # endpoints returned hardcoded, never-persisted data with zero frontend
 # callers. The real engine is workflow_builder_router (registered below).
-app.include_router(reminders.router, dependencies=_CLIENT_GUARD)
-app.include_router(team.router)
-app.include_router(accounting.router, dependencies=_CLIENT_GUARD)
+app.include_router(reminders.router, dependencies=_STAFF)
+app.include_router(team.router, dependencies=_MFA_GUARD)
+app.include_router(accounting.router, dependencies=_STAFF)
 # Multi-Currency Phase 1 — read-only currency master + policy resolution. The
 # guard is a no-op for the global master list (no client_id) and enforces
 # client-assignment scope for the /policy route (which carries client_id).
-app.include_router(currencies.router, dependencies=_CLIENT_GUARD)
+app.include_router(currencies.router, dependencies=_STAFF)
 # The practice's OWN profile. Firm administration, so it carries the MFA
 # guard alongside identity and assignments; no client_id ever reaches it, so
 # the client guard would be a no-op and is left off. Until 17-09-2026 both
 # screens that edit this wrote public.firms straight over PostgREST, where
 # neither rbac() nor the GSTIN check digit ran — see routers/firms.py.
 app.include_router(firms.router, dependencies=_MFA_GUARD)
-app.include_router(fx_reports.router, dependencies=_CLIENT_GUARD)
-app.include_router(fx_revaluation.router, dependencies=_CLIENT_GUARD)
-app.include_router(compliance_records.router, dependencies=_CLIENT_GUARD)
+app.include_router(fx_reports.router, dependencies=_STAFF)
+app.include_router(fx_revaluation.router, dependencies=_STAFF)
+app.include_router(compliance_records.router, dependencies=_STAFF)
 # routers/document_intelligence.py (unversioned /api/document-intelligence) is
 # RETIRED as of the R2.8 fix phase (audit F19): it's a 4th, undisclosed
 # extraction generation serving hardcoded fabricated data (fake confidence
@@ -396,48 +405,48 @@ app.include_router(compliance_records.router, dependencies=_CLIENT_GUARD)
 # document-intelligence-v1 / document-intelligence-v2 are the real,
 # audited replacements — see routers/document_intelligence_v1.py and
 # routers/document_intelligence_v2.py.
-app.include_router(risks.router, dependencies=_CLIENT_GUARD)
-app.include_router(ai_insights.router, dependencies=_CLIENT_GUARD)
-app.include_router(automation.router)
-app.include_router(notifications.router)
-app.include_router(ai_copilot.router, dependencies=_CLIENT_GUARD)
-app.include_router(gst.router, dependencies=_CLIENT_GUARD)
-app.include_router(tds.router, dependencies=_CLIENT_GUARD)
-app.include_router(income_tax.router, dependencies=_CLIENT_GUARD)
+app.include_router(risks.router, dependencies=_STAFF)
+app.include_router(ai_insights.router, dependencies=_STAFF)
+app.include_router(automation.router, dependencies=_MFA_GUARD)
+app.include_router(notifications.router, dependencies=_MFA_GUARD)
+app.include_router(ai_copilot.router, dependencies=_STAFF)
+app.include_router(gst.router, dependencies=_STAFF)
+app.include_router(tds.router, dependencies=_STAFF)
+app.include_router(income_tax.router, dependencies=_STAFF)
 # The house-property and salary working papers (TDS-INCOME-TAX-14, -15). Every
 # route names its client in the query or the body, so the mount guard fires.
-app.include_router(income_tax_worksheets.router, dependencies=_CLIENT_GUARD)
-app.include_router(task_templates.router, dependencies=_CLIENT_GUARD)
-app.include_router(task_extras.router)
-app.include_router(task_recurring.router, dependencies=_CLIENT_GUARD)
-app.include_router(time_tracking.router, dependencies=_CLIENT_GUARD)
-app.include_router(workload.router)
-app.include_router(analytics.router, dependencies=_CLIENT_GUARD)
-app.include_router(reports.router, dependencies=_CLIENT_GUARD)
-app.include_router(engagements.router, dependencies=_CLIENT_GUARD)
-app.include_router(hub.router, dependencies=_CLIENT_GUARD)
-app.include_router(engagement_letters.router, dependencies=_CLIENT_GUARD)
-app.include_router(invoices.router, dependencies=_CLIENT_GUARD)
-app.include_router(intelligence.router, dependencies=_CLIENT_GUARD)
-app.include_router(scheduler_status.router)
+app.include_router(income_tax_worksheets.router, dependencies=_STAFF)
+app.include_router(task_templates.router, dependencies=_STAFF)
+app.include_router(task_extras.router, dependencies=_MFA_GUARD)
+app.include_router(task_recurring.router, dependencies=_STAFF)
+app.include_router(time_tracking.router, dependencies=_STAFF)
+app.include_router(workload.router, dependencies=_MFA_GUARD)
+app.include_router(analytics.router, dependencies=_STAFF)
+app.include_router(reports.router, dependencies=_STAFF)
+app.include_router(engagements.router, dependencies=_STAFF)
+app.include_router(hub.router, dependencies=_STAFF)
+app.include_router(engagement_letters.router, dependencies=_STAFF)
+app.include_router(invoices.router, dependencies=_STAFF)
+app.include_router(intelligence.router, dependencies=_STAFF)
+app.include_router(scheduler_status.router, dependencies=_MFA_GUARD)
 # ops-15. Authenticated by a shared token in X-Scheduler-Token, not by a person: its caller is an
 # external scheduler. No client_id, no MFA (there is no user); see routers/scheduler_trigger.py.
 app.include_router(scheduler_trigger.router)
-app.include_router(audit.router)
+app.include_router(audit.router, dependencies=_MFA_GUARD)
 # task #244: "Verify Books" — Partner-only, no _CLIENT_GUARD (client_id lives
 # in the request body/query per endpoint, not a uniform path param — each
 # handler calls assert_client_access itself, same posture as audit.router above).
-app.include_router(reconciliation.router)
+app.include_router(reconciliation.router, dependencies=_MFA_GUARD)
 app.include_router(onboarding.router)
 # POST-A-538: "Where is…?", which screen answers a person's question. It replaced the guided tips (POST-A-531), whose routes
 # are gone with them. It names no client and reads nothing of the firm's, so NO _CLIENT_GUARD.
 from routers import guide  # noqa: E402
-app.include_router(guide.router)
-app.include_router(search.router)  # M2: authorization-scoped global search
+app.include_router(guide.router, dependencies=_MFA_GUARD)
+app.include_router(search.router, dependencies=_MFA_GUARD)  # M2: authorization-scoped global search
 # H6: DSC tracker — firm-level settings resource (no client_id surface), so NO _CLIENT_GUARD
-app.include_router(dsc.router)
+app.include_router(dsc.router, dependencies=_MFA_GUARD)
 app.include_router(assignments.router, dependencies=_MFA_GUARD)  # M3: client-assignment administration
-app.include_router(approvals.router)  # M4: governance approval workflows; MFA enforced per-action (approve/reject) not on read endpoints
+app.include_router(approvals.router)  # M4: governance approval workflows; the guard is per route, because the lost-authenticator request and its cancel must answer at aal1 (POST-A-006)
 app.include_router(identity.router, dependencies=_MFA_GUARD)  # M6: identity administration (audited, server-side)
 app.include_router(identity.invite_router)  # accept-invite only: the invitee has no users row for mfa_guard to find
 # NOT behind _MFA_GUARD: it tells an aal1 Partner or Manager to enrol, so
@@ -448,104 +457,105 @@ app.include_router(security_policy.router)
 app.include_router(ai_status.router)
 # Phase 14 — Tax/XBRL/integrations routers (previously written but never mounted;
 # their frontend pages were dead 404s until now). All client-scoped → guarded.
-app.include_router(itr_workspace.router, dependencies=_CLIENT_GUARD)
-app.include_router(xbrl_engine.router, dependencies=_CLIENT_GUARD)
-app.include_router(form_26as.router, dependencies=_CLIENT_GUARD)
+app.include_router(itr_workspace.router, dependencies=_STAFF)
+app.include_router(xbrl_engine.router, dependencies=_STAFF)
+app.include_router(form_26as.router, dependencies=_STAFF)
 # AIS (IT Act s.285BB). Row-addressed routes carry no client_id, so the mount
 # guard cannot fire on them and each scopes explicitly; see routers/ais.py.
-app.include_router(ais.router, dependencies=_CLIENT_GUARD)
-app.include_router(einvoice.router, dependencies=_CLIENT_GUARD)
-app.include_router(eway_bill.router, dependencies=_CLIENT_GUARD)
-app.include_router(tally_migration.router, dependencies=_CLIENT_GUARD)
-app.include_router(gst_portal.router, dependencies=_CLIENT_GUARD)
-app.include_router(customers.router, dependencies=_CLIENT_GUARD)
-app.include_router(vendors.router, dependencies=_CLIENT_GUARD)
-app.include_router(sales_invoices.router, dependencies=_CLIENT_GUARD)
-app.include_router(hsn.router, dependencies=_CLIENT_GUARD)
-app.include_router(service_catalogue.router, dependencies=_CLIENT_GUARD)
-app.include_router(inventory.router, dependencies=_CLIENT_GUARD)
-app.include_router(firm_hsn_library.router, dependencies=_CLIENT_GUARD)
-app.include_router(firm_hsn_rate_history.router, dependencies=_CLIENT_GUARD)
-app.include_router(receipts.router, dependencies=_CLIENT_GUARD)
-app.include_router(credit_notes.router, dependencies=_CLIENT_GUARD)
-app.include_router(debit_notes.router, dependencies=_CLIENT_GUARD)
-app.include_router(sales_debit_notes.router, dependencies=_CLIENT_GUARD)
-app.include_router(purchase_credit_notes.router, dependencies=_CLIENT_GUARD)
-app.include_router(customer_statements.router, dependencies=_CLIENT_GUARD)
-app.include_router(recurring_invoices.router, dependencies=_CLIENT_GUARD)
-app.include_router(recurring_purchase_bills.router, dependencies=_CLIENT_GUARD)
-app.include_router(rcm_documents.router, dependencies=_CLIENT_GUARD)
-app.include_router(bills_of_entry.router, dependencies=_CLIENT_GUARD)
-app.include_router(client_gst_registrations.router, dependencies=_CLIENT_GUARD)
-app.include_router(ecommerce_operator.router, dependencies=_CLIENT_GUARD)
-app.include_router(gstr4_annual.router, dependencies=_CLIENT_GUARD)
-app.include_router(gstr9c.router, dependencies=_CLIENT_GUARD)
-app.include_router(opening_documents.router, dependencies=_CLIENT_GUARD)
-app.include_router(sales_cycle.router, dependencies=_CLIENT_GUARD)
-app.include_router(purchase_cycle.router, dependencies=_CLIENT_GUARD)
-app.include_router(recurring_journals.router, dependencies=_CLIENT_GUARD)
-app.include_router(narration_templates.router, dependencies=_CLIENT_GUARD)
-app.include_router(compliance_ops.router, dependencies=_CLIENT_GUARD)
-app.include_router(purchase_bills.router, dependencies=_CLIENT_GUARD)
-app.include_router(purchase_payments.router, dependencies=_CLIENT_GUARD)
-app.include_router(party_credits.router, dependencies=_CLIENT_GUARD)
-app.include_router(document_intelligence_v1.router, dependencies=_CLIENT_GUARD)
-app.include_router(gst_workspace.router, dependencies=_CLIENT_GUARD)
+app.include_router(ais.router, dependencies=_STAFF)
+app.include_router(einvoice.router, dependencies=_STAFF)
+app.include_router(eway_bill.router, dependencies=_STAFF)
+app.include_router(tally_migration.router, dependencies=_STAFF)
+app.include_router(gst_portal.router, dependencies=_STAFF)
+app.include_router(customers.router, dependencies=_STAFF)
+app.include_router(vendors.router, dependencies=_STAFF)
+app.include_router(sales_invoices.router, dependencies=_STAFF)
+app.include_router(hsn.router, dependencies=_STAFF)
+app.include_router(service_catalogue.router, dependencies=_STAFF)
+app.include_router(inventory.router, dependencies=_STAFF)
+app.include_router(firm_hsn_library.router, dependencies=_CLIENT_GUARD)  # POST-B-013: the authenticator per route, the wizard's add left open
+app.include_router(firm_hsn_rate_history.router, dependencies=_STAFF)
+app.include_router(receipts.router, dependencies=_STAFF)
+app.include_router(credit_notes.router, dependencies=_STAFF)
+app.include_router(debit_notes.router, dependencies=_STAFF)
+app.include_router(sales_debit_notes.router, dependencies=_STAFF)
+app.include_router(purchase_credit_notes.router, dependencies=_STAFF)
+app.include_router(customer_statements.router, dependencies=_STAFF)
+app.include_router(recurring_invoices.router, dependencies=_STAFF)
+app.include_router(recurring_purchase_bills.router, dependencies=_STAFF)
+app.include_router(rcm_documents.router, dependencies=_STAFF)
+app.include_router(bills_of_entry.router, dependencies=_STAFF)
+app.include_router(client_gst_registrations.router, dependencies=_STAFF)
+app.include_router(ecommerce_operator.router, dependencies=_STAFF)
+app.include_router(gstr4_annual.router, dependencies=_STAFF)
+app.include_router(gstr9c.router, dependencies=_STAFF)
+app.include_router(opening_documents.router, dependencies=_STAFF)
+app.include_router(sales_cycle.router, dependencies=_STAFF)
+app.include_router(purchase_cycle.router, dependencies=_STAFF)
+app.include_router(recurring_journals.router, dependencies=_STAFF)
+app.include_router(narration_templates.router, dependencies=_STAFF)
+app.include_router(compliance_ops.router, dependencies=_STAFF)
+app.include_router(purchase_bills.router, dependencies=_STAFF)
+app.include_router(purchase_payments.router, dependencies=_STAFF)
+app.include_router(party_credits.router, dependencies=_STAFF)
+app.include_router(document_intelligence_v1.router, dependencies=_STAFF)
+app.include_router(gst_workspace.router, dependencies=_STAFF)
 # Filing-demo walk-throughs (services/filing_demo/) — read-only, portal-
 # faithful, cannot transmit. Same client guard as every client-scoped router.
 from routers import filing_demo as filing_demo_router  # noqa: E402
-app.include_router(filing_demo_router.router, dependencies=_CLIENT_GUARD)
-app.include_router(tds_workspace.router, dependencies=_CLIENT_GUARD)
-app.include_router(mca_workspace.router, dependencies=_CLIENT_GUARD)
-app.include_router(document_intelligence_v2.router, dependencies=_CLIENT_GUARD)
+app.include_router(filing_demo_router.router, dependencies=_STAFF)
+app.include_router(tds_workspace.router, dependencies=_STAFF)
+app.include_router(mca_workspace.router, dependencies=_STAFF)
+app.include_router(document_intelligence_v2.router, dependencies=_STAFF)
 # Payroll carries BOTH guards. It is the highest-exposure personal data in the
 # product — employee PAN, Aadhaar-linked UAN, ESIC number, date of birth, bank
 # account, salary and Form 12BB family data — and DPDP Rule 6 names multi-factor
 # authentication as a specific obligation from 13-05-2027. The other four MFA
 # routers are firm ADMINISTRATION; this is the first one that guards the DATA.
 #
-# It is also why MFA_REQUIRED_ROLES defaults to Partner,Manager rather than
-# Partner alone: payroll RBAC is Manager+ (core/permissions.py), so guarding
-# this router while the role list held only Partner would leave the people who
-# actually run payroll untouched — enforced-looking and not enforced.
-app.include_router(payroll.router, dependencies=_CLIENT_GUARD + _MFA_GUARD)
+# It was also why MFA_REQUIRED_ROLES grew from Partner to Partner,Manager:
+# payroll RBAC is Manager+ (core/permissions.py), so a guarded router and a role
+# list that leaves out its readers is enforced-looking and not enforced. The
+# same reasoning made it all four staff roles when every client-data router took
+# the guard (POST-B-013, `_STAFF` above).
+app.include_router(payroll.router, dependencies=_STAFF)
 # The TRACES salary certificates (POST-B-147): payroll data, so the same client scope and two-factor guard as payroll.
-app.include_router(salary_tds_certificates.router, dependencies=_CLIENT_GUARD + _MFA_GUARD)
-app.include_router(fixed_assets.router, dependencies=_CLIENT_GUARD)
-app.include_router(fixed_asset_movements.router, dependencies=_CLIENT_GUARD)
-app.include_router(fixed_asset_verifications.router, dependencies=_CLIENT_GUARD)
+app.include_router(salary_tds_certificates.router, dependencies=_STAFF)
+app.include_router(fixed_assets.router, dependencies=_STAFF)
+app.include_router(fixed_asset_movements.router, dependencies=_STAFF)
+app.include_router(fixed_asset_verifications.router, dependencies=_STAFF)
 # Capital work-in-progress (FA-11a). Its own router BECAUSE it is not a fixed
 # asset: no depreciation, and its own Schedule III line and two schedules.
-app.include_router(cwip_router.router, dependencies=_CLIENT_GUARD)
-app.include_router(cost_centres_router.router, dependencies=_CLIENT_GUARD)
-app.include_router(cash_flow_forecast.router, dependencies=_CLIENT_GUARD)
-app.include_router(banking.router, dependencies=_CLIENT_GUARD)
-app.include_router(timeline.router, dependencies=_CLIENT_GUARD)
+app.include_router(cwip_router.router, dependencies=_STAFF)
+app.include_router(cost_centres_router.router, dependencies=_STAFF)
+app.include_router(cash_flow_forecast.router, dependencies=_STAFF)
+app.include_router(banking.router, dependencies=_STAFF)
+app.include_router(timeline.router, dependencies=_STAFF)
 # Phase 6 — Year End routers (client-scoped reads guarded by G1)
-app.include_router(year_end.router, prefix="/api", dependencies=_CLIENT_GUARD)
-app.include_router(year_end_checklist.router, prefix="/api")
-app.include_router(year_end_adjustments.router, prefix="/api")
-app.include_router(year_end_statements.router, prefix="/api")
-app.include_router(year_end_notes.router, prefix="/api")
-app.include_router(year_end_reviews.router, prefix="/api")
-app.include_router(year_end_exports.router, prefix="/api", dependencies=_CLIENT_GUARD)
-app.include_router(year_end_mappings.router, prefix="/api")
+app.include_router(year_end.router, prefix="/api", dependencies=_STAFF)
+app.include_router(year_end_checklist.router, prefix="/api", dependencies=_MFA_GUARD)
+app.include_router(year_end_adjustments.router, prefix="/api", dependencies=_MFA_GUARD)
+app.include_router(year_end_statements.router, prefix="/api", dependencies=_MFA_GUARD)
+app.include_router(year_end_notes.router, prefix="/api", dependencies=_MFA_GUARD)
+app.include_router(year_end_reviews.router, prefix="/api", dependencies=_MFA_GUARD)
+app.include_router(year_end_exports.router, prefix="/api", dependencies=_STAFF)
+app.include_router(year_end_mappings.router, prefix="/api", dependencies=_MFA_GUARD)
 # Phase 7 — Unified Intelligence Layer
-app.include_router(lifecycle_router)
-app.include_router(relationships_router, dependencies=_CLIENT_GUARD)
-app.include_router(health_router, dependencies=_CLIENT_GUARD)
+app.include_router(lifecycle_router, dependencies=_MFA_GUARD)
+app.include_router(relationships_router, dependencies=_STAFF)
+app.include_router(health_router, dependencies=_STAFF)
 # Phase 10 — Workflow Automation Engine
-app.include_router(workflow_builder_router)
+app.include_router(workflow_builder_router, dependencies=_MFA_GUARD)
 # Phase 11 — AI Copilot Platform
-app.include_router(ai_copilot_v2_router, dependencies=_CLIENT_GUARD)
+app.include_router(ai_copilot_v2_router, dependencies=_STAFF)
 # Phase 13 — AI Memory & Intelligence
-app.include_router(memory_intelligence_router, dependencies=_CLIENT_GUARD)
+app.include_router(memory_intelligence_router, dependencies=_STAFF)
 # Client Portal
-app.include_router(portal_router)
+app.include_router(portal_router, dependencies=_MFA_GUARD)
 # Phase 4.5.1 — portal foundation. Like portal_router, these use a separate auth
 # audience (CA rbac for invites; get_current_portal_client for the client surface)
 # and are intentionally NOT behind the staff _CLIENT_GUARD.
-app.include_router(portal_access.router)
+app.include_router(portal_access.router, dependencies=_MFA_GUARD)
 app.include_router(portal_self.router)
 # Phase 4.5.2 — client-facing portal data surfaces (invoices, canonical dues,
 # statements, reminders, compliance). Client-authenticated; NOT behind _CLIENT_GUARD.
@@ -590,63 +600,63 @@ app.include_router(platform_router)
 # endpoints (/api/clients/{client_id}/...) are gated by require_client_access (G1);
 # firm /api/knowledge endpoints carry no client_id so the guard is a no-op there.
 from routers.knowledge import router as knowledge_router
-app.include_router(knowledge_router, dependencies=_CLIENT_GUARD)
+app.include_router(knowledge_router, dependencies=_STAFF)
 
 # Firm Branding & Document Customization — firm-level settings (no client_id surface).
 # MFA guard applied: branding mutations are irreversible and firm-wide.
 from routers.branding import router as branding_router
-app.include_router(branding_router)
+app.include_router(branding_router, dependencies=_MFA_GUARD)
 
 # Sharing a statement to a client's portal is a privileged write: the browser
 # used to upload to storage and insert the row itself, so rbac() ran on neither.
 from routers.shared_reports import router as shared_reports_router
-app.include_router(shared_reports_router)
+app.include_router(shared_reports_router, dependencies=_MFA_GUARD)
 
 # accounting-16 — the live reports as a server-made PDF / spreadsheet. Its own router:
 # it returns a FILE, not the {success, data, error} envelope /api/accounting
 # returns, and it calls the same report functions that router's screens do.
 from routers.report_exports import router as report_exports_router
-app.include_router(report_exports_router, dependencies=_CLIENT_GUARD)
+app.include_router(report_exports_router, dependencies=_STAFF)
 # POST-A-205: one client's books as a ZIP of CSV files. firm:admin (the Partner's alone), the client scope and the same two-factor guard as payroll.
 from routers.data_export import router as data_export_router
-app.include_router(data_export_router, dependencies=_CLIENT_GUARD + _MFA_GUARD)
+app.include_router(data_export_router, dependencies=_STAFF)
 
 # accounting-22 — interest on an overdue customer balance: a figure and a PREPARED
 # draft, never posted or invoiced on its own. `client_id` is required on every
 # route, so the mount guard sees it.
 from routers.late_interest import router as late_interest_router
-app.include_router(late_interest_router, dependencies=_CLIENT_GUARD)
+app.include_router(late_interest_router, dependencies=_STAFF)
 
 # accounting-21 — the post-dated cheque register. A MEMORANDUM that posts nothing until
 # a due cheque is converted, and then only through the receipt / vendor-payment
 # engines. `client_id` is required on every route.
 from routers.post_dated_cheques import router as post_dated_cheques_router
-app.include_router(post_dated_cheques_router, dependencies=_CLIENT_GUARD)
+app.include_router(post_dated_cheques_router, dependencies=_STAFF)
 
 # accounting-20 — price lists and a default list per customer. A PRE-FILL source for an
 # invoice line's rate: it changes no tax and posts nothing, and the invoice keeps
 # whatever rate it was given. `client_id` is required on every route.
 from routers.price_lists import router as price_lists_router
-app.include_router(price_lists_router, dependencies=_CLIENT_GUARD)
+app.include_router(price_lists_router, dependencies=_STAFF)
 
 # gst-06 — the electronic credit ledger's opening balance, keyed from the portal. An
 # INPUT to the GSTR-3B set-off (domain/gst/credit_ledger): it posts and files nothing.
 # `client_id` is required on every route, so the mount guard sees it.
 from routers.gst_credit_ledger import router as gst_credit_ledger_router
-app.include_router(gst_credit_ledger_router, dependencies=_CLIENT_GUARD)
+app.include_router(gst_credit_ledger_router, dependencies=_STAFF)
 
 # PRE-B-002 — a scheduled report the daily run PREPARED is listed, opened, sent when a person presses Send, or put aside. Nothing in it
 # runs by itself; each route that names a run asks whether the caller reaches the run's client.
 from routers.scheduled_reports import router as scheduled_reports_router
-app.include_router(scheduled_reports_router, dependencies=_CLIENT_GUARD)
+app.include_router(scheduled_reports_router, dependencies=_STAFF)
 # POST-B-014 — the Tax Audit tracker, the Loans and Fixed Deposits screen and the Section 80 planner read and write through these
 from routers import tax_audits, loans_and_deposits, tax_planning
-app.include_router(tax_audits.router, dependencies=_CLIENT_GUARD)
-app.include_router(loans_and_deposits.router, dependencies=_CLIENT_GUARD)
-app.include_router(tax_planning.router, dependencies=_CLIENT_GUARD)
+app.include_router(tax_audits.router, dependencies=_STAFF)
+app.include_router(loans_and_deposits.router, dependencies=_STAFF)
+app.include_router(tax_planning.router, dependencies=_STAFF)
 # The data-protection registers and the record of processing (POST-B-009, migration 800).
 from routers import data_protection
-app.include_router(data_protection.router, dependencies=_CLIENT_GUARD)
+app.include_router(data_protection.router, dependencies=_STAFF)
 
 
 # Beta hardening (Phase F) — validate configuration at boot so missing env vars are

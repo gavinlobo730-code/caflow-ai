@@ -55,7 +55,10 @@ test("the two calls go to the server's routes with the reason, and the uses are 
   assert.ok(/\{ reason \}\)/.test(PAGE), "the take-back call does not send the reason");
   const send = PAGE.slice(PAGE.indexOf("async function sendHandEdit"), PAGE.indexOf("const recordYearUse"));
   assert.ok(/apiFetch\(path, \{ method: "POST", body: JSON\.stringify\(body\) \}\)/.test(send), "the call is not made through the page's own fetch");
-  assert.ok(/setHandError\(res\?\.detail \?\? res\?\.error \?\? /.test(send), "a refusal is not shown as the server wrote it");
+  // The page's apiFetch turns a failed status into `error` through lib/api's errorMessage, which reads FastAPI's `detail` (POST-B-013
+  // dropped a `.detail` fallback that shape never carries).
+  assert.ok(/setHandError\(res\?\.error \?\? /.test(send), "a refusal is not shown as the server wrote it");
+  assert.ok(/if \(!res\.ok\) return \{ success: false, data: null, error: await errorMessage\(res\) \};/.test(PAGE), "a failed status is not read for its sentence");
   assert.ok(/await load\(\);\s*void loadLossUses\(\);/.test(send), "the uses are not read again after a write");
   assert.ok(!/utilisations|utilized_amount_paise|remaining_amount_paise/.test(send), "the screen works out what the record now holds");
 });

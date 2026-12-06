@@ -642,11 +642,31 @@ guard, this list must be revisited in the same change** — a test asserts the p
 the product and the first guarded router that holds DATA rather than firm
 administration.
 
+**REVISITED 6-12-2026 (POST-B-013): every staff role, every staff router with a
+client's data.** The owner decided on 29-11-2026 that all staff who can see client
+data use the authenticator code, on every screen that shows it, entered once per
+sign-in. So `main.py` mounts every client-data router with `_STAFF` (the client
+guard and `mfa_guard` together) and the firm-level staff routers with `_MFA_GUARD`,
+and `MFA_REQUIRED_ROLES` defaults to `Partner,Manager,Executive,Reviewer`, which is
+the "revisit in the same change" the paragraph above asked for. Of 1,256 staff
+routes, 1,092 had answered a password-only session; five do now, each named with
+its reason in `tests/test_every_staff_route_asks_for_the_authenticator.py`, which
+reads the routes off the app and fails a new one: the policy question the enrol
+screen asks, the lost-authenticator request and its cancel (POST-A-006), the new
+firm's chart seeding and the adding of a code to the firm's HSN list, both of which
+the new-firm wizard does before it sends the owner to enrol. A person the policy
+covers who has no authenticator yet is sent to the set-up page by the browser's
+sign-in gate. The public site still says Executives and Reviewers are not asked;
+by the owner's decision of 4-12-2026 the website changes all at once later, as
+POST-A-618, and the test that holds the site to the code names that item.
+
 ### The one step left, and why it is the owner's
 
 `MFA_REQUIRED_ROLES` is not declared in `render.yaml` — it is exempt, so
 production reads the **code default**, which this change moves to
-`Partner,Manager`. That much ships with the merge.
+`Partner,Manager`. That much ships with the merge. (POST-B-013 moved the default
+again, to all four staff roles; it reaches production the same way, unless a value
+was set by hand in the dashboard, which would win.)
 
 `REQUIRE_MFA` itself is `sync: false` and cannot be read or set from here.
 Nothing in this change turns it on or off. After deploying, confirm the fix did

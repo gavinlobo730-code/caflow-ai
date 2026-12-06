@@ -765,7 +765,9 @@ def test_the_router_is_mounted_behind_the_client_guard():
     paths = {r.path for r in app.routes}
     assert "/api/report-exports/{report}" in paths
     src = (API / "main.py").read_text()
-    assert re.search(r"include_router\(report_exports_router,\s*dependencies=_CLIENT_GUARD\)", src)
+    # `_STAFF` is the client guard and the authenticator guard together (POST-B-013).
+    assert re.search(r"include_router\(report_exports_router,\s*dependencies=_STAFF\)", src)
+    assert re.search(r"^_STAFF = _CLIENT_GUARD \+ _MFA_GUARD$", src, re.M)
 
 
 # ── POST-B-171: the Profit and Loss and the Balance Sheet ─────────────────────

@@ -67,9 +67,11 @@ def test_the_assistant_router_is_mounted_with_the_client_guard():
         "Groq; `_CLIENT_GUARD` is what enforces assignment scope on it, and "
         "the field's own docstring says this mount must come FIRST."
     )
-    assert isinstance(deps[0].value, ast.Name) and deps[0].value.id == "_CLIENT_GUARD", (
-        "the assistant's mount dependencies are not `_CLIENT_GUARD`"
+    # `_STAFF` is the client guard and the authenticator guard together (POST-B-013).
+    assert isinstance(deps[0].value, ast.Name) and deps[0].value.id == "_STAFF", (
+        "the assistant's mount dependencies are not `_STAFF` (the client guard with the authenticator guard)"
     )
+    assert "_STAFF = _CLIENT_GUARD + _MFA_GUARD" in (API / "main.py").read_text(), "`_STAFF` no longer carries the client guard"
 
 
 def test_the_handler_refuses_a_client_you_are_not_assigned_to(monkeypatch):

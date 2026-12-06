@@ -20,6 +20,7 @@ import { doingOf, fetchBounded, jsonPlain, type Doing, type UntypedJson } from "
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
 import { readWindow } from "@/lib/lists/readWindow";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -292,7 +293,7 @@ export async function computeReturnFromBooks(
     const detail = (json as unknown as { detail?: unknown }).detail;
     throw new Error(
       json.error
-      ?? (typeof detail === "string" ? detail : undefined)
+      ?? (typeof detail === "string" ? explainMfaRefusal(detail) : undefined)
       ?? `Couldn't build Form ${returnType} from the books.`,
     );
   }
@@ -331,7 +332,7 @@ async function authedFetch<T>(path: string, init?: RequestInit, asked?: Doing): 
   // `success` or `error` key, so every caller read it as "no error given" and showed its own generic line. The sentence is the
   // server's and is passed on as the error.
   if (body && typeof body === "object" && !("success" in body) && typeof body.detail === "string") {
-    return { success: false, data: null as unknown as T, error: body.detail };
+    return { success: false, data: null as unknown as T, error: explainMfaRefusal(body.detail) };
   }
   // A `detail` that is a validation list (a request model's own refusal: a six-digit BSR code, a date after today) was left as the list, which no caller reads as a sentence;
   // `errorMessage` flattens it into the sentences it holds (POST-A-382). A `detail` that is `{ message, ... }` is said as its message, and what it carries beside it
@@ -1068,7 +1069,7 @@ export async function saveTDSReturn(
     const detail = (resp as unknown as { detail?: unknown }).detail;
     throw new Error(
       resp.error
-      ?? (typeof detail === "string" ? detail : undefined)
+      ?? (typeof detail === "string" ? explainMfaRefusal(detail) : undefined)
       ?? "Failed to save TDS return",
     );
   }

@@ -154,7 +154,7 @@ CLAIMS: tuple[Claim, ...] = (
     Claim(
         id="mfa-two-roles",
         status=PROVEN,
-        fact="A TOTP second factor is required of a Partner or Manager on the routers that carry mfa_guard — firm profile, assignments, identity, practice, billing and payroll — and on approving or rejecting a request. An Executive or Reviewer is not asked for one.",
+        fact="A TOTP second factor is required of a Partner or Manager on the routers that carry mfa_guard — firm profile, assignments, identity, practice, billing and payroll — and on approving or rejecting a request. Since POST-B-013 (6-12-2026) it is required of an Executive and a Reviewer as well, on every staff route that reaches a client's data; the site's sentences name Partners and Managers only, which is still true of them, and its 'Executives and Reviewers are not asked' is out of date until POST-A-618, by the owner's decision of 4-12-2026 that the website changes all at once.",
         proofs=(
             "tests/test_the_marketing_site_does_not_claim_what_the_code_does_not_do.py::test_the_mfa_sentence_names_who_is_asked",
             "tests/test_mfa_guards_the_data_not_only_the_admin.py::test_payroll_is_behind_the_mfa_guard",

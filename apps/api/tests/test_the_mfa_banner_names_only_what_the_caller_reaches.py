@@ -14,6 +14,10 @@ WHAT THIS HOLDS
     * Each named area's permission is one its router actually asks, read off the router's own `rbac(...)` calls.
     * `locked_areas_for` keeps what the person's own permissions reach, overrides included, and
       `GET /api/security/mfa-policy` serves the list and the sentence: a Manager's has no Billing.
+
+SINCE POST-B-013 every staff router with a client's data carries the guard too. Those are one area,
+`CLIENT_DATA_AREA`, said first; the administration areas keep their own names, and every guarded router is one or
+the other, so the sentence still names everything the guard locks.
 """
 import re
 from pathlib import Path
@@ -23,7 +27,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.auth import get_current_user
-from domain.firm.mfa_locked_areas import MFA_LOCKED_AREAS, locked_areas_for, locked_sentence
+from domain.firm.mfa_locked_areas import CLIENT_DATA_AREA, MFA_LOCKED_AREAS, locked_areas_for, locked_sentence
 from routers.security_policy import router as security_router
 
 API = Path(__file__).resolve().parents[1]
@@ -31,11 +35,11 @@ MAIN = (API / "main.py").read_text(encoding="utf-8")
 
 
 def _guarded_modules() -> set[str]:
-    """The router modules main.py mounts with `_MFA_GUARD` among their dependencies."""
+    """The router modules main.py mounts with `_MFA_GUARD` among their dependencies, alone or inside `_STAFF`."""
     aliases = dict(re.findall(r"from routers\.(\w+) import router as (\w+)", MAIN))
     by_alias = {alias: module for module, alias in aliases.items()}
     out = set()
-    for target in re.findall(r"app\.include_router\(([\w.]+),\s*dependencies=[^)]*_MFA_GUARD", MAIN):
+    for target in re.findall(r"app\.include_router\(([\w.]+),[^)]*dependencies=[^)]*(?:_MFA_GUARD|_STAFF)", MAIN):
         if target.endswith(".router"):
             out.add(target[: -len(".router")])
         else:
@@ -44,10 +48,15 @@ def _guarded_modules() -> set[str]:
 
 
 def test_every_router_behind_the_guard_is_named_and_nothing_else_is():
+    """An administration area names a guarded router, and every other guarded router is a client-data router, said as
+    the one client-data area (POST-B-013)."""
     guarded = _guarded_modules()
-    assert len(guarded) >= 7, guarded  # the reader is not vacuous
+    assert len(guarded) >= 100, len(guarded)  # the reader is not vacuous: every client-data router is guarded
     named = {module for _label, module, _r, _a in MFA_LOCKED_AREAS}
-    assert named == guarded, f"named but not guarded: {named - guarded}; guarded but not named: {guarded - named}"
+    assert named <= guarded, f"named but not guarded: {named - guarded}"
+    client_data = guarded - named
+    assert {"accounting", "banking", "gst", "tds", "income_tax", "documents", "clients"} <= client_data, client_data
+    assert "security_policy" not in guarded and "firm_hsn_library" not in guarded
 
 
 @pytest.mark.parametrize("label,module,resource,action", MFA_LOCKED_AREAS)
@@ -59,15 +68,15 @@ def test_each_area_names_a_permission_its_router_asks(label, module, resource, a
 
 def test_a_manager_is_not_told_that_billing_or_the_practice_books_open_for_them():
     areas = locked_areas_for("Manager")
-    assert areas == ["Team", "client assignments", "Payroll", "firm settings", "your own profile"]
+    assert areas == [CLIENT_DATA_AREA[0], "Team", "client assignments", "Payroll", "firm settings", "your own profile"]
     sentence = locked_sentence(areas)
-    assert sentence == ("Team, client assignments, Payroll, firm settings and your own profile stay locked until "
-                        "you set up an authenticator app.")
+    assert sentence == ("Every client's books, bank, returns and documents, Team, client assignments, Payroll, firm settings "
+                        "and your own profile stay locked until you set up an authenticator app.")
     assert "Billing" not in sentence and "practice" not in sentence
 
 
 def test_a_partner_is_told_every_area():
-    assert locked_areas_for("Partner") == list(dict.fromkeys(label for label, *_ in MFA_LOCKED_AREAS))
+    assert locked_areas_for("Partner") == [CLIENT_DATA_AREA[0]] + list(dict.fromkeys(label for label, *_ in MFA_LOCKED_AREAS))
     assert locked_areas_for("Partner").count("Payroll") == 1, "an area two routers share is named once"
 
 
@@ -95,3 +104,18 @@ def test_the_policy_route_serves_the_callers_own_sentence(role, billing):
     assert ("Billing" in body["locked_areas"]) is billing
     assert ("Billing" in body["locked_sentence"]) is billing
     assert body["locked_sentence"].endswith("stay locked until you set up an authenticator app.")
+
+
+@pytest.mark.parametrize("role", ["Executive", "Reviewer"])
+def test_an_executive_and_a_reviewer_are_told_the_client_data_and_their_own_profile(role):
+    """POST-B-013: the two roles the guard used to leave out read the clients' data every day, so the authenticator now
+    locks it for them too, and nothing of the administration they never reach is named."""
+    assert locked_areas_for(role) == [CLIENT_DATA_AREA[0], "your own profile"]
+    assert locked_sentence(locked_areas_for(role)) == (
+        "Every client's books, bank, returns and documents and your own profile stay locked until you set up an "
+        "authenticator app.")
+
+
+def test_a_person_who_cannot_read_a_client_is_not_told_the_client_data_area():
+    assert CLIENT_DATA_AREA[0] not in locked_areas_for("Manager", {("client", "read"): False})
+    assert locked_areas_for("Client") == []
