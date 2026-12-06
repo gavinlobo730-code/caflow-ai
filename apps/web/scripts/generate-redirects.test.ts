@@ -324,9 +324,9 @@ test("every place that states today's redirect budget states the measured one", 
     ["docs/architecture/10-payroll.md navigation constraint",
       once(prose("docs/architecture/10-payroll.md"), /holds \*\*(\d+) dynamic rules against Cloudflare/, "10-payroll.md"),
       [total]],
-    ["docs/open-items/post-demo-B-ours.md POST-B-055",
-      once(prose("docs/open-items/post-demo-B-ours.md"),
-        /public\/_redirects has (\d+) rules \((\d+) dynamic, first dynamic rule at position (\d+);/, "post-demo-B-ours.md"),
+    ["docs/open-items/new-findings.md POST-A-652",
+      once(prose("docs/open-items/new-findings.md"),
+        /public\/_redirects has (\d+) rules \((\d+) dynamic, first dynamic rule at position (\d+);/, "new-findings.md"),
       [rules.length, total, firstDynamicPosition]],
   ];
   const wrong = claims.filter(([, said, measured]) => JSON.stringify(said) !== JSON.stringify(measured))

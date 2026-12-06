@@ -1,0 +1,4 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (07-12-2026, IST), fetched by the owner from the e-Gazette and the Income Tax Department's site
+4b294af80fd046b36af77e63802e92021e93ebc1628b024e64983040b27a3886     200502  ita-1961-s206AA.txt  (from 85bbcffb-Section-206AA_2026-07-02_08-51-31_0d0172_en.pdf)
+55872a1fb55a160f074e25f052ea305745860973e473fc04377774c56de3f42e     569107  notification-157-2026-so-6485e-s393-business-trust.txt  (from b2235f4e-278307.pdf)
+cfffceb03a2cccd2e19e89c176ecab3056f99913b255e26b0b622c15457c77cd     519890  taxation-and-other-laws-amendment-act-2026-act-21.txt  (from dfcbd13b-275521.pdf)

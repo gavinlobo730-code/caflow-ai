@@ -151,7 +151,7 @@ avoid: a screen that overstates is steered round, not explained away.
 
 | Decision | Screen or claim | The line to say if it comes up | Held by |
 |---|---|---|---|
-| avoid | A payroll month that ended on or after 21 November 2025: the PF wage base | "From that date PF follows the wage definition in the Code on Social Security. That reading is corroborated from secondary sources only and is not yet verified, so a CA computing on basic plus DA will see different figures." | POST-C-121 |
+| avoid | A payroll month that ended on or after 21 November 2025: the PF wage base | "From that date PF follows the wage definition in the Code on Social Security. That follows the Code's own text; what it leaves open, such as one-time pay in a month and the months before 29 June 2026, is not yet settled, so a CA computing on basic plus DA will see different figures." | POST-A-656 |
 | avoid | The ECR file under Payroll, File | "The file is produced from the payslips and its columns follow EPFO's own manual. No file has been uploaded to the portal yet, so I will not call it ready to upload." | POST-C-128 |
 | avoid | Importing a real AIS | "The importer's field names have not been checked against a real portal download." | POST-C-074 |
 | avoid | Uploading a CA's own Form 26AS | "It reads tab or pipe separated text and refuses anything else in words naming the lines it skipped. It has not been run on a real file from the portal." | POST-C-080, POST-B-138 |

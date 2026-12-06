@@ -13,3 +13,4 @@
 | POST-B-087 | weeks | Natural-language requests that create draft documents | POST-B-082, the assistant's read-only tools over the books, which it is built on top of (its tool layer) | POST-B-082 built |
 | POST-B-222 | months | Fixed-asset revaluation (AS-10) and impairment (AS-28) as value-only movements | POST-B-214, Schedule II componentisation, which the owner chose to build first | POST-B-214 built |
 | POST-A-399 | weeks | The last cases of an emptied box on an edit saying "saved" while the old value stays | The remaining cases have no screen that edits them yet; each is converted when such a screen is built | A screen that edits that text is built |
+| POST-A-652 | hours | Delete the redirect file, its generator and decision D10 | The client pages served by code (since 6-12-2026) running live for two weeks with no page served by the old file | 20-12-2026 (IST) and a live check |
