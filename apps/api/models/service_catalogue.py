@@ -18,6 +18,7 @@ from pydantic import BaseModel, field_validator, model_validator
 
 from domain.gst import uqc as _uqc
 from domain.gst.goods_or_services import catalogue_kind
+from domain.inventory.capital_goods import CAPITAL_GOOD, is_capital_good
 from typing import ClassVar, FrozenSet, Optional
 from models.iso_date import OptionalIsoDate
 
@@ -26,7 +27,7 @@ class ServiceCatalogueIn(BaseModel):
     client_id: str
     name: str
     description: Optional[str] = None
-    kind: str = "service"                       # 'good' | 'service'
+    kind: str = "service"                       # 'good' | 'service' | 'capital_good'
     hsn_sac: Optional[str] = None                # must exist in the firm's firm_hsn_library
     gst_rate_bps: Optional[int] = 1800          # default 18%; hint only, never used in tax math
     default_rate_paise: int = 0                 # integer paise (money rule); 0 = no default price
@@ -67,9 +68,12 @@ class ServiceCatalogueIn(BaseModel):
     @classmethod
     def kind_valid(cls, v: str) -> str:
         # Either door's word is accepted and the catalogue's own is stored (POST-A-107): `goods` is `good`, `services` is `service`.
+        # A capital good (migration 816, POST-A-662) is goods for GST and is never stocked; it has one spelling.
+        if is_capital_good(v):
+            return CAPITAL_GOOD
         word = catalogue_kind(v)
         if word is None:
-            raise ValueError("kind must be 'good' or 'service'.")
+            raise ValueError("kind must be 'good' (stocked), 'service' or 'capital_good' (bought to keep, never stocked).")
         return word
 
     @field_validator("gst_rate_bps")
@@ -175,6 +179,20 @@ class ServiceCatalogueIn(BaseModel):
         if v is not None and v < 0:
             raise ValueError("A reorder level cannot be negative.")
         return v
+
+    @model_validator(mode="after")
+    def a_capital_good_carries_no_stock(self):
+        """A capital good is never stocked, so it has no opening stock, no reorder level and no second unit to count stock in.
+        Refused in words rather than stored and ignored, as a service's would be: a CA who typed an opening quantity for a machine
+        expects it to be somewhere."""
+        if self.kind == CAPITAL_GOOD:
+            stock = [name for name, value in (("opening stock", self.opening_qty_units), ("opening cost", self.opening_cost_paise),
+                                              ("reorder level", self.reorder_level_units), ("second unit", self.alternate_unit))
+                     if value not in (None, 0, "")]
+            if stock:
+                raise ValueError(f"A capital good is bought to keep and is never stocked, so it has no {', '.join(stock)}. "
+                                 "Record the asset in the fixed asset register from its bill.")
+        return self
 
     @model_validator(mode="after")
     def alternate_unit_and_its_factor_agree(self):

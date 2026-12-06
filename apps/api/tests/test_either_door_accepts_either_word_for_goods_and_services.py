@@ -70,7 +70,7 @@ def test_the_library_accepts_either_word_and_stores_its_own(given, stored):
 def test_a_word_that_is_neither_is_refused_by_each_door_with_its_own_message():
     with pytest.raises(ValidationError) as catalogue:
         _catalogue(kind="both")
-    assert "kind must be 'good' or 'service'" in str(catalogue.value)
+    assert "kind must be 'good' (stocked), 'service' or 'capital_good'" in str(catalogue.value)
     with pytest.raises(ValidationError) as library:
         _library(hsn_type="both")
     assert "hsn_type must be 'goods' or 'services'" in str(library.value)

@@ -322,3 +322,16 @@ test("the product form hands the item it opened to the payload builder on an edi
   const src = readFileSync(new URL("../../components/catalogue/ProductServiceFormModal.tsx", import.meta.url), "utf8");
   assert.match(src, /serviceFormToPayload\(form, clientId, existing\)/);
 });
+
+test("a capital good reads as one, sends its unit and none of a product's stock boxes (migration 816, POST-A-662)", () => {
+  assert.equal(formatServiceKind("capital_good"), "Capital good");
+  const p = serviceFormToPayload(form({ kind: "capital_good", unit: "NOS", openingQty: "1", openingCost: "950000",
+                                        reorderLevel: "1", alternateUnit: "SET", unitsPerAlternate: "1",
+                                        openingBalanceDate: "2025-10-01" }), CLIENT_ID);
+  assert.equal(p.kind, "capital_good");
+  assert.equal(p.unit, "NOS");
+  for (const key of ["opening_qty_units", "opening_cost_paise", "opening_balance_date", "reorder_level_units",
+                     "alternate_unit", "units_per_alternate"] as const) {
+    assert.equal(p[key], undefined, `${key} was sent for a capital good`);
+  }
+});

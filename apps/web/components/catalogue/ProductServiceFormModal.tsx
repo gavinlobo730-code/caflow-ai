@@ -26,7 +26,7 @@ import { gstRateOptions, gstRateToPercent } from "@/lib/invoices/shared";
 import { UQC_CODES } from "@/lib/constants/uqc";
 import {
   validateServiceForm, serviceFormToPayload, serviceToForm,
-  type ServiceCatalogueItem, type ServiceFormInput,
+  type ServiceCatalogueItem, type CatalogueKind, type ServiceFormInput,
 } from "@/lib/catalogue/service";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
@@ -134,9 +134,10 @@ export function ProductServiceFormModal({
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label="Kind">
-            <select value={form.kind} onChange={(e) => set("kind", e.target.value as "good" | "service")} className={inputCls}>
+            <select value={form.kind} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className={inputCls}>
               <option value="service">Service</option>
               <option value="good">Product</option>
+              <option value="capital_good">Capital good (bought to keep, not stocked)</option>
             </select>
           </Field>
           <Field label="Item group (optional)">
@@ -157,7 +158,7 @@ export function ProductServiceFormModal({
           <Field label="HSN/SAC (optional)">
             <HsnLookup value={form.hsn_sac} onChange={(val) => set("hsn_sac", val)}
               onPick={(p) => { if (p.gst_rate_bps != null) set("gstRate", gstRateToPercent(p.gst_rate_bps)); }}
-              type={form.kind === "good" ? "goods" : "services"} size="sm" ariaLabel="HSN or SAC code" />
+              type={form.kind === "service" ? "services" : "goods"} size="sm" ariaLabel="HSN or SAC code" />
           </Field>
           <Field label="Default GST rate">
             <select value={form.gstRate} onChange={(e) => set("gstRate", parseFloat(e.target.value))} className={inputCls}>
@@ -177,6 +178,19 @@ export function ProductServiceFormModal({
         {/* Unit + opening stock — goods only. A service has no GST Unit
             Quantity Code (CGST Rule 46(h) only requires UQC for goods) and
             can't carry stock. */}
+        {form.kind === "capital_good" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Unit (optional)">
+              <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputCls}>
+                <option value="">— Select —</option>
+                {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code} — {u.label}</option>)}
+              </select>
+            </Field>
+            <p className="self-end text-xs text-ps-label">
+              Never stocked. Put it on its supplier&apos;s bill, then record the asset in the fixed asset register from that bill.
+            </p>
+          </div>
+        )}
         {form.kind === "good" && (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Unit (optional)">
