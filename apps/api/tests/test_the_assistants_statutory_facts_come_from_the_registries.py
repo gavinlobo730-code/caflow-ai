@@ -311,7 +311,10 @@ def test_the_einvoice_line_is_the_ladder_the_gst_engine_holds():
         dmy = date.fromisoformat(frm).strftime("%d-%m-%Y")
         assert f"from {dmy}: Rs {paise // 10_000_000_00} crore" in p
     assert "E-invoicing (CGST Rule 48(4))" in p
-    assert "NOT been read against the notifications" in p, "irn_scope.VERIFIED is False and the prompt says so"
+    # The steps were read off their notifications (POST-A-632): the prompt says so, and how far a later change was looked for.
+    assert irn_scope.VERIFIED is True
+    assert "NOT been read against the notifications" not in p
+    assert irn_scope.LATER_CHANGES_CHECKED_TO in p
 
 
 def test_a_new_einvoice_threshold_reaches_the_prompt_with_no_other_edit(monkeypatch):

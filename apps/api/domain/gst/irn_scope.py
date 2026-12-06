@@ -94,13 +94,18 @@ THE THRESHOLD FORKED SIX TIMES AND THE INVOICE'S OWN DATE DECIDES
     Before 01-10-2020 no class had been notified, so Rule 48(4) reached nobody:
     that is a real `not_required`, not an absence.
 
-⚠️  EVERY THRESHOLD AND EVERY DATE ABOVE IS [S]-GRADED. Direct egress is
-    refused at this environment's proxy — `.gov.in` included — so all twelve
-    figures are written from knowledge rather than read off the notifications,
-    `VERIFIED` is False, and
-    `tests/test_which_supplies_must_carry_an_irn.py` pins each one exactly so a
-    later correction is deliberate rather than a drift. The error direction is
-    stated at each unknown below; none of them silently under-reports.
+EVERY THRESHOLD AND EVERY DATE ABOVE HAS BEEN READ (POST-A-632). 61/2020,
+    88/2020, 05/2021 and the exempted classes in 13/2020 as amended were read on
+    30-11-2026; 01/2022 (Rs 20 crore "with effect from the 1st day of April",
+    2022), 17/2022 (Rs 10 crore from 1 October 2022) and 10/2023 (Rs 5 crore from
+    1 August 2023) were supplied by the owner or fetched from the GST Council's
+    site on 05-12-2026 and are in docs/compliance/sources/gst-notifications/. So
+    `VERIFIED` is True, and `tests/test_which_supplies_must_carry_an_irn.py`
+    still pins each one exactly. ⚠️ What a later notification may have done is
+    checked only as far as `LATER_CHANGES_CHECKED_TO`: the Council's list of
+    Central Tax notifications, read on 05-12-2026, ends at 11/2025 and holds no
+    later change to 13/2020; 13/2025 and 15/2025 do not touch it either. A
+    lower limit notified after that would make this module under-report.
 
 WHAT THIS MODULE REFUSES TO DECIDE
 
@@ -159,9 +164,18 @@ THRESHOLDS: tuple[tuple[str, int, str], ...] = (
     ("2023-08-01",    5_00_00_000_00, "Notification 10/2023-Central Tax"),
 )
 
-#: Everything in this module is written from knowledge rather than read off the
-#: notifications, because egress is refused here. A test pins each number.
-VERIFIED = False
+#: Every figure here has been read off its notification (see the module
+#: docstring). A test pins each number.
+VERIFIED = True
+
+#: How far a LATER change to Notification 13/2020 was looked for. Said on every
+#: worklist answer, because a lower limit notified after it is not held here.
+LATER_CHANGES_CHECKED_TO = (
+    "The e-invoice turnover limits were read off their notifications, up to "
+    "10/2023-Central Tax (Rs 5 crore from 1 August 2023). The GST Council's list "
+    "of Central Tax notifications read on 5 December 2026 ends at 11/2025 and "
+    "shows no later change; a limit notified after that is not held here."
+)
 
 #: The treatments Rule 48(4)'s supply limb reaches whatever the recipient's
 #: registration. DERIVED from the treatment vocabulary rather than listed, so a

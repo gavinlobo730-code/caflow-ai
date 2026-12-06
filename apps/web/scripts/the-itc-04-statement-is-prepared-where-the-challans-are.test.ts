@@ -13,8 +13,10 @@
 // THE RULES, NOT SPELLINGS
 //     * the screen the CA already keeps challans on renders the panel, and the
 //       panel reads and writes through the server and no second data path;
-//     * the cadence is NOT chosen here: every reading is rendered, none is
-//       pre-selected, and the panel holds no turnover limit or due date;
+//     * the cadence is NOT chosen here: the server chooses it from the recorded
+//       turnover (POST-A-631) and the panel only shows which reading it marked;
+//       every reading is rendered, no window is pre-selected, and the panel
+//       holds no turnover limit or due date;
 //     * the panel does no arithmetic of its own — not on dates, not on a
 //       quantity, not on a balance;
 //     * a failed read is said in words, never rendered as an empty list (an empty
@@ -60,14 +62,17 @@ test("both methods exist on the client and are typed", () => {
   assert.match(src, /\/api\/sales-cycle\/challans\/\$\{challanId\}\/returns/);
 });
 
-test("every reading is rendered and none is chosen for the CA", () => {
+test("every reading is rendered and the panel chooses none itself", () => {
   const src = code(PANEL);
   assert.match(src, /readings\.map\(/);
   assert.match(src, /useState<string \| null>\(null\)/,
     "no window is open until the CA opens one — pre-selecting one would be choosing");
-  assert.doesNotMatch(src, /\.chosen\b/);
+  // The server's choice is shown, never made here.
+  assert.match(src, /reading\.chosen &&/);
+  assert.match(src, /period\?\.decided \? period\.basis : period\?\.refusal/);
   assert.doesNotMatch(src, /quarterly|half_yearly|annual/i,
     "naming a cadence here would be picking one");
+  assert.doesNotMatch(src, /5_?00_?00_?000|five crore/i, "the limit is the server's");
 });
 
 test("the panel holds no limit, no due date and does no arithmetic", () => {

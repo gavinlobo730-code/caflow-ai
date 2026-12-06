@@ -2499,7 +2499,7 @@ than the code does.**
   rounds (it is NOT named `…FromBps`: `every-amount-field-uses-the-one-parser` reads a
   name ending in `Bps` that takes a string as a paise maker), and `gstRateOptions` adds
   a stored rate that is not on the list to the dropdown instead of losing it. The list
-  carries 40% (IGST §5(1), from 22-09-2025, `[S]`) beside the 12% and 28% that
+  carries 40% (IGST §5(1); 9/2025-CT(Rate), read 05-12-2026) beside the 12% and 28% that
   documents before that date still carry. `shared/gst-parity-vectors.json` gained seven
   vectors, **appended** — the `documents` vectors select cases by POSITION.
 - **AN UNVERIFIED YEAR SAYS SO IN WORDS, AND PAYROLL ASKS IT** (TDS-INCOME-TAX-19,

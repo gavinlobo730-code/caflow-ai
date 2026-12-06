@@ -94,6 +94,7 @@ the checksum and size of each original PDF.
 | `13-2025-central-tax.txt`, `15-2025-central-tax.txt` | the CGST (Third Amendment) Rules 2025 with the revised forms; the annual-return exemption up to Rs 2 crore from FY 2024-25 |
 | `09-2025-central-tax-rate.txt`, `02-2025-compensation-cess-rate.txt` | the rate schedules and the cess changes in force from 22-09-2025 |
 | `cgst-rules-consolidated-to-2022-12-26-part-1.txt`, `-part-2.txt` | CBIC's consolidated CGST Rules, current only to 26-12-2022: later amendments are read from the amending notifications |
+| `73-2017-central-tax.txt`, `21-2021-central-tax.txt`, `23-2024-central-tax.txt` | the GSTR-4 and GSTR-7 late fees; fetched by Claude from the GST Council's site on 06-12-2026 (POST-A-603) |
 
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)

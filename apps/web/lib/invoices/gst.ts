@@ -19,12 +19,16 @@ import { applyDiscountsToLines, computeLineGst, taxablePaise,
 /**
  * GST rate slabs (%) offered in the line editors.
  *
- * 40 is the special slab GST 2.0 introduced from 22-09-2025 for sin and luxury
- * goods; IGST Act §5(1) caps the integrated rate at 40% (CGST §9(1) caps each
- * of CGST and SGST at 20%), so the screen must be able to express it. 12 and 28
- * stay because a document raised before that date carries its own rate and
- * must still open with it. The server accepts 0 to 100 (domain/gst/rate_bounds)
- * — only this list ever stopped a 40% line. [S]-graded: egress is refused here.
+ * READ 05-12-2026 (POST-A-631): Notification 9/2025-Central Tax (Rate), in force
+ * from 22-09-2025, sets the central tax on goods in seven schedules, 2.5%, 9%,
+ * 20%, 1.5%, 0.125%, 0.75% and 14%, so with the State's half the goods slabs are
+ * 5, 18, 40, 3, 0.25, 1.5 and 28 (28 survives in Schedule VII). IGST Act §5(1)
+ * caps the integrated rate at 40% (CGST §9(1) each half at 20%), so the screen
+ * must be able to express it. 12 stays because a document raised before that
+ * date carries its own rate and must still open with it; 0.1, 1, 6 and 7.5 are
+ * kept for services and earlier documents (the services rate notification has
+ * not been read). The server accepts 0 to 100 (domain/gst/rate_bounds), so this
+ * list offers rates and never refuses one.
  */
 export const GST_RATES = [0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40];
 

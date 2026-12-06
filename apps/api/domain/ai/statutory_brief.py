@@ -347,6 +347,9 @@ def einvoice_block() -> str:
         lines.append(
             "These thresholds are recorded by this application but have NOT been read "
             "against the notifications themselves — say so if the CA is relying on one.")
+    else:
+        # Read off the notifications (POST-A-632); how far a later change was looked for is said, not implied.
+        lines.append(irn.LATER_CHANGES_CHECKED_TO)
     return "\n".join(lines)
 
 

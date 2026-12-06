@@ -144,12 +144,13 @@ def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
         "clients_not_assessed": not_assessed,
         "clients_below_threshold": below,
         "client_status": client_status,
-        # The window's figures are read (wl.VERIFIED); who owes an IRN at all
-        # (irn_scope, Rule 48(4)'s later thresholds) is not, so the answer is not.
+        # Both are read (POST-A-632): the window's figures and Rule 48(4)'s
+        # thresholds; how far a later change was looked for is a caveat below.
         "verified": wl.VERIFIED and irn_scope.VERIFIED,
         "ca_review_required": True,   # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
     }
-    caveats = [wl.WINDOW_SOURCE, wl.WINDOW_TURNOVER_BASIS, wl.NOT_COVERED]
+    caveats = [wl.WINDOW_SOURCE, wl.WINDOW_TURNOVER_BASIS, wl.NOT_COVERED,
+               irn_scope.LATER_CHANGES_CHECKED_TO]
     if not candidates:
         return {**base, "invoices": [], "counts": wl.counts([]),
                 "truncated": False, "caveats": caveats}

@@ -522,10 +522,10 @@ def test_the_2023_amnesty_window_is_honoured_and_has_closed():
 
 
 def test_an_unknown_return_type_is_still_refused_rather_than_defaulted():
-    """No fee is held for GSTR-4, GSTR-7, GSTR-8 or CMP-08, so each is refused.
-    Falling back to the 3B ladder would charge one anyway."""
-    for rt in ("gstr4", "gstr7", "gstr8", "cmp08"):
-        out = late_fee(return_type=rt, financial_year="2025-26",
+    """No fee is held for CMP-08 or GSTR-6, nor for GSTR-4 before FY 2021-22, so each is refused (GSTR-4, GSTR-7 and
+    GSTR-8 are held from 6-12-2026, POST-A-603). Falling back to the 3B ladder would charge one anyway."""
+    for rt, fy in (("cmp08", "2025-26"), ("gstr6", "2025-26"), ("gstr4", "2020-21")):
+        out = late_fee(return_type=rt, financial_year=fy,
                        due_date=date(2026, 12, 31), filed_on=date(2027, 1, 15))
         assert isinstance(out, dict) and out["refused"] is True, rt
 
@@ -533,7 +533,7 @@ def test_an_unknown_return_type_is_still_refused_rather_than_defaulted():
 @pytest.mark.parametrize("return_type, financial_year", [
     ("gstr3b", "2027-28"),   # a year AFTER the table: the sentence used to say the figures were "held from FY 2017-18"
     ("gstr1", "2016-17"),    # a year BEFORE it
-    ("gstr4", "2025-26"),    # another return altogether
+    ("gstr4", "2020-21"),    # a return held only from a later year
     ("cmp08", "2025-26"),
 ])
 def test_the_refusal_names_the_range_the_table_actually_holds(return_type, financial_year):

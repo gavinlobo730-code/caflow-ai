@@ -99,8 +99,18 @@ def test_notification_70_2019s_superseded_hundred_crore_is_not_in_the_table():
     assert irn_scope.threshold_for("2020-05-01").paise is None
 
 
-def test_the_module_says_its_figures_are_unverified():
-    assert irn_scope.VERIFIED is False
+def test_the_figures_are_read_and_the_check_for_later_changes_says_how_far_it_went():
+    """POST-A-632: 01/2022, 17/2022 and 10/2023 read on 05-12-2026 (the earlier
+    three on 30-11-2026). The steps are looked up in the notifications' own text."""
+    assert irn_scope.VERIFIED is True
+    assert "11/2025" in irn_scope.LATER_CHANGES_CHECKED_TO
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications"
+    for name, crore, month in (("01-2022", "twenty crore", "April"),
+                               ("17-2022", "ten crore", "October"),
+                               ("10-2023", "five crore", "August")):
+        text = " ".join((src / f"{name}-central-tax.txt").read_text(encoding="utf-8").split())
+        assert crore in text and f"day of {month}" in text, name
 
 
 def test_an_absent_date_is_not_a_pre_commencement_date():
