@@ -34,7 +34,7 @@ def door(monkeypatch):
         return _door
     monkeypatch.setattr(gw, "update_gstr3b_status", fake("gstr3b"))
     monkeypatch.setattr(gw, "update_gstr1_status", fake("gstr1"))
-    monkeypatch.setattr(fd, "_the_return", lambda flow, rid, firm: dict(RETURN, id=rid) if rid == RETURN["id"] else {})
+    monkeypatch.setattr(fd, "_the_record", lambda flow, rid, firm: dict(RETURN, id=rid) if rid == RETURN["id"] else {})
     monkeypatch.setattr(fd, "assert_client_access", lambda user, cid: None)
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "true")
     return calls
@@ -77,13 +77,13 @@ def test_switched_off_it_records_nothing(door, monkeypatch):
 
 
 def test_a_flow_that_cannot_record_yet_says_so(door):
-    _refused(422, "cannot record a filing yet", flow="tds")
+    _refused(422, "cannot record a filing yet", flow="itr")
     assert not door
 
 
 def test_a_person_who_may_not_approve_the_modules_returns_records_nothing(door, monkeypatch):
     monkeypatch.setattr(fd, "can_user", lambda user, resource, action: action != "approve")
-    _refused(403, "approve")
+    _refused(403, "permissions")
     assert not door
 
 
@@ -93,8 +93,8 @@ def test_only_an_approved_return_of_the_named_client_is_recorded(door, monkeypat
     assert e.value.status_code == 404
     with pytest.raises(HTTPException):
         _record(ref={"return_id": "somebody-elses"})
-    monkeypatch.setattr(fd, "_the_return", lambda flow, rid, firm: dict(RETURN, status="draft"))
-    _refused(409, "Approve it first")
+    monkeypatch.setattr(fd, "_the_record", lambda flow, rid, firm: dict(RETURN, status="draft"))
+    _refused(409, "Approve or finalise it first")
     assert not door
 
 
@@ -108,6 +108,68 @@ def test_a_refusal_from_the_door_is_the_answer(door, monkeypatch):
 def test_the_server_says_which_walk_throughs_may_record(monkeypatch):
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "true")
     caps = fd.capabilities(current_user=PARTNER)["data"]
-    assert caps["recordable"] == ["gstr1", "gstr3b"] and caps["real_filing"] is False
+    assert caps["recordable"] == ["gstr1", "gstr3b", "tds", "pf", "esi"] and caps["real_filing"] is False
     monkeypatch.setenv("ENABLE_FILING_SIMULATION", "false")
     assert fd.capabilities(current_user=PARTNER)["data"]["recordable"] == []
+
+
+RUN = {"id": "run-0001-abcd", "client_id": "C", "status": "finalized", "month": "2025-10", "total_esi_paise": 4_321_00}
+
+
+@pytest.fixture
+def doors(monkeypatch):
+    """The TDS, PF and ESI genuine doors and the calendar's mark-filed, recorded instead of run."""
+    import routers.compliance_ops as co
+    import routers.payroll as pr
+    import routers.tds_workspace as tw
+    calls = []
+    monkeypatch.setattr(tw, "update_return_status",
+                        lambda **kw: calls.append(("tds", kw)) or {"success": True, "data": {"status": "filed"}, "error": None})
+    monkeypatch.setattr(pr, "record_ecr_filed",
+                        lambda **kw: calls.append(("pf", kw)) or {"success": True, "data": {"filing": {"id": "f1"}}, "error": None})
+    monkeypatch.setattr(pr, "record_remittance",
+                        lambda **kw: calls.append(("esi", kw)) or {"success": True, "data": {"remittance": {}}, "error": None})
+    monkeypatch.setattr(co, "mark_filed_obligation", lambda **kw: calls.append(("deadline", kw)) or {"success": True})
+    monkeypatch.setattr(fd, "_close_the_pf_deadline",
+                        lambda run, ref, on, user: calls.append(("deadline", {"ref": ref, "on": on})))
+    monkeypatch.setattr(fd, "_the_record", lambda flow, rid, firm: (dict(RETURN, id=rid) if flow == "tds" else dict(RUN, id=rid)))
+    monkeypatch.setattr(fd, "assert_client_access", lambda user, cid: None)
+    monkeypatch.setenv("ENABLE_FILING_SIMULATION", "true")
+    return calls
+
+
+def test_a_tds_statement_is_marked_filed_with_the_reference_as_its_prn(doors):
+    out = _record("tds")
+    (name, kw), = doors
+    assert name == "tds" and kw["body"].status == "filed" and kw["body"].ca_approved is True
+    assert kw["body"].prn == honest_reference("tds", RETURN["id"]) and kw["body"].filing_date == ist_today().isoformat()
+    assert "TRACES" in out["data"]["recorded"]
+
+
+def test_a_pf_return_is_recorded_and_its_deposit_deadline_closed(doors):
+    _record("pf", ref={"run_id": RUN["id"]}, filed_date="2025-11-15")
+    (name, kw), (closed, how) = doors
+    assert name == "pf" and kw["run_id"] == RUN["id"] and kw["body"].return_file_id == honest_reference("pf", RUN["id"])
+    assert kw["body"].submitted_on == "2025-11-15" and kw["body"].status == "approved"
+    assert closed == "deadline" and how == {"ref": honest_reference("pf", RUN["id"]), "on": "2025-11-15"}
+
+
+def test_the_esi_payment_is_recorded_with_the_runs_own_total(doors):
+    _record("esi", ref={"run_id": RUN["id"]}, filed_date="2025-11-15")
+    (name, kw), = doors
+    body = kw["body"]
+    assert name == "esi" and kw["client_id"] == "C" and body.scheme == "esic" and body.status == "paid"
+    assert body.amount_paise == RUN["total_esi_paise"] and body.wage_month == "2025-10" and body.run_id == RUN["id"]
+    assert body.challan_number == honest_reference("esi", RUN["id"]) and body.paid_on == "2025-11-15"
+
+
+def test_a_payroll_run_that_is_not_finalised_is_not_recorded(doors, monkeypatch):
+    monkeypatch.setattr(fd, "_the_record", lambda flow, rid, firm: dict(RUN, status="draft"))
+    _refused(409, "finalise it first", flow="pf", ref={"run_id": RUN["id"]})
+    assert not doors
+
+
+def test_a_payroll_filing_asks_what_the_payroll_record_asks(doors, monkeypatch):
+    monkeypatch.setattr(fd, "can_user", lambda user, resource, action: not (resource == "payroll" and action == "finalize"))
+    _refused(403, "permissions", flow="esi", ref={"run_id": RUN["id"]})
+    assert not doors
