@@ -14,6 +14,8 @@
  * tab's ledger drill-down: its own date range, defaulting to the client's FY.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { openedAt } from "@/lib/accounting/sourceDocument";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { RefreshCw, AlertTriangle, ClipboardEdit, Loader2, TrendingDown } from "lucide-react";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
@@ -29,6 +31,7 @@ import { LocationsAndBatches } from "@/components/inventory/LocationsAndBatches"
 import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
 import { ReorderPanel } from "@/components/inventory/ReorderPanel";
 import { BillsOfMaterialsPanel } from "@/components/inventory/BillsOfMaterialsPanel";
+import { ProductionRunsPanel } from "@/components/inventory/ProductionRunsPanel";
 import { UnrecordedStockPanel } from "@/components/inventory/UnrecordedStockPanel";
 import { NrvReviewPanel } from "@/components/inventory/NrvReviewPanel";
 
@@ -125,6 +128,8 @@ const MOVEMENT_LABELS: Record<string, string> = {
   purchase_return: "Purchase Return (Debit Note)",
   adjustment: "Adjustment",
   nrv_writedown: "NRV Write-down",
+  production_consumption: "Used in production",
+  production_output: "Made in production",
 };
 
 // Reason taxonomy for a manual stock adjustment (models/inventory.py:
@@ -176,8 +181,19 @@ function fmtQty(v: number | string | null | undefined): string {
   return Number.isInteger(n) ? String(n) : n.toFixed(3).replace(/\.?0+$/, "");
 }
 
+/** The sections of this page a link can name with `?tab=` (lib/accounting/sourceDocument): a ledger row of a production run
+ *  opens the run in its panel. The page has no tabs of its own; this is what it answers to. */
+const TABS = [{ id: "production" }] as const;
+
 export default function InventoryPage() {
   const { clientId } = useClientNav();
+  // A journal row's link (`?tab=production&doc=<run id>`) names a production run; the panel opens it.
+  const deepLink = useSearchParams();
+  const [productionDoc, setProductionDoc] = useState<string | null>(null);
+  useEffect(() => {
+    const { tab: t, doc } = openedAt(deepLink.toString());
+    setProductionDoc(t && TABS.some((x) => x.id === t) ? doc : null);
+  }, [deepLink]);
   // Adjusting stock, writing it down to its realisable value and opening a physical count ask `accounting` `write`, a
   // Manager's or a Partner's; they were drawn to an Executive, whose `accounting` is read only, and came back refused (POST-A-455).
   const mayWriteBooks = usePermissions().can("accounting", "write");
@@ -542,6 +558,10 @@ export default function InventoryPage() {
             and it moves no stock: a recipe values nothing and posts nothing. The goods offered are this page's own register. */}
         <div className="mb-4">
           <BillsOfMaterialsPanel clientId={clientId} goods={items} />
+        </div>
+        {/* POST-B-217 — the runs that use those recipes: components out, finished goods in. A posted run reloads the register. */}
+        <div className="mb-4">
+          <ProductionRunsPanel clientId={clientId} goods={items} onPosted={load} openRunId={productionDoc} />
         </div>
       </div>
 

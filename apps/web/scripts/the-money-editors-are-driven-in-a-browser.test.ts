@@ -327,6 +327,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/currency/FxRatesPanel.tsx": ["#fx-date"],
   "components/sales/OverdueInterestPanel.tsx": ["#overdue-as-at"],
   "components/inventory/CostFormulaPanel.tsx": ["#cost-formula-from"],
+  // POST-B-217: the date a production run's goods were made.
+  "components/inventory/ProductionRunsPanel.tsx": ["[Date made]"],
   "components/payroll/ApplyStructureModal.tsx": ["#apply-structure-effective-from"],
   "components/fixed-assets/AmortisationReclassification.tsx": ["[Reclassify as at]"],
   // The ninth slice (5-11-2026): the payroll File tab, the tax worksheets, the ITR and GST trackers and a GST registration.

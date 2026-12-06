@@ -82,6 +82,8 @@ const ROUTES: Record<string, { module: string; tab: string }> = {
   amortisation_reclass:  { module: "fixed-assets", tab: "register" },
   cwip_addition:         { module: "fixed-assets", tab: "cwip" },
   cwip_capitalisation:   { module: "fixed-assets", tab: "cwip" },
+  // Manufacturing (POST-B-217): a run's conversion journal and its reversal open the run on the inventory page.
+  production_voucher:    { module: "inventory",    tab: "production" },
   // Banking.
   bank_transaction:      { module: "bank",         tab: "entries" },
   bank_overpayment:      { module: "bank",         tab: "entries" },

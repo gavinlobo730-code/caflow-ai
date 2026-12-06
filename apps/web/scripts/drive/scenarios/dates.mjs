@@ -999,6 +999,31 @@ export function openStockLocations(how) {
   };
 }
 
+/** Inventory > Production runs > New run (POST-B-217): two goods in the register, no run yet, one expense account; the dialog open with the
+ *  finished good, the quantity and one component chosen, so only the date is left. The stub is LIGHTER than the real routes
+ *  (routers/production.py): the save answers the run's id and number only, and the server's refusals (a shortfall, a closed year) are not driven. */
+export async function openProductionRun(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { inventory: ["read", "write"], accounting: ["read", "write"] } }) });
+  stub.route({ method: "GET", re: /api\/inventory\/items\?/, reply: () => ok([
+    { id: "sc1", name: "Dining table", description: null, hsn_sac: "9403", unit: "NOS", is_active: true, stock_qty_units: 0, avg_cost_paise: 0, stock_value_paise: 0 },
+    { id: "sc2", name: "Table leg", description: null, hsn_sac: "9403", unit: "NOS", is_active: true, stock_qty_units: 40, avg_cost_paise: 2000, stock_value_paise: 80000 }]) });
+  stub.route({ method: "GET", re: /api\/production-runs\?/, reply: () => ok({ runs: [], has_more: false, limit: 50, max_limit: 500 }) });
+  stub.route({ method: "GET", re: /api\/bills-of-materials\?/, reply: () => ok({ recipes: [], has_more: false, limit: 100, max_limit: 500 }) });
+  stub.route({ method: "GET", re: /api\/accounting\/accounts\?/, reply: () => ok([{ id: "a1", account_name: "Factory wages", account_type: "Expense", is_active: true }]) });
+  stub.route({ method: "POST", re: /api\/production-runs$/, reply: () => ok({ id: "pr-1", voucher_no: "PRD-0001" }) });
+  await page.goto(env.at("/inventory/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "New run", exact: true }).click();
+  const dialog = productionDialog(page);
+  await dialog.waitFor();
+  await dialog.locator("select").first().selectOption("sc1");
+  await dialog.locator("input[inputmode=decimal]").first().fill("2");
+  await dialog.getByLabel("Component line 1 item").selectOption("sc2");
+  await dialog.getByLabel("Component line 1 quantity").fill("8");
+}
+
+const productionDialog = (page) => page.locator("div.fixed").filter({ has: page.getByRole("heading", { name: "New production run" }) });
+
 /** A client's GST > Registrations tab with the primary registration and one other listed: `how` is "add" (the Add a registration prompt, with a GSTIN typed) or "close" (the Cancelled… date box on the other registration). */
 export function openGstRegistrations(how) {
   return async (env) => {
@@ -2533,6 +2558,11 @@ const EDITORS = [
       { box: (p) => p.getByLabel("Expires (optional)"), label: "Expires", key: "expiry_date", full: "31/08/2028", iso: "2028-08-31" },
     ],
     save: (p) => p.locator("div.fixed").getByRole("button", { name: "Create", exact: true }), write: /api\/inventory\/batches$/,
+  },
+  {
+    id: "production-run-date", title: "Inventory > Production runs > New run: the date the goods were made", open: openProductionRun, shortForm: "15/01/2026",
+    fields: [{ box: (p) => p.getByLabel("Date made", { exact: true }), label: "Date made", key: "production_date", full: "07/10/2026", iso: "2026-10-07" }],
+    save: (p) => productionDialog(p).getByRole("button", { name: "Save as draft", exact: true }), write: /api\/production-runs$/,
   },
   {
     id: "gst-registration-add", title: "GST > Registrations: the date a registration took effect (Add a registration)", open: openGstRegistrations("add"),

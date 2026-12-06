@@ -1400,6 +1400,60 @@ class _Rpc:
         return head["id"]
 
 
+    def _fn_save_production_voucher(self):
+        """Mirror migration 813 `save_production_voucher`: create a draft run, or update a DRAFT of this firm and client, and replace
+        its components and costs in the order given, returning the id; `conversion_paise` is the sum of the costs. The refusals
+        carry the words the function raises. A number already taken by this firm and client is the unique violation the API
+        retries on."""
+        from decimal import Decimal
+        from postgrest.exceptions import APIError
+
+        def refuse(code, message):
+            raise APIError({"message": message, "code": code, "hint": None, "details": None})
+
+        p = self.params
+        firm, client, run = p["p_firm_id"], p["p_client_id"], p.get("p_voucher_id")
+        components, costs = p.get("p_components"), p.get("p_costs") or []
+        if not isinstance(components, list) or not components:
+            refuse("23514", "run_needs_a_component")
+        now = datetime.now(timezone.utc).isoformat()
+        conversion = sum(int(c["amount_paise"]) for c in costs)
+        fields = {"production_date": p["p_production_date"], "bill_of_materials_id": p.get("p_bill_of_materials_id"),
+                  "finished_item_id": p["p_finished_item_id"], "quantity_produced": Decimal(str(p["p_quantity_produced"])),
+                  "conversion_paise": conversion,
+                  "notes": (str(p.get("p_notes")).strip() or None) if p.get("p_notes") is not None else None,
+                  "updated_by": p.get("p_actor"), "updated_at": now}
+        heads = self.db.rows("production_vouchers")
+        if run is None:
+            number = str(p["p_voucher_no"]).strip()
+            if any(h["firm_id"] == firm and h["client_id"] == client and h["voucher_no"] == number for h in heads):
+                refuse("23505", "duplicate key value violates unique constraint \"production_vouchers_number_per_client\"")
+            head = self.db.seed("production_vouchers", {
+                "firm_id": firm, "client_id": client, "voucher_no": number, "status": "draft", "components_value_paise": None,
+                "output_value_paise": None, "output_movement_id": None, "journal_entry_id": None, "posting_stopped": None,
+                "created_by": p.get("p_actor"), "created_at": now, "posted_by": None, "posted_at": None, "reversal_reason": None,
+                "reversal_output_movement_id": None, "reversal_journal_entry_id": None, "reversed_by": None, "reversed_at": None,
+                **fields})
+        else:
+            head = next((h for h in heads if str(h["id"]) == str(run) and h["firm_id"] == firm and h["client_id"] == client
+                         and h.get("status") == "draft"), None)
+            if head is None:
+                refuse("P0002", "run_not_a_draft")
+            head.update(fields)
+        for table in ("production_voucher_components", "production_voucher_costs"):
+            self.db._tables[table] = [r for r in self.db.rows(table) if str(r.get("production_voucher_id")) != str(head["id"])]
+        for n, c in enumerate(components, 1):
+            self.db.seed("production_voucher_components", {
+                "firm_id": firm, "client_id": client, "production_voucher_id": head["id"], "line_no": n,
+                "component_item_id": c["component_item_id"], "quantity": Decimal(str(c["quantity"])), "value_paise": None,
+                "movement_id": None, "reversal_movement_id": None, "created_at": now})
+        for n, c in enumerate(costs, 1):
+            self.db.seed("production_voucher_costs", {
+                "firm_id": firm, "client_id": client, "production_voucher_id": head["id"], "line_no": n,
+                "account_id": c["account_id"], "description": str(c["description"]).strip(),
+                "amount_paise": int(c["amount_paise"]), "created_at": now})
+        return head["id"]
+
 # --------------------------------------------------------------------------- #
 #  Standard chart of accounts (system keys the journal service resolves)
 # --------------------------------------------------------------------------- #

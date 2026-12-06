@@ -93,6 +93,9 @@ AMORTISATION_RECLASS = "amortisation_reclass"
 CWIP_ADDITION = "cwip_addition"
 CWIP_CAPITALISATION = "cwip_capitalisation"
 
+#: Manufacturing. A production run's conversion journal, and its reversal, point at the RUN (migration 813, POST-B-217).
+PRODUCTION_VOUCHER = "production_voucher"
+
 #: Banking.
 BANK_TRANSACTION = "bank_transaction"
 BANK_OVERPAYMENT = "bank_overpayment"
@@ -112,6 +115,7 @@ ALL_SOURCES = frozenset({
     PAYROLL_RUN, PAYROLL_DISBURSEMENT, SETTLEMENT,
     FIXED_ASSET, DEPRECIATION, ASSET_DISPOSAL, AMORTISATION_RECLASS,
     CWIP_ADDITION, CWIP_CAPITALISATION,
+    PRODUCTION_VOUCHER,
     BANK_TRANSACTION, BANK_OVERPAYMENT,
     OPENING, TRIAL_BALANCE_IMPORT, YEAR_END_ADJUSTMENT,
 })
@@ -154,6 +158,7 @@ SOURCE_LABEL = {
     AMORTISATION_RECLASS: "reclassification of accumulated amortisation",
     CWIP_ADDITION: "capital work-in-progress",
     CWIP_CAPITALISATION: "capitalisation of work-in-progress",
+    PRODUCTION_VOUCHER: "production run",
     BANK_TRANSACTION: "bank entry",
     BANK_OVERPAYMENT: "bank entry",
     OPENING: "opening balance",

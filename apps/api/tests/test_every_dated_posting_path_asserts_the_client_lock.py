@@ -123,6 +123,13 @@ NOT_YET: dict[str, str] = {
         "DELIBERATE, the single write-down's reason: the cross-item NRV review (POST-A-111) posts the same write-downs through "
         "the same function, which change inventory VALUE and the P&L (AS 2), carry no GST line and reverse no credit. It asks "
         "the client's own closures (period_lock_service.assert_not_closed) before any line is written, as the single door does.",
+    "services/production_service.py:post_run":
+        "DELIBERATE. A production run moves stock and posts one journal (Dr Inventory, Cr the expense accounts its conversion "
+        "costs were booked to); it carries no GST line and reverses no credit, so it cannot change what a return said, like the "
+        "NRV write-down. It asks the client's own closures (period_lock_service.assert_not_closed) before its first movement.",
+    "services/production_service.py:reverse_run":
+        "DELIBERATE, the post's reason: undoing a run moves the same stock back and reverses the same journal, with no GST line. "
+        "It asks the client's own closures (period_lock_service.assert_not_closed) before its first movement.",
     "routers/purchase_payments.py:_create_purchase_payment":
         "The payment side of the receipts argument, and it has NOT been taken: "
         "a payment moves Bank and Creditors, but it can also carry TDS, which "
