@@ -147,7 +147,6 @@ gstr9c_reconciliations
 hsn_master
 hsn_sac_preferences
 inventory_stock_ledger
-invoice_sequences
 invoice_settings
 invoice_templates
 itc_reversal_register

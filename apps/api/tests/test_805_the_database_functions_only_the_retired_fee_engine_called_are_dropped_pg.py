@@ -63,9 +63,10 @@ def _left(dsn: str) -> str:
 
 
 @needs_pg
-def test_the_three_functions_are_gone_and_the_counter_table_is_left(dsn):
+def test_the_three_functions_are_gone_and_the_counter_table_with_them(dsn):
     assert _left(dsn) == "0"
-    assert _val(dsn, "SELECT to_regclass('public.invoice_sequences') IS NOT NULL;") == "t"
+    # 805 left the counter; migration 810 dropped it once nothing wrote it (POST-A-625).
+    assert _val(dsn, "SELECT to_regclass('public.invoice_sequences') IS NULL;") == "t"
     # The fee-receipt door a signed-in member could reach before is not there to reach.
     r = _psql(dsn, "SET ROLE authenticated; SELECT public.record_fee_receipt_atomic("
                    "gen_random_uuid(), gen_random_uuid(), '2026-04-01', 100, 'cash', NULL, NULL);")
