@@ -381,7 +381,7 @@ registration. Months of lead time; the demo is what justifies starting them.
 
 | item | state |
 |---|---|
-| **Platform: Pages → Workers** (D26) | waiting on the owner. Removes the silent 100-rule cap |
+| **Platform: Pages → Workers** (D26) | built 6-12-2026 as Pages Functions (a Worker needs the domain's DNS on Cloudflare; it is at GoDaddy); waiting on the owner's choice and the preview. Removes the silent 100-rule cap |
 | **Platform: Render free → paid** (~$7/mo) | waiting on the owner. The free tier sleeps, and waking it is slow: `apps/api/scripts/smoke_api.py` measured a full cold start at **56.55 s** on 2026-09-06 (the owner saw about ten seconds of missing figures on D25's grid, which is what killed it). It will be the first thing a CA notices in a demo |
 | Three navigation cards tinted by state | **done 25 Sep** ✅ `/clients/{id}/compliance` painted GST green, TDS blue and MCA purple. Decoration — but in a product whose colour vocabulary IS state, it said the GST workspace was `ready` and the TDS one `working`. All three wear the navigation surface now, and the `color` field is gone rather than made uniform |
 | Named-palette judgement pass | ongoing, one module per PR. **25 Sep: purchases 154→15, sales 100→11, compliance 145→39** — every one mapped by ROLE, and the residues NAMED in the code rather than flattened (a `text-blue-600` link, because 1.3d left those alone at 64 sites; a derived cost column the state set has no word for; a suggestion chip whose base is blue-50, for which mapping to `working-surface` would make it the same colour as its own hover; a `cancelled` badge that is neither `problem` nor `done`). **Next by count**: `components` 97, `memory` 96, `clients/[id]/accounting` 93, `clients/[id]/tax` 90 |

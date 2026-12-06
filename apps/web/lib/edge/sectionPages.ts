@@ -1,0 +1,94 @@
+/**
+ * Which pre-built page answers an address, worked out in code (POST-B-055, decision D26).
+ *
+ * WHY THIS EXISTS. The product is a static export: a page under a dynamic segment (`/clients/[id]/accounting`) is built ONCE,
+ * at `/clients/_placeholder/accounting/`, and the browser reads the real id from the address. Something on the server has to
+ * answer `/clients/<any id>/accounting` with that one file. Until now that was `public/_redirects`, written by
+ * scripts/generate-redirects.js, and Cloudflare keeps only the first 100 dynamic rules of that file and drops the rest WITHOUT
+ * A WARNING (it once 404'd every reload into a client page; see that script's module note and CLAUDE.md's Deployment section).
+ * The file sat at 99 of 100, so one more page under a client was the next outage, and decision D10 forbade adding one.
+ *
+ * Doing the same thing in code has no cap. This module is the rule, pure and with no platform in it, so the same code can run
+ * as a Cloudflare Pages Function or a Worker and be tested here against every address the redirect file answers
+ * (lib/edge/sectionPages.test.ts holds the two identical, address by address).
+ *
+ * THE RULE. An address is one of four shapes the export answers (`trailingSlash: true` plus Next's page-data file):
+ *     /a/b       /a/b/       (the page)       /a/b.txt       /a/b/index.txt       (its page data)
+ * Its segments are matched against every page's shape (lib/workspace/knownRoutes.generated.ts, written from the app/ tree on
+ * every build). Where more than one shape matches, the one with the FEWEST dynamic segments wins, so a real page such as
+ * `/health/critical` is never taken for a client called "critical" (the redirect file needed literal "shadow" rules listed
+ * first for the same reason). The answer is the matched shape with each dynamic segment replaced by `_placeholder`, as a
+ * directory (`/a/b/`) or its page data (`/a/b/index.txt`). An address no page's shape matches is not rewritten at all and is
+ * passed to the static files unchanged, which answer it or give the 404 page, as before.
+ */
+
+export type PageShape = readonly string[];
+
+const PLACEHOLDER = "_placeholder";
+const PAYLOAD_FILE = "index.txt";
+
+const isDynamic = (segment: string): boolean => segment.startsWith(":");
+
+/** The first segments of every section that holds a page under a dynamic segment: the only addresses that need a rewrite. */
+export function sectionsWithDynamicPages(shapes: readonly PageShape[]): string[] {
+  const found = new Set<string>();
+  for (const shape of shapes) {
+    if (shape.length > 0 && !isDynamic(shape[0]) && shape.some(isDynamic)) found.add(shape[0]);
+  }
+  return [...found].sort();
+}
+
+/** An address read as a page: its segments and whether the page data (`index.txt`) was asked for. Null for an address that is
+ *  not one of the four shapes (an empty segment in the middle, a file of another kind). */
+export function readAddress(pathname: string): { segments: string[]; payload: boolean } | null {
+  let base = pathname;
+  let payload = false;
+  if (base.endsWith(`/${PAYLOAD_FILE}`)) {
+    base = base.slice(0, -(PAYLOAD_FILE.length + 1));
+    payload = true;
+  } else if (base.endsWith(".txt")) {
+    base = base.slice(0, -4);
+    payload = true;
+  } else if (base.endsWith("/")) {
+    base = base.slice(0, -1);
+  }
+  if (!base.startsWith("/")) return null;
+  const segments = base === "" ? [] : base.slice(1).split("/");
+  if (segments.some((s) => s === "" || s === "." || s === "..")) return null;
+  // A file with an extension (an image, a script) is never a page: only the page-data `.txt` shapes above are.
+  if (!payload && segments.length > 0 && /\.[A-Za-z0-9]+$/.test(segments[segments.length - 1])) return null;
+  return { segments, payload };
+}
+
+/** The page shape these segments are, preferring the one with the fewest dynamic segments; null when none matches. */
+export function matchShape(segments: readonly string[], shapes: readonly PageShape[]): PageShape | null {
+  let best: PageShape | null = null;
+  let bestDynamic = Infinity;
+  for (const shape of shapes) {
+    if (shape.length !== segments.length) continue;
+    let dynamic = 0;
+    let fits = true;
+    for (let i = 0; i < shape.length; i++) {
+      if (isDynamic(shape[i])) dynamic++;
+      else if (shape[i] !== segments[i]) {
+        fits = false;
+        break;
+      }
+    }
+    if (fits && dynamic < bestDynamic) {
+      best = shape;
+      bestDynamic = dynamic;
+    }
+  }
+  return best;
+}
+
+/** The file that answers `pathname`, or null when no page's shape matches it (it is then passed on unchanged). */
+export function pageFor(pathname: string, shapes: readonly PageShape[]): string | null {
+  const address = readAddress(pathname);
+  if (!address) return null;
+  const shape = matchShape(address.segments, shapes);
+  if (!shape) return null;
+  const dir = shape.length === 0 ? "/" : `/${shape.map((s) => (isDynamic(s) ? PLACEHOLDER : s)).join("/")}/`;
+  return address.payload ? `${dir}${PAYLOAD_FILE}` : dir;
+}
