@@ -664,7 +664,7 @@ def bulk_create_services(
             })
             # ONE read of `clients` for the whole batch, serving BOTH the
             # default opening-balance date and the client's own cost formula
-            # (AS-2 par. 14, INV-02). Two reads would be two
+            # (AS-2 par. 16, INV-02). Two reads would be two
             # Singapore-to-Mumbai round trips for facts that live in the same
             # row — and this is the function whose per-row loop is what made a
             # 300-product import hang in the first place. Unconditional now:
@@ -1014,6 +1014,13 @@ def _find_service_usage(db, service_id: str) -> list[str]:
                          .in_("id", rpb_ids).execute().data or [])
         if any(t.get("status") != "archived" for t in rpb_templates):
             found.append("a recurring purchase bill template")
+    # A recipe names its finished item and its components ON DELETE RESTRICT (migration 812, POST-B-217), so the database would
+    # refuse the delete anyway; this says why in words. An ARCHIVED recipe counts too: it stays readable, and the restriction
+    # holds for it as for a live one.
+    if ((db.table("bills_of_materials").select("id").eq("finished_item_id", service_id).limit(1).execute().data or [])
+            or (db.table("bill_of_materials_components").select("id").eq("component_item_id", service_id)
+                .limit(1).execute().data or [])):
+        found.append("a recipe (bill of materials)")
     # billing_schedules.service_id is NOT NULL (migration 206), same reasoning —
     # a deactivated schedule (is_active=false) never generates again.
     if (db.table("billing_schedules").select("id")

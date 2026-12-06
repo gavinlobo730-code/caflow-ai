@@ -1354,6 +1354,51 @@ class _Rpc:
                 "proof_attachments": it.get("proof_attachments") or []})
         return declaration_id
 
+    def _fn_save_bill_of_materials(self):
+        """Mirror migration 812 `save_bill_of_materials`: create a recipe, or update a LIVE one of this firm and client whose
+        finished item is unchanged, and replace its components in the order given, returning the id. Every check is made before
+        anything is written, as the one transaction would leave nothing behind. The refusals carry the words the function raises,
+        which `services/bill_of_materials_service` reads. The trigger's own check (the client's goods) is the service's to ask
+        first, and is not repeated here."""
+        from decimal import Decimal
+        from postgrest.exceptions import APIError
+
+        def refuse(code, message):
+            raise APIError({"message": message, "code": code, "hint": None, "details": None})
+
+        p = self.params
+        firm, client, recipe = p["p_firm_id"], p["p_client_id"], p.get("p_recipe_id")
+        components = p.get("p_components")
+        if not isinstance(components, list) or not components:
+            refuse("23514", "recipe_needs_a_component")
+        now = datetime.now(timezone.utc).isoformat()
+        name = str(p["p_name"]).strip()
+        notes = (str(p.get("p_notes")).strip() or None) if p.get("p_notes") is not None else None
+        heads = self.db.rows("bills_of_materials")
+        if recipe is None:
+            head = self.db.seed("bills_of_materials", {
+                "firm_id": firm, "client_id": client, "finished_item_id": p["p_finished_item_id"], "name": name,
+                "output_quantity": Decimal(str(p["p_output_quantity"])), "notes": notes, "archived_at": None,
+                "archived_by": None, "created_by": p.get("p_actor"), "created_at": now, "updated_by": p.get("p_actor"),
+                "updated_at": now})
+        else:
+            head = next((h for h in heads if str(h["id"]) == str(recipe) and h["firm_id"] == firm and h["client_id"] == client
+                         and h.get("archived_at") is None), None)
+            if head is None:
+                refuse("P0002", "recipe_not_found")
+            if str(head["finished_item_id"]) != str(p["p_finished_item_id"]):
+                refuse("23514", "recipe_makes_another_item")
+            head.update({"name": name, "output_quantity": Decimal(str(p["p_output_quantity"])), "notes": notes,
+                         "updated_by": p.get("p_actor"), "updated_at": now})
+        self.db._tables["bill_of_materials_components"] = [
+            r for r in self.db.rows("bill_of_materials_components") if str(r.get("bill_of_materials_id")) != str(head["id"])]
+        for n, c in enumerate(components, 1):
+            self.db.seed("bill_of_materials_components", {
+                "firm_id": firm, "client_id": client, "bill_of_materials_id": head["id"], "line_no": n,
+                "component_item_id": c["component_item_id"], "quantity": Decimal(str(c["quantity"])),
+                "notes": (str(c.get("notes")).strip() or None) if c.get("notes") is not None else None, "created_at": now})
+        return head["id"]
+
 
 # --------------------------------------------------------------------------- #
 #  Standard chart of accounts (system keys the journal service resolves)

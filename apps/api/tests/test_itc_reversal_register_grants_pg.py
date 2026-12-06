@@ -114,6 +114,10 @@ NOT_FOR_THE_API = {
     # Migration 801 (POST-B-147): the salary TDS certificates uploaded from TRACES. Row-level security on, nothing granted to a
     # signed-in role; the staff routes and the employee portal read and write it on the service-role client.
     "employee_tax_certificates",
+    # Migration 812 (POST-B-217): a client's recipes (bills of materials) and their components. Row-level security on, nothing granted
+    # to a signed-in role; the API reads and writes both on the service-role client, and saves through save_bill_of_materials.
+    "bills_of_materials",
+    "bill_of_materials_components",
     # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.
