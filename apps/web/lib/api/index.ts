@@ -2083,6 +2083,53 @@ export type ReorderGroup = {
   lines: ReorderLine[];
 };
 
+/** POST-B-217 — one component of a recipe as the server answers it: in the order written, named, with its stock unit, and the
+ *  quantity as a decimal STRING ("0.25", never a float), in the component's own unit. Migration 812. */
+export interface BillOfMaterialsComponent {
+  line_no: number;
+  component_item_id: string;
+  component_item_name: string | null;
+  component_item_unit: string | null;
+  quantity: string;
+  notes: string | null;
+}
+
+/** POST-B-217 — a recipe: what a finished good is made of. It values nothing and posts nothing. `components` is present on a
+ *  single recipe and absent on the list, which carries `component_count` instead. Migration 812. */
+export interface BillOfMaterials {
+  id: string;
+  client_id: string;
+  name: string;
+  finished_item_id: string;
+  finished_item_name: string | null;
+  finished_item_unit: string | null;
+  output_quantity: string;
+  notes: string | null;
+  archived_at: string | null;
+  created_at: string | null;
+  updated_at: string | null;
+  component_count: number | null;
+  components?: BillOfMaterialsComponent[];
+}
+
+/** A window of the client's recipes: the server says whether more exist beyond it (`core.list_window`). */
+export interface BillsOfMaterialsWindow {
+  recipes: BillOfMaterials[];
+  has_more: boolean;
+  limit: number;
+  max_limit: number;
+}
+
+/** What a save sends. Each quantity is the number `parseQuantity` read from what was typed (three decimals at most). */
+export interface BillOfMaterialsIn {
+  client_id: string;
+  finished_item_id: string;
+  name: string;
+  output_quantity: number;
+  notes: string | null;
+  components: { component_item_id: string; quantity: number; notes: string | null }[];
+}
+
 export type ReorderReport = {
   /** Worst first inside each group; the unrecorded group sorts last. */
   groups: ReorderGroup[];
@@ -5936,6 +5983,27 @@ export const api = {
       }),
   },
 
+  /** POST-B-217 — what a client's finished goods are made of (migration 812). Every refusal is the server's sentence. */
+  billsOfMaterials: {
+    list: (params: { client_id: string; include_archived?: boolean; limit?: number; offset?: number }) =>
+      request<ApiResp<BillsOfMaterialsWindow>>(`/api/bills-of-materials?${new URLSearchParams({
+        client_id: params.client_id,
+        ...(params.include_archived ? { include_archived: "true" } : {}),
+        ...(params.limit ? { limit: String(params.limit) } : {}),
+        ...(params.offset ? { offset: String(params.offset) } : {}),
+      })}`),
+    get: (recipeId: string, clientId: string) =>
+      request<ApiResp<BillOfMaterials>>(
+        `/api/bills-of-materials/${encodeURIComponent(recipeId)}?${new URLSearchParams({ client_id: clientId })}`),
+    create: (body: BillOfMaterialsIn) =>
+      request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials`, { method: "POST", body: JSON.stringify(body) }),
+    update: (recipeId: string, body: BillOfMaterialsIn) =>
+      request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials/${encodeURIComponent(recipeId)}`,
+        { method: "PUT", body: JSON.stringify(body) }),
+    archive: (recipeId: string, clientId: string) =>
+      request<ApiResp<BillOfMaterials>>(`/api/bills-of-materials/${encodeURIComponent(recipeId)}/archive`,
+        { method: "POST", body: JSON.stringify({ client_id: clientId }) }),
+  },
   inventory: {
     items: (params: Record<string, string>) => request(`/api/inventory/items?${new URLSearchParams(params)}`),
     /** POST-A-092 — the client's issued documents whose stock was not all recorded. A failed read is a failure and never an empty list. */

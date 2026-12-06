@@ -15,7 +15,7 @@ What these tests hold, in the order the module reasons:
        the deltas summing to the running value, an oversell at zero cost —
        holds identically under FIFO.
     5. A change is PROSPECTIVE (AS-5 par. 29/32) and nothing is re-costed.
-    6. Standard cost is refused and NAMED (AS-2 par. 17).
+    6. Standard cost is refused and NAMED (AS-2 par. 18).
 """
 import uuid
 from decimal import Decimal

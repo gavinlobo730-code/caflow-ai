@@ -55,7 +55,9 @@ GROUNDS: dict[str, str] = {
     "13": "selling and distribution costs",
 }
 
-_CITATION = re.compile(r"AS[- ]2,? paragraphs? (\d+(?:\.\d+)?)(?:\([a-z]\))?(?: and (\d+(?:\.\d+)?))?")
+#: "AS-2 paragraph 16", "AS 2, paragraphs 5 and 20", "AS-2 par. 16", "AS-2 para 6" (the short spellings were missed by the first
+#: version of this test, 6-12-2026, and three wrong ones hid behind them).
+_CITATION = re.compile(r"AS[- ]2,? (?:paragraphs?|paras?\.?|par\.) ?(\d+(?:\.\d+)?)(?:\([a-z]\))?(?: and (\d+(?:\.\d+)?))?")
 
 
 def _as2() -> str:
@@ -100,25 +102,62 @@ def test_every_allowed_paragraph_is_grounded():
         _paragraph(n)  # exists
 
 
+def _wrong_citations(text: str, where) -> tuple[int, list[str]]:
+    """(how many AS 2 citations `text` holds, each one that cites a paragraph not saying what its sentence is about)."""
+    wrong, seen = [], 0
+    for m in _CITATION.finditer(text):
+        seen += 1
+        cited = [g for g in m.groups() if g]
+        for n in cited:
+            _paragraph(n)
+        window = _sentence(text, m.start(), m.end())
+        topics = [(name, paras) for name, rx, paras in TOPICS if re.search(rx, window, re.I)]
+        if not topics:
+            continue
+        allowed = set().union(*(paras for _name, paras in topics))
+        if not set(cited) & allowed:
+            wrong.append(f"{where(m.start())} cites {m.group(0)!r} beside "
+                         f"{', '.join(name for name, _p in topics)} (AS 2 says it in {sorted(allowed)})")
+    return seen, wrong
+
+
 def test_every_as_2_citation_names_a_paragraph_that_says_what_its_sentence_is_about():
     wrong, seen = [], 0
     for path in _sources():
         text = path.read_text(encoding="utf-8", errors="replace")
-        for m in _CITATION.finditer(text):
-            seen += 1
-            cited = [g for g in m.groups() if g]
-            for n in cited:
-                _paragraph(n)
-            window = _sentence(text, m.start(), m.end())
-            topics = [(name, paras) for name, rx, paras in TOPICS if re.search(rx, window, re.I)]
-            if not topics:
-                continue
-            allowed = set().union(*(paras for _name, paras in topics))
-            if not set(cited) & allowed:
-                line = text[:m.start()].count("\n") + 1
-                wrong.append(f"{path.relative_to(REPO)}:{line} cites {m.group(0)!r} beside "
-                             f"{', '.join(name for name, _p in topics)} (AS 2 says it in {sorted(allowed)})")
+        n, bad = _wrong_citations(text, lambda at: f"{path.relative_to(REPO)}:{text[:at].count(chr(10)) + 1}")
+        seen += n
+        wrong += bad
     assert seen >= 40, seen  # the scan sees the citations
+    assert not wrong, "\n".join(wrong)
+
+
+MIGRATIONS = API / "migrations"
+_COMMENT = re.compile(r"COMMENT ON (\w+) ([\w.]+(?:\([^)]*\))?) IS\s+((?:'(?:[^']|'')*'\s*)+);")
+
+
+def _live_comments() -> dict[str, tuple[str, str]]:
+    """Each database object's comment as a database built from the migrations holds it: the LAST `COMMENT ON` any migration
+    wrote for it, by number. An applied migration is never edited, so a wrong citation in a comment is put right by a later
+    migration restating it (812 did for 394, 398 and 408), and only the restated one is the comment the database carries."""
+    def number(path: Path) -> int:
+        return int(re.match(r"\d+", path.name).group(0))
+    out: dict[str, tuple[str, str]] = {}
+    for path in sorted((p for p in MIGRATIONS.glob("[0-9]*.sql") if not p.name.endswith("_rollback.sql")), key=number):
+        for m in _COMMENT.finditer(path.read_text(encoding="utf-8")):
+            body = "".join(re.findall(r"'((?:[^']|'')*)'", m.group(3))).replace("''", "'")
+            name = re.sub(r"\s+", " ", m.group(2))
+            out[f"{m.group(1)} {name}"] = (path.name, body)
+    return out
+
+
+def test_every_database_comment_as_the_database_holds_it_cites_the_paragraph_that_says_it():
+    wrong, seen = [], 0
+    for obj, (migration, body) in _live_comments().items():
+        n, bad = _wrong_citations(body, lambda _at: f"{obj} (last written by {migration})")
+        seen += n
+        wrong += bad
+    assert seen >= 5, seen  # the reader sees the comments that cite AS 2
     assert not wrong, "\n".join(wrong)
 
 

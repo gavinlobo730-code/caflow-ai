@@ -28,6 +28,7 @@ import { CostFormulaPanel } from "@/components/inventory/CostFormulaPanel";
 import { LocationsAndBatches } from "@/components/inventory/LocationsAndBatches";
 import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
 import { ReorderPanel } from "@/components/inventory/ReorderPanel";
+import { BillsOfMaterialsPanel } from "@/components/inventory/BillsOfMaterialsPanel";
 import { UnrecordedStockPanel } from "@/components/inventory/UnrecordedStockPanel";
 import { NrvReviewPanel } from "@/components/inventory/NrvReviewPanel";
 
@@ -469,7 +470,7 @@ export default function InventoryPage() {
       </div>
 
       <div className="flex-1 overflow-y-auto px-6 pb-6 min-h-0">
-        {/* INV-02 — AS-2 par. 14's cost formula. Above the register because
+        {/* INV-02 — AS-2 par. 16's cost formula. Above the register because
             it is what every value in it was computed on, and a CA reading a
             closing stock figure needs to know which formula produced it. */}
         <div className="mb-4">
@@ -535,6 +536,12 @@ export default function InventoryPage() {
             keeps no goods. */}
         <div className="mb-4">
           <ReorderPanel clientId={clientId} asOf={asAt || todayIstISO()} />
+        </div>
+
+        {/* POST-B-217 — what each finished good is made of. Last, because it describes how goods are made rather than what is held,
+            and it moves no stock: a recipe values nothing and posts nothing. The goods offered are this page's own register. */}
+        <div className="mb-4">
+          <BillsOfMaterialsPanel clientId={clientId} goods={items} />
         </div>
       </div>
 
