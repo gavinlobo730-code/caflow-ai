@@ -1,0 +1,5086 @@
+{
+ "_what": "The Income Tax Department's table of 1961 to 2025 sections, each numbered 2025 section checked against the heading the Income-tax Act 2025 itself prints for it. Written by scripts/build_act_2025_correlation.py; do not edit by hand.",
+ "sources": {
+  "income-tax-act-2025-navigator.txt": "388564f36811eb9429d50bb1599d9406b5eafe605eea2ee81ba54cc9fb5ee0ce",
+  "income-tax-act-2025.txt": "276f7978f27e6a797de00aa84e60ce7e5a2f9a664d02e02a1166ca26295ff196"
+ },
+ "confirming_share": 0.5,
+ "rows": [
+  {
+   "s1961": "1",
+   "heading_1961": "Short title, extent and commencement.",
+   "s2025": "1",
+   "heading_2025": "Short title, extent and commencement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "2",
+   "heading_1961": "Definitions.",
+   "s2025": "2",
+   "heading_2025": "Definitions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "2(15)(Proviso)",
+   "heading_1961": "Definitions.",
+   "s2025": "346",
+   "heading_2025": "Restriction on commercial activities by registered non-profit organisation, carrying out advancement of any other object of general public",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "3",
+   "heading_1961": "Previous year\" defined.",
+   "s2025": "3",
+   "heading_2025": "Definition of “tax year”.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "4",
+   "heading_1961": "Charge of income-tax.",
+   "s2025": "4",
+   "heading_2025": "Charge of income-tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "5",
+   "heading_1961": "Scope of total income.",
+   "s2025": "5",
+   "heading_2025": "Scope of total income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "5A",
+   "heading_1961": "Apportionment of income between spouses governed by Portuguese Civil Code.",
+   "s2025": "10",
+   "heading_2025": "Apportionment of income between spouses governed by Portuguese Civil Code.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "6",
+   "heading_1961": "Residence in India.",
+   "s2025": "6",
+   "heading_2025": "Residence in India.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "7",
+   "heading_1961": "Income deemed to be received.",
+   "s2025": "7(1)",
+   "heading_2025": "Income deemed to be received and dividend deemed to be income in a tax year.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "8",
+   "heading_1961": "Dividend income.",
+   "s2025": "7(2)",
+   "heading_2025": "Income deemed to be received and dividend deemed to be income in a tax year.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "9",
+   "heading_1961": "Income deemed to accrue or arise in India.",
+   "s2025": "9",
+   "heading_2025": "Income deemed to accrue or arise in India.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "9A",
+   "heading_1961": "Certain activities not to constitute business connection in India.",
+   "s2025": "9(12)",
+   "heading_2025": "Income deemed to accrue or arise in India.",
+   "agreement": 0.2,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "9B",
+   "heading_1961": "Income on receipt of capital asset or stock in trade by specified person from specified entity.",
+   "s2025": "8",
+   "heading_2025": "Income on receipt of capital asset or stock-in-trade by specified person from specified entity.",
+   "agreement": 0.88,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "10",
+   "heading_1961": "Incomes not included in total income.",
+   "s2025": "11",
+   "heading_2025": "Incomes not included in total income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "10AA",
+   "heading_1961": "Special provisions in respect of newly established Units in Special Economic Zones.",
+   "s2025": "144",
+   "heading_2025": "Special provisions in respect of newly established Units in Special Economic Zones.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(1)(a)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "336",
+   "heading_2025": "Taxable regular income.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(1)(b)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "336",
+   "heading_2025": "Taxable regular income.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(1)(d)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "339",
+   "heading_2025": null,
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(1)(Explanation)(3A)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "340",
+   "heading_2025": "donation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(2)(b)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(4)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(2)(c)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(1)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(2)(Proviso)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(3)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(2)(Explanation)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(2)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(3A)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(5)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(3A)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "342(6)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(4)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "344",
+   "heading_2025": "Business undertaking held as property.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "11(4A)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "345",
+   "heading_2025": "Restriction on commercial activities by a registered non-profit organisation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(5)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "350",
+   "heading_2025": "Permitted modes of investment.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "11(7)",
+   "heading_1961": "Income from property held for charitable or religious purposes.",
+   "s2025": "333",
+   "heading_2025": "Switching over of regimes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(ac)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "332(3)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(ac)(Proviso)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "332(4)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(ac)(Proviso)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "332(9)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(b)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "347",
+   "heading_2025": "Books of account.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(b)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "348",
+   "heading_2025": "Audit.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(1)(ba)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "349",
+   "heading_2025": "Return of income.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12A(2)",
+   "heading_1961": "Conditions for applicability of sections 11 and 12.",
+   "s2025": "332(3)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12AB(1)",
+   "heading_1961": "Procedure for fresh registration.",
+   "s2025": "332(7)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "12AB(3)",
+   "heading_1961": "Procedure for fresh registration.",
+   "s2025": "332(3)",
+   "heading_2025": "Application for registration.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "12AB(4)",
+   "heading_1961": "Procedure for fresh registration.",
+   "s2025": "351(2)",
+   "heading_2025": "Specified violation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "12AB(5)",
+   "heading_1961": "Procedure for fresh registration.",
+   "s2025": "351(3)",
+   "heading_2025": "Specified violation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13(1)(d)",
+   "heading_1961": "Section 11 not to apply in certain case.",
+   "s2025": "350",
+   "heading_2025": "Permitted modes of investment.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13(10)",
+   "heading_1961": "Section 11 not to apply in certain case.",
+   "s2025": "353",
+   "heading_2025": "Other violations.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13(11)",
+   "heading_1961": "Section 11 not to apply in certain case.",
+   "s2025": "353",
+   "heading_2025": "Other violations.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13(8)",
+   "heading_1961": "Section 11 not to apply in certain case.",
+   "s2025": "346",
+   "heading_2025": "Restriction on commercial activities by registered non-profit organisation, carrying out advancement of any other object of general public",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13(9)",
+   "heading_1961": "Section 11 not to apply in certain case.",
+   "s2025": "342(1)",
+   "heading_2025": "Accumulated income.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "13A",
+   "heading_1961": "Special provision relating to incomes of political parties.",
+   "s2025": "12",
+   "heading_2025": "Incomes not included in total income of political parties and electoral trusts.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "13B",
+   "heading_1961": "Special provisions relating to voluntary contributions received by electoral trust.",
+   "s2025": "12",
+   "heading_2025": "Incomes not included in total income of political parties and electoral trusts.",
+   "agreement": 0.12,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "14",
+   "heading_1961": "Heads of Income.",
+   "s2025": "13",
+   "heading_2025": "Heads of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "14A",
+   "heading_1961": "Expenditure incurred in relation to income not includible in total income.",
+   "s2025": "14",
+   "heading_2025": "Income not forming part of total income and expenditure in relation to such income.",
+   "agreement": 0.71,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "15",
+   "heading_1961": "Salaries.",
+   "s2025": "15",
+   "heading_2025": "Salaries.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "16",
+   "heading_1961": "Deductions from salaries.",
+   "s2025": "19",
+   "heading_2025": "Deductions from salaries.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "17(1)",
+   "heading_1961": "\"Salary\", \"perquisite\" and \"profits in lieu of salary\" defined.",
+   "s2025": "16",
+   "heading_2025": "salary.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "17(2)",
+   "heading_1961": "\"Salary\", \"perquisite\" and \"profits in lieu of salary\" defined.",
+   "s2025": "17",
+   "heading_2025": "Perquisite.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "17(3)",
+   "heading_1961": "\"Salary\", \"perquisite\" and \"profits in lieu of salary\" defined.",
+   "s2025": "18",
+   "heading_2025": "Profits in lieu of salary.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "22",
+   "heading_1961": "Income from house property.",
+   "s2025": "20",
+   "heading_2025": "Income from house property.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "23",
+   "heading_1961": "Annual value how determined.",
+   "s2025": "21",
+   "heading_2025": "Determination of annual value.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "24",
+   "heading_1961": "Deductions from income from house property.",
+   "s2025": "22",
+   "heading_2025": "Deductions from income from house property.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "25",
+   "heading_1961": "Amounts not deductible from income from house property.",
+   "s2025": "23",
+   "heading_2025": "Arrears of rent and unrealised rent received subsequently.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "25A",
+   "heading_1961": "Special provision for arrears of rent and unrealised rent received subsequently.",
+   "s2025": "23",
+   "heading_2025": "Arrears of rent and unrealised rent received subsequently.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "26",
+   "heading_1961": "Property owned by co-owners.",
+   "s2025": "24",
+   "heading_2025": "Property owned by co-owners.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "27",
+   "heading_1961": "\"Owner of house property\", \"annual charge\", etc., defined.",
+   "s2025": "25",
+   "heading_2025": null,
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "28",
+   "heading_1961": "Profits and gains of business or profession.",
+   "s2025": "26",
+   "heading_2025": "Income under head “Profits and gains of business or profession”.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "29",
+   "heading_1961": "Manner of computing profits and gains of business or profession.",
+   "s2025": "27",
+   "heading_2025": "Manner of computing profits and gains of business or profession.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "30",
+   "heading_1961": "Rent, rates, taxes, repairs and insurance for buildings.",
+   "s2025": "28",
+   "heading_2025": "Rent, rates, taxes, repairs and insurance.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "31",
+   "heading_1961": "Repairs and insurance of machinery, plant and furniture.",
+   "s2025": "28",
+   "heading_2025": "Rent, rates, taxes, repairs and insurance.",
+   "agreement": 0.4,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "32",
+   "heading_1961": "Depreciation.",
+   "s2025": "33",
+   "heading_2025": "depreciation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35",
+   "heading_1961": "Expenditure on scientific research.",
+   "s2025": "45",
+   "heading_2025": "Expenditure on scientific research.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35ABA",
+   "heading_1961": "Expenditure for obtaining right to use spectrum for telecommunication services.",
+   "s2025": "52",
+   "heading_2025": "Amortisation of expenditure for telecommunications services, amalgamation, demerger, scheme of voluntary retirement, etc.",
+   "agreement": 0.29,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "35ABB",
+   "heading_1961": "Expenditure for obtaining license to operate telecommunication services.",
+   "s2025": "52",
+   "heading_2025": "Amortisation of expenditure for telecommunications services, amalgamation, demerger, scheme of voluntary retirement, etc.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "35AD",
+   "heading_1961": "Deduction in respect of expenditure on specified business.",
+   "s2025": "46",
+   "heading_2025": "Capital expenditure of specified business.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35CCC",
+   "heading_1961": "Expenditure on agricultural extension project.",
+   "s2025": "47",
+   "heading_2025": "Expenditure on agricultural extension project and skill development project.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35CCD",
+   "heading_1961": "Expenditure on skill development project.",
+   "s2025": "47",
+   "heading_2025": "Expenditure on agricultural extension project and skill development project.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35D",
+   "heading_1961": "Amortisation of certain preliminary expenses.",
+   "s2025": "44",
+   "heading_2025": "Amortisation of certain preliminary expenses.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35DD",
+   "heading_1961": "Amortisation of expenditure in case of amalgamation or demerger.",
+   "s2025": "52",
+   "heading_2025": "Amortisation of expenditure for telecommunications services, amalgamation, demerger, scheme of voluntary retirement, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35DDA",
+   "heading_1961": "Amortisation of expenditure incurred under voluntary retirement scheme.",
+   "s2025": "52",
+   "heading_2025": "Amortisation of expenditure for telecommunications services, amalgamation, demerger, scheme of voluntary retirement, etc.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "35E",
+   "heading_1961": "Deduction for expenditure on prospecting, etc for certain minerals.",
+   "s2025": "51",
+   "heading_2025": "certain minerals.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "37",
+   "heading_1961": "General.",
+   "s2025": "34",
+   "heading_2025": "General conditions for allowable deductions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "40",
+   "heading_1961": "Amounts not deductible.",
+   "s2025": "35",
+   "heading_2025": "Amounts not deductible in certain circumstances.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "41",
+   "heading_1961": "Profits chargeable to tax.",
+   "s2025": "38",
+   "heading_2025": "Certain sums deemed as profits and gains of business or profession.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "42",
+   "heading_1961": "Special provisions for deductions in the case of business for prospecting, etc. For mineral oils.",
+   "s2025": "54",
+   "heading_2025": "Business of prospecting for mineral oils.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43A",
+   "heading_1961": "Special provisions consequential to change in rate of exchange of currency.",
+   "s2025": "42",
+   "heading_2025": "Capitalising impact of foreign exchange fluctuation.",
+   "agreement": 0.2,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "43AA",
+   "heading_1961": "Taxation of foreign exchange fluctuation.",
+   "s2025": "43",
+   "heading_2025": "Taxation of foreign exchange fluctuation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43B",
+   "heading_1961": "Certain deductions to be only on actual payments.",
+   "s2025": "37",
+   "heading_2025": "Certain deductions allowed on actual payment basis only.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43C",
+   "heading_1961": "Special provision for computation of cost of acquisition of certain assets.",
+   "s2025": "40",
+   "heading_2025": "Special provision for computation of cost of acquisition of certain assets.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43CA",
+   "heading_1961": "Special provision for full value of consideration for transfer of assets other than capital assets in certain cases",
+   "s2025": "53",
+   "heading_2025": "Full value of consideration for transfer of assets other than capital assets in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43CB",
+   "heading_1961": "Computation of income from construction and service contracts.",
+   "s2025": "57",
+   "heading_2025": "Revenue recognition for construction and service contracts.",
+   "agreement": 0.6,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "43D",
+   "heading_1961": "Special provision in case of income of public financial institutions, [public companies,], etc.",
+   "s2025": "56",
+   "heading_2025": "Special provision in case of interest income of specified financial institutions.",
+   "agreement": 0.71,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44",
+   "heading_1961": "Insurance business.",
+   "s2025": "55",
+   "heading_2025": "Insurance business.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44A",
+   "heading_1961": "Special provision in the case of trade, profession or similar association.",
+   "s2025": "50",
+   "heading_2025": "in case of trade, profession or similar association.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44AA",
+   "heading_1961": "Maintenance of accounts by certain persons carrying on profession or business.",
+   "s2025": "62",
+   "heading_2025": "Maintenance of books of account.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44AB",
+   "heading_1961": "Audit of accounts by certain persons carrying on profession or business.",
+   "s2025": "63",
+   "heading_2025": "Tax audit.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44AD",
+   "heading_1961": "Special provision for computing profits and gains of business on presumptive basis.",
+   "s2025": "58",
+   "heading_2025": "Special provision for computing profits and gains of business or profession on presumptive basis in case of certain residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44ADA",
+   "heading_1961": "Special provision for computing profits and gains of profession on presumptive basis.",
+   "s2025": "58",
+   "heading_2025": "Special provision for computing profits and gains of business or profession on presumptive basis in case of certain residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44AE",
+   "heading_1961": "Special provision for computing profits and gains of business of plying, hiring or leasing goods carriages .",
+   "s2025": "58",
+   "heading_2025": "Special provision for computing profits and gains of business or profession on presumptive basis in case of certain residents.",
+   "agreement": 0.6,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44B",
+   "heading_1961": "Special provision for computing profits and gains of shipping business in the case of non- residents.",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.44,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44BB",
+   "heading_1961": "Special provision for computing profits and gains in connection with the business of exploration, etc. Of mineral oils.",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.3,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44BBA",
+   "heading_1961": "Special provision for computing profits and gains of the business of operation of aircraft in the case of non-residents.",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44BBB",
+   "heading_1961": "Special provision for computing profits and gains of foreign companies engaged in the business of civil constructions, etc. In certain turnkey power projects.",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.3,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44BBC",
+   "heading_1961": "Special provision for computing profits and gains of the business of operation of cruise ships in the case of non-residents.",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.3,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44BBD",
+   "heading_1961": "providing services or technology for setting up an electronics manufacturing facility or in",
+   "s2025": "61",
+   "heading_2025": "Special provision for computation of income on presumptive basis in respect of certain business activities of certain non-",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44C",
+   "heading_1961": "Deduction of head office expenditure in the case of non-residents.",
+   "s2025": "60",
+   "heading_2025": "Deduction of head office expenditure in case of non-residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "44DA",
+   "heading_1961": "Special provision for computing income by way of royalties, etc., in the case of non-residents.",
+   "s2025": "59",
+   "heading_2025": "Computation of royalty and fee for technical services in hands of non-residents.",
+   "agreement": 0.14,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "44DB",
+   "heading_1961": "Special provision for computing deductions in the case of business reorganization of co- operative banks.",
+   "s2025": "65",
+   "heading_2025": "Interpretation for purposes of section 64",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "45",
+   "heading_1961": "Capital gains.",
+   "s2025": "67",
+   "heading_2025": "Capital gains.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "46",
+   "heading_1961": "Capital gains on distribution of assets by companies in liquidation.",
+   "s2025": "68",
+   "heading_2025": "Capital gains on distribution of assets by companies in liquidation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "46A",
+   "heading_1961": "Capital gains on purchase by company of its own shares or other specified securities.",
+   "s2025": "69",
+   "heading_2025": "Capital gains on purchase by company of its own shares or other specified securities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "47",
+   "heading_1961": "Transactions not regarded as transfer.",
+   "s2025": "70",
+   "heading_2025": "Transactions not regarded as transfer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "47A",
+   "heading_1961": "Withdrawal of exemption in certain cases.",
+   "s2025": "71",
+   "heading_2025": "Withdrawal of exemption in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "48",
+   "heading_1961": "Mode of computation of capital gains.",
+   "s2025": "72",
+   "heading_2025": "Mode of computation of capital gains.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "49",
+   "heading_1961": "Cost with reference to certain modes of acquisition.",
+   "s2025": "73",
+   "heading_2025": "Cost with reference to certain modes of acquisition.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50",
+   "heading_1961": "Special provision for computation of capital gains in case of depreciable assets.",
+   "s2025": "74",
+   "heading_2025": "Special provision for computation of capital gains in case of depreciable assets.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50A",
+   "heading_1961": "Special provision for cost of acquisition in case of depreciable asset.",
+   "s2025": "75",
+   "heading_2025": "Special provision for cost of acquisition in case of depreciable asset.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50AA",
+   "heading_1961": "Special provision for computation of capital gains in case of Market Linked Debenture.",
+   "s2025": "76",
+   "heading_2025": "Special provision for computation of capital gains in case of Market Linked Debenture.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50B",
+   "heading_1961": "Special provision for computation of capital gains in case of slump sale.",
+   "s2025": "77",
+   "heading_2025": "Special provision for computation of capital gains in case of slump sale.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50C",
+   "heading_1961": "Special provision for full value of consideration in certain cases.",
+   "s2025": "78",
+   "heading_2025": "Special provision for full value of consideration in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50CA",
+   "heading_1961": "Special provision for full value of consideration for transfer of share other than quoted share.",
+   "s2025": "79",
+   "heading_2025": "Special provision for full value of consideration for transfer of share other than quoted share.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "50D",
+   "heading_1961": "Fair market value considered to be full value of consideration in certain cases.",
+   "s2025": "80",
+   "heading_2025": "Fair market value deemed to be full value of consideration in certain cases.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "51",
+   "heading_1961": "Advance money received.",
+   "s2025": "81",
+   "heading_2025": "Advance money received.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54",
+   "heading_1961": "Profit on sale of property used for residence.",
+   "s2025": "82",
+   "heading_2025": "Profit on sale of property used for residence.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54B",
+   "heading_1961": "Capital gains on transfer of land used for agricultural purposes not to be charged in certain cases",
+   "s2025": "83",
+   "heading_2025": "Capital gains on transfer of land used for agricultural purposes not to be charged in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54D",
+   "heading_1961": "Capital gains on compulsory acquisition of lands and buildings not to be charged in certain cases.",
+   "s2025": "84",
+   "heading_2025": "Capital gains on compulsory acquisition of lands and buildings not to be charged in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54EC",
+   "heading_1961": "Capital gains not to be charged on investment in certain bonds.",
+   "s2025": "85",
+   "heading_2025": "Capital gains not to be charged on investment in certain bonds.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54F",
+   "heading_1961": "Capital gains on transfer of certain capital assets not to be charged in case of investment in residential house.",
+   "s2025": "86",
+   "heading_2025": "Capital gains on transfer of certain capital assets not to be charged in case of investment in residential house.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54G",
+   "heading_1961": "Exemption of capital gains on transfer of assets in cases of shifting of industrial undertaking from urban area.",
+   "s2025": "87",
+   "heading_2025": "Exemption of capital gains on transfer of assets in cases of shifting of industrial undertaking from urban area.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54GA",
+   "heading_1961": "Exemption of capital gains on transfer of assets in cases of shifting of industrial undertaking from urban area to any Special Economic Zone.",
+   "s2025": "88",
+   "heading_2025": "Exemption of capital gains on transfer of assets in cases of shifting of industrial undertaking from urban area to any Special Economic Zone.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "54H",
+   "heading_1961": "Extension of time for acquiring new asset or depositing or investing amount of capital gains.",
+   "s2025": "89",
+   "heading_2025": "Extension of time for acquiring new asset or depositing or investing amount of capital gains.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "55",
+   "heading_1961": "Meaning of “adjusted”, “cost of improvement” and “cost of acquisition”.",
+   "s2025": "90",
+   "heading_2025": "Meaning of “adjusted”, “cost of improvement” and “cost of acquisition”.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "55A",
+   "heading_1961": "Reference to Valuation Officer",
+   "s2025": "91",
+   "heading_2025": "Reference to Valuation Officer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "56",
+   "heading_1961": "Income from other sources.",
+   "s2025": "92",
+   "heading_2025": "Income from other sources.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "57",
+   "heading_1961": "Deductions.",
+   "s2025": "93",
+   "heading_2025": "Deductions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "58",
+   "heading_1961": "Amounts not deductible.",
+   "s2025": "94",
+   "heading_2025": "Amounts not deductible.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "59",
+   "heading_1961": "Profits chargeable to tax.",
+   "s2025": "95",
+   "heading_2025": "Profits chargeable to tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "60",
+   "heading_1961": "Transfer of income where there is no transfer of assets.",
+   "s2025": "96",
+   "heading_2025": "Transfer of income without transfer of assets.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "61",
+   "heading_1961": "Revocable transfer of assets.",
+   "s2025": "97",
+   "heading_2025": "Chargeability of income in transfer of assets.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "62",
+   "heading_1961": "Transfer irrevocable for a specified period.",
+   "s2025": "97",
+   "heading_2025": "Chargeability of income in transfer of assets.",
+   "agreement": 0.25,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "63",
+   "heading_1961": "\"Transfer\" and \"revocable transfer\" defined.",
+   "s2025": "98",
+   "heading_2025": "“revocable transfer” defined.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "64",
+   "heading_1961": "Income of individual to include income of spouse, minor child, etc.",
+   "s2025": "99",
+   "heading_2025": "Income of individual to include income of spouse, minor child, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "65",
+   "heading_1961": "Liability of person in respect of income included in the income of another person.",
+   "s2025": "100",
+   "heading_2025": "Liability of person in respect of income included in income of another person.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "66",
+   "heading_1961": "Total income.",
+   "s2025": "101",
+   "heading_2025": "Total income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "67A",
+   "heading_1961": "Method of computing a member's share in income of association of persons or body of individuals",
+   "s2025": "309",
+   "heading_2025": "Method of computing a member’s share in income of association of persons or body of individuals.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "68",
+   "heading_1961": "Cash credits.",
+   "s2025": "102",
+   "heading_2025": "Unexplained credits.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "69",
+   "heading_1961": "Unexplained investments.",
+   "s2025": "103",
+   "heading_2025": "Unexplained investment.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "69A",
+   "heading_1961": "Unexplained money, etc.",
+   "s2025": "104",
+   "heading_2025": "Unexplained asset.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "69C",
+   "heading_1961": "Unexplained expenditure, etc.",
+   "s2025": "105",
+   "heading_2025": "Unexplained expenditure.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "69D",
+   "heading_1961": "Amount borrowed or repaid on hundi.",
+   "s2025": "106",
+   "heading_2025": "borrowed or repaid through negotiable instrument, hundi, etc.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "70",
+   "heading_1961": "Set off of loss from one source against income from another source under the same head of income.",
+   "s2025": "108",
+   "heading_2025": "Set off of losses under same head of income.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "71",
+   "heading_1961": "Set off of loss from one head against income from another.",
+   "s2025": "109",
+   "heading_2025": "Set off of losses under any other head of income.",
+   "agreement": 0.8,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "71B",
+   "heading_1961": "Carry forward and set off of loss from house property.",
+   "s2025": "110",
+   "heading_2025": "Carry forward and set off of loss from house property.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "72",
+   "heading_1961": "Carry forward and set off of business losses.",
+   "s2025": "112",
+   "heading_2025": "Carry forward and set off of business loss.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "72A",
+   "heading_1961": "Provisions relating to carry forward and set off of accumulated loss and unabsorbed depreciation allowance in amalgamation or demerger, etc.",
+   "s2025": "116",
+   "heading_2025": "Treatment of accumulated losses and unabsorbed depreciation in amalgamation or demerger, etc.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "72AA",
+   "heading_1961": "Carry forward and set off of accumulated loss and unabsorbed depreciation allowance in scheme of amalgamation in certain cases.",
+   "s2025": "117",
+   "heading_2025": "Treatment of accumulated losses and unabsorbed depreciation in scheme of amalgamation in certain cases.",
+   "agreement": 0.71,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "72AB",
+   "heading_1961": "Provisions relating to carry forward and set-off of accumulated loss and unabsorbed depreciation allowance in business reorganisation of co-operative banks.",
+   "s2025": "118",
+   "heading_2025": "Carry forward and set off of losses and unabsorbed depreciation in business reorganisation of co-operative banks.",
+   "agreement": 0.73,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "73",
+   "heading_1961": "Losses in speculation business.",
+   "s2025": "113",
+   "heading_2025": "Set off and carry forward of losses computed in respect of speculation business.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "73A",
+   "heading_1961": "Carry forward and set off of losses by specified business.",
+   "s2025": "114",
+   "heading_2025": "Set off and carry forward of losses computed in respect of specified business.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "74",
+   "heading_1961": "Losses under the head \"Capital gains\".",
+   "s2025": "111",
+   "heading_2025": "Carry forward and set off of loss from Capital gains.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "74A",
+   "heading_1961": "Losses from certain specified sources falling under the head \"Income from other sources\".",
+   "s2025": "115",
+   "heading_2025": "Set off and carry forward of losses from specified activity.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "78",
+   "heading_1961": "Carry forward and set off of losses in case of change in constitution of firm or on succession.",
+   "s2025": "119",
+   "heading_2025": "Carry forward and set off of losses not permissible in certain cases.",
+   "agreement": 0.71,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "79",
+   "heading_1961": "Carry forward and set off of losses in case of certain companies.",
+   "s2025": "119",
+   "heading_2025": "Carry forward and set off of losses not permissible in certain cases.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "79A",
+   "heading_1961": "No set off of losses consequent to search, requisition and survey.",
+   "s2025": "120",
+   "heading_2025": "No set off of losses against undisclosed income consequent to search, requisition and survey.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80",
+   "heading_1961": "Submission of return for losses.",
+   "s2025": "121",
+   "heading_2025": "Submission of return for losses.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80A",
+   "heading_1961": "Deductions to be made in computing total income",
+   "s2025": "122",
+   "heading_2025": "Deductions to be made in computing total income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80C",
+   "heading_1961": "Deduction for insurance premia, deferred annuity, contributions to provident fund, etc.",
+   "s2025": "123",
+   "heading_2025": "Deduction for life insurance premia, deferred annuity, contributions to provident fund, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80CCD",
+   "heading_1961": "Deduction in respect of employer contribution to pension scheme of Central Government",
+   "s2025": "124",
+   "heading_2025": "Deduction in respect of employer and assessee contribution to pension scheme of Central Government.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80CCH",
+   "heading_1961": "Deduction in respect of contribution to Agnipath Scheme.",
+   "s2025": "125",
+   "heading_2025": "Deduction in respect of contribution to Agnipath Scheme.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80D",
+   "heading_1961": "Deduction in respect of health insurance premia.",
+   "s2025": "126",
+   "heading_2025": "Deduction in respect of health insurance premia.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80DD",
+   "heading_1961": "Deduction in respect of maintenance including medical treatment of a dependant who is a person with disability.",
+   "s2025": "127",
+   "heading_2025": "Deduction in respect of maintenance including medical treatment of a dependant who is a person with disability.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80DDB",
+   "heading_1961": "Deduction in respect of medical treatment, etc.",
+   "s2025": "128",
+   "heading_2025": "Deduction in respect of medical treatment, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80E",
+   "heading_1961": "Deduction in respect of interest on loan taken for higher education.",
+   "s2025": "129",
+   "heading_2025": "Deduction in respect of interest on loan taken for higher education.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80EE",
+   "heading_1961": "Deduction in respect of interest on loan taken for certain house property.",
+   "s2025": "130",
+   "heading_2025": "Deduction in respect of interest on loan taken for residential house property.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80EEA",
+   "heading_1961": "Deduction in respect of interest on loan taken for certain house property.",
+   "s2025": "131",
+   "heading_2025": "Deduction in respect of interest on loan taken for certain house property.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80EEB",
+   "heading_1961": "Deduction in respect of purchase of electric vehicle.",
+   "s2025": "132",
+   "heading_2025": "Deduction in respect of purchase of electric vehicle.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80G",
+   "heading_1961": "Deduction in respect of donations to certain funds, charitable institutions, etc.",
+   "s2025": "133",
+   "heading_2025": "Deduction in respect of donations to certain funds, charitable institutions, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80G(5)",
+   "heading_1961": "Deduction in respect of donations to certain funds, charitable institutions, etc.",
+   "s2025": "354(1)",
+   "heading_2025": "Application for approval for purpose of section 133(1)(b)(ii).",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "80G(5)(Proviso)",
+   "heading_1961": "Deduction in respect of donations to certain funds, charitable institutions, etc.",
+   "s2025": "354(2)",
+   "heading_2025": "Application for approval for purpose of section 133(1)(b)(ii).",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "80GG",
+   "heading_1961": "Deductions in respect of rents paid.",
+   "s2025": "134",
+   "heading_2025": "Deductions in respect of rents paid.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80GGA",
+   "heading_1961": "Deduction in respect of certain donations for scientific research or rural development.",
+   "s2025": "135",
+   "heading_2025": "Deduction in respect of certain donations for scientific research or rural development.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80GGB",
+   "heading_1961": "Deduction in respect of contributions given by companies to political parties.",
+   "s2025": "136",
+   "heading_2025": "Deduction in respect of contributions given by companies to political parties.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80GGC",
+   "heading_1961": "Deduction in respect of contributions given by any person to political parties.",
+   "s2025": "137",
+   "heading_2025": "Deduction in respect of contributions given by any person to political parties.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80JJA",
+   "heading_1961": "Deduction for businesses engaged in collecting and processing of bio-degradable waste",
+   "s2025": "145",
+   "heading_2025": "Deduction for businesses engaged in collecting and processing of bio-degradable waste.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80JJAA",
+   "heading_1961": "Deduction in respect of additional employee cost",
+   "s2025": "146",
+   "heading_2025": "Deduction in respect of additional employee cost.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80LA",
+   "heading_1961": "Deductions for income of Offshore Banking Units and Units of International Financial Services Centre",
+   "s2025": "147",
+   "heading_2025": "Deductions for income of Offshore Banking Units and Units of International Financial Services Centre.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80M",
+   "heading_1961": "Deduction in respect of certain inter-corporate dividends",
+   "s2025": "148",
+   "heading_2025": "Deduction in respect of certain inter-corporate dividends.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80P",
+   "heading_1961": "Deduction in respect of income of co-operative societies.",
+   "s2025": "149",
+   "heading_2025": "Deduction in respect of income of co-operative societies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80PA",
+   "heading_1961": "Deduction in respect of certain income of Producer Companies.",
+   "s2025": "150",
+   "heading_2025": "Interpretation for purposes of section 149.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "80QQB",
+   "heading_1961": "Deduction in respect of royalty income, etc, of authors of certain books other than text-books",
+   "s2025": "151",
+   "heading_2025": "Deduction in respect of royalty income, etc., of authors of certain books other than text-books.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80RRB",
+   "heading_1961": "Deduction in respect of royalty on patents",
+   "s2025": "152",
+   "heading_2025": "respect of royalty on patents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80TTA",
+   "heading_1961": "Deduction for Interest on Deposits",
+   "s2025": "153",
+   "heading_2025": "Deduction for interest on deposits.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "80U",
+   "heading_1961": "Deduction in case of a person with disability",
+   "s2025": "154",
+   "heading_2025": "Deduction in case of a person with disability.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "86",
+   "heading_1961": "Share of member of an association of persons or body of individuals in the income of association or body",
+   "s2025": "310",
+   "heading_2025": "Share of member of association of persons or body of individuals in income of association or body.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "87",
+   "heading_1961": "Rebate to be allowed in computing income-tax.",
+   "s2025": "155",
+   "heading_2025": "Rebate to be allowed in computing income-tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "87A",
+   "heading_1961": "Rebate of income-tax in case of certain individuals.",
+   "s2025": "156",
+   "heading_2025": "Rebate of income-tax in case of certain individuals.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "89",
+   "heading_1961": "Relief when salary, etc., is paid in arrears or in advance",
+   "s2025": "157",
+   "heading_2025": "Relief when salary, etc., is paid in arrears or in advance.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "89A",
+   "heading_1961": "Relief from taxation in income from retirement benefit account maintained in a notified country.",
+   "s2025": "158",
+   "heading_2025": "Relief from taxation in income from retirement benefit account maintained in a notified country.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "90",
+   "heading_1961": "Agreement with foreign countries or specified territories.",
+   "s2025": "159",
+   "heading_2025": "Agreement with foreign countries or specified territories and adoption by Central Government of agreement between specified",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "90A",
+   "heading_1961": "Adoption by Central Government of agreement between specified associations for double taxation relief",
+   "s2025": "159",
+   "heading_2025": "Agreement with foreign countries or specified territories and adoption by Central Government of agreement between specified",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "91",
+   "heading_1961": "Countries with which no agreement exists.",
+   "s2025": "160",
+   "heading_2025": "Countries with which no agreement exists.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92",
+   "heading_1961": "Computation of income from international transaction having regard to arm's length price.",
+   "s2025": "161",
+   "heading_2025": "Computation of income from international transaction and specified domestic transaction having regard to arm’s length",
+   "agreement": 0.89,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92A",
+   "heading_1961": "Meaning of associated enterprise.",
+   "s2025": "162",
+   "heading_2025": "Meaning of associated enterprise.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92B",
+   "heading_1961": "Meaning of international transaction.",
+   "s2025": "163",
+   "heading_2025": "Meaning of international transaction.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92BA",
+   "heading_1961": "Meaning of specified domestic transaction.",
+   "s2025": "164",
+   "heading_2025": "Meaning of specified domestic transaction.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92C",
+   "heading_1961": "Computation of arm's length price.",
+   "s2025": "165",
+   "heading_2025": "Determination of arm’s length price.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92CA",
+   "heading_1961": "Reference to Transfer Pricing Officer.",
+   "s2025": "166",
+   "heading_2025": "Transfer Pricing Officer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92CB",
+   "heading_1961": "Power of Board to make safe harbour rules.",
+   "s2025": "167",
+   "heading_2025": "to make safe harbour rules.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92CC",
+   "heading_1961": "Advance pricing agreement.",
+   "s2025": "168",
+   "heading_2025": "Advance pricing agreement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92CD",
+   "heading_1961": "Effect to advance pricing agreement.",
+   "s2025": "169",
+   "heading_2025": "Effect to advance pricing agreement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92CE",
+   "heading_1961": "Secondary adjustment in certain cases.",
+   "s2025": "170",
+   "heading_2025": "Secondary adjustment in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92D",
+   "heading_1961": "Maintenance, keeping and furnishing of information and document by certain persons.",
+   "s2025": "171",
+   "heading_2025": "Maintenance, keeping and furnishing of information and document by certain persons.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92E",
+   "heading_1961": "Report from an accountant to be furnished by persons entering into international transaction or specified domestic transaction.",
+   "s2025": "172",
+   "heading_2025": "Report from an accountant to be furnished by persons entering into international transaction or specified domestic transaction.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "92F",
+   "heading_1961": "Definitions of certain terms relevant to computation of arm's length price, etc.",
+   "s2025": "173",
+   "heading_2025": null,
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "93",
+   "heading_1961": "Avoidance of income-tax by transactions resulting in transfer of income to non-residents.",
+   "s2025": "174",
+   "heading_2025": "Avoidance of income-tax by transactions resulting in transfer of income to non-residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "94",
+   "heading_1961": "Avoidance of tax by certain transactions in securities.",
+   "s2025": "175",
+   "heading_2025": "Avoidance of tax by certain transactions in securities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "94A",
+   "heading_1961": "Special measures in respect of transactions with persons located in notified jurisdictional area.",
+   "s2025": "176",
+   "heading_2025": "Special measures in respect of transactions with persons located in notified jurisdictional area.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "94B",
+   "heading_1961": "Limitation on interest deduction in certain cases.",
+   "s2025": "177",
+   "heading_2025": "Limitation on interest deduction in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "95",
+   "heading_1961": "Applicability of General Anti-Avoidance Rule.",
+   "s2025": "178",
+   "heading_2025": "Applicability of General Anti-Avoidance Rule.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "96",
+   "heading_1961": "Impermissible avoidance arrangement.",
+   "s2025": "179",
+   "heading_2025": "Impermissible avoidance arrangement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "97",
+   "heading_1961": "Arrangement to lack commercial substance.",
+   "s2025": "180",
+   "heading_2025": "Arrangement to lack commercial substance.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "98",
+   "heading_1961": "Consequences of impermissible avoidance arrangement.",
+   "s2025": "181",
+   "heading_2025": "Consequences of impermissible avoidance arrangement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "99",
+   "heading_1961": "Treatment of connected person and accommodating party.",
+   "s2025": "182",
+   "heading_2025": "Treatment of connected person and accommodating party.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "100",
+   "heading_1961": "Application of this Chapter.",
+   "s2025": "183",
+   "heading_2025": "Application of this Chapter.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "101",
+   "heading_1961": "Framing of guidelines.",
+   "s2025": "183",
+   "heading_2025": "Application of this Chapter.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "102",
+   "heading_1961": "Definitions.",
+   "s2025": "184",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "110",
+   "heading_1961": "Determination of tax where total income includes income on which no tax is payable.",
+   "s2025": "190",
+   "heading_2025": "Determination of tax where total income includes income on which no tax is payable.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "111",
+   "heading_1961": "Tax on accumulated balance of recognised provident fund.",
+   "s2025": "191",
+   "heading_2025": "Tax on accumulated balance of recognised provident fund.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "111A",
+   "heading_1961": "Tax on short-term capital gains in certain cases.",
+   "s2025": "196",
+   "heading_2025": "Tax on short-term capital gains in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "112",
+   "heading_1961": "Tax on long-term capital gains.",
+   "s2025": "197",
+   "heading_2025": "Tax on long-term capital gains.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "112A",
+   "heading_1961": "Tax on long-term capital gains in certain cases.",
+   "s2025": "198",
+   "heading_2025": "Tax on long-term capital gains in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "113",
+   "heading_1961": "Tax in the case of block assessment of search cases.",
+   "s2025": "192",
+   "heading_2025": "Tax in case of block assessment of search cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115A",
+   "heading_1961": "Tax on dividends, royalty and technical service fees in case of foreign companies.",
+   "s2025": "207",
+   "heading_2025": "Tax on dividends, royalty and fees for technical service in case of foreign companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115AB",
+   "heading_1961": "Tax on income from units purchased in foreign currency or capital gains arising from their transfer.",
+   "s2025": "208",
+   "heading_2025": "Tax on income from units purchased in foreign currency or capital gains arising from their transfer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115AC",
+   "heading_1961": "Tax on income from bonds or Global Depository Receipts purchased in foreign currency or capital gains arising from their transfer.",
+   "s2025": "209",
+   "heading_2025": "Tax on income from bonds or Global Depository Receipts purchased in foreign currency or capital gains arising from",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115ACA",
+   "heading_1961": "Tax on income from Global Depository Receipts purchased in foreign currency or capital gains arising from their transfer.",
+   "s2025": "193",
+   "heading_2025": "Tax on income from Global Depository Receipts purchased in foreign currency or capital gains arising from their transfer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115AD",
+   "heading_1961": "Tax on income of Foreign Institutional Investors from securities or capital gains arising from their transfer.",
+   "s2025": "210",
+   "heading_2025": "Tax on income of Foreign Institutional Investors from securities or capital gains arising from their transfer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BA",
+   "heading_1961": "Tax on income of certain manufacturing domestic companies.",
+   "s2025": "199",
+   "heading_2025": "Tax on income of certain manufacturing domestic companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BAA",
+   "heading_1961": "Tax on income of certain domestic companies.",
+   "s2025": "200",
+   "heading_2025": "Tax on income of certain domestic companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BAB",
+   "heading_1961": "Tax on income of new manufacturing domestic companies.",
+   "s2025": "201",
+   "heading_2025": "Tax on income of new manufacturing domestic companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BAC",
+   "heading_1961": "Tax on income of individuals Hindu undivided family and others",
+   "s2025": "202",
+   "heading_2025": "New tax regime for individuals, Hindu undivided family and others.",
+   "agreement": 0.86,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BAD",
+   "heading_1961": "Tax on income of certain resident co-operative societies.",
+   "s2025": "203",
+   "heading_2025": "Tax on income of certain resident co-operative societies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BAE",
+   "heading_1961": "Tax on income of certain new manufacturing co-operative societies.",
+   "s2025": "204",
+   "heading_2025": "Tax on income of certain new manufacturing co-operative societies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BBA",
+   "heading_1961": "Tax on non-resident sportsmen or sports associations.",
+   "s2025": "211",
+   "heading_2025": "resident sportsmen or sports associations.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BBE",
+   "heading_1961": "Tax on income referred to in section 68 or section 69 or section 69A or section 69B or section 69C or section 69D.",
+   "s2025": "195",
+   "heading_2025": "Tax on income referred to in sections 102 to 106.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115BBI",
+   "heading_1961": "Specified income of certain institutions.",
+   "s2025": "337",
+   "heading_2025": "Specified income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115C",
+   "heading_1961": "Special provisions relating to certain incomes of non-residents.",
+   "s2025": "212",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115D",
+   "heading_1961": "Special provision for computation of total income of non-residents.",
+   "s2025": "213",
+   "heading_2025": "Special provision for computation of total income of non-residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115E",
+   "heading_1961": "Tax on investment income and long-term capital gains.",
+   "s2025": "214",
+   "heading_2025": "Tax on investment income and long-term capital gains.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115F",
+   "heading_1961": "Capital gains on transfer of foreign exchange assets not to be charged in certain cases.",
+   "s2025": "215",
+   "heading_2025": "Capital gains on transfer of foreign exchange assets not to be charged in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115G",
+   "heading_1961": "Return of income not to be filed in certain cases.",
+   "s2025": "216",
+   "heading_2025": "Return of income not to be furnished in certain cases.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115H",
+   "heading_1961": "Benefit under Chapter to be available in certain cases even after assessee becomes resident.",
+   "s2025": "217",
+   "heading_2025": "Benefit under Chapter to be available in certain cases even after assessee becomes resident.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115I",
+   "heading_1961": "Chapter not to apply if the assessee so chooses.",
+   "s2025": "218",
+   "heading_2025": "Chapter not to apply if the assessee so chooses.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115JA",
+   "heading_1961": "Deemed income relating to certain companies.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115JAA",
+   "heading_1961": "Tax credit in respect of tax paid on deemed income relating to ceratain companies.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.2,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115JB",
+   "heading_1961": "Special provisions for payment of tax by certain companies.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.4,
+   "confirmed": true,
+   "confirmed_by": "reading: the 2025 Act puts minimum alternate tax and alternate minimum tax in one section, 206, whose sub-section (1) charges a company on its book profit (read 6-12-2026)"
+  },
+  {
+   "s1961": "115JC",
+   "heading_1961": "Special provisions for payment of tax by certain persons other than a company.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.4,
+   "confirmed": true,
+   "confirmed_by": "reading: the same section 206 carries alternate minimum tax for a person other than a company (read 6-12-2026)"
+  },
+  {
+   "s1961": "115JD",
+   "heading_1961": "Tax credit for alternate minimum tax.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "116JE",
+   "heading_1961": "Application of other provisions of this Act.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115JEE",
+   "heading_1961": "Application of this Chapter to certain persons.",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115JF",
+   "heading_1961": "Interpretation in this Chapter",
+   "s2025": "206",
+   "heading_2025": "Special provision for minimum alternate tax and alternate minimum tax.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115JG",
+   "heading_1961": "Conversion of an Indian branch of foreign company into subsidiary Indian company",
+   "s2025": "219",
+   "heading_2025": "Conversion of an Indian branch of foreign company into subsidiary Indian company.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115JH",
+   "heading_1961": "Foreign company said to be resident in India",
+   "s2025": "220",
+   "heading_2025": "Foreign company said to be resident in India.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115TCA",
+   "heading_1961": "Tax on income from securitisation trusts.",
+   "s2025": "221",
+   "heading_2025": "Tax on income from securitisation trusts.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115TD",
+   "heading_1961": "Tax on accreted income.",
+   "s2025": "352",
+   "heading_2025": "Tax on accreted income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115TE",
+   "heading_1961": "Interest payable for non payment of tax by specified person",
+   "s2025": "352",
+   "heading_2025": "Tax on accreted income.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115TF",
+   "heading_1961": "When specified person is deemed to be assessee in default",
+   "s2025": "352",
+   "heading_2025": "Tax on accreted income.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115U",
+   "heading_1961": "Tax on income in certain cases.",
+   "s2025": "222",
+   "heading_2025": "Tax on income in case of venture capital undertakings.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115UA",
+   "heading_1961": "Tax on income of unit holder and business trust.",
+   "s2025": "223",
+   "heading_2025": "Tax on income of unit holder and business trust.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115UB",
+   "heading_1961": "Tax on income of investment fund and its unit holders.",
+   "s2025": "224",
+   "heading_2025": "Tax on income of investment fund and its unit holders.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115V",
+   "heading_1961": "Definitions.",
+   "s2025": "235",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115VA",
+   "heading_1961": "Computation of profits and gains from the business of operating qualifying ships.",
+   "s2025": "225",
+   "heading_2025": "Income from business of operating qualifying ships.",
+   "agreement": 0.8,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115VB",
+   "heading_1961": "Operating ships.",
+   "s2025": "226(1)",
+   "heading_2025": "Tonnage tax scheme.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115VF",
+   "heading_1961": "Tonnage income",
+   "s2025": "226(7)",
+   "heading_2025": "Tonnage tax scheme.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115VL",
+   "heading_1961": "General exclusion of deduction and set off, etc.",
+   "s2025": "230(1)",
+   "heading_2025": "Exclusion of deduction, loss, set off, etc.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115VS",
+   "heading_1961": "Prohibition to opt for tonnage tax scheme in certain cases.",
+   "s2025": "231(12)",
+   "heading_2025": "Method of opting of tonnage tax scheme and validity.",
+   "agreement": 0.6,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "115VW",
+   "heading_1961": "Maintenance of audit of accounts.",
+   "s2025": "232(21)",
+   "heading_2025": "Certain conditions for applicability of tonnage tax scheme.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "115VX",
+   "heading_1961": "Determination of tonnage.",
+   "s2025": "227(9)",
+   "heading_2025": "Computation of tonnage income.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "116",
+   "heading_1961": "Income-tax Authorities.",
+   "s2025": "236",
+   "heading_2025": "Income-tax authorities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "117",
+   "heading_1961": "Appointment of income-tax authorities.",
+   "s2025": "237",
+   "heading_2025": "Appointment of income-tax authorities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "118",
+   "heading_1961": "Control of income-tax authorities.",
+   "s2025": "238",
+   "heading_2025": "Control of income-tax authorities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "119",
+   "heading_1961": "Instructions to subordinate authorities.",
+   "s2025": "239",
+   "heading_2025": "Instructions to subordinate authorities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "119A",
+   "heading_1961": "Charter for Taxpayer.",
+   "s2025": "240",
+   "heading_2025": "Taxpayer’s Charter.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "120",
+   "heading_1961": "Jurisdiction of income-tax authorities.",
+   "s2025": "241",
+   "heading_2025": "of",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "124",
+   "heading_1961": "Jurisdiction of Assessing Officers.",
+   "s2025": "242",
+   "heading_2025": "Officers.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "127",
+   "heading_1961": "Power to transfer cases.",
+   "s2025": "243",
+   "heading_2025": "Power to transfer cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "129",
+   "heading_1961": "Change of incumbent of an office.",
+   "s2025": "244",
+   "heading_2025": "Change of incumbent of an office.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "130",
+   "heading_1961": "Faceless jurisdiction of income-tax authorities.",
+   "s2025": "245",
+   "heading_2025": "Faceless jurisdiction of income-tax authorities.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "131",
+   "heading_1961": "Power regarding discovery, production of evidence, etc.",
+   "s2025": "246",
+   "heading_2025": "Power regarding discovery, production of evidence, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "132B",
+   "heading_1961": "Application of seized or requisitioned assets.",
+   "s2025": "250",
+   "heading_2025": "Application of seized or requisitioned assets.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "133",
+   "heading_1961": "Power to call for information.",
+   "s2025": "252",
+   "heading_2025": "Power to call for information.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "133A",
+   "heading_1961": "Power of survey.",
+   "s2025": "253",
+   "heading_2025": "Powers of survey.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "133B",
+   "heading_1961": "Power to collect certain information.",
+   "s2025": "254",
+   "heading_2025": "Power to collect certain information.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "133C",
+   "heading_1961": "Power to call for information by prescribed income-tax authority.",
+   "s2025": "259",
+   "heading_2025": "Power to call for information by prescribed income-tax authority.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "134",
+   "heading_1961": "Power to inspect registers of companies.",
+   "s2025": "255",
+   "heading_2025": "Power to inspect registers of companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "135",
+   "heading_1961": "Principal Chief Commissioner or Chief Commissioner or Principal Commissioner or",
+   "s2025": "256",
+   "heading_2025": "Power of certain income-tax authorities.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "135A",
+   "heading_1961": "Faceless collection of information.",
+   "s2025": "260",
+   "heading_2025": "Faceless collection of information.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "136",
+   "heading_1961": "Proceedings before income-tax authorities to be judicial proceedings.",
+   "s2025": "257",
+   "heading_2025": "Proceedings before income-tax authorities to be judicial proceedings.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "138",
+   "heading_1961": "Disclosure of information respecting assessees.",
+   "s2025": "258",
+   "heading_2025": "Disclosure of information relating to assessees.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "139",
+   "heading_1961": "Return of Income",
+   "s2025": "263",
+   "heading_2025": "Return of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "139A",
+   "heading_1961": "Permanent Account Number",
+   "s2025": "262",
+   "heading_2025": "Permanent Account Number.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "139AA",
+   "heading_1961": "Quoting of Aadhaar Number",
+   "s2025": "262(9)",
+   "heading_2025": "Permanent Account Number.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "139B",
+   "heading_1961": "Scheme for submission of returns through Tax Return Preparers",
+   "s2025": "264",
+   "heading_2025": "Scheme for submission of returns through tax return preparers.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "140",
+   "heading_1961": "Return by whom to be verified",
+   "s2025": "265",
+   "heading_2025": "Return by whom to be verified.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "140A",
+   "heading_1961": "Self-assessment",
+   "s2025": "266",
+   "heading_2025": "Self-assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "140B",
+   "heading_1961": "Tax on Updated Returns",
+   "s2025": "267",
+   "heading_2025": "Tax on updated return.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "142",
+   "heading_1961": "Inquiry before assessment",
+   "s2025": "268",
+   "heading_2025": "Inquiry before assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "142A",
+   "heading_1961": "Estimation of value of assets by Valuation Officer",
+   "s2025": "269",
+   "heading_2025": "Estimation of value of assets by Valuation Officer.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "142B",
+   "heading_1961": "Faceless Inquiry or Valuation",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "143",
+   "heading_1961": "Assessment",
+   "s2025": "270",
+   "heading_2025": "Assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "144",
+   "heading_1961": "Best judgment assessment",
+   "s2025": "271",
+   "heading_2025": "Best judgment assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "144A",
+   "heading_1961": "Power of Joint Commissioner to issue directions in certain cases",
+   "s2025": "272",
+   "heading_2025": "Power of Joint Commissioner to issue directions in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "144B",
+   "heading_1961": "Faceless Assessment",
+   "s2025": "273",
+   "heading_2025": "Faceless Assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "144BA",
+   "heading_1961": "Reference to Principal Commissioner or Commissioners in certain cases",
+   "s2025": "274",
+   "heading_2025": "Reference to Principal Commissioner or Commissioner in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "144C",
+   "heading_1961": "Reference to dispute resolution panel",
+   "s2025": "275",
+   "heading_2025": "Reference to Dispute Resolution Panel.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "145",
+   "heading_1961": "Method of accounting",
+   "s2025": "276",
+   "heading_2025": "Method of accounting.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "145A",
+   "heading_1961": "Method of accounting in certain cases",
+   "s2025": "277",
+   "heading_2025": "Method of accounting in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "145B",
+   "heading_1961": "Taxability of certain income",
+   "s2025": "278",
+   "heading_2025": "Taxability of certain income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "147",
+   "heading_1961": "Income escaping assessment",
+   "s2025": "279",
+   "heading_2025": "Income escaping assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "148",
+   "heading_1961": "Issue of notice where income has escaped assessment",
+   "s2025": "280",
+   "heading_2025": "Issue of notice where income has escaped assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "148A",
+   "heading_1961": "Procedure before issuance of notice u/s 148",
+   "s2025": "281",
+   "heading_2025": "Procedure before issuance of notice under section 280.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "149",
+   "heading_1961": "Time limit for notice u/s 148 and 148A",
+   "s2025": "282",
+   "heading_2025": "Time limit for notices under sections 280 and 281.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "150",
+   "heading_1961": "Provision for cases where assessment is in pursuance of an order on appeal, etc",
+   "s2025": "283",
+   "heading_2025": "Provision for cases where assessment is in pursuance of an order on appeal, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "151",
+   "heading_1961": "Sanction for issue of notice",
+   "s2025": "284",
+   "heading_2025": "Sanction for issue of notice.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "151A",
+   "heading_1961": "Faceless assessment of income escaping assessment",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "152",
+   "heading_1961": "other provisions",
+   "s2025": "285",
+   "heading_2025": "Other provisions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "153",
+   "heading_1961": "Time limit for completion of assessments, reassessments and recomputation",
+   "s2025": "286",
+   "heading_2025": "Time limit for completion of assessment, reassessment and recomputation.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "154",
+   "heading_1961": "Rectification of mistake",
+   "s2025": "287",
+   "heading_2025": "Rectification of mistake.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "155",
+   "heading_1961": "Other Amendments.",
+   "s2025": "288",
+   "heading_2025": "Other amendments.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "156",
+   "heading_1961": "Notice of demand.",
+   "s2025": "289",
+   "heading_2025": "Notice of demand.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "156A",
+   "heading_1961": "Modification and revision of notice in certain cases.",
+   "s2025": "290",
+   "heading_2025": "Modification and revision of notice in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "157",
+   "heading_1961": "Intimation of Loss.",
+   "s2025": "291",
+   "heading_2025": "Intimation of loss.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "157A",
+   "heading_1961": "Faceless rectification, amendments and issuance of notice or intimation.",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "158A",
+   "heading_1961": "Procedure when assessee claims identical question of law is pending before High Court or Supreme Court.",
+   "s2025": "375",
+   "heading_2025": "Procedure when assessee claims identical question of law is pending before High Court or Supreme Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158AB",
+   "heading_1961": "Procedure where an identical question of law is pending before High Court or Supreme Court.",
+   "s2025": "376",
+   "heading_2025": "Procedure where an identical question of law is pending before High Courts or Supreme Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158B",
+   "heading_1961": "Definitions.",
+   "s2025": "301",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "158BA",
+   "heading_1961": "Assessment of total income as a result of search.",
+   "s2025": "292",
+   "heading_2025": "Assessment of total undisclosed income as a result of search.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BB",
+   "heading_1961": "Computation of undisclosed income of the block period.",
+   "s2025": "293",
+   "heading_2025": "Computation of total undisclosed income of block period.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BC",
+   "heading_1961": "Procedure for block assessment.",
+   "s2025": "294",
+   "heading_2025": "Procedure for block assessment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BD",
+   "heading_1961": "Undisclosed income of any other person.",
+   "s2025": "295",
+   "heading_2025": "Undisclosed income of any other person.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BE",
+   "heading_1961": "Time limit for completion of block assessment.",
+   "s2025": "296",
+   "heading_2025": "Time-limit for completion of block assessment.",
+   "agreement": 0.75,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BF",
+   "heading_1961": "Certain interests and penalties not to be levied or imposed.",
+   "s2025": "297",
+   "heading_2025": "Certain interests and penalties not to be levied or imposed.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BFA",
+   "heading_1961": "Levy of interest and penalty in certain cases.",
+   "s2025": "298",
+   "heading_2025": "Levy of interest and penalty in certain in cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BG",
+   "heading_1961": "Authority competent to make the block assessment.",
+   "s2025": "299",
+   "heading_2025": "Authority competent to make assessment of block period.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "158BH",
+   "heading_1961": "Application of other provisions of this Act.",
+   "s2025": "300",
+   "heading_2025": "Application of other provisions of Act.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "159",
+   "heading_1961": "Legal representatives.",
+   "s2025": "302",
+   "heading_2025": "Legal representative.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "160",
+   "heading_1961": "Representative assessee.",
+   "s2025": "303",
+   "heading_2025": "Representative assessee.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "161",
+   "heading_1961": "Liability of representative assessee.",
+   "s2025": "304",
+   "heading_2025": "Liability of representative assessee.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "162",
+   "heading_1961": "Right of representative assessee to recover tax paid.",
+   "s2025": "305",
+   "heading_2025": "Right of representative assessee to recover tax paid.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "163",
+   "heading_1961": "Who may be regarded as agent.",
+   "s2025": "306",
+   "heading_2025": "Who may be regarded as agent.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "164",
+   "heading_1961": "Charge of tax where share of beneficiaries unknown.",
+   "s2025": "307",
+   "heading_2025": "Charge of tax where share of beneficiaries unknown.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "164A",
+   "heading_1961": "Charge of tax in case of oral trust.",
+   "s2025": "308",
+   "heading_2025": "Charge of tax in case of oral trust.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "165",
+   "heading_1961": "Case where part of trust income is chargable.",
+   "s2025": "304",
+   "heading_2025": "Liability of representative assessee.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "166",
+   "heading_1961": "Direct assessment or recovery not barred .",
+   "s2025": "304",
+   "heading_2025": "Liability of representative assessee.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "167",
+   "heading_1961": "Remedies against property in cases of representative assessees .",
+   "s2025": "304",
+   "heading_2025": "Liability of representative assessee.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "167A",
+   "heading_1961": "Charge of tax in case of a firm.",
+   "s2025": "324",
+   "heading_2025": "Charge of tax in case of a firm.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "167B",
+   "heading_1961": "Charge of tax where shares of members in association of persons or body of individuals unknown etc.",
+   "s2025": "311",
+   "heading_2025": "Charge of tax where shares of members in association of persons or body of individuals unknown, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "167C",
+   "heading_1961": "Liability of partners of limited liability partnership in liquidation.",
+   "s2025": "331",
+   "heading_2025": "Liability of partners of limited liability partnership in liquidation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "168",
+   "heading_1961": "Executors.",
+   "s2025": "312",
+   "heading_2025": "Executor.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "169",
+   "heading_1961": "Right of executor to recover tax paid .",
+   "s2025": "312",
+   "heading_2025": "Executor.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "170",
+   "heading_1961": "Succession to business otherwise than on death.",
+   "s2025": "313",
+   "heading_2025": "Succession to business or profession otherwise than on death.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "170A",
+   "heading_1961": "Effect of order of tribunal or court in respect of business reorganisation.",
+   "s2025": "314",
+   "heading_2025": "Effect of order of tribunal or court in respect of business reorganisation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "171",
+   "heading_1961": "Assessment after partition of a Hindu undivided family.",
+   "s2025": "315",
+   "heading_2025": "Assessment after partition of Hindu undivided family.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "172",
+   "heading_1961": "Shipping business of non-residents.",
+   "s2025": "316",
+   "heading_2025": "Shipping business of non-residents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "173",
+   "heading_1961": "Recovery of tax arrear in respect of non-resident from his assets.",
+   "s2025": "422",
+   "heading_2025": "Recovery of tax arrear in respect of non-resident from his assets.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "174",
+   "heading_1961": "Assessment of persons leaving India.",
+   "s2025": "317",
+   "heading_2025": "Assessment of persons leaving India.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "174A",
+   "heading_1961": "Assessment of association of persons or body of individuals or artificial juridical person formed for a particular event or purpose.",
+   "s2025": "318",
+   "heading_2025": "Assessment of association of persons or body of individuals or artificial juridical person formed for a particular event or purpose.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "175",
+   "heading_1961": "Assessment of persons likely to transfer property to avoid tax.",
+   "s2025": "319",
+   "heading_2025": "Assessment of persons likely to transfer property to avoid tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "176",
+   "heading_1961": "Discontinued business.",
+   "s2025": "320",
+   "heading_2025": "Discontinued business.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "177",
+   "heading_1961": "Association dissolved or business discontinued.",
+   "s2025": "321",
+   "heading_2025": "Association dissolved or business discontinued.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "178",
+   "heading_1961": "Company in liquidation.",
+   "s2025": "322",
+   "heading_2025": "Company in liquidation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "179",
+   "heading_1961": "Liability of directors of private company.",
+   "s2025": "323",
+   "heading_2025": "18 of 2013.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "184",
+   "heading_1961": "Assessment as a Firm.",
+   "s2025": "325",
+   "heading_2025": "Assessment as a firm.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "185",
+   "heading_1961": "Assessment when section 184 not complied with.",
+   "s2025": "326",
+   "heading_2025": "Assessment when section 325 not complied with.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "187",
+   "heading_1961": "Change in constitution of a firm.",
+   "s2025": "327",
+   "heading_2025": "Change in constitution of a firm.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "188",
+   "heading_1961": "Succession of one firm by another firm.",
+   "s2025": "328",
+   "heading_2025": "Succession of one firm by another firm.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "188A",
+   "heading_1961": "Joint and several liability of partners for tax payable by firm.",
+   "s2025": "329",
+   "heading_2025": "Joint and several liability of partners for tax payable by firm.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "189",
+   "heading_1961": "Firm dissolved or business discontinued.",
+   "s2025": "330",
+   "heading_2025": "Firm dissolved or business discontinued.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "190",
+   "heading_1961": "Deduction at source and advance payment.",
+   "s2025": "390",
+   "heading_2025": "Deduction or collection at source and advance payment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "191",
+   "heading_1961": "Direct payment.",
+   "s2025": "391",
+   "heading_2025": "Direct payment.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "192",
+   "heading_1961": "Salary.",
+   "s2025": "392",
+   "heading_2025": "Salary and accumulated balance due to an employee.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "192A",
+   "heading_1961": "Payment of accumulated balance due to an employee.",
+   "s2025": "392(7)",
+   "heading_2025": "Salary and accumulated balance due to an employee.",
+   "agreement": 0.8,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "195A",
+   "heading_1961": "Income payable \"net of tax\".",
+   "s2025": "393(10)",
+   "heading_2025": "Tax to be deducted at source.",
+   "agreement": 0.33,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "196",
+   "heading_1961": "Interest or dividend or other sums payable to Government, Reserve Bank or certain corporations.",
+   "s2025": "393(5)",
+   "heading_2025": "Tax to be deducted at source.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "197",
+   "heading_1961": "Certificate for deduction at lower rate.",
+   "s2025": "395(1)",
+   "heading_2025": "Certificates.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "197A",
+   "heading_1961": "No deduction to be made in certain cases.",
+   "s2025": "393(6)",
+   "heading_2025": "Tax to be deducted at source.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "198",
+   "heading_1961": "Tax deducted is income received.",
+   "s2025": "396",
+   "heading_2025": "Tax deducted is income received.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "200",
+   "heading_1961": "Duty of person deducting tax.",
+   "s2025": "397(3)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "200A",
+   "heading_1961": "Processing of statements of tax deducted at source.",
+   "s2025": "399",
+   "heading_2025": "Processing.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "201",
+   "heading_1961": "Consequences of failure to deduct or pay.",
+   "s2025": "398",
+   "heading_2025": "Consequences of failure to deduct or pay or, collect or pay.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "202",
+   "heading_1961": "Deduction only one mode of recovery.",
+   "s2025": "390(4)",
+   "heading_2025": "Deduction or collection at source and advance payment.",
+   "agreement": 0.2,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "203",
+   "heading_1961": "Certificate for tax deducted.",
+   "s2025": "395(4)",
+   "heading_2025": "Certificates.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "203A",
+   "heading_1961": "Tax deduction and collection account number.",
+   "s2025": "397(1)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "204",
+   "heading_1961": "Meaning of \"Person responsible for paying\"",
+   "s2025": "402(27)",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "205",
+   "heading_1961": "Bar against direct demand on assessee.",
+   "s2025": "401",
+   "heading_2025": "Bar against direct demand on assessee.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "206A",
+   "heading_1961": "Furnishing of statement in respect of payment of any income to residents without deduction of tax.",
+   "s2025": "397(3)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "206AA",
+   "heading_1961": "Requirement to furnish Permanent Account Number.",
+   "s2025": "397(2)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "206CA",
+   "heading_1961": "Tax collection account number .",
+   "s2025": "397(1)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "206CB",
+   "heading_1961": "Processing of statements of tax collected at source.",
+   "s2025": "399",
+   "heading_2025": "Processing.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "206CC",
+   "heading_1961": "Requirement to furnish Permanent Account Number by collectee.",
+   "s2025": "397(2)",
+   "heading_2025": "Compliance and reporting.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "207",
+   "heading_1961": "Liability for payment of advance tax.",
+   "s2025": "403",
+   "heading_2025": "Liability for payment of advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "208",
+   "heading_1961": "Conditions of liability to pay advance tax.",
+   "s2025": "404",
+   "heading_2025": "Conditions of liability to pay advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "209",
+   "heading_1961": "Computation of advance tax.",
+   "s2025": "405",
+   "heading_2025": "Computation of advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "211",
+   "heading_1961": "Instalments of advance tax and due dates.",
+   "s2025": "408",
+   "heading_2025": "Instalments of advance tax and due dates.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "218",
+   "heading_1961": "When assessee deemed to be in default.",
+   "s2025": "409",
+   "heading_2025": "When assessee is deemed to be in default.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "219",
+   "heading_1961": "Credit for advance tax.",
+   "s2025": "410",
+   "heading_2025": "Credit for advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "220",
+   "heading_1961": "When tax payable and when assessee deemed in default.",
+   "s2025": "411",
+   "heading_2025": "When tax payable and when assessee deemed in default.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "221",
+   "heading_1961": "Penalty payable when tax in default.",
+   "s2025": "412",
+   "heading_2025": "Penalty payable when tax in default.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "222",
+   "heading_1961": "Certificate to Tax Recovery Officer.",
+   "s2025": "413",
+   "heading_2025": "Certificate by Tax Recovery Officer and validity thereof.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "223",
+   "heading_1961": "Tax Recovery Officer by whom recovery is to be effected.",
+   "s2025": "414",
+   "heading_2025": "Tax Recovery Officer by whom recovery is to be effected.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "224",
+   "heading_1961": "Validity of certificate and cancellation or amendment thereof.",
+   "s2025": "413",
+   "heading_2025": "Certificate by Tax Recovery Officer and validity thereof.",
+   "agreement": 0.6,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "225",
+   "heading_1961": "Stay of proceedings in pursuance of certificate and amendment or cancellation thereof.",
+   "s2025": "415",
+   "heading_2025": "Stay of proceedings in pursuance of certificate and amendment or cancellation thereof.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "226",
+   "heading_1961": "Other modes of recovery.",
+   "s2025": "416",
+   "heading_2025": "Other modes of recovery.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "227",
+   "heading_1961": "Recovery through State Government.",
+   "s2025": "417",
+   "heading_2025": "Recovery through State Government.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "228A",
+   "heading_1961": "Recovery of tax in pursuance of agreements with foreign countries.",
+   "s2025": "418",
+   "heading_2025": "Recovery of tax in pursuance of agreements with foreign countries.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "229",
+   "heading_1961": "Recovery of penalties, fine, interest and other sums.",
+   "s2025": "419",
+   "heading_2025": "Recovery of penalties, fine, interest and other sums.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "230",
+   "heading_1961": "Tax clearance certificate.",
+   "s2025": "420",
+   "heading_2025": "Tax clearance certificate.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "231",
+   "heading_1961": "Faceless collection and recovery of tax.",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "232",
+   "heading_1961": "Recovery by suit or under other law not affected.",
+   "s2025": "421",
+   "heading_2025": "Recovery by suit or under other law not affected.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234A",
+   "heading_1961": "Interest for defaults in furnishing return of income.",
+   "s2025": "423",
+   "heading_2025": "Interest for defaults in furnishing return of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234B",
+   "heading_1961": "Interest for defaults in payment of advance tax.",
+   "s2025": "424",
+   "heading_2025": "Interest for defaults in payment of advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234C",
+   "heading_1961": "Interest for deferment of advance tax.",
+   "s2025": "425",
+   "heading_2025": "Interest for deferment of advance tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234D",
+   "heading_1961": "Interest on excess refund.",
+   "s2025": "426",
+   "heading_2025": "Interest on excess refund.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234E",
+   "heading_1961": "Fee for default in furnishing statements.",
+   "s2025": "427",
+   "heading_2025": "Fee for default in furnishing statements.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234F",
+   "heading_1961": "Fee for default in furnishing return of income.",
+   "s2025": "428",
+   "heading_2025": "Fee for default in furnishing return of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234G",
+   "heading_1961": "Fee for default relating to statement or certificate.",
+   "s2025": "429",
+   "heading_2025": "Fee for default relating to statement or certificate.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "234H",
+   "heading_1961": "Fee for default relating to intimation of aadhaar number.",
+   "s2025": "430",
+   "heading_2025": "Fee for default relating to intimation of Aadhaar number.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "237",
+   "heading_1961": "Refunds.",
+   "s2025": "431",
+   "heading_2025": "Refunds.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "238",
+   "heading_1961": "Person entitled to claim refund in certain special cases.",
+   "s2025": "432",
+   "heading_2025": "Person entitled to claim refund in certain special cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "239",
+   "heading_1961": "Form of claim for refund and limitation.",
+   "s2025": "433",
+   "heading_2025": "Form of claim for refund and limitation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "239A",
+   "heading_1961": "Refund for denying liability to deduct tax in certain cases.",
+   "s2025": "434",
+   "heading_2025": "Refund for denying liability to deduct tax in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "240",
+   "heading_1961": "Refund on appeal etc.",
+   "s2025": "435",
+   "heading_2025": "Refund on appeal, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "242",
+   "heading_1961": "Correctness of assessment not to be questioned.",
+   "s2025": "436",
+   "heading_2025": "Correctness of assessment not to be questioned.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "244A",
+   "heading_1961": "Interest on refunds.",
+   "s2025": "437",
+   "heading_2025": "Interest on refunds.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245",
+   "heading_1961": "Set off and withholding of refunds in certain cases.",
+   "s2025": "438",
+   "heading_2025": "Set off and withholding of refunds in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245MA",
+   "heading_1961": "Dispute Resolution Committee.",
+   "s2025": "379",
+   "heading_2025": "Dispute Resolution Committee.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245N",
+   "heading_1961": "Definitions.",
+   "s2025": "380",
+   "heading_2025": "Interpretation.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "245P",
+   "heading_1961": "Vacancies etc., not to invalidate proceedings.",
+   "s2025": "382",
+   "heading_2025": "Vacancies, etc., not to invalidate proceedings.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245Q",
+   "heading_1961": "Application for advance ruling.",
+   "s2025": "383",
+   "heading_2025": "Application for advance ruling.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245R",
+   "heading_1961": "Procedure on receipt of application.",
+   "s2025": "384",
+   "heading_2025": "Procedure on receipt of application.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245RR",
+   "heading_1961": "Appellate Authority not to proceed in certain cases.",
+   "s2025": "385",
+   "heading_2025": "Appellate authority not to proceed in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245T",
+   "heading_1961": "Advance ruling to be void in certain circumstances.",
+   "s2025": "386",
+   "heading_2025": "Advance ruling to be void in certain circumstances.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245U",
+   "heading_1961": "Powers of the Authority.",
+   "s2025": "387",
+   "heading_2025": "Powers of the Board for Advance Rulings.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245V",
+   "heading_1961": "Procedure of Authority.",
+   "s2025": "388",
+   "heading_2025": "Procedure of Board for Advance Rulings.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "245W",
+   "heading_1961": "Appeal.",
+   "s2025": "389",
+   "heading_2025": "Appeal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "246",
+   "heading_1961": "Appealable orders before Joint Commissioner (Appeals).",
+   "s2025": "356",
+   "heading_2025": "Appealable orders before Joint Commissioner (Appeals).",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "246A",
+   "heading_1961": "Appealable orders before Commissioner (Appeals).",
+   "s2025": "357",
+   "heading_2025": "Appealable orders before Commissioner (Appeals).",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "249",
+   "heading_1961": "Form of appeal and limitation.",
+   "s2025": "358",
+   "heading_2025": "Form of appeal and limitation.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "250",
+   "heading_1961": "Procedure in appeal.",
+   "s2025": "359",
+   "heading_2025": "Procedure in appeal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "251",
+   "heading_1961": "Powers of Joint Commissioner (Appeals) or Commissioner (Appeals).",
+   "s2025": "360",
+   "heading_2025": "Powers of Joint Commissioner (Appeals) or Commissioner (Appeals).",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "252",
+   "heading_1961": "Appellate Tribunal.",
+   "s2025": "361",
+   "heading_2025": "Appellate Tribunal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "252A",
+   "heading_1961": "Qualifications, terms and conditions of service of President, Vice-President and Member",
+   "s2025": "361",
+   "heading_2025": "Appellate Tribunal.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "253",
+   "heading_1961": "Appeals to the Appellate Tribunal.",
+   "s2025": "362",
+   "heading_2025": "Appeals to Appellate Tribunal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "254",
+   "heading_1961": "Orders of Appellate Tribunal.",
+   "s2025": "363",
+   "heading_2025": "Orders of Appellate Tribunal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "255",
+   "heading_1961": "Procedure of Appellate Tribunal.",
+   "s2025": "364",
+   "heading_2025": "Procedure of Appellate Tribunal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "260A",
+   "heading_1961": "Appeal to High Court.",
+   "s2025": "365",
+   "heading_2025": "Appeal to High Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "260B",
+   "heading_1961": "Case before High Court to be heard by not less than two judges.",
+   "s2025": "366",
+   "heading_2025": "Case before High Court to be heard by not less than two Judges.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "261",
+   "heading_1961": "Appeal to Supreme Court.",
+   "s2025": "367",
+   "heading_2025": "Appeal to Supreme Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "262",
+   "heading_1961": "Hearing before Supreme Court.",
+   "s2025": "368",
+   "heading_2025": "Hearing before Supreme Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "263",
+   "heading_1961": "Revision of orders prejudicial to revenue.",
+   "s2025": "377",
+   "heading_2025": "Revision of orders prejudicial to revenue.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "264",
+   "heading_1961": "Revision of other orders.",
+   "s2025": "378",
+   "heading_2025": "Revision of other orders.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "264A",
+   "heading_1961": "Faceless revision of orders.",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "264B",
+   "heading_1961": "Faceless effect of orders.",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "265",
+   "heading_1961": "Tax to be paid notwithstanding reference, etc.",
+   "s2025": "369",
+   "heading_2025": "Tax to be paid irrespective of appeal, etc.",
+   "agreement": 0.6,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "266",
+   "heading_1961": "Execution for costs awarded by Supreme Court.",
+   "s2025": "370",
+   "heading_2025": "Execution for costs awarded by Supreme Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "267",
+   "heading_1961": "Amendment of assessment on appeal.",
+   "s2025": "371",
+   "heading_2025": "Amendment of assessment on appeal.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "268",
+   "heading_1961": "Exclusion of time taken for copy.",
+   "s2025": "372",
+   "heading_2025": "Exclusion of time taken for copy.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "268A",
+   "heading_1961": "Filing of appeal or application fore reference by income-tax authority.",
+   "s2025": "373",
+   "heading_2025": "Filing of appeal by income-tax authority.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "269",
+   "heading_1961": "Definition of \"High Court\"",
+   "s2025": "374",
+   "heading_2025": "Interpretation of “High Court”.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "269SS",
+   "heading_1961": "Mode of taking or accepting certain loans, deposits and specified sum.",
+   "s2025": "185",
+   "heading_2025": "Mode of taking or accepting certain loans, deposits and specified sum.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "269ST",
+   "heading_1961": "Mode of undertaking transactions.",
+   "s2025": "186",
+   "heading_2025": "Mode of undertaking transactions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "269SU",
+   "heading_1961": "Acceptance of payment through prescribed electronic modes.",
+   "s2025": "187",
+   "heading_2025": "Acceptance of payment through prescribed electronic modes.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "270A",
+   "heading_1961": "Penalty for under-reporting and misreporting of income.",
+   "s2025": "439",
+   "heading_2025": "Penalty for under-reporting and misreporting of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "270AA",
+   "heading_1961": "Immunity from imposition of penalty, etc.",
+   "s2025": "440",
+   "heading_2025": "Immunity from imposition of penalty, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271A",
+   "heading_1961": "Failure to keep, maintain or retain books of account, documents, etc.",
+   "s2025": "441",
+   "heading_2025": "Failure to keep, maintain or retain books of account, documents, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271AA",
+   "heading_1961": "Penalty for failure to keep and maintain information and document, etc., in respect of certain transactions.",
+   "s2025": "442",
+   "heading_2025": "Penalty for failure to keep and maintain information and document, etc., in respect of certain transactions.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271AAC",
+   "heading_1961": "Penalty in respect of certain income.",
+   "s2025": "443",
+   "heading_2025": "Penalty in respect of certain income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271AAD",
+   "heading_1961": "Penalty for false entry, etc., in books of account.",
+   "s2025": "444",
+   "heading_2025": "Penalty for false entry, etc., in books of account.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271AAE",
+   "heading_1961": "Benefits to related persons.",
+   "s2025": "445",
+   "heading_2025": "Benefits to related persons.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271B",
+   "heading_1961": "Failure to get accounts audited.",
+   "s2025": "446",
+   "heading_2025": "Failure to get accounts audited.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271BA",
+   "heading_1961": "Penalty for failure to furnish report under section 92E.",
+   "s2025": "447",
+   "heading_2025": "Penalty for failure to furnish report under section 172.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271C",
+   "heading_1961": "Penalty for failure to deduct tax at source.",
+   "s2025": "448",
+   "heading_2025": "Penalty for failure to deduct tax at source.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271CA",
+   "heading_1961": "Penalty for failure to collect tax at source.",
+   "s2025": "449",
+   "heading_2025": "Penalty for failure to collect tax at source.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271D",
+   "heading_1961": "Penalty for failure to comply with the provisions of section 269SS.",
+   "s2025": "450",
+   "heading_2025": "Penalty for failure to comply with provisions of section 185.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271DA",
+   "heading_1961": "Penalty for failure to comply with provisions of section 269ST.",
+   "s2025": "451",
+   "heading_2025": "Penalty for",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271DB",
+   "heading_1961": "Penalty for failure to comply with provisions of section 269SU.",
+   "s2025": "452",
+   "heading_2025": "Penalty for failure to comply with provisions of section 187.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271E",
+   "heading_1961": "Penalty for failure to comply with provisions of section 269T.",
+   "s2025": "453",
+   "heading_2025": "Penalty for failure to comply with provisions of section 188.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271FA",
+   "heading_1961": "Penalty for failure to furnish statement of financial transaction or reportable account.",
+   "s2025": "454",
+   "heading_2025": "Penalty for failure to furnish statement of financial transaction or reportable account.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271FAA",
+   "heading_1961": "Penalty for furnishing inaccurate statement of financial transaction or reportable account.",
+   "s2025": "455",
+   "heading_2025": "Penalty for furnishing inaccurate statement of financial transaction or reportable account.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271FAB",
+   "heading_1961": "Penalty for failure to furnish statement or information or document by an eligible investment fund.",
+   "s2025": "456",
+   "heading_2025": "Penalty for failure to furnish statement or information or document by an eligible investment fund.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271G",
+   "heading_1961": "Penalty for failure to furnish information or document under section 92D.",
+   "s2025": "457",
+   "heading_2025": "Penalty for failure to furnish information or document under section 171.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271GA",
+   "heading_1961": "Penalty for failure to furnish information or document under section 285A.",
+   "s2025": "458",
+   "heading_2025": "Penalty for failure to furnish information or document under section 506.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271GB",
+   "heading_1961": "Penalty for failure to furnish report or for furnishing inaccurate report under section 286.",
+   "s2025": "459",
+   "heading_2025": "Penalty for failure to furnish report or for furnishing inaccurate report under section 511.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271GC",
+   "heading_1961": "Penalty for failure to submit statement under section 285.",
+   "s2025": "460",
+   "heading_2025": "Penalty for failure to submit statement under section 505.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271H",
+   "heading_1961": "Penalty for failure to furnish statements, etc.",
+   "s2025": "461",
+   "heading_2025": "Penalty for failure to furnish statements, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271J",
+   "heading_1961": "Penalty for furnishing incorrect information in reports or certificates.",
+   "s2025": "463",
+   "heading_2025": "Penalty for furnishing incorrect information in reports or certificates.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "271K",
+   "heading_1961": "Penalty for failure to furnish statements, etc.",
+   "s2025": "464",
+   "heading_2025": "Penalty for failure to furnish statements, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "272A",
+   "heading_1961": "Penalty for failure to answer questions, sign statements, furnish information, returns or statements, allow inspections, etc.",
+   "s2025": "465",
+   "heading_2025": "Penalty for failure to answer questions, sign statements, furnish information, returns or statements,",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "272AA",
+   "heading_1961": "Penalty for failure to comply with the provisions of section 133B.",
+   "s2025": "466",
+   "heading_2025": "Penalty for failure to comply with the provisions of section 254.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "272B",
+   "heading_1961": "Penalty for failure to comply with the provisions of section 139A.",
+   "s2025": "467",
+   "heading_2025": "Penalty for failure to comply with the provisions of section 262.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "272BB",
+   "heading_1961": "Penalty for failure to comply with the provisions of section 203A.",
+   "s2025": "468",
+   "heading_2025": "Penalty for failure to comply with the provisions of section 397.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "273A",
+   "heading_1961": "Power to reduce or waive penalty, etc., in certain cases.",
+   "s2025": "469",
+   "heading_2025": "Power to reduce or waive penalty, etc., in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "273B",
+   "heading_1961": "Penalty not to be imposed in certain cases.",
+   "s2025": "470",
+   "heading_2025": "Penalty not to be imposed in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "274",
+   "heading_1961": "Procedure.",
+   "s2025": "471",
+   "heading_2025": "Procedure.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "275",
+   "heading_1961": "Bar of limitation for imposing penalties.",
+   "s2025": "472",
+   "heading_2025": "Bar of limitation for imposing penalties.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "275A",
+   "heading_1961": "Contravention of order made under sub-section (3) of section 132.",
+   "s2025": "473",
+   "heading_2025": "Contravention of order made under section 247.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "275B",
+   "heading_1961": "Failure to comply with the provisions of clause (iib) of sub-section (1) of section 132.",
+   "s2025": "474",
+   "heading_2025": "Failure to comply with section 247(1)(ii).",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276",
+   "heading_1961": "Removal, concealment, transfer or delivery of property to prevent tax recovery.",
+   "s2025": "475",
+   "heading_2025": "Removal, concealment, transfer or delivery of property to prevent tax recovery.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276B",
+   "heading_1961": "Failure to pay tax to credit of Central Government under Chapter XII-D or XVII-B.",
+   "s2025": "476",
+   "heading_2025": "Failure to pay tax to credit of Central Government under Chapter XIX-B.",
+   "agreement": 0.88,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276BB",
+   "heading_1961": "Failure to pay tax collected at source.",
+   "s2025": "477",
+   "heading_2025": "Failure to pay tax collected at source.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276C",
+   "heading_1961": "Wilful attempt to evade tax, etc.",
+   "s2025": "478",
+   "heading_2025": "Wilful attempt to evade tax, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276CC",
+   "heading_1961": "Failure to furnish returns of income.",
+   "s2025": "479",
+   "heading_2025": "Failure to furnish returns of income.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276CCC",
+   "heading_1961": "Failure to furnish return of income in search cases.",
+   "s2025": "480",
+   "heading_2025": "Failure to furnish return of income in search cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "276D",
+   "heading_1961": "Failure to produce accounts and documents.",
+   "s2025": "481",
+   "heading_2025": "Failure to produce accounts and documents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "277",
+   "heading_1961": "False statement in verification, etc.",
+   "s2025": "482",
+   "heading_2025": "False statement in verification, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "277A",
+   "heading_1961": "Falsification of books of account or document, etc.",
+   "s2025": "483",
+   "heading_2025": "Falsification of books of account or document, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278",
+   "heading_1961": "Abetment of false return, etc.",
+   "s2025": "484",
+   "heading_2025": "Abetment of false return, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278A",
+   "heading_1961": "Punishment for second and subsequent offences.",
+   "s2025": "485",
+   "heading_2025": "subsequent offences.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278AA",
+   "heading_1961": "Punishment not to be imposed in certain cases.",
+   "s2025": "486",
+   "heading_2025": "Punishment not to be imposed in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278B",
+   "heading_1961": "Offences by companies.",
+   "s2025": "487",
+   "heading_2025": "Offences by companies.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278C",
+   "heading_1961": "Offences by Hindu undivided family.",
+   "s2025": "488",
+   "heading_2025": "Offences by Hindu undivided family.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278D",
+   "heading_1961": "Presumption as to assets, books of account, etc., in certain cases.",
+   "s2025": "489",
+   "heading_2025": "Presumption as to assets, books of account, etc., in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "278E",
+   "heading_1961": "Presumption as to culpable mental state.",
+   "s2025": "490",
+   "heading_2025": "Presumption as to culpable mental state.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "279",
+   "heading_1961": "Prosecution to be at instance of Principal Chief Commissioner or Chief Commissioner or Principal Commissioner or Commissioner.",
+   "s2025": "491",
+   "heading_2025": "Prosecution to be at instance of Principal Chief Commissioner or Chief Commissioner or Principal Commissioner or Commissioner.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "279A",
+   "heading_1961": "Certain offences to be non-cognizable.",
+   "s2025": "492",
+   "heading_2025": "Certain offences to be non-cognizable.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "279B",
+   "heading_1961": "Proof of entries in records or documents",
+   "s2025": "493",
+   "heading_2025": "Proof of entries in records or documents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "280",
+   "heading_1961": "Proof of entries in records or documents, and Disclosure of particulars by public servants.",
+   "s2025": "494",
+   "heading_2025": "Disclosure of particulars by public servants.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "280A",
+   "heading_1961": "Special Courts.",
+   "s2025": "495",
+   "heading_2025": "Special Courts.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "280B",
+   "heading_1961": "Offences triable by Special Court.",
+   "s2025": "496",
+   "heading_2025": "Offences triable by Special Court.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "280C",
+   "heading_1961": "Trial of offences as summons case.",
+   "s2025": "497",
+   "heading_2025": "Trial of offences as summons case.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "280D",
+   "heading_1961": "Application of Code of Criminal Procedure, 1973 to proceedings before Special Court.",
+   "s2025": "498",
+   "heading_2025": "Application of Bharatiya Nagarik Suraksha Sanhita, 2023 to proceedings before Special Court.",
+   "agreement": 0.62,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "281",
+   "heading_1961": "Certain transfers to be void.",
+   "s2025": "499",
+   "heading_2025": "Certain transfers to be void.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "281B",
+   "heading_1961": "Provisional attachment to protect revenue in certain cases.",
+   "s2025": "500",
+   "heading_2025": "Provisional attachment to protect revenue in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "282",
+   "heading_1961": "Service of notice, generally.",
+   "s2025": "501",
+   "heading_2025": "Service of notice, generally.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "282A",
+   "heading_1961": "Authentication of notices and other documents.",
+   "s2025": "502",
+   "heading_2025": "Authentication of notices and other documents.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "283",
+   "heading_1961": "Service of notice when family is disrupted or firm etc., is dissolved.",
+   "s2025": "503",
+   "heading_2025": "Service of notice when family is disrupted or firm etc., is dissolved.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "284",
+   "heading_1961": "Service of notice in case of discontinued business.",
+   "s2025": "504",
+   "heading_2025": "Service of notice in case of discontinued business.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285",
+   "heading_1961": "Submission of statement by a non-resident having liaison office.",
+   "s2025": "505",
+   "heading_2025": "Submission of statement by a non-resident having liaison office.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285A",
+   "heading_1961": "Furnishing of information or documents by an Indian concern in certain cases.",
+   "s2025": "506",
+   "heading_2025": "Furnishing of information or documents by an Indian concern in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285B",
+   "heading_1961": "Submission of statements by producers of cinematograph films or persons engaged in specified activity.",
+   "s2025": "507",
+   "heading_2025": "Submission of statements by producers of cinematograph films or persons engaged in specified activity.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285BA",
+   "heading_1961": "Obligation to furnish statement of financial transaction or reportable account.",
+   "s2025": "508",
+   "heading_2025": "Obligation to furnish statement of financial transaction or reportable account.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285BAA",
+   "heading_1961": "Obligation to furnish information on transaction of crypto-asset.",
+   "s2025": "509",
+   "heading_2025": "Obligation to furnish information on transaction of crypto-asset.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "285BB",
+   "heading_1961": "Annual information statement.",
+   "s2025": "510",
+   "heading_2025": "Annual information statement.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "286",
+   "heading_1961": "Furnishing of report in respect of international group.",
+   "s2025": "511",
+   "heading_2025": "Furnishing of report in respect of international group.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "287",
+   "heading_1961": "Publication of information respecting assessees in certain cases.",
+   "s2025": "512",
+   "heading_2025": "Publication of information respecting assessees in certain cases.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "287A",
+   "heading_1961": "Appearance by registered valuer in certain matters.",
+   "s2025": "513",
+   "heading_2025": "Appearance by registered valuer in certain matters.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "288",
+   "heading_1961": "Appearance by authorised representative.",
+   "s2025": "515",
+   "heading_2025": "Appearance by authorised representative.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "288A",
+   "heading_1961": "Rounding off of income.",
+   "s2025": "516",
+   "heading_2025": "Rounding off of amount of total income, or amount payable or refundable.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "288B",
+   "heading_1961": "Rounding off of amount payable and refundable due.",
+   "s2025": "516",
+   "heading_2025": "Rounding off of amount of total income, or amount payable or refundable.",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "289",
+   "heading_1961": "Receipt to be given.",
+   "s2025": "517",
+   "heading_2025": "Receipt to be given.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "290",
+   "heading_1961": "Indemnity.",
+   "s2025": "518",
+   "heading_2025": "Indemnity.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "291",
+   "heading_1961": "Power to tender immunity from prosecution.",
+   "s2025": "519",
+   "heading_2025": "Power to tender immunity from prosecution.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "292",
+   "heading_1961": "Cognizance of offences.",
+   "s2025": "520",
+   "heading_2025": "Cognizance of offences.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "292A",
+   "heading_1961": "Section 360 of the Code of Criminal Procedure, 1973, and the Probation of Offenders Act, 1958, not to apply.",
+   "s2025": "521",
+   "heading_2025": "46 of 2023.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "292B",
+   "heading_1961": "Return of income, etc., not to be invalid on certain grounds.",
+   "s2025": "522",
+   "heading_2025": "Return of income, etc., not to be invalid on certain grounds.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "292BB",
+   "heading_1961": "Notice deemed to be valid in certain circumstances.",
+   "s2025": "523",
+   "heading_2025": "Notice deemed to be valid in certain circumstances.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "292C",
+   "heading_1961": "Presumption as to assets, books of account, etc.",
+   "s2025": "524",
+   "heading_2025": "Presumption as to assets, books of account, etc.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "292CC",
+   "heading_1961": "Authorisation and assessment in case of search or requisition.",
+   "s2025": "525",
+   "heading_2025": "Authorisation and assessment in case of search or requisition.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "293",
+   "heading_1961": "Bar of suits in civil courts.",
+   "s2025": "526",
+   "heading_2025": "Bar of suits in civil courts.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "293A",
+   "heading_1961": "Power to make exemption, etc., in relation to participation in business of prospecting for, extraction, etc., of mineral oils.",
+   "s2025": "527",
+   "heading_2025": "Power to make exemption, etc., in relation to participation in business of prospecting for, extraction, etc., of mineral oils.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "293B",
+   "heading_1961": "Power of Central Government or Board to condone delays in obtaining approval.",
+   "s2025": "528",
+   "heading_2025": "Power of Central Government or Board to condone delays in obtaining approval.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "293C",
+   "heading_1961": "Power to withdraw approval.",
+   "s2025": "529",
+   "heading_2025": "Power to withdraw approval.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "293D",
+   "heading_1961": "Faceless approval or registration.",
+   "s2025": "532",
+   "heading_2025": "Power to frame schemes.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "294",
+   "heading_1961": "Act to have effect pending legislative provision for charge of tax.",
+   "s2025": "530",
+   "heading_2025": "Act to have effect pending legislative provision for charge of tax.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "294A",
+   "heading_1961": "Power to make exemption in relation to certain Union territories.",
+   "s2025": "531",
+   "heading_2025": "Power to rescind exemption in relation to certain Union territories already granted under section 294A of the",
+   "agreement": 0.83,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "295",
+   "heading_1961": "Power to make rules.",
+   "s2025": "533",
+   "heading_2025": "Power to make rules.",
+   "agreement": 1.0,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "296",
+   "heading_1961": "Rules and certain notifications to be placed before Parliament.",
+   "s2025": "534",
+   "heading_2025": "Laying before Parliament.",
+   "agreement": 0.67,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  },
+  {
+   "s1961": "297",
+   "heading_1961": "Repeal and Savings.",
+   "s2025": "536",
+   "heading_2025": "43 of 1961.",
+   "agreement": 0.0,
+   "confirmed": false,
+   "confirmed_by": null
+  },
+  {
+   "s1961": "298",
+   "heading_1961": "Power to remove difficulties.",
+   "s2025": "535",
+   "heading_2025": "Removal of difficulties.",
+   "agreement": 0.5,
+   "confirmed": true,
+   "confirmed_by": "heading"
+  }
+ ]
+}

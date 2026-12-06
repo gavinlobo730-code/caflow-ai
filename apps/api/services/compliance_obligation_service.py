@@ -15,6 +15,7 @@ logic is server-side; the pure helpers here are deterministic and unit-tested.
 """
 from domain.practice.compliance_overdue import SETTLED, is_overdue, is_settled
 from domain.tds import vocabulary
+from domain.income_tax import act_2025
 import os
 import logging
 import re
@@ -630,9 +631,11 @@ def _explanation_2(fye: int, row: str, before_2026: str) -> str:
     it. Up to FY 2024-25 Explanation 2 to §139(1) had lettered clauses; the
     Finance Act 2026 substituted a numbered table from 01-03-2026 (FY 2025-26);
     from tax year 2026-27 the Income-tax Act 2025's §263(1)(c) carries the same
-    table, as substituted by s. 66 of that Act."""
+    table, as substituted by s. 66 of that Act. The 2025 section is read from
+    the confirmed map of old to new sections (domain/income_tax/act_2025,
+    POST-B-119), not typed here."""
     if fye >= 2027:
-        return (f"Income-tax Act 2025 §263(1)(c), table row {row} (as "
+        return (f"{act_2025.section_label('139', f'{fye - 1}-{str(fye)[-2:]}')}(1)(c), table row {row} (as "
                 f"substituted by the Finance Act 2026)")
     if fye >= ce.UNAUDITED_BUSINESS_31_AUGUST_FROM_FY_END:
         return (f"IT Act §139(1), Explanation 2, table row {row} (as "
@@ -666,7 +669,8 @@ def itr_due_date_for_client(financial_year: str,
     reading.
     """
     fye = fy_end_year(financial_year)
-    tp_section = "§172 of the Income-tax Act 2025" if fye >= 2027 else "§92E"
+    # The transfer-pricing report's section, from the confirmed map (POST-B-119): §92E, and §172 of the 2025 Act from tax year 2026-27.
+    tp_section = (f"§{act_2025.section_2025('92E')} of the {act_2025.ACT_2025_NAME}" if fye >= 2027 else "§92E")
 
     if has_transfer_pricing_report:
         # Row 1 (Explanation 2(aa) before 2026), and it outranks the company
