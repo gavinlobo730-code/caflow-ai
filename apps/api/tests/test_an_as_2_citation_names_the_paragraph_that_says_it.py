@@ -40,6 +40,8 @@ TOPICS: tuple[tuple[str, str, frozenset[str]], ...] = (
      frozenset({"3.2", "5", "20", "21", "22", "23", "24", "25"})),
     ("the cost of purchase", r"freight|costs? of purchase|directly attributable", frozenset({"6", "7"})),
     ("what is excluded from cost", r"selling and distribution", frozenset({"13"})),
+    ("by-products, joint products and scrap", r"by-product|joint product|\bscrap\b", frozenset({"10"})),
+    ("the costs of conversion", r"conversion|labour|overhead", frozenset({"6", "8", "9", "10", "13"})),
 )
 
 #: What each allowed paragraph has to say in the stored text, so the table above is grounded in the Standard.
@@ -53,11 +55,30 @@ GROUNDS: dict[str, str] = {
     "22": "Estimates of net realisable value",
     "6": "costs of purchase, costs of conversion",
     "13": "selling and distribution costs",
+    "10": "joint products are produced",
+    "8": "costs of conversion of inventories include costs directly related to the units of production",
+    "9": "normal capacity of the production facilities",
 }
 
-#: "AS-2 paragraph 16", "AS 2, paragraphs 5 and 20", "AS-2 par. 16", "AS-2 para 6" (the short spellings were missed by the first
-#: version of this test, 6-12-2026, and three wrong ones hid behind them).
-_CITATION = re.compile(r"AS[- ]2,? (?:paragraphs?|paras?\.?|par\.) ?(\d+(?:\.\d+)?)(?:\([a-z]\))?(?: and (\d+(?:\.\d+)?))?")
+#: "AS-2 paragraph 16", "AS 2, paragraphs 5 and 20", "AS-2 par. 16", "AS-2 para 6", and a list: "paragraphs 6, 8, 9 and 16",
+#: "paragraphs 8 to 10" (the short spellings were missed by the first version of this test, 6-12-2026, and three wrong ones hid
+#: behind them; a list was read for its first number only until the production run's own notes cited one).
+_NUM = r"\d+(?:\.\d+)?(?:\([a-z]\))?"
+_CITATION = re.compile(rf"AS[- ]2,? (?:paragraphs?|paras?\.?|par\.) ?({_NUM}(?:(?:, | and | to ){_NUM})*)")
+
+
+def _cited(text: str) -> list[str]:
+    """The paragraphs a citation names, a range ("8 to 10") read as every paragraph in it."""
+    out: list[str] = []
+    parts = re.split(r"(, | and | to )", text)
+    nums = [re.sub(r"\([a-z]\)$", "", p) for p in parts[::2]]
+    seps = parts[1::2]
+    for i, n in enumerate(nums):
+        if i and seps[i - 1] == " to " and out and "." not in n and "." not in out[-1]:
+            out.extend(str(k) for k in range(int(out[-1]) + 1, int(n) + 1))
+        else:
+            out.append(n)
+    return out
 
 
 def _as2() -> str:
@@ -107,10 +128,11 @@ def _wrong_citations(text: str, where) -> tuple[int, list[str]]:
     wrong, seen = [], 0
     for m in _CITATION.finditer(text):
         seen += 1
-        cited = [g for g in m.groups() if g]
+        cited = _cited(m.group(1))
         for n in cited:
             _paragraph(n)
-        window = _sentence(text, m.start(), m.end())
+        # A sentence in code is wrapped over lines and comment markers: "cost" ends one line and "formula" starts the next.
+        window = re.sub(r"\s+(?:#|//|\*)?\s*", " ", _sentence(text, m.start(), m.end()))
         topics = [(name, paras) for name, rx, paras in TOPICS if re.search(rx, window, re.I)]
         if not topics:
             continue

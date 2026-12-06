@@ -80,6 +80,8 @@ NUMBER_SERIES: dict[str, tuple[str, tuple[str, ...]]] = {
     # entry_date). A reused code makes a new asset's acquisition journal land on
     # the old asset's entry. Migration 351 is the UNIQUE index behind it.
     "fixed_assets":          ("asset_code",     ("firm_id", "client_id")),
+    # Migration 813 (POST-B-217): a production run, PRD-0001, a series per client.
+    "production_vouchers":   ("voucher_no",     ("firm_id", "client_id")),
 }
 
 #: How many numbers to read back before taking the numeric maximum. One row

@@ -69,6 +69,7 @@ from routers import hsn  # HSN/SAC smart lookup (search firm_hsn_library merged 
 from routers import service_catalogue  # Product & Service master (Batch 6; goods+services)
 from routers import inventory  # Stock register + per-item ledger (migration 188)
 from routers import bills_of_materials  # What a finished good is made of (migration 812, POST-B-217)
+from routers import production  # Goods made from their components (migration 813, POST-B-217)
 from routers import firm_hsn_library  # Firm-owned, CA-curated HSN/SAC library (HSN/SAC redesign)
 from routers import firm_hsn_rate_history  # Per-firm rate history, mechanism only (Decision D)
 from routers import recurring_invoices
@@ -475,6 +476,7 @@ app.include_router(hsn.router, dependencies=_STAFF)
 app.include_router(service_catalogue.router, dependencies=_STAFF)
 app.include_router(inventory.router, dependencies=_STAFF)
 app.include_router(bills_of_materials.router, dependencies=_STAFF)
+app.include_router(production.router, dependencies=_STAFF)
 app.include_router(firm_hsn_library.router, dependencies=_CLIENT_GUARD)  # POST-B-013: the authenticator per route, the wizard's add left open
 app.include_router(firm_hsn_rate_history.router, dependencies=_STAFF)
 app.include_router(receipts.router, dependencies=_STAFF)

@@ -118,6 +118,11 @@ NOT_FOR_THE_API = {
     # to a signed-in role; the API reads and writes both on the service-role client, and saves through save_bill_of_materials.
     "bills_of_materials",
     "bill_of_materials_components",
+    # Migration 813 (POST-B-217): a client's production runs, their components and their conversion costs. Row-level security
+    # on, nothing granted to a signed-in role; the API reads and writes them on the service-role client.
+    "production_vouchers",
+    "production_voucher_components",
+    "production_voucher_costs",
     # Migration 536 (POST-A-299): migration 087's sandbox table for the browser-side filing demo, deleted long ago. Nothing in
     # `apps/api` or `apps/web` reads or writes it, it held every privilege for every signed-in member, and 536 took all of
     # them away from `authenticated`, `anon` and PUBLIC. The deny-list test below proves the denial is real.

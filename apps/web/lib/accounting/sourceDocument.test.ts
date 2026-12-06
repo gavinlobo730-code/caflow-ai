@@ -65,6 +65,11 @@ test("a settlement and a year-end adjustment open their document (POST-A-096)", 
   assert.equal(noRouteReason(row("year_end_adjustment")), "");
 });
 
+test("a production run's journal opens the run on the inventory page (POST-B-217)", () => {
+  assert.equal(documentTarget(C, row("production_voucher"))!.href, "/clients/CL-1/inventory?tab=production&doc=D-9");
+  assert.equal(noRouteReason(row("production_voucher")), "");
+});
+
 test("a source with nowhere to go says why, in its own sentence", () => {
   // Empty today. A source that comes back on the map must explain itself, not merely fail to open, and two
   // refusals are two facts: a shared sentence would say the wrong thing about one of them.

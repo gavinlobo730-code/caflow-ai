@@ -2130,6 +2130,60 @@ export interface BillOfMaterialsIn {
   components: { component_item_id: string; quantity: number; notes: string | null }[];
 }
 
+/** POST-B-217 — a production run as the server answers it (migration 813). Quantities are decimal STRINGS; values are paise and
+ *  are null until the run is posted. `status` is draft, posting (it began and stopped: posting again finishes it) or posted. */
+export interface ProductionRun {
+  id: string;
+  client_id: string;
+  voucher_no: string;
+  production_date: string;
+  bill_of_materials_id: string | null;
+  finished_item_id: string;
+  finished_item_name: string | null;
+  finished_item_unit: string | null;
+  quantity_produced: string;
+  status: "draft" | "posting" | "posted" | "reversing" | "reversed";
+  reversal_reason?: string | null;
+  reversal_journal_entry_id?: string | null;
+  reversed_at?: string | null;
+  components_value_paise: number | null;
+  conversion_paise: number;
+  output_value_paise: number | null;
+  unit_cost_paise: number | null;
+  journal_entry_id: string | null;
+  posting_stopped: string | null;
+  notes: string | null;
+  created_at: string | null;
+  posted_at: string | null;
+  components?: { line_no: number; component_item_id: string; component_item_name: string | null;
+                 component_item_unit: string | null; quantity: string; value_paise: number | null }[];
+  costs?: { line_no: number; account_id: string; account_name: string | null; description: string; amount_paise: number }[];
+}
+
+export interface ProductionRunsWindow { runs: ProductionRun[]; has_more: boolean; limit: number; max_limit: number }
+
+/** What a save sends: quantities as `parseQuantity` read them, amounts in whole paise as `paiseFromRupeeInput` read them. */
+export interface ProductionRunIn {
+  client_id: string;
+  production_date: string;
+  finished_item_id: string;
+  quantity_produced: number;
+  bill_of_materials_id: string | null;
+  notes: string | null;
+  components: { component_item_id: string; quantity: number }[];
+  costs: { account_id: string; description: string; amount_paise: number }[];
+}
+
+/** A recipe's components scaled to a run (the server's arithmetic, three decimals, half up). */
+export interface ProductionRecipeLines {
+  bill_of_materials_id: string;
+  finished_item_id: string;
+  quantity_produced: string;
+  components: { component_item_id: string; component_item_name: string | null; component_item_unit: string | null;
+                quantity: string; rounded: boolean; within_limit: boolean }[];
+  rounded_note: string | null;
+}
+
 export type ReorderReport = {
   /** Worst first inside each group; the unrecorded group sorts last. */
   groups: ReorderGroup[];
@@ -5983,11 +6037,44 @@ export const api = {
       }),
   },
 
+  /** POST-B-217 — production runs: goods made from their components (migration 813). Every refusal is the server's sentence. */
+  productionRuns: {
+    list: (params: { client_id: string; limit?: number; offset?: number }) =>
+      request<ApiResp<ProductionRunsWindow>>(`/api/production-runs?${new URLSearchParams({
+        client_id: params.client_id,
+        ...(params.limit ? { limit: String(params.limit) } : {}),
+        ...(params.offset ? { offset: String(params.offset) } : {}),
+      })}`),
+    get: (runId: string, clientId: string) =>
+      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}?${new URLSearchParams({ client_id: clientId })}`),
+    recipeLines: (clientId: string, recipeId: string, quantityProduced: string) =>
+      request<ApiResp<ProductionRecipeLines>>(`/api/production-runs/recipe-lines?${new URLSearchParams({
+        client_id: clientId, bill_of_materials_id: recipeId, quantity_produced: quantityProduced })}`),
+    create: (body: ProductionRunIn) =>
+      request<ApiResp<ProductionRun>>(`/api/production-runs`, { method: "POST", body: JSON.stringify(body) }),
+    update: (runId: string, body: ProductionRunIn) =>
+      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}`, { method: "PUT", body: JSON.stringify(body) }),
+    remove: (runId: string, clientId: string) =>
+      request<ApiResp<{ id: string; deleted: boolean }>>(
+        `/api/production-runs/${encodeURIComponent(runId)}?${new URLSearchParams({ client_id: clientId })}`, { method: "DELETE" }),
+    post: (runId: string, clientId: string) =>
+      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}/post`,
+        { method: "POST", body: JSON.stringify({ client_id: clientId }) }),
+    /** Undo a posted run (or finish a reversal that stopped), with the reason. */
+    reverse: (runId: string, clientId: string, reason: string) =>
+      request<ApiResp<ProductionRun>>(`/api/production-runs/${encodeURIComponent(runId)}/reverse`,
+        { method: "POST", body: JSON.stringify({ client_id: clientId, reason }) }),
+    /** The client's accounts and the firm-level ones it shares (`GET /api/accounting/accounts`), for the conversion-cost picker. */
+    accounts: (clientId: string) =>
+      request<ApiResp<{ id: string; account_name: string; account_type: string | null; is_active: boolean | null }[]>>(
+        `/api/accounting/accounts?${new URLSearchParams({ client_id: clientId })}`),
+  },
   /** POST-B-217 — what a client's finished goods are made of (migration 812). Every refusal is the server's sentence. */
   billsOfMaterials: {
-    list: (params: { client_id: string; include_archived?: boolean; limit?: number; offset?: number }) =>
+    list: (params: { client_id: string; finished_item_id?: string; include_archived?: boolean; limit?: number; offset?: number }) =>
       request<ApiResp<BillsOfMaterialsWindow>>(`/api/bills-of-materials?${new URLSearchParams({
         client_id: params.client_id,
+        ...(params.finished_item_id ? { finished_item_id: params.finished_item_id } : {}),
         ...(params.include_archived ? { include_archived: "true" } : {}),
         ...(params.limit ? { limit: String(params.limit) } : {}),
         ...(params.offset ? { offset: String(params.offset) } : {}),
