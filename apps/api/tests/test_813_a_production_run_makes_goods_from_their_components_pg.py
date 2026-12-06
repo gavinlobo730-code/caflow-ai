@@ -212,12 +212,21 @@ def test_only_the_api_reaches_the_tables_and_the_save(dsn):
         assert _val(dsn, f"SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.{t}'::regclass "
                          "AND tgname = 'trg_audit_capture'") == "1", t
         assert _val(dsn, f"SELECT relrowsecurity FROM pg_class WHERE oid = 'public.{t}'::regclass") == "t", t
+    # The save as the database now holds it: 813's, or a later migration's restatement of it (814 added the outputs), one version.
+    assert _val(dsn, "SELECT count(*) FROM pg_proc WHERE proname = 'save_production_voucher'") == "1"
+    save = "(SELECT oid FROM pg_proc WHERE proname = 'save_production_voucher')"
     for role in ("authenticated", "anon"):
-        assert _val(dsn, f"SELECT has_function_privilege('{role}', '{SAVE}', 'EXECUTE')") == "f", role
-    assert _val(dsn, f"SELECT has_function_privilege('service_role', '{SAVE}', 'EXECUTE')") == "t"
+        assert _val(dsn, f"SELECT has_function_privilege('{role}', {save}, 'EXECUTE')") == "f", role
+    assert _val(dsn, f"SELECT has_function_privilege('service_role', {save}, 'EXECUTE')") == "t"
+
+
+#: Migrations after 813 that build on it, rolled back first (newest first) and applied again after, as the runner would.
+LATER = [API_ROOT / "migrations" / "814_a_production_run_records_its_by_products_scrap_and_joint_products"]
 
 
 def test_the_migration_runs_twice_and_its_rollback_is_refused_while_a_run_or_a_production_movement_exists(dsn):
+    for later in reversed([m for m in LATER if m.with_name(m.name + "_rollback.sql").exists()]):
+        assert _run_file(dsn, later.with_name(later.name + "_rollback.sql")).returncode == 0, later.name
     assert _run_file(dsn, MIGRATION).returncode == 0
     _saved(dsn)
     refused = _run_file(dsn, ROLLBACK)
@@ -232,3 +241,6 @@ def test_the_migration_runs_twice_and_its_rollback_is_refused_while_a_run_or_a_p
         assert _val(dsn, f"SELECT to_regclass('public.{t}') IS NULL") == "t", t
     assert _movement(dsn, "production_output").returncode != 0, "the old list of kinds is back"
     assert _run_file(dsn, MIGRATION).returncode == 0
+    for later in LATER:
+        if later.with_name(later.name + ".sql").exists():
+            assert _run_file(dsn, later.with_name(later.name + ".sql")).returncode == 0, later.name

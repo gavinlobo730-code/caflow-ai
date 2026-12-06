@@ -2158,6 +2158,10 @@ export interface ProductionRun {
   components?: { line_no: number; component_item_id: string; component_item_name: string | null;
                  component_item_unit: string | null; quantity: string; value_paise: number | null }[];
   costs?: { line_no: number; account_id: string; account_name: string | null; description: string; amount_paise: number }[];
+  /** POST-B-217 (migration 814): by-products, scrap and joint products, at the value the CA stated and its basis. */
+  outputs?: { line_no: number; output_item_id: string; kind: string; output_item_name: string | null; output_item_unit: string | null;
+              quantity: string; value_paise: number; basis: string }[];
+  other_outputs_value_paise?: number | null;
 }
 
 export interface ProductionRunsWindow { runs: ProductionRun[]; has_more: boolean; limit: number; max_limit: number }
@@ -2172,6 +2176,7 @@ export interface ProductionRunIn {
   notes: string | null;
   components: { component_item_id: string; quantity: number }[];
   costs: { account_id: string; description: string; amount_paise: number }[];
+  outputs: { output_item_id: string; kind: string; quantity: number; value_paise: number; basis: string }[];
 }
 
 /** A recipe's components scaled to a run (the server's arithmetic, three decimals, half up). */

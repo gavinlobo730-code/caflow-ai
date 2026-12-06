@@ -69,7 +69,7 @@ def _header(db, firm_id: str, client_id: str, run_id: str) -> dict:
         "id, client_id, voucher_no, production_date, bill_of_materials_id, finished_item_id, quantity_produced, status, "
         "components_value_paise, conversion_paise, output_value_paise, output_movement_id, journal_entry_id, posting_stopped, "
         "notes, created_at, updated_at, posted_at, reversal_reason, reversal_output_movement_id, reversal_journal_entry_id, "
-        "reversed_at")
+        "reversed_at, other_outputs_value_paise")
         .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
     if not rows:
         raise _not_found()
@@ -86,6 +86,14 @@ def _components(db, firm_id: str, client_id: str, run_ids) -> list[dict]:
                          "reversal_movement_id")
                  .eq("firm_id", firm_id).eq("client_id", client_id)),
         "production_voucher_id", ids, label="production.components")
+
+
+def _outputs(db, firm_id: str, client_id: str, run_id: str) -> list[dict]:
+    return fetch_all(lambda: (db.table("production_voucher_outputs")
+                              .select("id, production_voucher_id, line_no, output_item_id, kind, quantity, value_paise, basis, "
+                                      "movement_id, reversal_movement_id")
+                              .eq("firm_id", firm_id).eq("client_id", client_id).eq("production_voucher_id", run_id)),
+                     label="production.outputs")
 
 
 def _costs(db, firm_id: str, client_id: str, run_id: str) -> list[dict]:
@@ -119,7 +127,7 @@ def _accounts(db, firm_id: str, client_id: str, ids) -> dict[str, dict]:
 
 
 def _shape(header: dict, items: dict, components: Optional[list] = None, costs: Optional[list] = None,
-           accounts: Optional[dict] = None) -> dict:
+           accounts: Optional[dict] = None, outputs: Optional[list] = None) -> dict:
     finished = items.get(str(header["finished_item_id"]).lower()) or {}
     out = {
         "id": header["id"], "client_id": header["client_id"], "voucher_no": header["voucher_no"],
@@ -133,7 +141,7 @@ def _shape(header: dict, items: dict, components: Optional[list] = None, costs: 
         "journal_entry_id": header.get("journal_entry_id"), "posting_stopped": header.get("posting_stopped"),
         "notes": header.get("notes"), "created_at": header.get("created_at"), "posted_at": header.get("posted_at"),
         "reversal_reason": header.get("reversal_reason"), "reversal_journal_entry_id": header.get("reversal_journal_entry_id"),
-        "reversed_at": header.get("reversed_at"),
+        "reversed_at": header.get("reversed_at"), "other_outputs_value_paise": header.get("other_outputs_value_paise"),
     }
     if components is not None:
         out["components"] = [{
@@ -142,6 +150,13 @@ def _shape(header: dict, items: dict, components: Optional[list] = None, costs: 
             "component_item_unit": (items.get(str(c["component_item_id"]).lower()) or {}).get("unit"),
             "quantity": _quantity(c["quantity"]), "value_paise": c.get("value_paise"),
         } for c in sorted(components, key=lambda c: int(c["line_no"]))]
+    if outputs is not None:
+        out["outputs"] = [{
+            "line_no": o["line_no"], "output_item_id": o["output_item_id"], "kind": o["kind"],
+            "output_item_name": (items.get(str(o["output_item_id"]).lower()) or {}).get("name"),
+            "output_item_unit": (items.get(str(o["output_item_id"]).lower()) or {}).get("unit"),
+            "quantity": _quantity(o["quantity"]), "value_paise": int(o["value_paise"]), "basis": o["basis"],
+        } for o in sorted(outputs, key=lambda o: int(o["line_no"]))]
     if costs is not None:
         out["costs"] = [{
             "line_no": c["line_no"], "account_id": c["account_id"],
@@ -168,9 +183,11 @@ def get_run(db, firm_id: str, client_id: str, run_id: str) -> dict:
     header = _header(db, firm_id, client_id, run_id)
     components = _components(db, firm_id, client_id, [header["id"]])
     costs = _costs(db, firm_id, client_id, header["id"])
-    items = _items(db, firm_id, client_id, [header["finished_item_id"]] + [c["component_item_id"] for c in components])
+    outputs = _outputs(db, firm_id, client_id, header["id"])
+    items = _items(db, firm_id, client_id, [header["finished_item_id"]] + [c["component_item_id"] for c in components]
+                   + [o["output_item_id"] for o in outputs])
     accounts = _accounts(db, firm_id, client_id, [c["account_id"] for c in costs])
-    return _shape(header, items, components, costs, accounts)
+    return _shape(header, items, components, costs, accounts, outputs)
 
 
 def recipe_lines(db, firm_id: str, client_id: str, recipe_id: str, quantity_produced: str) -> dict:
@@ -196,11 +213,13 @@ def _check_draft(db, firm_id: str, client_id: str, payload: dict) -> tuple[dict,
     """Every refusal a draft can meet, in words, before it is written. Returns the items and accounts it read."""
     components = [dict(c) for c in (payload.get("components") or [])]
     costs = [dict(c) for c in (payload.get("costs") or [])]
+    outputs = [dict(o) for o in (payload.get("outputs") or [])]
     finished = str(payload.get("finished_item_id") or "").strip()
     _refuse(D.problems(production_date=payload.get("production_date"), finished_item_id=finished,
                        quantity_produced=payload.get("quantity_produced"), notes=payload.get("notes"),
-                       components=components, costs=costs))
-    items = _items(db, firm_id, client_id, [finished] + [c.get("component_item_id") for c in components])
+                       components=components, costs=costs, outputs=outputs))
+    items = _items(db, firm_id, client_id, [finished] + [c.get("component_item_id") for c in components]
+                   + [o.get("output_item_id") for o in outputs])
     refusals: list[str] = []
     day = str(payload.get("production_date"))[:10]
     if day > ist_today().isoformat():
@@ -217,6 +236,13 @@ def _check_draft(db, firm_id: str, client_id: str, payload: dict) -> tuple[dict,
         elif row.get("kind") != "good":
             refusals.append(f"Component line {n} names {row.get('name') or 'an item'}, which is a service. Record what a "
                             "service cost as a conversion cost instead.")
+    for n, o in enumerate(outputs, 1):
+        row = items.get(str(o.get("output_item_id") or "").strip().lower())
+        if row is None:
+            refusals.append(f"Other output {n} names an item that is not in this client's catalogue.")
+        elif row.get("kind") != "good":
+            refusals.append(f"Other output {n} names {row.get('name') or 'an item'}, which is a service. A run's outputs are "
+                            "goods the client keeps in stock.")
     accounts = _accounts(db, firm_id, client_id, [c.get("account_id") for c in costs])
     for n, c in enumerate(costs, 1):
         acct = accounts.get(str(c.get("account_id") or "").strip().lower())
@@ -259,6 +285,9 @@ def save_draft(db, firm_id: str, client_id: str, payload: dict, actor: dict, run
                          for c in payload["components"]],
         "p_costs": [{"account_id": c["account_id"], "description": str(c["description"]).strip(),
                      "amount_paise": int(c["amount_paise"])} for c in (payload.get("costs") or [])],
+        "p_outputs": [{"output_item_id": o["output_item_id"], "kind": o["kind"], "quantity": str(o["quantity"]),
+                       "value_paise": int(o["value_paise"]), "basis": str(o["basis"]).strip()}
+                      for o in (payload.get("outputs") or [])],
         "p_actor": (actor or {}).get("id"),
     }
     last: Optional[Exception] = None
@@ -323,6 +352,33 @@ def _adopt_movement(db, firm_id: str, client_id: str, run_id: str, item_id: str,
     return rows[0] if rows else None
 
 
+def _check_and_claim_post(db, firm_id: str, client_id: str, run_id: str, components: list, items: dict, day: str, others: int,
+                          conversion: int, actor: dict) -> None:
+    """A draft's last refusals before its first movement, then the claim (draft -> posting) that makes it this request's: a
+    component short in stock at the run's date or today, and other outputs valued above what the run will cost."""
+    from domain import inventory_service as inv
+    today = ist_today().isoformat()
+    ids = [c["component_item_id"] for c in components]
+    names = {k: v.get("name") for k, v in items.items()}
+    _refuse(D.shortfalls(components, _on_hand(db, firm_id, client_id, day, ids),
+                         _on_hand(db, firm_id, client_id, today, ids) if today != day else {},
+                         names, day, today))
+    if others:
+        # What the components would cost if issued now, on the client's own formula, read without recording anything, so outputs
+        # valued above the run's whole cost are refused while nothing has moved (AS-2 paragraph 10).
+        policy_now = inv.resolve_costing_policy(db, client_id)
+        preview = sum(inv.preview_issue_value(db, c["component_item_id"], c["quantity"], policy_now) for c in components)
+        too_much = D.outputs_exceed_cost(others, preview, conversion)
+        if too_much:
+            raise HTTPException(status_code=422, detail=too_much)
+    claimed = (db.table("production_vouchers").update({"status": "posting", "posting_stopped": None,
+                                                        "updated_by": (actor or {}).get("id"), "updated_at": _now()})
+               .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "draft")
+               .execute().data) or []
+    if not claimed:
+        raise HTTPException(status_code=409, detail="This run is already being posted. Open it again in a moment.")
+
+
 def post_run(db, firm_id: str, client_id: str, run_id: str, actor: dict) -> dict:
     """Post a draft run, or finish one whose posting stopped. Answers the run as it then stands."""
     from domain import inventory_service as inv
@@ -334,31 +390,24 @@ def post_run(db, firm_id: str, client_id: str, run_id: str, actor: dict) -> dict
         return get_run(db, firm_id, client_id, run_id)
     components = sorted(_components(db, firm_id, client_id, [run_id]), key=lambda c: int(c["line_no"]))
     costs = sorted(_costs(db, firm_id, client_id, run_id), key=lambda c: int(c["line_no"]))
+    outputs = sorted(_outputs(db, firm_id, client_id, run_id), key=lambda o: int(o["line_no"]))
     payload = {"production_date": header["production_date"], "finished_item_id": header["finished_item_id"],
                "quantity_produced": header["quantity_produced"], "notes": header.get("notes"),
                "bill_of_materials_id": header.get("bill_of_materials_id"),
                "components": [{"component_item_id": c["component_item_id"], "quantity": c["quantity"]} for c in components],
                "costs": [{"account_id": c["account_id"], "description": c["description"],
-                          "amount_paise": int(c["amount_paise"])} for c in costs]}
+                          "amount_paise": int(c["amount_paise"])} for c in costs],
+               "outputs": [{"output_item_id": o["output_item_id"], "kind": o["kind"], "quantity": o["quantity"],
+                            "value_paise": int(o["value_paise"]), "basis": o["basis"]} for o in outputs]}
+    others = sum(int(o["value_paise"]) for o in outputs)
+    conversion = sum(int(c["amount_paise"]) for c in costs)
     items, _accounts_read = _check_draft(db, firm_id, client_id, payload)
     day = str(header["production_date"])[:10]
     period_validation_service.validate_posting_date(firm_id, day)
     period_lock_service.assert_not_closed(db, firm_id, client_id, day)
 
-    owed = [c for c in components if not c.get("movement_id")]
     if header["status"] == "draft":
-        today = ist_today().isoformat()
-        ids = [c["component_item_id"] for c in owed]
-        names = {k: v.get("name") for k, v in items.items()}
-        _refuse(D.shortfalls(owed, _on_hand(db, firm_id, client_id, day, ids),
-                             _on_hand(db, firm_id, client_id, today, ids) if today != day else {},
-                             names, day, today))
-        claimed = (db.table("production_vouchers").update({"status": "posting", "posting_stopped": None,
-                                                            "updated_by": (actor or {}).get("id"), "updated_at": _now()})
-                   .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "draft")
-                   .execute().data) or []
-        if not claimed:
-            raise HTTPException(status_code=409, detail="This run is already being posted. Open it again in a moment.")
+        _check_and_claim_post(db, firm_id, client_id, run_id, components, items, day, others, conversion, actor)
 
     actor_id = (actor or {}).get("id")
     voucher_no = header["voucher_no"]
@@ -380,19 +429,33 @@ def post_run(db, firm_id: str, client_id: str, run_id: str, actor: dict) -> dict
              .eq("id", c["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute())
             components_value += value
 
-        conversion = sum(int(c["amount_paise"]) for c in costs)
         total = D.output_value(components_value, conversion)
+        if others > total:
+            # Only if the stock moved between the check above and these movements: said, and the run waits to be posted again.
+            raise RuntimeError("the other outputs are valued above the run's cost as it was finally priced")
+        for o in outputs:
+            step = f"other output {o['line_no']}"
+            if o.get("movement_id"):
+                continue
+            movement = _adopt_movement(db, firm_id, client_id, run_id, o["output_item_id"], OUTPUT) or inv.record_stock_in(
+                db, firm_id=firm_id, client_id=client_id, service_catalogue_id=o["output_item_id"], movement_date=day,
+                quantity=o["quantity"], total_cost_paise=int(o["value_paise"]), movement_type=OUTPUT, source_type=SOURCE_TYPE,
+                source_id=run_id, reference_no=voucher_no, created_by=actor_id, policy=policy)
+            (db.table("production_voucher_outputs").update({"movement_id": movement["id"]})
+             .eq("id", o["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute())
+        main = total - others
         step = "the finished goods"
         output_id = header.get("output_movement_id")
         if not output_id:
             movement = _adopt_movement(db, firm_id, client_id, run_id, header["finished_item_id"], OUTPUT) or inv.record_stock_in(
                 db, firm_id=firm_id, client_id=client_id, service_catalogue_id=header["finished_item_id"], movement_date=day,
-                quantity=header["quantity_produced"], total_cost_paise=total, movement_type=OUTPUT, source_type=SOURCE_TYPE,
+                quantity=header["quantity_produced"], total_cost_paise=main, movement_type=OUTPUT, source_type=SOURCE_TYPE,
                 source_id=run_id, reference_no=voucher_no, created_by=actor_id, policy=policy)
             output_id = movement["id"]
             db.table("production_vouchers").update({
                 "output_movement_id": output_id, "components_value_paise": components_value, "conversion_paise": conversion,
-                "output_value_paise": total}).eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
+                "output_value_paise": main, "other_outputs_value_paise": others,
+            }).eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).execute()
 
         journal_id = header.get("journal_entry_id")
         if conversion > 0 and not journal_id:
@@ -410,7 +473,8 @@ def post_run(db, firm_id: str, client_id: str, run_id: str, actor: dict) -> dict
         # who posted it (`audit_log.actor_id` takes the AUTH id). The run's own row is in the change log through its trigger.
         log_event(firm_id, "production_voucher", run_id, "post", actor_id=(actor or {}).get("auth_user_id"),
                   new_data={"voucher_no": voucher_no, "production_date": day, "components_value_paise": components_value,
-                            "conversion_paise": conversion, "output_value_paise": total, "journal_entry_id": journal_id},
+                            "conversion_paise": conversion, "output_value_paise": main, "other_outputs_value_paise": others,
+                            "journal_entry_id": journal_id},
                   metadata={"source": "production_runs", "client_id": client_id})
     except HTTPException:
         raise
@@ -448,6 +512,28 @@ def _post_conversion_journal(db, firm_id: str, client_id: str, run_id: str, vouc
 
 # ── Reversing ────────────────────────────────────────────────────────────────
 
+def _check_and_claim_reversal(db, firm_id: str, client_id: str, run_id: str, header: dict, outputs: list, day: str, why: str,
+                              actor_id: Optional[str]) -> None:
+    """A posted run's last refusal before its reversal's first movement (the goods it made must still be held, at its date and
+    today), then the claim (posted -> reversing) that makes the reversal this request's."""
+    today = ist_today().isoformat()
+    made = [(header["finished_item_id"], header["quantity_produced"])] + [(o["output_item_id"], o["quantity"]) for o in outputs]
+    names = _items(db, firm_id, client_id, [i for i, _q in made])
+    held_then = _on_hand(db, firm_id, client_id, day, [i for i, _q in made])
+    held_now = _on_hand(db, firm_id, client_id, today, [i for i, _q in made]) if today != day else held_then
+    short = [s for s in (D.reversal_shortfall((names.get(str(i).lower()) or {}).get("name") or "An item the run made", q,
+                                              held_then.get(str(i), Decimal("0")), held_now.get(str(i), Decimal("0")),
+                                              day, today) for i, q in made) if s]
+    if short:
+        raise HTTPException(status_code=422, detail=" ".join(short))
+    claimed = (db.table("production_vouchers").update({"status": "reversing", "reversal_reason": why, "posting_stopped": None,
+                                                        "updated_by": actor_id, "updated_at": _now()})
+               .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "posted")
+               .execute().data) or []
+    if not claimed:
+        raise HTTPException(status_code=409, detail="This run is already being reversed. Open it again in a moment.")
+
+
 def reverse_run(db, firm_id: str, client_id: str, run_id: str, reason: Optional[str], actor: dict) -> dict:
     """Undo a posted run, on the run's own date: the finished goods out at exactly the value they came in at, each component
     back at exactly the value it went out at, and the conversion journal reversed through the kernel. The run and its reversal
@@ -472,24 +558,13 @@ def reverse_run(db, firm_id: str, client_id: str, run_id: str, reason: Optional[
     period_validation_service.validate_posting_date(firm_id, day)
     period_lock_service.assert_not_closed(db, firm_id, client_id, day)
     components = sorted(_components(db, firm_id, client_id, [run_id]), key=lambda c: int(c["line_no"]))
+    outputs = sorted(_outputs(db, firm_id, client_id, run_id), key=lambda o: int(o["line_no"]))
     actor_id = (actor or {}).get("id")
     voucher_no = header["voucher_no"]
     finished = header["finished_item_id"]
 
     if header["status"] == "posted":
-        today = ist_today().isoformat()
-        name = (_items(db, firm_id, client_id, [finished]).get(str(finished).lower()) or {}).get("name") or "The finished good"
-        at_date = _on_hand(db, firm_id, client_id, day, [finished]).get(str(finished), Decimal("0"))
-        now = _on_hand(db, firm_id, client_id, today, [finished]).get(str(finished), Decimal("0")) if today != day else at_date
-        short = D.reversal_shortfall(name, header["quantity_produced"], at_date, now, day, today)
-        if short:
-            raise HTTPException(status_code=422, detail=short)
-        claimed = (db.table("production_vouchers").update({"status": "reversing", "reversal_reason": why, "posting_stopped": None,
-                                                            "updated_by": actor_id, "updated_at": _now()})
-                   .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "posted")
-                   .execute().data) or []
-        if not claimed:
-            raise HTTPException(status_code=409, detail="This run is already being reversed. Open it again in a moment.")
+        _check_and_claim_reversal(db, firm_id, client_id, run_id, header, outputs, day, why, actor_id)
 
     step = "the finished goods"
     reference = f"{voucher_no}-REV"
@@ -504,6 +579,16 @@ def reverse_run(db, firm_id: str, client_id: str, run_id: str, reason: Optional[
             back_out = movement["id"]
             (db.table("production_vouchers").update({"reversal_output_movement_id": back_out})
              .eq("id", run_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
+        for o in outputs:
+            step = f"other output {o['line_no']}"
+            if o.get("reversal_movement_id") or not o.get("movement_id"):
+                continue
+            movement = _adopt_movement(db, firm_id, client_id, run_id, o["output_item_id"], REVERSAL) or inv.record_stock_out_at_value(
+                db, firm_id=firm_id, client_id=client_id, service_catalogue_id=o["output_item_id"], movement_date=day,
+                quantity=o["quantity"], value_paise=int(o["value_paise"]), movement_type=REVERSAL, source_type=SOURCE_TYPE,
+                source_id=run_id, reference_no=reference, created_by=actor_id, policy=policy)
+            (db.table("production_voucher_outputs").update({"reversal_movement_id": movement["id"]})
+             .eq("id", o["id"]).eq("firm_id", firm_id).eq("client_id", client_id).execute())
         for c in components:
             step = f"component line {c['line_no']}"
             if c.get("reversal_movement_id"):

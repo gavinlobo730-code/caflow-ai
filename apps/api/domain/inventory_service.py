@@ -2609,6 +2609,21 @@ def preview_nrv_writedown(db, service_catalogue_id: str, nrv_per_unit_paise: int
     return nrv_writedown_answer(_last_ledger_row(db, service_catalogue_id), nrv_per_unit_paise)
 
 
+def preview_issue_value(db, service_catalogue_id: str, quantity, policy) -> int:
+    """What issuing `quantity` of the item now would take out of the books, on the client's own formula, WITHOUT recording it
+    (POST-B-217: a production run asks it before its first movement, so other outputs valued above the run's cost are refused
+    while nothing has moved). The same arithmetic `record_stock_out` runs, read from the same latest row and layers."""
+    prev = _last_ledger_row(db, service_catalogue_id)
+    prev_qty = Decimal(str(prev["running_qty_units"])) if prev else Decimal("0")
+    prev_value = int(prev["running_value_paise"]) if prev else 0
+    prev_avg = int(prev["running_avg_cost_paise"]) if prev else 0
+    if policy.is_fifo:
+        calc = _compute_stock_out_fifo(prev_qty, prev_value, Decimal(str(quantity)), _open_layers(db, service_catalogue_id, prev))
+    else:
+        calc = _compute_stock_out(prev_qty, prev_value, prev_avg, Decimal(str(quantity)))
+    return abs(int(calc["value_delta_paise"]))
+
+
 def nrv_writedown_answer(prev: Optional[dict], nrv_per_unit_paise: int) -> dict:
     """What a write-down to this NRV would do to the stock this ledger row holds: the one answer the single-item preview
     and the cross-item review (POST-A-111) both give, from `_compute_nrv_writedown`, the function the posting runs.
