@@ -121,7 +121,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 (INV-04, migration 408). Last Moved and Days Idle come off 363 and ask whether
 the ITEM has moved; an item selling steadily has a recent answer and may still
 be carrying units bought three years ago behind the ones that keep turning
-over. Those are the AS-2 paragraph 24 obsolescence `/items/{id}/writedown` has
+over. Those are the AS-2 paragraphs 5 and 20 obsolescence `/items/{id}/writedown` has
 always offered with nothing to decide it on. `public.stock_ageing_as_at`
 buckets the units ON HAND first-in-first-out, with
 `domain/reporting/stock_ageing.py` as the mock-mode twin and
@@ -147,7 +147,7 @@ report, because somebody will foot it. Largest remainder, so the parts sum to
 the whole exactly.
 **The six bands are a stated CONVENTION** — Schedule III's ageing schedules
 (G.S.R. 207(E)) reach trade receivables and payables only and AS-2 sets none —
-and **no provision is computed**, because AS-2 paragraph 21 makes net
+and **no provision is computed**, because AS-2 paragraphs 3.2 and 22 make net
 realisable value an estimate of selling price less the costs to complete and
 sell, a fact about the market no ledger holds. Three more refusals: nothing is
 bucketed by godown or batch (`domain/inventory/batches.py` already ages by
@@ -238,10 +238,13 @@ alone is one correction away from a stale figure; restating is safe by
 construction since the update is `.is_("applied_at", "null")`.
 
 **THE COST FORMULA IS A CLIENT POLICY, AND ONLY ONE FUNCTION FORKS ON IT**
-(INV-02, migration 394). AS-2 paragraph 14 permits FIFO **or** weighted
+(INV-02, migration 394). AS-2 paragraph 16 permits FIFO **or** weighted
 average, and the product had only the second — so a client whose books are
 kept on FIFO had a closing stock figure, and therefore a profit, that its own
-accounting policy note did not describe. `domain/inventory/costing.py` is the
+accounting policy note did not describe. **Every AS-2 paragraph number in this record and in the code was
+corrected on 6-12-2026 against the Standard as the 2021 Rules print it** (they had been written from memory:
+14 for the two formulas, 17 for standard cost, 21 and 24 for net realisable value, 13 for specific identification),
+and a test now holds each citation to the paragraph that says what its sentence is about. `domain/inventory/costing.py` is the
 authority. **A RECEIPT COSTS THE SAME UNDER BOTH**: the formulas assign cost to
 what goes OUT, and the running value rises by the receipt's own invoice cost
 either way — so the fork is entirely inside `record_stock_out`, the
@@ -283,10 +286,10 @@ forked**: a cancellation reversal removes the value the original movement
 added because the journal side reverses that entry at its original value, which
 is not a FIFO concept at all, so `rebase` puts the layers back on the books
 afterwards rather than pretending the two agree. Standard cost is REFUSED and
-named (AS-2 paragraph 17 — two judgements no ledger holds, and it needs a
+named (AS-2 paragraph 18 — two judgements no ledger holds, and it needs a
 variance account and a revision cycle to mean anything).
 
-**THE SIGNIFICANT ACCOUNTING POLICIES NOTE STATES THE FORMULA THAT PRICED THE YEAR, READ FROM THE LEDGER'S OWN STAMPS** (POST-A-108). `routers/year_end_notes` said "valued on the moving average cost basis" for every client with a goods item and called that true by construction; since migration 394 a client may be on FIFO, so a FIFO client's signed note misstated an accounting policy (AS-2 paragraph 14). The note now reads which formula priced THIS YEAR's movements from `inventory_stock_ledger.costing_method` inside the engagement's own dates, not from `clients.inventory_costing_method` alone, because that column is TODAY's policy and a client switched to FIFO on 01-04-2026 had a FY 2025-26 costed on the weighted average. `_decide_inventory_formula` (pure) has four answers: one formula priced the year (stated, and if the recorded formula now differs the CA is asked to confirm the date it took effect); two formulas priced movements in the year (a change of accounting policy, stated with its dates, AS-5 paragraphs 29 and 32, prospective and nothing re-costed, and "Effect of the change" goes on the CA's list because the effect is not a figure this module may compute; overlapping dates claim no change date); no movement in the year (the recorded formula, said to be exactly that, and a client with nothing recorded gets the byte-identical moving-average sentence because that was the only formula the product had); and unavailable (no formula asserted, the item goes on the CA's list). **A godown transfer prices nothing** (`costing.MOVEMENT_TYPES_THAT_PRICE_NOTHING`): it moves value at the source godown's own cost and posts no journal, but `inventory_location_service.transfer` inserted its rows without `costing_method`, so migration 394's NOT NULL DEFAULT `moving_average` stamped them, and a FIFO client with one transfer read as having changed policy. The readers now skip transfer rows (nothing back-fills the ledger, so history needs the read-side filter) and the writer stamps the formula in force; `tests/test_every_writer_of_the_stock_ledger_stamps_its_formula.py` finds every writer of the ledger by AST and fails one whose payload cannot be shown to carry the stamp, spreads included. A note already generated stays as it was until regenerated, and a locked note is never replaced by Generate. Seen and not changed: `services/form_3cd_service._clause_14` reads the current `clients.inventory_costing_method` for a past year, and `inventory_costing_policy_service.movement_on_or_after` still counts transfers, which can only refuse or suggest a later date.
+**THE SIGNIFICANT ACCOUNTING POLICIES NOTE STATES THE FORMULA THAT PRICED THE YEAR, READ FROM THE LEDGER'S OWN STAMPS** (POST-A-108). `routers/year_end_notes` said "valued on the moving average cost basis" for every client with a goods item and called that true by construction; since migration 394 a client may be on FIFO, so a FIFO client's signed note misstated an accounting policy (AS-2 paragraph 26(a) requires the cost formula used to be disclosed). The note now reads which formula priced THIS YEAR's movements from `inventory_stock_ledger.costing_method` inside the engagement's own dates, not from `clients.inventory_costing_method` alone, because that column is TODAY's policy and a client switched to FIFO on 01-04-2026 had a FY 2025-26 costed on the weighted average. `_decide_inventory_formula` (pure) has four answers: one formula priced the year (stated, and if the recorded formula now differs the CA is asked to confirm the date it took effect); two formulas priced movements in the year (a change of accounting policy, stated with its dates, AS-5 paragraphs 29 and 32, prospective and nothing re-costed, and "Effect of the change" goes on the CA's list because the effect is not a figure this module may compute; overlapping dates claim no change date); no movement in the year (the recorded formula, said to be exactly that, and a client with nothing recorded gets the byte-identical moving-average sentence because that was the only formula the product had); and unavailable (no formula asserted, the item goes on the CA's list). **A godown transfer prices nothing** (`costing.MOVEMENT_TYPES_THAT_PRICE_NOTHING`): it moves value at the source godown's own cost and posts no journal, but `inventory_location_service.transfer` inserted its rows without `costing_method`, so migration 394's NOT NULL DEFAULT `moving_average` stamped them, and a FIFO client with one transfer read as having changed policy. The readers now skip transfer rows (nothing back-fills the ledger, so history needs the read-side filter) and the writer stamps the formula in force; `tests/test_every_writer_of_the_stock_ledger_stamps_its_formula.py` finds every writer of the ledger by AST and fails one whose payload cannot be shown to carry the stamp, spreads included. A note already generated stays as it was until regenerated, and a locked note is never replaced by Generate. Seen and not changed: `services/form_3cd_service._clause_14` reads the current `clients.inventory_costing_method` for a past year, and `inventory_costing_policy_service.movement_on_or_after` still counts transfers, which can only refuse or suggest a later date.
 
 **STOCK HAS A PLACE AND A LOT, AND ONE OF THEM CHANGES WHICH RETURN A MOVEMENT
 IS IN** (INV-03a, migration 398). `inventory_stock_ledger` recorded WHAT moved,
@@ -311,9 +314,9 @@ not ask for and the other omits one it does. **The comparison is on the
 REGISTRATION, never the state**: two Maharashtra godowns under different GSTINs
 ARE distinct persons.
 **A BATCH IS A TRACEABILITY AND EXPIRY DEVICE AND NOT A COST FORMULA**, and that
-is the line the feature must not cross. AS-2 paragraph 14 permits FIFO or
+is the line the feature must not cross. AS-2 paragraph 16 permits FIFO or
 weighted average and migration 394 made the choice a client policy; paragraph
-13's specific identification — costing an issue at its own batch's cost — is a
+14's specific identification — costing an issue at its own batch's cost — is a
 THIRD formula, and a batch column is exactly what invites it in silently. A test
 asserts `record_stock_out` never mentions a batch. **First-expiry-first-out is a
 PICKING order, suggested and never applied**, for the same reason.

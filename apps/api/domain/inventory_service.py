@@ -1,8 +1,8 @@
 """
-Inventory costing engine — AS-2 paragraph 14 valuation for stock-tracked
+Inventory costing engine — AS-2 paragraph 16 valuation for stock-tracked
 (kind='good') Product/Service catalogue items.
 
-TWO COST FORMULAS, AND ONE FUNCTION FORKS ON THEM (INV-02). AS-2 paragraph 14
+TWO COST FORMULAS, AND ONE FUNCTION FORKS ON THEM (INV-02). AS-2 paragraph 16
 permits the weighted average or first-in, first-out, and paragraph 16 makes
 the choice a property of the ENTERPRISE'S inventories — so it is a per-client
 policy on `clients.inventory_costing_method`, resolved through
@@ -189,7 +189,7 @@ def _compute_stock_out(prev_qty: Decimal, prev_value_paise: int, prev_avg_paise:
 def _compute_stock_out_fifo(prev_qty: Decimal, prev_value_paise: int,
                             quantity: Decimal, layers) -> dict:
     """Pure FIFO math for a stock-OUT movement. No I/O. Prices the outgoing
-    units off the OLDEST layers first (AS-2 paragraph 14's first-in, first-out
+    units off the OLDEST layers first (AS-2 paragraph 16's first-in, first-out
     cost formula) instead of at the current weighted average.
 
     THE SHAPE IS THE MOVING AVERAGE'S, DELIBERATELY. Only the NUMBER differs:
@@ -282,7 +282,7 @@ def _last_ledger_row(db, service_catalogue_id: str) -> Optional[dict]:
 
 
 def resolve_costing_policy(db, client_id: str) -> "costing.CostingPolicy":
-    """Which cost formula this client's books are kept on (AS-2 paragraph 14).
+    """Which cost formula this client's books are kept on (AS-2 paragraph 16).
 
     Resolved ONCE PER DOCUMENT by the posting paths and handed down to each
     line — `clients` is one Singapore-to-Mumbai round trip (CLAUDE.md,
@@ -311,8 +311,9 @@ def resolve_costing_policy(db, client_id: str) -> "costing.CostingPolicy":
 def _policy(db, client_id: str, policy) -> "costing.CostingPolicy":
     """The policy to price this movement on — resolved, or the caller's own.
 
-    A POLICY BELONGING TO ANOTHER CLIENT IS REFUSED. AS-2 paragraph 16 makes
-    the cost formula a property of the enterprise's inventories, so a
+    A POLICY BELONGING TO ANOTHER CLIENT IS REFUSED. AS-2 paragraph 16 assigns
+    the cost of the inventories by one formula and AS-1 paragraph 10(b) keeps
+    a policy consistent, so a
     per-movement choice is not something this engine accepts; passing one down
     is a cached READ, and carrying the client id is what keeps it a cached
     read however the plumbing is later rearranged. The alternative — a bare
@@ -829,7 +830,7 @@ def record_stock_in(
     policy=None,
 ) -> dict:
     """A RECEIPT COSTS THE SAME UNDER BOTH FORMULAS, and that is why there is
-    one of these rather than two. AS-2 paragraph 14's formulas assign cost to
+    one of these rather than two. AS-2 paragraph 16's formulas assign cost to
     what goes OUT; what comes in is its own invoice's cost either way, and the
     running value rises by exactly that under FIFO as under the weighted
     average. So the FIFO fork lives entirely in `record_stock_out`, and the
@@ -933,7 +934,7 @@ def record_stock_out(
 ) -> dict:
     """Prices the outgoing units on THE CLIENT'S OWN COST FORMULA — the
     current weighted average, or the oldest layers first where the client's
-    books are kept on FIFO (AS-2 paragraph 14). This is the one place the two
+    books are kept on FIFO (AS-2 paragraph 16). This is the one place the two
     formulas differ: a receipt costs the same either way, so everything else
     in this module is common to both.
 

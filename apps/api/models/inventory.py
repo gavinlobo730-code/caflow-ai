@@ -191,7 +191,7 @@ class StockCountSaveIn(BaseModel):
 
 
 class CostingPolicyIn(BaseModel):
-    """Record the client's cost formula — AS-2 paragraph 14 (INV-02).
+    """Record the client's cost formula — AS-2 paragraph 16 (INV-02).
 
     `effective_from` is REQUIRED in substance and optional in the model, so
     the refusal that explains why comes from `domain/inventory/costing.py`

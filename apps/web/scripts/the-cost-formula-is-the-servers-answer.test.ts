@@ -1,9 +1,9 @@
 /**
  * INV-02 — the browser renders the cost formula and decides nothing about it.
  *
- * AS-2 paragraph 14 permits two cost formulas, paragraph 16 makes the choice a
- * property of the enterprise's inventories, paragraph 17 refuses standard
- * cost, and AS-5 paragraph 29/32 govern a change. All of that lives in
+ * AS-2 paragraph 16 permits two cost formulas, AS-1 paragraph 10(b) makes the
+ * choice an accounting policy, AS-2 paragraph 18 is why standard cost is not
+ * offered, and AS-5 paragraph 29/32 govern a change. All of that lives in
  * `apps/api/domain/inventory/costing.py`. A second copy in TypeScript is the
  * shape this repository keeps having to undo — the Schedule III caption list,
  * the tax-audit thresholds, the §192 slab ladder — so it is asserted rather
@@ -62,7 +62,9 @@ test("the cost formula is the server's answer", async (t) => {
   await t.test("shows the server's refusal rather than one of its own", () => {
     assert.match(code, /res\.error/);
     assert.ok(!/AS-5 paragraph/.test(code), "a statutory sentence is written here");
-    assert.ok(!/AS-2 paragraph 1[67]/.test(code), "a statutory sentence is written here");
+    // The heading may cite the paragraph that permits the two formulas; the
+    // refusals (standard cost, and the choice being a policy) are the server's.
+    assert.ok(!/AS-2 paragraph 18|AS-1 paragraph/.test(code), "a statutory sentence is written here");
     assert.match(code, /policy\.standard_cost_refused/);
     assert.match(code, /policy\.as5_disclosure/);
   });

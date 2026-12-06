@@ -4,7 +4,7 @@ DAYS IDLE AND AGEING ARE DIFFERENT QUESTIONS, and getting one does not get the
 other. The register already shows Last Moved and Days Idle off migration 363,
 which answers "has this ITEM moved". An item selling steadily has a recent
 answer and may still be carrying units bought three years ago behind the ones
-that keep turning over — and those are the AS-2 paragraph 24 obsolescence the
+that keep turning over — and those are the AS-2 paragraphs 5 and 20 obsolescence the
 write-down endpoint has always offered with nothing to decide it on.
 
 The SQL twin is pinned against this rule by
@@ -275,7 +275,7 @@ def _reads(mod) -> set[str]:
 
 
 def test_no_provision_is_computed_anywhere():
-    """AS-2 paragraph 21 makes net realisable value an estimate of selling
+    """AS-2 paragraphs 3.2 and 22 make net realisable value an estimate of selling
     price less the costs to complete and sell — a fact about the market no
     ledger holds. A 25%-at-a-year sliding scale is a policy some firms run and
     no standard states, and putting one here would produce a write-down figure
@@ -302,7 +302,7 @@ def test_no_provision_is_computed_anywhere():
 
 
 def test_the_ageing_never_reads_the_costing_policy():
-    """AGEING IS FIFO WHATEVER THE COST FORMULA IS. AS-2 paragraph 14's choice
+    """AGEING IS FIFO WHATEVER THE COST FORMULA IS. AS-2 paragraph 16's choice
     governs what an issue is VALUED at, not which carton was carried out, so a
     weighted-average client's ageing is the same physical answer."""
     names = _reads(sa)
@@ -312,7 +312,7 @@ def test_the_ageing_never_reads_the_costing_policy():
 
 def test_the_costing_engine_never_learns_about_the_bands():
     """The other direction. A band leaking into costing would make specific
-    identification (AS-2 paragraph 13) a third cost formula by accident."""
+    identification (AS-2 paragraph 14) a third cost formula by accident."""
     from domain.inventory import costing
     names = _reads(costing)
     assert "stock_ageing" not in names

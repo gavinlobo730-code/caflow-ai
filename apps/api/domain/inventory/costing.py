@@ -1,9 +1,9 @@
-"""Which cost formula prices a stock issue — AS-2 paragraph 14, and AS-5's
+"""Which cost formula prices a stock issue — AS-2 paragraph 16, and AS-5's
 consequence for changing it (INV-02).
 
 WHY THIS EXISTS
     `domain/inventory_service.py` priced every issue at the MOVING AVERAGE and
-    had no other answer. AS-2 paragraph 14 permits the cost of inventories to
+    had no other answer. AS-2 paragraph 16 permits the cost of inventories to
     be assigned by using the **first-in, first-out (FIFO)** or **weighted
     average** cost formula, and a practice's clients use both: FIFO is
     ordinary in trading and in anything with a shelf life, and is what a
@@ -16,10 +16,14 @@ WHY THIS EXISTS
 
 THREE RULES, AND THE SECOND IS THE ONE THAT BITES
 
-    1. THE FORMULA IS A POLICY, NOT A PER-MOVEMENT CHOICE. AS-2 paragraph 16:
-       the same cost formula shall be used for all inventories having a
-       similar nature and use to the enterprise. So it lives on the CLIENT and
-       not on a receipt, and no caller may pass one.
+    1. THE FORMULA IS A POLICY, NOT A PER-MOVEMENT CHOICE. AS-2 paragraph 16
+       assigns the cost of inventories by FIFO or the weighted average, "the
+       fairest possible approximation to the cost incurred", and AS-1
+       paragraph 10(b) assumes accounting policies "are consistent from one
+       period to another". So it lives on the CLIENT and not on a receipt, and
+       no caller may pass one. (The words "the same cost formula shall be used
+       for all inventories having a similar nature and use" are Ind AS 2's, not
+       AS 2's; this note quoted them until 6-12-2026.)
 
     2. CHANGING IT IS A CHANGE IN ACCOUNTING POLICY. AS-5 paragraph 29 allows
        one only if required by statute, by an accounting standard, or if the
@@ -30,7 +34,7 @@ THREE RULES, AND THE SECOND IS THE ONE THAT BITES
        closing stock, and with it last year's profit, on a return already
        filed. `switch_refusal` is where that is decided.
 
-    3. STANDARD COST IS REFUSED AND NAMED. AS-2 paragraph 17 allows it "for
+    3. STANDARD COST IS REFUSED AND NAMED. AS-2 paragraph 18 allows it "for
        convenience if the results approximate the actual cost", taking into
        account normal levels of consumption, and requires the standards to be
        regularly reviewed and revised. Both limbs are judgements, and the
@@ -50,19 +54,19 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Iterable, Optional
 
-#: AS-2 paragraph 14's two formulas, and nothing else.
+#: AS-2 paragraph 16's two formulas, and nothing else.
 MOVING_AVERAGE = "moving_average"
 FIFO = "fifo"
 METHODS = (MOVING_AVERAGE, FIFO)
 
 METHOD_LABELS = {
-    MOVING_AVERAGE: "Weighted average (AS-2 paragraph 14)",
-    FIFO: "First-in, first-out (AS-2 paragraph 14)",
+    MOVING_AVERAGE: "Weighted average (AS-2 paragraph 16)",
+    FIFO: "First-in, first-out (AS-2 paragraph 16)",
 }
 
 #: Stock-ledger `movement_type`s that NO cost formula priced, so the formula stamped on one of them says nothing
 #: about which formula was in force. A godown transfer (migration 398) moves value at the SOURCE godown's own
-#: cost, between two shelves of one entity, and posts no journal: nothing was issued, so neither AS-2 paragraph 14
+#: cost, between two shelves of one entity, and posts no journal: nothing was issued, so neither AS-2 paragraph 16
 #: formula assigned it a cost. `inventory_stock_ledger.costing_method` is NOT NULL DEFAULT 'moving_average'
 #: (migration 394), so a transfer row written without a stamp reads, to anything that tells the formulas apart by
 #: that column, as a movement priced on the weighted average, and a client on FIFO looks as if it had switched.
@@ -87,7 +91,7 @@ UNRECORDED_MEANS = (
 )
 
 STANDARD_COST_REFUSED = (
-    "Standard cost is not offered. AS-2 paragraph 17 allows it 'for "
+    "Standard cost is not offered. AS-2 paragraph 18 allows it 'for "
     "convenience if the results approximate the actual cost', taking normal "
     "levels of consumption into account, and requires the standards to be "
     "regularly reviewed and revised in the light of current conditions. Both "
@@ -121,9 +125,9 @@ class CostingPolicy:
     `client_id` is what makes that safe: `record_stock_out` refuses a policy
     whose client is not the movement's client, so a caller cannot pass another
     client's formula — or an arbitrary string — however the plumbing is later
-    rearranged. AS-2 paragraph 16 makes the formula a property of the
-    enterprise's inventories, so a per-movement choice is not a thing this
-    engine will accept.
+    rearranged. AS-2 paragraph 16 assigns the cost of the inventories by one
+    formula and AS-1 paragraph 10(b) keeps a policy consistent, so a
+    per-movement choice is not a thing this engine will accept.
     """
     client_id: str
     method: str
@@ -131,7 +135,7 @@ class CostingPolicy:
     def __post_init__(self) -> None:
         if self.method not in METHODS:
             raise ValueError(
-                f"{self.method!r} is not a cost formula AS-2 paragraph 14 "
+                f"{self.method!r} is not a cost formula AS-2 paragraph 16 "
                 f"permits. " + STANDARD_COST_REFUSED)
 
     @property
@@ -160,7 +164,7 @@ def switch_refusal(*, current: Optional[str], wanted: str,
     quietly restating the past.
     """
     if wanted not in METHODS:
-        return (f"{wanted!r} is not a cost formula AS-2 paragraph 14 permits. "
+        return (f"{wanted!r} is not a cost formula AS-2 paragraph 16 permits. "
                 f"The two are: " + ", ".join(METHOD_LABELS[m] for m in METHODS)
                 + ". " + STANDARD_COST_REFUSED)
     # A client with NOTHING recorded may record the weighted average: that is

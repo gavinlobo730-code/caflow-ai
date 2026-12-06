@@ -5965,7 +5965,7 @@ export const api = {
      *  first-in-first-out. A DIFFERENT question from Days Idle, which is about
      *  the ITEM: an item selling steadily has a recent last-movement date and
      *  may still be carrying stock bought three years ago behind the units
-     *  that keep turning over, and those are the AS-2 paragraph 24
+     *  that keep turning over, and those are the AS-2 paragraphs 5 and 20
      *  obsolescence the write-down endpoint exists for. Every band, every
      *  caveat and the value split are the server's. Migration 408. */
     stockAgeing: (params: Record<string, string>) =>
@@ -6027,7 +6027,7 @@ export const api = {
       request<ApiResp<StockCountPostResult>>(
         `/api/inventory/count-sessions/${encodeURIComponent(sessionId)}/post`,
         { method: "POST" }),
-    // INV-02 — which of AS-2 paragraph 14's two cost formulas prices an
+    // INV-02 — which of AS-2 paragraph 16's two cost formulas prices an
     // issue. The formula is a per-CLIENT policy (AS-2 par. 16), the answer
     // for a client with nothing recorded is the weighted average, and a
     // change is prospective (AS-5 par. 29/32). Every sentence in the response
@@ -10128,7 +10128,7 @@ export type RcmDocumentPreview = {
 
 /** INV-02 — a client's cost formula and what changing it would mean.
  *
- *  `method` is always one of the two AS-2 paragraph 14 permits and is never
+ *  `method` is always one of the two AS-2 paragraph 16 permits and is never
  *  null: a client with nothing recorded IS on the weighted average, because
  *  it was the only formula this product had. `is_recorded` is the separate
  *  fact of whether anybody has chosen, and `unrecorded_means` carries the

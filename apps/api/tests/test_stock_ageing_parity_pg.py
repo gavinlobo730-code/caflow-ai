@@ -367,7 +367,7 @@ def test_another_firms_and_another_clients_rows_are_not_in_the_answer(db):
 def test_the_python_half_never_reads_the_costing_policy():
     """AGEING IS FIFO WHATEVER THE CLIENT'S COST FORMULA IS, and the two must
     not learn about each other: a batch or a policy leaking into costing would
-    make specific identification (AS-2 paragraph 13) a third cost formula by
+    make specific identification (AS-2 paragraph 14) a third cost formula by
     accident, and a cost formula leaking into ageing would make the report
     answer a different question per client."""
     import ast

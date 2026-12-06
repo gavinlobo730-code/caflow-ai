@@ -1,0 +1,2 @@
+# SHA-256 and size of the ORIGINAL PDF this directory's text was extracted from (06-12-2026)
+16642e70bf1e8ffd723a7de15fffdb0b063d791d28788184aecffa04c76c594a    9509642  as-1-and-as-2-from-the-2021-rules.txt  (from companies_(accounting_standards)_rules,_2021_dt23.06.2021.pdf)

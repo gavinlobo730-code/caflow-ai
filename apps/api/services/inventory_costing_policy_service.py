@@ -1,4 +1,4 @@
-"""Reading and changing a client's cost formula — AS-2 paragraph 14 (INV-02).
+"""Reading and changing a client's cost formula — AS-2 paragraph 16 (INV-02).
 
 This module FETCHES; `domain/inventory/costing.py` DECIDES. Nothing here
 chooses a formula, judges whether a change is permitted, or words a refusal.

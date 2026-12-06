@@ -9,9 +9,9 @@ units of which 120 expire next month".
 
 WHAT A BATCH IS NOT, AND THIS IS THE LINE THAT MATTERS
 
-It is NOT a cost formula. AS-2 paragraph 14 permits FIFO or weighted average,
-and migration 394 made the choice between them a property of the client's
-inventories (paragraph 16) that no caller may override. Paragraph 13's SPECIFIC
+It is NOT a cost formula. AS-2 paragraph 16 permits FIFO or weighted average,
+and migration 394 made the choice between them a policy of the client's that no caller may override (AS-1 paragraph
+10(b): accounting policies are consistent from one period to another). Paragraph 14's SPECIFIC
 IDENTIFICATION — costing an issue at the cost of the particular batch issued —
 is a THIRD formula, and it is the one a batch column silently invites. Applying
 it here would give a client a closing stock figure, and therefore a profit,
@@ -80,9 +80,9 @@ EXPIRED_STOCK_IS_A_WRITE_OFF = (
 
 SPECIFIC_IDENTIFICATION_NOT_A_COST_FORMULA = (
     "A batch records WHICH lot moved; it does not change what the movement "
-    "cost. AS-2 paragraph 14 permits FIFO or weighted average and this client's "
-    "choice between them is their accounting policy (paragraph 16); costing an "
-    "issue at its own batch's cost is paragraph 13's specific identification, a "
+    "cost. AS-2 paragraph 16 permits FIFO or weighted average and this client's "
+    "choice between them is their accounting policy; costing an "
+    "issue at its own batch's cost is paragraph 14's specific identification, a "
     "third formula, and applying it silently would give a closing stock figure "
     "the client's own policy note does not describe."
 )
@@ -198,7 +198,7 @@ def first_expiry_first_out(positions: Iterable[BatchPosition]) -> list:
 
     SUGGESTED, NEVER APPLIED. This is a picking order — which carton to take
     off the shelf — and not a cost formula: what an issue costs is the client's
-    own AS-2 paragraph 14 policy, and forcing an order here would change their
+    own AS-2 paragraph 16 policy, and forcing an order here would change their
     closing stock. A batch with no recorded expiry sorts LAST rather than
     first: there is nothing urgent about it that anybody has established.
     """

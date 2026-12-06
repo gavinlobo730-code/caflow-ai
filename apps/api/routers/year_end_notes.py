@@ -174,7 +174,7 @@ def _rupees(paise: int) -> str:
     return rupee_text(paise, "Rs ")
 
 
-#: How each AS-2 paragraph 14 formula is worded in a sentence a CA reads. Keyed by `costing.METHODS` and nothing
+#: How each AS-2 paragraph 16 formula is worded in a sentence a CA reads. Keyed by `costing.METHODS` and nothing
 #: else: tests/test_accounting_policies_note.py asserts every member has an entry, so a formula added there fails
 #: that test and does not arrive as a note that quietly describes the weighted average. The moving-average sentence
 #: is the one this note has always carried and is deliberately unchanged.
@@ -189,10 +189,10 @@ _INVENTORY_SENTENCE = {
     ),
     costing.FIFO: (
         "Inventories — cost is assigned on the first-in, first-out (FIFO) formula "
-        "(AS-2 paragraph 14), which is how stock issues are costed in these books."
+        "(AS-2 paragraph 16), which is how stock issues are costed in these books."
     ),
 }
-_INVENTORY_FORMULA_INPUT = "Inventory cost formula (AS-2 paragraph 14)"
+_INVENTORY_FORMULA_INPUT = "Inventory cost formula (AS-2 paragraph 16)"
 _INVENTORY_CHANGE_INPUT = "Effect of the change in the inventory cost formula (AS-5 paragraph 32)"
 
 
@@ -260,7 +260,7 @@ def _movement_dates_by_formula(
 def _decide_inventory_formula(seen: dict, recorded: Optional[str], recorded_known: bool) -> dict:
     """Which cost formula the note may state for the year, from what the ledger shows and what the client records.
 
-    Pure. AS-2 paragraph 14 permits two formulas and AS-5 paragraphs 29 and 32 govern changing one, so the answer
+    Pure. AS-2 paragraph 16 permits two formulas and AS-5 paragraphs 29 and 32 govern changing one, so the answer
     is one of four, and they are told apart because the note says something different for each:
 
       * `ledger`   — exactly one formula priced the year's movements. Stated, with no caveat. If the client's
@@ -370,11 +370,11 @@ def _inventory_policy_sentences(data: dict) -> list[str]:
         )]
     if formula is None:
         return [(
-            "Inventories — the cost formula (AS-2 paragraph 14) could not be established from the books, so it "
+            "Inventories — the cost formula (AS-2 paragraph 16) could not be established from the books, so it "
             "requires the CA's input."
         )]
     sentence = _INVENTORY_SENTENCE.get(formula) or (
-        f"Inventories — cost is assigned on the {_formula_name(formula)} formula (AS-2 paragraph 14)."
+        f"Inventories — cost is assigned on the {_formula_name(formula)} formula (AS-2 paragraph 16)."
     )
     if data.get("inventory_cost_formula_is_as_recorded_only"):
         sentence += (
@@ -409,7 +409,7 @@ def _compute_accounting_policies_data(
         assumed. The Fixed Assets note used to assert "Written Down Value
         method" as flat text for every client, which is simply false for any
         client whose assets are on straight line.
-      * INVENTORY — the cost formula (AS-2 paragraph 14). It was moving
+      * INVENTORY — the cost formula (AS-2 paragraph 16). It was moving
         average "by construction", and has not been since migration 394 made
         FIFO a client policy (INV-02): the note now says which formula priced
         THIS YEAR's movements, read from the stamp every stock-ledger row

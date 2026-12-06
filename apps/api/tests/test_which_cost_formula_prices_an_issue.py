@@ -1,4 +1,4 @@
-"""INV-02 — AS-2 paragraph 14's two cost formulas, and what changing one means.
+"""INV-02 — AS-2 paragraph 16's two cost formulas, and what changing one means.
 
 The moving average was the only formula the product had, so a client whose
 books are kept on FIFO had a closing stock figure — and therefore a profit —
@@ -199,7 +199,7 @@ def test_the_unrecorded_answer_says_it_is_a_fact_and_not_a_guess():
 def test_a_policy_cannot_be_built_on_a_formula_AS_2_does_not_permit():
     with pytest.raises(ValueError) as e:
         costing.CostingPolicy(client_id=CLIENT, method="standard_cost")
-    assert "paragraph 17" in str(e.value)
+    assert "paragraph 18" in str(e.value)
 
 
 def test_a_movement_REFUSES_another_clients_policy():
@@ -450,7 +450,7 @@ def test_recording_the_formula_already_in_force_says_there_is_nothing_to_do():
 def test_standard_cost_is_refused_and_names_the_paragraph():
     r = costing.switch_refusal(current=None, wanted="standard_cost",
                                effective_from="2026-04-01")
-    assert "AS-2 paragraph 17" in r and "variance account" in r
+    assert "AS-2 paragraph 18" in r and "variance account" in r
 
 
 def test_the_service_refuses_a_date_stock_has_already_moved_on():

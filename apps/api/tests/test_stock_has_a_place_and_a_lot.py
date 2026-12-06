@@ -7,7 +7,7 @@ WHAT WAS MISSING
     expire had no way to say which ones.
 
 THE TWO PROPERTIES THAT MATTER MOST ARE BOTH ABOUT NOT BEING CLEVER
-    A batch does NOT change what an issue costs. AS-2 paragraph 14 permits FIFO
+    A batch does NOT change what an issue costs. AS-2 paragraph 16 permits FIFO
     or weighted average and migration 394 made that a client policy; paragraph
     13's specific identification is a THIRD formula, and a batch column is
     exactly the thing that invites it in silently. A test asserts
@@ -193,7 +193,7 @@ def test_the_rows_are_soonest_first_with_no_date_last():
 
 def test_first_expiry_first_out_is_a_PICKING_order_and_says_so():
     """Suggested, never applied: what an issue costs is the client's own AS-2
-    paragraph 14 policy, and forcing an order would change their closing
+    paragraph 16 policy, and forcing an order would change their closing
     stock."""
     order = batch_domain.first_expiry_first_out(
         [_pos(None, batch="C"), _pos(date(2027, 1, 1), batch="B"),
@@ -207,7 +207,7 @@ def test_first_expiry_first_out_is_a_PICKING_order_and_says_so():
 def test_the_issue_path_never_mentions_a_batch():
     """THE LINE THIS WHOLE FEATURE HAS TO NOT CROSS.
 
-    AS-2 paragraph 13's specific identification — costing an issue at its own
+    AS-2 paragraph 14's specific identification — costing an issue at its own
     batch's cost — is a third formula beside the two migration 394 made a
     client policy. Applying it silently would give a client a closing stock
     figure, and therefore a profit, that their own accounting policy note does
@@ -218,12 +218,12 @@ def test_the_issue_path_never_mentions_a_batch():
     src = inspect.getsource(inventory_service.record_stock_out)
     assert "batch" not in src.lower(), (
         "record_stock_out has learned about batches — that is AS-2 paragraph "
-        "13 specific identification, a third cost formula, arriving by the "
+        "14 specific identification, a third cost formula, arriving by the "
         "back door")
 
 
 def test_the_module_says_a_batch_is_not_a_cost_formula():
-    assert "paragraph 13" in batch_domain.SPECIFIC_IDENTIFICATION_NOT_A_COST_FORMULA
+    assert "paragraph 14" in batch_domain.SPECIFIC_IDENTIFICATION_NOT_A_COST_FORMULA
     report = batch_domain.expiry_report([_pos(date(2027, 1, 1))], as_of=AS_OF)
     assert any("does not change what the movement cost" in n for n in report.notes)
 

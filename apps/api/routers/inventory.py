@@ -148,12 +148,12 @@ def stock_ageing(
     Days Idle is about the ITEM — when did it last move — and an item selling
     steadily has a recent answer while still carrying units bought three years
     ago behind the ones that keep turning over. Those units are the
-    obsolescence AS-2 paragraph 24 makes the CA write down to net realisable
+    obsolescence AS-2 paragraphs 5 and 20 make the CA write down to net realisable
     value, and `/items/{id}/writedown` has offered the write-down since it was
     written with nothing to decide it on.
 
     Ageing assumes goods leave oldest-first for EVERY client, whatever cost
-    formula their books use: AS-2 paragraph 14's choice governs what an issue
+    formula their books use: AS-2 paragraph 16's choice governs what an issue
     is valued at, not which carton was carried out. The value in each band is
     the item's own carrying amount split in proportion to quantity — not the
     cost of the units in that band — because under the weighted average the
@@ -906,7 +906,7 @@ def post_count_session(
 
 
 
-# ── Which cost formula the books are kept on (AS-2 paragraph 14, INV-02) ─────
+# ── Which cost formula the books are kept on (AS-2 paragraph 16, INV-02) ─────
 # The engine is `domain/inventory/costing.py` and the reads are
 # `services/inventory_costing_policy_service.py`. Nothing is decided here.
 

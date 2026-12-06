@@ -89,7 +89,7 @@ def _clause_14(db, firm_id: str, client_id: str) -> tuple[Optional[object], str]
             "before FIFO existed as an option (migration 394). Deviation "
             "from §145A is not tracked and is the CA's own answer.")
     return method, ("clients.inventory_costing_method — the client's own "
-                    "AS-2 paragraph 14 policy. Deviation from §145A is not "
+                    "AS-2 paragraph 16 policy. Deviation from §145A is not "
                     "tracked and is the CA's own answer.")
 
 
