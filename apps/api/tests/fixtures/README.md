@@ -652,3 +652,38 @@ The proof: the whole-schema hash of the rebuilt file, `4bea0b9b98513994a4b8f1f81
 written. The meta file records the mark (766, read from production's `schema_migrations`), the capture time and that hash.
 
 The guards fixture (`production_guards_2026-09-03.json`, mark 381) is a separate capture on its own cycle and was not touched.
+
+## Both refreshed 6 December 2026 (07:40 IST), after migration 809 (POST-B-299)
+
+The guards fixture had stood at production's mark of 381 since 13 September, so the policies and constraints of 428 migrations were excused
+rather than compared, and the schema fixture at 766 was 43 migrations behind. Both were refreshed together once 809 had applied to
+production (checked there: `max(filename)` in `schema_migrations` is 809, the three scratch tables are gone, and all twelve format rules are
+validated).
+
+Same console route, and the same rule: assemble, then prove the whole file against production before writing it. This time the baseline was
+a database built locally from every migration (`apply_migrations.py --with-compat --only-schema --continue-on-error`, the tests' own build),
+so only what production holds differently had to be read from it:
+
+1. production returned a short hash per table (the guard rows with `GUARD_SQL`'s folds, and the columns with `INTROSPECT_SQL`'s fields),
+   ordered by C collation; the same hashes were taken from the local build, and production was handed the local list and asked which
+   tables differ;
+2. guards: 4,195 rows came from the local build unchanged. Twelve permissive `*_own_firm` / `firm_isolation` policies the migrations
+   declare and production does not hold were removed, row security on `schema_migrations` and `schema_migration_failures` was set on (as it
+   is in production), and the 37 rows of the seven tables only production has (`ai_memory_triggers`, `assignment_rules`,
+   `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) were read from production;
+3. schema: the columns came from the local build, except the 24 tables whose columns differ in production and the seven tables only
+   production has, which were taken from the previous (19 November, proved) capture of this file; the three tables only the migrations
+   declare (`notes_to_accounts`, `year_end_checklists`, `year_end_reviews`) were left out, as production has none of them.
+
+The proof, both sides ordered by C collation:
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,220 (350 rls, 1,796 policies, 2,074 constraints) | `35696593ce4af284e59b2ac5d1c7f325` |
+| schema | 5,483 columns in 354 tables | `9b0a96cdd92b152445c4e33a69efa2a1` |
+
+Production computed each over its own rows and the assembled file hashed equal before either was written. Since 19 November the schema lost
+four tables (`compliance_calendar`, dropped by 804, and the three scratch tables 808 dropped) and gained ten. `ADDED_AFTER_THE_SNAPSHOT` in
+`tests/production_types.py` is empty again: its thirteen entries for 769, 770, 776, 793 and 794 are in the snapshot now. Both metas record
+the mark (809), the capture time and the hash; the `guards_md5` is now taken with C collation, like the schema's, so the next refresh asks the
+same question.

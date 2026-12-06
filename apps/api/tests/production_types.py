@@ -70,24 +70,10 @@ _NUMERIC_RE = re.compile(r"^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$")
 # Keep this SHORT. A long list means the snapshot needs refreshing, not that the
 # list needs another entry.
 ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
-    # EMPTY of everything at or below production's mark since the schema fixture was refreshed to 766 on 19 November 2026 (POST-A-526's
-    # migration 770 was the one that forced it: the list had reached the cap its own guard sets). Thirty-nine entries for migrations
-    # 568-695 were here until then. The fixture now matches production row for row (md5 4bea0b9b98513994a4b8f1f818a1545c over 5,376
-    # columns in 348 tables, both sides ordered by C collation), so an entry belongs here only for a migration this branch has not
-    # merged yet: migrations 769 and 770 below (769 is the provident fund's Return File ID, merged on 19 November 2026 after the fixture was
-    # taken, so production has it and the fixture does not). Migrations 766, 767 and 768 add no column.
-    ("epfo_ecr_filings", "return_file_id"): "migration 769 (POST-A-518): the Return File ID the portal gives an EPFO return when its file passes the checks; NULL = not recorded",
-    ("payroll_employees", "fixed_term_employment"): "migration 770 (POST-A-526): an employee recorded as on fixed-term employment, and the contract's end date; NULL = not recorded",
-    ("payroll_employees", "fixed_term_end_date"): "migration 770 (POST-A-526): an employee recorded as on fixed-term employment, and the contract's end date; NULL = not recorded",
-    ("payroll_employees", "staff_user_id"): "migration 776 (POST-A-540): the team member (users.id) an employee of the firm's own payroll is; NULL = not linked",
-    ("client_sales_invoices", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("credit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("sales_debit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("purchase_bills", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("purchase_credit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("debit_notes", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("receipts", "registration_gstin"): "migration 793 (POST-B-091): the client's GST registration the document is issued or received under; NULL = the main one",
-    ("gstr2a_records", "registration_gstin"): "migration 794 (POST-B-091): the registration a GSTR-2B document was reported to; NULL = the main one",
+    # EMPTY: the schema fixture was refreshed to migration 809 on 6 December 2026 (07:40 IST, POST-B-299), so production has every
+    # column a merged migration adds and the fixture holds them all (md5 9b0a96cdd92b152445c4e33a69efa2a1 over 5,483 columns in 354
+    # tables, both sides ordered by C collation). The thirteen entries for migrations 769, 770, 776, 793 and 794 that were here are
+    # in the snapshot now. An entry belongs here only for a migration this branch has not merged yet.
 }
 
 
