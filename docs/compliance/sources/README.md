@@ -6,8 +6,10 @@ than a block at the government end. So for most of this repository's history, st
 constants have been written from knowledge and graded `[S]`, with the grade travelling
 on every answer that uses them.
 
-This directory is the exception. Everything here was **fetched by a human from the
-publisher's own site** and extracted to text. A claim resting on a file in here is
+This directory is the exception. Everything here was **fetched from the publisher's own
+site**, by the owner unless its section says otherwise (`partnership-and-llp/` was fetched
+by Claude from India Code on 06-12-2026, when that site was reachable from this
+environment), and extracted to text. A claim resting on a file in here is
 `[P]` — primary — and may be marked `verified=True` in the code, which elsewhere it may
 not be.
 
@@ -123,6 +125,27 @@ Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-1
 | `esic-implementation-of-the-code-2025-11-28.txt`, `esic-wage-definition-s2-88.txt` | ESIC's letters of 28-11-2025 and 11-12-2025 |
 | `gratuity-so-1419e-and-1420e-2018-03-29.txt` | the gratuity ceiling of Rs 20 lakh |
 | `bonus-calculation-ceiling-so-4710e-2026-08-25.txt`, `bonus-eligibility-so-4711e-2026-08-25.txt` | the bonus notifications under section 26 of the Code on Wages |
+
+### `partnership-and-llp/` — India Code
+Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the
+Legislative Department's repository of central Acts; its old address `indiacode.nic.in`
+now only redirects there), as the English PDF attached to each central Act's record, and
+extracted to text with `pdftotext -layout`. `SHA256SUMS-2026-12-06.txt` records each
+original PDF. The text carries the site's diagonal "India Code" watermark as stray letters
+between some lines.
+
+| Files | What they are |
+|---|---|
+| `indian-partnership-act-1932.txt` | the Indian Partnership Act 1932 (9 of 1932) as on 07-07-2025: s. 2(b) "business", s. 4 "partnership" and "firm", ss. 7, 8, 42 and 43 |
+| `limited-liability-partnership-act-2008.txt` | the Limited Liability Partnership Act 2008 (6 of 2009) as on 01-09-2026: s. 2(1)(e) "business", s. 3 (body corporate, perpetual succession), s. 11(1)(a), s. 34(4) audit and s. 75 (a defunct LLP struck off) |
+
+**What it settled (POST-A-636).** Both Acts make a firm and an LLP an arrangement for
+carrying on a business, and neither makes it have income under the Income-tax Act's head
+"profits and gains of business or profession" in a given year, which is the test of the
+31 August row of the ITR due-date table. An LLP continues while not carrying on business
+(s. 3(2), and s. 75 provides for striking one off for exactly that). So a firm and an LLP
+whose audit is unknown keep 31 July, the earliest date, and are not given a proprietorship's
+31 August; `services/compliance_obligation_service.py` says why beside `_CARRIES_ON_BUSINESS`.
 
 ### `state-professional-tax/` — Maharashtra
 Fetched by the owner from `mahagst.gov.in` on the evening of **05-12-2026** (IST). The

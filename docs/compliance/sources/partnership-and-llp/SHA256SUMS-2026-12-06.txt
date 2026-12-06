@@ -1,0 +1,3 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (06-12-2026)
+fc1b120b20205e9a9dc98abffaf77d8b934442c5deb56604bc360b3fd72f95f1     545781  indian-partnership-act-1932.txt  (from a1932-9.pdf)
+c3b9777fb87af1ccc97a1c3f367e1a4c86ed7e43f7210d1a69fc748fb589f8c3     619278  limited-liability-partnership-act-2008.txt  (from A2009-06.pdf)
