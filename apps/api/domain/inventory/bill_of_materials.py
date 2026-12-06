@@ -157,7 +157,7 @@ def cycle_sentence(chain: Sequence[str], names: Mapping[str, str]) -> str:
     is made of Widget." An item with no name is called by its id, which is what a person can look up."""
     def name(i: str) -> str:
         return names.get(i) or names.get(i.lower()) or i
-    steps = [f"{name(a)} is made of {name(b)}" for a, b in zip(chain, chain[1:])]
+    steps = [f"{name(a)} is made of {name(b)}" for a, b in zip(chain, chain[1:], strict=False)]
     joined = steps[0] if len(steps) == 1 else ", ".join(steps[:-1]) + f", and {steps[-1]}"
     return f"This recipe would make {name(chain[0])} out of itself: {joined}."
 

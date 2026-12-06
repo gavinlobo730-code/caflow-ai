@@ -29,8 +29,6 @@ _logger = logging.getLogger("caflow.bill_of_materials")
 
 RECIPE_LIST_MAX = MAX_LIST_LIMIT
 
-_HEADER = ("id, client_id, finished_item_id, name, output_quantity, notes, archived_at, archived_by, created_by, created_at, "
-           "updated_by, updated_at")
 _NOT_FOUND = "That recipe was not found for this client."
 
 
@@ -104,7 +102,9 @@ def _made_of(db, firm_id: str, client_id: str, headers: list[dict], skip_recipe:
 
 
 def _header(db, firm_id: str, client_id: str, recipe_id: str) -> dict:
-    rows = rows_of(db.table("bills_of_materials").select(_HEADER)
+    rows = rows_of(db.table("bills_of_materials").select(
+                    "id, client_id, finished_item_id, name, output_quantity, notes, archived_at, archived_by, created_by, created_at, "
+                    "updated_by, updated_at")
                    .eq("id", recipe_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1))
     if not rows:
         raise _not_found()
@@ -141,7 +141,9 @@ def list_recipes(db, firm_id: str, client_id: str, *, finished_item_id: Optional
     """A window of the client's recipes in name order (then id, so two requests neither repeat nor skip one), each with its
     finished item and how many components it has, and whether more recipes exist beyond the window."""
     def base():
-        q = (db.table("bills_of_materials").select(_HEADER)
+        q = (db.table("bills_of_materials").select(
+                    "id, client_id, finished_item_id, name, output_quantity, notes, archived_at, archived_by, created_by, created_at, "
+                    "updated_by, updated_at")
              .eq("firm_id", firm_id).eq("client_id", client_id))
         if finished_item_id:
             q = q.eq("finished_item_id", finished_item_id)

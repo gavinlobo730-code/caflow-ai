@@ -125,7 +125,7 @@ def test_every_as_2_citation_names_a_paragraph_that_says_what_its_sentence_is_ab
     wrong, seen = [], 0
     for path in _sources():
         text = path.read_text(encoding="utf-8", errors="replace")
-        n, bad = _wrong_citations(text, lambda at: f"{path.relative_to(REPO)}:{text[:at].count(chr(10)) + 1}")
+        n, bad = _wrong_citations(text, lambda at, path=path, text=text: f"{path.relative_to(REPO)}:{text[:at].count(chr(10)) + 1}")
         seen += n
         wrong += bad
     assert seen >= 40, seen  # the scan sees the citations
@@ -154,7 +154,7 @@ def _live_comments() -> dict[str, tuple[str, str]]:
 def test_every_database_comment_as_the_database_holds_it_cites_the_paragraph_that_says_it():
     wrong, seen = [], 0
     for obj, (migration, body) in _live_comments().items():
-        n, bad = _wrong_citations(body, lambda _at: f"{obj} (last written by {migration})")
+        n, bad = _wrong_citations(body, lambda _at, obj=obj, migration=migration: f"{obj} (last written by {migration})")
         seen += n
         wrong += bad
     assert seen >= 5, seen  # the reader sees the comments that cite AS 2
