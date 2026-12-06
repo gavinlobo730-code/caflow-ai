@@ -42,7 +42,8 @@ MANIFEST = REPO_ROOT / "render.yaml"
 # stops being read, so this list cannot quietly outlive its justification.
 EXEMPT: dict[str, str] = {
     # scripts/smoke_api.py runs in CI (.github/workflows/smoke.yml), never in
-    # the deployed service. Declaring these on Render would put a real user's
+    # the deployed service, and so does the robot CA (scripts/robot_ca, run by
+    # .github/workflows/robot-ca.yml), which signs in with the same five. Declaring these on Render would put a real user's
     # password into the service's own environment — read by nothing, exposed to
     # everything the process can reach. The script skips with exit 0 when they
     # are unset, which is exactly what should happen anywhere but that workflow.
