@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.dependencies.utils import get_dependant, get_parameterless_sub_dependant
+from fastapi.routing import APIRoute
 from fastapi.testclient import TestClient
 
 from core import auth
@@ -71,12 +72,12 @@ def _calls(route) -> set:
 def _staff_routes():
     import main
     for route in main.app.routes:  # flattened by conftest
-        methods = getattr(route, "methods", None)
-        if not methods or not hasattr(route, "endpoint"):
+        # A plain Starlette route (the API docs page, where they are switched on) has no dependencies and no caller.
+        if not isinstance(route, APIRoute):
             continue
         calls = _calls(route)
         if auth.get_current_user in calls:
-            for method in methods:
+            for method in route.methods:
                 yield (method, route.path), auth.mfa_guard in calls
 
 
