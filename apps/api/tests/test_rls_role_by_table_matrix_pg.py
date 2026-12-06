@@ -78,8 +78,8 @@ THE FILE, AND WHAT IT IS ALLOWED TO SAY
     (`payroll-tier-not-in-rls`, `payroll-children-have-no-client-id`, `payroll-children-manager-delete`). The others await their own
     migration: merging one applies it to production, and the tier of each is
     decided by the API's own guard for the resource. The READ of the
-    assignment rows stays firm-wide (`READABLE_BY_EVERY_MEMBER`): the API reads
-    the caller's own rows under the caller's JWT. Where the intended tier is undocumented (what an
+    assignment rows was firm-wide (`READABLE_BY_EVERY_MEMBER`) until migration 811
+    narrowed it to the member's own rows (POST-B-041). Where the intended tier is undocumented (what an
     Executive may write in `ai_insights`, `renewals` or the banking tables, and
     who may READ accounting, banking or year-end data below Executive), the
     observed value is recorded and nothing claims it is right.
@@ -1067,15 +1067,11 @@ def intended_cells(observed: dict[tuple[str, str], dict[str, str]]) -> dict[tupl
 #: two; `user_permissions` describes STAFF, not a client's books, and its policy
 #: (user_permissions_role_select) is Manager and up.
 FIRM_WIDE_BY_DESIGN = {"client_instructions", "knowledge_articles", "user_permissions"}
-#: The assignment rows are what the scope itself is made of, and every member
-#: reads them: `core.authz.assigned_client_ids` and `is_client_assigned` read the
-#: CALLER'S OWN rows under the caller's JWT when USE_USER_JWT is on, so an
-#: Executive cannot lose this read without losing their own scope. The policy is
-#: firm-wide, wider than "own rows", and the harness cannot say "own": its seeded
-#: rows belong to nobody. Narrowing it is a decision, not made by migration 478,
-#: which closed the WRITES only (this was three select cells of the first
-#: deviation class until it was seen that the API needs the read).
-READABLE_BY_EVERY_MEMBER = {("user_client_assignments", "select")}
+#: Empty since migration 811 (POST-B-041). The assignment rows used to be read firm-wide by every member, on the
+#: belief that the API read the caller's own rows under the caller's sign-in; `core.authz` and the assignments screen
+#: read them as the server, and a member now reads only their own, which the harness's seeded rows are not (they belong
+#: to nobody), so a non-Partner's cell reads nothing.
+READABLE_BY_EVERY_MEMBER: set[tuple[str, str]] = set()
 #: Migration 261: the activity log is written by every staff role. A member's
 #: own display name is theirs to change.
 REVIEWER_MAY_WRITE = {("client_timeline_events", "insert"), ("client_timeline_events", "update"),

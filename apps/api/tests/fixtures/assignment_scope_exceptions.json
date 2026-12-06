@@ -33,7 +33,7 @@
     },
     "user_client_assignments": {
       "kind": "source",
-      "why": "it IS the assignment source: my_assigned_client_ids() and can_access_client read it as their owner, and migration 084 left it out of the scope on purpose; who may change it is migration 478's rule"
+      "why": "it IS the assignment source: my_assigned_client_ids() and can_access_client read it as their owner, and migration 084 left it out of the scope on purpose; who may change it is migration 478's rule, and who may read it migration 811's (a member their own rows, whoever may change assignments the firm's)"
     }
   },
   "children": {}

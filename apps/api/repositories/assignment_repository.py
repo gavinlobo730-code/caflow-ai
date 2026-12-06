@@ -16,6 +16,11 @@ _MOCK_ASSIGNMENTS: list[dict] = []
 
 
 _db = db_provider.request_db
+#: The READS run as the server (POST-B-041, migration 811): row security lets a member read only their own assignments and
+#: whoever may change assignments read the firm's, while the assignments screen is Manager and above by `rbac("assignment",
+#: "read")` and the routes that call these are already gated by it and name the firm. The WRITES stay on the caller's client,
+#: so the three Partner policies of migration 478 still decide who may change an assignment.
+_server_db = db_provider.service_db
 
 
 class AssignmentRepository:
@@ -32,7 +37,7 @@ class AssignmentRepository:
 
         # In the caller's firm only (migration 530): a row of another firm for the same pair is not this assignment, and
         # reporting it back as "already linked" would tell a Partner it worked while their own firm's list shows nothing.
-        existing = (_db().table("user_client_assignments").select("*")
+        existing = (_server_db().table("user_client_assignments").select("*")
                     .eq("firm_id", firm_id).eq("user_id", user_id).eq("client_id", client_id).limit(1).execute())
         if existing.data:
             return existing.data[0]
@@ -60,7 +65,7 @@ class AssignmentRepository:
         if _USE_MOCK:
             return [a["client_id"] for a in _MOCK_ASSIGNMENTS
                     if a["firm_id"] == firm_id and a["user_id"] == user_id]
-        res = (_db().table("user_client_assignments").select("client_id")
+        res = (_server_db().table("user_client_assignments").select("client_id")
                .eq("firm_id", firm_id).eq("user_id", user_id).execute())
         return [r["client_id"] for r in (res.data or [])]
 
@@ -69,7 +74,7 @@ class AssignmentRepository:
         if _USE_MOCK:
             return [a["client_id"] for a in _MOCK_ASSIGNMENTS
                     if a["firm_id"] == firm_id and a["user_id"] == user_id and a.get("access") == "read_only"]
-        res = (_db().table("user_client_assignments").select("client_id")
+        res = (_server_db().table("user_client_assignments").select("client_id")
                .eq("firm_id", firm_id).eq("user_id", user_id).eq("access", "read_only").execute())
         return [r["client_id"] for r in (res.data or [])]
 
@@ -91,7 +96,7 @@ class AssignmentRepository:
         if _USE_MOCK:
             return [a["user_id"] for a in _MOCK_ASSIGNMENTS
                     if a["firm_id"] == firm_id and a["client_id"] == client_id]
-        res = (_db().table("user_client_assignments").select("user_id")
+        res = (_server_db().table("user_client_assignments").select("user_id")
                .eq("firm_id", firm_id).eq("client_id", client_id).execute())
         return [r["user_id"] for r in (res.data or [])]
 
