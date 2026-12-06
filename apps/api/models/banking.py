@@ -327,6 +327,11 @@ class MatchIn(BaseModel):
     category: Optional[str] = None
 
 
+class BankTieIn(BaseModel):
+    """POST /transactions/{id}/tie: the ledger entry that already moved the bank for this line (POST-A-660)."""
+    journal_entry_id: str
+
+
 class BankMatchAllocationIn(BaseModel):
     entity_id: str
     allocated_paise: int

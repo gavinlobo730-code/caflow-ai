@@ -55,11 +55,18 @@ const NO_CANDIDATE_FILTERS: CandidateFilters = {
 };
 const PER_PAGE = 25;
 
-export function FindMatchModal({ txn, onClose, onPicked, onSettle }: {
+/** One entry already in the books that this line could be tied to (POST-A-660), as the server lists it. */
+interface TieCandidate {
+  journal_entry_id: string; entry_date: string; reference_no: string | null; narration: string | null; source_type: string | null;
+}
+
+export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
   txn: QueueTxn;
   onClose: () => void;
   onPicked: (r: CandidateResult) => Promise<void>;
   onSettle: (r: CandidateResult) => void;
+  /** Tie the line to an entry already in the books; the parent says whether it worked. */
+  onTie: (journalEntryId: string) => Promise<void>;
 }) {
   const isCredit = txn.credit_paise > 0;
   const txnAmount = isCredit ? txn.credit_paise : txn.debit_paise;
@@ -75,6 +82,27 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle }: {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picking, setPicking] = useState<string | null>(null);
+  // POST-A-660: the entries already in the books that this line could be. Null until the server has answered; an empty list
+  // is an answer (nothing in the books is this money) and draws nothing.
+  const [inTheBooks, setInTheBooks] = useState<TieCandidate[] | null>(null);
+  useEffect(() => {
+    let gone = false;
+    (async () => {
+      try {
+        const res = (await api.banking.tieCandidates(txn.id)) as { success?: boolean; data?: { entries?: TieCandidate[] } };
+        if (!gone) setInTheBooks(res?.success && Array.isArray(res.data?.entries) ? res.data!.entries! : []);
+      } catch {
+        if (!gone) setInTheBooks([]);
+      }
+    })();
+    return () => { gone = true; };
+  }, [txn.id]);
+
+  async function tieTo(entryId: string) {
+    setPicking(entryId);
+    try { await onTie(entryId); }
+    finally { setPicking(null); }
+  }
 
   // The filters are passed to run() rather than closed over, so run() changes
   // identity only when the transaction does — which is what lets the first-open
@@ -210,6 +238,29 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle }: {
         </label>
       </div>
     </form>
+
+    {inTheBooks && inTheBooks.length > 0 && (
+      <div className="space-y-1.5 border-b border-ps-border pb-3">
+        <p className="text-2xs font-semibold text-ps-body">Already in the books</p>
+        <p className="text-3xs text-ps-hint">
+          These entries moved this bank account by exactly this amount within a week, from their own screen (a salary payment, an
+          asset paid for, a journal). Tying the line to one posts nothing: it says the line is that money. Undo unties it.
+        </p>
+        {inTheBooks.map((e) => (
+          <div key={e.journal_entry_id}
+            className="flex items-center justify-between gap-3 border border-ps-border rounded px-2.5 py-1.5">
+            <div className="min-w-0">
+              <p className="text-2xs text-ps-body truncate">{e.narration || e.reference_no || "Journal entry"}</p>
+              <p className="text-3xs text-ps-hint">{formatDate(e.entry_date)}{e.reference_no ? ` · ${e.reference_no}` : ""}</p>
+            </div>
+            <button onClick={() => tieTo(e.journal_entry_id)} disabled={picking !== null}
+              className="shrink-0 text-3xs px-2 py-0.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50">
+              {picking === e.journal_entry_id ? "Tying…" : "Tie"}
+            </button>
+          </div>
+        ))}
+      </div>
+    )}
 
     <div className="space-y-1.5">
       {error && <p className="text-xs text-state-problem">{error}</p>}

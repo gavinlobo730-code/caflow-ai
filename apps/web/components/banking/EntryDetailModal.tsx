@@ -626,7 +626,11 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
             const ok = await act("Couldn't link this document", () => api.banking.matchEntity(t.id, { matched_entity_type: r.matched_entity_type, matched_entity_id: r.matched_entity_id }));
             if (ok) setFinding(false);
           }}
-          onSettle={(r) => { setFinding(false); openSettle(r); }} />
+          onSettle={(r) => { setFinding(false); openSettle(r); }}
+          onTie={async (journalEntryId) => {
+            const ok = await act("Couldn't tie this line to that entry", () => api.banking.tie(t.id, { journal_entry_id: journalEntryId }));
+            if (ok) setFinding(false);
+          }} />
       )}
     </Shell>
   );

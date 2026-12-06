@@ -6421,6 +6421,13 @@ export const api = {
       currency?: string; exchange_rate?: string;
     }) => request(`/api/banking/transactions/${txnId}/match-multi`, { method: "POST", body: JSON.stringify(data) }),
     unmatch: (txnId: string) => request(`/api/banking/transactions/${txnId}/unmatch`, { method: "POST" }),
+    /** POST-A-660. The entries ALREADY in the books that this line could be (a salary payment, an asset paid for, a journal):
+     *  each moved this bank by exactly the line's amount and direction within a week, and is no other line's. Read only. */
+    tieCandidates: (txnId: string) => request(`/api/banking/transactions/${txnId}/entries-that-moved-it`),
+    /** Tie the line to one of them. Posts NO journal: the line is marked in the books against the entry that is there, so
+     *  the bank reconciles without booking the money twice. Undo unties it and reverses nothing. */
+    tie: (txnId: string, data: { journal_entry_id: string }) =>
+      request(`/api/banking/transactions/${txnId}/tie`, { method: "POST", body: JSON.stringify(data) }),
     /** Undo a POSTED transaction: reverses its journal, un-settles its document
      *  and puts the row back in the queue. `unmatch` refuses a posted row — it
      *  clears a MATCH, which is a different thing. */
