@@ -21,6 +21,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
+from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca.api import id_of, rows
 from scripts.robot_ca.company import START
 
@@ -67,7 +68,7 @@ class Gst:
         self.api.doing = "reading the GST deadlines"
         self.deadlines = [o for o in rows(self.api.get("/api/compliance/obligations", {
             "client_id": client_id, "compliance_type": "GST"}), "obligations")
-            if o.get("obligation_type") in KINDS and o.get("status") not in ("Filed", "Completed")]
+            if o.get("obligation_type") in KINDS and not is_settled(o.get("status"))]
         self.api.doing = "reading the saved GST returns"
         workspace = self.api.get("/api/gst-workspace/", {"client_id": client_id}) or {}
         for kind, key in (("gstr1", "gstr1_returns"), ("gstr3b", "gstr3b_returns")):
@@ -78,7 +79,7 @@ class Gst:
     def day(self, d: date) -> None:
         for o in sorted(self.deadlines, key=lambda o: (str(o.get("due_date")), str(o.get("obligation_type")))):
             due, start = _day(o.get("due_date")), _day(o.get("period_start"))
-            if due is None or start is None or due > d or o.get("status") in ("Filed", "Completed"):
+            if due is None or start is None or due > d or is_settled(o.get("status")):
                 continue
             kind = KINDS[o["obligation_type"]][0]
             self.file(kind, period_key(start), due)
