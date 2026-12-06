@@ -2,7 +2,7 @@
 
 WHAT THIS IS, AND WHAT IT IS NOT
 
-    `GET /api/income-tax/form-3cd` serves the 44-clause register: ten clauses answered from the books, the rest named with the
+    `GET /api/income-tax/form-3cd` serves the 44-clause register: eleven clauses answered from the books (clause 35 in part, with the CA's answer beside it), the rest named with the
     reason they are not, and the CA's own recorded answers where there are any. Until this module the register had no output at
     all, so a CA wanting it on paper took a screenshot. This turns the SAME dict the screen reads into a `ReportDocument`, which
     the report PDF and the report spreadsheet draw (`services/report_pdf_service`, `services/report_xlsx_service`), so the file
@@ -240,6 +240,11 @@ def form_3cd_document(register: dict) -> ReportDocument:
         for i, line in enumerate(lines):
             answer_rows.append(Row(
                 (code, heading, line, status) if i == 0 else ("", "", line, ""), BODY))
+        # A clause the books answer in part keeps the CA's own answer beside the figures (clause 35), printed under them with its
+        # own source, so a reader never takes a typed answer for one the books gave.
+        if status == FROM_THE_BOOKS and not is_blank(clause.get("ca_answer")):
+            for i, line in enumerate(describe(clause["ca_answer"])):
+                answer_rows.append(Row(("", "", line, RECORDED_BY_THE_CA if i == 0 else ""), BODY))
         for i, chunk in enumerate(_chunks(one_line(clause.get("note")))):
             basis_rows.append(Row((code if i == 0 else "", chunk), BODY))
         if len(answer_rows) > MAX_LINES:

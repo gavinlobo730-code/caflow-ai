@@ -71,6 +71,10 @@ class ClauseDefinition:
     derivable: bool
     #: Why not, for a clause this module does not attempt. None where derivable.
     manual_reason: Optional[str] = None
+    #: A derivable clause the books answer only in part, whose rest is the CA's (clause 35: which items are principal, and the
+    #: percentage of yield the form does not define). The register shows the figures AND keeps the CA's own answer beside them,
+    #: so the answer is neither hidden behind the figures nor dropped by the next save (the checklist is saved whole).
+    ca_completes: bool = False
 
 
 #: Every clause Form 3CD carries, in the form's own order. Clauses 28 and 29
@@ -250,12 +254,7 @@ CLAUSES: tuple[ClauseDefinition, ...] = (
     ClauseDefinition("35", "Quantitative details of principal items traded "
                            "(opening/purchases/sales/closing/shortage) or, "
                            "for a manufacturer, of raw materials and "
-                           "finished/by-products", False,
-                      "Opening and closing stock by item is available from "
-                      "the stock-position report (INV-01/INV-04), but "
-                      "assembling it into this clause's own row shape, and "
-                      "manufacturing yield/consumption in particular, is not "
-                      "built."),
+                           "finished/by-products", True, None, True),
     ClauseDefinition("36", "[Omitted from this position — deemed-dividend "
                            "particulars moved to clause 36A]", False,
                       "Superseded by 36A below."),
@@ -321,6 +320,10 @@ class ClauseAnswer:
     #: One sentence citing the source module/table, or the reason this
     #: register does not attempt the clause.
     note: str
+    #: The clause takes the CA's own answer beside the derived figures (`ClauseDefinition.ca_completes`).
+    ca_completes: bool = False
+    #: What the CA recorded beside the figures, where the clause takes it and the CA has recorded something; else None.
+    ca_answer: Optional[object] = None
 
 
 @dataclass(frozen=True)
@@ -345,7 +348,8 @@ class Form3cdRegister:
             "manual_count": self.manual_count,
             "clauses": [
                 {"code": c.code, "heading": c.heading, "derived": c.derived,
-                 "value": c.value, "note": c.note}
+                 "value": c.value, "note": c.note,
+                 "ca_completes": c.ca_completes, "ca_answer": c.ca_answer}
                 for c in self.clauses
             ],
         }
@@ -389,7 +393,8 @@ def build_register(*, client_id: str, financial_year: str,
             value, note = derived[c.code]
             out.append(ClauseAnswer(code=c.code, heading=c.heading,
                                     derived=value is not None, value=value,
-                                    note=note))
+                                    note=note, ca_completes=c.ca_completes,
+                                    ca_answer=manual.get(c.code) if c.ca_completes and value is not None else None))
             continue
         if c.code in manual:
             note = "Recorded by the CA on this register."
@@ -397,13 +402,13 @@ def build_register(*, client_id: str, financial_year: str,
                 note = f"{note} Nothing was derived for it: {derived[c.code][1]}"
             out.append(ClauseAnswer(
                 code=c.code, heading=c.heading, derived=False,
-                value=manual[c.code], note=note))
+                value=manual[c.code], note=note, ca_completes=c.ca_completes))
             continue
         if c.derivable:
             out.append(ClauseAnswer(
                 code=c.code, heading=c.heading, derived=False, value=None,
                 note="Could not be resolved for this client and year — see "
-                     "the underlying module's own gaps."))
+                     "the underlying module's own gaps.", ca_completes=c.ca_completes))
         else:
             out.append(ClauseAnswer(
                 code=c.code, heading=c.heading, derived=False, value=None,
