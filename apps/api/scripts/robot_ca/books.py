@@ -26,6 +26,7 @@ invitation), a route that reaches an AI model, a delete, or any route for a clie
 from __future__ import annotations
 
 import calendar
+import hashlib
 import io
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -45,6 +46,13 @@ class Ids:
     customers: dict = field(default_factory=dict)   # party key -> customer id
     suppliers: dict = field(default_factory=dict)   # party key -> vendor id
     recipes: dict = field(default_factory=dict)     # product key -> bill of materials id
+
+
+def safe_key(*parts) -> str:
+    """The robot's key for a document, in the shape the product accepts for an Idempotency-Key (services/idempotency.KEY_SHAPE:
+    8 to 100 letters, digits, hyphens or underscores). The robot's own words for the document go through a hash, because they
+    carry slashes and the product refuses those: the first live night stopped on exactly that (7-12-2026, IST)."""
+    return "robot-ca-" + hashlib.sha256(":".join(str(p) for p in parts).encode()).hexdigest()[:40]
 
 
 def _rupees(paise: int) -> str:
@@ -250,7 +258,7 @@ class Books:
                         "hsn_sac": co.ITEM[m].hsn, "quantity": q, "unit": co.ITEM[m].unit,
                         "rate_paise": co.ITEM[m].price_paise, "gst_rate_percent": co.GST_RATE_PERCENT,
                     } for m, q in sorted(materials.items())],
-                }, key=f"robot-ca:bill:{vendor_id}:{number}")
+                }, key=safe_key("bill", vendor_id, number))
                 self.bills.append(found)
             if found.get("status") in (None, "draft"):
                 self.api.post(f"/api/purchase-bills/{found['id']}/receive", {})
@@ -321,7 +329,7 @@ class Books:
                     "client_id": self.ids.client, "customer_id": self.ids.customers[order.customer],
                     "invoice_no": self._next_invoice_no(d), "invoice_date": d.isoformat(), "reference_no": ref,
                     "place_of_supply": co.customer(order.customer).state, "lines": lines,
-                }, key=f"robot-ca:invoice:{ref}")
+                }, key=safe_key("invoice", ref))
                 self.invoices.append(found)
             if found.get("status") in (None, "draft"):
                 self.api.doing = f"issuing the invoice {ref} of {d}"

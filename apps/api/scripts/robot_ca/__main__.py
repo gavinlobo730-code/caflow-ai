@@ -20,6 +20,7 @@ from scripts.robot_ca import world
 from scripts.robot_ca.api import Api, Auth, Refused
 from scripts.robot_ca.books import Books
 from scripts.robot_ca.company import COMPANY_NAME, START
+from scripts.robot_ca.gst import Gst
 
 #: THE LAST DAY THE ROBOT MAY WORK ON, WHILE IT IS STILL BEING BUILT. The robot is built in four stages (the books; GST;
 #: TDS and payroll; the year end), and a month has to be complete in every stage before its GST return is recorded as filed,
@@ -57,18 +58,20 @@ def main(argv=None) -> int:
         auth = Auth(http, os.environ["SUPABASE_URL"], os.environ["SUPABASE_ANON_KEY"], os.environ["SMOKE_EMAIL"],
                     os.environ["SMOKE_PASSWORD"], os.environ.get("SMOKE_TOTP_SECRET"))
         api = Api(os.environ["SMOKE_BASE_URL"], auth, http, pause_s=args.pause)
-        books = Books(api)
+        books, gst = Books(api), Gst(api)
         try:
             books.setup()
             first, last = _range(books.last_day_worked(), until, args.max_days)
+            gst.setup(books.ids.client, last)
             print(f"robot: {COMPANY_NAME}, working {first} to {last}")
             for d in world.days(first, last):
                 books.day(d)
+                gst.day(d)
         except Refused as e:
             print(f"robot: STOPPED {e}")
-            print(f"robot: done before stopping: {books.done}; {api.calls} requests")
+            print(f"robot: done before stopping: {books.done} {gst.done}; {api.calls} requests")
             return 1
-    print(f"robot: done {books.done}; {api.calls} requests, {api.writes} of them writes")
+    print(f"robot: done {books.done} {gst.done}; {api.calls} requests, {api.writes} of them writes")
     return 0
 
 
