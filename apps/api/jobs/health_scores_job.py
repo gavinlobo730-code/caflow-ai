@@ -24,10 +24,16 @@ WHAT IT DOES NOT DO
       the Health lists and roll-ups, which read the table without asking the client's status, stop showing a frozen figure for it
       (`forgotten` in the summary). Its history rows stay: they are the record of what was shown. A client restored from the archive
       reads "not yet scored" until the next run.
+    * It deletes the firm's `health_score_history` rows older than `HEALTH_HISTORY_KEEP_DAYS` days (400 unless the setting says
+      otherwise), the window the owner chose on 30-11-2026 (POST-B-343): a year plus the comparison month. A setting that is not a whole
+      number of at least one day deletes nothing and says so, so a typo can never empty the history (`history_pruned` in the summary,
+      present only when rows went).
 """
 import logging
 import os
+from datetime import datetime, time, timedelta, timezone
 from time import monotonic
+from typing import Optional
 
 from core import db_provider
 
@@ -42,6 +48,39 @@ _get_db = db_provider.service_db
 #: oldest first, and the summary says so. An operating limit and not a statutory figure: nothing depends on its value but how long a
 #: night's run may take.
 SWEEP_BUDGET_SECONDS = 20 * 60
+
+#: How many days of nightly history a firm keeps: the owner's choice of 30-11-2026 (POST-B-343), a year plus the comparison month.
+#: The Render setting HEALTH_HISTORY_KEEP_DAYS changes it.
+HISTORY_KEEP_DAYS_DEFAULT = 400
+
+
+def history_keep_days() -> Optional[int]:
+    """The window in days, or None when the setting cannot be read (then nothing is deleted)."""
+    raw = (os.environ.get("HEALTH_HISTORY_KEEP_DAYS") or "").strip()
+    if not raw:
+        return HISTORY_KEEP_DAYS_DEFAULT
+    try:
+        days = int(raw)
+    except ValueError:
+        logger.error("HEALTH_HISTORY_KEEP_DAYS is %r, not a whole number of days: no health history is deleted", raw)
+        return None
+    if days < 1:
+        logger.error("HEALTH_HISTORY_KEEP_DAYS is %d: a window under one day would delete everything, so nothing is deleted", days)
+        return None
+    return days
+
+
+def prune_history(db, firm_id: str, keep_days: int, today=None) -> int:
+    """Delete this firm's history rows recorded before the Indian day `keep_days` days ago; return how many went.
+
+    The cut is an Indian day's start, turned into the instant the stored stamp is compared with, so a row is kept for whole Indian
+    days and never judged by the UTC calendar."""
+    from core.ist_clock import IST, ist_today
+    cutoff_day = (today or ist_today()) - timedelta(days=keep_days)
+    cutoff = datetime.combine(cutoff_day, time.min, tzinfo=IST).astimezone(timezone.utc).isoformat()
+    res = (db.table("health_score_history").delete()
+           .eq("firm_id", firm_id).lt("recorded_at", cutoff).execute())
+    return len(res.data or [])
 
 
 def run_health_scores_for_firm(firm_id: str) -> dict:
@@ -65,6 +104,11 @@ def run_health_scores_for_firm(firm_id: str) -> dict:
     summary = {"clients": len(clients), **outcome}
     if forgotten:
         summary["forgotten"] = forgotten
+    keep = history_keep_days()
+    if keep is not None:
+        pruned = prune_history(db, firm_id, keep)
+        if pruned:
+            summary["history_pruned"] = pruned
     logger.info("Health scores for firm %s: %d clients, %d scored, %d failed, %d with nothing on record",
                 firm_id, summary["clients"], summary["updated"], summary["failed"], summary["unscored"])
     if summary.get("not_reached"):
