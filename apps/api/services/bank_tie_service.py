@@ -32,9 +32,9 @@ def _bank_ledger(db, firm_id: str, txn: dict) -> str:
 
 
 def _entry(db, firm_id: str, client_id: str, journal_entry_id: str) -> Optional[dict]:
-    cols = "id, entry_date, reference_no, narration, source_type, source_id, deleted_at, " + ", ".join(
-        remittance_match.ENTRY_STATE_COLUMNS)
-    rows = (db.table("journal_entries").select(cols)
+    # Spelled out so the column check can read it; the last three are remittance_match.ENTRY_STATE_COLUMNS, which a test holds.
+    rows = (db.table("journal_entries")
+            .select("id, entry_date, reference_no, narration, source_type, source_id, deleted_at, is_posted, is_reversed, reversal_of")
             .eq("id", journal_entry_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data) or []
     return rows[0] if rows else None
 
@@ -71,8 +71,9 @@ def candidates(db, firm_id: str, txn_id: str) -> dict:
     client_id, line_day, line_paise = txn["client_id"], _day(txn["transaction_date"]), rule.line_movement_paise(txn)
     ledger = _bank_ledger(db, firm_id, txn)
     lo, hi = line_day - timedelta(days=rule.WINDOW_DAYS), line_day + timedelta(days=rule.WINDOW_DAYS)
-    cols = "id, entry_date, reference_no, narration, source_type, deleted_at, " + ", ".join(remittance_match.ENTRY_STATE_COLUMNS)
-    entries = (db.table("journal_entries").select(cols).eq("firm_id", firm_id).eq("client_id", client_id)
+    entries = (db.table("journal_entries")
+               .select("id, entry_date, reference_no, narration, source_type, deleted_at, is_posted, is_reversed, reversal_of")
+               .eq("firm_id", firm_id).eq("client_id", client_id)
                .gte("entry_date", lo.isoformat()).lte("entry_date", hi.isoformat())
                .order("entry_date").order("id").limit(CANDIDATE_READ_MAX + 1).execute().data) or []
     has_more = len(entries) > CANDIDATE_READ_MAX

@@ -172,3 +172,17 @@ def test_the_rule_reads_a_line_and_an_entry_the_same_way_round():
     assert rule.entry_movement_paise([{"debit_paise": 500, "credit_paise": 0}]) == 500
     assert rule.refusal(line_status="unmatched", entry_state=rule.ENTRY_LIVE, line_paise=-500, entry_paise=-500,
                         line_day=date(2025, 11, 1), entry_day=date(2025, 11, 8), tied_elsewhere=False) is None
+
+
+def test_each_read_of_an_entry_asks_the_columns_its_state_is_judged_on():
+    """The entry reads are spelled out so the column check can read them; they must still carry every column the entry's
+    state is judged on (`remittance_match.entry_state`)."""
+    import ast
+    from pathlib import Path
+    from domain.payroll import remittance_match
+    tree = ast.parse((Path(svc.__file__)).read_text(encoding="utf-8"))
+    selects = [n.args[0].value for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "select"
+               and n.args and isinstance(n.args[0], ast.Constant) and "entry_date" in n.args[0].value]
+    assert len(selects) == 2
+    for cols in selects:
+        assert set(remittance_match.ENTRY_STATE_COLUMNS) <= {c.strip() for c in cols.split(",")}
