@@ -1,0 +1,372 @@
+Companies (Accounting Standards) Rules, 2021 (G.S.R. 432(E) of 23-06-2021), the Gazette copy held by India Code; extracted with pdftotext -layout. Only Accounting Standard (AS) 1 and AS 2 are kept here; the rest of the Rules are not.
+
+Accounting Standard (AS) 1
+Disclosure of Accounting Policies
+(This Accounting Standard includes paragraphs set in bold italic type and plain type, which have equal authority.
+Paragraphs in bold italic type indicate the main principles. This Accounting Standard should be read in the context
+of the General Instructions contained in part A of the Annexure to the Notification.)
+Introduction
+1. This Standard deals with the disclosure of significant accounting policies followed in preparing and presenting
+financial statements.
+2. The view presented in the financial statements of an enterprise of its state of affairs and of the profit or loss can
+be significantly affected by the accounting policies followed in the preparation and presentation of the financial
+statements. The accounting policies followed vary from enterprise to enterprise. Disclosure of significant accounting
+policies followed is necessary if the view presented is to be properly appreciated.
+3.    The disclosure of some of the accounting policies followed in the preparation and presentation of the
+financial statements is required by law in some cases.
+[भाग II—खण्‍ड 3(i)]                           भारत‍का‍राजपत्र‍:‍असाधारण                                              331
+4. Accounting Standards require the disclosure of certain accounting policies, e.g., translation policies in respect of
+foreign currency items.
+5.    In recent years, a few enterprises in India have adopted the practice of including in their annual reports to
+shareholders a separate statement of accounting policies followed in preparing and presenting the financial
+statements.
+6.     In general, however, accounting policies are not at present regularly and fully disclosed in all financial
+statements. Many enterprises include in the Notes on the Accounts, descriptions of some of the significant accounting
+policies. But the nature and degree of disclosure vary considerably between the corporate and the non-corporate
+sectors and between units in the same sector.
+7. Even among the few enterprises that presently include in their annual reports a separate statement of accounting
+policies, considerable variation exists. The statement of accounting policies forms part of accounts in some cases
+while in others it is given as supplementary information.
+8.   The purpose of this Standard is to promote better understanding of financial statements by establishing
+through an accounting standard the disclosure of significant accounting policies and the manner in which
+accounting policies are disclosed in the financial statements. Such disclosure would also facilitate a more
+meaningful comparison between financial statements of different enterprises.
+Explanation
+Fundamental Accounting Assumptions
+9. Certain fundamental accounting assumptions underlie the preparation and presentation of financial statements.
+
+
+
+
+                                                                               e
+They are usually not specifically stated because their acceptance and use are assumed. Disclosure is necessary if they
+
+
+                                                                        od
+are not followed.
+10.    The following have been generally accepted as fundamental accounting assumptions:—
+                                                                 aC
+a.    Going Concern
+                                                            di
+
+The enterprise is normally viewed as a going concern, that is, as continuing in operation for the foreseeable future. It is
+assumed that the enterprise has neither the intention nor the necessity of liquidation or of curtailing materially the
+                                                       In
+
+
+scale of the operations.
+b.    Consistency
+It is assumed that accounting policies are consistent from one period to another.
+c.    Accrual
+Revenues and costs are accrued, that is, recognised as they are earned or incurred (and not as money is received or
+paid) and recorded in the financial statements of the periods to which they relate. (The considerations affecting the
+process of matching costs with revenues under the accrual assumption are not dealt with in this Standard.)
+Nature of Accounting Policies
+11. The accounting policies refer to the specific accounting principles and the methods of applying those principles
+adopted by the enterprise in the preparation and presentation of financial statements.
+12.      There is no single list of accounting policies which are applicable to all circumstances. The differing
+circumstances in which enterprises operate in a situation of diverse and complex economic activity make alternative
+accounting principles and methods of applying those principles acceptable. The choice of the appropriate
+accounting principles and the methods of applying those principles in the specific circumstances of each enterprise
+calls for considerable judgement by the management of the enterprise.
+13.    The A c c o u n t i n g Standards combined with the efforts of government and other regulatory agencies and
+progressive managements have reduced in recent years the number of acceptable alternatives particularly in the case
+of corporate enterprises. While continuing efforts in this regard in future are likely to reduce the number still further,
+the availability of alternative accounting principles and methods of applying those principles is not likely to be
+eliminated altogether in view of the differing circumstances faced by the enterprises.
+Areas in Which Differing Accounting Policies are Encountered
+14.    The following are examples of the areas in which different accounting policies may be adopted by different
+enterprises:
+        (a)     Methods of depreciation, depletion and amortisation
+        (b)     Treatment of expenditure during construction
+332                           THE GAZETTE OF INDIA : EXTRAORDINARY                                  [PART II—SEC. 3(i)]
+
+        (c)   Conversion or translation of foreign currency items
+        (d)   Valuation of inventories
+        (e)   Treatment of goodwill
+        (f)   Valuation of investments
+        (g)   Treatment of retirement benefits
+        (h)   Recognition of profit on long-term contracts
+        (i)   Valuation of fixed assets
+        (j)   Treatment of contingent liabilities.
+15.    The above list of examples is not intended to be exhaustive.
+Considerations in the Selection of Accounting Policies
+16.     The primary consideration in the selection of accounting policies by an enterprise is that the financial
+statements prepared and presented on the basis of such accounting policies should represent a true and fair view of
+the state of affairs of the enterprise as at the balance sheet date and of the profit or loss for the period ended on that
+date.
+17.    For this purpose, the major considerations governing the selection and application of accounting policies are:—
+a.    Prudence
+
+
+
+
+                                                                              e
+In view of the uncertainty attached to future events, profits are not anticipated but recognised only when realised
+
+
+                                                                        od
+though not necessarily in cash. Provision is made for all known liabilities and losses even though the amount cannot
+be determined with certainty and represents only a best estimate in the light of available information.
+                                                                 aC
+b. Substance over Form
+The accounting treatment and presentation in financial statements of transactions and events should be
+                                                             di
+
+governed by their substance and not merely by the legal form.
+                                                       In
+
+
+
+c.    Materiality
+Financial statements should disclose all “material” items, i.e. items the knowledge of which might influence the
+decisions of the user of the financial statements.
+Disclosure of Accounting Policies
+18. To ensure proper understanding of financial statements, it is necessary that all significant accounting policies
+adopted in the preparation and presentation of financial statements should be disclosed.
+19.    Such disclosure should form part of the financial statements.
+20. It would be helpful to the reader of financial statements if they are all disclosed as such in one place instead
+of being scattered over several statements, schedules and notes.
+21.    Examples of matters in respect of which disclosure of accounting policies adopted will be required are
+contained in paragraph 14. This list of examples is not, however, intended to be exhaustive.
+22. Any change in an accounting policy which has a material effect should be disclosed. The amount by which any
+item in the financial statements is affected by such change should also be disclosed to the extent ascertainable.
+Where such amount is not ascertainable, wholly or in part, the fact should be indicated. If a change is made in the
+accounting policies which has no material effect on the financial statements for the current period but which is
+reasonably expected to have a material effect in later periods, the fact of such change should be appropriately
+disclosed in the period in which the change is adopted.
+23. Disclosure of accounting policies or of changes therein cannot remedy a wrong or inappropriate treatment of
+the item in the accounts.
+                                                     Main Principles
+24. All significant accounting policies adopted in the preparation and presentation of financial statements should
+be disclosed.
+25. The disclosure of the significant accounting policies as such should form part of the financial statements and
+the significant accounting policies should normally be disclosed in one place.
+26.    Any change in the accounting policies which has a material effect in the current period or which is
+reasonably expected to have a material effect in later periods should be disclosed. In the case of a change in
+[भाग II—खण्‍ड 3(i)]                           भारत‍का‍राजपत्र‍:‍असाधारण                                              333
+accounting policies which has a material effect in the current period, the amount by which any item in the
+financial statements is affected by such change should also be disclosed to the extent ascertainable. Where such
+amount is not ascertainable, wholly or in part, the fact should be indicated.
+27. If the fundamental accounting assumptions, viz. Going Concern, Consistency and Accrual are followed in
+financial statements, specific disclosure is not required. If a fundamental accounting assumption is not followed,
+the fact should be disclosed                                        Valuation of Inventories 43
+
+Accounting Standard (AS) 2
+Valuation of Inventories
+(This Accounting Standard includes paragraphs set in bold italic type and plain type, which have equal authority.
+Paragraphs in bold italic type indicate the main principles. This Accounting Standard should be read in the context
+of its objective and the General Instructions contained in part A of the Annexure to the Notification.)
+Objective
+A primary issue in accounting for inventories is the determination of the value at which inventories are carried in
+the financial statements until the related revenues are recognised. This Standard deals with the determination of such
+value, including the ascertainment of cost of inventories and any write-down thereof to net realisable value.
+Scope
+1.   This Standard should be applied in accounting for inventories other than:
+     (a)    work in progress arising under construction contracts, including directly related service contracts
+
+
+
+
+                                                                              e
+            (see Accounting Standard (AS) 7, Construction Contracts);
+     (b)
+                                                                        od
+            work in progress arising in the ordinary course of business of service providers;
+                                                                  aC
+     (c)    shares, debentures and other financial instruments held as stock-in-trade; and
+     (d) producers’ inventories of livestock, agricultural and forest products, and mineral oils, ores and gases
+                                                            di
+
+          to the extent that they are measured at net realisable value in accordance with well established practices
+          in those industries.
+                                                       In
+
+
+
+2. The inventories referred to in paragraph 1(d) are measured at net realisable value at certain stages of production.
+This occurs, for example, when agricultural crops have been harvested or mineral oils, ores and gases have been
+extracted and sale is assured under a forward contract or a government guarantee, or when a homogenous market
+exists and there is a negligible risk of failure to sell. These inventories are excluded from the scope of this Standard .
+Definitions
+3.   The following terms are used in this Standard with the meanings specified:
+3.1. Inventories are assets:
+      (a)     held for sale in the ordinary course of business;
+      (b)     in the process of production for such sale; or
+      (c)     in the form of materials or supplies to be consumed in the production process or in the rendering of
+              services.
+3.2. Net realisable value is the estimated selling price in the ordinary course of business less the estimated
+costs of completion and the estimated costs necessary to make the sale.
+4     Inventories encompass goods purchased and held for resale, for example, merchandise purchased by a retailer
+and held for resale, computer software held for resale, or land and other property held for resale. Inventories also
+encompass finished goods produced, or work in progress being produced, by the enterprise and include materials,
+maintenance supplies, consumables and loose tools awaiting use in the production process. Inventories do not
+include spare parts, servicing equipment and standby equipment which meet the definition of property, plant and
+equipment as per AS 10, Property, Plant and Equipment. Such items are accounted for in accordance with Accounting
+Standard (AS) 10, Property, Plant and Equipment.
+Measurement of Inventories
+5. Inventories should be valued at the lower of cost and net realisable value.
+Cost of Inventories
+6. The cost of inventories should comprise all costs of purchase, costs of conversion and other costs incurred
+in bringing the inventories to their present location and condition.
+334                           THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+Costs of Purchase
+7. The costs of purchase consist of the purchase price including duties and taxes (other than those subsequently
+recoverable by the enterprise from the taxing authorities), freight inwards and other expenditure directly attributable
+to the acquisition. Trade discounts, rebates, duty drawbacks and other similar items are deducted in determining the
+costs of purchase.
+Costs of Conversion
+8. The costs of conversion of inventories include costs directly related to the units of production, such as direct
+labour. They also include a systematic allocation of fixed and variable production overheads that are incurred in
+converting materials into finished goods. Fixed production overheads are those indirect costs of production that
+remain relatively constant regardless of the volume of production, such as depreciation and maintenance o f factory
+buildings and the cost of factory management and administration. Variable production overheads are those indirect
+costs of production that vary directly, or nearly directly, with the volume of production, such as indirect materials
+and indirect labour.
+9. The allocation of fixed production overheads for the purpose of their inclusion in the costs of conversion is
+based on the normal capacity of the production facilities. Normal capacity is the production expected to be
+achieved on an average over a number of periods or seasons under normal circumstances, taking into account the
+loss of capacity resulting from planned maintenance. The actual level of production may be used if it approximates
+normal capacity. The amount of fixed production overheads allocated to each unit of production is not increased as a
+consequence of low production or idle plant. Unallocated overheads are recognised as an expense in the period in
+which they are incurred. In periods of abnormally high production, the amount of fixed production overheads
+allocated to each unit of production is decreased so that inventories are not measured above cost. Variable
+
+
+
+
+                                                                              e
+production overheads are assigned to each unit of production on the basis of the actual use of the production
+
+                                                                       od
+facilities.
+10.    A production process may result in more than one product being produced simultaneously. This is the case,
+                                                                aC
+for example, when joint products are produced or when there is a main product and a by-product. When the costs of
+conversion of each product are not separately identifiable, they are allocated between the products on a rational and
+                                                           di
+
+consistent basis. The allocation may be based, for example, on the relative sales value of each product either at the
+stage in the production process when the products become separately identifiable, or at the completion of production.
+                                                       In
+
+
+
+Most by-products as well as scrap or waste materials, by their nature, are immaterial. When this is the case, they are
+often measured at net realisable value and this value is deducted from the cost of the main product. As a result, the
+carrying amount of the main product is not materially different from its cost.
+Other Costs
+11. Other costs are included in the cost of inventories only to the extent that they are incurred in bringing th e
+inventories to their present location and condition. For example, it may be appropriate to include overheads other
+than production overheads or the costs of designing products for specific customers in the cost of inventories.
+12. Interest and other borrowing costs are usually considered as not relating to bringing the inventories to their
+present location and condition and are, therefore, usually not included in the cost of inventories.
+Exclusions from the Cost of Inventories
+13. In determining the cost of inventories in accordance with paragraph 6, it is appropriate to exclude certain costs
+and recognise them as expenses in the period in which they are incurred. Examples of such costs are:
+   (a) abnormal amounts of wasted materials, labour, or other production costs;
+   (b) storage costs, unless those costs are necessary in the production process prior to a further production stage;
+   (c)   administrative overheads that do not contribute to bringing the inventories to their present location and
+         condition; and
+   (d) selling and distribution costs.
+Cost Formulas
+14. The cost of inventories of items that are not ordinarily interchangeable and goods or services produced and
+segregated for specific projects should be assigned by specific identification of their individual costs.
+15. Specific identification of cost means that specific costs are attributed to identified items of inventory. This is an
+appropriate treatment for items that are segregated for a specific project, regardless of whether they have been
+purchased or produced. However, when there are large numbers of items of inventory which are ordinarily
+interchangeable, specific identification of costs is inappropriate since, in such circumstances, an enterprise could
+obtain predetermined effects on the net profit or loss for the period by selecting a particular method of ascertaining
+[भाग II—खण्‍ड 3(i)]                           भारत‍का‍राजपत्र‍:‍असाधारण                                              335
+the items that remain in inventories.
+16. The cost of inventories, other than those dealt with in paragraph 14, should be assigned by using the first-in,
+first-out (FIFO), or weighted average cost formula. The formula used should reflect the fairest possible
+approximation to the cost incurred in bringing the items of inventory to their present location and condition.
+17.    A variety of cost formulas is used to determine the cost of inventories other than those for which specific
+identification of individual costs is appropriate. The formula used in determining the cost of an item of inventory
+needs to be selected with a view to providing the fairest possible approximation to the cost incurred in bringing the
+item to its present location and condition. The FIFO formula assumes that the items of inventory which were
+purchased or produced first are consumed or sold first, and consequently the items remaining in inventory at the end
+of the period are those most recently purchased or produced. Under the weighted average cost formula, the cost of
+each item is determined from the weighted average of the cost of similar items at the beginning of a period and the
+cost of similar items purchased or produced during the period. The average may be calculated on a periodic basis, or
+as each additional shipment is received, depending upon the circumstances of the enterprise.
+Techniques for the Measurement of Cost
+18.    Techniques for the measurement of the cost of inventories, such as the standard cost method or the retail
+method, may be used for convenience if the results approximate the actual cost. Standard costs take into account
+normal levels of consumption of materials and supplies, labour, efficiency and capacity utilisation. They are
+regularly reviewed and, if necessary, revised in the light of current conditions.
+19. The retail method is often used in the retail trade for measuring inventories of large numbers of rapidly
+changing items that have similar margins and for which it is impracticable to use other costing methods. The cost of
+
+
+
+
+                                                                              e
+the inventory is determined by reducing from the sales value of the inventory the appropriate percentage gross
+
+
+                                                                        od
+margin. The percentage used takes into consideration inventory which has been marked down to below its original
+selling price. An average percentage for each retail department is often used.
+                                                                 aC
+Net Realisable Value
+20. The cost of inventories may not be recoverable if those inventories are damaged, if they have become wholly or
+                                                            di
+
+partially obsolete, or if their selling prices have declined. The cost of inventories may also not be recoverable if the
+estimated costs of completion or the estimated costs necessary to make the sale have increased. The p ractice of
+                                                       In
+
+
+
+writing down inventories below cost to net realisable value is consistent with the view that assets should not be
+carried in excess of amounts expected to be realised from their sale or use.
+21. Inventories are usually written down to net realisable value on an item-by-item basis. In some circumstances,
+however, it may be appropriate to group similar or related items. This may be the case with items of inventory
+relating to the same product line that have similar purposes or end uses and are produced and marketed in the same
+geographical area and cannot be practicably evaluated separately from other items in that product line. It is not
+appropriate to write down inventories based on a classification of inventory, for example, finished goods, or all
+the inventories in a particular business segment.
+22. Estimates of net realisable value are based on the most reliable evidence available at the time the estimates are
+made as to the amount the inventories are expected to realise. These estimates take into consideration fluctuations of
+price or cost directly relating to events occurring after the balance sheet date to the extent that such events confirm
+the conditions existing at the balance sheet date.
+23. Estimates of net realisable value also take into consideration the purpose for which the inventory is held. For
+example, the net realisable value of the quantity of inventory held to satisfy firm sales or service contracts is based
+on the contract price. If the sales contracts are for less than the inventory quantities held, the net realisable value of
+the excess inventory is based on general selling prices. Contingent losses on firm sales contracts in excess of
+inventory quantities held and contingent losses on firm purchase contracts are dealt with in accordance with the
+principles enunciated in Accounting Standard (AS) 4, Contingencies and Events Occurring After the Balance Sheet
+Date1.
+24. Materials and other supplies held for use in the production of inventories are not written down below co st if the
+finished products in which they will be incorporated are expected to be sold at or above cost. However, when there
+has been a decline in the price of materials and it is estimated that the cost of the finished products will exceed net
+realisable value, the materials are written down to net realisable value. In such circumstances, the replacement cost
+
+1
+  All paragraphs of AS 4 deal with contingencies are applicable only to the extent not covered by other
+Accounting Standards prescribed by the Central Government. For example, the impairment of financial assets
+such as impairment of receivables (commonly known as provision for bad and doubtful debts) is governed by
+AS 4.
+336                            THE GAZETTE OF INDIA : EXTRAORDINARY                                 [PART II—SEC. 3(i)]
+
+of the materials may be the best available measure of their net realisable value.
+25.    An assessment is made of net realisable value as at each balance sheet date.
+Disclosure
+26.    The financial statements should disclose:
+        (a)   the accounting policies adopted in measuring inventories, including the cost formula used; and
+        (b)   the total carrying amount of inventories and its classification appropriate to the enterprise.
+27. Information about the carrying amounts held in different classifications of inventories and the extent of the
+changes in these assets is useful to financial statement users. Common classifications of inventories are:
+        (a)   Raw materials and components
+        (b)   Work-in-progress
+        (c)   Finished goods
+        (d)   Stock-in-trade (in respect of goods acquired for trading)
+        (e)   Stores and spares
+        (f)   Loose tools
+        (g)   Others (specify nature)                                     CashCash Flow
+                                                                                      Flow
+                                                                          StatementsStatements     57
+                                                                                                    53

@@ -9,7 +9,7 @@ them. Two are facts about how these books were kept rather than opinions about
 them, and only those are stated:
 
   * depreciation — read off each row's fixed_assets.depreciation_method
-  * inventory — the cost formula (AS-2 paragraph 14) that priced THE YEAR'S stock movements, read from the
+  * inventory — the cost formula (AS-2 paragraph 16) that priced THE YEAR'S stock movements, read from the
     stamp every stock-ledger row carries (migration 394). It was "moving average, by construction" until FIFO
     became a client policy; POST-A-108 is the second half of that change, and the cases at the end of this
     file are its statement.
@@ -229,7 +229,7 @@ FY_START, FY_END = "2025-04-01", "2026-03-31"
 MOVING_AVERAGE_SENTENCE = ("Inventories — valued on the moving average cost basis, which is how "
                            "stock movements are costed in these books.")
 CHANGE_INPUT = "Effect of the change in the inventory cost formula (AS-5 paragraph 32)"
-FORMULA_INPUT = "Inventory cost formula (AS-2 paragraph 14)"
+FORMULA_INPUT = "Inventory cost formula (AS-2 paragraph 16)"
 
 
 class SpyDB(FakeDB):
@@ -306,7 +306,7 @@ def test_a_fifo_client_whose_year_was_costed_on_fifo_is_told_so_and_not_called_m
     data, text = _year(d)
     assert data["inventory_valuation_basis"] == "first-in, first-out"
     assert data["inventory_cost_formula"] == costing.FIFO and data["inventory_cost_formula_source"] == "ledger"
-    assert "first-in, first-out (FIFO)" in text and "AS-2 paragraph 14" in text
+    assert "first-in, first-out (FIFO)" in text and "AS-2 paragraph 16" in text
     assert "moving average" not in text
     assert "currently recorded" not in text           # the ledger confirms it, so there is nothing to caveat
     assert data["inventory_cost_formula_change"] is None

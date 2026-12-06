@@ -20,6 +20,18 @@ against.
 
 ## What is here, and what it settled
 
+### `accounting-standards/` — India Code
+Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`): the Companies (Accounting Standards) Rules,
+2021, G.S.R. 432(E) of 23-06-2021, as the Gazette PDF attached to the Rules' record (585 pages), extracted to text with
+`pdftotext -layout`. Only Accounting Standard (AS) 1 and AS 2 are kept, in one file; `SHA256SUMS-2026-12-06.txt` records
+the original PDF.
+
+**What it settled.** The paragraphs of AS 2 the product cites: 5 (lower of cost and net realisable value), 6 to 13 (cost,
+conversion, exclusions), 14 and 15 (specific identification), 16 and 17 (FIFO or weighted average, the fairest possible
+approximation), 18 and 19 (standard cost and the retail method), 20 to 25 (net realisable value) and 26 (disclosure); and
+AS 1 paragraph 10(b), consistency. Several citations in the code had the numbers wrong (paragraph 14 for the two formulas,
+17 for standard cost, 24 for obsolescence) and one quoted words that are Ind AS 2's; they were corrected against this text.
+
 ### `e-invoice/` — NIC's Invoice Registration Portal
 Fetched **18-09-2026** from `einv-apisandbox.nic.in` (the API developer portal, which
 needs no login for these) and `einvoice1.gst.gov.in`.

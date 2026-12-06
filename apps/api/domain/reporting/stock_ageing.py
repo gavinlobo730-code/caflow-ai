@@ -10,7 +10,7 @@ WHAT WAS MISSING, AND WHAT WAS NOT
     Ageing proper is a question about the UNITS. An item selling steadily has a
     recent last-movement date and may still be carrying forty units bought
     three years ago behind the ones that keep turning over — and those forty
-    are the obsolescence AS-2 paragraph 24 makes the CA write down to net
+    are the obsolescence AS-2 paragraphs 5 and 20 make the CA write down to net
     realisable value. The register offers a write-down endpoint
     (`routers/inventory.py`) and gave the CA nothing to decide it on.
 
@@ -22,7 +22,7 @@ AGEING IS FIFO, WHATEVER THE CLIENT'S COST FORMULA IS, AND THAT IS NOT A
 CONTRADICTION
 
     `clients.inventory_costing_method` (migration 394) decides how cost is
-    ASSIGNED to what goes out — AS-2 paragraph 14 permits FIFO or weighted
+    ASSIGNED to what goes out — AS-2 paragraph 16 permits FIFO or weighted
     average. This report does not assign cost. It asks a physical question:
     of the units sitting in the godown today, when did each arrive?
 
@@ -64,7 +64,7 @@ WHAT IT REFUSES
 
     * **No provision is computed and no percentage is applied.** A sliding
       scale — 25% at a year, 50% at two — is a policy some firms run and no
-      standard states, and AS-2 paragraph 21 makes NRV an estimate of selling
+      standard states, and AS-2 paragraphs 3.2 and 22 make NRV an estimate of selling
       price less costs to complete and sell, which is a fact about the market
       that no ledger holds. The report gives the CA the quantities; the
       write-down stays theirs, through the endpoint that already exists.
@@ -128,12 +128,12 @@ VALUE_IS_PRO_RATED = (
 AGEING_IS_FIFO_WHATEVER_THE_POLICY = (
     "Ageing assumes goods leave oldest-first, for every client, whatever cost "
     "formula their books use. That is a physical assumption about the godown "
-    "and not a cost assignment: AS-2 paragraph 14's choice governs what an "
+    "and not a cost assignment: AS-2 paragraph 16's choice governs what an "
     "issue is valued at, not which carton was carried out."
 )
 
 NO_PROVISION_IS_COMPUTED = (
-    "No provision or write-down percentage is applied. AS-2 paragraph 21 makes "
+    "No provision or write-down percentage is applied. AS-2 paragraphs 3.2 and 22 make "
     "net realisable value an estimate of selling price less the costs to "
     "complete and sell — a fact about the market that no ledger holds — so the "
     "quantities are reported and the write-down stays the CA's."

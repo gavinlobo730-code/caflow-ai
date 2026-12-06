@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Which cost formula this client's books are kept on — AS-2 paragraph 14
+ * Which cost formula this client's books are kept on — AS-2 paragraph 16
  * (INV-02).
  *
  * DECIDES NOTHING. The two permitted formulas, what an unrecorded client is
@@ -146,7 +146,7 @@ export function CostFormulaPanel({ clientId }: { clientId: string }) {
         <div className="border-t border-ps-border px-4 py-3 space-y-3">
           <div>
             <label htmlFor="cost-formula" className="block text-3xs font-medium text-ps-hint mb-1">
-              Cost formula (AS-2 paragraph 14)
+              Cost formula (AS-2 paragraph 16)
             </label>
             <select id="cost-formula" value={method} onChange={(e) => setMethod(e.target.value)}
                     className="w-full px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand">
