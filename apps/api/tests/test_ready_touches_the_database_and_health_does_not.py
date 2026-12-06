@@ -150,6 +150,13 @@ def _closed_port_url() -> str:
 def test_a_hung_database_is_503_within_five_seconds_and_health_is_still_200(hang, monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", hang.url)
     c = _client()
+    # THE APP IS WARMED FIRST, as it is in production. FastAPI prepares each route's matching context the first time a request is
+    # matched against the table, about four seconds for the whole app on this machine, once per process (measured 7-12-2026; the
+    # cold first request is POST-A-661). In production the first request a fresh process answers is Render's own /health check,
+    # so a monitor's /ready never pays it; this test timed /ready as the process's FIRST request and passed only when another test
+    # in the same worker had already warmed the app, which is how a new test file elsewhere turned it red. /health touches no
+    # database, so warming with it changes nothing the test measures.
+    assert c.get("/health").status_code == 200
 
     t0 = time.monotonic()
     ready = c.get("/ready")

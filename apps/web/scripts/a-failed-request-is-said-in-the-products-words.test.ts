@@ -532,8 +532,12 @@ test("a request is called a read only where it asks: the estimators, the preview
   assert.equal(readCallsOf(GST_PAGE, read(GST_PAGE), "apiFetch").length, 4, "the GST page's estimators are not the four the rule expects");
   assert.equal(readCallsOf(TDS_PAGE, read(TDS_PAGE), "apiFetch").length, 1, "the TDS page's estimator is not the one the rule expects");
   assert.equal(readCallsOf("lib/data/tds.ts", read("lib/data/tds.ts"), "authedFetch").length, 3, "the TDS data layer's estimators are not the three the rule expects");
-  // a simulation transmits, files and records nothing, so everything the wizard sends is a read
-  assert.match(read("components/FilingDemoWizard.tsx"), /const doing = "read" as const;/, "the filing walk-through is no longer called a read");
+  // the walk-through itself transmits, files and records nothing, so what the wizard sends is a read, except its one write: the
+  // record step at the end (POST-A-649), which is sent as a write so a failure there is never retried
+  const wizard = read("components/FilingDemoWizard.tsx");
+  assert.match(wizard, /async function apiFetch\(path: string, opts\?: RequestInit, doing: Doing = "read"\)/, "the filing walk-through is no longer called a read");
+  assert.match(wizard, /apiFetch\(`\/api\/filing-demo\/\$\{flow\}\/record`, \{[\s\S]*?\}, "write"\)/, "the record step is not sent as a write");
+  assert.equal((wizard.match(/"write"\)/g) ?? []).length, 1, "the wizard sends a write other than the record step");
 });
 
 test("a catch labels a failed request as the request it wraps was: a change is a write, a question is a read (independent read B)", () => {
