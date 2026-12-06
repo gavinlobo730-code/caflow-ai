@@ -89,6 +89,11 @@ CLICK_SECTIONS = ("Before you start", "The run of show")
 
 RUN_HEADER = ["Min", "The /demo page promises", "Screen", "Click", "Say"]
 AVOID_HEADER = ["Decision", "Screen or claim", "The line to say if it comes up", "Held by"]
+DECIDED_SUBJECTS = (
+    "the PF wage base", "The ECR file", "Importing a real AIS", "Form 26AS",
+    "`/practice/profitability`", "accepted by the department's offline tool", "The IMS, DSC and MCA-signatory sentences",
+    "Payroll for a state other than", "The s.89 relief worksheet", "Nothing files",
+)
 SWITCH_HEADER = ["What is off", "What it means on the day", "Held by"]
 
 LEDGER_ID = re.compile(r"\b(?:PRE|POST)-[ABC]-\d{3}\b")
@@ -461,7 +466,7 @@ def check_avoid_table(text: str, register: dict[str, tuple[str, str]]) -> Proble
     if out:
         return out
     if len(rows) < 20:
-        out.append(f"only {len(rows)} avoid-or-explain rows: PRE-B-004's eleven lines and the register's screens are more")
+        out.append(f"only {len(rows)} avoid-or-explain rows: the decided rows and the register's screens are more")
     for decision, subject, _line, held in rows:
         if decision not in ("avoid", "explain"):
             out.append(f"{subject[:50]!r}: the decision is {decision!r}, expected avoid or explain")
@@ -472,8 +477,11 @@ def check_avoid_table(text: str, register: dict[str, tuple[str, str]]) -> Proble
             out += [f"{subject[:50]!r} is 'explain' but {c} is marked unsafe in the register (its words overstate what "
                     "it does): a screen that overstates is steered round, so the decision is avoid"
                     for c in COMING_ID.findall(held) if register.get(c, ("", "yes"))[1] == "no"]
-    if sum("PRE-B-004" in r[3] for r in rows) < 11:
-        out.append("fewer than eleven rows cite PRE-B-004: its item 4 has eight lines and its first-hour gaps three")
+    # PRE-B-004 decided eleven rows on 06-12-2026 and each now cites the item that lets it go; the rows stay until that item closes,
+    # so their subjects are held here rather than the closed id. The FY 2026-27 row went the same day, its rates read and verified.
+    subjects = " ".join(r[1] for r in rows)
+    out += [f"the decided row about {s!r} is gone; it goes only when the item it cites closes" for s in DECIDED_SUBJECTS
+            if s not in subjects]
     return out
 
 
@@ -771,8 +779,8 @@ def test_a_dangling_id_fails(script):
     assert check_ids(_broken(script, "PRE-C-005", "PRE-C-999"), ids, register_rows(), read(THE_PLAN))
     assert check_ids(_broken(script, "COMING-010", "COMING-998"), ids, register_rows(), read(THE_PLAN))
     assert check_ids(_broken(script, "(D17)", "(D99)"), ids, register_rows(), read(THE_PLAN))
-    # a ledger line closed: the same text against a ledger without PRE-B-004
-    assert check_ids(script, ids - {"PRE-B-004"}, register_rows(), read(THE_PLAN)), "PRE-B-004 is cited and was closed"
+    # a ledger line closed: the same text against a ledger without PRE-B-008
+    assert check_ids(script, ids - {"PRE-B-008"}, register_rows(), read(THE_PLAN)), "PRE-B-008 is cited and was closed"
     assert check_ids(script, frozenset(), register_rows(), read(THE_PLAN))
 
 
@@ -806,8 +814,11 @@ def test_explaining_a_screen_whose_register_row_is_unsafe_fails(script):
 
 
 def test_a_decision_that_is_neither_avoid_nor_explain_fails_and_a_row_with_no_id_fails(script):
-    assert check_avoid_table(_broken(script, "| avoid | Anything dated FY 2026-27", "| ignore | Anything dated FY 2026-27"), register_rows())
+    assert check_avoid_table(_broken(script, "| avoid | Importing a real AIS", "| ignore | Importing a real AIS"), register_rows())
     assert check_avoid_table(_broken(script, "| COMING-027 |", "| nothing |"), register_rows())
+    # and a decided row that goes before the item it cites closes
+    gone = "\n".join(l for l in script.split("\n") if not l.startswith("| avoid | Importing a real AIS"))
+    assert any("Importing a real AIS" in p for p in check_avoid_table(gone, register_rows()))
 
 
 def test_a_switched_off_row_that_cites_a_promise_row_fails(script):
