@@ -192,6 +192,12 @@ services:
       - key: ENABLE_SCHEDULER
         value: "true"
 
+      # How many days of the nightly client-health history each firm keeps (POST-B-343: 400, the owner's choice of 30-11-2026, a
+      # year plus the comparison month). The nightly run deletes older rows. A value that is not a whole number of at least one day
+      # deletes nothing and logs why.
+      - key: HEALTH_HISTORY_KEEP_DAYS
+        value: "400"
+
       # The shared secret an EXTERNAL scheduler presents (header X-Scheduler-Token)
       # to POST /api/internal/scheduler/run-pending, so the 06:00 IST run starts at
       # 06:00 whether or not this instance was awake for the in-process timer
