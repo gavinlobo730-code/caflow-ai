@@ -20,7 +20,8 @@ test("the Calculate handler says a refusal and a failed request, after the re-re
   const at = PAGE.indexOf("async function handleRecalculate()");
   assert.ok(at > 0, "handleRecalculate is missing");
   const body = PAGE.slice(at, PAGE.indexOf("async function handleAddOverride()"));
-  assert.ok(/if \(!json\.success\) setError\(json\.error \?\? json\.detail \?\? /.test(body), "a refused Calculate (success: false, or FastAPI's detail) is not said");
+  assert.ok(/if \(!json\.success\) setError\(json\.error \?\? \(typeof json\.detail === "string" \? explainMfaRefusal\(json\.detail\) : null\) \?\? /.test(body),
+    "a refused Calculate (success: false, or FastAPI's detail, the authenticator's said as the set-up sentence) is not said");
   assert.ok(body.indexOf("await loadAll()") < body.indexOf("if (!json.success) setError("), "the line is set before the re-read, which clears it");
   assert.ok(!/catch \{\s*\/\*|catch \{\s*\}/.test(body), "a failed request is swallowed again");
   assert.ok(/catch \(e\) \{\s*setError\(/.test(body), "a failed request is not said");

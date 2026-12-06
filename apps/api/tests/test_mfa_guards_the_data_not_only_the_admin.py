@@ -32,7 +32,10 @@ NEGATIVE CONTROLS — each applied, then reverted:
   |------------------------------------------------|-----------------|
   | put the role default back to "Partner"         | 3               |
   | drop payroll back to the client guard alone    | 1               |
-  | add Executive/Reviewer to the role default     | 1               |
+
+POST-B-013 (6-12-2026) took the next step the last test below said would come: every staff router with a client's
+data took the guard, and the default roles became all four staff roles. The full rule over every route is
+tests/test_every_staff_route_asks_for_the_authenticator.py.
 """
 from __future__ import annotations
 
@@ -93,12 +96,14 @@ def test_every_role_that_can_read_payroll_is_covered():
         f"{sorted(uncovered)}")
 
 
-def test_roles_that_cannot_reach_a_guarded_surface_are_left_out():
-    """Not a tautology — a deliberate limit. Adding Executive or Reviewer would
-    put a login step in front of people who cannot reach payroll or any of the
-    four administration routers, protecting nothing. If a surface they CAN reach
-    goes behind the guard, this test is the one that should be changed."""
-    assert mfa_required_roles() == {"Partner", "Manager"}
+def test_every_staff_role_is_covered_now_that_the_client_data_is_guarded():
+    """This was the deliberate limit "Executive and Reviewer are left out, because they reach no guarded surface", with
+    the note that it was the test to change once a surface they CAN reach went behind the guard. POST-B-013 put every
+    client-data router behind it, which they reach every day, so the default is every staff role; the client role is
+    not staff and stays out."""
+    assert mfa_required_roles() == {"Partner", "Manager", "Executive", "Reviewer"}
+    client_readers = {r.value for r in PERMISSIONS["client"]["read"]}
+    assert client_readers <= mfa_required_roles(), sorted(client_readers - mfa_required_roles())
 
 
 def test_the_role_list_is_overridable_without_a_deploy():

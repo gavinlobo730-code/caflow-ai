@@ -8,7 +8,7 @@ import { isPublicPath } from "./public-paths";
 import { isPortalClientAccount } from "@/lib/portal/clientAccess";
 import {
   mayRenderProtected, shouldBounceFromSignup, shouldBounceFromLogin, isSignupFormPath,
-  noFirmRedirectTarget, type MfaPending,
+  noFirmRedirectTarget, enrolmentRedirectTarget, type MfaPending,
 } from "./guardDecision";
 
 // output: "export" serves every route with a trailing slash, so both forms
@@ -72,7 +72,7 @@ function PortalRecoveryLoginBounce({
 }
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { session, loading, mfaPending, hasFirm } = useAuth();
+  const { session, loading, mfaPending, hasFirm, mustEnrolMfa } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const onLogin = pathname === "/login" || pathname.startsWith("/login/");
@@ -110,6 +110,13 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       });
       return () => { cancelled = true; };
     }
+    // A member of staff the authenticator policy covers who has none set up yet is sent to set one up (POST-B-013): every
+    // screen with a client's data would refuse them, panel by panel.
+    const enrolAt = enrolmentRedirectTarget({ mustEnrol: mustEnrolMfa, pathname, isPublic });
+    if (enrolAt) {
+      router.replace(enrolAt);
+      return;
+    }
     // The /login → "/" bounce for a fully authenticated session lives in
     // PortalRecoveryLoginBounce below, which reads usePathname()/
     // useSearchParams() itself rather than through this effect — see its own
@@ -121,7 +128,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     if (shouldBounceFromSignup({ hasSession: !!session, mfaPending, hasFirm, onSignup })) {
       router.replace("/");
     }
-  }, [session, loading, mfaPending, hasFirm, onLogin, onSignup, pathname, router]);
+  }, [session, loading, mfaPending, hasFirm, mustEnrolMfa, onLogin, onSignup, pathname, router]);
 
   if (loading) {
     return (

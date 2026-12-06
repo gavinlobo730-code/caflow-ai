@@ -23,6 +23,7 @@ import {
   HEALTH_DIMENSIONS, dimensionLabel, gradeBadgeClass, gradeOf, scoreBarClass, scoreTextClass, weightLabel,
   type HealthDimensionKey,
 } from "@/lib/health/vocabulary";
+import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -235,7 +236,7 @@ export default function ClientHealthPage() {
       await loadAll();
       // A refusal is said, after the re-read (which clears the line): the server did not store a score built from data it could not
       // read, and a click that appears to do nothing is read as a score that is up to date.
-      if (!json.success) setError(json.error ?? json.detail ?? "The score could not be calculated just now.");
+      if (!json.success) setError(json.error ?? (typeof json.detail === "string" ? explainMfaRefusal(json.detail) : null) ?? "The score could not be calculated just now.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "The score could not be calculated just now.");
     }

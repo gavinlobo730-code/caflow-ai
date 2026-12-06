@@ -94,8 +94,8 @@ EXEMPT: dict[str, str] = {
         "for this service, so declaring it would invite a needless value.",
     "MFA_REQUIRED_ROLES":
         "Only consulted when REQUIRE_MFA is on, and defaults to "
-        "'Partner,Manager' — the roles that can reach payroll and the four "
-        "firm-administration routers the guard is attached to. The default IS "
+        "'Partner,Manager,Executive,Reviewer' — every staff role that reads the "
+        "client data the guard is attached to (POST-B-013). The default IS "
         "the intended production value, so declaring it here would create a "
         "second place for it to drift from core/security_config.py, which "
         "explains the choice.",

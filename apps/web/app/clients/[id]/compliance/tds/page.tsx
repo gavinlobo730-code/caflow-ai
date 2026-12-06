@@ -1543,7 +1543,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
         }),
       });
       if (!res?.success) {
-        failure = typeof res?.detail === "string" ? res.detail : (res?.error ?? "Couldn't save the certificate.");
+        failure = res?.error ?? "Couldn't save the certificate.";
       }
     } catch (e) {
       failure = failureSentence(e, "Couldn't save the certificate.", "write");

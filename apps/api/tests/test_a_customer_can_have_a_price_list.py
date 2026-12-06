@@ -519,7 +519,9 @@ def test_the_service_writes_only_its_own_tables_and_the_one_customer_column():
 
 def test_the_router_is_mounted_behind_the_client_guard():
     src = (API / "main.py").read_text()
-    assert re.search(r"include_router\(price_lists_router,\s*dependencies=_CLIENT_GUARD\)", src)
+    # `_STAFF` is the client guard and the authenticator guard together (POST-B-013).
+    assert re.search(r"include_router\(price_lists_router,\s*dependencies=_STAFF\)", src)
+    assert re.search(r"^_STAFF = _CLIENT_GUARD \+ _MFA_GUARD$", src, re.M)
 
 
 # ═════════════════════════════════════════════════════════════════════════════

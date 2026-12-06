@@ -405,7 +405,10 @@ def test_the_router_is_mounted_behind_the_client_scope_and_the_two_factor_guard(
               and n.args and isinstance(n.args[0], ast.Name) and n.args[0].id == "data_export_router"]
     assert len(mounts) == 1
     dependencies = ast.unparse(next(k.value for k in mounts[0].keywords if k.arg == "dependencies"))
-    assert dependencies == "_CLIENT_GUARD + _MFA_GUARD"
+    # POST-B-013 named the pair `_STAFF`, which every client-data router now carries.
+    assert dependencies == "_STAFF"
+    staff = next(n for n in ast.walk(tree) if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "_STAFF" for t in n.targets))
+    assert ast.unparse(staff.value) == "_CLIENT_GUARD + _MFA_GUARD"
     assert '"X-Export-Problems"' in main.read_text(encoding="utf-8"), "a browser can read the header only if CORS exposes it"
 
 

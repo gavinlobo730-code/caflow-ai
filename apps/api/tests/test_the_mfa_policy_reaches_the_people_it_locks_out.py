@@ -22,6 +22,10 @@ WHAT THESE PIN
       answer only people who no longer need it);
     * the browser's translation is keyed on the guard's exact sentence, and
       every place the browser turns a refusal body into text asks it.
+
+    POST-B-013 widened the guard to every staff router with client data and the
+    default roles to all four staff roles, so an Executive and a Reviewer are
+    covered too and nearly every refusal reader in the browser is in scope.
 """
 from __future__ import annotations
 
@@ -62,7 +66,9 @@ def test_with_mfa_off_nobody_is_covered(monkeypatch):
         assert data["applies_to_caller"] is False, role
 
 
-def test_with_mfa_on_the_default_roles_are_partner_and_manager(monkeypatch):
+def test_with_mfa_on_the_default_roles_are_every_staff_role(monkeypatch):
+    """POST-B-013: every staff role that reads client data. It was Partner and Manager while the guard sat on payroll
+    and the firm-administration routers only; the client role is not staff and stays out."""
     monkeypatch.setenv("REQUIRE_MFA", "true")
     monkeypatch.delenv("MFA_REQUIRED_ROLES", raising=False)
     answer = _ask("Partner")
@@ -70,11 +76,11 @@ def test_with_mfa_on_the_default_roles_are_partner_and_manager(monkeypatch):
     # `locked_sentence`), held by test_the_mfa_banner_names_only_what_the_caller_reaches.py; the policy's own
     # three keys are compared exactly, as before.
     assert {k: answer[k] for k in ("required", "roles", "applies_to_caller")} == {
-        "required": True, "roles": ["Manager", "Partner"], "applies_to_caller": True}
+        "required": True, "roles": ["Executive", "Manager", "Partner", "Reviewer"], "applies_to_caller": True}
     assert set(answer) == {"required", "roles", "applies_to_caller", "locked_areas", "locked_sentence"}
-    assert _ask("Manager")["applies_to_caller"] is True
-    for role in ("Executive", "Reviewer"):
-        assert _ask(role)["applies_to_caller"] is False, role
+    for role in ("Manager", "Executive", "Reviewer"):
+        assert _ask(role)["applies_to_caller"] is True, role
+    assert _ask("Client")["applies_to_caller"] is False
 
 
 def test_a_custom_role_list_is_what_is_served(monkeypatch):
@@ -165,22 +171,33 @@ def _browser_sources() -> list[pathlib.Path]:
     return out
 
 
+# A read of a refusal's `detail`: off a NAME of two or more characters (`json.detail`, `res?.detail`, `body.detail`) or off a
+# cast (`(json as …).detail`). A ONE-LETTER receiver is a row of a list the screen maps over, and in this code those rows carry a
+# `detail` field of their own: an activity entry (`a.detail`), a compliance event (`c.detail`), a run's result (`r.detail`). Until
+# POST-B-013 put the guard on every client-data router, no file that read one named a guarded path; once they did, the rule read
+# eight activity lists as refusals. A refusal body is always bound to a name here, and the one helper that bound it to `r`
+# (lib/data/timeTracking.ts) translates it.
+_REFUSAL_DETAIL_READ = re.compile(r"(?:\b[A-Za-z_$][\w$]+|\))\s*\??\.\s*detail\b")
+
+
 def test_every_browser_reader_of_a_guarded_refusal_translates_it():
     """A screen or helper that fetches an MFA-guarded path itself and reads
     `.detail` off the refusal must pass it through explainMfaRefusal — or the
     raw sentence reaches the CA again. lib/api/index.ts is held by the next
     test. The path counts however the URL is built — a quoted literal, a
     template after `${API}`, a concatenation — so the prefix is matched
-    anywhere, bounded only so /api/firms does not match /api/firmsomething."""
+    anywhere, bounded only so /api/firms does not match /api/firmsomething.
+    Since POST-B-013 nearly every staff path is guarded, so this is the rule
+    for every refusal reader in the browser."""
     prefixes = _guarded_prefixes()
-    assert {"/api/firms", "/api/identity", "/api/payroll"} <= prefixes, prefixes
+    assert {"/api/firms", "/api/identity", "/api/payroll", "/api/accounting", "/api/banking", "/api/gst"} <= prefixes, prefixes
     sources = _browser_sources()
     assert any(p.suffix == ".ts" for p in sources) and any(p.suffix == ".tsx" for p in sources)
     offenders = []
     for path in sources:
         src = _code(path.read_text())
         names_a_guarded_path = any(re.search(re.escape(p) + r"(?![\w-])", src) for p in prefixes)
-        if names_a_guarded_path and re.search(r"\.detail\b", src) and "explainMfaRefusal" not in src:
+        if names_a_guarded_path and _REFUSAL_DETAIL_READ.search(src) and "explainMfaRefusal" not in src:
             offenders.append(str(path.relative_to(_WEB)))
     assert not offenders, f"these read a guarded refusal's detail without translating it: {offenders}"
 

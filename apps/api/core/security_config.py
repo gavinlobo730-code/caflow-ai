@@ -9,7 +9,8 @@ actually in force:
                    the API path, instead of the service-role key that bypasses RLS.
   REQUIRE_MFA    — enforce MFA (aal2) for sensitive roles/actions.
   MFA_REQUIRED_ROLES — comma-separated roles that must present aal2 when REQUIRE_MFA
-                   is on (default: Partner, Manager).
+                   is on (default: Partner, Manager, Executive, Reviewer: every staff
+                   role that reads client data, POST-B-013).
 
 THE DEFAULT DEPENDS ON WHERE THE PROCESS IS RUNNING (SECURITY-PRIVACY-16)
     Both used to default to false everywhere, and `render.yaml` declares them
@@ -136,19 +137,23 @@ def require_mfa() -> bool:
 def mfa_required_roles() -> set[str]:
     """Roles that must present aal2 when REQUIRE_MFA is on.
 
-    PARTNER AND MANAGER, not Partner alone. The guard filters by role, so the
-    role list and the guarded routers have to be chosen together: payroll RBAC
-    is Manager+ (core/permissions.py), so putting payroll behind the guard while
-    this held only "Partner" would leave every Manager who runs payroll
-    unchallenged. The router would look guarded and would not be.
+    EVERY STAFF ROLE THAT READS CLIENT DATA: Partner, Manager, Executive and
+    Reviewer (POST-B-013, the owner's decision of 29-11-2026: all staff who can
+    see client data use the authenticator code on every screen that shows it,
+    entered once per sign-in). The guard filters by role, so the role list and
+    the guarded routers are chosen together, and they now move together the
+    other way: `main.py` puts `mfa_guard` on every staff router that can reach
+    a client's data, which Executives and Reviewers reach every day, so a list
+    of Partner and Manager alone would leave most of the people who read the
+    books, the bank, GST, TDS, income tax and the documents unchallenged.
+    `tests/test_every_staff_route_asks_for_the_authenticator.py` holds the
+    routes and this list together.
 
-    Executive and Reviewer are deliberately out: neither can reach payroll, and
-    neither can reach the four firm-administration routers that carry the guard,
-    so including them would add a login step that protects nothing. If a surface
-    they CAN reach is ever put behind the guard — documents, clients — this list
-    has to be revisited in the same change.
+    It used to be Partner and Manager, when the guard sat on payroll and four
+    firm-administration routers only and an Executive or a Reviewer could reach
+    none of them. The CLIENT role is not staff and stays out.
     """
-    raw = env_or_default("MFA_REQUIRED_ROLES", "Partner,Manager")
+    raw = env_or_default("MFA_REQUIRED_ROLES", "Partner,Manager,Executive,Reviewer")
     return {r.strip() for r in raw.split(",") if r.strip()}
 
 

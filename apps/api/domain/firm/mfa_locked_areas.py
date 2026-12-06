@@ -13,6 +13,11 @@ This module names each locked area once, with the permission a person needs to r
 THEM. `/api/security/mfa-policy` serves the list and the sentence built from it, so the browser words nothing.
 `tests/test_the_mfa_banner_names_only_what_the_caller_reaches.py` holds the list to the routers `main.py`
 actually guards, so an eighth guarded router cannot go unnamed.
+
+SINCE POST-B-013 THE GUARD IS ON EVERY STAFF ROUTER WITH A CLIENT'S DATA, and naming each of those hundred-odd routers
+in a sentence would tell a person nothing. So they are one area, `CLIENT_DATA_AREA`, first in the sentence and kept for
+anyone who can read a client at all (`client:read`, which every staff role holds); the administration areas below keep
+their own names, because which of them a person reaches still differs by person.
 """
 from __future__ import annotations
 
@@ -37,14 +42,23 @@ MFA_LOCKED_AREAS: tuple[tuple[str, str, str, str], ...] = (
 )
 
 
+#: Every other router `main.py` guards: the client-data routers (`_STAFF`) and the firm-level staff routers that read
+#: across the firm's clients (tasks, search, the workflows), named as one area (POST-B-013). The permission is the one
+#: every staff role holds to read a client.
+CLIENT_DATA_AREA: tuple[str, str, str] = ("Every client's books, bank, returns and documents", "client", "read")
+
+
 def locked_areas_for(role: Optional[str], overrides: Optional[Mapping] = None) -> list[str]:
     """The areas, in the sentence's order, that this person's own permissions reach. An unknown role reaches
     nothing, so the list is empty rather than a guess."""
     if not role:
         return []
+    perms = dict(overrides or {})
+    label, resource, action = CLIENT_DATA_AREA
+    first = [label] if resolve_permission(role, perms, resource, action) else []
     # An area two routers share (Payroll) is named once, in its first place.
-    return list(dict.fromkeys(label for label, _module, resource, action in MFA_LOCKED_AREAS
-                              if resolve_permission(role, dict(overrides or {}), resource, action)))
+    return first + list(dict.fromkeys(label for label, _module, resource, action in MFA_LOCKED_AREAS
+                                      if resolve_permission(role, perms, resource, action)))
 
 
 def locked_sentence(areas: list[str]) -> Optional[str]:

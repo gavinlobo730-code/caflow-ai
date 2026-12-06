@@ -19,6 +19,7 @@ from pydantic import BaseModel
 from models.common import api_response
 from core.client_ip import client_ip
 from core.permissions import rbac
+from core.auth import mfa_guard
 from domain.payments import availability as payable
 from services import payment_service
 from services.payments import availability as online_payment
@@ -54,7 +55,7 @@ class CreateLinkBody(BaseModel):
 
 # ── Staff: payment links + history (Deliverables D, G) ────────────────────────
 
-@router.post("/links")
+@router.post("/links", dependencies=[Depends(mfa_guard)])
 def create_payment_link(body: CreateLinkBody, current_user: dict = Depends(rbac("accounting", "write"))):
     """Generate a payment link for an invoice's exact outstanding balance.
 
@@ -68,13 +69,13 @@ def create_payment_link(body: CreateLinkBody, current_user: dict = Depends(rbac(
     return api_response(True, link)
 
 
-@router.get("/links")
+@router.get("/links", dependencies=[Depends(mfa_guard)])
 def list_payment_links(invoice_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     db = _require_db()
     return api_response(True, payment_service.list_links(db, current_user.get("firm_id"), invoice_id, current_user))
 
 
-@router.get("/links/{link_id}")
+@router.get("/links/{link_id}", dependencies=[Depends(mfa_guard)])
 def get_payment_link(link_id: str, current_user: dict = Depends(rbac("accounting", "read"))):
     db = _require_db()
     link = payment_service.get_link(db, current_user.get("firm_id"), link_id, current_user)
@@ -85,7 +86,7 @@ def get_payment_link(link_id: str, current_user: dict = Depends(rbac("accounting
     return api_response(True, payable.mask_link(link))
 
 
-@router.post("/links/{link_id}/send")
+@router.post("/links/{link_id}/send", dependencies=[Depends(mfa_guard)])
 def send_payment_link(link_id: str, current_user: dict = Depends(rbac("accounting", "write"))):
     """Email the payment link to the customer (reuses email + invoice_deliveries).
 
@@ -97,7 +98,7 @@ def send_payment_link(link_id: str, current_user: dict = Depends(rbac("accountin
     return api_response(True, payment_service.send_link_email(db, current_user.get("firm_id"), link_id, actor=current_user))
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(mfa_guard)])
 def payment_history(invoice_id: str = Query(...), current_user: dict = Depends(rbac("accounting", "read"))):
     """Outstanding + links + payments for an invoice (payment history / timeline)."""
     db = _require_db()

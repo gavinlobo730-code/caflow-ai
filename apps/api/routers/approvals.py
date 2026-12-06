@@ -41,24 +41,24 @@ class AccessRequestBody(BaseModel):
 # somebody who holds less than they need. `identity` `write` is every member of staff's (their own profile); what may be
 # asked for, by whom, and that nobody decides their own, is `services/access_request_service`. Not behind the second
 # factor, like the general door: asking changes nothing, and deciding is.
-@router.post("/access-requests")
+@router.post("/access-requests", dependencies=[Depends(mfa_guard)])
 def request_access(body: AccessRequestBody, current_user: dict = Depends(rbac("identity", "write"))):
     row = approvals.create_request(current_user["firm_id"], access_requests.REQUEST_TYPE, body.model_dump(), current_user)
     return api_response(True, {"id": row.get("id"), "status": row.get("status"), "asked_at": row.get("created_at")})
 
 
-@router.get("/access-requests/mine")
+@router.get("/access-requests/mine", dependencies=[Depends(mfa_guard)])
 def my_access_requests(current_user: dict = Depends(rbac("identity", "read"))):
     """The caller's OWN requests for access and what became of each. The inbox itself is `approval` `read`."""
     return api_response(True, {"requests": access_requests.mine(current_user["firm_id"], current_user)})
 
 
-@router.get("")
+@router.get("", dependencies=[Depends(mfa_guard)])
 def list_approvals(status: Optional[str] = Query(None), current_user: dict = Depends(rbac("approval", "read"))):
     return api_response(True, {"requests": approvals.list_requests(current_user["firm_id"], status=status)})
 
 
-@router.get("/types")
+@router.get("/types", dependencies=[Depends(mfa_guard)])
 def list_request_types(current_user: dict = Depends(rbac("approval", "read"))):
     return api_response(True, {"request_types": list(approvals.REQUEST_TYPES)})
 

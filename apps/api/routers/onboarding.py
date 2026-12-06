@@ -18,6 +18,7 @@ from models.common import api_response
 from core.supabase_client import get_service_supabase
 from core.db_provider import privileged_for
 from core.auth import get_jwt_user
+from core.auth import mfa_guard
 from core.permissions import rbac
 
 router = APIRouter(prefix="/api/onboarding", tags=["onboarding"])
@@ -155,7 +156,7 @@ def seed_coa(current_user: dict = Depends(rbac("accounting", "write"))):
     return api_response(True, seed_firm_coa(firm_id))
 
 
-@router.get("/status")
+@router.get("/status", dependencies=[Depends(mfa_guard)])
 def onboarding_status(
     current_user: dict = Depends(rbac("firm", "read")),
 ):
@@ -191,7 +192,7 @@ def onboarding_status(
                                "first_run": first_run})
 
 
-@router.post("/first-run/dismiss")
+@router.post("/first-run/dismiss", dependencies=[Depends(mfa_guard)])
 def dismiss_first_run(
     current_user: dict = Depends(rbac("identity", "write")),
 ):

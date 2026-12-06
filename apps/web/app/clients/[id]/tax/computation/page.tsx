@@ -579,7 +579,7 @@ export default function TaxComputationPage() {
         body: JSON.stringify({ status }),
       });
       if (res?.success) await load();
-      else setStatusError(res?.detail ?? res?.error ?? "The status was not changed.");
+      else setStatusError(res?.error ?? "The status was not changed.");
     } catch (e) {
       setStatusError(e instanceof Error ? e.message : "The status was not changed.");
     } finally {
@@ -614,7 +614,7 @@ export default function TaxComputationPage() {
         await load();
         void loadLossUses();
       } else {
-        setLossError(res?.detail ?? res?.error ?? "The loss was not recorded.");
+        setLossError(res?.error ?? "The loss was not recorded.");
       }
     } catch (e) {
       setLossError(e instanceof Error ? e.message : "The loss was not recorded.");
@@ -703,7 +703,7 @@ export default function TaxComputationPage() {
     try {
       const res = await apiFetch(path, { method: "POST", body: JSON.stringify(body) });
       if (!res?.success) {
-        setHandError(res?.detail ?? res?.error ?? "The loss record was not changed.");
+        setHandError(res?.error ?? "The loss record was not changed.");
         return;
       }
       setHandEdit(null);
@@ -1151,7 +1151,7 @@ export default function TaxComputationPage() {
       });
       if (!snapRes?.success) {
         setSnapshotError("Computed, but the snapshot was NOT saved: "
-          + (snapRes?.error ?? snapRes?.detail ?? "the server gave no reason."));
+          + (snapRes?.error ?? "the server gave no reason."));
       }
       await load();
     } catch (err) {

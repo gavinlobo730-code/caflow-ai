@@ -933,7 +933,9 @@ def test_interest_is_not_a_statutory_module_and_says_so():
 
 def test_the_router_is_mounted_behind_the_client_guard():
     src = (API / "main.py").read_text()
-    assert re.search(r"include_router\(late_interest_router,\s*dependencies=_CLIENT_GUARD\)", src)
+    # `_STAFF` is the client guard and the authenticator guard together (POST-B-013).
+    assert re.search(r"include_router\(late_interest_router,\s*dependencies=_STAFF\)", src)
+    assert re.search(r"^_STAFF = _CLIENT_GUARD \+ _MFA_GUARD$", src, re.M)
 
 
 # ═════════════════════════════════════════════════════════════════════════════

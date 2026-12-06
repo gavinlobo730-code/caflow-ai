@@ -175,7 +175,7 @@ def test_the_kill_switch_is_still_the_other_way_round(monkeypatch):
 def test_a_blank_mfa_role_list_does_not_mean_mfa_is_required_of_nobody(monkeypatch, blank):
     from core.security_config import mfa_required_roles
     monkeypatch.setenv("MFA_REQUIRED_ROLES", blank)
-    assert mfa_required_roles() == {"Partner", "Manager"}
+    assert mfa_required_roles() == {"Partner", "Manager", "Executive", "Reviewer"}  # the default since POST-B-013
     monkeypatch.setenv("MFA_REQUIRED_ROLES", "Partner")
     assert mfa_required_roles() == {"Partner"}
 

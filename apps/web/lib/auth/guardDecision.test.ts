@@ -14,7 +14,8 @@
 //   | drop the login-page exemption                   | 1               |
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isSignupFormPath, mayRenderProtected, type GuardState } from "./guardDecision.ts";
+import { enrolmentRedirectTarget, isSignupFormPath, mayRenderProtected, type GuardState } from "./guardDecision.ts";
+import { MFA_SETUP_HREF } from "./mfaEnrolment.ts";
 
 const base: GuardState = {
   hasSession: true, mfaPending: false, hasFirm: true,
@@ -269,3 +270,23 @@ test("a member with a practice is bounced from the form and not from the link's 
   assert.equal(shouldBounceFromSignup({ ...member, onSignup: isSignupFormPath("/signup/") }), true);
   assert.equal(shouldBounceFromSignup({ ...member, onSignup: isSignupFormPath("/signup/continue/") }), false);
 });
+
+// POST-B-013: every staff screen with a client's data asks for the authenticator, so a person who owes one is sent to set it up.
+test("a person who must set up an authenticator is sent to the set-up page from any staff page", () => {
+  for (const pathname of ["/", "/clients", "/clients/x/accounting/", "/gst", "/settings/team"]) {
+    assert.equal(enrolmentRedirectTarget({ mustEnrol: true, pathname, isPublic: false }), MFA_SETUP_HREF, pathname);
+  }
+});
+
+test("the set-up page, the sign-in pages and the public pages are left alone", () => {
+  for (const pathname of ["/settings/security", "/settings/security/", "/login", "/login/forgot-password"]) {
+    assert.equal(enrolmentRedirectTarget({ mustEnrol: true, pathname, isPublic: false }), null, pathname);
+  }
+  assert.equal(enrolmentRedirectTarget({ mustEnrol: true, pathname: "/onboarding", isPublic: true }), null);
+});
+
+test("nobody is redirected while the answer is no or unknown", () => {
+  // enrolmentRequired() answers false for an unknown policy or factor list, so `false` covers both.
+  assert.equal(enrolmentRedirectTarget({ mustEnrol: false, pathname: "/clients", isPublic: false }), null);
+});
+

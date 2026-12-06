@@ -11,6 +11,8 @@
 //
 //   So the decision lives here, dependency-free, and AuthGuard calls it.
 
+import { MFA_SETUP_HREF } from "./mfaEnrolment.ts";
+
 /** `true` = challenge owed, `false` = nothing owed, `null` = still resolving. */
 export type MfaPending = boolean | null;
 
@@ -154,4 +156,20 @@ export function mayRenderOnboardingWizard(state: OnboardingGuardState): boolean 
 // this module.
 export function noFirmRedirectTarget(isPortalClient: boolean): "/portal/login" | "/onboarding" {
   return isPortalClient ? "/portal/login" : "/onboarding";
+}
+
+// ── An authenticator still to set up: the set-up page ───────────────────────
+//
+// Since POST-B-013 the authenticator guard covers every staff screen with a client's data, for every staff role. A person the
+// policy covers who has no authenticator yet would meet the refusal on every panel of every page, so AuthGuard sends them to
+// the set-up page instead. `mustEnrol` is AuthContext's `enrolmentRequired()`: true only when the policy and the person's factor
+// list are both KNOWN and say so, so an unknown answers false and leaves each refusal to say where to go, as before. Left
+// alone: the set-up page itself, the sign-in pages and every public page, the new-firm wizard included (its last step sends
+// the owner to set-up on its own).
+export function enrolmentRedirectTarget(state: { mustEnrol: boolean; pathname: string; isPublic: boolean }): string | null {
+  if (!state.mustEnrol || state.isPublic) return null;
+  const bare = state.pathname.length > 1 && state.pathname.endsWith("/") ? state.pathname.slice(0, -1) : state.pathname;
+  if (bare === "/login" || bare.startsWith("/login/")) return null;
+  if (bare === "/settings/security") return null;
+  return MFA_SETUP_HREF;
 }
