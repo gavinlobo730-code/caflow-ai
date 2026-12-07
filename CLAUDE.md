@@ -243,7 +243,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A NEW MCA FILING NAMES THE CLIENT'S COMPANY AND A YEAR THE CALENDAR HOLDS OPEN, AND BOTH COME FROM THE SERVER
 - THE FIRM'S OWN PAYROLL HAS ITS DATES ON THE PRACTICE'S OWN RECORD, AND NO LIST ACROSS THE FIRM'S CLIENTS CARRIES THEM
 
-### `docs/design-record/fixed-assets-and-inventory.md` (24 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
+### `docs/design-record/fixed-assets-and-inventory.md` (25 entries): Fixed assets, capital work in progress, stock costing, ageing, godowns, batches and counts
 
 - AN ASSET UNDER CONSTRUCTION IS NOT IN THE REGISTER, AND THAT IS THE FIX
 - AN ASSET CATEGORY IS BOOKED TO A LEDGER BY ONE TABLE, AND THE CHART A FIRM GETS MUST HOLD EVERY LEDGER IT NAMES
@@ -269,6 +269,7 @@ listed for it below; each headline is the rule in one line. Entries that stayed 
 - A YEAR'S DEPRECIATION IS POSTED IN FULL: EACH MONTH TAKES ITS SHARE OF THE YEAR'S FIGURE, AND THE TWELVE ADD UP TO IT
 - AN ASSET'S PLACE AND KEEPER HAVE A DATED HISTORY, WRITTEN WITH THE ASSET IN ONE STEP, AND A TYPO IS AN EDIT, NOT A MOVEMENT
 - A PHYSICAL COUNT OF A CLIENT'S ASSETS IS A DATED WORKING PAPER WITH A FINDING PER ASSET HELD THAT DAY, AND A CLOSED COUNT NEVER CHANGES
+- A CATALOGUE ITEM CAN BE A CAPITAL GOOD, NEVER STOCKED
 
 ### `docs/design-record/frontend.md` (23 entries): Frontend rules: payload shapes, the browser's second data path, money input, loading and recurring screens
 

@@ -549,6 +549,26 @@ def list_assets(
     return api_response(True, assets)
 
 
+def _refuse_a_bill_that_went_into_stock(db, firm_id: str, bill_id: str) -> None:
+    """Capitalising from a bill moves its cost out of purchases. A bill whose every line is a stocked good has also put those
+    goods into stock when it was received, so capitalising it would count them twice, once in closing stock and once as an
+    asset. Such a bill is refused in words; a machine is entered as a capital good, which is never stocked (migration 816,
+    POST-A-662). A bill with any line that is not a stocked good passes: which line the asset is, is the CA's answer. The bill
+    was proved the client's by `named_row_ownership` just before, so its lines are read by its id."""
+    lines = (db.table("purchase_bill_lines").select("service_catalogue_id")
+             .eq("bill_id", bill_id).execute().data) or []
+    ids = sorted({str(r["service_catalogue_id"]) for r in lines if r.get("service_catalogue_id")})
+    if not lines or any(not r.get("service_catalogue_id") for r in lines):
+        return
+    kinds = (db.table("service_catalogue").select("id, kind")
+             .eq("firm_id", firm_id).in_("id", ids).execute().data) or []
+    if len(kinds) == len(ids) and all(r.get("kind") == "good" for r in kinds):
+        raise HTTPException(status_code=422, detail=(
+            "Every line of that bill is a stock item, so receiving it put the goods into stock, and capitalising it would "
+            "count them twice: in closing stock and as an asset. Enter the asset on its bill as a capital good (a catalogue "
+            "item bought to keep, never stocked) and capitalise that bill."))
+
+
 @router.post("")
 def create_asset(
     data: FixedAssetIn,
@@ -641,6 +661,7 @@ def create_asset(
                         f"{clash[0].get('asset_code') or 'an existing asset'}. "
                         f"Capitalising it twice would put the cost in Fixed "
                         f"Assets twice and leave the payable unchanged."))
+        _refuse_a_bill_that_went_into_stock(db, current_user["firm_id"], data.purchase_bill_id)
 
     # BLOCKED TAX IS PART OF THE COST, not an expense and not a credit.
     # CGST Act §17(5) bars input credit on, among others, a motor vehicle for

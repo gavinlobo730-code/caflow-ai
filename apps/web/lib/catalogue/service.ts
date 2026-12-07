@@ -17,12 +17,16 @@ import { editedText } from "../forms/editedValue.ts";
 import type { InvoiceLine } from "../invoices/gst";
 import type { PurchaseBillLine } from "../purchases/billEditor";
 
+/** What a catalogue item is: a "good" (stock), a "service", or a "capital_good" (a good bought to keep, never stocked and
+ * capitalised in the fixed asset register from its bill; migration 816, POST-A-662). The server's word, stored as is. */
+export type CatalogueKind = "good" | "service" | "capital_good";
+
 export interface ServiceCatalogueItem {
   id: string;
   client_id: string;
   name: string;
   description?: string | null;
-  kind?: "good" | "service";
+  kind?: CatalogueKind;
   hsn_sac?: string | null;
   gst_rate_bps?: number | null;
   default_rate_paise: number;
@@ -107,7 +111,8 @@ export function purchaseServiceToLine(
  * HSN/SAC library) reads as "Product" everywhere a CA sees it, matching the
  * "Product/Service" naming this whole module uses; the stored value stays
  * "good" so it keeps lining up with hsn_type and the backend model. */
-export function formatServiceKind(kind?: "good" | "service" | null): string {
+export function formatServiceKind(kind?: CatalogueKind | null): string {
+  if (kind === "capital_good") return "Capital good";
   return kind === "good" ? "Product" : "Service";
 }
 
@@ -142,7 +147,7 @@ export function serviceSecondaryLine(item: ServiceCatalogueItem): string {
 export interface ServiceFormInput {
   name: string;
   description: string;
-  kind: "good" | "service";
+  kind: CatalogueKind;
   hsn_sac: string;
   gstRate: number;      // percent, e.g. 18
   rate: string;         // selling price, rupees (free text)
@@ -235,7 +240,7 @@ export interface ServicePayload {
   // `null` on the seven optional particulars below is "take away what is on file", and only an EDIT sends it (see
   // `serviceFormToPayload`'s third argument); a create never does.
   description?: string | null;
-  kind: "good" | "service";
+  kind: CatalogueKind;
   hsn_sac?: string | null;
   gst_rate_bps: number;
   default_rate_paise: number;
@@ -267,6 +272,9 @@ export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
   const ratePaise = fieldPaise(input.rate);
   const purchasePaise = fieldPaise(input.purchasePrice);
   const isGood = input.kind === "good";
+  // A capital good is goods for GST, so it carries a unit (CGST Rule 46(h)), and it is never stocked, so nothing else of a
+  // product's stock boxes.
+  const takesUnit = isGood || input.kind === "capital_good";
   const openingQty = isGood ? fieldQty(input.openingQty) : null;
   const openingCostPaise = isGood ? fieldPaise(input.openingCost) : null;
   const alternateFactor = isGood ? fieldQty(input.unitsPerAlternate) : null;
@@ -294,7 +302,7 @@ export function serviceFormToPayload(input: ServiceFormInput, clientId: string,
     purchase_price_paise: purchaseNow ?? (onFile && purchasePaise === 0 && (onFile.purchase_price_paise ?? 0) > 0 ? null : undefined),
     category: text(input.category, onFile?.category),
     notes: text(input.notes, onFile?.notes),
-    unit: isGood ? text(input.unit, onFile?.unit) : undefined,
+    unit: takesUnit ? text(input.unit, onFile?.unit) : undefined,
     opening_qty_units: openingQty !== null && openingQty > 0 ? openingQty : undefined,
     opening_cost_paise: openingCostPaise !== null && openingCostPaise >= 0 ? openingCostPaise : undefined,
     opening_balance_date: isGood && input.openingBalanceDate.trim() ? input.openingBalanceDate.trim() : undefined,

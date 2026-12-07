@@ -44,6 +44,7 @@ from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.ist_clock import ist_today
 from services.period_validation_service import period_validation_service
+from domain.inventory.capital_goods import is_capital_good
 from domain.inventory import costing
 from models.iso_date import OptionalIsoDate
 
@@ -789,6 +790,19 @@ def _alternate_unit_problem(data, existing: dict) -> "tuple[dict, str | None]":
 
 
 
+
+def _refuse_stock_on_a_capital_good(row: dict, patch: dict) -> None:
+    """A capital good is never stocked (migration 816, POST-A-662): the same refusal its create door gives, for an edit."""
+    if not is_capital_good(row.get("kind")):
+        return
+    stock = [name for key, name in (("opening_qty_units", "opening stock"), ("opening_cost_paise", "opening cost"),
+                                    ("reorder_level_units", "reorder level"), ("alternate_unit", "second unit"))
+             if patch.get(key) not in (None, 0, "")]
+    if stock:
+        raise HTTPException(status_code=422, detail=(
+            f"A capital good is bought to keep and is never stocked, so it has no {', '.join(stock)}. "
+            "Record the asset in the fixed asset register from its bill."))
+
 @router.patch("/{service_id}")
 @audited("service_catalogue_item", "update")
 def update_service(
@@ -854,6 +868,7 @@ def update_service(
                 raise HTTPException(status_code=409, detail="Another active service already uses that name.")
 
         owned_row = owned[0]
+        _refuse_stock_on_a_capital_good(owned_row, patch)
         extra, problem = _alternate_unit_problem(data, owned_row)
         if problem:
             raise HTTPException(status_code=422, detail=problem)
