@@ -149,6 +149,12 @@ Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original 
 | `notification-157-2026-so-6485e-s393-business-trust.txt` | CBDT Notification 157/2026, S.O. 6485(E) of 30-11-2026: no deduction under section 393(1) Table serial 4(ii) on a business trust's unit income that is a dividend from a special purpose vehicle that exercised the section 200 option (tax year 2026-27) |
 | `ita-1961-s206AA.txt` | section 206AA of the 1961 Act as amended: the twenty per cent floor and the two provisos giving five per cent for sections 194-O and 194Q (POST-A-638) |
 
+**Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
+
+| File | What it is |
+|---|---|
+| `efiling-validation-rules-ay2026-27-revised-return-fee.txt` | the CBDT e-Filing Validation Rules for AY 2026-27 (ITR-5 and ITR-6, version 1.0) on the s. 234-I fee: Rs 1,000 or Rs 5,000 on a return under s. 139(5) filed after 31/12/2026 (POST-A-658) |
+
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
 (IST). `SHA256SUMS-2026-12-05.txt` records each original PDF.
