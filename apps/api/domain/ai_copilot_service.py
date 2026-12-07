@@ -236,6 +236,19 @@ class AICopilotService:
         # Save user message
         self._repo.add_message(firm_id, conversation_id, "user", user_message)
 
+        # A QUESTION ABOUT ONE CLIENT IS ASKED INSIDE THAT CLIENT (POST-A-646). The firm copilot's context is counts with no
+        # names, so it could only answer from figures that are not the client's. Looked for among the clients the caller may
+        # open, and never sent to the model: the answer is the product's own sentence, with the clients it found.
+        if context_type != "client":
+            from domain.ai.firm_or_client_question import ask_inside_the_client, clients_named
+            named = clients_named(user_message, self._visible_clients(firm_id, allowed_client_ids))
+            if named:
+                reply = self._repo.add_message(
+                    firm_id, conversation_id, "assistant", ask_inside_the_client(named), tokens_used=0,
+                    metadata={"context_type": context_type, "ask_inside_client": named}, model_used="")
+                return {"message": reply, "suggested_questions": [], "referenced_entities": [],
+                        "ask_inside_client": named, "links": []}
+
         # Build enriched context payload from real data
         context = self._build_context(firm_id, context_type, context_id, allowed_client_ids)
 
@@ -245,6 +258,12 @@ class AICopilotService:
 
         # Call Groq
         reply_content, tokens_used = await self._call_groq(messages)
+        # The screens behind the figures the answer was given from (POST-A-646), kept on the stored reply so a conversation
+        # reopened later shows them too.
+        from domain.ai.firm_or_client_question import firm_screens
+        from models.ai_copilot import CONTEXTS_WITH_DATA
+        links = [] if context_type == "client" else firm_screens(
+            context_type if context_type in CONTEXTS_WITH_DATA else "global")
 
         # Save assistant message
         assistant_msg = self._repo.add_message(
@@ -253,7 +272,7 @@ class AICopilotService:
             "assistant",
             reply_content,
             tokens_used=tokens_used,
-            metadata={"context_type": context_type, "context_id": context_id},
+            metadata={"context_type": context_type, "context_id": context_id, "links": links},
         )
 
         suggestions = self._generate_suggestions(context_type, user_message, reply_content)
@@ -262,7 +281,18 @@ class AICopilotService:
             "message": assistant_msg,
             "suggested_questions": suggestions,
             "referenced_entities": [],
+            "links": links,
         }
+
+    def _visible_clients(self, firm_id: str, allowed_client_ids: Optional[set]) -> list[dict]:
+        """The firm's clients the caller may open (None: all of them), for matching a question to a client. A failed read
+        is no client, which answers the question at firm level: the direction that shows no client's own figures."""
+        try:
+            clients = _get_client_repo().find_all(firm_id=firm_id) or []
+        except Exception as swallowed:
+            capture_soft_failure(swallowed, operation="ai_copilot.visible_clients", firm_id=firm_id)
+            return []
+        return self._visible(clients, allowed_client_ids, "id")
 
     def _build_context(
         self,

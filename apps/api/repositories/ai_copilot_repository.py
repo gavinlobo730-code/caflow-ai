@@ -200,6 +200,29 @@ class AICopilotRepository(BaseRepository):
         result = query.execute()
         return result.data[0] if result.data else None
 
+    def delete_conversation(self, firm_id: str, conversation_id: str, user_id: str) -> Optional[dict]:
+        """Delete a conversation of `user_id`'s and every message in it, or None where it is not theirs (POST-A-645).
+
+        A conversation is its owner's (the AI tables' rule in the tenancy record), so the owner is part of the condition:
+        another member's conversation is not found, the same answer as one that does not exist. The messages go by the
+        foreign key's ON DELETE CASCADE (migration 069); the answer counts them first, for the audit row."""
+        if _USE_MOCK:
+            for i, c in enumerate(MOCK_CONVERSATIONS):
+                if c["id"] == conversation_id and c["firm_id"] == firm_id and c["user_id"] == user_id:
+                    gone = MOCK_CONVERSATIONS.pop(i)
+                    before = len(MOCK_MESSAGES)
+                    MOCK_MESSAGES[:] = [m for m in MOCK_MESSAGES if m["conversation_id"] != conversation_id]
+                    return {**gone, "messages_deleted": before - len(MOCK_MESSAGES)}
+            return None
+        # The count is a read, on the caller's own session like every other read here; the delete is the API's write.
+        messages = (_get_db().table("ai_messages").select("id").eq("conversation_id", conversation_id)
+                    .eq("firm_id", firm_id).execute().data) or []
+        result = (_write_db().table("ai_conversations").delete().eq("id", conversation_id).eq("firm_id", firm_id)
+                  .eq("user_id", user_id).execute())
+        if not result.data:
+            return None
+        return {**result.data[0], "messages_deleted": len(messages)}
+
     def update_conversation_title(
         self, firm_id: str, conversation_id: str, title: str
     ) -> Optional[dict]:

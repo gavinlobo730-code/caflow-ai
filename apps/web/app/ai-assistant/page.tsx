@@ -104,7 +104,12 @@ export default function AIAssistantPage() {
         // `arrayOrEmpty`'s job done inline — the picker degrades to "no client",
         // which is the safe state, so a failed list must not blank the screen.
         const rows = (res as { data?: { clients?: unknown } } | null)?.data?.clients;
-        setClients(Array.isArray(rows) ? (rows as { id: string; client_name?: string }[]) : []);
+        const list = Array.isArray(rows) ? (rows as { id: string; client_name?: string }[]) : [];
+        setClients(list);
+        // Opened from the firm copilot with a client chosen (POST-A-646): ?client= starts the question about that client,
+        // but only one this person may open, which is what the list the server sent is.
+        const asked = new URLSearchParams(window.location.search).get("client");
+        if (asked && list.some((c) => c.id === asked)) setClientId(asked);
       })
       .catch(() => live && setClients([]));
     return () => {
