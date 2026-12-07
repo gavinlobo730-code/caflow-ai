@@ -130,6 +130,9 @@ SUPPLIERS = (
     Party("fasteners", "Demo Fasteners Pune", "27", "ZZDPF2002B", 30, sells=("bolt",)),
     Party("paints", "Demo Paints Thane", "27", "ZZDPP2003C", 45, sells=("paint",)),
     Party("welding", "Demo Welding Supplies Vapi", "24", "ZZDPW2004D", 30, sells=("rod",)),
+    # The two the company bought its machine and its laptop from (stage 4): they sell no raw material.
+    Party("machines", "Demo Machine Tools Nashik", "27", "ZZDPM2005E", 15),
+    Party("computers", "Demo Computers Pune", "27", "ZZDPC2006F", 7),
 )
 SUPPLIER_OF = {item: s for s in SUPPLIERS for item in s.sells}
 
@@ -146,3 +149,100 @@ def customer(key: str) -> Party:
 
 def supplier(key: str) -> Optional[Party]:
     return next((s for s in SUPPLIERS if s.key == key), None)
+
+
+# ── Stage 3: the people, the director's loan and the registrations payroll and TDS need ───────────────────────────────────
+
+@dataclass(frozen=True)
+class Employee:
+    code: str
+    name: str
+    designation: str
+    pan: str
+    uan: str
+    basic_paise: int
+    hra_percent: float
+    special_paise: int
+    esi: bool
+
+
+#: Every name says it is made up. Their PANs, UANs and bank accounts are invented; a UAN starts 9999 and an account number
+#: 0000, so neither can be anybody's. The plant manager's pay is the only one above the tax that a salary attracts, so the
+#: quarterly salary statement has a deduction in it; the others are the shop floor, under the ESI wage limit.
+EMPLOYEES = (
+    Employee("DFW001", "Ravi Demo-Welder", "Welder", "ZZDPR3001A", "999900000001", 12_000_00, 20.0, 3_500_00, True),
+    Employee("DFW002", "Sunil Demo-Fitter", "Fitter", "ZZDPS3002B", "999900000002", 11_500_00, 20.0, 3_000_00, True),
+    Employee("DFW003", "Anita Demo-Painter", "Painter", "ZZDPA3003C", "999900000003", 10_500_00, 20.0, 2_500_00, True),
+    Employee("DFW004", "Imran Demo-Helper", "Helper", "ZZDPI3004D", "999900000004", 9_500_00, 20.0, 2_000_00, True),
+    Employee("DFW005", "Kavita Demo-Clerk", "Stores clerk", "ZZDPK3005E", "999900000005", 11_000_00, 20.0, 3_000_00, True),
+    Employee("DFW006", "Mahesh Demo-Manager", "Plant manager", "ZZDPM3006F", "999900000006", 60_000_00, 40.0, 46_000_00, False),
+)
+
+DEMO_IFSC = "DEMO0000001"
+DEMO_BANK_NAME = "Demo Co-operative Bank"
+
+#: Made-up registrations, in the shapes the product stores: an EPF establishment code, an ESIC employer code, a labour
+#: identification number and Maharashtra's professional-tax registrations.
+REGISTRATIONS = {"epf_establishment_code": "MHPUN0099999000", "esic_employer_code": "99000000990009999",
+                 "lin": "9999999999"}
+PT_STATE = "MH"
+PT_REGISTRATIONS = {"ptrc_number": "27999999999P", "ptec_number": "99999999999P"}
+
+#: The director lends the company money on 3 November 2025, at twelve per cent a year counted by the day (actual days over
+#: 365), and the interest is credited to the loan at every month's end less the tax the company deducts from it (section
+#: 194A of the 1961 Act until 31 March 2026; the product's engine decides the section, the threshold and the rate for each
+#: year). November and not the first day: the live company's October bank statements were uploaded before this stage existed,
+#: and a line dated in a week already uploaded would never reach the bank.
+DIRECTOR = Party("director", "Demo Director One", "27", "ZZDPD4001G", 0)
+DIRECTOR_LOAN_PAISE = 20_00_000_00
+DIRECTOR_LOAN_ON = date(2025, 11, 3)
+DIRECTOR_LOAN_INTEREST_BPS = 1200
+LOAN_ACCOUNT = "Unsecured Loan from Director"
+INTEREST_ACCOUNT = "Interest on Unsecured Loans"
+
+#: The engagements the firm holds for the company, so the compliance calendar carries GST, TDS and payroll deadlines (the
+#: calendar generates a deadline for a keyword in an active engagement's service). The fee is the firm's own business.
+ENGAGEMENTS = (("GST Returns", 3_000_00), ("TDS Returns", 2_000_00), ("Payroll", 2_500_00), ("Advance Tax", 1_000_00))
+
+
+@dataclass(frozen=True)
+class Asset:
+    """Something the company bought to keep, not to sell (stage 4). It comes as the supplier's tax invoice, entered as a
+    purchase bill, and is capitalised from that bill, so its tax credit reaches the return through the bill as any other's."""
+    key: str
+    name: str
+    #: The product's own category; the product takes the useful life from Schedule II Part C for it (a general plant and
+    #: machinery's 15 years, an end user device's 3: read in the Companies Act 2013 as on 1-9-2026, stored under
+    #: docs/compliance/sources/companies-act/) and the robot does not override it.
+    category: str
+    #: Both are in Schedule II (9% central tax) of Notification 9/2025-Central Tax (Rate): S. No. 442 (8456, machine
+    #: tools working by plasma arc) and S. No. 456 (8471, automatic data processing machines), read in the stored copy.
+    hsn: str
+    #: The heading's own words, from the notification's row, for the firm's HSN library.
+    hsn_description: str
+    supplier: str
+    bought_on: date
+    cost_paise: int
+    location: str
+    custodian: str
+
+
+#: The cutting machine every product passes through, and the accounts office's laptop, bought in November 2025 (the live
+#: company's October bank statements were uploaded before this stage existed). Straight line, the company's choice
+#: (Schedule II allows either method); the residual value is Schedule II Part A paragraph 3(i)'s five per cent.
+ASSETS = (
+    Asset("cutter", "CNC plasma cutting machine", "Plant & Machinery", "8456",
+          "Machine-tools for working any material by removal of material by plasma arc processes", "machines", date(2025, 11, 5),
+          9_50_000_00,
+          "Factory floor, bay 1", "Production supervisor"),
+    Asset("laptop", "Laptop for the accounts office", "Computer & IT Equipment", "8471",
+          "Automatic data processing machines and units thereof", "computers", date(2025, 11, 7),
+          75_000_00, "Accounts office", "Accounts executive"),
+)
+RESIDUAL_PERCENT = 5
+
+
+#: The company's income-tax regime: section 115BAA, which a domestic company elects (Form 10-IC, filed on the income-tax portal
+#: by the due date of its first return under the section) and which the product's engine computes at the rate it holds. The
+#: product has nowhere to record the election itself; the robot states it on every computation it asks for.
+TAX_REGIME = "115BAA"
