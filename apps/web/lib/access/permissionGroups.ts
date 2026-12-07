@@ -89,7 +89,7 @@ export function pairWords(resource: string, action: string): string {
   // "Compute the income tax desk" reads wrongly; the two compute permissions the table names are said in full.
   if (action === "compute" && resource === "income_tax") return "Work out income tax (compute)";
   // "Administer the firm's profile" names the wrong thing: this is the tick behind the AI status page and the deployment card.
-  if (action === "admin" && resource === "firm") return "Administer the firm (AI status and how the deployment is set up)";
+  if (action === "admin" && resource === "firm") return "Administer the firm (the AI status)";
   return `${ACTION_WORDS[action]} ${RESOURCE_WORDS[resource]}`;
 }
 

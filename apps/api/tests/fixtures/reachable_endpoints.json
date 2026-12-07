@@ -484,7 +484,6 @@
  "GET /api/sales-invoices/{invoice_id}/pdf",
  "GET /api/search",
  "GET /api/security/mfa-policy",
- "GET /api/security/posture",
  "GET /api/service-catalogue/",
  "GET /api/settings/branding",
  "GET /api/settings/email-templates",

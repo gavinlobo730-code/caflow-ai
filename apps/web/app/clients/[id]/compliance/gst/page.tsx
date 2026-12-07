@@ -461,7 +461,7 @@ function GSTDashboard({ clientId }: { clientId: string }) {
           {quarterly ? "QRMP — quarterly returns, monthly payment" : "Monthly filer"}
         </span>
         <span className="text-ps-hint">Period {gstPeriodLabel(data.currentPeriod)}</span>
-        {quarterly && data.monthInQuarter && (
+        {quarterly && (data.monthInQuarter ?? 0) > 0 && (
           <span className="text-ps-hint">· month {data.monthInQuarter} of the quarter</span>
         )}
         {quarterly && data.stateCategory === null && (

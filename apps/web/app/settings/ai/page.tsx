@@ -27,8 +27,8 @@
  * at forty-five), so the two providers are asked one after the other and each
  * answer is shown as it arrives. Nothing about any client is sent.
  *
- * Partner only, like the security posture: it reports what the deployment is
- * configured with and spends the firm's AI allowance.
+ * Partner only: it reports what the deployment is configured with and spends the
+ * firm's AI allowance.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Cpu, Loader2, RefreshCw } from "lucide-react";

@@ -268,7 +268,7 @@ export default function TaskTemplatesPage() {
                   <Badge className={`text-2xs px-2 py-0.5 font-medium ${PRIORITY_COLORS[t.default_priority]}`}>
                     {t.default_priority}
                   </Badge>
-                  {t.estimated_hours && (
+                  {(t.estimated_hours ?? 0) > 0 && (
                     <span className="flex items-center gap-1 text-2xs text-ps-label">
                       <Clock size={11} /> {t.estimated_hours}h est.
                     </span>

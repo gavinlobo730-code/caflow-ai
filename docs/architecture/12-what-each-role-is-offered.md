@@ -224,7 +224,6 @@ Who is offered each link, which is who may open the page. Changing what is on a 
 | Foreign currency | `/settings/multi-currency` | `settings` `read` | yes | yes | - | - |
 | Journal approval | `/settings/journal-approval` | `accounting` `read` | yes | yes | yes | - |
 | Your authenticator app and password | `/settings/security` | nothing: every member's | yes | yes | yes | yes |
-| How this deployment is set up | `/settings/security#deployment` | `firm` `admin` (the card) | yes | - | - | - |
 | Team access | `/team` | `team` `read` or `assignment` `read` or `approval` `read` or `workload` `read` or `team` `write` and `team` `read` | yes | yes | - | - |
 | Audit log | `/settings/audit-log` | `audit` `read` | yes | - | - | - |
 | Data protection | `/settings/data-protection` | `firm` `admin` | yes | - | - | - |

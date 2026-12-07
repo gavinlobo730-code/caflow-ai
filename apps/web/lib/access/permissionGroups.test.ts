@@ -28,7 +28,7 @@ test("Settings is a group and not an area: nothing puts it on the menu, and each
   assert.equal(opens["accounting:approve"], undefined);
   assert.equal(pairWords("audit", "read"), "See the audit log (who changed what, and the history of a record)");
   assert.ok(settings.permissions.find((p) => p.resource === "tds" && p.action === "read")!.alsoIn.includes("deadlines"));
-  assert.equal(pairWords("firm", "admin"), "Administer the firm (AI status and how the deployment is set up)");
+  assert.equal(pairWords("firm", "admin"), "Administer the firm (the AI status)");
   assert.equal(pairWords("branding", "read"), "See branding, the invoice settings and the mail and invoice templates");
 });
 
