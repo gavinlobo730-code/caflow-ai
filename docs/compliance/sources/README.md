@@ -174,6 +174,12 @@ from the same Gazette copies (owner list rows D11d to D11h); these are the copie
 | `edli-scheme-2026-gsr-526e-2026-06-29.txt`, `edli-scheme-2026-corrigendum-gsr-705e-2026-08-04.txt` | the Employees' Deposit-Linked Insurance Scheme, 2026 and its corrigendum |
 | `edli-contribution-rate-so-3581e-2026-07-01.txt` | S.O. 3581(E): the insurance contribution, one-half per cent of wages, from 29-06-2026 |
 
+**Added on 07-12-2026 (IST)** from India Code (indiacode.gov.in), the Legislative Department's repository, read from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
+
+| Files | What they are |
+|---|---|
+| `code-on-wages-2019-bonus-sections.txt` | the Code on Wages, 2019: section 2 (definitions, among them "wages" in clause (y)), 26 (eligibility, the minimum and the maximum bonus, the calculation ceiling), 27 (proportionate reduction), 28 (working days), 29 (disqualification), 32, 33 and 36 (gross profits, available surplus, set on and set off), 39 (time limit for payment) and 69 (repeal of the Payment of Bonus Act 1965 and savings) |
+
 ### `partnership-and-llp/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the
 Legislative Department's repository of central Acts; its old address `indiacode.nic.in`

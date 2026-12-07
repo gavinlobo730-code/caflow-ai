@@ -1,4 +1,5 @@
-"""The annual statutory bonus register — Payment of Bonus Act 1965 (PAY-23).
+"""The annual statutory bonus register — the Code on Wages 2019, sections 26 to 41 (the Payment of Bonus Act 1965 until
+21-11-2025, POST-A-655) (PAY-23). The sentences name the Code's sections; the § numbers in the comments are the 1965 Act's.
 
 WHY THIS EXISTS
 
@@ -70,8 +71,9 @@ from domain.payroll import bonus as bonus_domain
 #: register says the proviso exists rather than assuming it was invoked.
 SECTION_19_MONTHS: int = 8
 SECTION_19_PROVISO = (
-    "§19's proviso allows the appropriate Government, on the employer's "
-    "application, to extend this by up to two years in total. The date shown "
+    "The proviso to section 39(1) of the Code on Wages (section 19 of the 1965 "
+    "Act before 21-11-2025) allows the appropriate Government, on the employer's "
+    "application, to extend this, to two years in total at most. The date shown "
     "is the unextended one: an extension is an application somebody made, not "
     "something to assume."
 )
@@ -93,28 +95,31 @@ SECTION_9_GROUNDS = {
 
 WORKING_DAYS_NOT_RECORDED = (
     "No attendance is recorded for this employee in this accounting year, so "
-    "§8's thirty WORKING DAYS could not be counted. The bonus is shown so the "
-    "liability is visible; confirm the days before paying. It is deliberately "
-    "not read as nil — that would disqualify every employee at a client who "
-    "runs payroll without attendance records, and §10's minimum is a debt."
+    "the thirty days' work section 26(1) of the Code on Wages asks for could "
+    "not be counted. The bonus is shown so the liability is visible; confirm "
+    "the days before paying. It is deliberately not read as nil — that would "
+    "disqualify every employee at a client who runs payroll without attendance "
+    "records, and the minimum bonus is a debt."
 )
 
 ONE_MINIMUM_WAGE_PER_CLIENT = (
-    "§12 compares ₹7,000 with the minimum wage for the SCHEDULED EMPLOYMENT. "
-    "One figure is recorded for this client and applied to every employee. "
-    "Where the client has several scheduled employments or skill grades, each "
-    "has its own minimum wage and this register does not distinguish them."
+    "Section 26(2) of the Code on Wages compares ₹7,000 with the minimum wage "
+    "fixed by the appropriate Government. One figure is recorded for this "
+    "client and applied to every employee. Where the client's employees fall "
+    "under different minimum wages (an employment, a skill grade), each has its "
+    "own and this register does not distinguish them."
 )
 
 NOT_POSTED = (
     "Nothing is posted. The provision is a journal the CA raises: the rate is "
-    "the employer's own §10/§11 determination and the account it is charged to "
-    "is theirs to choose."
+    "the employer's own determination under section 26(1) and (3) of the Code "
+    "on Wages and the account it is charged to is theirs to choose."
 )
 
 FORMS_NOT_PRODUCED = (
-    "Form C (Rule 4(c)) and Form D (Rule 5) of the Payment of Bonus Rules 1975 "
-    "are not produced. The figures they want are here; the layouts are "
+    "The bonus forms are not produced: those the rules under the Code on Wages "
+    "prescribe have not been read here (before 21-11-2025 the Payment of Bonus "
+    "Rules 1975 prescribed Form C and Form D). The figures they want are here; the layouts are "
     "published forms, and one written from memory would be worse than none."
 )
 
@@ -246,10 +251,11 @@ def build(
 
     if rate == bonus_domain.MINIMUM_RATE_BPS:
         out.notes.append(
-            "No allocable surplus has been declared for this year, so the §10 "
-            "minimum of 8.33% applies. That is not a placeholder: §10 makes it "
-            "payable whether or not there is a surplus. Where the surplus "
-            "under §§4-7 supports more, record the rate — §11 caps it at 20%."
+            "No allocable surplus has been declared for this year, so the "
+            "minimum of 8.33% applies. That is not a placeholder: section 26(1) "
+            "of the Code on Wages makes it payable whether or not there is a "
+            "surplus. Where the surplus (sections 32, 33 and 36) supports more, "
+            "record the rate — section 26(3) caps it at 20%."
         )
 
     days_unknown: list = []
@@ -269,7 +275,8 @@ def build(
 
     if days_unknown:
         out.gaps.append(
-            f"§8 requires thirty WORKING days in the accounting year and no "
+            f"Section 26(1) of the Code on Wages requires thirty days' work in "
+            f"the accounting year and no "
             f"attendance is recorded for {len(days_unknown)} of these "
             f"employees: {', '.join(sorted(days_unknown)[:12])}"
             + ("…" if len(days_unknown) > 12 else "")
@@ -278,9 +285,10 @@ def build(
         )
     if minimum_wage_monthly_paise is None:
         out.gaps.append(
-            "§12 computes bonus on ₹7,000 a month OR the minimum wage for the "
-            "scheduled employment, WHICHEVER IS HIGHER. No minimum wage is "
-            "recorded for this client, so ₹7,000 was used throughout. In most "
+            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a month "
+            "(S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
+            "Government, WHICHEVER IS HIGHER. No minimum wage is recorded for "
+            "this client, so ₹7,000 was used throughout. In most "
             "states, for most scheduled employments, the minimum wage is "
             "higher — and then every figure on this register is too low."
         )
@@ -328,7 +336,8 @@ def _one(raw: dict, *, accounting_year: str, rate_bps: int,
     line.gaps = list(result.gaps)
     if ground:
         line.reasons.append(
-            f"Disqualified under §9 — {SECTION_9_GROUNDS.get(str(ground), ground)}."
+            f"Disqualified under section 29 of the Code on Wages (section 9 of the 1965 Act before 21-11-2025) — "
+            f"{SECTION_9_GROUNDS.get(str(ground), ground)}."
         )
     if unknown and result.eligible:
         line.gaps.append(WORKING_DAYS_NOT_RECORDED)

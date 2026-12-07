@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The annual statutory bonus register — Payment of Bonus Act 1965 (PAY-23).
+ * The annual statutory bonus register — the Code on Wages 2019, section 26 (the Payment of Bonus Act 1965 until 21-11-2025) (PAY-23).
  *
  * DECIDES NOTHING. Which employees the Act reaches (§2(13)), who qualifies
  * (§8), who is disqualified (§9), what the calculation base is (§12) and what
@@ -147,8 +147,9 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
             </h2>
           </div>
           <p className="text-2xs text-ps-label mt-0.5">
-            Payment of Bonus Act 1965 · the minimum is payable whether or not
-            there is an allocable surplus
+            Code on Wages 2019, section 26 (the Payment of Bonus Act 1965 before
+            21-11-2025) · the minimum is payable whether or not there is an
+            allocable surplus
           </p>
         </div>
         <div className="flex items-end gap-2">

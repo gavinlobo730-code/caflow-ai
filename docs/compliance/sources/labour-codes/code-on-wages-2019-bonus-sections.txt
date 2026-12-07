@@ -1,0 +1,139 @@
+The Code on Wages, 2019 (29 of 2019): sections 2 (definitions), 26 to 29, 32, 33, 36, 39 and 69, as India Code serves them.
+Read 07-12-2026 (IST) from India Code's repository (indiacode.gov.in, the Legislative Department's), item metadata
+'dc.identifier.section_page_note' of each section; markup removed, text unchanged. Item ids below.
+
+Section 2. Definitions.   [India Code item 75ad5772-b19f-4808-9f07-4a529c13177e; act AC_CEN_6_0_00035_201929_1608714855550]
+In this Code, unless the context otherwise requires,--
+(a) "accounting year" means the year commencing on the 1st day of April;
+(b) "Advisory Board" means the Central Advisory Board or, as the case may be, the State Advisory Board, constituted under section 42;
+(c) "agricultural income tax law" means any law for the time being in force relating to the levy of tax on agricultural income;
+(d) "appropriate Government" means, --
+(i) in relation to, an establishment carried on by or under the authority of the Central Government or the establishment of railways, mines, oil field, major ports, air transport service, telecommunication, banking and insurance company or a corporation or other authority established by a Central Act or a central public sector undertaking or subsidiary companies set up by central public sector undertakings or autonomous bodies owned or controlled by the Central Government, including establishment of contractors for the purposes of such establishment, corporation or other authority, central public sector undertakings, subsidiary companies or autonomous bodies, as the case may be, the Central Government;
+(ii) in relation to any other establishment, the State Government;
+(e) "company" means a company as defined in clause (20) of section 2 of the Companies Act, 2013 (18 of 2013);
+(f) "contractor", in relation to an establishment, means a person, who--
+(i) undertakes to produce a given result for the establishment, other than a mere supply of goods or articles of manufacture to such establishment, through contract labour; or
+(ii) supplies contract labour for any work of the establishment as mere human resource and includes a sub-contractor;
+(g) "contract labour" means a worker who shall be deemed to be employed in or in connection with the work of an establishment when he is hired in or in connection with such work by or through a contractor, with or without the knowledge of the principal employer and includes inter-State migrant worker but does not include a worker (other than part-time employee) who--
+(i) is regularly employed by the contractor for any activity of his establishment and his employment is governed by mutually accepted standards of the conditions of employment (including engagement on permanent basis), and
+(ii) gets periodical increment in the pay, social security coverage and other welfare benefits in accordance with the law for the time being in force in such employment;
+(h) "co-operative society" means a society registered or deemed to be registered under the Cooperative Societies Act, 1912 (2 of 1912), or any other law for the time being in force relating to cooperative societies in any State;
+(i) "corporation" means any body corporate established by or under any Central Act, or State Act, but does not include a company or a co-operative society;
+(j) "direct tax" means--
+(i) any tax chargeable under the--
+(A) Income-tax Act, 1961 (43 of 1961);
+(B) Companies (Profits) Surtax Act, 1964 (7 of 1964);
+(C) Agricultural income tax law; and
+(ii) any other tax which, having regard to its nature or incidence, may be declared by the Central Government, by notification, to be a direct tax for the purposes of this Code;
+(k) "employee" means, any person (other than an apprentice engaged under the Apprentices Act, 1961 (52 of 1961)), employed on wages by an establishment to do any skilled, semi-skilled or unskilled, manual, operational, supervisory, managerial, administrative, technical or clerical work for hire or reward, whether the terms of employment be express or implied, and also includes a person declared to be an employee by the appropriate Government, but does not include any member of the Armed Forces of the Union;
+(l) "employer" means a person who employs, whether directly or through any person, or on his behalf or on behalf of any person, one or more employees in his establishment and where the establishment is carried on by any department of the Central Government or the State Government, the authority specified, by the head of such department, in this behalf or where no authority, is so specified the head of the department and in relation to an establishment carried on by a local authority, the chief executive of that authority, and includes,--
+(i) in relation to an establishment which is a factory, the occupier of the factory as defined in clause (n) of section 2 of the Factories Act, 1948 (63 of 1948) and, where a person has been named as a manager of the factory under clause (f) of sub-section (1) of section 7 of the said Act, the person so named;
+(ii) in relation to any other establishment, the person who, or the authority which, has ultimate control over the affairs of the establishment and where the said affairs is entrusted to a manager or managing director, such manager or managing director;
+(iii) contractor; and
+(iv) legal representative of a deceased employer;
+(m) "establishment" means any place where any industry, trade, business, manufacture or occupation is carried on and includes Government establishment;
+(n) "factory" means a factory as defined in clause (m) of section 2 of the Factories Act, 1948 (63 of 1948);
+(o) "Government establishment" means any office or department of the Government or a local authority;
+(p) "Income-tax Act" means the Income-tax Act, 1961 (43 of 1961);
+(q) "industrial dispute" means,--
+(i) any dispute or difference between employers and employers, or between employers and workers or between workers and workers which is connected with the employment or nonemployment or the terms of employment or with the conditions of labour, of any person; and
+(ii) any dispute or difference between an individual worker and an employer connected with, or arising out of, discharge, dismissal, retrenchment or termination of such worker;
+(r) "Inspector-cum-Facilitator" means a person appointed by the appropriate Government under sub-section (1) of section 51;
+(s) "minimum wage" means the wage fixed under section 6;
+(t) "notification" means a notification published in the Gazette of India or in the Official Gazette of a State, as the case may be, and the expression "notify" with its grammatical variations and cognate expressions shall be construed accordingly;
+(u) "prescribed" means prescribed by rules made by the appropriate Government;
+(v) "same work or work of a similar nature" means work in respect of which the skill, effort, experience and responsibility required are the same, when performed under similar working conditions by employees and the difference if any, between the skill, effort, experience and responsibility required for employees of any gender, are not of practical importance in relation to the terms and conditions of employment;
+(w) "State" includes a Union territory;
+(x) "Tribunal" shall have the same meaning as assigned to it in clause (r) of section 2 of the Industrial Disputes Act, 1947 (14 of 1947);
+(y) "wages" means all remuneration whether by way of salaries, allowances or otherwise, expressed in terms of money or capable of being so expressed which would (42 of 2005), if the terms of employment, express or implied, were fulfilled, be payable to a person employed in respect of his employment or of work done in such employment, and includes, --
+(i) basic pay;
+(ii) dearness allowance; and
+(iii) retaining allowance, if any,
+but does not include--
+(a) any bonus payable under any law for the time being in force, which does not form part of the remuneration payable under the terms of employment;
+(b) the value of any house-accommodation, or of the supply of light, water, medical attendance or other amenity or of any service excluded from the computation of wages by a general or special order of the appropriate Government;
+(c) any contribution paid by the employer to any pension or provident fund, and the interest which may have accrued thereon;
+(d) any conveyance allowance or the value of any travelling concession;
+(e) any sum paid to the employed person to defray special expenses entailed on him by the nature of his employment;
+(f) house rent allowance;
+(g) remuneration payable under any award or settlement between the parties or order of a court or Tribunal;
+(h) any overtime allowance;
+(i) any commission payable to the employee;
+(j) any gratuity payable on the termination of employment;
+(k) any retrenchment compensation or other retirement benefit payable to the employee or any ex gratia payment made to him on the termination of employment:
+Provided that, for calculating the wages under this clause, if payments made by the employer to the employee under clauses (a) to (i) exceeds one-half, or such other per cent. as may be notified by the Central Government, of the all remuneration calculated under this clause, the amount which exceeds such one-half, or the per cent. so notified, shall be deemed as remuneration and shall be accordingly added in wages under this clause:
+Provided further that for the purpose of equal wages to all genders and for the purpose of payment of wages, the emoluments specified in clauses (d), (f), (g) and (h) shall be taken for computation of wage.
+Explanation.--Where an employee is given in lieu of the whole or part of the wages payable to him, any remuneration in kind by his employer, the value of such remuneration in kind which does not exceed fifteen per cent. of the total wages payable to him, shall be deemed to form part of the wages of such employee;
+(z) "worker" means any person (except an apprentice as defined under clause (aa) of section 2 of the Apprentices Act, 1961 (52 of 1961)) employed in any industry to do any manual, unskilled, skilled, technical, operational, clerical or supervisory work for hire or reward, whether the terms of employment be express or implied, and includes--
+(i) working journalists as defined in clause (f) of section 2 of the Working Journalists and other Newspaper Employees (Conditions of Service) and Miscellaneous Provisions Act, 1955 (45 of 1955); and
+(ii) sales promotion employees as defined in clause (d) of section 2 of the Sales Promotion Employees (Conditions of Service) Act, 1976 (11 of 1976), and for the purposes of any proceeding under this Code in relation to an industrial dispute, includes any such person who has been dismissed, discharged or retrenched or otherwise terminated in connection with, or as a consequence of, that dispute, or whose dismissal, discharge or retrenchment has led to that dispute,
+but does not include any such person--
+(a) who is subject to the Air Force Act, 1950 (45 of 1950), or the Army Act, 1950 (46 of 1950), or the Navy Act, 1957 (62 of 1957); or
+(b) who is employed in the police service or as an officer or other employee of a prison; or
+(c) who is employed mainly in a managerial or administrative capacity; or
+(d) who is employed in a supervisory capacity drawing wage of exceeding fifteen thousand rupees per month or an amount as may be notified by the Central Government from time to time.
+
+Section 26. Eligibility for bonus, etc.   [India Code item e65f92d7-dcf6-4d05-b20b-a9494d9185e2; act AC_CEN_6_0_00035_201929_1608714855550]
+(1) There shall be paid to every employee, drawing wages not exceeding such amount per mensem, as determined by notification, by the appropriate Government, by his employer, who has put in at least thirty days work in an accounting year, an annual minimum bonus calculated at the rate of eight and one-third per cent. of the wages earned by the employee or one hundred rupees, whichever is higher whether or not the employer has any allocable surplus during the previous accounting year.
+(2) For the purpose of calculation of the bonus where the wages of the employee exceeds such amount per mensem, as determined by notification by the appropriate Government, the bonus payable to such employee under sub-sections (1) and (3) shall be calculated as if his wage were such amount, so determined by the appropriate Government or the minimum wage fixed by the appropriate Government, whichever is higher.
+(3) Where in respect of any accounting year referred to in sub-section (1), the allocable surplus exceeds the amount of minimum bonus payable to the employees under that sub-section, the employer shall, in lieu of such minimum bonus, be bound to pay to every employee in respect of that accounting year, bonus which shall be an amount in proportion to the wages earned by the employee during the accounting year, subject to a maximum of twenty per cent. of such wages.
+(4) In computing the allocable surplus under this section, the amount set on or the amount set off under the provisions of section 36 shall be taken into account in accordance with the provisions of that section.
+(5) Any demand for bonus in excess of the bonus referred to in sub-section (1), either on the basis of production or productivity in an accounting year for which the bonus is payable shall be determined by an agreement or settlement between the employer and the employees, subject to the condition that the total bonus including the annual minimum bonus referred to in sub-section (1) shall not exceed twenty per cent. of the wages earned by the employee in the accounting year.
+(6) In the first five accounting years following the accounting year in which the employer sells the goods produced or manufactured by him or renders services, as the case may be, from such establishment, bonus shall be payable only in respect of the accounting year in which the employer derives profit from such establishment and such bonus shall be calculated in accordance with the provisions of this Code in relation to that year, but without applying the provisions of section 36.
+(7) For the sixth and seventh accounting years following the accounting year in which the employer sells the goods produced or manufactured by him or renders services, as the case may be, from such establishment, the provisions of section 36 shall apply subject to the following modifications, namely:--
+(i) for the sixth accounting year set on or set off, as the case may be, shall be made, in the manner as may be prescribed by the Central Government, taking into account the excess or deficiency, if any, as the case may be, of the allocable surplus set on or set off in respect of the fifth and sixth accounting years;
+(ii) for the seventh accounting year set on or set off, as the case may be, shall be made, in the manner as may be prescribed by the Central Government, taking into account the excess or deficiency, if any, as the case may be, of the allocable surplus set on or set off in respect of the fifth, sixth and seventh accounting years.
+(8) From the eighth accounting year following the accounting year in which the employer sells the goods produced or manufactured by him or renders services, as the case may be, from such establishment, the provisions of section 36 shall apply in relation to such establishment as they apply in relation to any other establishment.
+Explanation 1.--For the purpose of sub-section (6), an employer shall not be deemed to have derived profit in any accounting year, unless--
+(a) he has made provision for depreciation of that year to which he is entitled under the Incometax Act or, as the case may be, under the agricultural income tax law; and
+(b) the arrears of such depreciation and losses incurred by him in respect of the establishment for the previous accounting years have been fully set off against his profits.
+Explanation 2.--For the purposes of sub-sections (6), (7) and (8), sale of the goods produced or manufactured during the course of the trial running of any factory or of the prospecting stage of any mine or an oil-field shall not be taken into consideration and where any question arises with regard to such production or manufacture, the appropriate Government may, after giving the parties a reasonable opportunity of representing the case, decide upon the issue.
+(9) The provisions of sub-sections (6), (7) and (8) shall, so far as may be, apply to new departments or undertakings or branches set up by existing establishments.
+
+Section 27. Proportionate reduction in bonus in certain cases.   [India Code item 0155b8e3-bc11-4454-be36-3fcbd1a31afd; act AC_CEN_6_0_00035_201929_1608714855550]
+Where an employee has not worked for all the working days in an accounting year, the minimum bonus under sub-section (1) of section 26, if such bonus is higher than eight and one third per cent. of the salary or wage of the days such employee has worked in that accounting year, shall be proportionately reduced.
+
+Section 28. Computation of number of working days.   [India Code item 6c740170-d900-4824-b949-50fd7d829d6a; act AC_CEN_6_0_00035_201929_1608714855550]
+For the purposes of section 27, an employee shall be deemed to have worked in an establishment in any accounting year also on the days on which,--
+(a) he has been laid off under an agreement or as permitted by standing orders under the Industrial Employment (Standing Orders) Act, 1946 (20 of 1946), or under the Industrial Disputes Act, 1947 (14 of 1947), or under any other law applicable to the establishment;
+(b) he has been on leave with salary or wages;
+(c) he has been absent due to temporary disablement caused by accident arising out of and in the course of his employment; and
+(d) the employee has been on maternity leave with salary or wages, during the accounting year.
+
+Section 29. Disqualification for bonus.   [India Code item bf3297aa-e75a-4362-aea9-46fb7e27fe9b; act AC_CEN_6_0_00035_201929_1608714855550]
+Notwithstanding anything contained in this Code, an employee shall be disqualified from receiving bonus under this Code, if he is dismissed from service for--
+(a) fraud; or
+(b) riotous or violent behaviour while on the premises of the establishment; or
+(c) theft, misappropriation or sabotage of any property of the establishment; or
+(d) conviction for sexual harassment.
+
+Section 32. Computation of gross profits.   [India Code item dc803ebc-8266-47d3-90a4-25a36f470d1d; act AC_CEN_6_0_00035_201929_1608714855550]
+The gross profits derived by an employer from an establishment in respect of the accounting year shall,--
+(a) in the case of a banking company, be calculated in the manner as may be prescribed by the Central Government;
+(b) in any other case, be calculated in the manner as may be prescribed by the Central Government.
+
+Section 33. Computation of available surplus.   [India Code item 0cf9c3ac-5f3c-4623-be52-64c00c74f930; act AC_CEN_6_0_00035_201929_1608714855550]
+The available surplus in respect of any accounting year shall be the gross profits for that year after deducting there from the sums referred to in section 34:
+Provided that the available surplus in respect of the accounting year commencing on any day in a year after the commencement of this Code and in respect of every subsequent accounting year shall be the aggregate of--
+(a) the gross profits for that accounting year after deducting there from the sums referred to in section 34; and
+(b) an amount equal to the difference between--
+(i) the direct tax, calculated in accordance with the provisions of section 35, in respect of an amount equal to the gross profits of the employer for the immediately preceding accounting year; and
+(ii) the direct tax, calculated in accordance with provisions of section 35, in respect of an amount equal to the gross profits of the employer for such preceding accounting year after deducting there from the amount of bonus which the employer has paid or is liable to pay to his employees in accordance with the provisions of this Code for that year.
+
+Section 36. Set on and set off of allocable surplus.   [India Code item 6a736b3d-df42-405d-b4de-f24b3ace6511; act AC_CEN_6_0_00035_201929_1608714855550]
+(1) Where for any accounting year, the allocable surplus exceeds the amount of maximum bonus payable to the employees in the establishment under section 26, then, the excess shall, subject to a limit of twenty per cent. of the total salary or wage of the employees employed in the establishment in that accounting year, be carried forward for being set on in the succeeding accounting year and so on up to and inclusive of the fourth accounting year to be utilised for the purpose of payment of bonus in such manner as may be prescribed by the Central Government.
+(2) Where for any accounting year, there is no available surplus or the allocable surplus in respect of that year falls short of the amount of minimum bonus payable to the employees in the establishment under section 26, and there is no amount or sufficient amount carried forward and set on under sub-section (1) which could be utilised for the purpose of payment of the minimum bonus, then, such minimum amount or the deficiency, as the case may be, shall be carried forward for being set off in the succeeding accounting year and so on up to and inclusive of the fourth accounting year in such manner as may be prescribed by the Central Government.
+(3) The principle of set on and set off as may be provided in rules by the Central Government under this Code shall apply to all other cases not covered by sub-section (1) or sub-section (2) for the purpose of payment of bonus under this Code.
+(4) Where in any accounting year any amount has been carried forward and set on or set off under this section, then, in calculating bonus for the succeeding accounting year, the amount of set on or set off carried forward from the earliest accounting year shall first be taken into account.
+
+Section 39. Time limit for payment of bonus.   [India Code item 047f12a2-a1a8-4394-a9d4-9751cd26aa7b; act AC_CEN_6_0_00035_201929_1608714855550]
+(1) All amounts payable to an employee by way of bonus under this Code shall be paid by crediting it in the bank account of the employee by his employer within a period of eight months from the close of the accounting year:
+Provided that the appropriate Government or such authority as the appropriate Government may specify in this behalf may, upon an application made to it by the employer and for sufficient reasons, by order, extend the said period of eight months to such further period or periods as it thinks fit; so, however, that the total period so extended shall not in any case exceed two years.
+(2) Notwithstanding anything contained in sub-section (1), where there is a dispute regarding payment of bonus pending before any authority, such bonus shall be paid, within a period of one month from the date on which the award becomes enforceable or the settlement comes into operation, in respect of such dispute:
+Provided that if, there is a dispute for payment at the higher rate, the employer shall pay eight and one-third per cent. of the wages earned by the employee as per the provisions of this Code within a period of eight months from the close of the accounting year.
+
+Section 69. Repeal and savings.   [India Code item 2506bbd2-34f4-4024-93a6-2eaae5662376; act AC_CEN_6_0_00035_201929_1608714855550]
+(1) The Payment of Wages Act, 1936 (4 of 1936), the Minimum Wages Act, 1948 (11 of 1948), the Payment of Bonus Act, 1965 (21 of 1965) and the Equal Remuneration Act, 1976 (25 of 1976) are hereby repealed.
+(2) Notwithstanding such repeal, anything done or any action taken under the enactments so repealed including any notification, nomination, appointment, order or direction made there under or any amount of wages provided in any provision of such enactments for any purpose shall be deemed to have been done or taken or provided for such purpose under the corresponding provisions of this Code and shall be in force to the extent they are not contrary to the provisions of this Code till they are repealed under the corresponding provisions of this Code or by the notification to that effect by the Central Government.
+(3) Without prejudice to the provisions of sub-section (2), the provisions of section 6 of the General Clauses Act, 1897 (10 of 1897) shall apply to the repeal of such enactments.
+

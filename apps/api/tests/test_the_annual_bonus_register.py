@@ -71,7 +71,7 @@ def test_an_employee_above_the_2_13_ceiling_appears_with_its_reason():
     line = reg.employees[0]
     assert line.eligible is False
     assert line.payable_paise == 0
-    assert any("§2(13)" in r for r in line.reasons)
+    assert any("section 26(1) of the Code on Wages" in r and "section 2(13)" in r for r in line.reasons)
     assert reg.excluded_count == 1 and reg.eligible_count == 0
 
 
@@ -80,7 +80,7 @@ def test_an_employee_short_of_thirty_working_days_appears_with_its_reason():
                    employees=[_emp("e1", "Asha", 15_000_00, months=1, days=12)])
     line = reg.employees[0]
     assert line.eligible is False
-    assert any("§8" in r for r in line.reasons)
+    assert any("Section 26(1) of the Code on Wages requires thirty days" in r for r in line.reasons)
 
 
 def test_the_totals_count_only_the_eligible():
@@ -138,13 +138,13 @@ def test_no_minimum_wage_is_a_GAP_naming_the_direction_of_the_error():
     reg = br.build(accounting_year=YEAR,
                    employees=[_emp("e1", "Asha", 15_000_00)])
     gap = " ".join(reg.gaps)
-    assert "§12" in gap and "too low" in gap
+    assert "Section 26(2) of the Code on Wages" in gap and "too low" in gap
 
 
 def test_one_minimum_wage_for_a_whole_client_is_a_STATED_simplification():
     reg = br.build(accounting_year=YEAR, employees=[],
                    minimum_wage_monthly_paise=11_000_00)
-    assert any("SCHEDULED EMPLOYMENT" in n for n in reg.notes)
+    assert any("different minimum wages" in n for n in reg.notes)
 
 
 def test_an_unrecorded_working_day_count_is_neither_nil_nor_thirty():
@@ -189,7 +189,7 @@ def test_section_9_forfeits_the_WHOLE_bonus():
         _emp("e1", "Asha", 15_000_00, disqualified_ground="fraud")])
     line = reg.employees[0]
     assert line.eligible is False and line.payable_paise == 0
-    assert any("§9" in r for r in line.reasons)
+    assert any("section 29 of the Code on Wages" in r for r in line.reasons)
 
 
 def test_the_grounds_are_the_ACTS_five_and_nothing_else():
@@ -220,7 +220,7 @@ def test_a_ground_the_act_does_not_name_is_refused_at_the_door():
         BonusDisqualificationIn(client_id=CLIENT, employee_id="e1",
                                 accounting_year=YEAR, ground="poor_performance",
                                 dismissed_on="2025-06-01")
-    assert "§9" in str(e.value)
+    assert "Section 29 of the Code on Wages" in str(e.value)
 
 
 # ── 5. what the service reads ───────────────────────────────────────────────

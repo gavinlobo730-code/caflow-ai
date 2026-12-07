@@ -29,7 +29,7 @@ def test_the_21000_ceiling_puts_someone_outside_the_act():
     r = _bonus(monthly_salary_paise=25_000 * 100)
     assert not r.eligible
     assert r.payable_paise == 0
-    assert any("§2(13)" in x for x in r.reasons)
+    assert any("section 26(1) of the Code on Wages" in x and "section 2(13)" in x for x in r.reasons)
 
     assert _bonus(monthly_salary_paise=21_000 * 100).eligible
 
@@ -101,7 +101,7 @@ def test_section_9_disqualification_forfeits_the_whole_bonus():
     and it forfeits all of it, not a part."""
     r = _bonus(disqualified_under_section_9=True)
     assert r.payable_paise == 0
-    assert any("§9" in x for x in r.reasons)
+    assert any("section 29 of the Code on Wages" in x for x in r.reasons)
 
 
 # ── IT Act §10(10AA) ─────────────────────────────────────────────────────────

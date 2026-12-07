@@ -59,13 +59,13 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **THE BACKLOG: 451 open items** (30 before the demo, 421 after); 5 after-demo items are `high` priority; 18 are UNSURE. Nothing is parked. The owner's two groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 197 of the 538 open items** (142 in the backlog, 55 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 189 can be started today and 8 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 341 need the owner**: 111 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 56 wait for the owner to decide or approve a spend first, and 174 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 196 of the 538 open items** (142 in the backlog, 54 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 188 can be started today and 8 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 342 need the owner**: 112 are Claude's own builds that start the moment the owner supplies a document, a statutory reading or a working session (the questions are in [owner-list.md](owner-list.md)), 56 wait for the owner to decide or approve a spend first, and 174 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|
 | backlog | 142 | 84 | 54 | 171 | 451 |
-| new findings | 55 | 27 | 2 | 3 | 87 |
-| **both** | 197 | 111 | 56 | 174 | 538 |
+| new findings | 54 | 28 | 2 | 3 | 87 |
+| **both** | 196 | 112 | 56 | 174 | 538 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
