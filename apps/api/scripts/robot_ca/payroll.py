@@ -141,10 +141,16 @@ class Payroll:
                     "name": name, "code": free_account_code(self.api, code), "account_type": kind, "account_subtype": subtype}))
         self.accounts = by_name
 
-    def _load(self) -> None:
-        self.api.doing = "reading the payroll runs, challans and TDS statements so far"
+    def _read_runs(self) -> None:
+        """The runs as the server holds them. The robot's own copy is read again after each change it makes to a run: a write's
+        answer does not carry every figure (a run created and released answered without its net pay, so the salary transfer
+        the bank statement owed was built as nothing and dropped, November and December 2025, 7 December 2026)."""
         for r in rows(self.api.get("/api/payroll/runs", {"client_id": self.client}), "runs"):
             self.runs[str(r.get("month"))] = r
+
+    def _load(self) -> None:
+        self.api.doing = "reading the payroll runs, challans and TDS statements so far"
+        self._read_runs()
         self.challans = rows(self.api.get("/api/tds-workspace/challans", {"client_id": self.client, "limit": 500}),
                              "challans")
         for r in rows(self.api.get("/api/tds-workspace/returns", {"client_id": self.client}), "returns"):
@@ -181,8 +187,8 @@ class Payroll:
             self.runs[month] = run
         if run.get("status") in (None, "draft", "review"):
             self.api.doing = f"finalising {month}'s payroll"
-            out = self._finalise(month, str(run["id"]))
-            run.update({k: v for k, v in out.items() if v is not None}, status="finalized")
+            self._finalise(month, str(run["id"]))
+            self._read_runs()
             self.done["payroll_runs"] += 1
 
     def _finalise(self, month: str, run_id: str) -> dict:
@@ -209,9 +215,9 @@ class Payroll:
         if not run or run.get("status") == "paid":
             return
         self.api.doing = f"paying {month}'s salaries"
-        out = self.api.post(f"/api/payroll/runs/{run['id']}/disburse", {
-            "bank_account_id": self.bank_account, "payment_date": d.isoformat(), "payment_reference": f"SAL/{month}"}) or {}
-        run.update({k: v for k, v in out.items() if v is not None}, status="paid", paid_on=d.isoformat())
+        self.api.post(f"/api/payroll/runs/{run['id']}/disburse", {
+            "bank_account_id": self.bank_account, "payment_date": d.isoformat(), "payment_reference": f"SAL/{month}"})
+        self._read_runs()
         self.done["salaries_paid"] += 1
 
     def interest(self, d: date) -> None:
@@ -373,9 +379,13 @@ class Payroll:
                 if esi:
                     out.append((due, f"ESIC CHALLAN {month}", -esi))
         for c in self.challans:
-            on = _day(c.get("challan_date"))
+            # The register lists a challan under its columns' names (`payment_date`, `total_paise`); the robot's own copy of one
+            # it has just recorded carries the request's (`challan_date`, `amount_paise`). Reading only the second dropped every
+            # challan from the bank's figures after a night started again (7 December 2026).
+            on = _day(c.get("challan_date") or c.get("payment_date"))
             if on:
-                out.append((on, f"TDS CHALLAN {c.get('section')} {c.get('challan_no')}", -int(c.get("amount_paise") or 0)))
+                paid = c.get("amount_paise") if c.get("amount_paise") is not None else c.get("total_paise")
+                out.append((on, f"TDS CHALLAN {c.get('section')} {c.get('challan_no')}", -int(paid or 0)))
         return [x for x in out if x[0] <= until]
 
     def settle(self, t: dict, words: list[str]) -> bool:

@@ -34,7 +34,7 @@ from typing import Optional
 
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
-from scripts.robot_ca.api import free_account_code, id_of, rows
+from scripts.robot_ca.api import Refused, free_account_code, id_of, rows
 
 
 @dataclass
@@ -410,29 +410,98 @@ class Books:
             lines.extend(other.lines(until))
         return sorted(lines, key=lambda x: (x[0], x[1]))
 
+    def _on_the_bank(self, start: date, end: date) -> list[dict]:
+        return rows(self.api.get("/api/banking/transactions", {
+            "client_id": self.ids.client, "date_from": start.isoformat(), "date_to": end.isoformat()}), "transactions")
+
+    def _upload(self, lines: list[tuple[date, str, int]], opening: int, name: str) -> None:
+        """One statement file of these lines, the running balance from `opening`. A line of nothing is the robot's own error
+        (a document it holds without its amount) and stops the night: a bank never sends one, and the import drops it."""
+        blank = [n for _, n, p in lines if p == 0]
+        if blank:
+            raise Refused("POST", "/api/banking/statements/upload", None,
+                          f"the robot built a bank line of nothing for {blank[0]}: its own copy of that document has no amount",
+                          self.api.doing)
+        balance = opening
+        out = io.StringIO()
+        out.write("Date,Description,Debit,Credit,Balance\n")
+        for on, narration, paise in lines:
+            balance += paise
+            out.write(f"{on:%d/%m/%Y},{narration},{_rupees(-paise) if paise < 0 else ''},"
+                      f"{_rupees(paise) if paise > 0 else ''},{_rupees(balance)}\n")
+        self.api.upload("/api/banking/statements/upload", {
+            "client_id": self.ids.client, "bank_account_id": self.ids.bank_account, "bank_name": co.BANK["bank_name"],
+            "opening_balance_paise": opening, "closing_balance_paise": balance,
+        }, name, out.getvalue().encode())
+        self.done["statement_lines"] += len(lines)
+
     def statement(self, monday: date) -> None:
         start, end = world.statement_week(monday)
         everything = self.bank_lines(end)
         opening = sum(p for on, _, p in everything if on < start)
         week = [x for x in everything if start <= x[0] <= end]
-        balance = opening
-        out = io.StringIO()
-        out.write("Date,Description,Debit,Credit,Balance\n")
-        for on, narration, paise in week:
-            balance += paise
-            out.write(f"{on:%d/%m/%Y},{narration},{_rupees(-paise) if paise < 0 else ''},"
-                      f"{_rupees(paise) if paise > 0 else ''},{_rupees(balance)}\n")
-        if week:
+        # A week is sent once. A night that stopped after uploading it starts again on the same Monday, and sending it again
+        # put every line on the bank twice (7 December 2026, the week of 12 January).
+        if week and not self._on_the_bank(start, end):
             self.api.doing = f"uploading the bank statement for {start} to {end}"
-            self.api.upload("/api/banking/statements/upload", {
-                "client_id": self.ids.client, "bank_account_id": self.ids.bank_account, "bank_name": co.BANK["bank_name"],
-                "opening_balance_paise": opening, "closing_balance_paise": balance,
-            }, f"demo-bank-{start:%Y%m%d}-{end:%Y%m%d}.csv", out.getvalue().encode())
-            self.done["statement_lines"] += len(week)
+            self._upload(week, opening, f"demo-bank-{start:%Y%m%d}-{end:%Y%m%d}.csv")
         self.match(start, end)
         for month_end in (start + timedelta(days=i) for i in range((end - start).days + 1)):
             if month_end.day == calendar.monthrange(month_end.year, month_end.month)[1]:
                 self.reconcile_month(month_end, everything)
+
+    def make_the_bank_agree(self, before: date) -> None:
+        """Before the night's first day: the bank holds each line the company's documents put on it, once, for every week whose
+        statement has been sent (the weeks are sent whole, so up to the Sunday of the latest line on the bank).
+
+        Two things the robot itself got wrong on 7 December 2026 are put right here, and anything like them later. A line the
+        documents owe and the bank does not hold at all (November's and December's salary transfers, which the robot built
+        without their amount and the import dropped) is sent as a supplementary statement, then matched like any other. A line
+        the bank holds more often than the documents owe (the week of 12 January, sent twice after a night stopped) is IGNORED,
+        the product's own reversible step, never deleted: the robot deletes nothing. A line on the bank whose amount differs
+        from what the documents owe is only said, for a person: which of the two is wrong is not the robot's to decide."""
+        sent = self._on_the_bank(co.START, before)
+        if not sent:
+            return
+        last = max(date.fromisoformat(str(t.get("transaction_date"))[:10]) for t in sent)
+        until = last + timedelta(days=6 - last.weekday())
+        owed = [x for x in self.bank_lines(until) if x[0] <= until]
+        expected: dict[tuple, int] = {}
+        for on, narration, paise in owed:
+            expected[(on.isoformat(), narration, paise)] = expected.get((on.isoformat(), narration, paise), 0) + 1
+        held: dict[tuple, list] = {}
+        for t in self._on_the_bank(co.START, until):
+            if t.get("match_status") == "ignored":
+                continue
+            signed = int(t.get("credit_paise") or 0) - int(t.get("debit_paise") or 0)
+            held.setdefault((str(t.get("transaction_date"))[:10], str(t.get("description") or ""), signed), []).append(t)
+        for key, txns in sorted(held.items()):
+            surplus = len(txns) - expected.get(key, 0)
+            if key not in expected or surplus <= 0:
+                continue
+            spare = [t for t in txns if t.get("match_status") == "unmatched" and not t.get("posted_journal_id")][:surplus]
+            for t in spare:
+                self.api.doing = f"ignoring a bank line sent twice, {key[1][:50]} of {key[0]}"
+                self.api.post(f"/api/banking/transactions/{t['id']}/ignore", {})
+            if spare:
+                self.say(f"robot: {key[1]} of {key[0]} was on the bank {len(txns)} times; {len(spare)} ignored")
+        named = {(k[0], k[1]) for k in held}
+        missing, differ = [], []
+        for (on, narration, paise), n in sorted(expected.items()):
+            if (on, narration) not in named:
+                missing += [(date.fromisoformat(on), narration, paise)] * n
+            elif (on, narration, paise) not in held:
+                differ.append(f"{narration} of {on}")
+        for what in differ:
+            self.say(f"robot: the bank holds {what} for an amount the documents do not owe; left for a person to look at")
+        if missing:
+            first = missing[0][0]
+            opening = sum(p for on, _, p in owed if on < first)
+            self.api.doing = f"sending the {len(missing)} bank line(s) the statements left out"
+            self._upload(missing, opening, f"demo-bank-supplementary-{first:%Y%m%d}-{missing[-1][0]:%Y%m%d}.csv")
+            for on, narration, _ in missing:
+                self.say(f"robot: {narration} of {on} was missing from its week's statement; sent now")
+            self.match(first, missing[-1][0])
 
     def match(self, start: date, end: date) -> None:
         """Each unmatched line of the period matched to what it settles: an invoice, a bill, or the share capital."""

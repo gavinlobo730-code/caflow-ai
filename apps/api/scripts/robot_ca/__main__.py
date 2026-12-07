@@ -61,6 +61,7 @@ def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works
     payroll.read_deadlines()
     tax.read_deadlines(last)
     print(f"robot: {COMPANY_NAME}, working {first} to {last}")
+    books.make_the_bank_agree(first)
     for d in world.days(first, last):
         books.day(d)
         payroll.day(d)
