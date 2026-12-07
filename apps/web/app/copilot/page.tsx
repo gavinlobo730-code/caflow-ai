@@ -4,8 +4,9 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   Send, Plus, Sparkles, ThumbsUp, ThumbsDown,
   Users, Shield, Zap,
-  MessageSquare, Clock,
+  MessageSquare, Clock, Trash2,
 } from "lucide-react";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { api } from "@/lib/api";
 import { BORDER, BRAND, BRAND_SURFACE } from "@/lib/design/tokens";
 import { formatDate } from "@/lib/dates/format";
@@ -249,6 +250,30 @@ export default function CopilotPage() {
     }
   };
 
+  // DELETING A CONVERSATION (POST-A-645): the person's own, with its messages, after a confirmation. The server records who and
+  // when in the audit log, never the words; a refusal is said in the chat panel, and the list is read again either way.
+  const deleteConversation = async (conv: Conversation) => {
+    if (!(await confirmDialog({
+      title: "Delete this conversation?",
+      message: `"${conv.title}" and every message in it are deleted. This cannot be undone.`,
+      danger: true,
+    }))) return;
+    setRowBusy(true);
+    try {
+      await api.copilotV2.deleteConversation(conv.id);
+      setChatError(null);
+      if (activeConv === conv.id) {
+        setActiveConv(null);
+        setMessages([]);
+      }
+    } catch (e) {
+      setChatError(`The conversation was not deleted: ${failureSentence(e, "the request failed.", "write")}`);
+    } finally {
+      setRowBusy(false);
+    }
+    loadConversations();
+  };
+
   const rateMessage = async (messageId: string, rating: number) => {
     // The mark is shown at once and taken back if the server did not keep it: a thumb that stays lit for a rating nobody stored
     // tells the person it was recorded (POST-A-515 (d); the catch here used to be empty).
@@ -317,10 +342,10 @@ export default function CopilotPage() {
               <p className="text-xs text-ps-hint text-center py-6">No conversations yet</p>
             ) : (
               conversations.map((conv: Conversation) => (
+                <div key={conv.id} className="group relative">
                 <button disabled={actionInFlight}
-                  key={conv.id}
                   onClick={() => openConversation(conv.id)}
-                  className={`w-full text-left px-3 py-2.5 rounded-lg transition-colors ${
+                  className={`w-full text-left px-3 py-2.5 pr-8 rounded-lg transition-colors ${
                     activeConv === conv.id
                       ? "bg-brand-surface text-brand"
                       : "hover:bg-ps-bg text-ps-body"
@@ -341,6 +366,15 @@ export default function CopilotPage() {
                     </div>
                   </div>
                 </button>
+                <Button variant="plain" size="none" disabled={actionInFlight}
+                  onClick={() => deleteConversation(conv)}
+                  aria-label={`Delete the conversation "${conv.title}"`}
+                  title="Delete this conversation"
+                  className="absolute right-1.5 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 hover:bg-red-50"
+                >
+                  <Trash2 size={12} />
+                </Button>
+                </div>
               ))
             )}
           </div>

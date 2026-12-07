@@ -122,6 +122,26 @@ def archive_conversation(
     return api_response(True, updated)
 
 
+@router.delete("/conversations/{conversation_id}")
+def delete_conversation(
+    conversation_id: str,
+    current_user: dict = Depends(rbac("task", "read")),
+):
+    """Delete the caller's own conversation and its messages (POST-A-645). Nothing else could: the screen offered no way
+    and the server had only an archive. A conversation is its owner's, so another member's is not found; the deletion is
+    recorded in the audit log (who, when, how many messages), never the words."""
+    _assert_conversation_scope(current_user, conversation_id)
+    gone = _repo().delete_conversation(current_user["firm_id"], conversation_id, user_id=_caller_id(current_user))
+    if not gone:
+        raise HTTPException(404, "Conversation not found")
+    from services.audit_service import log_event
+    log_event(current_user["firm_id"], "ai_conversation", conversation_id, "delete",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"messages": gone.get("messages_deleted", 0), "created_at": gone.get("created_at"),
+                        "context_type": gone.get("context_type")})
+    return api_response(True, {"id": conversation_id, "messages_deleted": gone.get("messages_deleted", 0)})
+
+
 # ── Messages / Chat ────────────────────────────────────────────────────────────
 
 @router.post("/conversations/{conversation_id}/messages")
