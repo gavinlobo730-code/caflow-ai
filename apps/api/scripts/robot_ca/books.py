@@ -114,9 +114,12 @@ class Books:
                 if not c.get("gst_registration_date"):
                     # Recorded from 7-12-2026 (POST-A-663): before it, the calendar owed GST returns from April 2025.
                     self.api.doing = "recording the day the company's GST registration took effect"
-                    kept = self.api.patch(f"/api/clients/{c['id']}", {"gst_registration_date": co.START.isoformat()}) or {}
+                    answer = self.api.patch(f"/api/clients/{c['id']}", {"gst_registration_date": co.START.isoformat()}) or {}
                     # Read the answer back: an API that does not take the field ignores it and still answers success, which is
-                    # what happened on 7-12-2026 when the robot ran a minute before the deploy that added it.
+                    # what happened on 7-12-2026 when the robot ran a minute before the deploy that added it. The door answers
+                    # the client under "client" (routers/clients.update_client); the robot read the top level until the live
+                    # run of 7-12-2026 stopped on it.
+                    kept = answer.get("client") if isinstance(answer.get("client"), dict) else answer
                     if str(kept.get("gst_registration_date") or "")[:10] != co.START.isoformat():
                         raise SystemExit("robot: the product did not keep the company's GST registration date; stopping")
                 return str(c["id"])

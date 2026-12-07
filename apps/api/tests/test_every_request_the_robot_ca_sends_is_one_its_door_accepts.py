@@ -376,6 +376,13 @@ def test_a_salary_line_is_tied_to_payrolls_own_payment_and_a_deposit_is_posted_t
     assert not any(path.endswith("/post") and b for m, path, b in product.writes if "/banking/transactions/" in path)
 
 
+def test_the_client_door_answers_the_client_under_its_own_name():
+    """The stand-in above answers as the door does; if the door's answer moves, the robot's read-back must move with it."""
+    import inspect
+    from routers import clients
+    assert 'api_response(True, {"client": updated})' in inspect.getsource(clients.update_client)
+
+
 def test_the_company_is_registered_for_gst_from_the_day_it_began():
     """Its calendar then owes no return for a month before it began (POST-A-663)."""
     assert co.CLIENT["gst_registration_date"] == co.START.isoformat()
@@ -390,7 +397,8 @@ def test_the_robot_reads_back_the_registration_date_it_records_and_stops_if_it_w
         def get(self, path, params=None):
             return {"clients": [{"id": "c1", "client_name": co.COMPANY_NAME, "notes": co.MARKER}]}
         def patch(self, path, body):
-            return {"id": "c1", **(body if kept else {})}
+            # The door's own answer: the client under "client" (routers/clients.update_client).
+            return {"client": {"id": "c1", **(body if kept else {})}}
     books = Books(_Api(), say=lambda *_: None)
     if stops:
         with pytest.raises(SystemExit):
