@@ -118,3 +118,26 @@ def test_the_client_models_take_the_date_as_a_date():
     assert ClientUpdate(gst_registration_date="2025-10-01").gst_registration_date == "2025-10-01"
     with pytest.raises(ValidationError):
         ClientCreate(client_name="X", entity_type="Private Limited", pan="AAPFU0939F", gst_registration_date="31-02-2025")
+
+
+def test_nothing_is_owed_for_a_period_that_ended_before_the_company_was_incorporated(monkeypatch):
+    """A company incorporated on 1 October 2025 owes no TDS statement for the first two quarters, no deposit or payroll deposit
+    for April to September, and no advance-tax instalment of 15 June or 15 September; the year's return and annual filings stay."""
+    _client("inc")
+    monkeypatch.setattr(ob, "client_began_on", lambda cid, firm=None: date(2025, 10, 1))
+    for n, service in enumerate(("GST Returns, TDS Returns, Payroll, Advance Tax, ROC annual filings", "Income Tax Return")):
+        ob.generate_for_engagement(FIRM, {"id": f"e{n}", "client_id": "inc", "service_type": service}, FY)
+    rows = compliance_records_repo.find_all(firm_id=FIRM, client_id="inc")
+    early = [r for r in rows if r["period_end"][:10] < "2025-10-01"]
+    assert not early, [(r["obligation_type"], r["period_start"]) for r in early]
+    kinds = {r["obligation_type"] for r in rows}
+    assert {"GSTR1", "TDS24Q", "ADVANCE_TAX", "ITR", "MCA_AOC4"} <= kinds
+    advance = sorted(r["due_date"][:10] for r in rows if r["obligation_type"] == "ADVANCE_TAX")
+    assert advance == ["2025-12-15", "2026-03-15"]
+
+
+def test_owed_since_keeps_the_period_it_began_in_and_none_keeps_everything():
+    specs = [{"period_end": "2025-09-30"}, {"period_end": "2025-10-31"}, {"period_end": "2026-03-31"}]
+    assert ob.owed_since(specs, date(2025, 10, 15)) == specs[1:]
+    assert ob.owed_since(specs, None) == specs
+    assert ob.client_began_on("anyone", FIRM) is None, "mock mode has no MCA record and must drop nothing"

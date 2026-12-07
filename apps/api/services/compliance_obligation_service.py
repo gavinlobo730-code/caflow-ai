@@ -222,6 +222,31 @@ def gst_registered_from(client_id: str, firm_id: Optional[str] = None) -> Option
         return None
 
 
+def client_began_on(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
+    """The day a company client was incorporated, from its MCA company record (`mca_companies.incorp_date`), or None.
+
+    Nothing is owed for a period that ended before a company existed (POST-A-663): no TDS statement or deposit, no payroll
+    deposit, no advance-tax instalment, no GST return. None (no MCA record, no date on it, a failed read, or a client that is
+    not a company) generates the whole year, as before: an unreadable date must not drop a deadline the client may owe."""
+    if _USE_MOCK:
+        return None
+    try:
+        from core.supabase_client import get_supabase
+        q = get_supabase().table("mca_companies").select("incorp_date").eq("client_id", client_id)
+        if firm_id:
+            q = q.eq("firm_id", firm_id)
+        days = [date.fromisoformat(str(r["incorp_date"])[:10]) for r in (q.execute().data or []) if r.get("incorp_date")]
+        return min(days) if days else None
+    except Exception:  # noqa: BLE001 - a missing or malformed date must not stop generation
+        _logger.warning("client_began_on: could not read the incorporation date of client %s", client_id)
+        return None
+
+
+def owed_since(specs: list[dict], since: Optional[date]) -> list[dict]:
+    """The specs whose period did not end before `since`: the period it began in is kept, an earlier one is not owed."""
+    return specs if since is None else [s for s in specs if s["period_end"] >= since.isoformat()]
+
+
 def _tds_obligations(financial_year: str,
                      has_non_resident_vendors: bool = False) -> list[dict]:
     """The TDS statements one client owes for one FY.
@@ -1299,6 +1324,7 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,
                                     gst_registered_from=gst_registered_from(client_id, firm_id))
+    specs = owed_since(specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}
@@ -1385,7 +1411,8 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     if not has_gstin(client_id, firm_id):
         return {"generated": 0, "skipped": 0, "generated_ids": []}
     freq, state_code = gst_profile_for(client_id, firm_id)
-    specs = _gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id))
+    specs = owed_since(_gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id)),
+                       client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}
