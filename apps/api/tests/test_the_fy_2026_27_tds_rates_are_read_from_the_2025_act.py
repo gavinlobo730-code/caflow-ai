@@ -47,7 +47,8 @@ def test_every_key_carries_last_years_figures_but_194q_s_no_pan_rate():
     # §194J's figures are last year's; only its sentence names the call-centre case (POST-A-613).
     assert (new["194J"].single_threshold_paise, new["194J"].individual_rate_bps, new["194J"].company_rate_bps) == (
         old["194J"].single_threshold_paise, old["194J"].individual_rate_bps, old["194J"].company_rate_bps)
-    assert new["194Q"].no_pan_rate_bps == 500 and old["194Q"].no_pan_rate_bps is None
+    # Both years deduct 5% without a PAN, each under its own Act (the 1961 Act's s. 206AA second proviso, POST-A-638).
+    assert new["194Q"].no_pan_rate_bps == 500 and old["194Q"].no_pan_rate_bps == 500
     assert (new["194Q"].single_threshold_paise, new["194Q"].individual_rate_bps, new["194Q"].charge_on_excess_only) == (
         50_00_000_00, 10, True)
 
@@ -78,7 +79,8 @@ def test_without_a_pan_194q_deducts_at_5_percent_from_fy_2026_27():
     new = c.resolve_tds("194Q", 60_00_000_00, fy="2026-27", has_pan=False)
     old = c.resolve_tds("194Q", 60_00_000_00, fy="2025-26", has_pan=False)
     assert new.rate_bps == 500 and new.tds_paise == 10_00_000_00 * 5 // 100
-    assert old.rate_bps == 2000 and old.tds_paise == 10_00_000_00 * 20 // 100
+    # FY 2025-26 is 5% too, under the 1961 Act's s. 206AA second proviso (POST-A-638).
+    assert old.rate_bps == 500 and old.tds_paise == 10_00_000_00 * 5 // 100
     assert c.resolve_tds("194Q", 60_00_000_00, fy="2026-27", has_pan=True).rate_bps == 10
 
 
@@ -88,7 +90,7 @@ def test_every_other_section_keeps_the_20_percent_floor():
     assert c.resolve_tds("194J", 60_000_00, fy="2026-27", has_pan=False).rate_bps == 2000
     assert no_pan_floor_bps("194J", "2026-27") == 2000
     assert no_pan_floor_bps("194Q", "2026-27") == 500
-    assert no_pan_floor_bps("194Q", "2025-26") == 2000
+    assert no_pan_floor_bps("194Q", "2025-26") == 500
 
 
 def _payload(section: str, rate_pct: float, fy: str = "2026-27") -> TDS26QPayload:
@@ -107,5 +109,5 @@ def test_the_26q_check_and_the_validator_ask_the_section_s_own_floor():
     assert short and "≥5%" in short[0]
     assert [e for e in errors(_payload("194C", 5.0)) if "PAN not available" in e]
     assert TDSValidator.applicable_rate("194Q", False, 0.1, "2026-27") == 5.0
-    assert TDSValidator.applicable_rate("194Q", False, 0.1, "2025-26") == 20.0
+    assert TDSValidator.applicable_rate("194Q", False, 0.1, "2025-26") == 5.0
     assert TDSValidator.applicable_rate("194C", False, 1.0, "2026-27") == 20.0

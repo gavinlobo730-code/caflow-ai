@@ -19,6 +19,7 @@ All amounts in integer paise. Never floating point — IT Act Section 145A.
 
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to TRACES or any government portal.
 """
+import re
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -230,13 +231,29 @@ class TDSResolution:
     threshold_paise: int = 0
 
 
+#: A PAN's shape: five letters, four digits, a letter.
+_PAN_SHAPE = re.compile(r"[A-Z]{5}[0-9]{4}[A-Z]")
+
+
 def has_pan(pan: Optional[str]) -> bool:
     """Whether a real PAN (not missing, not the PANNOTAVBL/PANAPPLIED
-    sentinels) is on file — distinct from TDSValidator.validate_pan(), which
-    treats those sentinels as a VALID FORMAT for return-filing purposes.
-    Section 206AA's mandatory-PAN floor cares about the sentinel case too:
-    no real PAN → floor applies regardless of format validity."""
-    return bool(pan) and pan not in ("PANNOTAVBL", "PANAPPLIED")
+    sentinels, and shaped like a PAN) is on file — distinct from
+    TDSValidator.validate_pan(), which treats those sentinels as a VALID FORMAT
+    for return-filing purposes. Section 206AA's mandatory-PAN floor cares about
+    the sentinel case too: no real PAN → floor applies regardless of format
+    validity.
+
+    A VALUE THAT IS NOT A PAN IS NO PAN (POST-A-638). The 1961 Act's s. 206AA(6):
+    "Where the Permanent Account Number provided to the deductor is invalid or
+    does not belong to the deductee, it shall be deemed that the deductee has not
+    furnished his Permanent Account Number" (stored,
+    docs/compliance/sources/income-tax/ita-1961-s206AA.txt). Until 7-12-2026 any
+    non-empty value counted, so a malformed one suppressed the floor and the bill
+    was under-deducted, which s. 40(a)(ia) answers by disallowing the whole
+    expenditure. What this cannot see is the other half of (6), a well-formed PAN
+    that belongs to somebody else: only the department's records can say that."""
+    value = (pan or "").strip().upper()
+    return bool(value) and value not in ("PANNOTAVBL", "PANAPPLIED") and bool(_PAN_SHAPE.fullmatch(value))
 
 
 def is_company_pan(pan: Optional[str]) -> bool:

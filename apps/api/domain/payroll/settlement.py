@@ -174,7 +174,7 @@ def build(
     if bonus is not None:
         s.components.append(SettlementComponent(
             label="Statutory bonus", gross_paise=bonus.payable_paise,
-            statute="Payment of Bonus Act §10/§11", tax_head=HEAD_17_1))
+            statute="Code on Wages s.26(1)/(3)", tax_head=HEAD_17_1))
         s.gaps.extend(bonus.gaps)
 
     if notice_pay_recovered_paise:

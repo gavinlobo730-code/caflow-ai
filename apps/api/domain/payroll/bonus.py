@@ -1,5 +1,10 @@
 """
-Statutory bonus — Payment of Bonus Act 1965.
+Statutory bonus — the Code on Wages 2019, Chapter IV (sections 26 to 41), which repealed the Payment of Bonus Act 1965
+(Code s. 69(1), in force from 21-11-2025 by S.O. 5322(E); stored, with sections 26 to 29 and 39, in
+docs/compliance/sources/labour-codes/). THE SENTENCES A PERSON READS name the Code's section and the 1965 Act's beside it
+for a period before 21-11-2025 (POST-A-655). THE FIGURES are still the ones below, which both texts share (₹21,000 and
+₹7,000 are notified under s. 26 by S.O. 4711(E) and 4710(E)); where the Code differs (its wage base, a fourth ground of
+disqualification, no ₹60 for an employee under fifteen) is POST-A-666, and the notes below are the 1965 Act's sections.
 
 WHAT THE ACT ACTUALLY REQUIRES
 
@@ -121,9 +126,8 @@ def compute(
 
     if monthly_salary_paise <= 0:
         out.reasons.append(
-            "No basic or DA is recorded. §2(21) defines salary or wage for this "
-            "Act as basic plus dearness allowance, so there is nothing to compute "
-            "on."
+            "No basic or DA is recorded, and bonus is computed here on basic "
+            "plus dearness allowance, so there is nothing to compute on."
         )
         return out
 
@@ -131,26 +135,32 @@ def compute(
     if monthly_salary_paise > ELIGIBILITY_CEILING_PAISE:
         out.reasons.append(
             f"Salary of {rupee_text(monthly_salary_paise)} a month exceeds the "
-            f"₹21,000 ceiling in §2(13), so this Act does not apply. An employer "
-            f"may still pay an ex gratia, but it is not statutory bonus and is "
-            f"not computed here."
+            f"₹21,000 a month up to which section 26(1) of the Code on Wages "
+            f"owes bonus (S.O. 4711(E); section 2(13) of the Payment of Bonus "
+            f"Act 1965 before 21-11-2025), so no statutory bonus is owed. An "
+            f"employer may still pay an ex gratia, but it is not statutory "
+            f"bonus and is not computed here."
         )
         return out
 
     # §9 — dismissal for fraud, violence, theft, misappropriation or sabotage.
     if disqualified_under_section_9:
         out.reasons.append(
-            "Disqualified under §9. Dismissal for fraud, riotous or violent "
-            "behaviour on the premises, or theft, misappropriation or sabotage "
-            "forfeits the whole bonus — not a part of it."
+            "Disqualified under section 29 of the Code on Wages (section 9 of "
+            "the Payment of Bonus Act 1965 before 21-11-2025). Dismissal for "
+            "fraud, riotous or violent behaviour on the premises, or theft, "
+            "misappropriation or sabotage forfeits the whole bonus — not a part "
+            "of it."
         )
         return out
 
     # §8 — thirty WORKING days, not thirty calendar days.
     if working_days_in_year < QUALIFYING_WORKING_DAYS:
         out.reasons.append(
-            f"{working_days_in_year} working days in the year. §8 requires thirty "
-            f"before any bonus is payable."
+            f"{working_days_in_year} working days in the year. Section 26(1) of "
+            f"the Code on Wages requires thirty days' work in the accounting "
+            f"year (section 8 of the 1965 Act before 21-11-2025) before any bonus "
+            f"is payable."
         )
         return out
 
@@ -161,9 +171,10 @@ def compute(
     if minimum_wage_monthly_paise is None:
         base_ceiling = CALCULATION_FLOOR_PAISE
         out.gaps.append(
-            "§12 computes bonus on ₹7,000 a month OR the minimum wage for the "
-            "scheduled employment, WHICHEVER IS HIGHER. No minimum wage is "
-            "supplied, so ₹7,000 was used. Where the state's minimum wage for "
+            "Section 26(2) of the Code on Wages computes bonus on ₹7,000 a "
+            "month (S.O. 4710(E)) OR the minimum wage fixed by the appropriate "
+            "Government, WHICHEVER IS HIGHER (section 12 of the 1965 Act before "
+            "21-11-2025). No minimum wage is supplied, so ₹7,000 was used. Where the state's minimum wage for "
             "this employment is higher — and in most states for most scheduled "
             "employments it is — this figure is too low."
         )
@@ -187,8 +198,10 @@ def compute(
     rate = max(MINIMUM_RATE_BPS, min(MAXIMUM_RATE_BPS, int(rate_bps)))
     if rate != rate_bps:
         out.gaps.append(
-            f"A rate of {rate_bps / 100:.2f}% was asked for; §10 and §11 confine "
-            f"bonus to between 8.33% and 20%, so {rate / 100:.2f}% was used."
+            f"A rate of {rate_bps / 100:.2f}% was asked for; section 26(1) and "
+            f"(3) of the Code on Wages (sections 10 and 11 of the 1965 Act before "
+            f"21-11-2025) confine bonus to between 8.33% and 20%, so "
+            f"{rate / 100:.2f}% was used."
         )
     at_rate = salary_for_year * rate // 10000
     out.payable_paise = min(max(at_rate, out.minimum_paise), out.maximum_paise)

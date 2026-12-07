@@ -90,11 +90,12 @@ def test_from_ay_2026_27_the_revised_window_closes_at_the_end_of_the_assessment_
     assert any("Finance Act 2026" in c and "2027-03-31" in c for c in w.caveats)
 
 
-def test_after_31_december_2026_the_window_is_open_and_the_fee_is_named_not_charged():
+def test_after_31_december_2026_the_window_is_open_and_the_fee_is_the_one_the_portal_charges():
     """The s. 234-I fee is worded "beyond nine months but before twelve months
     from the end of the relevant assessment year", which read literally begins
     after the window has shut; CBDT's validation rules charge it after
-    31/12/2026. Both are said and no figure is computed (S54)."""
+    31/12/2026, and the return is not furnished without it, so that is what
+    is said (S54, settled 7-12-2026, POST-A-658)."""
     on_31 = RT.revised_return_window("2026-27", as_at=date(2026, 12, 31))
     assert on_31.is_open is True
     assert not any("has passed" in g for g in on_31.gaps)
@@ -103,7 +104,8 @@ def test_after_31_december_2026_the_window_is_open_and_the_fee_is_named_not_char
     assert after.closes_on == "2027-03-31"
     assert any("234-I" in c and "after 31/12/2026" in c and "beyond nine months" in c
                for c in after.caveats)
-    assert any("has passed" in g and "computes neither" in g for g in after.gaps)
+    assert any("has passed" in g and "pays the s. 234-I fee" in g and "Rs 1,000" in g and "Rs 5,000" in g
+               for g in after.gaps)
     assert any("COMPLETION OF THE ASSESSMENT" in g for g in after.gaps)
 
 
@@ -517,3 +519,16 @@ def test_the_screen_asks_for_the_kinds_rather_than_deriving_the_windows():
         assert a_date not in src, (
             f"{a_date!r} is in the screen — the windows are the server's "
             f"answer, and a second copy is one that can disagree")
+
+
+def test_the_date_the_fee_starts_is_the_one_the_departments_rules_state():
+    """The e-Filing validation rules for AY 2026-27, stored, are where the date comes from."""
+    import pathlib, re
+    src = pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax" / \
+        "efiling-validation-rules-ay2026-27-revised-return-fee.txt"
+    text = re.sub(r"\s+", " ", src.read_text(encoding="utf-8"))
+    for words in ("Fees for furnishing revised return under 234-I shall be equal to Rs. 1000 if ITR is filed after "
+                  "31/12/2026 and filing section is 139(5)",
+                  "Fees for furnishing revised return under 234-I shall be equal to Rs. 5000 if ITR is filed after "
+                  "31/12/2026 and filing section is 139(5)"):
+        assert words in text, words

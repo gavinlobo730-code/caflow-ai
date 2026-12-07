@@ -9789,10 +9789,13 @@ class BonusDisqualificationIn(BaseModel):
         key = (v or "").strip().lower()
         if key not in br.SECTION_9_GROUNDS:
             raise ValueError(
-                "§9 forfeits a bonus on DISMISSAL for fraud, riotous or violent "
-                "behaviour on the premises, or theft, misappropriation or "
-                "sabotage of the establishment's property — and nothing else. "
-                "One of: " + ", ".join(sorted(br.SECTION_9_GROUNDS)))
+                "Section 29 of the Code on Wages (section 9 of the Payment of "
+                "Bonus Act 1965 before 21-11-2025) forfeits a bonus on DISMISSAL "
+                "for fraud, riotous or violent behaviour on the premises, or "
+                "theft, misappropriation or sabotage of the establishment's "
+                "property; the Code adds conviction for sexual harassment, which "
+                "cannot be recorded here yet. One of: "
+                + ", ".join(sorted(br.SECTION_9_GROUNDS)))
         return key
 
 

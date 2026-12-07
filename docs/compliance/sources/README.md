@@ -149,6 +149,19 @@ Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original 
 | `notification-157-2026-so-6485e-s393-business-trust.txt` | CBDT Notification 157/2026, S.O. 6485(E) of 30-11-2026: no deduction under section 393(1) Table serial 4(ii) on a business trust's unit income that is a dividend from a special purpose vehicle that exercised the section 200 option (tax year 2026-27) |
 | `ita-1961-s206AA.txt` | section 206AA of the 1961 Act as amended: the twenty per cent floor and the two provisos giving five per cent for sections 194-O and 194Q (POST-A-638) |
 
+**Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
+
+| File | What it is |
+|---|---|
+| `efiling-validation-rules-ay2026-27-revised-return-fee.txt` | the CBDT e-Filing Validation Rules for AY 2026-27 (ITR-5 and ITR-6, version 1.0) on the s. 234-I fee: Rs 1,000 or Rs 5,000 on a return under s. 139(5) filed after 31/12/2026 (POST-A-658) |
+
+### `gst-acts/` — India Code
+Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative Department's repository, from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
+
+| File | What it is |
+|---|---|
+| `cgst-act-2017-sections-25-31.txt` | the CGST Act 2017, section 25 (registration; (4): each registration a distinct person) and section 31 (tax invoice; (3)(d) the receipt voucher for an advance, (3)(e) the refund voucher where no supply is made) (POST-A-608) |
+
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
 (IST). `SHA256SUMS-2026-12-05.txt` records each original PDF.
@@ -173,6 +186,13 @@ from the same Gazette copies (owner list rows D11d to D11h); these are the copie
 | `eps-contribution-rate-so-3580e-2026-07-01.txt` | S.O. 3580(E): the employer's pension contribution, eight and one-third per cent, from 29-06-2026 |
 | `edli-scheme-2026-gsr-526e-2026-06-29.txt`, `edli-scheme-2026-corrigendum-gsr-705e-2026-08-04.txt` | the Employees' Deposit-Linked Insurance Scheme, 2026 and its corrigendum |
 | `edli-contribution-rate-so-3581e-2026-07-01.txt` | S.O. 3581(E): the insurance contribution, one-half per cent of wages, from 29-06-2026 |
+
+**Added on 07-12-2026 (IST)** from India Code (indiacode.gov.in), the Legislative Department's repository, read from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
+
+| Files | What they are |
+|---|---|
+| `code-on-wages-2019-bonus-sections.txt` | the Code on Wages, 2019: section 2 (definitions, among them "wages" in clause (y)), 26 (eligibility, the minimum and the maximum bonus, the calculation ceiling), 27 (proportionate reduction), 28 (working days), 29 (disqualification), 32, 33 and 36 (gross profits, available surplus, set on and set off), 39 (time limit for payment) and 69 (repeal of the Payment of Bonus Act 1965 and savings) |
+| `mole-faqs-code-on-wages-2026-01.txt` | the Labour Ministry's FAQs on the Code on Wages, January 2026, from labour.gov.in (address, SHA-256 and size in the file): Q4 says allowances above the notified percentage are added back to wages, "increasing the base for PF, gratuity, and bonus" (POST-A-656, POST-A-666) |
 
 ### `partnership-and-llp/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the

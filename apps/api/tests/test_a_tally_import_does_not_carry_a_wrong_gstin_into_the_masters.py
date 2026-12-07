@@ -18,8 +18,8 @@ THE DEFECT
     transposition inside the PAN passed it — which is the whole reason
     `domain/gst/gstin.problem_with` exists, and CLAUDE.md names the
     BULK-IMPORT paths as ones that must ask it. And the PAN was never looked
-    at, although `domain/tds/tds_computer.has_pan` reads any non-empty value
-    as a PAN on file, so a malformed one suppresses the s.206AA floor and
+    at, although `domain/tds/tds_computer.has_pan` read any non-empty value
+    as a PAN on file until POST-A-638, so a malformed one suppressed the s.206AA floor and
     s.40(a)(ia) disallows the whole expenditure for the under-deduction.
 
 THE DECISIONS THIS PINS, BECAUSE EACH IS TEMPTING TO REVERSE

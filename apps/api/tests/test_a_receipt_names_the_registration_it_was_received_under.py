@@ -5,7 +5,7 @@ THE RULES UNDER TEST
     * a receipt stores the registration chosen (none: the main one), and a GSTIN the client does not hold is refused;
     * Table 11A for a registration declares the advances it received, and not another registration's;
     * an advance adjusted against an invoice another registration issued is not counted as adjusted and is named (whether one
-      registration may adjust its advance against another's invoice is a question for a CA, on the owner's list).
+      registration may adjust its advance against another's invoice was read on 7-12-2026: CGST s. 25(4) and s. 31(3)(e), POST-A-608).
 """
 from __future__ import annotations
 
@@ -66,7 +66,13 @@ def test_an_advance_adjusted_against_another_registrations_invoice_is_named_and_
     ka = _declared(db, KA)
     assert ka["txpd"] == [], "not adjusted in Table 11B"
     [gap] = [g for g in ka["gaps"] if g["kind"] == "TABLE_11B"]
-    assert "MH-9" in gap["reason"] and "question for a CA" in gap["reason"]
+    # Read 7-12-2026 (POST-A-608): each registration a distinct person, and a refund voucher where no supply is made.
+    assert "MH-9" in gap["reason"] and "CGST s. 25(4)" in gap["reason"] and "s. 31(3)(e)" in gap["reason"]
+    import pathlib, re
+    act = re.sub(r"\s+", " ", (pathlib.Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-acts" /
+                               "cgst-act-2017-sections-25-31.txt").read_text(encoding="utf-8"))
+    assert "in respect of each such registration, be treated as distinct persons for the purposes of this Act" in act
+    assert "the said registered person may issue to the person who had made the payment, a refund voucher" in act
 
 
 def test_a_receipt_stores_the_registration_chosen_and_refuses_one_not_held(db):

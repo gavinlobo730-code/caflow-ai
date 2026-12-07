@@ -113,17 +113,22 @@ REVISED_RETURN_FA2026_FROM = date(2026, 3, 1)
 #: has shut, when no revised return can be furnished. CBDT's e-Filing
 #: validation rules for AY 2026-27 (read 30-11-2026) charge it on a revised
 #: return "filed after 31/12/2026", i.e. nine months from the end of the
-#: PREVIOUS year. Which a CA applies is question S54 on the owner's list; until
-#: it is answered the answer gives both and charges neither.
+#: PREVIOUS year.
+#:
+#: SETTLED 7-12-2026 (POST-A-658, owner list S54) BY THE DEPARTMENT'S OWN RULES: the e-Filing validation rules for AY
+#: 2026-27 charge the fee on a return filed under s. 139(5) "after 31/12/2026" (ITR-5 rules 841-842, ITR-6 rules 783-784,
+#: stored at docs/compliance/sources/income-tax/efiling-validation-rules-ay2026-27-revised-return-fee.txt), and the
+#: return cannot be furnished without paying what those rules compute. No corrigendum or circular was found. So the answer
+#: states the fee from 1 January 2027, with the Act's literal words named beside it.
 REVISED_RETURN_FEE_234I = (
     "s. 234-I (Finance Act 2026, s. 16, from 01-03-2026): a fee of Rs 1,000 "
     "where total income does not exceed Rs 5 lakh and Rs 5,000 otherwise, on a "
     "revised return furnished \"beyond nine months but before twelve months "
     "from the end of the relevant assessment year\". Read literally, that "
-    "period begins after this window has closed. CBDT's e-Filing validation "
+    "period begins after this window has closed; CBDT's e-Filing validation "
     "rules for AY 2026-27 charge the fee on a revised return filed after "
-    "31/12/2026. Both readings are shown and this product computes no fee "
-    "until a CA settles which applies."
+    "31/12/2026, and the portal computes it on that rule, so that is the date "
+    "this product states."
 )
 
 #: §234-I amends the 1961 Act, which governs up to AY 2026-27. From tax year
@@ -217,8 +222,9 @@ def revised_return_window(assessment_year: str, *,
         twelve months from the end of the tax year, with §428(b)'s fee after
         nine. Read, `[P]`.
       * AY 2026-27: §139(5) as substituted from 01-03-2026, the end of the
-        assessment year, 31-03-2027. Read, `[P]`. The §234-I fee is stated in
-        both its readings and not computed (S54).
+        assessment year, 31-03-2027. Read, `[P]`. The §234-I fee is stated from
+        1 January 2027, as the e-Filing validation rules charge it (S54, settled
+        7-12-2026).
       * AY 2025-26: its old window shut on 31-12-2025, BEFORE the substitution
         began on 01-03-2026, and the new words would put its end at 31-03-2026.
         Whether the substitution revived a window already shut is not settled
@@ -272,10 +278,10 @@ def revised_return_window(assessment_year: str, *,
                 REVISED_RETURN_FEE_234I,
             ),
             gaps=assessment_gap + ((
-                f"{old_close.isoformat()} has passed. Under CBDT's reading a "
-                f"revised return furnished now pays the s. 234-I fee; under the "
-                f"Act's words read literally it does not. This product computes "
-                f"neither: confirm with a CA before filing.",
+                f"{old_close.isoformat()} has passed, so a revised return "
+                f"furnished now pays the s. 234-I fee: Rs 1,000 where total "
+                f"income does not exceed Rs 5 lakh and Rs 5,000 otherwise, as "
+                f"the e-Filing validation rules for {year_text} charge it.",
             ) if old_close < today <= new_close else ()),
         )
 

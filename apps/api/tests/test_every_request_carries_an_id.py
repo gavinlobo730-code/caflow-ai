@@ -97,7 +97,10 @@ def client():
     def _forbidden():
         raise HTTPException(status_code=403, detail="no")
 
-    return TestClient(main.app, raise_server_exceptions=False)
+    # Taken off the app again when the module is done: left on it, they were read as real staff routes by any test that walks
+    # the route table in the same worker afterwards (the authenticator rule failed on them whenever the two shared a part).
+    yield TestClient(main.app, raise_server_exceptions=False)
+    main.app.router.routes[:] = [r for r in main.app.router.routes if not getattr(r, "path", "").startswith("/__ops11__/")]
 
 
 @pytest.fixture(autouse=True)

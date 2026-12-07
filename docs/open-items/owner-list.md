@@ -15,6 +15,17 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0o. 7 DECEMBER 2026 (IST): four documents only you can fetch, and three things to know
+
+This environment is refused by the sites that hold these, so the items wait on a copy from you (a PDF or screenshots, as on the night of 6 to 7 December):
+
+1. **The two AI providers' data terms (POST-A-641).** Groq's "Your Data" page (console.groq.com, Docs, Your Data) and the "Paid Services" part of Google's Gemini API Additional Terms of Service. The new sentence on every AI screen says what each does with a CA's content, so it is written from these pages as they read on the day it ships. Until then the screens keep their current notice.
+2. **The Labour Ministry's FAQs of 16 March 2026 and PIB release 2192463 (POST-A-656).** Whether the Code's one-half test runs month by month and counts a one-time bonus, overtime and commission. The January 2026 FAQs were read (they confirm the added-back allowances raise the base for PF, gratuity and bonus) and are stored.
+3. **The instructions to ITR-3, ITR-5 and ITR-6 for AY 2026-27 (POST-A-657).** From incometaxindia.gov.in (Downloads, then Income Tax Returns, the instructions PDF beside each form). The e-filing site's validation rules were read and do not settle the Part A placements.
+4. **The clause 35 pages of the ICAI Guidance Note on Tax Audit, latest edition (POST-A-659).** How the percentage of yield is taken.
+
+**To know:** (a) the robot recorded six simulated nil GSTR-1 and six nil GSTR-3B for April to September 2025 in its demo company, before the date the company began; they are marked as simulations, and removing them needs your go-ahead (I recommend removing them). (b) The robot now works through its company's year and has already found and fixed two product defects today (a client's update answer and the ESI walk-through's record date). (c) One item waits for a date, not for you: the old redirect file can go after 20 December 2026 (POST-A-652).
+
 ## 0n. THE NIGHT OF 6 TO 7 DECEMBER 2026 (IST): what you decided and what arrived
 
 1. **Checked with you and closed:** two-step sign-in covers all four staff roles (POST-C-219); the tester's sign-in problem was the one fixed on 19 November and your live password change worked (POST-C-215); GitHub deletes old branches by itself; the client-page change is live and every one of 215 pages answered (POST-B-055; the old redirect file goes after two weeks, POST-A-652).
@@ -629,12 +640,12 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** Refusing a certificate whose period runs past one financial year, and any change to the screen's sentence about the rule, which stays as it was.
 - **Ledger:** POST-A-389
 
-### S28. Section 206AA: is a PAN typed as text that is not shaped like a PAN "not furnished" for the 20% floor?
+### S28. Section 206AA: what does a PAN that is inoperative mean for the 20% floor? (the malformed PAN was answered 7-12-2026)
 
-- **Question:** The typed deduction form takes whatever is typed in the PAN box. The product floors the rate at 20% only for a blank or for the two placeholders (PANNOTAVBL, PANAPPLIED); any other text, such as "ABC", is treated as a PAN: it escapes the floor and its fourth character picks the individual or company rate. Is a PAN that is not in the ten-character shape (five letters, four digits, a letter) "not furnished" for section 206AA with Rule 37BC, so the 20% floor applies? Or must the deductor refuse it? And what does the section say of a PAN that is well formed but inoperative, or wrongly quoted? (The product now also refuses such text as a key for a payee's year, which is a separate matter and needs no reading.)
-- **Needed:** Section 206AA of the Income-tax Act 1961 with Rule 37BC, any CBDT circular on a wrongly quoted or invalid PAN, and the corresponding section of the Income-tax Act 2025.
+- **Question:** ANSWERED IN PART 7-12-2026 (IST) from the 1961 Act's s. 206AA as stored: sub-section (6) deems a PAN that is invalid or does not belong to the deductee not furnished, so text not shaped like a PAN now takes the floor (POST-A-638), and the section deducts at the higher rate rather than asking the deductor to refuse. Left: what does the law say of a well-formed PAN that is inoperative for want of Aadhaar linking (s. 139AA(2) and its rule), for the floor?
+- **Needed:** Section 139AA of the Income-tax Act 1961 with Rule 114AAA, any CBDT circular on an inoperative PAN, and the corresponding section of the Income-tax Act 2025.
 - **Who can supply it:** a practising CA for the reading; Claude once the government sites are reachable (section 1) for the text.
-- **Stays unbuilt meanwhile:** Any change to the 20% floor for text that is not a PAN, and any refusal of such text at the typed door.
+- **Stays unbuilt meanwhile:** Any check of whether a well-formed PAN is operative.
 - **Ledger:** POST-A-408
 
 ### S29. Rule 55(1)(iii): does a delivery challan need the consignee's name AND address in every case, with only the GSTIN or UIN "if registered"?
@@ -869,7 +880,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** Each registration is a distinct person (CGST section 25(4)). Where an advance for services was received and taxed under registration A, and the invoice is then issued under registration B, may A's advance be adjusted against B's invoice at all? If it may, in which registration's Table 11B is the adjustment shown, and what happens to the tax A paid on the advance (refund, credit note, or a cross-charge between A and B)? If it may not, should the product refuse such an allocation when the receipt is allocated?
 - **Needed:** CGST Act sections 13(2), 25(4) and 31(3)(d) and (e) with Rule 50 and Rule 51 (the receipt and refund vouchers); the GSTR-1 instructions for Table 11; any circular on advances between distinct persons.
 - **Who can supply it:** **Claude, from the published texts (the owner, the night of 6 to 7 December 2026: there is no CA to ask).** Was: a practising CA, or Claude once the GST texts are read (POST-B-047).
-- **Stays unbuilt meanwhile:** counting such an allocation in any Table 11B, and any refusal of it at the receipt. Nothing else waits on it; a client with one registration is untouched.
+- **ANSWERED 7-12-2026 (IST), POST-A-608, from the CGST Act as India Code serves it (stored, `docs/compliance/sources/gst-acts/`):** each registration is a distinct person (s. 25(4)), so the invoice is another person's supply and neither registration's Table 11B counts the adjustment; the registration that received the advance issued its receipt voucher (s. 31(3)(d)) and, making no supply against it, may issue a refund voucher for the payment (s. 31(3)(e)). The product keeps the advance declared as received there and the return now says so, citing both. Not read: Rules 50 and 51 and the GSTR-1 instructions on how a refund voucher is shown, which matter only once the product records refund vouchers.
 - **No longer waiting on the owner** (the night of 6 to 7 December 2026, IST): Claude reads it, POST-A-608.
 - **Ledger:** POST-A-608
 
@@ -879,7 +890,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Question:** The Finance Act 2026 substitutes section 139(5) so a revised return may be furnished before the end of the relevant assessment year (or the completion of the assessment, if earlier), and inserts section 234-I, with effect from 1 March 2026, charging Rs 1,000 (total income up to Rs 5 lakh) or Rs 5,000 on a revised return furnished "beyond nine months but before twelve months from the end of the relevant assessment year". Read literally, that period falls after the window has closed; the e-filing site's validation rules charge the fee from 1 January of the assessment year, that is, nine months from the end of the previous year. Which does a CA apply, and is there a correction or a CBDT clarification?
 - **Needed:** sections 5 and 16 of the Finance Act 2026 (received, `docs/compliance/sources/income-tax/finance-act-2026-part-1.txt`); any corrigendum, CBDT circular or FAQ on section 234-I; the e-filing utility's rule.
 - **Who can supply it:** **Claude, from the e-filing site's rules and any circular (the owner, the night of 6 to 7 December 2026: there is no CA to ask), POST-A-658.** Was: a practising CA, or Claude if a corrigendum or circular is found on the income-tax site.
-- **Stays unbuilt meanwhile:** the product computes no section 234-I fee. The screen states both readings and the date each gives, and picks neither. The window itself is built.
+- **ANSWERED 7-12-2026 (IST), POST-A-658:** the Department's e-Filing Validation Rules for AY 2026-27 (ITR-5 rules 841-842, ITR-6 rules 783-784, stored) charge the fee on a revised return filed after 31/12/2026, and the portal computes it on that rule; no corrigendum or circular was found. The product now states the fee from 1 January 2027 and names the literal words beside it.
 - **Also read:** the 2025 Act's own revised-return fee (section 428(b), as substituted by the same Finance Act) counts its nine months from the end of the TAX year, which is the portal's reading; that is a different Act and does not settle this one.
 - **Ledger:** POST-A-658
 

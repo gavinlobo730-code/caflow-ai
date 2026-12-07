@@ -1,0 +1,20 @@
+CBDT e-Filing Validation Rules for AY 2026-27: the rules on the s. 234-I fee for a revised return, verbatim.
+Read 07-12-2026 (IST) from the e-filing portal (www.incometax.gov.in), text extracted with pdftotext -layout. Excerpts only.
+
+ITR-5, Version 1.0 — https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-07/CBDT_e-Filing_ITR-5_Validation%20Rules_V1.0_AY%2026-27.pdf
+  SHA-256 172353a9614c03fe787fbec95f5fb83b9cdc26ed6b60d0cdefde119f03a7f9d9, 1362482 bytes
+    841.      Schedule Part B-TTI   Fees for furnishing revised return under 234-I shall be equal
+                                    to Rs. 1000 if ITR is filed after 31/12/2026 and filing section
+                                    is 139(5) and total income does not exceed Rs. 5 lakh.
+    842.      Schedule Part B-TTI   Fees for furnishing revised return under 234-I shall be equal
+                                    to Rs. 5000 if ITR is filed after 31/12/2026 and filing section
+                                    is 139(5) and total income exceeds Rs.5 lakh.
+
+ITR-6, Version 1.0 — https://www.incometax.gov.in/iec/foportal/sites/default/files/2026-08/CBDT__e-Filing_ITR-6_Validation%20Rules_Version%201.0_AY%202026-27.pdf
+  SHA-256 e48fd81e61b238437d1856e8d342fb49f3b17f3708b2aabf70620cdd268a406d, 1264173 bytes
+783.          Part B - TTI     Fees for furnishing revised return under 234-I shall be equal to
+                               Rs. 1000 if ITR is filed after 31/12/2026 and filing section is
+                               139(5) and total income does not exceed Rs. 5lakh.
+784.          Part B - TTI     Fees for furnishing revised return under 234-I shall be equal to
+                               Rs. 5000 if ITR is filed after 31/12/2026 and filing section is
+                               139(5) and total income exceeds Rs.5lakh.

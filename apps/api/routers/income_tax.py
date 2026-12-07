@@ -275,6 +275,9 @@ class ComputeITRRequest(BaseModel):
     # Company only — §115BAA (22%) and §115BAB (15%) are elections, and their
     # surcharge is a FLAT 10% whatever the income.
     company_regime: str = "normal"
+    # A §115BAA/§115BAB company that is a business trust's special purpose vehicle (Schedule V Note 2) is surcharged at 25%
+    # from FY 2026-27, Sl. No. 9A (POST-A-654). None: not said, and the computation says so.
+    special_purpose_vehicle: Optional[bool] = None
     # The 25%/30% test looks at the turnover of a year TWO BACK, never the year
     # being taxed. Absent, the higher rate is used: the concession has to be
     # established rather than assumed.
@@ -401,6 +404,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         aop_shares_determinate=req.aop_shares_determinate,
         aop_any_member_over_exemption=req.aop_any_member_over_exemption,
         company_regime=req.company_regime,
+        special_purpose_vehicle=req.special_purpose_vehicle,
         turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
         book_profit_paise=req.book_profit_paise,
         claimed_specified_deduction=req.claimed_specified_deduction,

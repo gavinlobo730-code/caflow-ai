@@ -208,12 +208,16 @@ def test_the_verified_year_carries_the_figures_checked_against_sources():
 
 def test_tax_year_2026_27_is_verified_and_unchanged():
     """Finance Act 2026, First Schedule Part I-B, Paragraphs C, E and F, and the
-    2025 Act's ss. 200 and 201, read on 05-12-2026 (POST-A-626)."""
+    2025 Act's ss. 200 and 201, read on 05-12-2026 (POST-A-626). The one row FY
+    2026-27 adds is serial 9A, a business trust's special purpose vehicle at 25%
+    (the Taxation and Other Laws (Amendment) Act, 2026, read 07-12-2026, POST-A-654)."""
     later = entity_rates_for("2026-27")
     assert later.verified is True
     prior = entity_rates_for(FY)
-    assert {k: v for k, v in later.__dict__.items() if k not in ("fy", "verified")} == \
-        {k: v for k, v in prior.__dict__.items() if k not in ("fy", "verified")}
+    assert later.spv_concessional_surcharge_percent == 25 and prior.spv_concessional_surcharge_percent is None
+    skip = ("fy", "verified", "spv_concessional_surcharge_percent")
+    assert {k: v for k, v in later.__dict__.items() if k not in skip} == \
+        {k: v for k, v in prior.__dict__.items() if k not in skip}
 
 
 def test_an_unknown_entity_is_refused_by_name():
