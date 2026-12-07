@@ -40,9 +40,9 @@ THE DIRECTION OF THE ERROR DECIDES IT, FOR BOTH IDENTIFIERS
     is earlier. Both lose the credit; only one hands it to a stranger and
     needs an amendment to undo.
 
-    PAN. `domain/tds/tds_computer.has_pan` reads any non-empty value as a PAN
-    on file, so a malformed one suppresses section 206AA's 20% floor and the
-    bill is under-deducted — and section 40(a)(ia) disallows the WHOLE
+    PAN. `domain/tds/tds_computer.has_pan` read any non-empty value as a PAN
+    on file until 7-12-2026 (it asks the shape now, s.206AA(6), POST-A-638), so a
+    malformed one suppressed section 206AA's 20% floor and the bill was under-deducted — and section 40(a)(ia) disallows the WHOLE
     expenditure for an under-deduction, while an excess is the payee's to
     reclaim under section 199. Withholding is the safe direction, which is the
     direction `domain/tds/section_rates` already takes on a rate nobody has

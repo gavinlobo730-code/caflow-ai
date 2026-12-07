@@ -209,7 +209,8 @@ class TDSSectionRule:
     # rate, the rates in force and "(C) ... 5% where tax is required to be
     # deducted under section 393(1) [Table: Sl. No. 8(ii) or 8(v)]; or 20% in any
     # other case". Of the keys held here only §194Q (Sl. No. 8(ii), purchase of
-    # goods) takes the 5%; FY 2026-27 is the first year it is read and set.
+    # goods) takes the 5%, in FY 2026-27 under that provision and in FY 2025-26
+    # under the 1961 Act's s. 206AA(1) second proviso (POST-A-638).
     no_pan_rate_bps: int | None = None
 
 
@@ -592,9 +593,15 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # preceding FY (first proviso), and no client turnover figure reaches this
     # engine — so a vendor is put on 194Q by the CA marking them, and this table
     # answers only "given 194Q applies, how much".
+    # WITHOUT A PAN IT IS 5%, NOT 20% (POST-A-638). The 1961 Act's s. 206AA(1) deducts at the higher of the section's rate, the
+    # rates in force and twenty per cent, and its second proviso reads "where the tax is required to be deducted under section
+    # 194Q, the provisions of clause (iii) shall apply as if for the words "twenty per cent", the words "five per cent" had been
+    # substituted" (read 7-12-2026 IST, docs/compliance/sources/income-tax/ita-1961-s206AA.txt). The first proviso does the same
+    # for s. 194-O, which this registry does not hold. FY 2026-27 is the 2025 Act's s. 397(2)(b)(i)(C), the same 5%.
     "194Q":  TDSSectionRule(50_00_000_00, 10, 10,
                             aggregate_threshold_paise=50_00_000_00,
-                            charge_on_excess_only=True),
+                            charge_on_excess_only=True,
+                            no_pan_rate_bps=500),
     # TCS on sale of goods, Section 206C(1H) — 0.1%, AND IT CEASED TO OPERATE
     # FROM 01-04-2025, so it does not charge in either year this registry
     # holds. This comment said "unchanged, 0.1%" until SALES-32, which is a
@@ -674,10 +681,10 @@ _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26
 #   194Q   Sl. 8(ii): 0.1% on the sum exceeding Rs 50 lakh (Note 1(b)).
 #
 # TWO THINGS DO CHANGE. The rate without a PAN. s. 397(2)(b)(i)(C) sets 5% for
-# Sl. No. 8(ii) and 8(v) and 20% for every other row, so §194Q takes
-# `no_pan_rate_bps=500` from this year. FY 2025-26 keeps the 20% floor for every
-# key: the 1961 Act's s. 206AA, which governs that year, is not in the sources
-# read here, and 20% over-deducts, the direction the payee can reclaim.
+# Sl. No. 8(ii) and 8(v) and 20% for every other row, so §194Q keeps
+# `no_pan_rate_bps=500` under the new Act. It is the same figure FY 2025-26 carries
+# under the 1961 Act's s. 206AA second proviso, read on 7-12-2026 (POST-A-638);
+# every other key takes the 20% floor in both years.
 #
 # AND A CALL CENTRE IS RECORDED UNDER 194J(a) FROM THIS YEAR (POST-A-613). The
 # s. 393(1) Table puts "(iii) payee, engaged only in the business of operation of
@@ -704,6 +711,7 @@ _194J_RATE_GAP_FROM_2026_27 = (
 _SECTIONS_2026_27: dict[str, TDSSectionRule] = {
     **_SECTIONS_2025_26,
     "194J": replace(_SECTIONS_2025_26["194J"], rate_gap=_194J_RATE_GAP_FROM_2026_27),
+    # Restated under the 2025 Act's own provision, s. 397(2)(b)(i)(C); the figure is FY 2025-26's.
     "194Q": replace(_SECTIONS_2025_26["194Q"], no_pan_rate_bps=500),
 }
 

@@ -521,8 +521,10 @@ def test_the_register_is_not_said_to_have_been_asked_when_it_could_not_be(monkey
 
 @pytest.mark.parametrize("typed, says", [
     (PAN_COMPANY, "PAN 4th character C."),
-    ("PANNOTAVBL", "no PAN is on file"), ("PANAPPLIED", "no PAN is on file"), (None, "no PAN is on file"), ("ABC", "no PAN is on file"),
-    ("NOTAPAN", "read from the 4th character of what was typed in the PAN box. That text is not a PAN"),
+    ("PANNOTAVBL", "no PAN is on file"), ("PANAPPLIED", "no PAN is on file"), (None, "no PAN is on file"),
+    # Text that is not a PAN is charged as no PAN, s.206AA(6) (POST-A-638), and the sentence says what was typed is not a PAN.
+    ("ABC", "what was typed in the PAN box is not a PAN"),
+    ("NOTAPAN", "what was typed in the PAN box is not a PAN, and section 206AA(6) treats a PAN that is invalid as not furnished"),
 ])
 def test_the_rate_basis_never_calls_what_is_not_a_pan_a_pan(app_db, typed, says):
     """'PAN 4th character N' beside 'No usable PAN is recorded' was one box contradicting itself."""

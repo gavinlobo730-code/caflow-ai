@@ -903,11 +903,11 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         rate_basis = f"Charged at the rate on the supplier's section 197 certificate {cert_no}, not at the rate the PAN's 4th character picks."
     elif manual_register.usable_pan_key(pan) is not None:
         rate_basis = f"Charged at the {limb} rate: PAN 4th character {pan[3].upper()}."
-    elif pan and len(pan) >= 4 and has_pan(pan):
-        # Text in the PAN box that is not a PAN, which is not one of the two placeholders either. The engine reads its 4th character all the same (whether it
-        # should is a statutory question, S28), so the sentence says what was read and that the text is not a PAN, and not "PAN 4th character" as though it were.
-        rate_basis = (f"Charged at the {limb} rate, read from the 4th character of what was typed in the PAN box. That text is not a PAN: correct it and the "
-                      "rate is read again.")
+    elif pan and str(pan).strip().upper() not in ("PANNOTAVBL", "PANAPPLIED"):
+        # Text in the PAN box that is not a PAN, which is not one of the two placeholders either. The 1961 Act's s. 206AA(6) deems a PAN that is
+        # invalid not furnished (read 7-12-2026, POST-A-638), so the engine charges it as a payee with no PAN, and the sentence says why.
+        rate_basis = ("Charged as for a payee with no PAN: what was typed in the PAN box is not a PAN, and section 206AA(6) treats a PAN that is "
+                      "invalid as not furnished. Correct it and the rate is read again.")
     else:
         rate_basis = (
             "Charged at the non-individual rate: no PAN is on file to read the "

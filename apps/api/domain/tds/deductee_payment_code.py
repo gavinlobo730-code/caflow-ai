@@ -126,7 +126,8 @@ def for_line(fy_label: str, section_1961: str, *,
 def _contractor_code(vocab: vocabulary.Vocabulary, fy_label: str,
                      pan: Optional[str]) -> LinePaymentCode:
     """s.194C: 1023 or 1024 by the contractor's class, read off the PAN."""
-    if not has_pan(pan):
+    typed = (pan or "").strip().upper()
+    if not typed or typed in ("PANNOTAVBL", "PANAPPLIED"):
         return LinePaymentCode(gap=(
             "s.194C resolves to payment code 1023 (the contractor is an "
             "individual or HUF) or 1024 (any other contractor), and which one "
@@ -134,13 +135,21 @@ def _contractor_code(vocab: vocabulary.Vocabulary, fy_label: str,
             "recorded, so the class cannot be read and none is guessed. "
             "Record the PAN on the supplier, or read the code off the current "
             "Rules."))
-    holder = str(pan).strip().upper()[3:4]
+    holder = typed[3:4]
     if holder not in _INDIVIDUAL_OR_HUF and holder not in _OTHER_HOLDER_TYPES:
         return LinePaymentCode(gap=(
             f"s.194C resolves to payment code 1023 or 1024 by the contractor's "
             f"class, read off the fourth character of the PAN — and "
             f"{holder or '(none)'!r} is not a PAN holder type, so the PAN on "
             f"this deductee is not one. Correct the PAN on the supplier."))
+    if not has_pan(typed):
+        # Five letters, four digits and a letter, or it is not a PAN (the 1961 Act's s. 206AA(6), POST-A-638).
+        return LinePaymentCode(gap=(
+            "s.194C resolves to payment code 1023 or 1024 by the contractor's "
+            "class, read off the fourth character of the PAN — and what is "
+            "recorded as this deductee's PAN is not shaped like one (five "
+            "letters, four digits, a letter), so no class is read from it. "
+            "Correct the PAN on the supplier."))
     rule = tds_rates_for(fy_label).sections.get("194C")
     if rule is None:
         return LinePaymentCode(gap="s.194C is not in this year's rate registry.")
