@@ -109,6 +109,10 @@ class Books:
                 if co.MARKER not in (c.get("notes") or ""):
                     raise SystemExit(f"robot: a client called {co.COMPANY_NAME} exists and is not the robot's (its notes do "
                                      "not carry the robot's marker), so the robot will not touch it")
+                if not c.get("gst_registration_date"):
+                    # Recorded from 7-12-2026 (POST-A-663): before it, the calendar owed GST returns from April 2025.
+                    self.api.doing = "recording the day the company's GST registration took effect"
+                    self.api.patch(f"/api/clients/{c['id']}", {"gst_registration_date": co.START.isoformat()})
                 return str(c["id"])
         self.api.doing = "creating the robot's company"
         made = id_of(self.api.post("/api/clients", co.CLIENT))

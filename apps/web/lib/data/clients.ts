@@ -39,6 +39,9 @@ export type CreateClientInput = {
    *  client and no screen said whether that meant "no advances" or "not
    *  switched on". */
   gst_advance_tax_applicable?: boolean;
+  /** The day the primary GST registration took effect (YYYY-MM-DD). The compliance calendar owes no GST return for a month
+   *  that ended before it (POST-A-663). "" or absent is not recorded; null on an edit takes a recorded date away. */
+  gst_registration_date?: string | null;
   notes?: string;
 };
 

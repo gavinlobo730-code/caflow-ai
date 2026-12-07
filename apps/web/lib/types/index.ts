@@ -32,6 +32,7 @@ export interface Client {
   pincode?: string;
   state_code?: string;
   gst_filing_frequency: GSTFilingFrequency;
+  gst_registration_date?: string | null;
   status: ClientStatus;
   assigned_to?: string;
   notes?: string;

@@ -270,3 +270,8 @@ def test_each_months_gst_returns_are_built_approved_walked_through_and_recorded_
     assert statuses == ["validated", "ca_approved"] * 4
     assert all(m != "PATCH" or b.get("status") != "submitted" for m, p, b in product.writes), \
         "a return was marked submitted outside the walk-through's record step"
+
+
+def test_the_company_is_registered_for_gst_from_the_day_it_began():
+    """Its calendar then owes no return for a month before it began (POST-A-663)."""
+    assert co.CLIENT["gst_registration_date"] == co.START.isoformat()

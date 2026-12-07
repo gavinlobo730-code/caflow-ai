@@ -3,6 +3,8 @@ from pydantic import BaseModel, field_validator
 from typing import Optional
 from enum import Enum
 
+from models.iso_date import OptionalIsoDate
+
 
 class EntityType(str, Enum):
     PROPRIETORSHIP = "Proprietorship"
@@ -116,6 +118,10 @@ class ClientCreate(BaseModel):
     # 'regular' (migration 420), which is also what the domain layer's own
     # primary_of() reads an absent value as. Sending the null instead is
     # refused by the column (routers/clients._new_client_row).
+    # The day the primary registration took effect (CGST Act s.25 with Rule 10's certificate). The compliance calendar owes no
+    # GSTR-1, GSTR-3B or PMT-06 for a month that ended before it (POST-A-663); None is not recorded, and the calendar then
+    # generates the whole year as it always did.
+    gst_registration_date: OptionalIsoDate = None
     gst_registration_type: Optional[str] = None
     # Which s.10 rate a COMPOSITION primary pays — meaningless otherwise, and
     # None means unrecorded rather than any particular rate (domain/gst/
@@ -188,6 +194,8 @@ class ClientUpdate(BaseModel):
     gst_filing_frequency: Optional[GSTFilingFrequency] = None
     # See ClientCreate — same field, same meaning, same domain authority.
     gst_registration_type: Optional[str] = None
+    # See ClientCreate. An edit records the date or changes it; it cannot be cleared here (None is "not sent").
+    gst_registration_date: OptionalIsoDate = None
     composition_category: Optional[str] = None
     # Whether this client's ADVANCES bear tax — GSTR-1 Tables 11A and 11B.
     #
