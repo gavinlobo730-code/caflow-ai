@@ -109,7 +109,7 @@ Not needed from you, already read: the CGST Act, the Companies Act's Schedules I
 
 ## 0g. THE SESSION RECORD: 29 November 2026, evening (IST), questions answered from the owner's phone
 
-1. **The 163 old branches (POST-A-563): (a).** Claude adds a one-click job the owner runs once; it deletes exactly those branches.
+1. **The 163 old branches (POST-A-563): (a). BUILT 7-12-2026 (IST):** the job is in the Actions tab as "Delete the old branches (run by hand)"; it lists by default and deletes only when "delete" is chosen, and on 7-12-2026 it listed exactly 163. Claude adds a one-click job the owner runs once; it deletes exactly those branches.
 2. **A bank rule that names an expense ledger and says nothing about GST (POST-A-496): (a).** Every such rule must state its GST answer, and a line from an older silent rule waits for a person.
 3. **What a locked year and a filed return must refuse (S5, POST-B-170): PARKED FOR RESEARCH WITH THE OWNER, NOTHING DECIDED.** The owner's rule: the product follows Indian law, never what is convenient, so the readings are taken from the primary texts together when the owner has a laptop (the government sites are refused from Claude's environment). What was read that evening is SECONDARY (professional commentary and the software makers' help pages) and decides nothing:
    - a filed GSTR-1 or GSTR-3B is not revised; a correction is an amendment in a later return (GSTR-1 Table 9A for invoices) until 30 November after the year or the annual return, whichever is earlier (Notification 18/2022-Central Tax, as reported);

@@ -1,0 +1,41 @@
+# The old branches the owner approved deleting on 29-11-2026 (POST-A-563): run by hand from the Actions tab, once.
+#
+# "list" (the default) prints what would go and why each other branch stays, and deletes nothing. "delete" deletes exactly that
+# list: branches whose pull request, closed or merged by 27-11-2026 (India time) when they were counted, had the branch's own tip
+# as its last commit. A branch with an open pull request, commits no pull request carried, no pull request at all, or a pull
+# request closed after that day stays. The rule is apps/api/scripts/old_branches.py, tested by
+# apps/api/tests/test_the_old_branch_clean_up_deletes_only_what_was_counted.py.
+name: Delete the old branches (run by hand)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "list: show what would be deleted and delete nothing. delete: delete exactly that list."
+        required: true
+        default: list
+        type: choice
+        options:
+          - list
+          - delete
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: delete-old-branches
+  cancel-in-progress: false
+
+jobs:
+  old-branches:
+    name: the old branches (${{ inputs.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: list, or delete, the old branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: python3 apps/api/scripts/old_branches.py --mode "${{ inputs.mode }}"
