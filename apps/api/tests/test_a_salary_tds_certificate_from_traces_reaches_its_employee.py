@@ -227,3 +227,43 @@ def test_the_pan_reader_takes_one_pan_shaped_word_and_nothing_else():
     assert C.pan_in_name("XABCDE1234F.pdf") is None, "a PAN inside a longer word is not a PAN"
     assert C.pan_in_name("ABCDE1234F ABCDE1234F.pdf") == "ABCDE1234F", "the same PAN twice is one PAN"
     assert C.pan_in_name("Form16.pdf") is None
+
+
+# ── the TDS certificate register is marked issued when a certificate is shown (POST-A-623) ─────────────────────────────────
+
+def _register(monkeypatch, *rows):
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    for r in rows:
+        db.seed("tds_certificates", {"firm_id": FIRM, "client_id": CLIENT, "certificate_type": "16", "financial_year": "2025-26",
+                                     "deductee_pan": "ABCDE1234F", "status": "pending", "issued_at": None, **r})
+    monkeypatch.setattr(C, "_register_db", lambda: db)
+    return db
+
+
+def test_showing_a_form_16_marks_its_register_row_issued_and_only_that_row(monkeypatch):
+    db = _register(monkeypatch, {"id": "mine"}, {"id": "other-year", "financial_year": "2024-25"},
+                   {"id": "someone-else", "deductee_pan": "ZZZZZ9999Z"}, {"id": "downloaded", "status": "downloaded",
+                                                                           "financial_year": "2023-24"})
+    cid = _upload("ABCDE1234F.pdf")["rows"][0]["id"]
+    done = C.show_certificates(C.ShowIn(certificate_ids=[cid]), current_user=PARTNER)["data"]
+    assert done["register"] == [{"id": cid, "register": "marked", "why": None}]
+    rows = {r["id"]: r for r in db.rows("tds_certificates")}
+    assert rows["mine"]["status"] == "issued" and rows["mine"]["issued_at"]
+    assert [rows[k]["status"] for k in ("other-year", "someone-else", "downloaded")] == ["pending", "pending", "downloaded"]
+
+
+def test_a_certificate_with_no_register_row_is_shown_and_says_so(monkeypatch):
+    _register(monkeypatch)
+    cid = _upload("ABCDE1234F.pdf")["rows"][0]["id"]
+    done = C.show_certificates(C.ShowIn(certificate_ids=[cid]), current_user=PARTNER)["data"]
+    assert done["shown"] == [cid] and done["register"][0]["register"] == "not_marked"
+    assert "No pending row" in done["register"][0]["why"]
+
+
+def test_a_year_under_the_2025_act_is_shown_and_the_register_is_not_touched(monkeypatch):
+    db = _register(monkeypatch, {"id": "mine", "financial_year": "2026-27"})
+    cid = _upload("ABCDE1234F.pdf", fy="2026-27")["rows"][0]["id"]
+    done = C.show_certificates(C.ShowIn(certificate_ids=[cid]), current_user=PARTNER)["data"]
+    assert done["shown"] == [cid] and "Form 130" in done["register"][0]["why"]
+    assert db.rows("tds_certificates")[0]["status"] == "pending"

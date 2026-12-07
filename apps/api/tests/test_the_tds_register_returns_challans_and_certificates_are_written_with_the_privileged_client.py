@@ -43,7 +43,9 @@ TABLES = frozenset({"tds_deductions", "tds_returns", "tds_challans", "tds_certif
 WRITE_VERBS = frozenset({"insert", "update", "upsert", "delete"})
 
 #: How many write sites each table has today. A change that adds or removes one updates this, so the rule is read against the real count.
-WRITE_SITES = {"tds_deductions": 7, "tds_returns": 3, "tds_challans": 4, "tds_certificates": 1}
+#: tds_certificates 2 since 7-12-2026: the salary-certificate show door marks the register's Form 16 row issued (POST-A-623), on
+#: the privileged client labelled with the person, naming the firm and the client.
+WRITE_SITES = {"tds_deductions": 7, "tds_returns": 3, "tds_challans": 4, "tds_certificates": 2}
 
 
 def _table_call_of(verb_call: ast.Call) -> ast.Call | None:
