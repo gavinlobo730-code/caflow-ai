@@ -192,6 +192,7 @@ from the same Gazette copies (owner list rows D11d to D11h); these are the copie
 | Files | What they are |
 |---|---|
 | `code-on-wages-2019-bonus-sections.txt` | the Code on Wages, 2019: section 2 (definitions, among them "wages" in clause (y)), 26 (eligibility, the minimum and the maximum bonus, the calculation ceiling), 27 (proportionate reduction), 28 (working days), 29 (disqualification), 32, 33 and 36 (gross profits, available surplus, set on and set off), 39 (time limit for payment) and 69 (repeal of the Payment of Bonus Act 1965 and savings) |
+| `mole-faqs-code-on-wages-2026-01.txt` | the Labour Ministry's FAQs on the Code on Wages, January 2026, from labour.gov.in (address, SHA-256 and size in the file): Q4 says allowances above the notified percentage are added back to wages, "increasing the base for PF, gratuity, and bonus" (POST-A-656, POST-A-666) |
 
 ### `partnership-and-llp/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the
