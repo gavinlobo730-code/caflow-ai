@@ -33,11 +33,13 @@ from pydantic import BaseModel, Field
 from fastapi import HTTPException
 
 from core.authz import assert_client_access
+from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from core.permissions import can_user, rbac
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
 from domain.income_tax.itr_workflow import MAY_BECOME_FILED as _ITR_MAY_BECOME_FILED
+from domain.practice.compliance_overdue import is_settled
 from services import filing_demo
 from services.filing_demo.common import filing_simulation_enabled, honest_reference
 
@@ -201,7 +203,9 @@ def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
         rows = (db.table("mca_filings").select("id, client_id, status")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     else:
-        rows = (db.table("payroll_runs").select("id, client_id, status, month, total_esi_paise")
+        # A payroll table is read with the privileged client (POST-A-339); the firm is named here and the caller's client is
+        # asserted before this read and compared after it.
+        rows = (privileged_for(db).table("payroll_runs").select("id, client_id, status, month, total_esi_paise")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     return rows[0] if rows else {}
 
@@ -250,7 +254,7 @@ def _close_the_pf_deadline(run: dict, reference: str, filed_on: str, current_use
     rows = (get_supabase().table("compliance_records").select("id, status")
             .eq("firm_id", current_user["firm_id"]).eq("client_id", str(run["client_id"]))
             .eq("obligation_type", "EPF_DEPOSIT").eq("period_start", f"{month}-01").limit(1).execute().data or [])
-    if rows and rows[0].get("status") not in ("Filed", "Completed"):
+    if rows and not is_settled(rows[0].get("status")):
         from routers import compliance_ops
         compliance_ops.mark_filed_obligation(record_id=str(rows[0]["id"]), current_user=current_user,
                                              body=compliance_ops.MarkFiledBody(acknowledgement_no=reference,
