@@ -160,7 +160,7 @@ What lives where, as the repository records it. **Never write a value into this 
 | Groq and Gemini keys | Render, `GROQ_API_KEY`, `GEMINI_API_KEY` | `apps/api/domain/ai/groq_text.py`, `apps/api/domain/ai/gemini_vision.py` | spend and a quota; rotate in the provider's console, then Render. AI features stop until Render has the new one |
 | `RESEND_API_KEY` | Render | the mail door | someone sending as the product; rotate in Resend, then Render |
 | Sentry DSN | Render `SENTRY_DSN`; build variable `NEXT_PUBLIC_SENTRY_DSN` | the SDK | a send-only identifier, not a secret. Rotate only if events are being flooded |
-| the smoke account's password | GitHub secret `SMOKE_PASSWORD`, and the Supabase user itself | `.github/workflows/smoke.yml` | a real user's login. Change it in Supabase and in the secret |
+| the smoke account's password | GitHub secret `SMOKE_PASSWORD`, and the Supabase user itself | `.github/workflows/smoke.yml` and the robot CA, `.github/workflows/robot-ca.yml` | a real user's login. Change it in Supabase and in the secret |
 | payment-provider secrets (`RAZORPAY_*`) | not declared in `render.yaml` on purpose (`apps/api/tests/test_render_manifest_matches_code.py`, its exemption map) | the payment service | [FILL IN: where they are held] |
 
 **The service-role key, step by step** (the Supabase steps are from memory; see the note at the top):
@@ -233,7 +233,7 @@ Restoring into a **new** project and comparing is safer than restoring in place,
 | backend errors to Sentry | wired; `/health` says `error_reporting` on or off. The alert **rules** are to be created by a person (`docs/operations/error-tracking.md` §4) | [FILL IN: created? by whom? who is paged] |
 | browser errors to Sentry | wired in code; needs the `NEXT_PUBLIC_SENTRY_DSN` build variable on the Pages project | [FILL IN] |
 | an external monitor on `/ready` and on the product's website | UptimeRobot, free plan, every five minutes, since 3-12-2026 (the website from about 15:00 IST, `/ready` from 16:43 IST; POST-B-050); it checks with HEAD, which both probes answer | the owner, by e-mail and the UptimeRobot phone app (both tested with the monitor's Test Notification on 3-12-2026) |
-| the API smoke, every six hours | `.github/workflows/smoke.yml`; it **skips green** without its secrets, so a green run proves nothing until they are set | whoever GitHub emails about a failed workflow: [FILL IN] |
+| the API smoke, every night at 02:43 IST as the robot CA's first job (every six hours until 7-12-2026) | `.github/workflows/smoke.yml`, called by `.github/workflows/robot-ca.yml`; it **skips green** without its secrets, so a green run proves nothing until they are set | whoever GitHub emails about a failed workflow: [FILL IN] |
 | the nightly screen walk | `.github/workflows/smoke-walk.yml`; not a required check | [FILL IN] |
 | the live redirect check | `.github/workflows/live-redirects.yml`, every six hours | [FILL IN] |
 | the scheduler wake | `.github/workflows/wake-before-scheduler.yml` | nobody: it only pings |
