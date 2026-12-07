@@ -7,6 +7,7 @@ import {
   MessageSquare, Clock, Trash2,
 } from "lucide-react";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import Link from "next/link";
 import { api } from "@/lib/api";
 import { BORDER, BRAND, BRAND_SURFACE } from "@/lib/design/tokens";
 import { formatDate } from "@/lib/dates/format";
@@ -35,6 +36,33 @@ interface Message {
   content: string;
   feedback_rating?: number;
   created_at: string;
+  /** What the server kept beside a reply (POST-A-646): the screens behind a firm-wide answer's figures, or, for a question
+   *  about one client, the clients it named, which this screen offers to ask inside. */
+  metadata?: {
+    links?: { label: string; href: string }[];
+    ask_inside_client?: { id: string; client_name: string }[];
+  };
+}
+
+type ClientChoice = { id: string; client_name?: string };
+
+/** A question about one client is asked inside that client (POST-A-646): a picker of the clients this person may open (the
+ *  server's list, already narrowed to them), starting at the one the question named, and a link into its assistant. */
+function AskInsideClient({ named, clients }: { named: { id: string; client_name: string }[]; clients: ClientChoice[] }) {
+  const choices = clients.length ? clients : named;
+  const [chosen, setChosen] = useState<string>(named[0]?.id ?? choices[0]?.id ?? "");
+  if (!choices.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
+      <label htmlFor={`ask-inside-${named[0]?.id ?? "client"}`} className="text-2xs text-ps-label">Ask inside</label>
+      <select id={`ask-inside-${named[0]?.id ?? "client"}`} value={chosen} onChange={(e) => setChosen(e.target.value)}
+        className="text-xs border border-ps-border rounded px-2 py-1 bg-white text-ps-ink">
+        {choices.map((c) => <option key={c.id} value={c.id}>{c.client_name ?? c.id}</option>)}
+      </select>
+      <Link href={`/ai-assistant?client=${encodeURIComponent(chosen)}`}
+        className="text-2xs font-medium text-brand underline underline-offset-2">Open its assistant</Link>
+    </div>
+  );
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -75,7 +103,9 @@ function relativeAge(s: string) {
 
 // ── Message bubble ────────────────────────────────────────────────────────────
 
-function MessageBubble({ msg, onRate }: { msg: Message; onRate: (id: string, rating: number) => void }) {
+function MessageBubble({ msg, onRate, clients }: {
+  msg: Message; onRate: (id: string, rating: number) => void; clients: ClientChoice[];
+}) {
   const isUser = msg.role === "user";
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"} mb-4`}>
@@ -97,6 +127,17 @@ function MessageBubble({ msg, onRate }: { msg: Message; onRate: (id: string, rat
             }</p>
           ))}
         </div>
+        {!isUser && (msg.metadata?.ask_inside_client?.length ?? 0) > 0 && (
+          <AskInsideClient named={msg.metadata!.ask_inside_client!} clients={clients} />
+        )}
+        {!isUser && (msg.metadata?.links?.length ?? 0) > 0 && (
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
+            <span className="text-3xs text-ps-hint">Where these figures are:</span>
+            {msg.metadata!.links!.map((l) => (
+              <Link key={l.href} href={l.href} className="text-3xs font-medium text-brand underline underline-offset-2">{l.label}</Link>
+            ))}
+          </div>
+        )}
         {!isUser && (
           <div className="flex items-center gap-2 mt-1.5 px-1">
             <span className="text-3xs text-ps-hint">{relativeAge(msg.created_at)}</span>
@@ -127,6 +168,17 @@ export default function CopilotPage() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConv, setActiveConv] = useState<string | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
+  // The clients this person may open, for the "ask inside the client" picker (POST-A-646). A failed list offers only the
+  // clients the question named.
+  const [clients, setClients] = useState<ClientChoice[]>([]);
+  useEffect(() => {
+    let live = true;
+    api.clients.list().then((res) => {
+      const rows = (res as { data?: { clients?: unknown } } | null)?.data?.clients;
+      if (live) setClients(Array.isArray(rows) ? (rows as ClientChoice[]) : []);
+    }).catch(() => { if (live) setClients([]); });
+    return () => { live = false; };
+  }, []);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -414,7 +466,7 @@ export default function CopilotPage() {
                 ) : (
                   <div className="max-w-3xl mx-auto">
                     {messages.map((msg: Message) => (
-                      <MessageBubble key={msg.id} msg={msg} onRate={(id, rating) => { void rateMessage(id, rating); }} />
+                      <MessageBubble key={msg.id} msg={msg} clients={clients} onRate={(id, rating) => { void rateMessage(id, rating); }} />
                     ))}
                     {sending && (
                       <div className="flex justify-start mb-4">
