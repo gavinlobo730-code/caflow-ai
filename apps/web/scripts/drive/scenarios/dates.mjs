@@ -2043,23 +2043,8 @@ export async function openDataProtectionCloseBreach(env) {
   await env.page.getByLabel("Close the breach on", { exact: true }).check();
 }
 
-// POST-B-324: the central list of due-date extensions, on the platform pages. Every date is one a person reads off a notification.
-async function atPlatformExtensions(env) {
-  const { page, stub } = env;
-  stub.route({ method: "GET", re: /api\/platform\/me$/, reply: () => ok({ is_platform_admin: true }) });
-  stub.route({ method: "GET", re: /api\/platform\/stats$/, reply: () => ok({ total_firms: 0, active_firms: 0, suspended_firms: 0, total_users: 0, total_clients: 0 }) });
-  stub.route({ method: "GET", re: /api\/platform\/firms$/, reply: () => ok([]) });
-  stub.route({ method: "GET", re: /api\/platform\/purge-requests$/, reply: () => ok({ waiting: [], ended: [] }) });
-  stub.route({ method: "GET", re: /api\/platform\/due-date-extensions$/, reply: () => ok({ rows: [], total: 0, obligation_types: ["GSTR1", "GSTR3B"] }) });
-  stub.route({ method: "POST", re: /api\/platform\/due-date-extensions$/, reply: (req, body) => ok({ extension: { id: "ext-1", ...JSON.parse(body) }, obligations_moved: 0 }) });
-  await page.goto(`${env.base}/platform/`, { waitUntil: "networkidle" });
-}
-export async function openPlatformExtension(env) {
-  await atPlatformExtensions(env);
-  await env.page.getByLabel("Obligation", { exact: true }).selectOption("GSTR3B");
-  await env.page.getByLabel("Notification, as cited", { exact: true }).fill("Notification No. 99/2026-Central Tax");
-  await env.page.getByLabel("What was read, where and when", { exact: true }).fill("the notification as published, read on 18-11-2026");
-}
+// POST-B-324's form for a due-date extension is gone (POST-A-653): an extension is recorded in the product's code, so the
+// platform panel has no date box left to drive.
 
 const EDITORS = [
   // POST-B-009: the data-protection registers.
@@ -2084,19 +2069,6 @@ const EDITORS = [
       { box: (p) => p.getByLabel("Closed on", { exact: true }), label: "Closed on", key: "closed_on", full: "03/10/2026", iso: "2026-10-03" },
     ],
     save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /api\/data-protection\/breaches\/dpb-1$/,
-  },
-  // POST-B-324: the central list of due-date extensions.
-  {
-    id: "platform-extension", title: "Platform > Due-date extensions: the periods covered, the extended date and the notification's date",
-    open: openPlatformExtension, eachField: true,
-    cleared: "Give the obligation, the first and last period it covers, the extended date and the date of the notification.",
-    fields: [
-      { box: (p) => p.getByLabel("First period it covers", { exact: true }), label: "First period it covers", key: "covers_from", full: "01/10/2026", iso: "2026-10-01" },
-      { box: (p) => p.getByLabel("Last period it covers", { exact: true }), label: "Last period it covers", key: "covers_to", full: "01/11/2026", iso: "2026-11-01" },
-      { box: (p) => p.getByLabel("Extended due date", { exact: true }), label: "Extended due date", key: "extended_due_date", full: "30/11/2026", iso: "2026-11-30" },
-      { box: (p) => p.getByLabel("Date of the notification", { exact: true }), label: "Date of the notification", key: "notification_date", full: "18/11/2026", iso: "2026-11-18" },
-    ],
-    save: (p) => p.getByRole("button", { name: "Record the extension", exact: true }), write: /api\/platform\/due-date-extensions$/,
   },
   {
     id: "journal", title: "journal editor", open: openJournal,
