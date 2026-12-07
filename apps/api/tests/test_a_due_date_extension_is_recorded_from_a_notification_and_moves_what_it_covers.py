@@ -20,7 +20,6 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi import HTTPException
 
 import routers.due_date_extensions as F
 import routers.platform as P
