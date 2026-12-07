@@ -294,9 +294,14 @@ def obligation_not_required(record_id: str, body: ReopenBody,
     `compliance.approve`, like the reopen door, because it takes an obligation off every count of what is late. It records
     nothing as filed and locks no period. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT."""
     _assert_obligation_scope(current_user, record_id)
+
+    def books(record: dict) -> tuple[bool, str]:
+        answer = tds_month_books.read(db_provider.request_db_or_none(), firm_id=current_user["firm_id"], record=record)
+        return answer.state == tds_month_books.NO_TAX, answer.sentence
+
     try:
         updated = compliance_record_service.mark_not_required(
-            record_id, body.reason, firm_id=current_user["firm_id"], actor=current_user)
+            record_id, body.reason, firm_id=current_user["firm_id"], actor=current_user, books=books)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.message) from e
     except NotFoundError as e:

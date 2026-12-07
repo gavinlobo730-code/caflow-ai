@@ -92,6 +92,16 @@ def test_the_door_takes_both_deposits_and_the_screen_is_told():
     assert crs.NO_TAX_DEDUCTED_OBLIGATION_TYPES == books.TYPES
 
 
+def test_the_door_refuses_a_month_when_nobody_hands_it_the_books():
+    """The rule layer cannot ask the books itself: a caller that hands it no answer gets a refusal, never a record."""
+    MOCK_COMPLIANCE_RECORDS.clear()
+    rec = _month(books.SALARY)
+    with pytest.raises(crs.ValidationError, match="could not be asked"):
+        crs.compliance_record_service.mark_not_required(rec["id"], REASON, firm_id="F1")
+    assert _status(rec) == "Not Started"
+    MOCK_COMPLIANCE_RECORDS.clear()
+
+
 @pytest.mark.parametrize("slips,ok", [((0, 0), True), ((0, 125000), False)])
 def test_a_finalised_salary_run_decides(world, slips, ok):
     client, db = world
@@ -144,7 +154,8 @@ def test_a_month_not_over_waits(world):
 
 def test_books_that_cannot_be_read_are_not_taken_as_nothing(world, monkeypatch):
     client, _db = world
-    monkeypatch.setattr(crs, "_filing_db", lambda: None)
+    import routers.compliance_ops as ops
+    monkeypatch.setattr(ops.db_provider, "request_db_or_none", lambda: None)
     rec = _month(books.NON_SALARY)
     r = _post(client, rec)
     assert r.status_code == 422 and "could not be read" in r.json()["detail"] and _status(rec) == "Not Started"

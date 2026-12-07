@@ -600,7 +600,7 @@ class ComplianceRecordService:
         return {**updated, "risk_score": _compute_risk_score(updated)}
 
     def mark_not_required(self, record_id: str, reason: str, firm_id: Optional[str] = None,
-                          actor: Optional[dict] = None) -> dict:
+                          actor: Optional[dict] = None, books=None) -> dict:
         """Record that an obligation the calendar carries is not owed by this client (POST-A-267, item 4; migration 670).
 
         The calendar generates the four advance-tax instalments for every client with the engagement, while a §44AD or §44ADA
@@ -611,7 +611,11 @@ class ComplianceRecordService:
         row's notes and in the audit log. It is offered only on the types in `NOT_REQUIRABLE_OBLIGATION_TYPES`, only on an open
         obligation (a filed one is reopened first, by its own door), and a person takes it back with `mark_required_again`.
 
-        Written with the status it was read at as a condition, so a change made in between (somebody filed it) is not overwritten."""
+        Written with the status it was read at as a condition, so a change made in between (somebody filed it) is not overwritten.
+
+        A monthly TDS deposit (`NO_TAX_DEDUCTED_OBLIGATION_TYPES`, POST-A-674) is recorded only where the books hold no tax for its
+        month: `books(record)` answers `(no_tax, sentence)` and is handed in by the caller (the route passes
+        `services/tds_month_books`, which this layer may not import), and with no answer to ask the door refuses."""
         record = self.get_record(record_id, firm_id=firm_id)
         why = _reason_or_refuse(reason, "Say why this obligation is not required of the client. The reason is kept on the "
                                         "obligation and in the audit log.")
@@ -630,10 +634,12 @@ class ComplianceRecordService:
                                             "Reopen it first if the filing was recorded in error.")
         if otype in NO_TAX_DEDUCTED_OBLIGATION_TYPES:
             # The books first: a month whose books hold tax owes it, and a month not over, or with a draft run, may yet.
-            from services import tds_month_books
-            books = tds_month_books.read(_filing_db(), firm_id=firm_id or record.get("firm_id") or "", record=record)
-            if books.state != tds_month_books.NO_TAX:
-                raise ValidationError("status", books.sentence)
+            if books is None:
+                raise ValidationError("status", "What the books hold for this month could not be asked, so nothing can be recorded "
+                                                "about it yet.")
+            no_tax, sentence = books(record)
+            if not no_tax:
+                raise ValidationError("status", sentence)
         return self._move_with_reason(record, firm_id, actor, why, to_status=NOT_REQUIRED, verb="Recorded as not required",
                                       event="not_required", tone="info")
 
