@@ -55,12 +55,16 @@ def test_a_capital_good_has_no_stock_to_open_or_reorder(field, value, words):
 
 
 def test_the_edit_door_refuses_the_same_on_a_capital_good():
+    from routers.service_catalogue import _refuse_stock_on_a_capital_good as refuse
+    for key, words in (("opening_qty_units", "opening stock"), ("opening_cost_paise", "opening cost"),
+                       ("reorder_level_units", "reorder level"), ("alternate_unit", "second unit")):
+        with pytest.raises(HTTPException) as e:
+            refuse({"kind": "capital_good"}, {key: 1 if key != "alternate_unit" else "SET"})
+        assert e.value.status_code == 422 and words in e.value.detail
+    refuse({"kind": "good"}, {"opening_qty_units": 5})
+    refuse({"kind": "capital_good"}, {"name": "Cutter"})
     src = (API / "routers/service_catalogue.py").read_text(encoding="utf-8")
-    body = src[src.index("if is_capital_good(owned_row.get(\"kind\")):"):]
-    body = body[:body.index("extra, problem = _alternate_unit_problem")]
-    for key in ("opening_qty_units", "opening_cost_paise", "reorder_level_units", "alternate_unit"):
-        assert f'"{key}"' in body
-    assert "status_code=422" in body
+    assert "_refuse_stock_on_a_capital_good(owned_row, patch)" in src, "the edit door no longer asks"
 
 
 def _seed(db, kind):
