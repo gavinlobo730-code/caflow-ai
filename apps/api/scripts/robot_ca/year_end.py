@@ -80,7 +80,7 @@ class YearEnd:
         self.client = client_id
         for fy in self._years_ended_before(until):
             self.api.doing = f"reading the self-assessment tax paid for {fy}"
-            for c in rows(self.api.get("/api/income-tax/self-assessment", {"client_id": client_id, "financial_year": fy}),
+            for c in rows(self.api.get("/api/income-tax/self-assessment", {"client_id": client_id, "fy": fy}),
                           "challans"):
                 self.sa_paid.append({"paid_date": str(c.get("deposit_date"))[:10], "challan_number": c.get("challan_serial_no"),
                                      "paid_amount_paise": int(c.get("total_paise") or 0)})
@@ -248,7 +248,7 @@ class YearEnd:
 
     def self_assessment(self, fy: str, d: date) -> None:
         self.api.doing = f"looking for the self-assessment tax of {fy}"
-        found = rows(self.api.get("/api/income-tax/self-assessment", {"client_id": self.client, "financial_year": fy}),
+        found = rows(self.api.get("/api/income-tax/self-assessment", {"client_id": self.client, "fy": fy}),
                      "challans")
         if found:
             return
@@ -266,7 +266,7 @@ class YearEnd:
     def return_of_income(self, fy: str, d: date) -> None:
         ay = f"{int(fy[:4]) + 1}-{(int(fy[:4]) + 2) % 100:02d}"
         self.api.doing = f"looking for the return of income for {fy}"
-        filings = [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client, "financial_year": fy}))
+        filings = [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client}))
                    if f.get("financial_year") == fy]
         filing = filings[0] if filings else None
         if filing and filing.get("status") == "filed":
