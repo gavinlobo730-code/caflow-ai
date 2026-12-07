@@ -80,6 +80,8 @@ class _Product:
         self.catalogue: dict[str, str] = {}
         self.uploaded: list[dict] = []
         self.matched: set[str] = set()
+        #: The payroll runs as the server holds them: the robot reads them again after each change it makes (7-12-2026).
+        self.runs: dict[str, dict] = {}
 
     def _door(self, method: str, path: str):
         for m, rx, model, form in self.doors:
@@ -92,6 +94,8 @@ class _Product:
         return {"id": f"id-{self._n:05d}", "status": "draft", **fields}
 
     def get(self, path: str, params=None):
+        if path == "/api/payroll/runs":
+            return {"runs": [dict(r) for r in self.runs.values()]}
         if path == "/api/inventory/stock-summary":
             return {"items": [{"service_catalogue_id": i, "qty_units": "100000"} for i in self.catalogue.values()]}
         if path == "/api/compliance/obligations":
@@ -168,10 +172,14 @@ class _Product:
                     "total_cess_paise": 0, "tax_liability_paise": 0, "itc_claimed_paise": 0, "net_tax_paise": 0,
                     "rcm_cash_paise": 0, "cash_payable_paise": 0, "credit_ledger": {}, "validation_errors": []}
         if method == "POST" and path == "/api/payroll/runs":
-            return self._new(**body, total_net_paise=1_50_000_00, total_tds_paise=12_000_00, total_esi_paise=1_200_00)
+            run = self._new(**body, total_net_paise=1_50_000_00, total_tds_paise=12_000_00, total_esi_paise=1_200_00)
+            self.runs[run["id"]] = run
+            return {k: v for k, v in run.items() if k != "total_net_paise"}   # a write's answer need not carry every figure
         if method == "POST" and path.endswith("/finalize"):
+            self.runs[path.split("/")[4]].update(status="finalized", journal_entry_id=JE_ACCRUAL)
             return {"status": "finalized", "journal_entry_id": JE_ACCRUAL}
         if method == "POST" and path.endswith("/disburse"):
+            self.runs[path.split("/")[4]].update(status="paid", disbursement_journal_entry_id=JE_SALARY)
             return {"status": "paid", "disbursement_journal_entry_id": JE_SALARY}
         if method == "POST" and path == "/api/tds-workspace/deductions":
             return self._new(tds_amount_paise=2_000_00)
