@@ -15,6 +15,17 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0o. 7 DECEMBER 2026 (IST): four documents only you can fetch, and three things to know
+
+This environment is refused by the sites that hold these, so the items wait on a copy from you (a PDF or screenshots, as on the night of 6 to 7 December):
+
+1. **The two AI providers' data terms (POST-A-641).** Groq's "Your Data" page (console.groq.com, Docs, Your Data) and the "Paid Services" part of Google's Gemini API Additional Terms of Service. The new sentence on every AI screen says what each does with a CA's content, so it is written from these pages as they read on the day it ships. Until then the screens keep their current notice.
+2. **The Labour Ministry's FAQs of 16 March 2026 and PIB release 2192463 (POST-A-656).** Whether the Code's one-half test runs month by month and counts a one-time bonus, overtime and commission. The January 2026 FAQs were read (they confirm the added-back allowances raise the base for PF, gratuity and bonus) and are stored.
+3. **The instructions to ITR-3, ITR-5 and ITR-6 for AY 2026-27 (POST-A-657).** From incometaxindia.gov.in (Downloads, then Income Tax Returns, the instructions PDF beside each form). The e-filing site's validation rules were read and do not settle the Part A placements.
+4. **The clause 35 pages of the ICAI Guidance Note on Tax Audit, latest edition (POST-A-659).** How the percentage of yield is taken.
+
+**To know:** (a) the robot recorded six simulated nil GSTR-1 and six nil GSTR-3B for April to September 2025 in its demo company, before the date the company began; they are marked as simulations, and removing them needs your go-ahead (I recommend removing them). (b) The robot now works through its company's year and has already found and fixed two product defects today (a client's update answer and the ESI walk-through's record date). (c) One item waits for a date, not for you: the old redirect file can go after 20 December 2026 (POST-A-652).
+
 ## 0n. THE NIGHT OF 6 TO 7 DECEMBER 2026 (IST): what you decided and what arrived
 
 1. **Checked with you and closed:** two-step sign-in covers all four staff roles (POST-C-219); the tester's sign-in problem was the one fixed on 19 November and your live password change worked (POST-C-215); GitHub deletes old branches by itself; the client-page change is live and every one of 215 pages answered (POST-B-055; the old redirect file goes after two weeks, POST-A-652).
