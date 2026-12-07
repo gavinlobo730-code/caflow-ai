@@ -215,6 +215,10 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         "/api/copilot/chat",
         "/api/copilot/conversations",
         "/api/copilot/conversations/{conversation_id}/archive",
+        # Deleting a conversation (POST-A-645) removes the caller's OWN conversation and nothing else: another member's
+        # answers not found, and the deletion is written to the audit log. Whoever may start a conversation may take it away,
+        # so it carries the level that starting one does; a Reviewer's chat is theirs to delete.
+        "/api/copilot/conversations/{conversation_id}",
         "/api/copilot/conversations/{conversation_id}/messages",
         "/api/copilot/messages/{message_id}/feedback",
     }
