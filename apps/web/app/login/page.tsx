@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { chosenAuthenticator, rememberAuthenticator, rememberedAuthenticator, verifiedAuthenticators,
+  type Authenticator } from "@/lib/auth/authenticatorChoice";
 import AuthenticatorResetRequest from "@/components/auth/AuthenticatorResetRequest";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Shield, Zap, TrendingUp, ArrowRight } from "lucide-react";
@@ -49,6 +51,9 @@ export default function LoginPage() {
   // own dead end.
   const [mfaFactorLoadFailed, setMfaFactorLoadFailed] = useState(false);
   const mfaFactorReady = mfaFactorId !== "";
+  // A person with two or more authenticator apps chooses which one the code comes from, by the name they gave it, and the choice
+  // is remembered on this browser (POST-A-647). With one app nothing is asked, as before.
+  const [authenticators, setAuthenticators] = useState<Authenticator[]>([]);
   // A lost authenticator is asked about from this step (POST-A-006): the person is signed in at the password level, which
   // is all the request needs, and it is the one place a locked-out person is.
   const [askingForReset, setAskingForReset] = useState(false);
@@ -60,8 +65,10 @@ export default function LoginPage() {
   useEffect(() => {
     if (mfaStep && !mfaFactorReady && !mfaFactorLoadFailed) {
       supabase.auth.mfa.listFactors().then(({ data }) => {
-        const totp = ((data as { totp?: { id: string }[] } | null)?.totp ?? [])[0];
-        if (totp) setMfaFactorId(totp.id);
+        const apps = verifiedAuthenticators(data);
+        const first = chosenAuthenticator(apps, rememberedAuthenticator());
+        setAuthenticators(apps);
+        if (first) setMfaFactorId(first);
         else setMfaFactorLoadFailed(true);
       }).catch(() => setMfaFactorLoadFailed(true));
     }
@@ -102,7 +109,14 @@ export default function LoginPage() {
         factorId: mfaFactorId,
         code: mfaCode.trim(),
       });
-      if (error) { setError("Invalid code — check your authenticator app and try again."); setLoading(false); return; }
+      if (error) {
+        const app = authenticators.length > 1 ? authenticators.find((a) => a.id === mfaFactorId)?.name : undefined;
+        setError(app ? `Invalid code for ${app}. Check that the code is from that app, or choose the other one above.`
+                     : "Invalid code — check your authenticator app and try again.");
+        setLoading(false);
+        return;
+      }
+      rememberAuthenticator(mfaFactorId);
       // Session is now aal2; onAuthStateChange clears mfaPending and AuthGuard
       // routes onward. Push as well for immediacy.
       router.push("/");
@@ -171,6 +185,19 @@ export default function LoginPage() {
             {mfaStep ? (
               <>
               <form onSubmit={handleMfaSubmit} className="space-y-5">
+                {authenticators.length > 1 && (
+                  <div className="space-y-1.5">
+                    <label htmlFor="login-mfa-app" className="block text-sm font-semibold text-ps-ink">Authenticator app</label>
+                    <select
+                      id="login-mfa-app" value={mfaFactorId}
+                      onChange={(e) => { setMfaFactorId(e.target.value); setError(null); }}
+                      className="w-full bg-white border border-ps-border rounded-lg px-3 py-2.5 text-sm text-ps-ink outline-none focus:border-brand focus:ring-4 focus:ring-brand/[0.08]"
+                    >
+                      {authenticators.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                    <p className="text-xs text-ps-label">You have more than one. Choose the app you will read the code from; this browser remembers it.</p>
+                  </div>
+                )}
                 <div className="space-y-1.5">
                   <label htmlFor="login-mfa-code" className="block text-sm font-semibold text-ps-ink">Authentication code</label>
                   {/* `one-time-code` is what makes a phone offer the code from an SMS

@@ -54,6 +54,9 @@ export type PromptOptions = ConfirmOptions & {
   required?: boolean;
   /** A textarea instead of a one-line input — for a reason that may be a sentence or two. */
   multiline?: boolean;
+  /** A choice asked above the box (POST-A-647: which authenticator app the code is from). The prompt still answers with the text;
+   *  it starts at `value`, and the caller hears every change through `onChange`. */
+  choice?: { label: string; options: { value: string; label: string }[]; value: string; onChange: (value: string) => void };
 };
 
 type PendingConfirm = ConfirmOptions & {
@@ -124,6 +127,24 @@ function dismiss() {
   notify();
 }
 
+/** The choice above a prompt's box, with its own state; the caller hears it through `onChange`. */
+function PromptChoice({ choice }: { choice: NonNullable<PromptOptions["choice"]> }) {
+  const [value, setValue] = React.useState(choice.value);
+  return (
+    <div className="px-6 pb-3 space-y-1">
+      <label htmlFor="confirm-dialog-choice" className="block text-xs font-semibold text-ps-ink">{choice.label}</label>
+      <select
+        id="confirm-dialog-choice"
+        value={value}
+        onChange={(e) => { setValue(e.target.value); choice.onChange(e.target.value); }}
+        className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
+      >
+        {choice.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </div>
+  );
+}
+
 /** The text box, with its own state so typing does not re-render the host. */
 function PromptField({ state }: { state: PendingPrompt }) {
   const [text, setText] = React.useState(state.defaultValue ?? "");
@@ -144,6 +165,7 @@ function PromptField({ state }: { state: PendingPrompt }) {
 
   return (
     <>
+      {state.choice && <PromptChoice choice={state.choice} />}
       <div className="px-6 pb-5">
         {state.multiline ? (
           <textarea
