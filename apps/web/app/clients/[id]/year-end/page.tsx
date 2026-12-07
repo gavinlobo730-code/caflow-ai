@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { errorMessage } from "@/lib/api";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
@@ -61,6 +62,9 @@ async function apiFetch(path: string, opts?: RequestInit) {
       ...(opts?.headers ?? {}),
     },
   }, doing);
+  // A failed status is read by lib/api's `errorMessage`, the one reader of a refusal: FastAPI's `{detail}` carries no `error`, so the
+  // server's sentence was lost and the screen said its own fallback or nothing (POST-A-650).
+  if (!res.ok) return { success: false, data: null, error: await errorMessage(res) };
   return jsonPlain<UntypedJson>(res, doing);
 }
 

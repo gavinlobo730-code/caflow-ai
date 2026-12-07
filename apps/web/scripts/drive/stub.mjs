@@ -129,6 +129,8 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
   /** Refusals this stub sent ON PURPOSE (a route given a 4xx or 5xx status), so the runner can tell the browser's
    *  own "Failed to load resource" line for one of them from a request that failed for a reason nobody planned. */
   let refusals = 0;
+  /** The next write whose path matches is refused with this sentence, once, whatever routes say (POST-A-650). */
+  let refuseNext = null;
   /** The signed-in auth user, when a scenario needs one other than FAKE_USER (an account holding a verified second
    *  factor, so the sign-in challenge is owed). Cleared by `reset()`. */
   let authUser = null;
@@ -174,6 +176,13 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
         req.on("end", () => {
           writes.push({ t: Date.now(), via: "postgrest", method: req.method, path: pathname, table, search: url.search, body });
           touch();
+          // The drive's one-shot refusal (POST-A-650), in PostgREST's own shape: the client library hands `message` on as the error.
+          if (refuseNext && refuseNext.re.test(pathname + url.search)) {
+            const { sentence } = refuseNext;
+            refuseNext = null;
+            refusals += 1;
+            return sendJson(res, { code: "P0001", message: sentence, details: null, hint: null }, 400);
+          }
           const answer = req.method === "POST" ? insertAnswers[table] : undefined;
           if (answer) {
             let sent = {};
@@ -213,13 +222,15 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
           inFlight += 1;
           touch();
         }
-        const answered = route
+        const forced = isWrite && refuseNext && refuseNext.re.test(target) ? refuseNext : null;
+        if (forced) refuseNext = null;
+        const answered = forced ? { detail: forced.sentence } : route
           ? route.reply(req, body, url)
           // A route's `status` may be a function of the request, for a door that answers 422 for some bodies and 200 for others (a date before the period ended).
           : (req.method === "GET" ? unroutedGet(pathname) : ok({ id: "new-1" }));
         const out = route && !route.whole && req.method === "GET" && IS_PERMISSIONS.test(pathname)
           ? wholeMapFor(answered, tables.users?.[0]?.role) : answered;
-        const status = typeof route?.status === "function" ? route.status(req, body, url) : (route?.status ?? 200);
+        const status = forced ? 422 : typeof route?.status === "function" ? route.status(req, body, url) : (route?.status ?? 200);
         const delay = !isWrite ? (route?.delay ?? 0) : (route?.delay ?? writeDelayMs);
         // /health is the keep-alive's own ping and never waits.
         const wait = pathname.startsWith("/__api/health") ? 0 : delay;
@@ -264,6 +275,7 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
       authUserDelayMs = 0;
       grantedToken = null;
       insertAnswers = {};
+      refuseNext = null;
       writes = [];
       writeDelayMs = 700;
       generation += 1;
@@ -303,6 +315,8 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
     setAuthUser(user) { authUser = user; },
     setAuthUserDelay(ms) { authUserDelayMs = ms; },
     setGrantedToken(token) { grantedToken = token; },
+    /** Refuse the next write whose path matches `re` with a 422 carrying `sentence`, once, ahead of every route (POST-A-650). */
+    refuseNextWrite(re, sentence) { refuseNext = { re, sentence }; },
     /** Register an API route ahead of the defaults. */
     route(spec) { routes.unshift({ method: undefined, delay: undefined, status: undefined, ...spec }); },
     setWriteDelay(ms) { writeDelayMs = ms; },

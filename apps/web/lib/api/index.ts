@@ -8362,7 +8362,8 @@ export const api = {
       const form = new FormData();
       form.append("file", file);
       const res = await uploadForm(`${BASE_URL}/api/settings/branding/logo`, token, form, onProgress);
-      if (!res.ok) throw new Error(`API error ${res.status}: ${await res.text()}`);
+      // A refusal (a file too large, not a picture) is said in the server's sentence, never as its raw body (POST-A-650).
+      if (!res.ok) throw new Error(await errorMessage(res));
       return jsonPlain<UntypedJson>(res, "write");
     },
   },

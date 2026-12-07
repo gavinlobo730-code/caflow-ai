@@ -43,6 +43,9 @@ const GST_ANSWERS = JSON.parse(fs.readFileSync(new URL("../gst-answers.json", im
 
 export const group = "dates";
 
+/** The sentence the drive's own refusal carries (POST-A-650): a screen that shows it said what the server said. */
+export const DRIVE_REFUSAL = "The server refused this save on purpose, for the nightly walk.";
+
 const FEB_SENTENCE = "Feb 2026 has only 28 days.";
 
 /** Type into a date box the way a person does, and leave it: the value is committed on blur. */
@@ -496,7 +499,11 @@ function openNoteEditor({ path, party, write }) {
 /** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
 /** The client list's Add Client form with a name, a PAN and a GSTIN typed, which is what shows the GST registration date box (POST-A-663). */
 async function openClientForm(env) {
-  const { page } = env;
+  const { page, stub } = env;
+  // The insert is answered with the row it made, as PostgREST answers `.insert().select().single()`: the list puts the saved client at
+  // its top, and an empty answer drew a client with no name, which threw on the list's initial (found when the refusal step, POST-A-650,
+  // made this save the second of the scenario).
+  stub.answerInserts("clients", (row) => ({ id: "c-new", status: "active", created_at: "2026-10-01T00:00:00Z", ...row }));
   await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Add Client" }).first().click();
   await page.getByPlaceholder("e.g. Sharma Enterprises").fill("Demo Traders");
@@ -2300,7 +2307,7 @@ const EDITORS = [
       { box: (p) => p.getByLabel("Disbursement date"), label: "Disbursement date", key: "disbursement_date", full: "15/07/2026", iso: "2026-07-15" },
       { box: (p) => p.getByLabel("Loan maturity date"), label: "Maturity date", key: "maturity_date", full: "14/07/2029", iso: "2029-07-14" },
     ],
-    save: (p) => p.getByRole("button", { name: "Add Loan", exact: true }).last(), write: /rest\/v1\/loans/,
+    save: (p) => p.getByRole("button", { name: "Add Loan", exact: true }).last(), write: /api\/accounting\/loans$/,
   },
   {
     id: "fixed-deposit", title: "fixed deposit form (Loans & Fixed Deposits)", open: openLoanOrDeposit("fd"),
@@ -2308,7 +2315,7 @@ const EDITORS = [
       { box: (p) => p.getByLabel("Fixed deposit start date"), label: "Start date", key: "start_date", full: "15/07/2026", iso: "2026-07-15" },
       { box: (p) => p.getByLabel("Fixed deposit maturity date"), label: "Maturity date", key: "maturity_date", full: "14/07/2027", iso: "2027-07-14" },
     ],
-    save: (p) => p.getByRole("button", { name: "Add FD", exact: true }).last(), write: /rest\/v1\/fixed_deposits/,
+    save: (p) => p.getByRole("button", { name: "Add FD", exact: true }).last(), write: /api\/accounting\/fixed-deposits$/,
   },
   {
     id: "stock-adjustment", title: "stock adjustment form (Inventory)", open: openStockForm("adjust"),
@@ -2503,6 +2510,8 @@ const EDITORS = [
     cleared: "Filed on: enter the date this return was filed on the portal.",
     fields: [{ box: (p) => p.locator("#gst-add-filing-filed-on"), label: "Filed on", key: "filed_date", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("button", { name: "Save Filing", exact: true }), write: /compliance\/calendar\/gst-new\/filed$/,
+    // Two requests: the filing is made, then marked filed; the drive's refusal meets the second, so the dialog closes with the record made.
+    reopenAfterRefusal: true
   },
   {
     id: "mca-filed-modal-date", shortForm: "15/01/2026", title: "MCA > Filings > Mark Filed: the day a form was filed on MCA21", open: openMcaTracker("single"), cleared: "Filing date is required",
@@ -2519,6 +2528,8 @@ const EDITORS = [
     cleared: "A filing marked Filed needs its SRN and the date it was filed on MCA21.",
     fields: [{ box: (p) => p.locator("#mca-filed-on"), label: "Filed on MCA21 on", key: "filing_date", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("button", { name: "Add Filing", exact: true }).last(), write: /mca-workspace\/filings\/m-new\/status$/,
+    // Two requests: the filing is made, then marked filed; the drive's refusal meets the second, so the dialog closes with the record made.
+    reopenAfterRefusal: true
   },
   {
     id: "mca-add-filing-due-date", title: "MCA > Filings > Add Filing: the date a form is due", open: openMcaTracker("add"), cleared: "Client, CIN and Due Date are required.",
@@ -2642,7 +2653,7 @@ const EDITORS = [
       { box: (p) => p.locator("#tax-audit-date"), label: "Audit date", key: "audit_date", full: "30/09/2026", iso: "2026-09-30" },
       { box: (p) => p.locator("#tax-audit-filing-date"), label: "Filing date", key: "filing_date", full: "07/10/2026", iso: "2026-10-07" },
     ],
-    save: (p) => p.getByRole("button", { name: "Add Audit", exact: true }).last(), write: /rest\/v1\/tax_audits/,
+    save: (p) => p.getByRole("button", { name: "Add Audit", exact: true }).last(), write: /api\/income-tax\/tax-audits$/,
   },
   {
     id: "itr-new-revised-return", shortForm: "15/01/2026", title: "Income Tax > Filing > New Filing (revised): the earlier return's filing date", open: openNewRevisedReturn, cleared: "Earlier return's filing date: enter the date on the earlier return's receipt.",
@@ -2997,6 +3008,24 @@ async function driveEditor(env, spec) {
       await typeAndLeave(field.box(page), "15/03/2026");
     }
   }
+
+  // 4z. A SAVE THE SERVER REFUSES IS SAID IN WORDS, NEVER SILENCE (POST-A-650). With every date valid, the server refuses this one save in a
+  //     sentence of its own; the screen shows that sentence where the person can see it, and the form stays for the next try, which step 5
+  //     makes for real. The owner asked whether the walk would catch a button that does not work, as the tester caught the password screen.
+  //     A row whose screen answers a refusal some other way says so in `refusalSaidAs`, with why.
+  for (const field of spec.fields) await typeAndLeave(field.box(page), field.full);
+  stub.refuseNextWrite(spec.write, DRIVE_REFUSAL);
+  await spec.save(page).click();
+  if (spec.afterSave) await spec.afterSave(page);
+  const said = spec.refusalSaidAs ?? DRIVE_REFUSAL;
+  await page.getByText(said).first().waitFor({ timeout: 4000 }).catch(() => {
+    throw new Error(`${spec.title}: the server refused the save in words ("${DRIVE_REFUSAL}") and the screen said nothing`);
+  });
+  await stub.quiet();
+  stub.forgetWrites();
+  // A save made of two requests (make the record, then mark it filed) is refused at the second: the record stands, the dialog closes
+  // and the list says why. `reopenAfterRefusal` opens the form again for step 5.
+  if (spec.reopenAfterRefusal) { await spec.open(env); stub.forgetWrites(); }
 
   // 5. The date typed in full is the ISO date the server receives.
   for (const field of spec.fields) await typeAndLeave(field.box(page), field.full);
