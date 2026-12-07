@@ -197,6 +197,11 @@ DIRECTOR = Party("director", "Demo Director One", "27", "ZZDPD4001G", 0)
 DIRECTOR_LOAN_PAISE = 20_00_000_00
 DIRECTOR_LOAN_ON = date(2025, 11, 3)
 DIRECTOR_LOAN_INTEREST_BPS = 1200
+#: The board, recorded in the MCA workspace: the AOC-4, MGT-7 and ADT-1 are signed by a director with a DIN, and the product's
+#: walk-through of an MCA form refuses a company with no director on record (the robot stopped there on 7-12-2026, at the first
+#: ADT-1). Two directors, both "Demo", both appointed the day the company was incorporated. The DINs are invented like the PANs:
+#: eight digits, taken from the top of the range so that neither reads as an ordinary one.
+DIRECTORS = ((DIRECTOR.name, "99990001", DIRECTOR.pan), ("Demo Director Two", "99990002", "ZZDPD4002H"))
 LOAN_ACCOUNT = "Unsecured Loan from Director"
 INTEREST_ACCOUNT = "Interest on Unsecured Loans"
 

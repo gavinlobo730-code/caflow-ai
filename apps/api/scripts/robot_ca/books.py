@@ -95,6 +95,7 @@ class Books:
         self.ids.client = self._client()
         cid = self.ids.client
         self._identity(cid)
+        self._board(cid)
         self._costing_policy(cid)
         self._hsn_library()
         self._items(cid)
@@ -149,6 +150,20 @@ class Books:
                                       {"incorporation_date": co.START.isoformat()}) or {}
                 if str(kept.get("incorp_date") or "")[:10] != co.START.isoformat():
                     raise SystemExit("robot: the product did not keep the company's incorporation date; stopping")
+
+    def _board(self, cid: str) -> None:
+        """The company's directors, each once, by DIN (the MCA forms are signed by one, and the walk-through asks for them)."""
+        self.api.doing = "recording the company's directors"
+        companies = rows(self.api.get("/api/mca-workspace/companies", {"client_id": cid}), "companies")
+        held = {str(d.get("din")) for d in rows(self.api.get("/api/mca-workspace/directors", {"client_id": cid}), "directors")}
+        for name, din, pan in co.DIRECTORS:
+            if din in held:
+                continue
+            self.api.doing = f"recording {name} as a director"
+            self.api.post("/api/mca-workspace/directors", {
+                "client_id": cid, "company_id": str(companies[0]["id"]) if companies else None, "din": din, "name": name,
+                "designation": "Director", "date_of_appointment": co.START.isoformat(), "pan": pan, "kyc_status": "active"})
+            self.say(f"robot: recorded {name} (DIN {din}) as a director of the company")
 
     def _costing_policy(self, cid: str) -> None:
         """Weighted average from the first day, recorded before any stock moves (the product refuses a formula dated after stock
