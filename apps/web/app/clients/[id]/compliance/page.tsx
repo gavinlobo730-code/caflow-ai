@@ -10,8 +10,8 @@ import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { downloadCsv } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
-import { getComplianceCalendarDirect, getReopenRule, markFiled as markObligationFiled, reopenObligation, seedComplianceCalendar, setObligationRequired } from "@/lib/data/compliance";
-import type { ComplianceEntry, ReopenRule } from "@/lib/data/compliance";
+import { getComplianceCalendarDirect, getReopenRule, getTdsMonthBooks, markFiled as markObligationFiled, reopenObligation, seedComplianceCalendar, setObligationRequired } from "@/lib/data/compliance";
+import type { ComplianceEntry, ReopenRule, TdsMonthBooks } from "@/lib/data/compliance";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/services/formatting";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
@@ -21,7 +21,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { isOverdue } from "@/lib/compliance/overdue";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
 import { ReopenObligationModal } from "@/components/compliance/ReopenObligationModal";
-import { ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
+import { NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
 import { EditNoticeReadingModal } from "@/components/compliance/EditNoticeReadingModal";
 import type { NoticeReadingForm } from "@/lib/compliance/noticeReading";
 import { describeFilingOutcome } from "@/lib/compliance/filingOutcome";
@@ -385,6 +385,19 @@ export default function CompliancePage() {
     getReopenRule().then((rule) => { if (live) setReopenRule(rule); });
     return () => { live = false; };
   }, [canReopen]);
+  // What the books hold for each open monthly TDS deposit whose month has ended (POST-A-674), read again whenever the calendar is: a
+  // month whose books hold no tax says so on its row instead of "overdue", and its button records the CA's statement. A read that
+  // fails leaves the rows as they were, saying nothing about the books.
+  const [tdsBooks, setTdsBooks] = useState<Record<string, TdsMonthBooks>>({});
+  useEffect(() => {
+    if (!clientId || clientId === "_placeholder" || !compliance.some((c) => NO_TAX_DEDUCTED_TYPES.includes(c.compliance_type))) {
+      setTdsBooks({});
+      return;
+    }
+    let live = true;
+    getTdsMonthBooks(clientId).then((m) => { if (live) setTdsBooks(m); }).catch(() => { if (live) setTdsBooks({}); });
+    return () => { live = false; };
+  }, [clientId, compliance]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   // A selection may only name rows still on screen (see lib/table/pruneSelection).
@@ -748,6 +761,8 @@ export default function CompliancePage() {
             const e = compliance.find((c) => c.id === requiredForm.id);
             return e ? `${e.compliance_type}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
           })()}
+          obligationType={compliance.find((c) => c.id === requiredForm.id)?.compliance_type}
+          booksSentence={tdsBooks[requiredForm.id]?.sentence}
           maxReasonChars={reopenRule.maxReasonChars}
           busy={requiredSaving}
           error={requiredError}
@@ -855,7 +870,7 @@ export default function CompliancePage() {
                     </td>
                     <td
                       className={`px-3 py-3 text-xs whitespace-nowrap ${
-                        isOverdue(c, today)
+                        isOverdue(c, today) && tdsBooks[c.id]?.state !== "no_tax"
                           ? "text-state-problem font-medium"
                           : "text-ps-label"
                       }`}
@@ -869,9 +884,15 @@ export default function CompliancePage() {
                       )}
                     </td>
                     <td className="px-3 py-3">
-                      <Badge className={`text-xs ${FILING_STATUS_COLORS[c.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
-                        {c.filing_status}
-                      </Badge>
+                      {tdsBooks[c.id]?.state === "no_tax" && c.filing_status !== "filed" && c.filing_status !== "na" ? (
+                        <span title={tdsBooks[c.id].sentence}>
+                          <Badge className={`text-xs ${FILING_STATUS_COLORS.pending}`}>No TDS in the books — confirm</Badge>
+                        </span>
+                      ) : (
+                        <Badge className={`text-xs ${FILING_STATUS_COLORS[c.filing_status] ?? "bg-ps-muted text-ps-label"}`}>
+                          {c.filing_status}
+                        </Badge>
+                      )}
                     </td>
                     <td className="px-3 py-3 text-xs text-ps-label font-mono">{c.arn_number ?? "—"}</td>
                     <td className="px-5 py-3">
@@ -896,7 +917,8 @@ export default function CompliancePage() {
                           onClick={() => { setRequiredError(null); setRequiredForm({ id: c.id, required: c.filing_status === "na" }); }}
                           className="text-xs text-blue-600 hover:underline"
                         >
-                          {c.filing_status === "na" ? "Required again" : "Not required"}
+                          {c.filing_status === "na" ? "Required again"
+                            : NO_TAX_DEDUCTED_TYPES.includes(c.compliance_type) ? "No tax deducted" : "Not required"}
                         </button>
                       )}
                     </td>

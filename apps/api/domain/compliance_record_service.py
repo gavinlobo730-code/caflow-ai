@@ -50,7 +50,15 @@ MAX_REOPEN_REASON_CHARS = 500
 #: (a §44AD or §44ADA assessee pays the whole amount by 15 March, §211(1) proviso). Every other generated obligation follows from a
 #: registration or an engagement the client has, and one that does not apply is corrected there, not hidden here. The product holds
 #: no threshold and decides nothing: the CA states the reason.
-NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX"})
+#:
+#: And the two monthly TDS deposits, for a month in which NO TAX WAS DEDUCTED (POST-A-674): Rule 30(2) has "all sums deducted" paid by
+#: the seventh, so such a month owes nothing, while the engagement that generates it is right. The door asks the books first
+#: (`services/tds_month_books`) and refuses a month in which they hold tax, a month not yet over and a draft payroll run; what it
+#: records is the CA's statement that nothing was deducted, and never whether anything should have been.
+NOT_REQUIRABLE_OBLIGATION_TYPES = frozenset({"ADVANCE_TAX", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT"})
+
+#: The monthly TDS deposits among them, whose door reads the books before it records.
+NO_TAX_DEDUCTED_OBLIGATION_TYPES = frozenset({"TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT"})
 
 #: Where an obligation goes when a "not required" record is taken back: the start, from which its due date says whether it is late.
 REQUIRED_AGAIN_STATUS = "Not Started"
@@ -592,7 +600,7 @@ class ComplianceRecordService:
         return {**updated, "risk_score": _compute_risk_score(updated)}
 
     def mark_not_required(self, record_id: str, reason: str, firm_id: Optional[str] = None,
-                          actor: Optional[dict] = None) -> dict:
+                          actor: Optional[dict] = None, books=None) -> dict:
         """Record that an obligation the calendar carries is not owed by this client (POST-A-267, item 4; migration 670).
 
         The calendar generates the four advance-tax instalments for every client with the engagement, while a §44AD or §44ADA
@@ -603,7 +611,11 @@ class ComplianceRecordService:
         row's notes and in the audit log. It is offered only on the types in `NOT_REQUIRABLE_OBLIGATION_TYPES`, only on an open
         obligation (a filed one is reopened first, by its own door), and a person takes it back with `mark_required_again`.
 
-        Written with the status it was read at as a condition, so a change made in between (somebody filed it) is not overwritten."""
+        Written with the status it was read at as a condition, so a change made in between (somebody filed it) is not overwritten.
+
+        A monthly TDS deposit (`NO_TAX_DEDUCTED_OBLIGATION_TYPES`, POST-A-674) is recorded only where the books hold no tax for its
+        month: `books(record)` answers `(no_tax, sentence)` and is handed in by the caller (the route passes
+        `services/tds_month_books`, which this layer may not import), and with no answer to ask the door refuses."""
         record = self.get_record(record_id, firm_id=firm_id)
         why = _reason_or_refuse(reason, "Say why this obligation is not required of the client. The reason is kept on the "
                                         "obligation and in the audit log.")
@@ -612,13 +624,22 @@ class ComplianceRecordService:
             raise ValidationError(
                 "obligation_type",
                 f"{record.get('period_label') or otype or 'This obligation'} cannot be recorded as not required from here. Only an "
-                "advance-tax instalment can be: every other obligation the calendar generates follows from the client's own "
-                "registrations and engagements, so one that does not apply is corrected there.")
+                "advance-tax instalment, or a monthly TDS deposit in which no tax was deducted, can be: every other obligation the "
+                "calendar generates follows from the client's own registrations and engagements, so one that does not apply is "
+                "corrected there.")
         if record["status"] == NOT_REQUIRED:
             raise ValidationError("status", "This obligation is already recorded as not required.")
         if is_filed(record["status"]):
             raise ValidationError("status", f"This obligation is {record['status']}: a recorded filing is not taken back by this. "
                                             "Reopen it first if the filing was recorded in error.")
+        if otype in NO_TAX_DEDUCTED_OBLIGATION_TYPES:
+            # The books first: a month whose books hold tax owes it, and a month not over, or with a draft run, may yet.
+            if books is None:
+                raise ValidationError("status", "What the books hold for this month could not be asked, so nothing can be recorded "
+                                                "about it yet.")
+            no_tax, sentence = books(record)
+            if not no_tax:
+                raise ValidationError("status", sentence)
         return self._move_with_reason(record, firm_id, actor, why, to_status=NOT_REQUIRED, verb="Recorded as not required",
                                       event="not_required", tone="info")
 

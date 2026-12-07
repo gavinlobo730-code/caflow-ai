@@ -18,7 +18,8 @@ THE RULE (`decide_month`, a pure function, holds it)
       * the month must be over, because tax deducted later in the same month would be uncovered and the obligation, once
         Filed, does not reopen;
       * a month in which no tax was deducted has no deposit to make and is not closed here (nothing in the books says it was
-        a nil month and not a month nobody has keyed; the CA marks it from Compliance);
+        a nil month and not a month nobody has keyed): the CA records it from Compliance as a month in which no tax was
+        deducted, which the books are asked about first (`services/tds_month_books`, POST-A-674);
       * a challan against a demand (minor head 400) is not a deposit of the tax deducted, and a month it paid part of is left
         open (POST-C-210 is the question behind the rule for every reader of the register);
       * a payment dated in the future is refused by `mark_filed`, and the month is left open with a sentence;

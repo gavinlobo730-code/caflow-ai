@@ -23,10 +23,12 @@ from services import compliance_obligation_service as obligations
 from services import named_row_ownership
 from core import db_provider
 from domain.compliance_record_service import (
-    MAX_REOPEN_REASON_CHARS, NOT_REQUIRABLE_OBLIGATION_TYPES, REOPEN_AFTERMATH, REOPENABLE_OBLIGATION_TYPES, REOPENED_STATUS,
-    REQUIRED_AGAIN_STATUS, clean_filed_date,
+    MAX_REOPEN_REASON_CHARS, NO_TAX_DEDUCTED_OBLIGATION_TYPES, NOT_REQUIRABLE_OBLIGATION_TYPES, REOPEN_AFTERMATH,
+    REOPENABLE_OBLIGATION_TYPES, REOPENED_STATUS, REQUIRED_AGAIN_STATUS, clean_filed_date,
     compliance_record_service,
 )
+from repositories.compliance_records_repository import compliance_records_repo
+from services import tds_month_books
 from models.fy import OptionalFYLabel
 
 router = APIRouter(prefix="/api/compliance", tags=["compliance_ops"])
@@ -285,23 +287,48 @@ def obligation_not_required(record_id: str, body: ReopenBody,
                             current_user: dict = Depends(rbac("compliance", "approve"))):
     """Record, with a written reason, that an obligation the calendar carries is not owed by this client (POST-A-267, item 4).
 
-    Advance-tax instalments only (`NOT_REQUIRABLE_OBLIGATION_TYPES`): the calendar carries all four for every client with the
-    engagement, and a §44AD or §44ADA assessee owes only the 15 March one. The CA states why; the product decides nothing. It is
+    The types in `NOT_REQUIRABLE_OBLIGATION_TYPES`: an advance-tax instalment (the calendar carries all four for every client with
+    the engagement, and a §44AD or §44ADA assessee owes only the 15 March one), and a monthly TDS deposit in which no tax was
+    deducted (POST-A-674; Rule 30(2) has "all sums deducted" paid, so such a month owes nothing), which the door refuses where the
+    books hold tax for the month (`services/tds_month_books`). The CA states why; the product decides nothing. It is
     `compliance.approve`, like the reopen door, because it takes an obligation off every count of what is late. It records
     nothing as filed and locks no period. CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT."""
     _assert_obligation_scope(current_user, record_id)
+
+    def books(record: dict) -> tuple[bool, str]:
+        answer = tds_month_books.read(db_provider.request_db_or_none(), firm_id=current_user["firm_id"], record=record)
+        return answer.state == tds_month_books.NO_TAX, answer.sentence
+
     try:
         updated = compliance_record_service.mark_not_required(
-            record_id, body.reason, firm_id=current_user["firm_id"], actor=current_user)
+            record_id, body.reason, firm_id=current_user["firm_id"], actor=current_user, books=books)
     except ValidationError as e:
         raise HTTPException(status_code=422, detail=e.message) from e
     except NotFoundError as e:
         raise HTTPException(status_code=404, detail="Compliance obligation not found.") from e
-    return api_response(True, {
-        "obligation": updated,
-        "message": "Recorded as not required of this client, with your reason. It no longer counts as open or late anywhere, and it "
-                   "was not recorded as filed. If it is owed after all, mark it required again.",
-    })
+    if str(updated.get("obligation_type") or "") in NO_TAX_DEDUCTED_OBLIGATION_TYPES:
+        message = ("Recorded: no tax was deducted in this month, with your reason. It no longer counts as open or late anywhere, "
+                   f"and no payment was recorded. {tds_month_books.WHAT_IT_DOES_NOT_SAY} If tax was deducted after all, mark it "
+                   "required again.")
+    else:
+        message = ("Recorded as not required of this client, with your reason. It no longer counts as open or late anywhere, and it "
+                   "was not recorded as filed. If it is owed after all, mark it required again.")
+    return api_response(True, {"obligation": updated, "message": message})
+
+
+@router.get("/tds-month-books")
+def tds_month_books_for_client(client_id: str = Query(...),
+                               current_user: dict = Depends(rbac("compliance", "read"))):
+    """What the books hold for each of the client's open monthly TDS deposits whose month has ended (POST-A-674), keyed by the
+    obligation's id, so the Compliance tab can say on the row whether the books hold any tax deducted in the month. Two reads.
+    It records nothing: the "no tax deducted" door reads the books again before it does."""
+    assert_client_access(current_user, client_id)
+    firm_id = current_user["firm_id"]
+    records = [r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id, include_practice=True)
+               if str(r.get("obligation_type") or "") in NO_TAX_DEDUCTED_OBLIGATION_TYPES]
+    return api_response(True, {"months": tds_month_books.hints(db_provider.request_db_or_none(), firm_id=firm_id,
+                                                                client_id=client_id, records=records),
+                               "caution": tds_month_books.WHAT_IT_DOES_NOT_SAY})
 
 
 @router.post("/obligations/{record_id}/required-again")

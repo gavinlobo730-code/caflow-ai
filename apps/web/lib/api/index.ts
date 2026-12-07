@@ -6602,6 +6602,11 @@ export const api = {
       request<ApiResp<{ obligation: Record<string, unknown>; message: string }>>(`/api/compliance/obligations/${id}/not-required`, {
         method: "POST", body: JSON.stringify({ reason }),
       }),
+    /** What the books hold for each of a client's open monthly TDS deposits whose month has ended, keyed by obligation id
+     *  (POST-A-674): `no_tax`, `tax` or `wait`, with the server's sentence. It records nothing. */
+    tdsMonthBooks: (clientId: string) =>
+      request<ApiResp<{ months: Record<string, { state: string; sentence: string; deducted_paise: number | null }>; caution: string }>>(
+        `/api/compliance/tds-month-books?client_id=${encodeURIComponent(clientId)}`),
     /** Takes a "not required" record back, with a reason; the obligation returns to Not Started. */
     requiredAgain: (id: string, reason: string) =>
       request<ApiResp<{ obligation: Record<string, unknown>; message: string }>>(`/api/compliance/obligations/${id}/required-again`, {

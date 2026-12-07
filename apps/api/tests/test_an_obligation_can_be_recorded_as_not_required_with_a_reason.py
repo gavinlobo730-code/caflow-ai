@@ -11,7 +11,8 @@ WHAT THIS HOLDS
       be added in one place and forgotten in thirty;
     * "Not Required" is settled and is not a filing: never overdue, never counted as filed, never in an on-time coverage figure,
       in the calendar's completed bucket, not outstanding on the hub;
-    * the door records it with the reason on the row and in the audit log, on ADVANCE_TAX only, from an open state only, for
+    * the door records it with the reason on the row and in the audit log, on ADVANCE_TAX (and on a monthly TDS deposit in which no
+      tax was deducted, POST-A-674, held in its own test), from an open state only, for
       compliance.approve only; it is taken back with a reason to Not Started; no ordinary move reaches or leaves it; a record is
       not created in it; it cannot be marked filed while in it;
     * the advance-tax closer does not close or name a not-required instalment;
@@ -165,8 +166,8 @@ def test_a_reason_is_required_and_bounded(world, reason):
     assert r.status_code == 422 and _row(rec)["status"] == "Not Started"
 
 
-@pytest.mark.parametrize("otype", ["GSTR3B", "ITR", "TDS_NON_SALARY_DEPOSIT", "ESI_DEPOSIT", "AOC4"])
-def test_only_an_advance_tax_instalment_can_be_recorded_not_required(world, otype):
+@pytest.mark.parametrize("otype", ["GSTR3B", "ITR", "TDS26Q", "ESI_DEPOSIT", "AOC4"])
+def test_only_an_advance_tax_instalment_or_a_tds_deposit_month_can_be_recorded_not_required(world, otype):
     client, _state, _audited = world
     rec = _obl(obligation_type=otype)
     r = _post(client, rec)
@@ -233,7 +234,7 @@ def test_the_screen_is_told_which_types_the_door_accepts(world):
     client, state, _audited = world
     state["user"] = _user("Executive")
     body = client.get("/api/compliance/reopenable-types").json()["data"]
-    assert body["not_requirable_types"] == ["ADVANCE_TAX"]
+    assert body["not_requirable_types"] == ["ADVANCE_TAX", "TDS_NON_SALARY_DEPOSIT", "TDS_SALARY_DEPOSIT"]
 
 
 # ── the advance-tax closer ───────────────────────────────────────────────────
