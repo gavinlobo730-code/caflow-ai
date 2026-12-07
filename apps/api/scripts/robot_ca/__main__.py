@@ -21,6 +21,7 @@ from scripts.robot_ca.api import Api, Auth, Refused
 from scripts.robot_ca.books import Books
 from scripts.robot_ca.company import COMPANY_NAME, START
 from scripts.robot_ca.gst import Gst
+from scripts.robot_ca.payroll import Payroll
 
 #: THE LAST DAY THE ROBOT MAY WORK ON, WHILE IT IS STILL BEING BUILT. The robot is built in four stages (the books; GST;
 #: TDS and payroll; the year end), and a month has to be complete in every stage before its GST return is recorded as filed,
@@ -32,10 +33,26 @@ WORKS_UP_TO = date(2025, 10, 31)
 NEEDED = ("SMOKE_BASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SMOKE_EMAIL", "SMOKE_PASSWORD")
 
 
-def _range(last_worked, until: date, max_days: int) -> tuple[date, date]:
+def _range(last_worked, until: date, max_days: int, works_up_to: date = WORKS_UP_TO) -> tuple[date, date]:
     """The days to work tonight: from the last day worked (done again: every step looks before it writes) to the end."""
     first = last_worked or START
-    return first, min(until, WORKS_UP_TO, first + timedelta(days=max_days - 1))
+    return first, min(until, works_up_to, first + timedelta(days=max_days - 1))
+
+
+def run_the_night(books, gst, payroll, until: date, max_days: int, works_up_to: date = WORKS_UP_TO) -> None:
+    """The stages in the order a day needs them: the books, then payroll and TDS, then GST, whose filing locks a month and so
+    comes after everything that month holds. The engagements are recorded before the GST stage generates the calendar."""
+    books.setup()
+    payroll.setup(books.ids.client, books.ids.bank_account)
+    books.others = [payroll]
+    first, last = _range(books.last_day_worked(), until, max_days, works_up_to)
+    gst.setup(books.ids.client, last)
+    payroll.read_deadlines()
+    print(f"robot: {COMPANY_NAME}, working {first} to {last}")
+    for d in world.days(first, last):
+        books.day(d)
+        payroll.day(d)
+        gst.day(d)
 
 
 def main(argv=None) -> int:
@@ -58,20 +75,14 @@ def main(argv=None) -> int:
         auth = Auth(http, os.environ["SUPABASE_URL"], os.environ["SUPABASE_ANON_KEY"], os.environ["SMOKE_EMAIL"],
                     os.environ["SMOKE_PASSWORD"], os.environ.get("SMOKE_TOTP_SECRET"))
         api = Api(os.environ["SMOKE_BASE_URL"], auth, http, pause_s=args.pause)
-        books, gst = Books(api), Gst(api)
+        books, gst, payroll = Books(api), Gst(api), Payroll(api)
         try:
-            books.setup()
-            first, last = _range(books.last_day_worked(), until, args.max_days)
-            gst.setup(books.ids.client, last)
-            print(f"robot: {COMPANY_NAME}, working {first} to {last}")
-            for d in world.days(first, last):
-                books.day(d)
-                gst.day(d)
+            run_the_night(books, gst, payroll, until, args.max_days)
         except Refused as e:
             print(f"robot: STOPPED {e}")
-            print(f"robot: done before stopping: {books.done} {gst.done}; {api.calls} requests")
+            print(f"robot: done before stopping: {books.done} {gst.done} {payroll.done}; {api.calls} requests")
             return 1
-    print(f"robot: done {books.done} {gst.done}; {api.calls} requests, {api.writes} of them writes")
+    print(f"robot: done {books.done} {gst.done} {payroll.done}; {api.calls} requests, {api.writes} of them writes")
     return 0
 
 

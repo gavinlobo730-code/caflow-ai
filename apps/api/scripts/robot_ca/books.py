@@ -87,6 +87,8 @@ class Books:
         self.runs: list[dict] = []
         self.done = {"invoices": 0, "bills": 0, "production_runs": 0, "statement_lines": 0, "matched": 0,
                      "reconciliations": 0}
+        #: Later stages that put lines on the bank statement and say which entry each is (`lines(until)`, `settle(t, words)`).
+        self.others: list = []
 
     # ── once a night ──────────────────────────────────────────────────────────────────────────────────────────────────
     def setup(self) -> None:
@@ -112,7 +114,11 @@ class Books:
                 if not c.get("gst_registration_date"):
                     # Recorded from 7-12-2026 (POST-A-663): before it, the calendar owed GST returns from April 2025.
                     self.api.doing = "recording the day the company's GST registration took effect"
-                    self.api.patch(f"/api/clients/{c['id']}", {"gst_registration_date": co.START.isoformat()})
+                    kept = self.api.patch(f"/api/clients/{c['id']}", {"gst_registration_date": co.START.isoformat()}) or {}
+                    # Read the answer back: an API that does not take the field ignores it and still answers success, which is
+                    # what happened on 7-12-2026 when the robot ran a minute before the deploy that added it.
+                    if str(kept.get("gst_registration_date") or "")[:10] != co.START.isoformat():
+                        raise SystemExit("robot: the product did not keep the company's GST registration date; stopping")
                 return str(c["id"])
         self.api.doing = "creating the robot's company"
         made = id_of(self.api.post("/api/clients", co.CLIENT))
@@ -125,11 +131,21 @@ class Books:
         if (current.get("tan") if isinstance(current, dict) else None) != co.COMPANY_TAN:
             self.api.put("/api/payroll/statutory-identity", {"client_id": cid, "tan": co.COMPANY_TAN})
         self.api.doing = "recording the company's CIN"
-        if not rows(self.api.get("/api/mca-workspace/companies", {"client_id": cid}), "companies"):
+        companies = rows(self.api.get("/api/mca-workspace/companies", {"client_id": cid}), "companies")
+        if not companies:
             self.api.post("/api/mca-workspace/companies", {
                 "client_id": cid, "cin": co.COMPANY_CIN, "company_name": co.COMPANY_NAME, "company_type": "PVT",
-                "incorporation_date": "2025-09-15", "registered_address": "Unit 7, Demo Industrial Estate, Pune 411019",
+                "incorporation_date": co.START.isoformat(), "registered_address": "Unit 7, Demo Industrial Estate, Pune 411019",
                 "authorized_capital_paise": 1_00_00_000_00, "paid_up_capital_paise": co.SHARE_CAPITAL_PAISE})
+        for company in companies:
+            if str(company.get("incorp_date") or "")[:10] != co.START.isoformat():
+                # Incorporated the day it began trading. The first night recorded 15 September 2025, which put on its calendar
+                # the TDS statements and the advance tax of a fortnight in which it did nothing (POST-A-663, POST-A-664).
+                self.api.doing = "correcting the company's incorporation date"
+                kept = self.api.patch(f"/api/mca-workspace/companies/{company['id']}",
+                                      {"incorporation_date": co.START.isoformat()}) or {}
+                if str(kept.get("incorp_date") or "")[:10] != co.START.isoformat():
+                    raise SystemExit("robot: the product did not keep the company's incorporation date; stopping")
 
     def _costing_policy(self, cid: str) -> None:
         """Weighted average from the first day, recorded before any stock moves (the product refuses a formula dated after stock
@@ -385,6 +401,8 @@ class Books:
             owed = int(bill.get("net_payable_paise") or (int(bill["total_paise"]) - int(bill.get("tds_paise") or 0)))
             if on <= until:
                 lines.append((on, f"NEFT DR {party.name.upper()} {bill['bill_no']}", -owed))
+        for other in self.others:
+            lines.extend(other.lines(until))
         return sorted(lines, key=lambda x: (x[0], x[1]))
 
     def statement(self, monday: date) -> None:
@@ -436,7 +454,7 @@ class Books:
                 self.api.patch(f"/api/banking/transactions/{t['id']}", {"account_id": self.ids.share_capital,
                                                                    "derive_category": True})
                 self.api.post(f"/api/banking/transactions/{t['id']}/post", {})
-            else:
+            elif not any(other.settle(t, words) for other in self.others):
                 raise SystemExit(f"robot: a bank line it did not write is on the statement ({' '.join(words)[:60]}); stopping")
             self.done["matched"] += 1
 

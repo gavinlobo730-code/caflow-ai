@@ -146,3 +146,57 @@ def customer(key: str) -> Party:
 
 def supplier(key: str) -> Optional[Party]:
     return next((s for s in SUPPLIERS if s.key == key), None)
+
+
+# ── Stage 3: the people, the director's loan and the registrations payroll and TDS need ───────────────────────────────────
+
+@dataclass(frozen=True)
+class Employee:
+    code: str
+    name: str
+    designation: str
+    pan: str
+    uan: str
+    basic_paise: int
+    hra_percent: float
+    special_paise: int
+    esi: bool
+
+
+#: Every name says it is made up. Their PANs, UANs and bank accounts are invented; a UAN starts 9999 and an account number
+#: 0000, so neither can be anybody's. The plant manager's pay is the only one above the tax that a salary attracts, so the
+#: quarterly salary statement has a deduction in it; the others are the shop floor, under the ESI wage limit.
+EMPLOYEES = (
+    Employee("DFW001", "Ravi Demo-Welder", "Welder", "ZZDPR3001A", "999900000001", 12_000_00, 20.0, 3_500_00, True),
+    Employee("DFW002", "Sunil Demo-Fitter", "Fitter", "ZZDPS3002B", "999900000002", 11_500_00, 20.0, 3_000_00, True),
+    Employee("DFW003", "Anita Demo-Painter", "Painter", "ZZDPA3003C", "999900000003", 10_500_00, 20.0, 2_500_00, True),
+    Employee("DFW004", "Imran Demo-Helper", "Helper", "ZZDPI3004D", "999900000004", 9_500_00, 20.0, 2_000_00, True),
+    Employee("DFW005", "Kavita Demo-Clerk", "Stores clerk", "ZZDPK3005E", "999900000005", 11_000_00, 20.0, 3_000_00, True),
+    Employee("DFW006", "Mahesh Demo-Manager", "Plant manager", "ZZDPM3006F", "999900000006", 60_000_00, 40.0, 46_000_00, False),
+)
+
+DEMO_IFSC = "DEMO0000001"
+DEMO_BANK_NAME = "Demo Co-operative Bank"
+
+#: Made-up registrations, in the shapes the product stores: an EPF establishment code, an ESIC employer code, a labour
+#: identification number and Maharashtra's professional-tax registrations.
+REGISTRATIONS = {"epf_establishment_code": "MHPUN0099999000", "esic_employer_code": "99000000990009999",
+                 "lin": "9999999999"}
+PT_STATE = "MH"
+PT_REGISTRATIONS = {"ptrc_number": "27999999999P", "ptec_number": "99999999999P"}
+
+#: The director lends the company money on 3 November 2025, at twelve per cent a year counted by the day (actual days over
+#: 365), and the interest is credited to the loan at every month's end less the tax the company deducts from it (section
+#: 194A of the 1961 Act until 31 March 2026; the product's engine decides the section, the threshold and the rate for each
+#: year). November and not the first day: the live company's October bank statements were uploaded before this stage existed,
+#: and a line dated in a week already uploaded would never reach the bank.
+DIRECTOR = Party("director", "Demo Director One", "27", "ZZDPD4001G", 0)
+DIRECTOR_LOAN_PAISE = 20_00_000_00
+DIRECTOR_LOAN_ON = date(2025, 11, 3)
+DIRECTOR_LOAN_INTEREST_BPS = 1200
+LOAN_ACCOUNT = "Unsecured Loan from Director"
+INTEREST_ACCOUNT = "Interest on Unsecured Loans"
+
+#: The engagements the firm holds for the company, so the compliance calendar carries GST, TDS and payroll deadlines (the
+#: calendar generates a deadline for a keyword in an active engagement's service). The fee is the firm's own business.
+ENGAGEMENTS = (("GST Returns", 3_000_00), ("TDS Returns", 2_000_00), ("Payroll", 2_500_00))

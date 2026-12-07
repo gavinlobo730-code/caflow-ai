@@ -1,0 +1,395 @@
+"""The robot's payroll and TDS: each month's payroll, the director's loan interest, the deposits and the quarterly statements
+(POST-A-648, stage 3).
+
+WHAT A MONTH HOLDS, in the order a small company's accountant keeps it:
+  * the last working day of the month: attendance (everyone present), the payroll run created and finalised (the run posts the
+    month's accrual: salary, PF, ESI, professional tax and the tax on salary), and the director's interest for the month, the tax on
+    it computed by the product's TDS engine (`tds-workspace/deductions`) and credited to the loan less that tax;
+  * the first working day of the next month: the salaries paid (payroll's own disbursement, which posts its own entry);
+  * the seventh (or the working day before): the TDS deposited, one challan per section the deposit worksheet says is owed, and
+    one for the tax on salary, each recorded from its counterfoil;
+  * the fifteenth (or the working day before): the PF return and the ESI payment, each walked through and recorded at the end of
+    its walk-through (POST-A-649), which also closes its deadline;
+  * a quarterly TDS statement on the day the calendar holds for it: built from the books, saved, approved, walked through and
+    recorded.
+
+THE BANK SHOWS IT, AND THE ROBOT SAYS WHICH ENTRY EACH LINE IS. The salary payment, each challan, the PF and the ESI payments and
+the director's loan arrive on the bank statement (`lines`). The salary line is TIED to payroll's own disbursement entry
+(POST-A-660), never posted again; each deposit is posted to the liability it clears, and a challan is then linked to the entry
+that paid it. Every amount comes from the product: the run's own totals and its accrual entry, the engine's tax, the worksheet's
+deposit.
+
+LOOKS BEFORE IT WRITES. The runs, the challans, the deductions and the saved statements are read once a night; a month already
+run, paid or deposited is skipped.
+"""
+from __future__ import annotations
+
+import calendar
+from datetime import date, timedelta
+from typing import Optional
+
+from scripts.robot_ca import company as co
+from scripts.robot_ca import world
+from scripts.robot_ca.api import id_of, rows
+
+
+def _day(value) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(value)[:10]) if value else None
+    except ValueError:
+        return None
+
+
+def last_working_day(year: int, month: int) -> date:
+    d = date(year, month, calendar.monthrange(year, month)[1])
+    while not world.working(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def on_or_before(d: date) -> date:
+    """A due day, or the working day before it when it falls on a Sunday."""
+    while not world.working(d):
+        d -= timedelta(days=1)
+    return d
+
+
+def month_of(d: date) -> str:
+    return f"{d.year}-{d.month:02d}"
+
+
+def previous_month(d: date) -> tuple[int, int]:
+    return (d.year, d.month - 1) if d.month > 1 else (d.year - 1, 12)
+
+
+def challan_serial(*parts) -> str:
+    """A five-digit challan serial the bank would print, the same every night for the same challan."""
+    return f"{world.h('challan', *parts) % 90000 + 10000}"
+
+
+BSR_CODE = "0999999"
+
+
+class Payroll:
+    """Stage 3. `setup(client_id, bank_account_id)` once a night, before the GST stage reads the calendar, then `day(d)`."""
+
+    def __init__(self, api, say=print):
+        self.api, self.say = api, say
+        self.client = ""
+        self.bank_account = ""
+        self.employees: dict[str, str] = {}
+        self.runs: dict[str, dict] = {}
+        self.challans: list[dict] = []
+        self.accounts: dict[str, str] = {}
+        self.statements: dict[tuple[str, str, str], dict] = {}
+        self.done = {"payroll_runs": 0, "salaries_paid": 0, "challans": 0, "pf_returns": 0, "esi_payments": 0,
+                     "interest_months": 0, "tds_statements": 0}
+
+    # ── once a night ──────────────────────────────────────────────────────────────────────────────────────────────────
+    def setup(self, client_id: str, bank_account_id: str) -> None:
+        self.client, self.bank_account = client_id, bank_account_id
+        self._engagements()
+        self._payroll_on()
+        self._employees()
+        self._accounts()
+        self._load()
+
+    def _engagements(self) -> None:
+        self.api.doing = "recording the firm's engagements for the company"
+        held = {str(e.get("service_type")) for e in rows(self.api.get("/api/engagements", {"client_id": self.client}),
+                                                         "engagements")}
+        for service, fee in co.ENGAGEMENTS:
+            if service not in held:
+                self.api.post("/api/engagements", {"client_id": self.client, "service_type": service, "fee_paise": fee,
+                                                   "billing_cycle": "Monthly", "start_date": co.START.isoformat()})
+
+    def _payroll_on(self) -> None:
+        self.api.doing = "switching payroll on and recording the payroll registrations"
+        self.api.put("/api/payroll/enablement", {"client_id": self.client, "enabled": True,
+                                                 "note": "The robot CA runs this made-up company's payroll (POST-A-648)."})
+        self.api.put("/api/payroll/statutory-identity", {"client_id": self.client, **co.REGISTRATIONS})
+        self.api.put("/api/payroll/statutory-identity/pt", {"client_id": self.client, "state": co.PT_STATE,
+                                                            **co.PT_REGISTRATIONS})
+
+    def _employees(self) -> None:
+        self.api.doing = "setting up the company's employees"
+        have = {str(e.get("employee_code")): str(e["id"]) for e in
+                rows(self.api.get("/api/payroll/employees", {"client_id": self.client}), "employees")}
+        for e in co.EMPLOYEES:
+            if e.code not in have:
+                have[e.code] = id_of(self.api.post("/api/payroll/employees", {
+                    "client_id": self.client, "name": e.name, "employee_code": e.code, "designation": e.designation,
+                    "pan": e.pan, "uan": e.uan, "joining_date": co.START.isoformat(), "basic_paise": e.basic_paise,
+                    "hra_percent": e.hra_percent, "special_allowance_paise": e.special_paise,
+                    "bank_account_no": f"0000{e.uan[-8:]}", "bank_ifsc": co.DEMO_IFSC, "bank_name": co.DEMO_BANK_NAME,
+                    "pt_applicable": True, "pt_state": co.PT_STATE, "esi_applicable": e.esi,
+                    **({"esi_number": f"99{e.uan[-8:]}"} if e.esi else {})}))
+            self.employees[e.code] = have[e.code]
+
+    def _accounts(self) -> None:
+        self.api.doing = "setting up the loan and interest accounts"
+        chart = rows(self.api.get("/api/accounting/accounts", {"client_id": self.client}), "accounts")
+        by_name = {(a.get("account_name") or a.get("name")): str(a["id"]) for a in chart}
+        wanted = ((co.LOAN_ACCOUNT, "2501", "Liability", "Long-term Borrowings"),
+                  (co.INTEREST_ACCOUNT, "6101", "Expense", "Finance Costs"))
+        for name, code, kind, subtype in wanted:
+            if name not in by_name:
+                by_name[name] = id_of(self.api.post(f"/api/accounting/accounts?client_id={self.client}", {
+                    "name": name, "code": code, "account_type": kind, "account_subtype": subtype}))
+        self.accounts = by_name
+
+    def _load(self) -> None:
+        self.api.doing = "reading the payroll runs, challans and TDS statements so far"
+        for r in rows(self.api.get("/api/payroll/runs", {"client_id": self.client}), "runs"):
+            self.runs[str(r.get("month"))] = r
+        self.challans = rows(self.api.get("/api/tds-workspace/challans", {"client_id": self.client, "limit": 500}),
+                             "challans")
+        for r in rows(self.api.get("/api/tds-workspace/returns", {"client_id": self.client}), "returns"):
+            self.statements[(str(r.get("return_type")), str(r.get("financial_year")), str(r.get("quarter")))] = r
+
+    # ── each day ──────────────────────────────────────────────────────────────────────────────────────────────────────
+    def day(self, d: date) -> None:
+        if d == last_working_day(d.year, d.month):
+            self.run_month(d)
+            self.interest(d)
+        prev = date(*previous_month(d), 1)
+        if prev < date(co.START.year, co.START.month, 1):
+            # The month before the company's first: nothing was paid, deducted or contributed.
+            self.statements_due(d)
+            return
+        if d == world.next_working(date(d.year, d.month, 1)):
+            self.pay_salaries(month_of(prev), d)
+        if d == on_or_before(date(d.year, d.month, 7)):
+            self.deposit_tds(prev, d)
+        if d == on_or_before(date(d.year, d.month, 15)):
+            self.pf_and_esi(month_of(prev), d)
+        self.statements_due(d)
+
+    def run_month(self, d: date) -> None:
+        month = month_of(d)
+        run = self.runs.get(month)
+        if run is None:
+            working = sum(1 for x in world.days(date(d.year, d.month, 1), d) if world.working(x))
+            self.api.doing = f"recording {month}'s attendance"
+            self.api.put("/api/payroll/attendance", {"client_id": self.client, "month": month, "rows": [
+                {"employee_id": eid, "working_days": working, "days_present": working} for eid in self.employees.values()]})
+            self.api.doing = f"running {month}'s payroll"
+            run = self.api.post("/api/payroll/runs", {"client_id": self.client, "month": month})
+            self.runs[month] = run
+        if run.get("status") in (None, "draft", "review"):
+            self.api.doing = f"finalising {month}'s payroll"
+            out = self.api.post(f"/api/payroll/runs/{run['id']}/finalize", {}) or {}
+            run.update({k: v for k, v in out.items() if v is not None}, status="finalized")
+            self.done["payroll_runs"] += 1
+
+    def pay_salaries(self, month: str, d: date) -> None:
+        run = self.runs.get(month)
+        if not run or run.get("status") == "paid":
+            return
+        self.api.doing = f"paying {month}'s salaries"
+        out = self.api.post(f"/api/payroll/runs/{run['id']}/disburse", {
+            "bank_account_id": self.bank_account, "payment_date": d.isoformat(), "payment_reference": f"SAL/{month}"}) or {}
+        run.update({k: v for k, v in out.items() if v is not None}, status="paid", paid_on=d.isoformat())
+        self.done["salaries_paid"] += 1
+
+    def interest(self, d: date) -> None:
+        """The month's interest on the director's loan, by the day from the day it was lent to the month's end, the tax on it
+        from the engine, credited to the loan less that tax. Nothing for a month that ended before the loan."""
+        month = month_of(d)
+        month_end = date(d.year, d.month, calendar.monthrange(d.year, d.month)[1])
+        held_from = max(date(d.year, d.month, 1), co.DIRECTOR_LOAN_ON)
+        days = (month_end - held_from).days + 1
+        if days <= 0:
+            return
+        ref = f"INT/{month}"
+        self.api.doing = f"looking for {month}'s loan interest"
+        found = rows(self.api.get("/api/tds-workspace/deductions", {"client_id": self.client, "search": ref}), "deductions")
+        if any(str(x.get("notes") or "") == ref for x in found):
+            return
+        interest = co.DIRECTOR_LOAN_PAISE * co.DIRECTOR_LOAN_INTEREST_BPS * days // (10_000 * 365)
+        self.api.doing = f"recording the tax on {month}'s loan interest"
+        made = self.api.post("/api/tds-workspace/deductions", {
+            "client_id": self.client, "deductee_name": co.DIRECTOR.name, "deductee_pan": co.DIRECTOR.pan, "section": "194A",
+            "payment_amount_paise": interest, "transaction_date": d.isoformat(),
+            "nature_of_payment": "Interest on a loan from a director", "notes": ref}) or {}
+        tax = int(made.get("tds_amount_paise") or made.get("tds_paise") or 0)
+        lines = [{"account_id": self.accounts[co.INTEREST_ACCOUNT], "debit_paise": interest, "credit_paise": 0},
+                 {"account_id": self.accounts[co.LOAN_ACCOUNT], "debit_paise": 0, "credit_paise": interest - tax}]
+        if tax:
+            lines.append({"account_id": self._tds_payable("194A"), "debit_paise": 0, "credit_paise": tax})
+        self.api.doing = f"posting {month}'s loan interest"
+        self.api.post("/api/accounting/journal", {
+            "client_id": self.client, "entry_date": d.isoformat(), "reference_no": ref, "status": "posted",
+            "narration": f"Interest on the director's loan for {month}, less tax deducted at source", "lines": lines})
+        self.done["interest_months"] += 1
+
+    def _tds_payable(self, section: str) -> str:
+        name = "TDS Payable - Salary" if section == "192" else "TDS Payable"
+        if name not in self.accounts:
+            chart = rows(self.api.get("/api/accounting/accounts", {"client_id": self.client}), "accounts")
+            self.accounts.update({(a.get("account_name") or a.get("name")): str(a["id"]) for a in chart})
+        return self.accounts[name]
+
+    def deposit_tds(self, month_start: date, d: date) -> None:
+        """Each section owed for the month, deposited on one challan each, recorded from the counterfoil."""
+        month = month_of(month_start)
+        fy, quarter = _fy_and_quarter(month_start)
+        owed: list[tuple[str, int]] = []
+        self.api.doing = f"reading {month}'s TDS deposit worksheet"
+        sheet = self.api.get("/api/tds-workspace/deposit-due", {"client_id": self.client, "month": month}) or {}
+        for s in rows(sheet, "sections"):
+            if int(s.get("outstanding_paise") or 0) > 0:
+                owed.append((str(s["section"]), int(s["outstanding_paise"])))
+        run = self.runs.get(month)
+        if run and int(run.get("total_tds_paise") or 0) > 0:
+            owed.append(("192", int(run["total_tds_paise"])))
+        for section, amount in owed:
+            serial = challan_serial(self.client, month, section)
+            if any(str(c.get("challan_no")) == serial for c in self.challans):
+                continue
+            self.api.doing = f"recording the {section} challan for {month}"
+            made = self.api.post("/api/tds-workspace/challans", {
+                "client_id": self.client, "bsr_code": BSR_CODE, "challan_no": serial, "challan_date": d.isoformat(),
+                "amount_paise": amount, "section": section, "financial_year": fy, "quarter": quarter, "minor_head": "200",
+                **({"deduction_month": month} if section == "192" else {})}) or {}
+            self.challans.append({**made, "challan_no": serial, "challan_date": d.isoformat(), "amount_paise": amount,
+                                  "section": section})
+            self.done["challans"] += 1
+
+    def pf_and_esi(self, month: str, d: date) -> None:
+        run = self.runs.get(month)
+        if not run or run.get("status") not in ("finalized", "paid"):
+            return
+        ref = {"client_id": self.client, "ref": {"run_id": str(run["id"])}}
+        for flow, key, label in (("pf", "pf_recorded", "PF return"), ("esi", "esi_recorded", "ESI payment")):
+            if run.get(key) or (flow == "esi" and int(run.get("total_esi_paise") or 0) <= 0):
+                continue
+            self.api.doing = f"walking {month}'s {label} through the portal's steps"
+            self.api.post(f"/api/filing-demo/{flow}/preview", ref)
+            self.api.doing = f"recording {month}'s {label} (a simulation) on {d}"
+            self.api.post(f"/api/filing-demo/{flow}/record", {**ref, "filed_date": d.isoformat()})
+            run[key] = d.isoformat()
+            self.done["pf_returns" if flow == "pf" else "esi_payments"] += 1
+
+    # ── the quarterly statements ──────────────────────────────────────────────────────────────────────────────────────
+    def read_deadlines(self) -> None:
+        """The quarterly statement deadlines, read after the GST stage has generated the calendar."""
+        self.api.doing = "reading the TDS statement deadlines"
+        self.deadlines = [o for o in rows(self.api.get("/api/compliance/obligations", {
+            "client_id": self.client, "compliance_type": "TDS"}), "obligations")
+            if o.get("obligation_type") in ("TDS24Q", "TDS26Q") and o.get("status") not in ("Filed", "Completed")]
+
+    def statements_due(self, d: date) -> None:
+        for o in sorted(getattr(self, "deadlines", []), key=lambda o: (str(o.get("due_date")), str(o.get("obligation_type")))):
+            due, start = _day(o.get("due_date")), _day(o.get("period_start"))
+            if due is None or start is None or due > d or o.get("status") in ("Filed", "Completed"):
+                continue
+            self.statement("24Q" if o["obligation_type"] == "TDS24Q" else "26Q", start, due)
+            o["status"] = "Filed"
+
+    def statement(self, form: str, quarter_start: date, filed_on: date) -> None:
+        fy, quarter = _fy_and_quarter(quarter_start)
+        label = f"the {form} statement for {fy} {quarter}"
+        saved = self.statements.get((form, fy, quarter))
+        if saved and saved.get("status") == "filed":
+            return
+        if not saved or saved.get("status") != "ca_approved":
+            self.api.doing = f"building {label} from the books"
+            built = self.api.post(f"/api/tds/{form.lower()}/from-books", {
+                "client_id": self.client, "financial_year": fy, "quarter": quarter}) or {}
+            if built.get("validation_errors"):
+                raise SystemExit(f"robot: {label} built from the books is invalid, and a CA would stop here: "
+                                 f"{str(built['validation_errors'])[:300]}")
+            self.api.doing = f"saving {label}"
+            saved = self.api.post("/api/tds-workspace/returns", {
+                "client_id": self.client, "return_type": form, "quarter": quarter, "financial_year": fy,
+                "deductee_details": built.get("deductees") or [], "deductee_count": int(built.get("deductee_count") or 0),
+                "total_deductions_paise": int(built.get("total_tds_deducted_paise") or 0),
+                "total_deposits_paise": int(built.get("total_tds_deposited_paise") or 0),
+                "validation_errors": built.get("validation_errors") or []}) or {}
+            self.api.doing = f"approving {label}"
+            self.api.patch(f"/api/tds-workspace/returns/{id_of(saved)}/status", {"status": "ca_approved", "ca_approved": True})
+            saved = {"id": id_of(saved), "status": "ca_approved"}
+            self.statements[(form, fy, quarter)] = saved
+        ref = {"client_id": self.client, "ref": {"return_id": str(saved["id"])}}
+        self.api.doing = f"walking {label} through the portal's steps"
+        self.api.post("/api/filing-demo/tds/preview", ref)
+        self.api.doing = f"recording {label} as filed (a simulation) on {filed_on}"
+        self.api.post("/api/filing-demo/tds/record", {**ref, "filed_date": filed_on.isoformat()})
+        saved["status"] = "filed"
+        self.done["tds_statements"] += 1
+
+    # ── the bank ──────────────────────────────────────────────────────────────────────────────────────────────────────
+    def _liability(self, run: dict, account: str) -> int:
+        """What the run's accrual credited to one liability account, read from the entry itself."""
+        key = f"_credited_{account}"
+        if key not in run:
+            entry = self.api.get(f"/api/accounting/journal/{run['journal_entry_id']}") or {}
+            lines = rows(entry, "lines", "journal_lines")
+            run[key] = sum(int(x.get("credit_paise") or 0) - int(x.get("debit_paise") or 0) for x in lines
+                           if (x.get("account_name") or "") == account or str(x.get("account_id")) == self.accounts.get(account))
+        return run[key]
+
+    def lines(self, until: date) -> list[tuple[date, str, int]]:
+        """The bank lines payroll and TDS put on the statement, up to a day: (date, narration, signed paise)."""
+        out = [(co.DIRECTOR_LOAN_ON, f"LOAN FROM {co.DIRECTOR.name.upper()}", co.DIRECTOR_LOAN_PAISE)]
+        for month, run in sorted(self.runs.items()):
+            if run.get("status") not in ("finalized", "paid"):
+                continue
+            y, m = (int(x) for x in month.split("-"))
+            nxt = date(y + (m == 12), m % 12 + 1, 1)
+            if run.get("status") == "paid":
+                out.append((world.next_working(nxt), f"SALARY TRANSFER {month}", -int(run.get("total_net_paise") or 0)))
+            due = on_or_before(nxt.replace(day=15))
+            if run.get("journal_entry_id") and due <= until:
+                pf, esi = self._liability(run, "PF Payable"), self._liability(run, "ESI Payable")
+                if pf:
+                    out.append((due, f"EPFO CHALLAN {month}", -pf))
+                if esi:
+                    out.append((due, f"ESIC CHALLAN {month}", -esi))
+        for c in self.challans:
+            on = _day(c.get("challan_date"))
+            if on:
+                out.append((on, f"TDS CHALLAN {c.get('section')} {c.get('challan_no')}", -int(c.get("amount_paise") or 0)))
+        return [x for x in out if x[0] <= until]
+
+    def settle(self, t: dict, words: list[str]) -> bool:
+        """Say which entry a payroll or TDS bank line is. False for a line that is not one of these."""
+        text = " ".join(words)
+        tid = str(t["id"])
+        if text.startswith("SALARY TRANSFER"):
+            run = self.runs.get(words[-1]) or {}
+            entry = run.get("disbursement_journal_entry_id")
+            if not entry:
+                raise SystemExit(f"robot: the salary line {text} has no payroll payment to tie it to; stopping")
+            self.api.post(f"/api/banking/transactions/{tid}/tie", {"journal_entry_id": str(entry)})
+            return True
+        account = {"EPFO": "PF Payable", "ESIC": "ESI Payable", "LOAN": co.LOAN_ACCOUNT}.get(words[0])
+        if text.startswith("TDS CHALLAN"):
+            account = self.accounts.get("TDS Payable - Salary") if words[2] == "192" else None
+            account = account or self._tds_payable(words[2])
+            posted = self._post_to(tid, account) or {}
+            challan = next((c for c in self.challans if str(c.get("challan_no")) == words[-1]), None)
+            entry = posted.get("posted_journal_id")
+            if challan and challan.get("id") and entry:
+                self.api.post(f"/api/tds-workspace/challans/{challan['id']}/link-payment", {"journal_entry_id": str(entry)})
+            return True
+        if account:
+            self._post_to(tid, self.accounts.get(account) or self._chart_id(account))
+            return True
+        return False
+
+    def _chart_id(self, name: str) -> str:
+        chart = rows(self.api.get("/api/accounting/accounts", {"client_id": self.client}), "accounts")
+        self.accounts.update({(a.get("account_name") or a.get("name")): str(a["id"]) for a in chart})
+        return self.accounts[name]
+
+    def _post_to(self, tid: str, account_id: str) -> dict:
+        self.api.patch(f"/api/banking/transactions/{tid}", {"account_id": account_id, "derive_category": True})
+        return self.api.post(f"/api/banking/transactions/{tid}/post", {}) or {}
+
+
+def _fy_and_quarter(d: date) -> tuple[str, str]:
+    start = d.year if d.month >= 4 else d.year - 1
+    quarter = {4: "Q1", 5: "Q1", 6: "Q1", 7: "Q2", 8: "Q2", 9: "Q2", 10: "Q3", 11: "Q3", 12: "Q3"}.get(d.month, "Q4")
+    return f"{start}-{(start + 1) % 100:02d}", quarter
