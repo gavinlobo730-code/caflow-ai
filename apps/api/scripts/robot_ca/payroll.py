@@ -32,7 +32,7 @@ from domain.payroll import ledger_accounts as L
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
-from scripts.robot_ca.api import id_of, rows
+from scripts.robot_ca.api import free_account_code, id_of, rows
 
 
 def _day(value) -> Optional[date]:
@@ -137,7 +137,7 @@ class Payroll:
         for name, code, kind, subtype in wanted:
             if name not in by_name:
                 by_name[name] = id_of(self.api.post(f"/api/accounting/accounts?client_id={self.client}", {
-                    "name": name, "code": code, "account_type": kind, "account_subtype": subtype}))
+                    "name": name, "code": free_account_code(self.api, code), "account_type": kind, "account_subtype": subtype}))
         self.accounts = by_name
 
     def _load(self) -> None:

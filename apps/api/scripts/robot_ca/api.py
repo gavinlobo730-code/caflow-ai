@@ -159,6 +159,20 @@ def rows(data: Any, *keys: str) -> list:
     return []
 
 
+def free_account_code(api: Any, wanted: str) -> str:
+    """`wanted`, or the first number above it that no account anywhere in the firm's chart uses.
+
+    Account codes are unique across the whole firm, not only one client (the chart's own refusal says so), so a code the
+    robot's company would like may already be another client's. The live run of 7-12-2026 stopped on "1401" for exactly
+    that. The firm's chart is read whole (no client named), and only for its codes: nothing in it is touched."""
+    chart = rows(api.get("/api/accounting/accounts"), "accounts")
+    used = {str(a.get("account_code") or a.get("code") or "") for a in chart}
+    n = int(wanted)
+    while str(n) in used:
+        n += 1
+    return str(n)
+
+
 def id_of(data: Any) -> str:
     """The id out of a create's answer, whatever the route named the object. Raises rather than carrying an empty id forward."""
     if isinstance(data, dict):

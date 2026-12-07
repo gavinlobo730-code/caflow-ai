@@ -34,7 +34,7 @@ from typing import Optional
 
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
-from scripts.robot_ca.api import id_of, rows
+from scripts.robot_ca.api import free_account_code, id_of, rows
 
 
 @dataclass
@@ -217,7 +217,8 @@ class Books:
                 self.ids.share_capital = str(a["id"])
                 return
         self.ids.share_capital = id_of(self.api.post(f"/api/accounting/accounts?client_id={cid}", {
-            "name": co.SHARE_CAPITAL_ACCOUNT, "code": "3101", "account_type": "Equity", "account_subtype": "Share Capital",
+            "name": co.SHARE_CAPITAL_ACCOUNT, "code": free_account_code(self.api, "3101"), "account_type": "Equity",
+            "account_subtype": "Share Capital",
             "description": "Equity shares of the made-up company, paid up in cash by its promoters on the first day"}))
 
     def _recipes(self, cid: str) -> None:
