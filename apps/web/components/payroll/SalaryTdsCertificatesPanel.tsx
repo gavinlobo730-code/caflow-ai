@@ -124,7 +124,13 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
               const res = await api.payroll.taxCertificates.show(showable.map((r) => r.id));
               if (!res?.success || !res.data) throw new Error(res?.error ?? "The certificates were not shown.");
               const notShown = arrayOrEmpty<{ id: string; reason: string }>(res.data.not_shown);
-              return `${arrayOrEmpty(res.data.shown).length} shown in the portal${notShown.length ? `; ${notShown.length} not shown: ${notShown[0].reason}` : "."}`;
+              // POST-A-623: each one shown says whether its row in the TDS certificate register was marked issued.
+              const register = arrayOrEmpty<{ id: string; register: string; why: string | null }>(res.data.register);
+              const marked = register.filter((r) => r.register === "marked").length;
+              const unmarked = register.filter((r) => r.register !== "marked");
+              const registerNote = register.length === 0 ? ""
+                : ` ${marked} marked issued in the TDS certificate register${unmarked.length && unmarked[0].why ? `; ${unmarked.length} not: ${unmarked[0].why}` : "."}`;
+              return `${arrayOrEmpty(res.data.shown).length} shown in the portal${notShown.length ? `; ${notShown.length} not shown: ${notShown[0].reason}` : "."}${registerNote}`;
             })}>
             Show {showable.length || ""} matched in the portal
           </Button>

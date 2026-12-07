@@ -6691,7 +6691,8 @@ export const api = {
         request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}`,
           { method: "PATCH", body: JSON.stringify({ employee_id: employeeId }) }),
       show: (certificateIds: string[]) =>
-        request<ApiResp<{ shown: string[]; not_shown: { id: string; reason: string }[] }>>(
+        request<ApiResp<{ shown: string[]; not_shown: { id: string; reason: string }[];
+          register?: { id: string; register: string; why: string | null }[] }>>(
           "/api/payroll/tax-certificates/show", { method: "POST", body: JSON.stringify({ certificate_ids: certificateIds }) }),
       withdraw: (id: string) =>
         request<ApiResp<SalaryTaxCertificate>>(`/api/payroll/tax-certificates/${encodeURIComponent(id)}/withdraw`,

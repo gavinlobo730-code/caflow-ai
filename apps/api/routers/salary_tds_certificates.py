@@ -316,12 +316,61 @@ class ShowIn(BaseModel):
     certificate_ids: list[str] = Field(..., min_length=1, max_length=MAX_PAGE)
 
 
+def _register_db():
+    """The TDS certificate register (`tds_certificates`, migration 037) is written by the privileged client (migration 593),
+    labelled with the person of the request so its edit log names who marked the row (`privileged_for`); None in mock mode. One
+    name for it, so a test can point the show door's register write elsewhere."""
+    return db_provider.privileged_for(None)
+
+#: The register's type for a salary certificate it can hold. Its type check (migration 037) admits 16, 16A, 16B and 16C and not the
+#: 2025 Act's 130, so a year under that Act is said and not marked (the rest of POST-A-623, which needs the check widened first).
+REGISTER_SALARY_TYPE = "16"
+
+#: Statuses the register's row may move to issued from: a row already issued or downloaded is left as it is.
+REGISTER_OPEN_STATUSES = ("pending", "generated")
+
+
+def _mark_register_issued(firm_id: str, certificate: dict, pan: Optional[str], when: str) -> dict:
+    """The register's row for the certificate just shown (client, the employee's PAN, the year, Form 16) set to issued, with the
+    moment (POST-A-623): showing it to the employee is issuing it. What happened is said on the answer, never silently skipped."""
+    answer = {"id": certificate["id"], "register": "not_marked", "why": None}
+    if form_for(certificate["financial_year"]) != REGISTER_SALARY_TYPE:
+        answer["why"] = ("The TDS certificate register does not hold Form 130 yet, so nothing was marked there for a year under the "
+                         "2025 Act.")
+        return answer
+    if not pan:
+        answer["why"] = "The employee has no PAN on record, so the register's row for the certificate could not be found."
+        return answer
+    db = _register_db()
+    if db is None:
+        answer["why"] = "The TDS certificate register is not reachable here, so nothing was marked there."
+        return answer
+    try:
+        marked = (db.table("tds_certificates").update({"status": "issued", "issued_at": when, "updated_at": when})
+                  .eq("firm_id", firm_id).eq("client_id", certificate["client_id"]).eq("deductee_pan", pan)
+                  .eq("financial_year", certificate["financial_year"]).eq("certificate_type", REGISTER_SALARY_TYPE)
+                  .in_("status", list(REGISTER_OPEN_STATUSES)).execute().data) or []
+    except Exception as exc:  # the certificate is shown either way; a register write that failed is reported, not hidden
+        capture_soft_failure(exc, operation="salary_tds_certificates.register_issued", certificate_id=certificate["id"])
+        answer["why"] = "The TDS certificate register could not be updated just now; mark the row issued on the TDS screen."
+        return answer
+    if marked:
+        answer["register"] = "marked"
+    else:
+        answer["why"] = ("No pending row for this employee and year is in the TDS certificate register, so nothing was marked "
+                         "there.")
+    return answer
+
+
 @router.post("/show")
 def show_certificates(body: ShowIn, current_user: dict = Depends(rbac("payroll", "finalize"))):
     """Show held, matched certificates to their employees in the portal. A certificate already shown to the same employee for the
-    same year is withdrawn first, so the employee sees the newer one. Each certificate that cannot be shown says why."""
+    same year is withdrawn first, so the employee sees the newer one. Each certificate that cannot be shown says why, and each one
+    shown says whether its row in the TDS certificate register was marked issued (POST-A-623)."""
     firm_id = current_user["firm_id"]
     shown, not_shown, asked = [], [], set()
+    register: list[dict] = []
+    pans: dict[str, dict[str, str]] = {}
     for certificate_id in dict.fromkeys(body.certificate_ids):
         found = one(firm_id, certificate_id)
         if not found:
@@ -350,7 +399,12 @@ def show_certificates(body: ShowIn, current_user: dict = Depends(rbac("payroll",
             continue
         shown.append(certificate_id)
         _audit(current_user, certificate_id, "show", {"financial_year": found["financial_year"]})
-    return api_response(True, {"shown": shown, "not_shown": not_shown})
+        if found["client_id"] not in pans:
+            pans[found["client_id"]] = {str(e["id"]): (e.get("pan") or "").strip().upper()
+                                        for e in _employees(firm_id, found["client_id"])}
+        register.append(_mark_register_issued(firm_id, found, pans[found["client_id"]].get(str(found["employee_id"])) or None,
+                                              now))
+    return api_response(True, {"shown": shown, "not_shown": not_shown, "register": register})
 
 
 @router.post("/{certificate_id}/withdraw")
