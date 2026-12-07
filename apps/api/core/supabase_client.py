@@ -13,8 +13,11 @@ Two access modes:
     e.g. background jobs) get_supabase() returns the service-role client — so the
     cutover ships dark and is reverted by the flag alone.
 """
+import hashlib
 import os
 import logging
+import threading
+from collections import OrderedDict
 from contextvars import ContextVar
 from supabase import create_client, Client
 
@@ -239,15 +242,48 @@ def anon_key() -> str:
     ).strip()
 
 
+#: How many signed-in sessions keep a client of their own at once. A client is a few megabytes (its connection pools and their
+#: TLS settings); a firm's staff signed in at the same moment is a handful, so thirty-two is room to spare and a bound.
+USER_CLIENTS_KEPT = 32
+_user_clients: "OrderedDict[str, Client]" = OrderedDict()
+_user_clients_lock = threading.Lock()
+
+
 def get_user_supabase(access_token: str) -> Client:
     """
-    M6 (staged) — a per-request Supabase client authenticated as the END USER
-    (anon key + the caller's access token), so Postgres RLS is enforced on the
-    backend's DB access too. This is the seam for the per-user-JWT cutover.
+    M6 (staged) — the Supabase client authenticated as the END USER (anon key + the caller's access token), so Postgres RLS is
+    enforced on the backend's DB access too. This is the seam for the per-user-JWT cutover.
 
-    A fresh client is created per call (cheap; carries the user's Authorization
-    header) — do NOT cache it, as it is user-scoped.
+    ONE CLIENT PER SIGNED-IN SESSION, KEPT (7-12-2026). It used to be built afresh on every call, and a request calls for its client
+    several times (each service asks `get_supabase()`), so each request built several clients, each with its own connection pools
+    and TLS settings, never closed. On Render's 512 MB instance that ran the API out of memory at 11:18 IST on 7 December 2026,
+    under the nightly robot's 906 requests (Render restarted it; the server was unreachable for five minutes). Measured locally on
+    a synthetic load of 900 requests on forty threads: about 373 MB resident when every call built a client, about 52 MB with one
+    client per session.
+
+    Kept by the token itself, so it is still user-scoped: the same token is the same person in the same session, and a client
+    is never handed to a request bearing another token. Nothing changes a client after it is built (its Authorization header
+    is set here, once). The token is checked by the authentication dependency on every request before any client is asked
+    for, so keeping a client lets nothing through that the check refuses; a token that has expired simply stops arriving and
+    its client falls off the end of the list. A fixed number are kept, the least recently used dropped first.
     """
+    key = hashlib.sha256(access_token.encode()).hexdigest()
+    # Built while the lock is held: the first requests of a session arrive together (a screen asks for several things at once),
+    # and building outside the lock let each of them build its own, which is the burst this exists to stop. A build happens
+    # once per session, so holding the lock for it costs the other sessions a few milliseconds at most.
+    with _user_clients_lock:
+        client = _user_clients.get(key)
+        if client is None:
+            client = _build_user_supabase(access_token)
+            _user_clients[key] = client
+            while len(_user_clients) > USER_CLIENTS_KEPT:
+                _user_clients.popitem(last=False)
+        _user_clients.move_to_end(key)
+        return client
+
+
+def _build_user_supabase(access_token: str) -> Client:
+    """Build the per-user client: anon key, the caller's token on PostgREST and on Storage, HTTP/1.1."""
     url = os.environ.get("SUPABASE_URL", "").strip()
     anon = anon_key()
     if not url or not anon:
