@@ -237,7 +237,11 @@ def _through_the_door(flow: str, record_id: str, row: dict, reference: str, file
     from routers import payroll
     if flow == "esi":
         return payroll.record_remittance(client_id=str(row["client_id"]), current_user=current_user, body=payroll.RemittanceIn(
-            scheme="esic", wage_month=str(row.get("month")), status="paid", paid_on=filed_on, challan_number=reference,
+            # Filed and paid on the walk-through's own day: without `submitted_on` the record dates the filing TODAY, and a
+            # payment dated before it is refused ("cannot be paid before it was filed"), which the robot CA met on its
+            # first ESI month (POST-A-667).
+            scheme="esic", wage_month=str(row.get("month")), status="paid", submitted_on=filed_on, paid_on=filed_on,
+            challan_number=reference,
             challan_date=filed_on, amount_paise=int(row.get("total_esi_paise") or 0), run_id=record_id,
             notes="Recorded at the end of the filing walk-through, as a simulation (POST-A-649)."))
     answer = payroll.record_ecr_filed(run_id=record_id, current_user=current_user, body=payroll.ECRFiledIn(

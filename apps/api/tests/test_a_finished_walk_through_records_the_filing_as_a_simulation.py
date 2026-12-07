@@ -163,6 +163,11 @@ def test_the_esi_payment_is_recorded_with_the_runs_own_total(doors):
     assert name == "esi" and kw["client_id"] == "C" and body.scheme == "esic" and body.status == "paid"
     assert body.amount_paise == RUN["total_esi_paise"] and body.wage_month == "2025-10" and body.run_id == RUN["id"]
     assert body.challan_number == honest_reference("esi", RUN["id"]) and body.paid_on == "2025-11-15"
+    # Filed on the same day it was paid (POST-A-667): left out, the record dated the filing today and refused a payment
+    # dated before it, which the robot CA met on its first ESI month.
+    assert body.submitted_on == "2025-11-15"
+    from services.statutory_remittance_service import _validate
+    _validate(body.scheme, body.wage_month, None, body.status, body.submitted_on, body.paid_on)
 
 
 def test_a_payroll_run_that_is_not_finalised_is_not_recorded(doors, monkeypatch):
