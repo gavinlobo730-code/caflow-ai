@@ -1,0 +1,5 @@
+# SHA-256 and size of each ORIGINAL the text here was taken from (night of 7 to 8 December 2026, IST), sent by the owner
+b270d525765dde2cca2e2b06206b55899995130bbe339b19169f3ac3c203a6dc     325824  groq-your-data-in-groqcloud.txt  (from 385db6a0-Your_Data_in_GroqCloud_-_GroqDocs.pdf)
+# gemini-api-additional-terms-2026-03-23.txt is the page's own text, pasted by the owner from its "Copy page" button, cut to the sections kept (the file says which); its SHA-256 is of the stored file:
+af0c241dd48b2b3525aa580555a27672a91f7dcb2cd15c71e4566b79bd6b33a0       5941  gemini-api-additional-terms-2026-03-23.txt  (the owner's paste)
+7a2042de1f1ca11924062eb22ddfe13396a4152331c617f8cd3c1c7a1411a9af     260628  the same page printed to PDF (its first part only, and it carries the account's address, so its text is not kept)  (from ed654065-Gemini_API_Additional_Terms_of_Service_-_Gemini_API___Google_AI_Studio.pdf)

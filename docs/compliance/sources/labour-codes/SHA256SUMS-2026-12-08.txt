@@ -1,0 +1,5 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (night of 7 to 8 December 2026, IST), sent by the owner
+89ff46700422c662ceb20ad11801a2a19435b628d396577e91295b3fa9cc80b5     190097  code-on-social-security-2020.txt (pages 1 to 60)  (from 34485172-b0620548445580767b5c0d18c95c26f7-1.pdf)
+5094a4a0bf04f557156bff46f69f196e6c2eecb1fd7c982815c7040374410203     144157  code-on-social-security-2020.txt (pages 61 to the end)  (from e3268ad7-b0620548445580767b5c0d18c95c26f7-2.pdf)
+0d17b967a528da2d6b827655ba9a701dc15d78b4d4f58b9bbc21d6789a680c85     237003  code-on-wages-2019.txt  (from 14a835e6-c328da14bbb15fc4ad571dc33e7a4ab3.pdf)
+4c352d1fc26144489141df91fa642e682c6d60ccea7f0c4475ff0c54d1c32c92     414497  pib-2192463-labour-codes-in-force-2025-11-21.txt  (from 22e22457-Press_Release_Page___Press_Information_Bureau.pdf)

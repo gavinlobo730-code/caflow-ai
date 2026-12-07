@@ -1,0 +1,107 @@
+Gemini API Additional Terms of Service: the parts the product relies on, as the page read on 7-12-2026 (IST).
+Kept: the title and effective date, and the two sections on how Google uses data (Unpaid Services, Paid Services).
+Left out: everything else on the page (age, use restrictions, generated content, payment, agentic services, grounding).
+Text as pasted by the owner from the page's "Copy page" button, unchanged between the markers below.
+
+----- lines 7 to 18 of the paste -----
+# Gemini API Additional Terms of Service
+
+Effective March 23, 2026
+
+To use [Gemini API](https://ai.google.dev/api),
+[Google AI Studio](https://aistudio.google.com), and the other Google developer
+services that reference these terms (collectively, the "**APIs**" or
+"**Services**"), you must accept (1) the
+[Google APIs Terms of Service](https://developers.google.com/terms)
+(the "**API Terms**"), and (2) these Gemini API Additional Terms of Service (the
+"**Additional Terms**"). Terms that are not defined in these Additional Terms
+have the meanings given in the API Terms.
+----- lines 77 to 164 of the paste -----
+## Unpaid Services  {% id="unpaid-services" %}
+
+Any Services that are offered free
+of charge like direct interactions with Google AI Studio or unpaid quota in
+Gemini API are unpaid Services (the "**Unpaid Services**").
+
+### How Google Uses Your Data  {% id="data-use-unpaid" %}
+
+When you use Unpaid Services, including, for example, Google AI Studio and the
+unpaid quota on Gemini API, Google uses the content you submit to the Services
+and any generated responses to provide, improve, and develop Google products and
+services and machine learning technologies, including Google's enterprise
+features, products, and services, consistent with our
+[Privacy Policy](https://policies.google.com/privacy).
+
+To help with quality and improve our products, human reviewers may read,
+annotate, and process your API input and output. Google takes steps to protect
+your privacy as part of this process. This includes disconnecting this data from
+your Google Account, API key, and Cloud project before reviewers see or annotate
+it. **Do not submit sensitive, confidential, or personal information to the
+Unpaid Services.**
+
+The license you grant to Google under the
+"[Submission of Content](https://developers.google.com/terms#b_submission_of_content)"
+section in the API Terms also extends, to the extent required under applicable
+law for our use, to any content (e.g., prompts, including associated system
+instructions, cached content, and files such as images, videos, or documents)
+you submit to the Services and to any generated responses.
+
+Google only uses content that you import or upload to our model tuning feature
+for that express purpose. Tuning content may be retained in connection with your
+tuned models for purposes of re-tuning when supported models change. When you
+delete a tuned model, the related tuning content is also deleted.
+
+If you're in the European Economic Area, Switzerland, or the United Kingdom, the
+terms under "[How Google uses Your Data](/docs/terms#data-use-paid)" in
+"[Paid Services](/docs/terms#paid-services)" apply to all Services, including Google AI
+Studio and unpaid quota in the Gemini API, even though they are offered free of
+charge.
+
+## Paid Services  {% id="paid-services" %}
+
+When a Service is being offered for a fee, it is considered to be a paid Service
+(the "**Paid Services**"). Your access to Google AI Studio is a "Paid Service"
+even when it is offered free of charge, as long as the account you are using to
+access Google AI Studio has access to a Cloud Project with an associated and
+active [Cloud Billing account](https://cloud.google.com/billing/docs/concepts)
+or is a Workspace enterprise account.
+Your access to Gemini API is a "Paid Service" only when accessing the API
+through a Cloud Project associated with an active billing account.
+
+For Paid Services, "Google" as used in these
+Terms has the meaning given
+[here](https://cloud.google.com/terms/google-entity).
+
+### How Google Uses Your Data  {% id="data-use-paid" %}
+
+When you use Paid Services, including, for example, the paid quota of the Gemini
+API, Google doesn't use your prompts (including associated system instructions,
+cached content, and files such as images, videos, or documents) or responses to
+improve our products, and will process your prompts and responses in accordance
+with the
+[Data Processing Addendum for Products Where Google is a Data Processor](https://business.safety.google/processorterms/).
+For Paid Services, Google logs prompts and responses for a limited period of
+time, solely for detecting and preventing violations of the
+[Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy)
+to maintain the safety and security of the Services, and any required legal or
+regulatory disclosures. This data may be stored
+transiently or cached in any country in which Google or its agents maintain
+facilities.
+
+Other data we collect while providing the Paid Services to you, such as account
+information and settings, billing history, direct communications and feedback,
+and usage details (e.g., information about usage including token count per
+prompt and response, operational status, safety filter triggers, software errors
+and crash reports, authentication details, quality and performance metrics, and
+other technical details necessary for Google to operate and maintain Services,
+which may include device identifiers, identifiers from cookies or tokens, and IP
+addresses) remains subject to the
+[Google Controller-Controller Data Protection Terms](https://business.safety.google/controllerterms/)
+and
+[Google Privacy Policy](https://policies.google.com/privacy) referenced in the
+API Terms.
+
+When using Grounding with Google Search, additional data is collected and used,
+as detailed in the
+"[Grounding with Google Search](/docs/terms#grounding-with-google-search)" section below.
+
