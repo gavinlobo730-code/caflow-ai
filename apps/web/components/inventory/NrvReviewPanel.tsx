@@ -145,7 +145,10 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
       setResults(answers);
       setPosting(false);
       if (answers.length) onPosted();
-      await ask([]);
+      // A post the server refused before anything was written keeps the values typed, so the sheet is read again FOR them and
+      // Post stays ready for the next try; reading it for none left the button held until the person worked it out again
+      // (POST-A-650, found by the nightly walk's refusal step).
+      await ask(answers.length ? [] : lines);
     }
   }
 

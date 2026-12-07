@@ -1,6 +1,7 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
 import type { TaskTemplate, Task, ApiResponse } from "@/lib/types";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { errorMessage } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -15,6 +16,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<ApiRespons
       ...(init?.headers ?? {}),
     },
   }, doing);
+  // A failed status is read by lib/api's `errorMessage`, the one reader of a refusal: FastAPI's `{detail}` carries no `error`, so the
+  // server's sentence was lost and the screen said its own fallback or nothing (POST-A-650).
+  // `data` is null on a refusal, as the house envelope has it; the type says `T` because every caller asks `success` first.
+  if (!res.ok) return { success: false, data: null as unknown as T, error: await errorMessage(res) };
   return jsonPlain<UntypedJson>(res, doing);
 }
 

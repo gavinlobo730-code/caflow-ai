@@ -22,6 +22,7 @@ import { objectOrNull } from "@/lib/api/shape";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { errorMessage } from "@/lib/api";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -37,6 +38,9 @@ async function apiFetch(path: string, opts?: RequestInit) {
       ...(opts?.headers ?? {}),
     },
   }, doing);
+  // A failed status is read by lib/api's `errorMessage`, the one reader of a refusal: FastAPI's `{detail}` carries no `error`, so the
+  // server's sentence was lost and the screen said its own fallback or nothing (POST-A-650).
+  if (!res.ok) return { success: false, data: null, error: await errorMessage(res) };
   return jsonPlain<UntypedJson>(res, doing);
 }
 

@@ -212,7 +212,7 @@ export const scenarios = [
         await save.click();
         await said(label, day).first().waitFor({ timeout: 4000 }).catch(() => { throw new Error(`${what}: Save did not say "${label}: ${day} is after today's date in India, 08 Oct 2026."`); });
         await page.waitForTimeout(300);
-        assert.equal(stub.writesTo(/rest\/v1\/tax_audits/).length, 0, `${what}: the audit was SENT`);
+        assert.equal(stub.writesTo(/api\/income-tax\/tax-audits$/).length, 0, `${what}: the audit was SENT`);
       };
       await filing.waitFor();
 
@@ -245,7 +245,7 @@ export const scenarios = [
       await page.getByText(/Filing date: .*28 days/).first().waitFor({ timeout: 4000 })
         .catch(() => { throw new Error("a filing date that is not a date was forgotten when the status changed: Save did not refuse it"); });
       await page.waitForTimeout(300);
-      assert.equal(stub.writesTo(/rest\/v1\/tax_audits/).length, 0, "an audit with a filing date that is not a date was SENT after the status changed");
+      assert.equal(stub.writesTo(/api\/income-tax\/tax-audits$/).length, 0, "an audit with a filing date that is not a date was SENT after the status changed");
       assert.equal(await filing.inputValue(), "31/02/2026", "the text in the box was dropped by the status change");
       await typeAndLeaveNow(filing, "21/11/2026");
 
@@ -259,7 +259,7 @@ export const scenarios = [
       await status.selectOption("in_progress");
       stub.forgetWrites();
       await save.click();
-      await until(() => stub.writesTo(/rest\/v1\/tax_audits/).length === 1, "the audit in progress, with planned days, to be sent");
+      await until(() => stub.writesTo(/api\/income-tax\/tax-audits$/).length === 1, "the audit in progress, with planned days, to be sent");
     },
   },
   {
