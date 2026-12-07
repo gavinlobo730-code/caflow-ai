@@ -331,6 +331,16 @@ class Payroll:
             if built.get("validation_errors"):
                 raise SystemExit(f"robot: {label} built from the books is invalid, and a CA would stop here: "
                                  f"{str(built['validation_errors'])[:300]}")
+            # A quarter in which no tax was deducted builds a statement with nobody in it, and the product refuses to approve one
+            # unless a CA confirms it (7 December 2026, 24Q for 2025-26 Q3: every salary in the company is under the tax). Whether
+            # such a quarter is filed as a nil statement, declared on TRACES or left alone is a reading of the Act and its rules
+            # nobody has done here, so the robot neither confirms nor files it: it says so for a person, once a night.
+            if not int(built.get("deductee_count") or 0) and not (built.get("deductees") or []):
+                self.say(f"robot: {label} has nobody in it, as no tax was deducted in the quarter; not saved or filed, "
+                         "for a person to decide")
+                self.statements[(form, fy, quarter)] = {"status": "filed"}       # this night only: asked again tomorrow
+                self.done["tds_statements_left_for_a_person"] = self.done.get("tds_statements_left_for_a_person", 0) + 1
+                return
             self.api.doing = f"saving {label}"
             saved = self.api.post("/api/tds-workspace/returns", {
                 "client_id": self.client, "return_type": form, "quarter": quarter, "financial_year": fy,
