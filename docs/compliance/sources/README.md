@@ -155,6 +155,13 @@ Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original 
 |---|---|
 | `efiling-validation-rules-ay2026-27-revised-return-fee.txt` | the CBDT e-Filing Validation Rules for AY 2026-27 (ITR-5 and ITR-6, version 1.0) on the s. 234-I fee: Rs 1,000 or Rs 5,000 on a return under s. 139(5) filed after 31/12/2026 (POST-A-658) |
 
+### `gst-acts/` — India Code
+Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative Department's repository, from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
+
+| File | What it is |
+|---|---|
+| `cgst-act-2017-sections-25-31.txt` | the CGST Act 2017, section 25 (registration; (4): each registration a distinct person) and section 31 (tax invoice; (3)(d) the receipt voucher for an advance, (3)(e) the refund voucher where no supply is made) (POST-A-608) |
+
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
 (IST). `SHA256SUMS-2026-12-05.txt` records each original PDF.

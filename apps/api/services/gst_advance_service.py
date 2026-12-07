@@ -242,9 +242,12 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
     # declared.
     receipts = [r for r in receipts if not r.get("is_reversed")]
     allocs = _allocations_by_receipt(db, [r["id"] for r in receipts])
-    # AN ADVANCE ADJUSTED AGAINST ANOTHER REGISTRATION'S INVOICE. Whether one registration may adjust its advance against an invoice
-    # another registration issued is a question of law this product has not had answered (it is on the owner's list), so such an
-    # adjustment is NOT counted (the advance stays declared as received, the reading that cannot under-declare tax) and is named.
+    # AN ADVANCE ADJUSTED AGAINST ANOTHER REGISTRATION'S INVOICE (POST-A-608, read 7-12-2026 from the CGST Act as India Code serves
+    # it, docs/compliance/sources/gst-acts/cgst-act-2017-sections-25-31.txt). Each registration is a distinct person (s. 25(4)); the
+    # one that received the advance issued its receipt voucher (s. 31(3)(d)), and where it makes no supply and issues no invoice
+    # "the said registered person may issue ... a refund voucher against such payment" (s. 31(3)(e)). The invoice is another
+    # person's supply, so neither registration's Table 11B counts the adjustment: the advance stays declared as received by the
+    # registration that received it, and the return names it. How a refund voucher is shown in GSTR-1 is not read here.
     elsewhere = (_invoice_registrations(db, firm_id, [inv for rows in allocs.values() for _a, _t, inv in rows])
                  if gst_registration_scope.several() else {})
 
@@ -293,9 +296,10 @@ def table_11_sections(db, firm_id: str, client_id: str, period: str,
                     "kind": "TABLE_11B",
                     "reference_no": str(r.get("id") or ""),
                     "reason": (f"Part of this advance was adjusted against invoice {number}, issued under another GST registration of "
-                               f"this client. It is not counted as adjusted in this registration's Table 11B: whether one "
-                               f"registration may adjust its advance against another's invoice is a question for a CA, and until "
-                               f"it is answered the advance stays declared as received.")})
+                               f"this client. Each registration is a distinct person (CGST s. 25(4)), so the invoice is another "
+                               f"person's supply and the adjustment is not counted in this registration's Table 11B: the advance "
+                               f"stays declared as received here. Where this registration makes no supply against it, it may "
+                               f"issue a refund voucher for the payment (s. 31(3)(e)).")})
                 continue
             mine.append((a, ts))
         amount = int(r.get("amount_paise") or 0)
