@@ -42,7 +42,7 @@ from services.audit_service import log_event
 from services.timeline_service import timeline_service
 from services.compliance_engine import mca_due_date, MCA_AGM_OFFSET_DAYS
 from models.fy import OptionalFYLabel
-from models.iso_date import a_real_date
+from models.iso_date import OptionalIsoDate, a_real_date
 
 router = APIRouter(prefix="/api/mca-workspace", tags=["mca_workspace"])
 _logger = logging.getLogger("caflow.mca_workspace")
@@ -89,6 +89,18 @@ class CreateCompanyRequest(BaseModel):
     @classmethod
     def _incorporation_is_a_day_that_has_come(cls, v):
         return _optional_day(v, "incorporation_date", already_happened=True)
+
+
+class UpdateCompanyRequest(BaseModel):
+    """What may be recorded or corrected on a company after it is created (POST-A-664). Each field is optional and one left out
+    is unchanged. The AGM is the one the ROC deadlines are counted from (ADT-1, AOC-4 and MGT-7), and nothing could record it
+    before this; the incorporation date is the day before which the calendar owes nothing (POST-A-663). The CIN and the name
+    are not here: they are the company's identity, and a wrong one is a company entered again."""
+    incorporation_date: OptionalIsoDate = None
+    last_agm_date: OptionalIsoDate = None
+    registered_address: Optional[str] = Field(None, max_length=500)
+    authorized_capital_paise: Optional[int] = Field(None, ge=0)
+    paid_up_capital_paise: Optional[int] = Field(None, ge=0)
 
 
 class CreateDirectorRequest(BaseModel):
@@ -309,6 +321,59 @@ def create_company(
         raise
     except Exception as e:
         return _could_not(e, "save the company")
+
+
+@router.patch("/companies/{company_id}")
+def update_company(
+    company_id: str,
+    body: UpdateCompanyRequest,
+    current_user: dict = Depends(rbac("mca", "write")),
+):
+    """Record or correct a company's incorporation date, last AGM, registered office or capital (POST-A-664).
+
+    A recorded AGM moves the open AOC-4 and MGT-7 of the year it adopts to the days it sets (a filed one keeps its own). A day
+    that has not come is refused for either date, as is an AGM before the company was incorporated."""
+    company = _load_or_none(current_user, "mca_companies", _MOCK_COMPANIES, company_id)
+    if not company:
+        raise HTTPException(status_code=404, detail="Company not found")
+    today = ist_today().isoformat()
+    updates: dict = {}
+    for field, column, words in (("incorporation_date", "incorp_date", "The incorporation date"),
+                                 ("last_agm_date", "last_agm_date", "The AGM date")):
+        value = getattr(body, field)
+        if value is not None:
+            if value > today:
+                raise HTTPException(status_code=422, detail=f"{words} {value} is a day that has not come. Nothing was changed.")
+            updates[column] = value
+    incorporated = updates.get("incorp_date") or company.get("incorp_date")
+    agm = updates.get("last_agm_date")
+    if agm and incorporated and agm < str(incorporated)[:10]:
+        raise HTTPException(status_code=422, detail=(
+            f"The AGM date {agm} is before the company was incorporated ({str(incorporated)[:10]}). Nothing was changed."))
+    if body.registered_address is not None:
+        updates["registered_office"] = body.registered_address.strip() or None
+    if body.authorized_capital_paise is not None:
+        updates["authorized_capital_paise"] = body.authorized_capital_paise
+    if body.paid_up_capital_paise is not None:
+        updates["paid_up_capital_paise"] = body.paid_up_capital_paise
+    if not updates:
+        raise HTTPException(status_code=422, detail="Say what to record: a date, the registered office or the capital.")
+    firm_id = current_user["firm_id"]
+    if _USE_MOCK:
+        _MOCK_COMPANIES[company_id] = {**company, **updates}
+    else:
+        from core.supabase_client import get_supabase
+        done = (get_supabase().table("mca_companies").update(updates)
+                .eq("id", company_id).eq("firm_id", firm_id).execute().data) or []
+        if not done:
+            raise HTTPException(status_code=409, detail="The company was not changed. Read it again and retry.")
+    log_event(firm_id, "mca_company", company_id, "update", actor_id=current_user.get("auth_user_id"),
+              old_data={k: company.get(k) for k in updates}, new_data=updates)
+    moved: list[dict] = []
+    if agm:
+        from services import compliance_obligation_service as obligations
+        moved = obligations.redate_roc_obligations(firm_id, str(company["client_id"]), date.fromisoformat(agm))
+    return api_response(True, {**company, **updates, "deadlines_moved": moved})
 
 
 @router.get("/companies/{company_id}")
@@ -980,7 +1045,8 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
                 "what_it_means": (
                     "No AGM date is recorded, and ADT-1, AOC-4 and MGT-7 are all "
                     "counted from it — so these deadlines cannot be computed for "
-                    "this company. Record the AGM date rather than assuming one."),
+                    "this company. Record the AGM date on the company in the "
+                    "client's MCA tab rather than assuming one."),
             })
             continue
         try:

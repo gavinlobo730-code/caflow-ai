@@ -247,6 +247,64 @@ def owed_since(specs: list[dict], since: Optional[date]) -> list[dict]:
     return specs if since is None else [s for s in specs if s["period_end"] >= since.isoformat()]
 
 
+#: The annual filings an AGM dates: AOC-4 thirty days after it, MGT-7 sixty (Companies Act ss.137 and 92; the offsets are
+#: compliance_engine's).
+_ROC_FORMS = {"MCA_AOC4": "AOC-4", "MCA_MGT7": "MGT-7"}
+
+
+def financial_year_of_agm(agm: date) -> Optional[str]:
+    """The financial year whose accounts an AGM held on `agm` adopts: the year that ended on the 31 March before it, when the
+    meeting falls between that 1 April and 31 December (the nine months s.96(1) allows a first AGM, and the six of any
+    other). An AGM outside that window adopts no year this can name, and None is answered rather than a guess."""
+    fye = agm.year if agm.month >= 4 else None
+    if fye is None or agm > date(fye, 12, 31):
+        return None
+    return f"{fye - 1}-{fye % 100:02d}"
+
+
+def agm_date_for(client_id: str, firm_id: Optional[str], financial_year: str) -> Optional[str]:
+    """The AGM recorded on the client's MCA company record that adopts `financial_year`'s accounts, or None (POST-A-664).
+
+    mca_companies.last_agm_date has held the day since migration 038 and the generator was never given it, so every AOC-4 and
+    MGT-7 was dated from an assumed 30 September. None (no record, no date, another year's AGM, mock mode, a failed read)
+    keeps that fallback, which _roc_obligations names."""
+    if _USE_MOCK:
+        return None
+    try:
+        from core.supabase_client import get_supabase
+        q = get_supabase().table("mca_companies").select("last_agm_date").eq("client_id", client_id)
+        if firm_id:
+            q = q.eq("firm_id", firm_id)
+        for r in q.execute().data or []:
+            raw = r.get("last_agm_date")
+            if raw and financial_year_of_agm(date.fromisoformat(str(raw)[:10])) == financial_year:
+                return str(raw)[:10]
+        return None
+    except Exception:  # noqa: BLE001 - an unreadable AGM must not stop generation
+        _logger.warning("agm_date_for: could not read the AGM date of client %s", client_id)
+        return None
+
+
+def redate_roc_obligations(firm_id: str, client_id: str, agm: date) -> list[dict]:
+    """Move the open AOC-4 and MGT-7 of the year an AGM adopts to the days that AGM sets (POST-A-664).
+
+    A filed or not-required one is not moved: what was filed was filed against the date it had. Returns what moved."""
+    fy = financial_year_of_agm(agm)
+    if fy is None:
+        return []
+    start, _ = fy_bounds(fy)
+    moved = []
+    for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id):
+        form = _ROC_FORMS.get(r.get("obligation_type") or "")
+        if form is None or str(r.get("period_start") or "")[:10] != start or is_settled(r.get("status")):
+            continue
+        due = ce.mca_due_date(agm, form).isoformat()
+        if str(r.get("due_date") or "")[:10] != due:
+            compliance_records_repo.update(r["id"], {"due_date": due}, firm_id=firm_id, client_id=client_id)
+            moved.append({"id": r["id"], "obligation_type": r["obligation_type"], "due_date": due})
+    return moved
+
+
 def _tds_obligations(financial_year: str,
                      has_non_resident_vendors: bool = False) -> list[dict]:
     """The TDS statements one client owes for one FY.
@@ -1319,7 +1377,8 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
     # a GSTIN recorded — never for the mere fact of a "GST" service type.
     gstin_recorded = has_gstin(client_id, firm_id)
     specs = obligations_for_service(engagement.get("service_type", ""), financial_year,
-                                    agm_date, freq, state_code, non_resident,
+                                    agm_date or agm_date_for(client_id, firm_id, financial_year),
+                                    freq, state_code, non_resident,
                                     entity_type=entity_type,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,

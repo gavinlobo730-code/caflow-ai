@@ -447,6 +447,7 @@ def test_only_update_record_moves_an_obligation_to_filed():
         ("services/compliance_obligation_service.py", "generate_default_for_client"): "born 'Not Started'",
         ("services/compliance_obligation_service.py", "generate_for_the_practice"): "born 'Not Started' (the practice's own payroll dates)",
         ("services/compliance_obligation_service.py", "add_one"): "born 'Not Started' (a return added by hand on a firm-level tracker, POST-B-326)",
+        ("services/compliance_obligation_service.py", "redate_roc_obligations"): "the due date only, of an open AOC-4 or MGT-7 (POST-A-664)",
     }
     found: set[tuple[str, str]] = set()
     for path in list(root.glob("**/*.py")):
