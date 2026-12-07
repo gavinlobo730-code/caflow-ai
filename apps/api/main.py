@@ -754,6 +754,16 @@ def _boot_background() -> None:
     # POST-A-339: the audit-header probe, now (and again by the watcher if the schema only turns healthy later).
     _probe_audit_actor()
 
+    # POST-A-653: the due-date extensions the repository holds, read from their notifications, are written to the list the
+    # calendar reads and applied, so a deploy that adds one moves the obligations it covers. Before the scheduler, whose jobs
+    # read the calendar. Non-fatal: the list as it stood stays in force.
+    try:
+        from core.ist_clock import ist_now as _ist_now
+        from services.due_date_extension_service import sync_from_repository
+        sync_from_repository(_ist_now().isoformat())
+    except Exception:
+        _logger.exception("due-date extensions could not be synced from the repository")
+
     try:
         start_scheduler()
     except Exception:

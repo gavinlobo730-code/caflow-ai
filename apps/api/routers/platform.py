@@ -22,8 +22,7 @@ the members' `users` rows, which is where that stamp lives: it writes a row in
 answers a session older than the marker from that row.
 """
 import logging
-from datetime import date, datetime, timezone
-from typing import Optional
+from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from models.common import api_response
@@ -32,8 +31,6 @@ from core.supabase_client import get_service_supabase
 from services.audit_service import log_event
 from services import platform_notice
 from services import due_date_extension_service
-from core.ist_clock import ist_now, ist_today
-from core.observability import capture_soft_failure
 from services import platform_purge_request_service as purge_requests
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
@@ -367,32 +364,6 @@ def confirm_purge_request(request_id: str, body: PurgeNameBody, admin: dict = De
 
 # ── the central list of due-date extensions (POST-B-324, migration 803) ─────────────────────────────────────────────────
 
-class ExtensionBody(BaseModel):
-    obligation_type: str
-    covers_from: date
-    covers_to: date
-    state_codes: Optional[list[str]] = None
-    extended_due_date: date
-    notification: str
-    notification_date: date
-    read_from: str
-
-
-class WithdrawBody(BaseModel):
-    reason: str
-
-
-def _platform_row(admin: dict, action: str, metadata: dict) -> None:
-    """The platform's own audit row for an extension: it is about every firm, so it names none."""
-    try:
-        get_service_supabase().table("platform_audit").insert({
-            "action": action, "target_firm_id": None, "firm_name": None,
-            "actor_auth_user_id": admin.get("auth_user_id") or None, "actor_email": admin.get("email"), "metadata": metadata,
-        }).execute()
-    except Exception as exc:  # noqa: BLE001 - the extension is recorded; the missing audit row is reported, not a 500
-        capture_soft_failure(exc, operation="platform.due_date_extension_audit")
-
-
 @router.get("/due-date-extensions")
 def list_extensions(_admin: dict = Depends(require_platform_admin)):
     """Every extension recorded, withdrawn ones included, newest first."""
@@ -401,44 +372,5 @@ def list_extensions(_admin: dict = Depends(require_platform_admin)):
                                "obligation_types": sorted(due_date_extension_service.EXTENDABLE_OBLIGATION_TYPES)})
 
 
-@router.post("/due-date-extensions")
-def record_extension(body: ExtensionBody, admin: dict = Depends(require_platform_admin_mfa)):
-    """Record an extension from a notification that was read, and move every obligation it covers, in every firm. Refused in
-    words when the entry is not one the calendar can apply. The answer says how many obligations moved."""
-    states = [s.strip() for s in body.state_codes] if body.state_codes is not None else None
-    problem = due_date_extension_service.problem_with(
-        obligation_type=body.obligation_type.strip(), covers_from=body.covers_from, covers_to=body.covers_to,
-        state_codes=states, extended_due_date=body.extended_due_date, notification=body.notification,
-        notification_date=body.notification_date, read_from=body.read_from, today=ist_today())
-    if problem:
-        raise HTTPException(status_code=422, detail=problem)
-    entry = {"obligation_type": body.obligation_type.strip(), "covers_from": body.covers_from.isoformat(),
-             "covers_to": body.covers_to.isoformat(), "state_codes": states,
-             "extended_due_date": body.extended_due_date.isoformat(), "notification": body.notification.strip(),
-             "notification_date": body.notification_date.isoformat(), "read_from": body.read_from.strip()}
-    try:
-        row, moved = due_date_extension_service.record(admin, entry)
-    except due_date_extension_service.ExtensionRefused as refused:
-        raise HTTPException(status_code=503, detail=str(refused)) from refused
-    _platform_row(admin, "platform_due_date_extension_recorded",
-                  {"extension_id": row.get("id"), "obligation_type": entry["obligation_type"], "moved": moved,
-                   "notification": entry["notification"]})
-    return api_response(True, {"extension": row, "obligations_moved": moved})
-
-
-@router.post("/due-date-extensions/{extension_id}/withdraw")
-def withdraw_extension(extension_id: str, body: WithdrawBody, admin: dict = Depends(require_platform_admin_mfa)):
-    """Withdraw an extension recorded in error (it is kept, with when, who and why) and put the obligations it moved back on the
-    rule's date, or the next live extension's."""
-    reason = (body.reason or "").strip()
-    if not 3 <= len(reason) <= 500:
-        raise HTTPException(status_code=422, detail="Say why the extension is withdrawn.")
-    try:
-        row, moved = due_date_extension_service.withdraw(admin, extension_id, reason, ist_now().isoformat())
-    except LookupError as missing:
-        raise HTTPException(status_code=404, detail="That extension is not in the list, or is already withdrawn.") from missing
-    except due_date_extension_service.ExtensionRefused as refused:
-        raise HTTPException(status_code=503, detail=str(refused)) from refused
-    _platform_row(admin, "platform_due_date_extension_withdrawn",
-                  {"extension_id": extension_id, "obligation_type": row.get("obligation_type"), "moved": moved, "reason": reason})
-    return api_response(True, {"extension": row, "obligations_moved": moved})
+# Recording and withdrawing an extension were platform routes with a form; since 7-12-2026 an extension is recorded in the
+# repository from its notification (domain/compliance/due_date_extensions.py, POST-A-653), so the platform only reads the list.

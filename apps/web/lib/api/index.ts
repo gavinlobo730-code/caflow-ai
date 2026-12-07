@@ -7843,14 +7843,7 @@ export const api = {
     /** POST-B-324: the central list of due-date extensions, every entry recorded from a notification that was read. */
     dueDateExtensions: () =>
       request<ApiResp<{ rows: DueDateExtension[]; total: number; obligation_types: string[] }>>("/api/platform/due-date-extensions"),
-    recordDueDateExtension: (body: {
-      obligation_type: string; covers_from: string; covers_to: string; state_codes: string[] | null;
-      extended_due_date: string; notification: string; notification_date: string; read_from: string;
-    }) => request<ApiResp<{ extension: DueDateExtension; obligations_moved: number }>>(
-      "/api/platform/due-date-extensions", { method: "POST", body: JSON.stringify(body) }),
-    withdrawDueDateExtension: (id: string, reason: string) =>
-      request<ApiResp<{ extension: DueDateExtension; obligations_moved: number }>>(
-        `/api/platform/due-date-extensions/${encodeURIComponent(id)}/withdraw`, { method: "POST", body: JSON.stringify({ reason }) }),
+    // Recording and withdrawing are no longer platform routes: an extension is recorded in the product's code (POST-A-653).
   },
   account: {
     /**

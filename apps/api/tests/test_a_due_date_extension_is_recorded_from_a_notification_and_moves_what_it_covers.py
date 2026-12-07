@@ -5,8 +5,9 @@ THE RULES UNDER TEST
     * an entry names an obligation the calendar keeps, periods in order, real state codes, a notification no later than today and
       what was read; each problem is said in words before anything is written;
     * every obligation type the generator writes can be extended;
-    * recording and withdrawing are the product administrators' with a fresh authenticator code, move the obligations in every
-      firm, say how many, and leave a platform audit row; a withdrawal says why and an unknown one is not found;
+    * an extension is recorded in the repository (domain/compliance/due_date_extensions.py, POST-A-653): each entry is one the
+      calendar can apply and cites a stored notification that carries its number; the API writes the table into the list when it
+      starts, withdraws what the table no longer holds, moves what changed, and does nothing twice; the platform only reads;
     * a firm reads the list (`compliance` `read`) and never writes it;
     * a client's newly generated obligations are given the live extensions' dates, and a failure to do so is named, not swallowed;
     * the database call names its firm and client where it has them, and mock mode moves nothing.
@@ -19,16 +20,12 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import pytest
-from fastapi import HTTPException
 
 import routers.due_date_extensions as F
 import routers.platform as P
 import services.compliance_obligation_service as G
 from core.ist_clock import ist_today
 from services import due_date_extension_service as X
-
-ADMIN = {"auth_user_id": "a-1", "email": "owner@practicesync.test"}
-
 
 def _entry(**over) -> dict:
     base = dict(obligation_type="GSTR3B", covers_from=date(2026, 10, 1), covers_to=date(2026, 10, 1), state_codes=None,
@@ -68,45 +65,122 @@ def test_every_obligation_type_the_generator_writes_can_be_extended():
     assert written <= X.EXTENDABLE_OBLIGATION_TYPES, sorted(written - X.EXTENDABLE_OBLIGATION_TYPES)
 
 
-def test_recording_is_refused_in_words_before_anything_is_written(monkeypatch):
-    monkeypatch.setattr(X, "record", lambda *a, **k: pytest.fail("nothing is written for a refused entry"))
-    body = P.ExtensionBody(**{k: v for k, v in _entry(obligation_type="NOPE").items() if k != "today"})
-    with pytest.raises(HTTPException) as e:
-        P.record_extension(body, admin=ADMIN)
-    assert e.value.status_code == 422 and "not an obligation the calendar keeps" in e.value.detail
+# ── the repository is where an extension is recorded (POST-A-653) ──────────────────────────────────────────────────────────
+
+from domain.compliance import due_date_extensions as R  # noqa: E402
+
+SOURCES = Path(__file__).resolve().parents[3]
 
 
-def test_recording_moves_the_obligations_says_how_many_and_leaves_a_platform_row(monkeypatch):
-    seen, rows = {}, []
-    monkeypatch.setattr(X, "record", lambda admin, entry: (seen.update(entry) or {"id": "e-1", **entry}, 42))
-    monkeypatch.setattr(P, "_platform_row", lambda admin, action, metadata: rows.append((action, metadata)))
-    body = P.ExtensionBody(**{k: v for k, v in _entry(state_codes=[" 27 "]).items() if k != "today"})
-    out = P.record_extension(body, admin=ADMIN)["data"]
-    assert out["obligations_moved"] == 42 and seen["state_codes"] == ["27"] and seen["covers_from"] == "2026-10-01"
-    assert rows == [("platform_due_date_extension_recorded", {"extension_id": "e-1", "obligation_type": "GSTR3B", "moved": 42,
-                                                             "notification": "Notification No. 99/2026-Central Tax"})]
+def _check(entry) -> None:
+    """What every entry must be: one the calendar can apply, citing a stored notification that carries its own number."""
+    assert X.problem_with(obligation_type=entry.obligation_type, covers_from=entry.covers_from, covers_to=entry.covers_to,
+                          state_codes=list(entry.state_codes) if entry.state_codes else None,
+                          extended_due_date=entry.extended_due_date, notification=entry.notification,
+                          notification_date=entry.notification_date, read_from=entry.source, today=ist_today()) is None
+    source = SOURCES / entry.source
+    assert entry.source.startswith("docs/compliance/sources/") and source.is_file(), entry.source
+    number = entry.notification.split(",")[0].split("dated")[0].strip()
+    assert " ".join(number.split()) in " ".join(source.read_text(encoding="utf-8").split()), (
+        f"the stored text does not carry the notification's own number: {number!r}")
 
 
-def test_a_withdrawal_says_why_and_an_unknown_one_is_not_found(monkeypatch):
-    monkeypatch.setattr(P, "_platform_row", lambda *a, **k: None)
-    with pytest.raises(HTTPException) as e:
-        P.withdraw_extension("e-1", P.WithdrawBody(reason=" "), admin=ADMIN)
-    assert e.value.status_code == 422
-
-    def missing(*a, **k):
-        raise LookupError("e-9")
-    monkeypatch.setattr(X, "withdraw", missing)
-    with pytest.raises(HTTPException) as e:
-        P.withdraw_extension("e-9", P.WithdrawBody(reason="recorded twice"), admin=ADMIN)
-    assert e.value.status_code == 404
-    monkeypatch.setattr(X, "withdraw", lambda admin, eid, reason, at: ({"id": eid, "obligation_type": "GSTR3B"}, 7))
-    assert P.withdraw_extension("e-1", P.WithdrawBody(reason="recorded twice"), admin=ADMIN)["data"]["obligations_moved"] == 7
+@pytest.mark.parametrize("entry", R.EXTENSIONS, ids=lambda e: f"{e.obligation_type}-{e.covers_from}")
+def test_every_entry_the_repository_holds_is_one_the_calendar_can_apply_and_cites_a_stored_notification(entry):
+    _check(entry)
 
 
-def test_recording_and_withdrawing_need_a_fresh_authenticator_code_and_reading_needs_an_administrator():
-    for fn in (P.record_extension, P.withdraw_extension):
-        assert "require_platform_admin_mfa" in inspect.getsource(fn), fn.__name__
+def test_the_table_ships_empty_and_the_entry_check_refuses_an_entry_with_no_stored_notification():
+    """No extension notification has been read for a period the product holds, so there is none; the check above is real."""
+    assert R.EXTENSIONS == ()
+    with pytest.raises(AssertionError):
+        _check(_ext(source="docs/compliance/sources/no-such-notification.txt"))
+    with pytest.raises(AssertionError):
+        _check(_ext(obligation_type="GSTR-3B"))
+
+
+class _Table:
+    def __init__(self, rows):
+        self.rows, self.inserted, self.updated, self._q = rows, [], [], {}
+
+    def select(self, *_a):
+        return self
+
+    def is_(self, *_a):
+        return self
+
+    def limit(self, *_a):
+        return self
+
+    def eq(self, k, v):
+        self._q[k] = v
+        return self
+
+    def insert(self, row):
+        self.inserted.append(row)
+        return self
+
+    def update(self, row):
+        self.updated.append(row)
+        return self
+
+    def execute(self):
+        return type("R", (), {"data": [r for r in self.rows if not r.get("withdrawn_at")]})()
+
+
+class _Db:
+    def __init__(self, rows):
+        self.t = _Table(rows)
+
+    def table(self, name):
+        assert name == "due_date_extensions"
+        return self.t
+
+
+def _ext(**over):
+    base = dict(obligation_type="GSTR3B", covers_from=date(2026, 10, 1), covers_to=date(2026, 10, 1),
+                extended_due_date=date(2026, 11, 30), notification="Notification No. 99/2026-Central Tax",
+                notification_date=date(2026, 11, 18), source="docs/compliance/sources/x.txt", read_on=date(2026, 11, 19))
+    base.update(over)
+    return R.Extension(**base)
+
+
+def test_the_sync_records_what_the_repository_holds_and_withdraws_what_it_no_longer_holds(monkeypatch):
+    stale = {"id": "old-1", "obligation_type": "GSTR1", "covers_from": "2026-09-01", "covers_to": "2026-09-01",
+             "state_codes": None, "extended_due_date": "2026-10-20", "notification": "Notification No. 1/2026-Central Tax"}
+    db = _Db([stale])
+    moved = []
+    monkeypatch.setattr(X, "_db", lambda: db)
+    monkeypatch.setattr(X, "apply", lambda t=None, **k: moved.append(t) or 3)
+    monkeypatch.setattr(R, "EXTENSIONS", (_ext(),))
+    out = X.sync_from_repository("2026-12-07T10:00:00+05:30")
+    assert out == {"recorded": 1, "withdrawn": 1, "moved": 6}
+    (row,), (gone,) = db.t.inserted, db.t.updated
+    assert row["recorded_by_email"] == R.RECORDED_BY and row["read_from"].startswith("docs/compliance/sources/x.txt")
+    assert gone["withdrawn_by_email"] == R.RECORDED_BY and "repository" in gone["withdrawn_reason"]
+    assert sorted(moved) == ["GSTR1", "GSTR3B"]
+
+
+def test_a_second_sync_changes_nothing_and_mock_mode_does_nothing(monkeypatch):
+    e = _ext()
+    live = {"id": "e-1", "obligation_type": e.obligation_type, "covers_from": "2026-10-01", "covers_to": "2026-10-01",
+            "state_codes": None, "extended_due_date": "2026-11-30", "notification": e.notification}
+    db = _Db([live])
+    monkeypatch.setattr(X, "_db", lambda: db)
+    monkeypatch.setattr(X, "apply", lambda *a, **k: pytest.fail("nothing to move"))
+    monkeypatch.setattr(R, "EXTENSIONS", (e,))
+    assert X.sync_from_repository("now") == {"recorded": 0, "withdrawn": 0, "moved": 0}
+    monkeypatch.setattr(X, "_db", lambda: None)
+    assert X.sync_from_repository("now") == {"recorded": 0, "withdrawn": 0, "moved": 0}
+
+
+def test_the_api_syncs_when_it_starts_and_the_platform_only_reads():
+    import main
+    assert "sync_from_repository(" in inspect.getsource(main._boot_background)
+    methods = {(tuple(sorted(r.methods)), r.path) for r in P.router.routes if "due-date-extensions" in getattr(r, "path", "")}
+    assert methods == {(("GET",), "/api/platform/due-date-extensions")}, methods
     assert "require_platform_admin)" in inspect.getsource(P.list_extensions)
+    assert not hasattr(X, "record") and not hasattr(X, "withdraw"), "a second way in to the list"
 
 
 def test_a_firm_reads_the_list_and_has_no_way_to_write_it(monkeypatch):

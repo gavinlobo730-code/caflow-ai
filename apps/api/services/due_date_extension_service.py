@@ -7,8 +7,9 @@ WHAT THE OWNER DECIDED (29-11-2026)
     from a notification that was read. So nothing here holds a date of its own: every extended date is one a person recorded.
 
 WHO
-    The product's own administrators record and withdraw an entry (the platform pages, with a fresh authenticator code); every
-    firm's members read the list. The table and the function are the API's alone (migration 803 grants a signed-in session
+    Claude records an entry in the repository, from the notification read in full (domain/compliance/due_date_extensions.py,
+    POST-A-653, the owner's decision of 6 to 7 December 2026); `sync_from_repository` writes it here when the API starts. The
+    platform pages read the list and no longer write it; every firm's members read it. The table and the function are the API's alone (migration 803 grants a signed-in session
     nothing), so this module uses the service-role client.
 
 WHERE THE DATE IS MOVED
@@ -98,31 +99,52 @@ def apply_for_client(firm_id: str, client_id: str) -> int:
     return apply(None, firm_id=firm_id, client_id=client_id)
 
 
-def record(admin: dict, entry: dict) -> tuple[dict, int]:
-    """Record an extension and move every obligation it covers, in every firm. Returns the row and how many obligations moved."""
-    db = _db()
-    if db is None:
-        raise ExtensionRefused("Extensions are recorded in the database, which is not connected here.")
-    row = (db.table("due_date_extensions").insert({
-        "obligation_type": entry["obligation_type"], "covers_from": entry["covers_from"], "covers_to": entry["covers_to"],
-        "state_codes": entry["state_codes"], "extended_due_date": entry["extended_due_date"],
-        "notification": entry["notification"], "notification_date": entry["notification_date"],
-        "read_from": entry["read_from"], "recorded_by_email": admin.get("email"),
-    }).execute().data or [None])[0]
-    if not row:
-        raise ExtensionRefused("The extension was not recorded. Nothing was moved; try again.")
-    return row, apply(entry["obligation_type"])
+def _key(obligation_type: str, covers_from: str, covers_to: str, states, extended: str, notification: str) -> tuple:
+    return (obligation_type, str(covers_from)[:10], str(covers_to)[:10], tuple(sorted(states)) if states else None,
+            str(extended)[:10], " ".join(notification.split()))
 
 
-def withdraw(admin: dict, extension_id: str, reason: str, withdrawn_at: str) -> tuple[dict, int]:
-    """Withdraw an extension (kept, never deleted) and put the obligations it moved back on the rule's date, or the next live
-    extension's. Returns the row and how many obligations changed."""
+def sync_from_repository(when: str) -> dict:
+    """Make the database's list the repository's (POST-A-653): record each entry `domain.compliance.due_date_extensions` holds
+    that the list lacks, withdraw each live row the repository no longer holds (kept, with when and why), and move the
+    obligations of every type touched, in every firm. Run when the API starts, so a deploy applies a new entry. Returns the counts;
+    mock mode does nothing."""
+    from domain.compliance.due_date_extensions import EXTENSIONS, RECORDED_BY
     db = _db()
     if db is None:
-        raise ExtensionRefused("Extensions are recorded in the database, which is not connected here.")
-    done = (db.table("due_date_extensions").update({
-        "withdrawn_at": withdrawn_at, "withdrawn_by_email": admin.get("email"), "withdrawn_reason": reason,
-    }).eq("id", extension_id).is_("withdrawn_at", None).execute().data) or []
-    if not done:
-        raise LookupError(extension_id)
-    return done[0], apply(done[0]["obligation_type"])
+        return {"recorded": 0, "withdrawn": 0, "moved": 0}
+    wanted = {_key(e.obligation_type, e.covers_from.isoformat(), e.covers_to.isoformat(), e.state_codes,
+                   e.extended_due_date.isoformat(), e.notification): e for e in EXTENSIONS}
+    live = (db.table("due_date_extensions").select(
+        "id, obligation_type, covers_from, covers_to, state_codes, extended_due_date, notification")
+        .is_("withdrawn_at", None).limit(1000).execute().data) or []
+    have = {_key(r["obligation_type"], r["covers_from"], r["covers_to"], r.get("state_codes"), r["extended_due_date"],
+                 r["notification"]): r for r in live}
+    touched: set[str] = set()
+    recorded = withdrawn = 0
+    for key, e in wanted.items():
+        if key in have:
+            continue
+        db.table("due_date_extensions").insert({
+            "obligation_type": e.obligation_type, "covers_from": e.covers_from.isoformat(),
+            "covers_to": e.covers_to.isoformat(), "state_codes": list(e.state_codes) if e.state_codes else None,
+            "extended_due_date": e.extended_due_date.isoformat(), "notification": e.notification,
+            "notification_date": e.notification_date.isoformat(),
+            "read_from": f"{e.source}, read {e.read_on.isoformat()}", "recorded_by_email": RECORDED_BY,
+        }).execute()
+        recorded += 1
+        touched.add(e.obligation_type)
+    for key, row in have.items():
+        if key in wanted:
+            continue
+        db.table("due_date_extensions").update({
+            "withdrawn_at": when, "withdrawn_by_email": RECORDED_BY,
+            "withdrawn_reason": "No longer in the repository's table of extensions (domain/compliance/due_date_extensions.py).",
+        }).eq("id", row["id"]).is_("withdrawn_at", None).execute()
+        withdrawn += 1
+        touched.add(row["obligation_type"])
+    moved = sum(apply(t) for t in sorted(touched))
+    if recorded or withdrawn:
+        log.info("due-date extensions synced from the repository: %d recorded, %d withdrawn, %d obligations moved",
+                 recorded, withdrawn, moved)
+    return {"recorded": recorded, "withdrawn": withdrawn, "moved": moved}
