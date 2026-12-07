@@ -851,6 +851,17 @@ export async function atClientMca(env) {
   await page.goto(`${env.base}/clients/${CLIENT_ID}/compliance/mca/`, { waitUntil: "networkidle" });
 }
 
+/** A client's MCA page with one company, its "Record AGM or correct dates" form open (POST-A-664). */
+async function openClientMcaCompanyDates(env) {
+  const { page, stub } = env;
+  stub.route({ method: "PATCH", re: /mca-workspace\/companies\/mc-1$/, reply: () => ok({ id: "mc-1", deadlines_moved: [] }) });
+  await atClientMca(env);
+  stub.setTable("mca_companies", [{ id: "mc-1", company_name: "Acme Traders Pvt Ltd", cin: "U74999MH2020PTC123456", incorp_date: null,
+    last_agm_date: null, company_category: "Private Limited", authorized_capital_paise: 250000000, paid_up_capital_paise: 100000000 }]);
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Record AGM or correct dates", exact: true }).click();
+}
+
 /** A client's MCA page, Company Master tab, "+ Add Company" open on a CIN, a name and the two capitals: only the incorporation date is left. */
 async function openClientMcaCompany(env) {
   const { page, stub } = env;
@@ -2524,6 +2535,15 @@ const EDITORS = [
     id: "client-mca-company-incorporated", shortForm: "15/01/2026", title: "A client's MCA > Company Master > Add Company: the day the company was incorporated", open: openClientMcaCompany,
     fields: [{ box: (p) => p.locator("#mca-company-incorporated"), label: "Incorporation date", key: "incorporation_date", full: "12/06/2019", iso: "2019-06-12" }],
     save: (p) => p.getByRole("button", { name: "Save", exact: true }), write: /mca-workspace\/companies$/,
+  },
+  {
+    id: "client-mca-company-dates", title: "A client's MCA > Company Master > Record AGM or correct dates: the last AGM and the incorporation date",
+    open: openClientMcaCompanyDates,
+    fields: [
+      { box: (p) => p.locator("#mca-company-agm"), label: "Last AGM held on", key: "last_agm_date", full: "25/09/2026", iso: "2026-09-25" },
+      { box: (p) => p.locator("#mca-company-incorporated-fix"), label: "Incorporated on", key: "incorporation_date", full: "01/10/2025", iso: "2025-10-01" },
+    ],
+    save: (p) => p.getByRole("button", { name: "Save dates", exact: true }), write: /mca-workspace\/companies\/mc-1$/,
   },
   {
     id: "client-mca-new-filing-due-date", title: "A client's MCA > Annual Filings > New Filing: the date a form is due", open: openClientMcaNewFiling,

@@ -365,7 +365,7 @@ const DRIVEN: Record<string, string[]> = {
   "app/clients/[id]/year-end/[engagementId]/adjustments/_page.tsx": ["[Adjustment date]"],
   // The thirteenth slice (5-11-2026): the MCA filings, on the tracker and on a client's page.
   "app/mca/page.tsx": ["#mca-due-date", "#mca-filed-on", "#mca-batch-filed-date", "#mca-filed-modal-date"],
-  "app/clients/[id]/compliance/mca/page.tsx": ["#mca-confirm-filing-date", "#mca-company-incorporated", "#mca-new-filing-due-date", "#mca-director-appointment"],
+  "app/clients/[id]/compliance/mca/page.tsx": ["#mca-confirm-filing-date", "#mca-company-incorporated", "#mca-new-filing-due-date", "#mca-director-appointment", "#mca-company-agm", "#mca-company-incorporated-fix"],
   // The fourteenth slice (5-11-2026): the client TDS tab's New Challan form (its date was plain text), and the MCA tab's company, filing and director forms above.
   // The fifteenth slice (6-11-2026): the statutory values screen, the engagement letter form and the stock transfer and lot forms.
   "app/settings/statutory-values/page.tsx": ["#sv-effective-from", "#sv-notified-on"],

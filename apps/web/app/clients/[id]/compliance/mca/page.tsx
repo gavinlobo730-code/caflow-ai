@@ -102,6 +102,8 @@ function CompaniesTab({ clientId }: { clientId: string }) {
   // Why the last Save was refused (this screen's own sentence or the server's). The form stays open with it, and with what was typed.
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // The company whose AGM or incorporation date is being recorded (POST-A-664), one at a time.
+  const [datesFor, setDatesFor] = useState<Record<string, unknown> | null>(null);
 
   function openForm() {
     // The button stays on screen above an open form: pressing it again must not wipe a half-typed record (and leave a date box that holds unreadable text
@@ -126,7 +128,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
       const supabase = getSupabaseClient();
       const { data, error } = await selectAll(() => supabase
         .from("mca_companies")
-        .select("id, company_name, cin, incorp_date, registered_office, authorized_capital_paise, paid_up_capital_paise, company_category")
+        .select("id, company_name, cin, incorp_date, last_agm_date, registered_office, authorized_capital_paise, paid_up_capital_paise, company_category")
         .eq("client_id", clientId));
       if (error) throw error;
       setRows((data as Record<string, unknown>[]) ?? []);
@@ -271,6 +273,13 @@ function CompaniesTab({ clientId }: { clientId: string }) {
               </div>
               <p className="text-xs text-ps-label font-mono">{c.cin as string}</p>
               {!!c.incorp_date && <p className="text-xs text-ps-label">Incorporated: {formatDate(c.incorp_date as string)}</p>}
+              <p className="text-xs text-ps-label">
+                Last AGM: {c.last_agm_date ? formatDate(c.last_agm_date as string) : "not recorded (ADT-1, AOC-4 and MGT-7 are counted from it)"}
+                {mayWrite && (
+                  <Button type="button" variant="plain" size="none" className="ml-2 text-xs text-brand underline"
+                    onClick={() => setDatesFor(c)}>Record AGM or correct dates</Button>
+                )}
+              </p>
               <div className="flex gap-6 text-xs text-ps-label mt-2">
                 <span>Auth. Capital: {formatCroreLakh(c.authorized_capital_paise as PaiseInput)}</span>
                 <span>Paid-up: {formatCroreLakh(c.paid_up_capital_paise as PaiseInput)}</span>
@@ -281,6 +290,66 @@ function CompaniesTab({ clientId }: { clientId: string }) {
           {rows.length === 0 && <p className="text-center text-ps-hint text-sm py-4">No companies registered.</p>}
         </div>
       )}
+      {datesFor && (
+        <CompanyDatesForm key={datesFor.id as string} company={datesFor} onClose={() => setDatesFor(null)}
+          onSaved={() => { setDatesFor(null); load(); }} />
+      )}
+    </div>
+  );
+}
+
+/** Record a company's last AGM, or correct its incorporation date (POST-A-664). The AGM moves the open AOC-4 and MGT-7 of the
+ *  year it adopts; the server says which, and refuses a day that has not come or an AGM before incorporation, in words. */
+function CompanyDatesForm({ company, onClose, onSaved }: {
+  company: Record<string, unknown>; onClose: () => void; onSaved: () => void;
+}) {
+  const [agm, setAgm] = useState((company.last_agm_date as string) ?? "");
+  const [incorporated, setIncorporated] = useState((company.incorp_date as string) ?? "");
+  const dates = useDateProblems();
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    if (dates.first) { dates.refuseWith(setError); return; }
+    const body: Record<string, string> = {};
+    if (agm && agm !== company.last_agm_date) body.last_agm_date = agm;
+    if (incorporated && incorporated !== company.incorp_date) body.incorporation_date = incorporated;
+    if (Object.keys(body).length === 0) { setError("Enter the AGM date, or a corrected incorporation date."); return; }
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await apiFetch(`/api/mca-workspace/companies/${company.id as string}`, { method: "PATCH", body: JSON.stringify(body) });
+      if (!res?.success) { setError((res?.error as string) || "The dates were not saved."); return; }
+      const moved = arrayOrEmpty((res.data as { deadlines_moved?: unknown })?.deadlines_moved).length;
+      toast({ title: "Saved", description: moved ? `${moved} annual filing deadline${moved === 1 ? "" : "s"} moved to this AGM.` : "The dates are recorded." });
+      onSaved();
+    } catch (e) {
+      setError(failureSentence(e, "The dates were not saved.", "write"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="border rounded p-4 space-y-3 bg-ps-bg mt-3">
+      <p className="text-sm font-medium">{company.company_name as string}: AGM and incorporation</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor="mca-company-agm" className="block text-xs text-ps-label mb-1">Last AGM held on</label>
+          <DateInput id="mca-company-agm" aria-label="Last AGM held on" value={agm} onChange={(v) => setAgm(v)}
+            onStateChange={dates.watch("agm", "Last AGM held on")} />
+        </div>
+        <div>
+          <label htmlFor="mca-company-incorporated-fix" className="block text-xs text-ps-label mb-1">Incorporated on</label>
+          <DateInput id="mca-company-incorporated-fix" aria-label="Incorporated on" value={incorporated}
+            onChange={(v) => setIncorporated(v)} onStateChange={dates.watch("incorporated", "Incorporated on")} />
+        </div>
+      </div>
+      {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
+      <div className="flex gap-2">
+        <Button type="button" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save dates"}</Button>
+        <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+      </div>
     </div>
   );
 }
