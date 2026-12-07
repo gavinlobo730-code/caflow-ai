@@ -28,6 +28,7 @@ import calendar
 from datetime import date, timedelta
 from typing import Optional
 
+from domain.payroll import ledger_accounts as L
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
@@ -225,7 +226,7 @@ class Payroll:
         self.done["interest_months"] += 1
 
     def _tds_payable(self, section: str) -> str:
-        name = "TDS Payable - Salary" if section == "192" else "TDS Payable"
+        name = L.TDS_PAYABLE_SALARY.name if section == "192" else "TDS Payable"
         if name not in self.accounts:
             chart = rows(self.api.get("/api/accounting/accounts", {"client_id": self.client}), "accounts")
             self.accounts.update({(a.get("account_name") or a.get("name")): str(a["id"]) for a in chart})
@@ -343,7 +344,7 @@ class Payroll:
                 out.append((world.next_working(nxt), f"SALARY TRANSFER {month}", -int(run.get("total_net_paise") or 0)))
             due = on_or_before(nxt.replace(day=15))
             if run.get("journal_entry_id") and due <= until:
-                pf, esi = self._liability(run, "PF Payable"), self._liability(run, "ESI Payable")
+                pf, esi = self._liability(run, L.PF_PAYABLE.name), self._liability(run, L.ESI_PAYABLE.name)
                 if pf:
                     out.append((due, f"EPFO CHALLAN {month}", -pf))
                 if esi:
@@ -365,9 +366,9 @@ class Payroll:
                 raise SystemExit(f"robot: the salary line {text} has no payroll payment to tie it to; stopping")
             self.api.post(f"/api/banking/transactions/{tid}/tie", {"journal_entry_id": str(entry)})
             return True
-        account = {"EPFO": "PF Payable", "ESIC": "ESI Payable", "LOAN": co.LOAN_ACCOUNT}.get(words[0])
+        account = {"EPFO": L.PF_PAYABLE.name, "ESIC": L.ESI_PAYABLE.name, "LOAN": co.LOAN_ACCOUNT}.get(words[0])
         if text.startswith("TDS CHALLAN"):
-            account = self.accounts.get("TDS Payable - Salary") if words[2] == "192" else None
+            account = self.accounts.get(L.TDS_PAYABLE_SALARY.name) if words[2] == "192" else None
             account = account or self._tds_payable(words[2])
             posted = self._post_to(tid, account) or {}
             challan = next((c for c in self.challans if str(c.get("challan_no")) == words[-1]), None)
