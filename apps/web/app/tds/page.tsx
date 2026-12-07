@@ -1377,9 +1377,8 @@ export default function TDSPage() {
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex items-start gap-2">
           <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-state-attention">
-            {loadErrorMessage ?? (
-              <>TDS deductions table not found. Run migration to create <code className="font-mono bg-amber-100 px-1 rounded">tds_deductions</code> table.</>
-            )}
+            {/* A CA's words, not the table's name (POST-A-644). */}
+            {loadErrorMessage ?? "The TDS deductions could not be read just now, so the list below may be incomplete. Try again in a moment."}
           </p>
         </div>
       )}

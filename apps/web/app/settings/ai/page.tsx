@@ -83,7 +83,7 @@ function seen(s: Seen): React.ReactNode {
     <>
       {when(s.at)}
       {s.latency_ms != null ? <span className="text-ps-label"> · {s.latency_ms} ms</span> : null}
-      {s.total_tokens != null ? <span className="text-ps-label"> · {s.total_tokens} tokens</span> : null}
+      {/* The size of the exchange in tokens is under Technical details (POST-A-644): a CA reads that it answered and how fast. */}
     </>
   );
 }
@@ -125,8 +125,7 @@ function ProviderCard({
             <Callout tone={result.tone ?? "attention"}>
               {result.state === "ok" ? (
                 <>
-                  {p.label} answered in {result.latency_ms ?? "—"} ms
-                  {result.total_tokens != null ? <> ({result.total_tokens} tokens)</> : null}.
+                  {p.label} answered in {result.latency_ms ?? "—"} ms.
                   {result.answered_by && result.answered_by !== result.model
                     ? <> The model it is set to use did not answer; a fallback model did (both are named under Technical details).</>
                     : null}
@@ -169,6 +168,9 @@ function ProviderCard({
                 {result.answered_by !== result.model
                   ? <span className="text-ps-label"> (asked for <span className="font-mono">{result.model}</span>)</span> : null}
               </Fact>
+            ) : null}
+            {result?.state === "ok" && result.total_tokens != null ? (
+              <Fact label="Size of the last check">{result.total_tokens} tokens</Fact>
             ) : null}
             <Fact label="Model of the last answer this server saw">{modelOf(p.this_process?.last_success)}</Fact>
             <Fact label="Model of the last attempt this server saw">{modelOf(attempt)}</Fact>

@@ -1016,7 +1016,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
                     />
                     <p className="text-xs text-ps-label">
-                      Updates the recipient on this same engagement — the signing link and token stay the same.
+                      Updates the recipient on this same engagement — the signing link stays the same.
                     </p>
                     <div className="flex flex-wrap gap-2">
                       <Button variant="plain" size="none" spinner={false}

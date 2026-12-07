@@ -174,8 +174,8 @@ export function AiUsagePanel() {
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">AI use and allowance</h2>
           <p className="mt-0.5 max-w-2xl text-xs text-ps-label">
-            What this firm&apos;s calls to the AI came to, in tokens and pages, and an optional
-            monthly limit. Months run from the 1st to the last day, India time.
+            What this firm&apos;s calls to the AI came to, in tokens (the units the AI provider measures text
+            in) and pages, and an optional monthly limit. Months run from the 1st to the last day, India time.
           </p>
         </div>
         <label className="text-xs text-ps-label">
