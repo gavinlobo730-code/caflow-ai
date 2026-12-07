@@ -28,6 +28,7 @@ import calendar
 from datetime import date, timedelta
 from typing import Optional
 
+from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
 from scripts.robot_ca.api import id_of, rows
@@ -277,12 +278,12 @@ class Payroll:
         self.api.doing = "reading the TDS statement deadlines"
         self.deadlines = [o for o in rows(self.api.get("/api/compliance/obligations", {
             "client_id": self.client, "compliance_type": "TDS"}), "obligations")
-            if o.get("obligation_type") in ("TDS24Q", "TDS26Q") and o.get("status") not in ("Filed", "Completed")]
+            if o.get("obligation_type") in ("TDS24Q", "TDS26Q") and not is_settled(o.get("status"))]
 
     def statements_due(self, d: date) -> None:
         for o in sorted(getattr(self, "deadlines", []), key=lambda o: (str(o.get("due_date")), str(o.get("obligation_type")))):
             due, start = _day(o.get("due_date")), _day(o.get("period_start"))
-            if due is None or start is None or due > d or o.get("status") in ("Filed", "Completed"):
+            if due is None or start is None or due > d or is_settled(o.get("status")):
                 continue
             self.statement("24Q" if o["obligation_type"] == "TDS24Q" else "26Q", start, due)
             o["status"] = "Filed"
