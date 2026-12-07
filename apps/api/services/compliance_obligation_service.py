@@ -136,7 +136,8 @@ _QUARTER_LABEL = {4: "Q1 Apr-Jun", 7: "Q2 Jul-Sep", 10: "Q3 Oct-Dec", 1: "Q4 Jan
 
 def _gst_obligations(financial_year: str,
                      frequency: str = ce.MONTHLY,
-                     state_code: Optional[str] = None) -> list[dict]:
+                     state_code: Optional[str] = None,
+                     registered_from: Optional[date] = None) -> list[dict]:
     """The GST obligations one client owes for one FY.
 
     A QRMP (quarterly) client owes a DIFFERENT SET, not the same set less
@@ -181,6 +182,11 @@ def _gst_obligations(financial_year: str,
     # Annual GSTR-9, the same either way.
     out.append(_spec("GSTR9", "GST", f"GSTR-9 FY {financial_year}",
                      date(fye - 1, 4, 1), date(fye, 3, 31), ce.gstr9_due_date(fye)))
+    # A registered person owes a return for every month or part of one it is registered in, and none before (POST-A-663):
+    # a period that ENDED before the registration took effect is dropped, and the month it took effect in is kept. With no
+    # date recorded nothing is dropped, which is what this did before.
+    if registered_from is not None:
+        out = [s for s in out if s["period_end"] >= registered_from.isoformat()]
     return out
 
 
@@ -201,6 +207,44 @@ def gst_profile_for(client_id: str, firm_id: Optional[str] = None) -> tuple[str,
     if freq not in (ce.MONTHLY, ce.QUARTERLY):
         freq = ce.MONTHLY
     return freq, c.get("state_code")
+
+
+def gst_registered_from(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
+    """The day the client's primary GST registration took effect, or None where it is not recorded or cannot be read.
+
+    None generates the whole year, as before: an unreadable date must not drop a deadline the client may owe."""
+    try:
+        c = client_repo.find_by_id(client_id, firm_id=firm_id) or {}
+        raw = c.get("gst_registration_date")
+        return date.fromisoformat(str(raw)[:10]) if raw else None
+    except Exception:  # noqa: BLE001 - a missing or malformed date must not stop generation
+        _logger.warning("gst_registered_from: could not read client %s", client_id)
+        return None
+
+
+def client_began_on(client_id: str, firm_id: Optional[str] = None) -> Optional[date]:
+    """The day a company client was incorporated, from its MCA company record (`mca_companies.incorp_date`), or None.
+
+    Nothing is owed for a period that ended before a company existed (POST-A-663): no TDS statement or deposit, no payroll
+    deposit, no advance-tax instalment, no GST return. None (no MCA record, no date on it, a failed read, or a client that is
+    not a company) generates the whole year, as before: an unreadable date must not drop a deadline the client may owe."""
+    if _USE_MOCK:
+        return None
+    try:
+        from core.supabase_client import get_supabase
+        q = get_supabase().table("mca_companies").select("incorp_date").eq("client_id", client_id)
+        if firm_id:
+            q = q.eq("firm_id", firm_id)
+        days = [date.fromisoformat(str(r["incorp_date"])[:10]) for r in (q.execute().data or []) if r.get("incorp_date")]
+        return min(days) if days else None
+    except Exception:  # noqa: BLE001 - a missing or malformed date must not stop generation
+        _logger.warning("client_began_on: could not read the incorporation date of client %s", client_id)
+        return None
+
+
+def owed_since(specs: list[dict], since: Optional[date]) -> list[dict]:
+    """The specs whose period did not end before `since`: the period it began in is kept, an earlier one is not owed."""
+    return specs if since is None else [s for s in specs if s["period_end"] >= since.isoformat()]
 
 
 def _tds_obligations(financial_year: str,
@@ -935,7 +979,8 @@ def obligations_for_service(service_type: str, financial_year: str,
                             client_has_non_resident_vendors: bool = False,
                             entity_type: Optional[str] = None,
                             client_has_tax_audit_engagement: bool = False,
-                            client_has_gstin: bool = True) -> list[dict]:
+                            client_has_gstin: bool = True,
+                            gst_registered_from: Optional[date] = None) -> list[dict]:
     """Deterministic, pure: the statutory obligations a service engagement implies for
     one FY. Keyword-matched on service_type. Accounting and bookkeeping imply no
     filing obligations and return [].
@@ -975,7 +1020,7 @@ def obligations_for_service(service_type: str, financial_year: str,
     s = (service_type or "").lower()
     specs: list[dict] = []
     if _names(s, "gst") and client_has_gstin:
-        specs += _gst_obligations(financial_year, gst_frequency, gst_state_code)
+        specs += _gst_obligations(financial_year, gst_frequency, gst_state_code, gst_registered_from)
     if _names(s, "tds"):
         specs += _tds_obligations(financial_year, client_has_non_resident_vendors)
     if "advance tax" in s:
@@ -1220,7 +1265,7 @@ def _reconcile_stale_gst_obligations(firm_id: str, client_id: str, financial_yea
             label = r.get("period_label") or f"{otype} for the period starting {ps}"
             gaps.append(
                 f"{label} is {r.get('status')} and was not replaced when the GST "
-                "filing frequency changed — a CA should reconcile it manually."
+                "filing frequency or the registration date changed — a CA should reconcile it manually."
             )
             blocked_ps.add((otype, ps))
             continue
@@ -1277,7 +1322,9 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     agm_date, freq, state_code, non_resident,
                                     entity_type=entity_type,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
-                                    client_has_gstin=gstin_recorded)
+                                    client_has_gstin=gstin_recorded,
+                                    gst_registered_from=gst_registered_from(client_id, firm_id))
+    specs = owed_since(specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}
@@ -1364,7 +1411,8 @@ def generate_default_for_client(firm_id: str, client_id: str, financial_year: st
     if not has_gstin(client_id, firm_id):
         return {"generated": 0, "skipped": 0, "generated_ids": []}
     freq, state_code = gst_profile_for(client_id, firm_id)
-    specs = _gst_obligations(financial_year, freq, state_code)
+    specs = owed_since(_gst_obligations(financial_year, freq, state_code, gst_registered_from(client_id, firm_id)),
+                       client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
             for r in existing if r.get("obligation_type")}

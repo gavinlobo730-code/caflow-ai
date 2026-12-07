@@ -494,6 +494,16 @@ function openNoteEditor({ path, party, write }) {
 }
 
 /** Loans & Fixed Deposits: the "Add Loan" or "Add FD" form open on a client and the amounts, so only the dates are left. */
+/** The client list's Add Client form with a name, a PAN and a GSTIN typed, which is what shows the GST registration date box (POST-A-663). */
+async function openClientForm(env) {
+  const { page } = env;
+  await page.goto(`${env.base}/clients/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add Client" }).first().click();
+  await page.getByPlaceholder("e.g. Sharma Enterprises").fill("Demo Traders");
+  await page.getByLabel("PAN", { exact: true }).fill("AAPFU0939F");
+  await page.getByLabel("GSTIN", { exact: true }).fill("27AAPFU0939F1ZV");
+}
+
 function openLoanOrDeposit(kind) {
   return async (env) => {
     const { page } = env;
@@ -2267,6 +2277,12 @@ const EDITORS = [
     fields: [{ box: (p) => p.locator(n.box), label: n.label, key: n.key, full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => p.getByRole("button", { name: "Save Draft", exact: true }), write: n.write,
   })),
+  {
+    id: "client-gst-registration", title: "Add Client: the day the GST registration took effect", open: openClientForm,
+    fields: [{ box: (p) => p.locator("#client-gst-registration-date"), label: "GST registration effective from",
+               key: "gst_registration_date", full: "01/10/2025", iso: "2025-10-01" }],
+    save: (p) => p.getByRole("button", { name: "Add Client", exact: true }).last(), write: /rest\/v1\/clients/,
+  },
   {
     id: "loan", title: "loan form (Loans & Fixed Deposits)", open: openLoanOrDeposit("loan"),
     fields: [

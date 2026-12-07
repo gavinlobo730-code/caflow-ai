@@ -58,6 +58,8 @@ CLIENT = {
     "city": "Pune",
     "pincode": "411019",
     "gst_filing_frequency": "monthly",
+    # Registered from the day it began trading, so its calendar owes no GST return for a month before (POST-A-663).
+    "gst_registration_date": "2025-10-01",
     "is_test": True,
     "notes": MARKER,
 }

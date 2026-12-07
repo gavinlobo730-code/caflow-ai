@@ -11,6 +11,8 @@ import { gstinProblem } from "@/lib/gst/gstin";
 import { panProblem } from "@/lib/identifiers/pan";
 // The values `clients.entity_type` may hold: one list, shared with the sign-up's firm profile (lib/clients/entityTypes.ts).
 import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
+import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
 
 // THE CANONICAL LIST, not a fifth copy. This held 31 of the 36 live codes —
 // Dadra & Nagar Haveli and Daman & Diu (26), Lakshadweep (31), Puducherry (34),
@@ -32,13 +34,14 @@ const EMPTY: CreateClientInput = {
   client_name: "", entity_type: "Proprietorship", pan: "",
   gstin: "", mobile: "", email: "", city: "", state: "Maharashtra",
   state_code: "27", pincode: "", address_line1: "",
-  gst_filing_frequency: "monthly", gst_advance_tax_applicable: false, notes: "",
+  gst_filing_frequency: "monthly", gst_advance_tax_applicable: false, gst_registration_date: "", notes: "",
 };
 
 export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
   const [form, setForm] = useState<CreateClientInput>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const dates = useDateProblems();
 
   useEffect(() => {
     if (editClient) {
@@ -57,6 +60,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
         gst_filing_frequency: editClient.gst_filing_frequency ?? "monthly",
         gst_advance_tax_applicable: Boolean(
           (editClient as { gst_advance_tax_applicable?: boolean | null }).gst_advance_tax_applicable),
+        gst_registration_date: editClient.gst_registration_date ?? "",
         notes: editClient.notes ?? "",
       });
     } else {
@@ -103,15 +107,23 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
       setError(gstinIssue);
       return;
     }
+    if (dates.first) { dates.refuseWith(setError); return; }
+    // A blank box is not recorded; on an edit, a box emptied over a recorded date takes it away (null), which the column
+    // takes and a "" would not.
+    const payload: CreateClientInput = {
+      ...form,
+      gst_registration_date: form.gst_registration_date
+        || (editClient?.gst_registration_date ? null : undefined),
+    };
 
     setSaving(true);
     try {
       const { createClient, updateClient } = await import("@/lib/data/clients");
       let saved: Client;
       if (editClient) {
-        saved = await updateClient(editClient.id, form);
+        saved = await updateClient(editClient.id, payload);
       } else {
-        saved = await createClient(form);
+        saved = await createClient(payload);
       }
       onSaved(saved);
       onClose();
@@ -214,6 +226,21 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               />
             </div>
           </div>
+
+          {form.gstin?.trim() ? (
+            <div>
+              <label htmlFor="client-gst-registration-date" className="block text-xs font-medium text-ps-body mb-1">
+                GST registration effective from (optional)
+              </label>
+              <DateInput id="client-gst-registration-date" aria-label="GST registration effective from"
+                value={form.gst_registration_date ?? ""}
+                onChange={(v) => set("gst_registration_date", v)}
+                onStateChange={dates.watch("gst_registration_date", "GST registration effective from")} />
+              <p className="mt-1 text-xs text-ps-label">
+                No GST return is put on the calendar for a month that ended before this day. Left blank, the whole year is.
+              </p>
+            </div>
+          ) : null}
 
           {/* Contact */}
           <div className="grid grid-cols-2 gap-4">
