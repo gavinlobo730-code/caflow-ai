@@ -430,6 +430,9 @@ class ITRComputeRequest:
     # surcharge is a flat 10% whatever the income — reusing the normal
     # brackets for a company that has opted in understates its tax by a tenth.
     company_regime: str = "normal"
+    # Whether a §115BAA/§115BAB (2025 Act s. 200/201) company is a business trust's special purpose vehicle (Schedule V
+    # Note 2): from FY 2026-27 its surcharge is 25%, not 10% (POST-A-654). None: not said, and the working says so.
+    special_purpose_vehicle: Optional[bool] = None
     # The 25%/30% test looks at the turnover of a year TWO BACK, not the year
     # being taxed — entity_rates.turnover_reference_fy names it. Absent, the
     # higher rate is used: the concession has to be established rather than
@@ -1463,6 +1466,7 @@ class ITREngine:
             fy=rates.fy,
             company_regime=req.company_regime,  # type: ignore[arg-type]
             turnover_in_reference_year_paise=req.turnover_in_reference_year_paise,
+            special_purpose_vehicle=req.special_purpose_vehicle,
         )
         result.entity_rate_percent = entity.rate_percent
         result.turnover_reference_fy = entity.turnover_reference_fy

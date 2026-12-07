@@ -77,6 +77,13 @@ class EntityTaxRates:
     s115bab_rate_percent: int
     # Flat, and it applies from the first rupee — see the module docstring.
     concessional_surcharge_percent: int
+    # THE SAME CONCESSION FOR A BUSINESS TRUST'S SPECIAL PURPOSE VEHICLE, or None where the year has no such row (POST-A-654).
+    # The Taxation and Other Laws (Amendment) Act, 2026 (21 of 2026), s. 6, substitutes serial 9 of the Tables in s. 3(4)(b) and
+    # s. 3(12)(b) of the Finance Act 2026: serial 9 is 10% for "Every domestic company other than a special purpose vehicle
+    # referred to in Schedule V [Note 2]" and a new serial 9A is 25% for one that is (stored,
+    # docs/compliance/sources/income-tax/taxation-and-other-laws-amendment-act-2026-act-21.txt). Schedule V Note 2 of the 2025
+    # Act: "an Indian company in which the business trust holds controlling interest".
+    spv_concessional_surcharge_percent: Optional[int] = None
 
 
 _FY_2025_26 = EntityTaxRates(
@@ -99,7 +106,7 @@ _FY_2025_26 = EntityTaxRates(
 
 # The same figures, now read against the Finance Act 2026 (see LATEST_VERIFIED_FY).
 _FY_2026_27 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2026-27",
-                                "verified": True})
+                                "verified": True, "spv_concessional_surcharge_percent": 25})
 
 RATES_BY_FY: dict[str, EntityTaxRates] = {
     "2025-26": _FY_2025_26,
@@ -135,6 +142,25 @@ def turnover_reference_fy(fy: str, rates: Optional[EntityTaxRates] = None) -> st
     return f"{start}-{str(start + 1)[2:]}"
 
 
+def _concessional_surcharge(rates: EntityTaxRates, spv: Optional[bool], workings: list[str]) -> int:
+    """The flat surcharge on a s. 200 or s. 201 company: serial 9's 10%, or serial 9A's 25% for a business trust's special
+    purpose vehicle from FY 2026-27 (POST-A-654). Where nobody said which, serial 9 is applied and a working says so."""
+    if rates.spv_concessional_surcharge_percent is None:
+        return rates.concessional_surcharge_percent
+    if spv:
+        workings.append(
+            f"A special purpose vehicle of a business trust (Schedule V, Note 2) is surcharged at "
+            f"{rates.spv_concessional_surcharge_percent}%: Finance Act 2026 s. 3(4)(b) Table Sl. No. 9A, inserted by the "
+            f"Taxation and Other Laws (Amendment) Act, 2026.")
+        return rates.spv_concessional_surcharge_percent
+    if spv is None:
+        workings.append(
+            f"Surcharge at {rates.concessional_surcharge_percent}% (Finance Act 2026 s. 3(4)(b) Table Sl. No. 9) is for a "
+            f"company that is not a special purpose vehicle of a business trust (Schedule V, Note 2). Whether this one is "
+            f"was not recorded; if it is, Sl. No. 9A charges {rates.spv_concessional_surcharge_percent}%.")
+    return rates.concessional_surcharge_percent
+
+
 @dataclass(frozen=True)
 class EntityTaxResult:
     entity: str
@@ -156,6 +182,7 @@ def compute_entity_tax(
     fy: Optional[str] = None,
     company_regime: CompanyRegime = "normal",
     turnover_in_reference_year_paise: Optional[int] = None,
+    special_purpose_vehicle: Optional[bool] = None,
 ) -> EntityTaxResult:
     """Tax for a firm, an LLP or a domestic company.
 
@@ -165,6 +192,10 @@ def compute_entity_tax(
     the concession has to be established rather than assumed: guessing the
     lower rate understates a liability, which is the direction that produces a
     demand notice.
+
+    `special_purpose_vehicle` says whether a s. 200 or s. 201 company is a special purpose vehicle of a business trust
+    (Schedule V Note 2): from FY 2026-27 one is surcharged at 25% and every other at 10% (POST-A-654). None means nobody said;
+    the 10% row is applied and the working says so in words, with what it would be otherwise.
     """
     rates = entity_rates_for(fy)
     income = max(0, total_income_paise)
@@ -185,19 +216,23 @@ def compute_entity_tax(
         if company_regime == "115BAA":
             rate = rates.s115baa_rate_percent
             brackets = ()
-            flat_surcharge = rates.concessional_surcharge_percent
+            spv_notes: list[str] = []
+            flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
             workings.append(
                 f"§115BAA: {rate}%, with surcharge at a flat "
                 f"{flat_surcharge}% whatever the income."
             )
+            workings.extend(spv_notes)
         elif company_regime == "115BAB":
             rate = rates.s115bab_rate_percent
             brackets = ()
-            flat_surcharge = rates.concessional_surcharge_percent
+            spv_notes = []
+            flat_surcharge = _concessional_surcharge(rates, special_purpose_vehicle, spv_notes)
             workings.append(
                 f"§115BAB: {rate}% for a new domestic manufacturing company, "
                 f"with surcharge at a flat {flat_surcharge}%."
             )
+            workings.extend(spv_notes)
         else:
             flat_surcharge = None
             brackets = rates.company_surcharge
