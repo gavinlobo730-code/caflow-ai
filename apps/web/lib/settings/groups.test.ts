@@ -59,7 +59,8 @@ test("a link says what it opens: a label and one sentence, and no link is 'Manag
 
 test("the security status is under Security and access, by name", () => {
   const security = SETTINGS_GROUPS.find((g) => g.id === "security")!;
-  assert.ok(security.links.some((l) => l.href === "/settings/security#deployment" && /deployment/i.test(l.label)));
+  // "How this deployment is set up" was taken off on 7-12-2026 (POST-A-642): a CA cannot act on the deployment's switches.
+  assert.ok(!security.links.some((l) => l.href.includes("#deployment")));
   assert.ok(security.links.some((l) => l.href === "/settings/security" && /authenticator/i.test(l.label)));
   assert.ok(security.links.some((l) => l.href === "/settings/audit-log"));
   assert.ok(security.links.some((l) => l.href === "/team"));
@@ -105,8 +106,6 @@ test("a Settings link is listed exactly when the one table opens its page, for e
       }
     }
   }
-  const deployment = SETTINGS_GROUPS.flatMap((g) => g.links).find((l) => l.href === "/settings/security#deployment");
-  assert.deepEqual(deployment?.requires, ["firm", "admin"], "the deployment card is shown on firm admin, and its link does not say so");
   assert.ok(SETTINGS_GROUPS.flatMap((g) => g.links).every((l) => !l.requires || l.href.includes("#")), "a link to a PAGE names a pair of its own: the table answers for pages");
 });
 

@@ -91,19 +91,12 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   {
     id: "security",
     label: "Security and access",
-    says: "How sign-in is protected, how this deployment is set up, who can reach what, and the record of changes.",
+    says: "How sign-in is protected, who can reach what, and the record of changes.",
     links: [
       {
         href: "/settings/security",
         label: "Your authenticator app and password",
         says: "Set up or replace the authenticator app, and change your password.",
-      },
-      {
-        href: "/settings/security#deployment",
-        label: "How this deployment is set up",
-        says: "The security settings this deployment is running with, read from the server, with what each one means.",
-        // The card on that page is shown to whoever may administer the firm (`can("firm", "admin")` there).
-        requires: ["firm", "admin"],
       },
       {
         href: "/team",

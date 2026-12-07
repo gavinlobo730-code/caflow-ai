@@ -121,7 +121,6 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["payroll","statutory"],
   ["pipeline"],
   ["platform"],
-  ["portal"],
   ["portal","activate"],
   ["portal","dashboard"],
   ["portal","employee"],

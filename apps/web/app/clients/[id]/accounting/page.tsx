@@ -4471,7 +4471,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
         <p className="text-xs font-semibold text-blue-800">Schedule III Compliance</p>
         <p className="text-2xs text-blue-600 mt-1">
           P&L and Balance Sheet are structured per <strong>Companies Act 2013, Schedule III</strong> (as amended).
-          Account classification follows account_subtype mapping.
+          Each account is placed by its type and the Schedule III caption recorded for it.
         </p>
       </div>
 

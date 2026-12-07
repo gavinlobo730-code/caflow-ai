@@ -1022,9 +1022,9 @@ export default function MCAPage() {
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
           <p className="text-sm text-state-attention">
-            {loadErrorMessage ?? "MCA filings table not found — run migration to create "}
-            {!loadErrorMessage && <code className="font-mono bg-amber-100 px-1 rounded">mca_filings</code>}
-            {loadErrorMessage && " — some data below may be incomplete."}
+            {/* A CA's words, not the table's name (POST-A-644): what could not be read and what that means for the list. */}
+            {loadErrorMessage ?? "The MCA filings could not be read just now"}
+            {" — the list below may be incomplete. Try again in a moment."}
           </p>
         </div>
       )}

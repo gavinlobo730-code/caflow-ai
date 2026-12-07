@@ -29,13 +29,10 @@ const ROOT = path.join(import.meta.dirname, "..");
 const APP = path.join(ROOT, "app");
 
 /** Every forwarding-only page, by its address, with why it stays. Shrink only. */
-const FORWARDING_PAGES: Record<string, string> = {
-  "/portal":
-    "the client portal's old landing address; it forwards to /portal/dashboard and " +
-    "carries an invitation's ?invite= along. Kept because the server's PORTAL_BASE_URL " +
-    "setting (read on Render, which this repository cannot see) may still point a sent " +
-    "invitation here; delete it only after that setting has been read (POST-A-562)",
-};
+// Empty since 7-12-2026 (POST-A-651): the client portal's old landing address was the last. Render's PORTAL_BASE_URL was read
+// on 6-12-2026 (set but empty, so invitations go to /portal/activate) and production held no unused invitation that had not
+// expired (the latest expired on 13-10-2026), so the page was deleted.
+const FORWARDING_PAGES: Record<string, string> = {};
 
 function pages(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

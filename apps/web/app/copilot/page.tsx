@@ -32,7 +32,6 @@ interface Message {
   conversation_id: string;
   role: "user" | "assistant";
   content: string;
-  tokens_used?: number;
   feedback_rating?: number;
   created_at: string;
 }
@@ -100,9 +99,6 @@ function MessageBubble({ msg, onRate }: { msg: Message; onRate: (id: string, rat
         {!isUser && (
           <div className="flex items-center gap-2 mt-1.5 px-1">
             <span className="text-3xs text-ps-hint">{relativeAge(msg.created_at)}</span>
-            {msg.tokens_used && (
-              <span className="text-3xs text-ps-disabled">{msg.tokens_used} tokens</span>
-            )}
             <div className="flex gap-1 ml-auto">
               <button
                 onClick={() => onRate(msg.id, 5)}

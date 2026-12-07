@@ -218,6 +218,11 @@ BUDGET: dict[str, int] = {
     "/api/purchase-bills": 1,
     "/api/rcm-documents": 1,
     "/api/tds-workspace": 1,
+    # /api/security 0 -> 1 on 7-12-2026 (POST-A-642), a raise with a reason: the owner took the "How this deployment is set up" panel off
+    # Settings, then Security, because a CA cannot act on a deployment switch. `GET /api/security/posture` stays (Partner-only, behind
+    # the authenticator) because the incident runbook and the deploy checks read it; its reader is the operator, a person, so it is not
+    # on NOT_REACHED_BY_A_SCREEN, which is for callers that are not people.
+    "/api/security": 1,
     # SEVEN RAISED ON 21-11-2026, AND NOT ONE OF THEM IS A NEW ROUTE (POST-A-547). `_literal_siblings` asked only for static siblings of the
     # SAME verb, and a URL in the source carries no verb, so a read, an edit or a delete of one record was counted as called wherever a
     # static route of ANOTHER verb sat beside it (`POST /gstr2b/upload` beside `GET /gstr2b/{upload_id}`). It was met when
@@ -354,7 +359,8 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # called, the engagement transition and the overdue check, had no other caller and are DELETED with their tests, so `/api/engagements` does not rise at all.
 # 186 -> 181 on 3-12-2026 (POST-B-193): the five earlier fee routes the demo seeder kept alive were deleted once it billed on the sales
 # engine (`/api/invoices` 4 -> 0, `/api/billing` 5 -> 4).
-TOTAL_BUDGET = 180
+# 180 -> 181 on 7-12-2026 (POST-A-642): `/api/security` 0 -> 1, the posture answer kept for the operator after its panel was taken off.
+TOTAL_BUDGET = 181
 
 
 # ---------------------------------------------------------------------------

@@ -39,27 +39,20 @@ export const scenarios = [
     },
   },
   {
-    id: "the-security-status-is-one-tab-and-one-click-away",
-    title: "Security and access lists the deployment status by name, and it opens on that section",
+    id: "the-security-settings-are-one-tab-and-one-click-away",
+    title: "Security and access lists the authenticator and password settings by name, and the link opens them",
     async run(env) {
-      const { page, stub } = env;
-      // The deployment card is a Partner's (the page asks `firm:admin`), and it reads the posture the server resolved.
-      stub.route({ method: "GET", re: /identity\/permissions$/,
-                   reply: () => ok({ role: "Partner", permissions: { firm: ["read", "write", "admin"] } }) });
-      stub.route({ method: "GET", re: /\/api\/security\/posture/, reply: () => ok({
-        ok: true, app_env_is_production: true, use_user_jwt: true, use_user_jwt_explicit: true, require_mfa: true,
-        require_mfa_explicit: true, mfa_required_roles: ["Partner", "Manager"], supabase_anon_key_present: true,
-        scheduler_enabled: true, cors_origin_count: 1, problems: [],
-      }) });
+      const { page } = env;
+      // The deployment card that was the second link here was taken off on 7-12-2026 (POST-A-642): a CA cannot act on it.
       await page.goto(env.base + "/settings/", { waitUntil: "networkidle" });
       await tabRow(page).getByRole("link", { name: "Security and access" }).click();
       await page.waitForURL(/\/settings\/?\?tab=security$/);
       assert.strictEqual(await litTab(page), "Security and access");
-      const row = page.locator("li", { hasText: "How this deployment is set up" });
+      assert.strictEqual(await page.locator("li", { hasText: "How this deployment is set up" }).count(), 0, "the deployment card is back");
+      const row = page.locator("li", { hasText: "Your authenticator app and password" });
       await row.waitFor();
       await row.getByRole("link").click();
-      await page.waitForURL(/\/settings\/security\/?#deployment$/);
-      await page.locator("#deployment").waitFor();
+      await page.waitForURL(/\/settings\/security\/?$/);
       assert.strictEqual(await litTab(page), "Security and access", "the security page lights the tab it belongs to");
     },
   },
