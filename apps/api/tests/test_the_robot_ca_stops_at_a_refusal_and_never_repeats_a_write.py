@@ -116,15 +116,12 @@ def test_with_no_secrets_the_night_is_skipped_and_says_so(monkeypatch, capsys):
     assert "skipped" in capsys.readouterr().out
 
 
-def test_the_live_robot_keeps_inside_its_first_financial_year_until_the_year_end_is_built():
-    """Every stage that feeds a month's returns is built (the books, GST, payroll and TDS, the assets, advance tax), so the
-    robot may work to 31 March 2026; the year end is the next stage, and moves the limit to today."""
-    first, last = night._range(None, date(2026, 12, 6), 45)
-    assert first == date(2025, 10, 1) and last == date(2025, 11, 14)
-    assert night._range(date(2026, 3, 1), date(2026, 12, 6), 45)[1] == date(2026, 3, 31) == night.WORKS_UP_TO
-    first, last = night._range(date(2025, 10, 10), date(2026, 12, 6), 5)
-    assert (first, last) == (date(2025, 10, 10), date(2025, 10, 14))
-
+def test_every_stage_exists_so_the_live_robot_works_to_yesterday_a_night_at_a_time():
+    """It kept to October 2025 while its stages were built; with the year end in, the limit is the day given (yesterday in
+    India) and the nights the catch-up takes."""
+    assert night.WORKS_UP_TO is None
+    assert night._range(None, date(2026, 12, 6), 45) == (date(2025, 10, 1), date(2025, 11, 14))
+    assert night._range(date(2026, 11, 1), date(2026, 12, 6), 45) == (date(2026, 11, 1), date(2026, 12, 6))
 
 def test_the_robot_needs_nothing_installed_but_an_http_client():
     """The nightly job installs httpx alone (.github/workflows/robot-ca.yml), so the robot may import nothing of the app's own

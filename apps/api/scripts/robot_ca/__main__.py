@@ -11,6 +11,7 @@ import argparse
 import os
 import sys
 from datetime import date, timedelta
+from typing import Optional
 
 import httpx
 
@@ -19,40 +20,43 @@ from scripts import smoke_api
 from scripts.robot_ca import world
 from scripts.robot_ca.assets import Assets
 from scripts.robot_ca.tax import Tax
+from scripts.robot_ca.year_end import YearEnd
 from scripts.robot_ca.api import Api, Auth, Refused
 from scripts.robot_ca.books import Books
 from scripts.robot_ca.company import COMPANY_NAME, START
 from scripts.robot_ca.gst import Gst
 from scripts.robot_ca.payroll import Payroll
 
-#: THE LAST DAY THE ROBOT MAY WORK ON, WHILE IT IS STILL BEING BUILT. A month has to be complete in every stage that feeds its
-#: returns before its GST is recorded as filed, because a filed return closes the month to the documents that feed it
-#: (CLAUDE.md, "Closed is TWO different things"). The books, GST, payroll and TDS, the fixed assets and advance tax are built,
-#: so the robot may work the whole of its first financial year; the year end (the tax provision, the statements, the closing,
-#: the return of income, the AGM and its forms) is the next stage, and this date moves to today in the change that adds it.
-WORKS_UP_TO = date(2026, 3, 31)
+#: THE LAST DAY THE ROBOT MAY WORK ON. It kept to October 2025 while its stages were built, because a month has to be complete
+#: in every stage that feeds its returns before its GST is recorded as filed (CLAUDE.md, "Closed is TWO different things").
+#: Every stage now exists (the books, GST, payroll and TDS, the fixed assets, advance tax and the year end), so there is no
+#: limit but yesterday in India and the nights it takes to catch up. GSTR-9 is the one return the robot does not file yet (its
+#: first is due on 31 December 2026); until it does, that deadline stays open on the company's calendar.
+WORKS_UP_TO: Optional[date] = None
 
 NEEDED = ("SMOKE_BASE_URL", "SUPABASE_URL", "SUPABASE_ANON_KEY", "SMOKE_EMAIL", "SMOKE_PASSWORD")
 
 
-def _range(last_worked, until: date, max_days: int, works_up_to: date = WORKS_UP_TO) -> tuple[date, date]:
+def _range(last_worked, until: date, max_days: int, works_up_to: Optional[date] = WORKS_UP_TO) -> tuple[date, date]:
     """The days to work tonight: from the last day worked (done again: every step looks before it writes) to the end."""
     first = last_worked or START
-    return first, min(until, works_up_to, first + timedelta(days=max_days - 1))
+    return first, min(until, works_up_to or date.max, first + timedelta(days=max_days - 1))
 
 
-def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works_up_to: date = WORKS_UP_TO,
-                  tax=None) -> None:
+def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works_up_to: Optional[date] = WORKS_UP_TO,
+                  tax=None, year_end=None) -> None:
     """The stages in the order a day needs them: the books, then payroll and TDS, then the fixed assets, then advance tax, then
-    GST, whose filing locks a month and so comes after everything that month holds. The engagements are recorded before the GST stage generates
+    the year end, then GST, whose filing locks a month and so comes after everything that month holds. The engagements are recorded before the GST stage generates
     the calendar."""
     books.setup()
     payroll.setup(books.ids.client, books.ids.bank_account)
     assets.setup(books.ids.client)
     tax = tax or Tax(books.api, payroll)
     tax.setup(books.ids.client)
-    books.others = [payroll, assets, tax]
     first, last = _range(books.last_day_worked(), until, max_days, works_up_to)
+    year_end = year_end or YearEnd(books.api, books, assets, tax)
+    year_end.setup(books.ids.client, last)
+    books.others = [payroll, assets, tax, year_end]
     gst.setup(books.ids.client, last)
     payroll.read_deadlines()
     tax.read_deadlines(last)
@@ -62,6 +66,7 @@ def run_the_night(books, gst, payroll, assets, until: date, max_days: int, works
         payroll.day(d)
         assets.day(d)
         tax.day(d)
+        year_end.day(d)
         gst.day(d)
 
 
@@ -88,13 +93,14 @@ def main(argv=None) -> int:
         books, gst, payroll = Books(api), Gst(api), Payroll(api)
         assets = Assets(api, books)
         tax = Tax(api, payroll)
+        year_end = YearEnd(api, books, assets, tax)
         try:
-            run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax)
+            run_the_night(books, gst, payroll, assets, until, args.max_days, tax=tax, year_end=year_end)
         except Refused as e:
             print(f"robot: STOPPED {e}")
-            print(f"robot: done before stopping: {books.done} {gst.done} {payroll.done} {assets.done} {tax.done}; {api.calls} requests")
+            print(f"robot: done before stopping: {books.done} {gst.done} {payroll.done} {assets.done} {tax.done} {year_end.done}; {api.calls} requests")
             return 1
-    print(f"robot: done {books.done} {gst.done} {payroll.done} {assets.done} {tax.done}; {api.calls} requests, {api.writes} of them writes")
+    print(f"robot: done {books.done} {gst.done} {payroll.done} {assets.done} {tax.done} {year_end.done}; {api.calls} requests, {api.writes} of them writes")
     return 0
 
 

@@ -36,6 +36,7 @@ from scripts.robot_ca.books import Books
 from scripts.robot_ca.gst import Gst
 from scripts.robot_ca.payroll import Payroll
 from scripts.robot_ca.tax import Tax
+from scripts.robot_ca.year_end import YearEnd, schedule
 from scripts.robot_ca.__main__ import run_the_night
 from services.idempotency import KEY_SHAPE
 from tests._fastapi_compat import body_annotation
@@ -75,6 +76,7 @@ class _Product:
         self.invalid: list[str] = []
         self.unmatched: list[str] = []
         self._n = 0
+        self.companies: dict = {}
         self.catalogue: dict[str, str] = {}
         self.uploaded: list[dict] = []
         self.matched: set[str] = set()
@@ -112,6 +114,13 @@ class _Product:
             return {"obligations": [o for o in out if want != "TDS" or o["obligation_type"].startswith("TDS")]}
         if path == "/api/income-tax/advance-tax":
             return []
+        if path == "/api/mca-workspace/companies":
+            return {"companies": list(self.companies.values())}
+        if path == "/api/mca-workspace/calendar":
+            agm = date.fromisoformat((params or {})["agm_date"])
+            from datetime import timedelta
+            return {"deadlines": [{"form_type": f, "due_date": (agm + timedelta(days=n)).isoformat()}
+                                  for f, n in (("ADT-1", 15), ("AOC-4", 30), ("MGT-7", 60))]}
         if path == "/api/accounting/profit-loss":
             return {"net_profit_paise": 4_00_000_00}
         if path == "/api/accounting/accounts":
@@ -181,6 +190,17 @@ class _Product:
                 for n, due, pct in ((1, "2025-06-15", 15), (2, "2025-09-15", 45), (3, "2025-12-15", 75), (4, "2026-03-15", 100))]}
         if method == "POST" and path == "/api/production-runs":
             return self._new(**body)
+        if method == "POST" and path == "/api/mca-workspace/companies":
+            made = self._new(incorp_date=body.get("incorporation_date"), last_agm_date=None)
+            self.companies[made["id"]] = made
+            return made
+        if method == "PATCH" and path.startswith("/api/mca-workspace/companies/"):
+            company = self.companies.setdefault(path.rsplit("/", 1)[1], {"id": path.rsplit("/", 1)[1]})
+            company.update({k: v for k, v in (("incorp_date", body.get("incorporation_date")),
+                                              ("last_agm_date", body.get("last_agm_date"))) if v})
+            return dict(company)
+        if method == "POST" and path == "/api/income-tax/book-to-tax-bridge":
+            return {"taxable_income_paise": 12_00_000_00, "incomplete": False}
         return self._new()
 
     def post(self, path, body=None, *, key=None):
@@ -435,3 +455,74 @@ def test_the_advance_tax_instalment_is_paid_on_its_date_from_the_products_own_fi
     (paid,) = saved[-1]["installments"]
     assert paid["installment_number"] == 3 and paid["paid_amount_paise"] == 2_25_000_00 and paid["paid_date"] == "2025-12-15"
     assert any("/post" in p for m, p, b in product.writes if "/banking/transactions/" in p), "the challan line was not posted"
+
+
+
+@pytest.fixture(scope="module")
+def year():
+    """The year end of 2025-26, day by day from 1 April to 25 November 2026, on the stand-in: the assets in the register and
+    the December instalment of advance tax paid, as the earlier stages leave them."""
+    product = _Product()
+    books = Books(product, say=lambda *_: None)
+    payroll = Payroll(product, say=lambda *_: None)
+    assets, tax = Assets(product, books, say=lambda *_: None), Tax(product, payroll, say=lambda *_: None)
+    assets.register = {a.name: {"id": f"fa-{a.key}"} for a in co.ASSETS}
+    tax.paid = {"2025-26": [{"installment_number": 3, "paid_amount_paise": 2_25_000_00, "paid_date": "2025-12-15"}]}
+    tax.account = "acc-advance-tax"
+    product.companies["mc-1"] = {"id": "mc-1", "incorp_date": "2025-10-01", "last_agm_date": None}
+    ye = YearEnd(product, books, assets, tax, say=lambda *_: None)
+    ye.setup("client-1", date(2026, 11, 25))
+    for d in world.days(date(2026, 4, 1), date(2026, 11, 25)):
+        ye.day(d)
+    return product, ye
+
+
+def test_the_year_end_steps_are_requests_the_product_takes(year):
+    product, ye = year
+    assert not product.unmatched, sorted(set(product.unmatched))
+    assert not product.invalid, "\n".join(product.invalid[:10])
+    assert ye.done == {"years_closed": 1, "agm": 1, "mca_forms": 3, "returns_of_income": 1}
+
+
+def test_the_blocks_are_appendix_is_and_each_asset_is_put_in_its_own(year):
+    product, _ = year
+    blocks = {b["block_key"]: b["rate_percent"] for m, p, b in product.writes if p == "/api/income-tax/section-32/blocks"}
+    assert blocks == {"Machinery and plant (general), 15%": 15, "Computers including computer software, 40%": 40}
+    keyed = {p.rsplit("/", 1)[1]: b["it_block_key"] for m, p, b in product.writes if p.startswith("/api/fixed-assets/fa-")}
+    assert keyed == {"fa-cutter": "Machinery and plant (general), 15%", "fa-laptop": "Computers including computer software, 40%"}
+
+
+def test_the_provision_is_the_engines_tax_dated_on_the_year_end_and_the_year_is_locked_after_it(year):
+    product, _ = year
+    (adj,) = [b for m, p, b in product.writes if m == "POST" and p.endswith("/adjustments")]
+    assert adj["adjustment_type"] == "provision" and adj["amount_paise"] == 3_00_000_00 and adj["adjustment_date"] == "2026-03-31"
+    steps = [p.rsplit("/", 1)[1] for m, p, b in product.writes if "/adjustments/" in p]
+    statuses = [b["status"] for m, p, b in product.writes if p.endswith("/status") and p.startswith("/api/year-end/")]
+    assert steps == ["submit", "approve", "post"] and statuses == ["in_review", "approved", "locked"]
+    closing = [p for m, p, b in product.writes if p.startswith("/api/year-end/")]
+    assert closing.index(next(p for p in closing if p.endswith("/snapshot"))) < closing.index(
+        next(p for p in closing if p.endswith("/status"))), "the statements are drawn before the year is locked"
+
+
+def test_the_agm_dates_the_forms_and_each_is_walked_through_and_recorded_on_its_day(year):
+    product, _ = year
+    days = schedule("2025-26")
+    agm = [b for m, p, b in product.writes if p == "/api/mca-workspace/companies/mc-1"]
+    assert agm == [{"last_agm_date": days["agm"].isoformat()}]
+    made = {b["form_type"]: b["due_date"] for m, p, b in product.writes if p == "/api/mca-workspace/filings"}
+    assert made == {"ADT-1": "2026-10-10", "AOC-4": "2026-10-25", "MGT-7": "2026-11-24"}
+    recorded = [b["filed_date"] for m, p, b in product.writes if p == "/api/filing-demo/mca/record"]
+    assert recorded == [days["ADT-1"].isoformat(), days["AOC-4"].isoformat(), days["MGT-7"].isoformat()]
+
+
+def test_the_self_assessment_tax_is_the_balance_and_the_return_is_recorded_after_its_reviews(year):
+    product, ye = year
+    (challan,) = [b for m, p, b in product.writes if p == "/api/income-tax/self-assessment"]
+    assert challan["total_paise"] == 3_00_000_00 - 2_25_000_00 and challan["deposit_date"] == "2026-10-12"
+    assert ye.lines(date(2026, 11, 25)) == [(date(2026, 10, 12), f"SELF ASSESSMENT TAX CHALLAN {challan['challan_serial_no']}",
+                                             -75_000_00)]
+    (filing,) = [b for m, p, b in product.writes if p == "/api/itr/filings"]
+    assert filing["itr_form"] == "ITR-6" and filing["assessment_year"] == "2026-27" and filing["computation_snapshot_id"]
+    moves = [b["new_status"] for m, p, b in product.writes if p.endswith("/transition")]
+    assert moves == ["review", "partner_review", "ready_for_filing"]
+    assert [b["filed_date"] for m, p, b in product.writes if p == "/api/filing-demo/itr/record"] == ["2026-10-15"]
