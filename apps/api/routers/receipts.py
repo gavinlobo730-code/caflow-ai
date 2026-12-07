@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import ReceiptIn, ReceiptAllocationsUpdateIn
 from models.accounting import JournalReversalIn
-from core.exceptions import document_failure_detail, document_failure_status
+from core.exceptions import document_failure_detail, document_failure_status, log_door_failure
 from core.db_provider import privileged_for
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
@@ -178,7 +178,7 @@ def list_receipts(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("list_receipts: %s", e)
+        log_door_failure(_logger, e, "list_receipts")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
@@ -223,7 +223,7 @@ def _create_receipt(data: ReceiptIn, current_user: dict):
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_receipt: %s", e)
+        log_door_failure(_logger, e, "create_receipt")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
@@ -247,7 +247,7 @@ def get_receipt(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("get_receipt: %s", e)
+        log_door_failure(_logger, e, "get_receipt")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
@@ -390,7 +390,7 @@ def update_allocations(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("update_allocations: %s", e)
+        log_door_failure(_logger, e, "update_allocations")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the receipt")) from e
 
 
@@ -423,5 +423,5 @@ def reverse_receipt(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("reverse_receipt: %s", e)
+        log_door_failure(_logger, e, "reverse_receipt")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="reverse the receipt")) from e

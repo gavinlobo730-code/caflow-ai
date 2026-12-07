@@ -16,7 +16,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Query
 from models.common import api_response
 from models.invoices import PurchasePaymentIn, PurchasePaymentAllocationsUpdateIn
 from models.accounting import JournalReversalIn
-from core.exceptions import document_failure_detail, document_failure_status
+from core.exceptions import document_failure_detail, document_failure_status, log_door_failure
 from core.permissions import rbac
 from core.authz import assert_client_access, can_access_client
 from domain.accounting.payment_account import (
@@ -230,7 +230,7 @@ def list_purchase_payments(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("list_purchase_payments error: %s", e)
+        log_door_failure(_logger, e, "list_purchase_payments error")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
@@ -249,7 +249,7 @@ def get_purchase_payment(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("get_purchase_payment error: %s", e)
+        log_door_failure(_logger, e, "get_purchase_payment error")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
@@ -468,7 +468,7 @@ def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_purchase_payment error: %s", e)
+        log_door_failure(_logger, e, "create_purchase_payment error")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
@@ -501,7 +501,7 @@ def update_purchase_payment_allocations(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("update_purchase_payment_allocations: %s", e)
+        log_door_failure(_logger, e, "update_purchase_payment_allocations")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="complete the payment")) from e
 
 
@@ -543,5 +543,5 @@ def reverse_purchase_payment(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("reverse_purchase_payment: %s", e)
+        log_door_failure(_logger, e, "reverse_purchase_payment")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="reverse the payment")) from e

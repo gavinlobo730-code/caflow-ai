@@ -28,7 +28,7 @@ from models.invoices import PurchaseBillIn, PurchaseBillUpdateIn, BillFromDocume
 from core.authz import assert_client_access
 from core.db_provider import privileged_for
 from core.observability import capture_soft_failure
-from core.exceptions import document_failure_detail, document_failure_status, validation_sentence, unexpected_failure
+from core.exceptions import document_failure_detail, document_failure_status, validation_sentence, unexpected_failure, log_door_failure
 from core.permissions import rbac
 from core.storage_door import StoragePathRefused, storage_folder
 from services.audit_service import log_document_edit, log_event
@@ -237,7 +237,7 @@ def list_purchase_bills(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("list_purchase_bills: %s", e)
+        log_door_failure(_logger, e, "list_purchase_bills")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="list the purchase bills")) from e
 
 
@@ -308,7 +308,7 @@ def create_purchase_bill(data: PurchaseBillIn, current_user: dict):
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_purchase_bill: %s", e)
+        log_door_failure(_logger, e, "create_purchase_bill")
         capture_soft_failure(e, operation="create_purchase_bill")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the purchase bill")) from e
 
@@ -490,7 +490,7 @@ def preview_purchase_bill_tds(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("preview_purchase_bill_tds: %s", e)
+        log_door_failure(_logger, e, "preview_purchase_bill_tds")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="preview the TDS on this bill")) from e
 
 
@@ -1390,7 +1390,7 @@ def bulk_create_purchase_bills(
         except HTTPException as e:
             errors.append({"index": i, "bill_no": bill_no, "error": e.detail})
         except Exception as e:
-            _logger.error("bulk_create_purchase_bills item %d failed: %s", i, e, exc_info=True)
+            log_door_failure(_logger, e, "bulk_create_purchase_bills item %d failed", i)
             errors.append({"index": i, "bill_no": bill_no,
                            "error": document_failure_detail(e, action="create this bill")})
 
@@ -1448,7 +1448,7 @@ def get_purchase_bill(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("get_purchase_bill: %s", e)
+        log_door_failure(_logger, e, "get_purchase_bill")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="read the purchase bill")) from e
 
 
@@ -1497,7 +1497,7 @@ def get_purchase_bill_document_url(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("get_purchase_bill_document_url: %s", e)
+        log_door_failure(_logger, e, "get_purchase_bill_document_url")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="open the bill's document")) from e
 
 
@@ -1580,7 +1580,7 @@ def delete_purchase_bill(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("delete_purchase_bill: %s", e)
+        log_door_failure(_logger, e, "delete_purchase_bill")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="delete the purchase bill")) from e
 
 
@@ -2044,10 +2044,12 @@ def receive_purchase_bill(
             # actively misleading, since retrying identical input will never succeed.
             # Only a genuinely unexpected failure gets the safe generic message.
             if isinstance(jerr, HTTPException):
-                _logger.error("receive_purchase_bill: journal posting failed (HTTP %s); receipt rolled back: %s",
-                               jerr.status_code, jerr.detail)
+                # A refusal (below 500) is said to the CA in its own words and is not a fault (POST-A-671).
+                _logger.log(logging.WARNING if jerr.status_code < 500 else logging.ERROR,
+                            "receive_purchase_bill: journal posting failed (HTTP %s); receipt rolled back: %s",
+                            jerr.status_code, jerr.detail)
                 raise
-            _logger.error("receive_purchase_bill: journal posting failed; receipt rolled back: %s", jerr)
+            log_door_failure(_logger, jerr, "receive_purchase_bill: journal posting failed; receipt rolled back")
             capture_soft_failure(jerr, operation="receive_purchase_bill")
             raise HTTPException(status_code=document_failure_status(jerr), detail=document_failure_detail(jerr, action="receive the purchase bill")) from jerr
 
@@ -2118,7 +2120,7 @@ def receive_purchase_bill(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("receive_purchase_bill: %s", e)
+        log_door_failure(_logger, e, "receive_purchase_bill")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="receive the purchase bill")) from e
 
 
@@ -2248,7 +2250,7 @@ def cancel_purchase_bill(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("cancel_purchase_bill: %s", e)
+        log_door_failure(_logger, e, "cancel_purchase_bill")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="cancel the purchase bill")) from e
 
 
@@ -2455,7 +2457,7 @@ def create_bill_from_document(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_bill_from_document: %s", e)
+        log_door_failure(_logger, e, "create_bill_from_document")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the bill from the document")) from e
 
 
@@ -2633,7 +2635,7 @@ def create_bill_from_2b(
     except HTTPException:
         raise
     except Exception as e:
-        _logger.error("create_bill_from_2b: %s", e)
+        log_door_failure(_logger, e, "create_bill_from_2b")
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="create the bill from GSTR-2B")) from e
 
 
