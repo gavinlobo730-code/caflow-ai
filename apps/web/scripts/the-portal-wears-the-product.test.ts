@@ -69,18 +69,14 @@ test("the sweep finds the portal pages at all", () => {
 });
 
 test("every portal page renders through PortalShell", () => {
-  // `app/portal/page.tsx` is a redirect that renders null — it has no chrome
-  // to wear, and the redirect is the point. Named, with the reason, rather
-  // than matched by a pattern that would also excuse a real page.
+  // `app/portal/page.tsx`, the old landing address that forwarded on, was deleted on 7-12-2026 (POST-A-651), and its
+  // exemption with it.
   // A page reached BEFORE there is a session has nothing to sign out of, and a
   // header offering it would be a control that cannot work. Each is named with
   // its reason rather than matched by a pattern — `/activate` and `/login` are
   // exempt because of what they are, not because of where they sit, and a
   // pattern over the path would also excuse a real page added beside them.
   const EXEMPT = new Map([
-    [join(PORTAL, "page.tsx"),
-     "the legacy landing route: it renders null and replaces the URL, so there " +
-     "is no chrome to put a shell around"],
     [join(PORTAL, "login", "page.tsx"),
      "pre-authentication: there is no session to sign out of, and the page is " +
      "the thing that creates one"],
