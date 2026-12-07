@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { MarkFiledModal } from "@/components/compliance/MarkFiledModal";
 import { ReopenObligationModal } from "@/components/compliance/ReopenObligationModal";
-import { ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
+import { NO_TAX_DEDUCTED_TYPES, ObligationRequiredModal } from "@/components/compliance/ObligationRequiredModal";
 import Link from "next/link";
 import { formatDate } from "@/lib/services/formatting";
 import { addDaysISO } from "@/lib/sales/dateMath";
@@ -156,7 +156,7 @@ function DeadlinesContent() {
   const [reopenRule, setReopenRule] = useState<ReopenRule>({ types: [], maxReasonChars: 500, notRequirableTypes: [] });
   // Recording an obligation as NOT REQUIRED of the client, or taking that back (POST-A-267, item 4): the same person
   // (`compliance.approve`) and the server's own list of types.
-  const [requiredForm, setRequiredForm] = useState<(ReopenForm & { required: boolean }) | null>(null);
+  const [requiredForm, setRequiredForm] = useState<(ReopenForm & { required: boolean; obligationType?: string }) | null>(null);
   const [requiredSaving, setRequiredSaving] = useState(false);
   const [requiredError, setRequiredError] = useState<string | null>(null);
   const [reopen, setReopen] = useState<ReopenForm | null>(null);
@@ -591,6 +591,7 @@ function DeadlinesContent() {
         <ObligationRequiredModal
           required={requiredForm.required}
           intro={requiredForm.label}
+          obligationType={requiredForm.obligationType}
           maxReasonChars={reopenRule.maxReasonChars}
           busy={requiredSaving}
           error={requiredError}
@@ -671,11 +672,13 @@ function DeadlinesContent() {
               <button
                 onClick={() => {
                   setRequiredError(null);
-                  setRequiredForm({ id: r.id, label: obligationLabel(r, clientMap), required: r.filing_status === "na" });
+                  setRequiredForm({ id: r.id, label: obligationLabel(r, clientMap), required: r.filing_status === "na",
+                    obligationType: r.compliance_type });
                 }}
                 className="text-xs text-blue-600 hover:underline"
               >
-                {r.filing_status === "na" ? "Required again" : "Not required"}
+                {r.filing_status === "na" ? "Required again"
+                  : NO_TAX_DEDUCTED_TYPES.includes(r.compliance_type) ? "No tax deducted" : "Not required"}
               </button>
             )}
             <Link

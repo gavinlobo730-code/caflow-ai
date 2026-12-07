@@ -307,6 +307,29 @@ export async function getReopenRule(): Promise<ReopenRule> {
   return { types: [], maxReasonChars: 500, notRequirableTypes: [] };
 }
 
+/** What the books hold for one monthly TDS deposit's month, in the server's words (POST-A-674). */
+export interface TdsMonthBooks {
+  state: "no_tax" | "tax" | "wait";
+  sentence: string;
+}
+
+/** What the books hold for each of the client's open monthly TDS deposits whose month has ended, keyed by obligation id. A month
+ *  the server did not answer for is simply absent, and an answer that could not be read is thrown: the screen then says nothing
+ *  about the books rather than guessing. */
+export async function getTdsMonthBooks(clientId: string): Promise<Record<string, TdsMonthBooks>> {
+  const res = await api.complianceOps.tdsMonthBooks(clientId);
+  if (!res?.success) throw new Error(res?.error ?? "What the books hold for the TDS months could not be read.");
+  const months = objectOrNull<Record<string, unknown>>(res.data?.months) ?? {};
+  const out: Record<string, TdsMonthBooks> = {};
+  for (const [id, value] of Object.entries(months)) {
+    const v = objectOrNull<Record<string, unknown>>(value);
+    if (v && (v.state === "no_tax" || v.state === "tax" || v.state === "wait") && typeof v.sentence === "string") {
+      out[id] = { state: v.state, sentence: v.sentence };
+    }
+  }
+  return out;
+}
+
 /** Records, with the CA's written reason, that an obligation is not owed by this client (`POST /obligations/{id}/not-required`,
  *  `compliance.approve`), or takes that back (`/required-again`). Returns the server's sentence; a refusal is thrown carrying it. */
 export async function setObligationRequired(id: string, required: boolean, reason: string): Promise<string> {
