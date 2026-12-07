@@ -1,0 +1,175 @@
+                                                                                                      Docs      Login
+
+Documentation
+Docs     API Reference                                                                                        Search
+
+  Your Data
+
+
+Your Data in GroqCloud                                                                             Copy page
+
+Understand how Groq uses customer data and the controls you have.
+
+
+
+What Data Groq Retains
+Groq handles two distinct types of information:
+ 1. Usage Metadata (always retained)
+       We collect usage metadata for all users to measure service activity and system performance.
+       This metadata does not contain customer inputs or outputs.
+ 2. Customer Data (retained only in limited circumstances)
+       By default, Groq does not retain customer data for inference requests.
+       Customer data (inputs, outputs, and related state) is only retained in two cases:
+        1. If you use features that require data retention to function (e.g., batch jobs, fine-tuning and LoRAs).
+        2. If needed to protect platform reliability (e.g., to troubleshoot system failures or investigate abuse).
+
+
+You can control these settings yourself in the Data Controls settings.
+
+
+
+When Customer Data May Be Retained
+Review the Data Location section below to learn where data is retained.
+
+1. Application State
+Certain API features require data retention to function:
+   Batch Processing ( /openai/v1/batches ): Input and output files retained for 30 days unless deleted earlier
+   by the customer.
+   Fine-tuning ( /openai/v1/fine_tunings ): Model weights and training datasets retained until deleted by
+   the customer.
+To prevent data retention for application state, you can disable these features for all users in your organization in
+Data Controls settings.
+2. System Reliability and Abuse Monitoring
+Docs
+As noted above, inference requests are not retained by default. We may temporarily log inputs and outputs only
+when:
+  GETTING STARTED errors that degrade platform reliability, or
+   Troubleshooting
+  Overview
+   Investigating suspected abuse (e.g. rate-limit circumvention).
+These logs are retained for up to 30 days, unless legally required to retain longer. You may opt out of this storage
+in Quickstart
+   Data Controls settings, but you remain responsible for ensuring safe, compliant usage of the services in
+accordance with the terms and Acceptable Use & Responsible AI Policy.
+  Models
+  OpenAI Compatibility
+Summary Table
+    Responses API
+  Rate Limits ENDPOINTS
+PRODUCT
+                                                             DATA RETENTION
+                                                             TYPE
+                                                                                    RETENTION
+                                                                                    PERIOD
+                                                                                                    ZDR ELIGIBLE
+
+
+  Templates /openai/v1/chat/completions
+  API Reference
+              /openai/v1/responses                           System reliability
+                                                                                    Up to 30
+Inference     /openai/v1/audio/transcriptions                and abuse                              Yes
+                                                                                    days
+               /openai/v1/audio/translations                 monitoring
+  CORE FEATURES/openai/v1/audio/speech
+  Text Generation
+              /openai/v1/batches                                                    Up to 30        Yes (feature
+Batch                                                        Application state
+               /openai/v1/files      (purpose: batch )                              days            disabled)
+  Speech to Text
+               /openai/v1/fine_tunings
+Fine-
+  Text to Speech
+              /openai/v1/files (purpose:
+                                                                                    Until           Yes (feature
+                                                             Application state
+tuning                                                                              deleted         disabled)
+              fine_tuning )
+    Orpheus
+  OCR and Image Recognition
+Zero Data Retention
+ Reasoning
+All customers may enable Zero Data Retention (ZDR) in Data Controls settings. When ZDR is enabled, Groq will not
+  Content
+retain      Moderation
+       customer  data for system reliability and abuse monitoring. As noted above, this also means that features
+that rely on data retention to function will be disabled. Organization admins can decide to enable ZDR globally or
+onStructured   Outputs
+    a per-feature basis at any time on the Data Controls page in Data Controls settings.
+
+  Prompt Caching
+Data Location
+  TOOLS & INTEGRATIONS
+All customer data is retained in Google Cloud Platform (GCP) buckets located in the United States. Groq maintains
+  Toolaccess
+strict  Use controls and security standards as detailed in the Groq Trust Center. Where applicable, Customers
+can rely on standard contractual clauses (SCCs) for transfers between third countries and the U.S.
+    Overview
+
+KeyGroq Built-In Tools
+    Takeaways
+      Codemetadata:
+   Usage    Executionalways collected, never includes customer data.
+   Customer data: not retained by default. Only retained if you opt into persistence features, or in cases for
+      Browser
+   system      Search
+          reliability and(GPT OSSmonitoring.
+                           abuse  Models)
+    Remote Tools
+   Controls:      andmanage
+             You can  MCP data retention in Data Controls settings, including opting into Zero Data Retention.
+Docs
+       Connectors
+Was this page helpful?      Yes      No        Suggest Edits
+  GETTING
+    LocalSTARTED
+          Tool Calling
+  Overview
+  Integrations Catalog
+  Quickstart
+  Coding with Groq
+  Models
+     Factory Droid
+  OpenAI Compatibility
+     OpenCode
+     Responses API
+     Kilo Code
+  Rate Limits
+     Roo Code
+  Templates
+     Cline
+  API Reference
+  GUIDES
+  CORE FEATURES
+  Prompting  Guide
+  Text Generation
+    Basics
+  Speech to Text
+    Patterns
+  Text to Speech
+    Model Migration
+    Orpheus
+  Assistant Message Prefilling
+  OCR and Image Recognition
+  SERVICE TIERS
+  Reasoning
+  Service Tiers
+  Content Moderation
+  Performance Tier
+  Structured Outputs
+  Flex Processing
+  Prompt Caching
+  Batch Processing
+  TOOLS & INTEGRATIONS
+  ADVANCED
+  Tool Use
+  LoRA Inference
+    Overview
+  PRODUCTION READINESS
+    Groq Built-In Tools
+  Production Checklist
+      Code Execution
+  Optimizing Latency
+      Browser Search (GPT OSS Models)
+  Security Onboarding
+

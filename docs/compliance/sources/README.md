@@ -32,6 +32,20 @@ approximation), 18 and 19 (standard cost and the retail method), 20 to 25 (net r
 AS 1 paragraph 10(b), consistency. Several citations in the code had the numbers wrong (paragraph 14 for the two formulas,
 17 for standard cost, 24 for obsolescence) and one quoted words that are Ind AS 2's; they were corrected against this text.
 
+### `ai-providers/` — Groq, Google
+Sent by the owner on the night of **07-12-2026** (IST): what each AI provider says it does with the content sent to it, the
+pages behind the sentence the AI screens show before a click (POST-A-641). `SHA256SUMS-2026-12-08.txt` records each original.
+
+| File | What it is |
+|---|---|
+| `groq-your-data-in-groqcloud.txt` | Groq's "Your Data in GroqCloud" page, printed to PDF by the owner and extracted with `pdftotext -layout`: inference requests are not retained by default; inputs and outputs may be logged for up to 30 days for reliability or suspected abuse, and Zero Data Retention, switched on in the account's Data Controls, stops that |
+| `gemini-api-additional-terms-2026-03-23.txt` | Google's Gemini API Additional Terms of Service, effective 23-03-2026, cut to the two sections on how Google uses data. On Paid Services Google does not use prompts or responses to improve its products and logs them for a limited time only to detect and prevent violations of its Prohibited Use Policy and for legal disclosures; they may be stored transiently or cached in any country where Google has facilities. The text is the owner's paste of the page (its "Copy page" button); the owner's PDF print of the page holds only its first part and the account's address, so only its checksum is kept |
+
+**What it settled.** The AI notice may say, of the text model's account (zero data retention, recorded on 16-11-2026 in
+`docs/compliance/06-data-protection-dpdp.md`), that the content is not stored, and of the image-reading account (paid
+terms), that it is not used to improve the provider's products and is kept for a limited time only to detect abuse. Both
+send the content out of India. Read again on the day the wording ships.
+
 ### `companies-act/` — India Code
 Fetched by Claude on **07-12-2026** (IST) from India Code (`indiacode.gov.in`): the Companies Act, 2013 (18 of 2013) as on
 01-09-2026, the English PDF attached to the Act's record (`A2013-18.pdf`, 369 pages), extracted to text with
@@ -155,6 +169,13 @@ Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original 
 |---|---|
 | `efiling-validation-rules-ay2026-27-revised-return-fee.txt` | the CBDT e-Filing Validation Rules for AY 2026-27 (ITR-5 and ITR-6, version 1.0) on the s. 234-I fee: Rs 1,000 or Rs 5,000 on a return under s. 139(5) filed after 31/12/2026 (POST-A-658) |
 
+**Added on the night of 7 to 8 December 2026 (IST)**, sent by the owner from the Income Tax Department's site;
+`SHA256SUMS-2026-12-08.txt` records each original PDF.
+
+| File | What it is |
+|---|---|
+| `itr-3-ay2026-27-gsr-228e.txt`, `itr-5-ay2026-27-gsr-229e.txt`, `itr-6-ay2026-27-gsr-230e.txt` | the forms ITR-3, ITR-5 and ITR-6 for AY 2026-27 as notified on 30-03-2026 (G.S.R. 228(E) and 230(E) are printed in the English text; 229(E) for ITR-5 is read from the Hindi notes that number the amendments before and after it). The forms only: the instructions to each are still wanted (POST-A-657) |
+
 ### `gst-acts/` — India Code
 Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative Department's repository, from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
 
@@ -193,6 +214,15 @@ from the same Gazette copies (owner list rows D11d to D11h); these are the copie
 |---|---|
 | `code-on-wages-2019-bonus-sections.txt` | the Code on Wages, 2019: section 2 (definitions, among them "wages" in clause (y)), 26 (eligibility, the minimum and the maximum bonus, the calculation ceiling), 27 (proportionate reduction), 28 (working days), 29 (disqualification), 32, 33 and 36 (gross profits, available surplus, set on and set off), 39 (time limit for payment) and 69 (repeal of the Payment of Bonus Act 1965 and savings) |
 | `mole-faqs-code-on-wages-2026-01.txt` | the Labour Ministry's FAQs on the Code on Wages, January 2026, from labour.gov.in (address, SHA-256 and size in the file): Q4 says allowances above the notified percentage are added back to wages, "increasing the base for PF, gratuity, and bonus" (POST-A-656, POST-A-666) |
+
+**Added on the night of 7 to 8 December 2026 (IST)**, sent by the owner (the Gazette copies of both Codes, and the press
+release from pib.gov.in printed to PDF); `SHA256SUMS-2026-12-08.txt` records each original PDF.
+
+| File | What it is |
+|---|---|
+| `code-on-social-security-2020.txt` | the Code on Social Security, 2020 (36 of 2020), the Gazette of 29-09-2020, in two PDFs (pages 1 to 60, and 61 on). Section 2(88) defines wages; its first proviso adds back the excluded payments of sub-clauses (a) to (i) beyond one-half of all remuneration "or such other per cent. as may be notified". Section 164(2)(b) keeps the EPF, EDLI and Pension schemes and the ESI regulations in force "to the extent they are not inconsistent with the provisions of this Code" for one year from commencement (POST-A-656) |
+| `code-on-wages-2019.txt` | the Code on Wages, 2019 (29 of 2019), the Gazette of 08-08-2019, whole |
+| `pib-2192463-labour-codes-in-force-2025-11-21.txt` | PIB release 2192463 of 21-11-2025, the Labour Ministry's announcement that the four Codes are in force: it says the existing Acts' rules, notifications and schemes "will continue to remain in force" during the transition, and says nothing of the one-half test |
 
 ### `partnership-and-llp/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`, the

@@ -839,8 +839,8 @@ def test_a_demo_dated_and_still_warned_or_a_warning_removed_with_an_empty_record
                                "| R1. A read-through with the console open (PRE-B-008) | ran, two fixes | 2026-12-01 | |")
     # one pass dated, one not run: the script is still not (fully) rehearsed, so the warning must stand
     assert not check_status_and_record(dated_but_warned)
-    both_dated = _broken(dated_but_warned, "| R2. A timed run against the seeded firm (PRE-B-001) | not run | | |",
-                         "| R2. A timed run against the seeded firm (PRE-B-001) | ran | 2026-12-02 | |")
+    both_dated = _broken(dated_but_warned, "| R2. A timed run on the demo company (POST-A-648) | not run | | |",
+                         "| R2. A timed run on the demo company (POST-A-648) | ran | 2026-12-02 | |")
     assert check_status_and_record(both_dated), "every pass is dated and the warning still stands: it must fail"
     warning_removed = _broken(script, "**DRAFTED, NOT REHEARSED.**", "**Ready.**")
     assert check_status_and_record(warning_removed), "the warning is gone and the record is empty: it must fail"

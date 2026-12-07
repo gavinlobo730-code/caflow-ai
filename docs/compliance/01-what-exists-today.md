@@ -71,16 +71,14 @@ decision for the owner, not a default, and enabling it means naming the routes
 that must be blocked. That is pinned by
 `apps/web/scripts/the-browser-reports-crashes-without-recording-screens.test.ts`,
 so that turning replay on is a decision and not a regression.
-**The region is NOT recorded here, and that is a human step**: Sentry hosts a
-project in the US or the EU, chosen when the organisation is created, and it is
-visible in the DSN's host (`…ingest.us.sentry.io` or `…ingest.de.sentry.io`) and
-in the organisation settings. Neither is readable from this repository. Nobody
-should write a region in from memory — it decides whether an error event
-containing a client's identifiers (an exception message can carry a GSTIN, a PAN
-or a party name) leaves India, and `06-data-protection-dpdp.md` §5 already names
-Render (Singapore), Groq and Gemini on that footing (Rule 15: permitted by
-default today, a policy risk to monitor). Sentry belongs on the same list once
-somebody has read the region off the DSN.
+**The region is the United States**, read by the owner on 7-12-2026 (IST) off the
+DSN's host (`…ingest.us.sentry.io`); Sentry fixes it when the organisation is
+created, so it does not change by itself. It matters because an error event
+can carry a client's identifiers (an exception message can carry a GSTIN, a PAN
+or a party name), so those leave India: `06-data-protection-dpdp.md` §5 names
+Sentry beside Render (Singapore), Groq and Gemini on that footing (Rule 15:
+permitted by default today, a policy risk to monitor). The scrubbing above is
+what keeps such an event to what it must carry.
 
 ## 3. What the product produces
 

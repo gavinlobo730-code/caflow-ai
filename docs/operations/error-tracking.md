@@ -162,10 +162,20 @@ fails if a replay integration appears.
 
    A posting failure loses money in the books and a soft failure loses the truth of a screen; they need
    different responses, which is why they are separate tags and separate rules.
+
+   **Done 7-12-2026 (IST), by the owner, on the API's project** (POST-C-013): two rules rather than three,
+   because Sentry's issue alerts now trigger on a new issue, an issue that escalates (a sudden rise in
+   events, which covers "seen more than 10 times in an hour") and a regression. "Posting failure":
+   environment production, tag `posting_operation` is set, every trigger. "Minor failure": environment
+   production, tag `soft_operation` is set, at most once an hour. Sentry offered neither tag in its list
+   until it was typed, since no such event had arrived yet; both rules showed "never triggered" that
+   night, which is the right state. The default alert on new issues stays beside them.
 4. **Quota.** The free tier's error allowance is small, and an exhausted quota makes Sentry *drop*
    events — including the ones this exists for (`main.py` and `init_error_reporting` say the same of
    tracing). In the organisation's Usage & Billing settings, turn on usage notifications at the level
-   Sentry offers, and keep *spike protection* on. The browser's per-session budget
+   Sentry offers, and keep *spike protection* on. (7-12-2026, IST: spike protection is on for the
+   organisation, seen on the owner's screen; adding an email action to it, so that a flood that makes
+   Sentry drop events is said, was suggested and is not confirmed.) The browser's per-session budget
    (`lib/monitoring/scrub.ts`, 20 events and 3 of any one error) is what stops one broken page spending
    the month.
 5. **The backend sends a release tag** (POST-A-044, 18-10-2026): `core/observability._release` uses

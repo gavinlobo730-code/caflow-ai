@@ -1,0 +1,4 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (night of 7 to 8 December 2026, IST), sent by the owner
+551a62c32cde36ff271af2aa671d4bb14f625801f6c34bdba9aa8533503bc213    4001011  itr-3-ay2026-27-gsr-228e.txt  (from 27c90923-ITR-3-2026-Eng.pdf)
+bd5d4cec2c2f8e6be5463b0e4618468f3579153c5a165d873b3f12e25d3bd158    4699134  itr-5-ay2026-27-gsr-229e.txt  (from 2ee34b8d-ITR-5-2026-Eng_2.pdf)
+6974ecf6dc866ee5e4b39e09e73a270ee3938fa1a1c5d4493141898e3f665aea   11465295  itr-6-ay2026-27-gsr-230e.txt  (from b6913511-ITR-6-2026-Eng_1.pdf)

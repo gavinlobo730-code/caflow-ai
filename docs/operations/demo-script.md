@@ -25,11 +25,14 @@ holds the sentence, the long form, the forbidden words, the ids this file cites 
    one data screen and keep that signed-in tab open. If a screen says «The server is waking up. The first
    screen of the day can take up to a minute.», say that this is exactly what it is, wait, and use Retry once
    it appears.
-2. The firm. The run of show uses the seeded practice (Sharma & Associates, Mumbai, financial year 2025-26),
-   written by `apps/api/scripts/seed_demo_firm.py`. That script has not been run against the deployment yet
-   (PRE-B-001), so until it has there is no firm to demonstrate on. After seeding, open **Verify Books**, the
-   **GSTR-1** and **GSTR-3B** tabs and the client's overview, and stop if anything is empty or red. Stay on
-   FY 2025-26, the seeded books' year (section 6).
+2. The firm. The owner decided on 7-12-2026 (IST) that the demo is the robot CA's manufacturing company in
+   the demo account's firm (POST-A-648), whose books the robot has kept through the API and which was walked
+   on the live site that night; the seeded practice (Sharma & Associates, written by
+   `apps/api/scripts/seed_demo_firm.py`) is no longer the demo, and the seeder stays for the tests. The run of
+   show below was written for the seeded practice and is walked again on the company before the day (POST-A-691
+   tidies what the first walk found). Open **Verify Books**, the **GSTR-1** and **GSTR-3B** tabs and the
+   client's overview, and stop if anything is empty or red. Stay on FY 2025-26, the year the books were first
+   closed (section 6).
 3. Sign-in. A Partner account with its authenticator code to hand: a second factor is required in
    production (the security status screen showed it on, 16 Nov 2026).
 4. The AI. Press **Check now** for Groq and for Gemini on Settings, AI status, once before anyone arrives.
@@ -246,4 +249,4 @@ Why the others are on the list:
 | Pass | Result | Date | Notes |
 |---|---|---|---|
 | R1. A read-through with the console open (PRE-B-008) | not run | | |
-| R2. A timed run against the seeded firm (PRE-B-001) | not run | | |
+| R2. A timed run on the demo company (POST-A-648) | not run | | |

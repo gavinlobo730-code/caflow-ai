@@ -160,7 +160,10 @@ chose this over an adequacy model. `[S]`
 
 > **Directly relevant to this deployment.** Postgres is in Mumbai, but `apps/api`
 > runs on **Render in Singapore**, and Groq and Gemini calls leave India
-> entirely. **Under Rule 15 as notified, that is permitted by default.** Two
+> entirely, as do the API's error reports to **Sentry, whose organisation is
+> hosted in the United States** (the DSN's host is `ingest.us.sentry.io`, read by
+> the owner on 7-12-2026, IST; an error message can carry a PAN, a GSTIN or a
+> party name). **Under Rule 15 as notified, that is permitted by default.** Two
 > caveats: an SDF designation could reach specified categories under Rule 13, and
 > the negative list can be issued at any time. **A policy risk to monitor, not a
 > settled problem.**
