@@ -17,7 +17,7 @@ from domain.reporting.cash_book import (
 )
 from services.journal_posting_service import journal_posting_service
 from services import journal_approval_rule
-from core.exceptions import (NotFoundError, ValidationError, postgres_message,
+from core.exceptions import (NotFoundError, ValidationError, log_door_failure, postgres_message,
                              document_failure_detail)
 from core.observability import capture_posting_failure, capture_soft_failure
 from core.permissions import rbac
@@ -204,7 +204,7 @@ def create_account(
             "is_active": data.is_active,
         }).execute()
     except Exception as e:                                      # noqa: BLE001
-        _logger.error("create_account failed for firm %s: %s", current_user.get("firm_id"), e)
+        log_door_failure(_logger, e, "create_account failed for firm %s", current_user.get("firm_id"))
         raise HTTPException(status_code=422,
                             detail=document_failure_detail(e, action="create the account")) from e
     if not res.data:
@@ -382,7 +382,7 @@ def update_account(account_id: str, data: AccountUpdateIn, current_user: dict = 
         res = (db.table("chart_of_accounts").update(update)
                .eq("id", account_id).eq("firm_id", current_user["firm_id"]).execute())
     except Exception as e:                                      # noqa: BLE001
-        _logger.error("update_account failed for %s: %s", account_id, e)
+        log_door_failure(_logger, e, "update_account failed for %s", account_id)
         raise HTTPException(status_code=422,
                             detail=document_failure_detail(e, action="update the account")) from e
     if not res.data:

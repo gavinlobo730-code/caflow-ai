@@ -265,6 +265,20 @@ def document_failure_status(exc: Exception) -> int:
     return spoken[0] if spoken else 500
 
 
+def log_door_failure(logger, exc: Exception, message: str, *args) -> None:
+    """Log a document door's failure at the level it deserves (POST-A-671), as `"<message>: <exc>"`.
+
+    WARNING where the database refused what the person asked (`document_failure_status` below 500: a duplicate, a rule, a
+    constraint, a row of another firm), because the screen answers that in words and nothing is wrong with the product; ERROR for
+    everything else, with its stack, because that is a fault. The difference matters past the log: Sentry raises an issue and emails
+    the owner for an ERROR and keeps a WARNING only as a breadcrumb, and the doors used to log every failure at ERROR, so a CA typing
+    an account code already in use paged the owner (Sentry PRACTICESYNC-38, 7 December 2026, which was the nightly robot doing it).
+    """
+    import logging
+    refused = document_failure_status(exc) < 500
+    logger.log(logging.WARNING if refused else logging.ERROR, message + ": %s", *args, exc, exc_info=None if refused else exc)
+
+
 # ── Why a request failed when no router said ─────────────────────────────────
 
 # What each SQLSTATE means for the CALLER, and therefore what status it is.
