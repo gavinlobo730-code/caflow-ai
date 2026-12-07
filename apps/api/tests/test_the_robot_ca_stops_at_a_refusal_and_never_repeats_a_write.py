@@ -138,3 +138,35 @@ def test_the_robot_needs_nothing_installed_but_an_http_client():
     loaded = set(eval(out))  # noqa: S307 - our own subprocess's printed list
     heavy = {"fastapi", "pydantic", "starlette", "supabase", "postgrest", "reportlab", "openpyxl", "pandas", "jwt"}
     assert not loaded & heavy, sorted(loaded & heavy)
+
+
+def test_a_payroll_release_that_names_gaps_prints_each_and_is_released_with_a_reason():
+    """The product refuses a release with gaps outstanding until a reason is recorded. The robot prints every gap the
+    product named, then releases with a reason that says so; a refusal of any other kind still stops it."""
+    from scripts.robot_ca.api import Refused
+    from scripts.robot_ca.payroll import Payroll
+    from models.payroll import ReleaseIn
+    said, sent = [], []
+
+    class _Api:
+        doing = ""
+        def post(self, path, body=None):
+            sent.append(body)
+            if not body:
+                raise Refused("POST", path, 409, "This run has 2 thing(s) it could not establish", self.doing,
+                              {"message": "...", "gaps": ["Rahul: no attendance entered", "LWF is not modelled"]})
+            return {"id": "r1", "status": "finalized"}
+    p = Payroll(_Api(), say=said.append)
+    assert p._finalise("2025-10", "r1") == {"id": "r1", "status": "finalized"}
+    assert [m for m in said if "names a gap" in m] == [
+        "robot: 2025-10's payroll names a gap: Rahul: no attendance entered",
+        "robot: 2025-10's payroll names a gap: LWF is not modelled"]
+    assert len(sent) == 2 and len(sent[1]["override_reason"]) >= 20
+    ReleaseIn.model_validate(sent[1])
+
+    class _Other(_Api):
+        def post(self, path, body=None):
+            raise Refused("POST", path, 409, "Run already finalized", self.doing, None)
+    import pytest
+    with pytest.raises(Refused):
+        Payroll(_Other(), say=said.append)._finalise("2025-10", "r1")

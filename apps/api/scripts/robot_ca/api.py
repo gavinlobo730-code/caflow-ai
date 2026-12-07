@@ -36,8 +36,11 @@ WAKING = {502, 503, 504}
 class Refused(Exception):
     """The product refused a request, or did not answer one. The robot stops on it."""
 
-    def __init__(self, method: str, path: str, status: Optional[int], said: str, doing: str):
+    def __init__(self, method: str, path: str, status: Optional[int], said: str, doing: str, detail: Any = None):
         self.method, self.path, self.status, self.said, self.doing = method, path, status, said, doing
+        # The refusal's own body where it is a structure (a payroll release names its gaps under "gaps"), for a caller
+        # that can act on it; None otherwise.
+        self.detail = detail
         where = f"HTTP {status}" if status is not None else "no answer"
         super().__init__(f"while {doing}: {method} {path.split('?', 1)[0]} -> {where}: {said}")
 
@@ -66,6 +69,16 @@ class Auth:
         if self.totp_secret:
             token = smoke_api.step_up(self.http, self.supabase_url, self.anon_key, token, self.totp_secret)
         self._token, self._at = token, self.clock()
+
+
+def _detail(r: httpx.Response) -> Any:
+    """The refusal's `detail` where it is a structure, else None."""
+    try:
+        body = r.json()
+    except ValueError:
+        return None
+    detail = body.get("detail") if isinstance(body, dict) else None
+    return detail if isinstance(detail, dict) else None
 
 
 def _said(r: httpx.Response) -> str:
@@ -138,7 +151,7 @@ class Api:
                 attempt += 1
                 continue
             if r.status_code >= 300:
-                raise Refused(method, path, r.status_code, _said(r), self.doing)
+                raise Refused(method, path, r.status_code, _said(r), self.doing, _detail(r))
             try:
                 body = r.json()
             except ValueError:

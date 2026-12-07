@@ -32,7 +32,7 @@ from domain.payroll import ledger_accounts as L
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
-from scripts.robot_ca.api import free_account_code, id_of, rows
+from scripts.robot_ca.api import Refused, free_account_code, id_of, rows
 
 
 def _day(value) -> Optional[date]:
@@ -84,6 +84,7 @@ class Payroll:
         self.challans: list[dict] = []
         self.accounts: dict[str, str] = {}
         self.statements: dict[tuple[str, str, str], dict] = {}
+        self.gaps_released = 0
         self.done = {"payroll_runs": 0, "salaries_paid": 0, "challans": 0, "pf_returns": 0, "esi_payments": 0,
                      "interest_months": 0, "tds_statements": 0}
 
@@ -180,9 +181,28 @@ class Payroll:
             self.runs[month] = run
         if run.get("status") in (None, "draft", "review"):
             self.api.doing = f"finalising {month}'s payroll"
-            out = self.api.post(f"/api/payroll/runs/{run['id']}/finalize", {}) or {}
+            out = self._finalise(month, str(run["id"]))
             run.update({k: v for k, v in out.items() if v is not None}, status="finalized")
             self.done["payroll_runs"] += 1
+
+    def _finalise(self, month: str, run_id: str) -> dict:
+        """Release the run. Where the product names things the run could not establish (it refuses a release with any
+        outstanding until a reason is recorded), each is printed in the night's log, where a person reads what the product
+        said, and the run is released with a reason that says so: the robot's company is made up, and stopping on a named
+        gap every night would hide every later step. A refusal of any other kind still stops the robot."""
+        path = f"/api/payroll/runs/{run_id}/finalize"
+        try:
+            return self.api.post(path, {}) or {}
+        except Refused as e:
+            gaps = (e.detail or {}).get("gaps") if e.status == 409 else None
+            if not gaps:
+                raise
+        for gap in gaps:
+            self.say(f"robot: {month}'s payroll names a gap: {gap}")
+        self.gaps_released += len(gaps)
+        return self.api.post(path, {"override_reason": (
+            f"Released by the robot CA on its made-up company with {len(gaps)} named item(s) outstanding; each is printed in "
+            f"the night's log for a person to read.")}) or {}
 
     def pay_salaries(self, month: str, d: date) -> None:
         run = self.runs.get(month)
