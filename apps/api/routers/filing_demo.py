@@ -37,6 +37,7 @@ from core.ist_clock import ist_today
 from core.permissions import can_user, rbac
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
+from domain.income_tax.itr_workflow import MAY_BECOME_FILED as _ITR_MAY_BECOME_FILED
 from services import filing_demo
 from services.filing_demo.common import filing_simulation_enabled, honest_reference
 
@@ -132,13 +133,19 @@ def preview(flow: str, body: PreviewRequest,
 
 #: The flows whose walk-through can end by recording the filing, what the walk-through is addressed by, the statuses its record
 #: may be recorded from, and the permissions the genuine record asks of a person. GSTR-1 and GSTR-3B (POST-A-649 slice 1); the
-#: TDS statement, the PF return and the ESI payment (slice 2). The ITR, the MCA forms and GSTR-9 say they cannot record yet.
+#: TDS statement, the PF return and the ESI payment (slice 2); GSTR-9, the return of income and the MCA forms (slice 3). Every
+#: walk-through can record now.
 RECORDABLE = {
     "gstr1": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
     "gstr3b": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
     "tds": {"ref": "return_id", "from": ("ca_approved",), "needs": (("tds", "compute"), ("tds", "approve"))},
     "pf": {"ref": "run_id", "from": ("finalized", "paid"), "needs": (("payroll", "write"), ("payroll", "finalize"))},
     "esi": {"ref": "run_id", "from": ("finalized", "paid"), "needs": (("payroll", "write"), ("payroll", "finalize"))},
+    "gstr9": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
+    # The statuses the return's own state machine lets become filed (the review and the partner's review come first).
+    "itr": {"ref": "filing_id", "from": tuple(sorted(_ITR_MAY_BECOME_FILED)), "needs": (("income_tax", "approve"),)},
+    # Prepared and not yet recorded: an MCA filing has no approval state of its own; recording it filed asks the approval.
+    "mca": {"ref": "filing_id", "from": ("in_progress", "overdue"), "needs": (("mca", "write"), ("mca", "approve"))},
 }
 
 #: What each record tells the person, in the authority's own name.
@@ -148,6 +155,9 @@ _RECORDED = {
     "tds": "the statement is marked filed and its quarter's deadline closed. Nothing was sent to the TRACES or TIN portal.",
     "pf": "the return is marked filed and the month's PF deposit deadline closed. Nothing was sent to the EPFO portal.",
     "esi": "the month's ESI payment is recorded and its deadline closed. Nothing was sent to the ESIC portal.",
+    "gstr9": "the year's annual return is recorded as furnished and its deadline closed. Nothing was sent to the GST portal.",
+    "itr": "the return is recorded as filed and its deadline closed. Nothing was sent to the income-tax portal.",
+    "mca": "the form is recorded as filed and its deadline closed. Nothing was sent to the MCA portal.",
 }
 
 
@@ -173,14 +183,22 @@ def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
     is read, so the firm-scope reader sees it."""
     from core.supabase_client import get_supabase
     db = get_supabase()
-    if flow == "gstr1":
-        rows = (db.table("gstr1_returns").select("id, client_id, status")
+    if flow in ("gstr1", "gstr9"):
+        rows = (db.table("gstr1_returns").select("id, client_id, status, return_type")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
+        # One table holds both returns: a GSTR-9 is recorded only through its own walk-through, and a GSTR-1 through its own.
+        rows = [r for r in rows if ((r.get("return_type") or "gstr1") == "gstr9") == (flow == "gstr9")]
     elif flow == "gstr3b":
         rows = (db.table("gstr3b_returns").select("id, client_id, status")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     elif flow == "tds":
         rows = (db.table("tds_returns").select("id, client_id, status")
+                .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
+    elif flow == "itr":
+        rows = (db.table("itr_filings").select("id, client_id, status")
+                .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
+    elif flow == "mca":
+        rows = (db.table("mca_filings").select("id, client_id, status")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     else:
         rows = (db.table("payroll_runs").select("id, client_id, status, month, total_esi_paise")
@@ -190,9 +208,11 @@ def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
 
 def _through_the_door(flow: str, record_id: str, row: dict, reference: str, filed_on: str, current_user: dict):
     """The genuine record for each flow: the route a CA uses after filing on the portal, never a second path."""
-    if flow in ("gstr1", "gstr3b"):
+    if flow in ("gstr1", "gstr3b", "gstr9"):
         from routers import gst_workspace
-        door = gst_workspace.update_gstr1_status if flow == "gstr1" else gst_workspace.update_gstr3b_status
+        # GSTR-9 is a row of gstr1_returns, recorded through the same status door (its furnishing date is what shuts the
+        # section 37(3) correction window, read from that row).
+        door = gst_workspace.update_gstr3b_status if flow == "gstr3b" else gst_workspace.update_gstr1_status
         return door(return_id=record_id, current_user=current_user, body=gst_workspace.UpdateStatusRequest(
             status="submitted", ca_approved=True, arn=reference, filed_date=filed_on))
     if flow == "tds":
@@ -200,6 +220,16 @@ def _through_the_door(flow: str, record_id: str, row: dict, reference: str, file
         return tds_workspace.update_return_status(return_id=record_id, current_user=current_user,
                                                   body=tds_workspace.UpdateReturnStatusRequest(
             status="filed", ca_approved=True, prn=reference, filing_date=filed_on))
+    if flow == "itr":
+        from routers import itr_workspace
+        return itr_workspace.record_acknowledgement(filing_id=record_id, current_user=current_user,
+                                                    req=itr_workspace.AcknowledgementRequest(
+            acknowledgement_number=reference, filing_date=filed_on))
+    if flow == "mca":
+        from routers import mca_workspace
+        return mca_workspace.complete_filing(filing_id=record_id, current_user=current_user,
+                                             body=mca_workspace.UpdateFilingStatusRequest(
+            status="filed", ca_approved=True, srn=reference, filing_date=filed_on))
     from routers import payroll
     if flow == "esi":
         return payroll.record_remittance(client_id=str(row["client_id"]), current_user=current_user, body=payroll.RemittanceIn(
@@ -241,8 +271,7 @@ def record(flow: str, body: RecordRequest,
             "Filing demos are switched off on this deployment (ENABLE_FILING_SIMULATION=false)."))
     if flow not in RECORDABLE:
         raise HTTPException(status_code=422, detail=(
-            f"The {flow} walk-through cannot record a filing yet. Record it from the module's own screen once it is filed "
-            "on the portal."))
+            f"There is no {flow} walk-through, so it cannot record a filing."))
     if not _may_record(current_user, flow):
         raise HTTPException(status_code=403, detail="Recording this filing needs the permissions the module's own record asks.")
     spec = RECORDABLE[flow]
@@ -254,8 +283,8 @@ def record(flow: str, body: RecordRequest,
         raise HTTPException(status_code=404, detail="Return not found")
     if row.get("status") not in spec["from"]:
         raise HTTPException(status_code=409, detail=(
-            "Only a return a CA has approved, or a payroll run that is finalised, is walked through and recorded. Approve or "
-            "finalise it first."))
+            "Only a return a CA has approved (a return of income after its reviews, an MCA form once it is prepared), or a payroll "
+            "run that is finalised, is walked through and recorded. Approve or finalise it first."))
     reference = honest_reference(flow, record_id)
     answer = _through_the_door(flow, record_id, row, reference, body.filed_date or ist_today().isoformat(), current_user)
     if isinstance(answer, dict) and answer.get("success") is False:

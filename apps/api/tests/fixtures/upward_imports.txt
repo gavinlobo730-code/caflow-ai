@@ -13,6 +13,8 @@ a router must not import another router | routers.engagement_sign_public | route
 a router must not import another router | routers.eway_bill | routers.sales_invoices | 1
 a router must not import another router | routers.filing_demo | routers.compliance_ops | 1
 a router must not import another router | routers.filing_demo | routers.gst_workspace | 1
+a router must not import another router | routers.filing_demo | routers.itr_workspace | 1
+a router must not import another router | routers.filing_demo | routers.mca_workspace | 1
 a router must not import another router | routers.filing_demo | routers.payroll | 1
 a router must not import another router | routers.filing_demo | routers.tds_workspace | 1
 a router must not import another router | routers.firm_hsn_library | routers.credit_notes | 1
