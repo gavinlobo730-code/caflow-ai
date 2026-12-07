@@ -26,7 +26,7 @@ from __future__ import annotations
 
 from datetime import date
 from scripts.robot_ca import company as co
-from scripts.robot_ca.api import id_of, rows
+from scripts.robot_ca.api import free_account_code, id_of, rows
 from scripts.robot_ca.payroll import BSR_CODE, challan_serial, on_or_before
 from scripts.robot_ca.tax import fy_of
 
@@ -91,7 +91,7 @@ class YearEnd:
                                           (PROVISION, "2701", "Liability", "Short-term Provisions")):
             if name not in have:
                 have[name] = id_of(self.api.post(f"/api/accounting/accounts?client_id={client_id}", {
-                    "name": name, "code": code, "account_type": kind, "account_subtype": subtype}))
+                    "name": name, "code": free_account_code(self.api, code), "account_type": kind, "account_subtype": subtype}))
         self.accounts = have
 
     def day(self, d: date) -> None:

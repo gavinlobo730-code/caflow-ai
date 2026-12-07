@@ -43,13 +43,20 @@
 #     on the table and never fail anything, and that last step is `continue-on-error`:
 #     telemetry about the check must not turn a green API red. Tightening a budget is
 #     a separate change that cites the table (docs/operations/service-levels.md).
+#
+# WHEN IT RUNS (POST-A-648). Every night, as the first job of the robot CA (.github/workflows/robot-ca.yml calls it, so the
+# robot works only on an API that answered), and on demand. It ran on its own every six hours until 7-12-2026; the owner
+# decided on the night of 6 to 7 December 2026 (IST) that the nightly robot runs these read-only checks and replaces the
+# six-hourly run. Its steps, its timings and its history are unchanged: a nightly sample still feeds the 30-day table.
 name: API smoke
 
 on:
-  schedule:
-    # Every 6 hours. Frequent enough to catch a regression the same day,
-    # infrequent enough that a free-tier instance is not kept awake by CI.
-    - cron: "17 */6 * * *"
+  workflow_call:
+    inputs:
+      base_url:
+        description: "Left blank by the robot CA, so the live deployment is measured."
+        required: false
+        type: string
   workflow_dispatch:
     inputs:
       base_url:
@@ -66,7 +73,7 @@ on:
         #     on then stops being watched, during the exact window when someone
         #     is changing infrastructure around it. That is backwards.
         #
-        #     With the override, scheduled runs keep watching the live
+        #     With the override, the nightly runs keep watching the live
         #     deployment and a human can smoke a candidate on demand. The secret
         #     changes once, at cutover, when the candidate has earned it.
         description: >-

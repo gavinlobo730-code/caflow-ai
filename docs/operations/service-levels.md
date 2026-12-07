@@ -3,7 +3,7 @@
 Written 01-10-2026 for ops-12. **The targets below are proposed, not ratified: a target is a product
 decision and the owner confirms or changes each number.** **The first thirty-day reading was taken on 29-11-2026 (POST-A-025): every endpoint within its target except the cash-flow report, 3.62 s at the 95th percentile against 3 s, and 69 answered samples against the 100 section 5 asks for, so nothing was tightened.** The history
 starts accumulating from the first scheduled run after `.github/workflows/smoke.yml` carries this change
-to `main`, and the table in §4 will say how many days it covers until it covers thirty.
+to `main`, and the table in §4 will say how many days it covers until it covers thirty. **From 7-12-2026 the smoke runs once a night, as the first job of the robot CA (POST-A-648, `.github/workflows/robot-ca.yml`), and no longer every six hours, by the owner's decision of the night of 6 to 7 December 2026 (IST): about thirty answered samples of each endpoint in thirty days, so the hundred §5 asks for before a budget is tightened now take about a hundred days to gather. The rule is kept; it is the sampling that changed. Outages are watched every five minutes by the external monitor the runbook lists, not by the smoke.**
 
 ## 1. Two numbers that are not the same thing
 
@@ -61,7 +61,7 @@ repository measures how long a CA will wait, and no screen has been timed with o
 
 ## 3. What has no target, and why
 
-* **Availability.** No target. The smoke run is four samples a day and no uptime monitor is attached to
+* **Availability.** No target. The smoke run is one sample a night (four a day until 7-12-2026) and no uptime monitor is attached to
   `/ready` anywhere the repository can see, so a percentage would be a number with no instrument behind it.
   The public site's "SLA & account manager" bullet is already in the claims ledger as unproven
   (`apps/api/tests/_marketing_claims.py`, id `sla-and-account-manager`); writing an availability figure here

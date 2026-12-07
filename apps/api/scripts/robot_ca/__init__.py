@@ -1,6 +1,6 @@
 """The robot CA: a nightly GitHub job that works as a chartered accountant on one made-up manufacturing company (POST-A-648).
 
-THE OWNER'S DECISION, the night of 6 to 7 December 2026 (IST). One robot, every night, signed in as the account the six-hourly
+THE OWNER'S DECISION, the night of 6 to 7 December 2026 (IST). One robot, every night, signed in as the account the smoke check
 robot already uses (a Partner of the Test Firm; the owner gave it full access), works on ONE company it creates for itself and on
 nothing else: Demo Fabrication Works Private Limited, a made-up maker of steel roofing trusses and brackets in Pune. It does what a
 CA does for such a company, through the same requests the product's screens send, day by day from the company's first day of

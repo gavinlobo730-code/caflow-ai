@@ -1,9 +1,9 @@
 """Run the robot CA for one night: `cd apps/api && python3 -m scripts.robot_ca [--until YYYY-MM-DD] [--max-days N]`.
 
-It signs in as the account the six-hourly robot uses (the same five secrets), finds or creates its company, and works day by day
+It signs in as the account the smoke check uses (the same five secrets), finds or creates its company, and works day by day
 from the last day it worked on, up to the earliest of: yesterday in India, `--until`, the number of days `--max-days` allows, and
 `WORKS_UP_TO` below. It stops at the first refusal, says what it was doing and exits 1; otherwise it prints what it did and exits 0.
-With no credentials it says it was skipped and exits 0, as the six-hourly robot does.
+With no credentials it says it was skipped and exits 0, as the smoke check does.
 """
 from __future__ import annotations
 

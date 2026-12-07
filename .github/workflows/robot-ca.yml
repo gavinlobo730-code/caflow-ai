@@ -1,4 +1,4 @@
-# The robot CA (POST-A-648): every night, a robot signed in as the six-hourly smoke check's account works as a chartered
+# The robot CA (POST-A-648): every night, a robot signed in as the smoke check's account works as a chartered
 # accountant on ONE made-up company of its own, Demo Fabrication Works Private Limited, through the product's own requests.
 # The owner's decision, the night of 6 to 7 December 2026 (IST). What it does, and what it never does, is written at the head
 # of apps/api/scripts/robot_ca/__init__.py.
@@ -16,6 +16,10 @@
 # missing and both make it.
 #
 # IF THE SECRETS ARE NOT SET it says it was skipped and goes green having done nothing, as the smoke check does.
+#
+# THE READ-ONLY CHECKS COME FIRST (the owner's decision of the night of 6 to 7 December 2026, IST): the first job is the API
+# smoke (.github/workflows/smoke.yml, called as it is, with its timings and its 30-day table), which replaces its own six-hourly
+# schedule; the robot works only after it passed, so a night on a broken API stops at the check that says so.
 name: Robot CA
 
 on:
@@ -35,14 +39,21 @@ on:
 
 permissions:
   contents: read
+  # The smoke job reads this repository's earlier timing artifacts for its 30-day table.
+  actions: read
 
 concurrency:
   group: robot-ca
   cancel-in-progress: false
 
 jobs:
+  smoke:
+    uses: ./.github/workflows/smoke.yml
+    secrets: inherit
+
   robot:
     name: the robot CA's night
+    needs: smoke
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:

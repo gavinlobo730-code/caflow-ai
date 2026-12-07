@@ -22,7 +22,7 @@ from typing import Optional
 
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
-from scripts.robot_ca.api import id_of, rows
+from scripts.robot_ca.api import free_account_code, id_of, rows
 from scripts.robot_ca.payroll import challan_serial, on_or_before
 
 ADVANCE_TAX_ACCOUNT = "Advance Income Tax"
@@ -65,7 +65,7 @@ class Tax:
         chart = rows(self.api.get("/api/accounting/accounts", {"client_id": client_id}), "accounts")
         found = next((str(a["id"]) for a in chart if (a.get("account_name") or a.get("name")) == ADVANCE_TAX_ACCOUNT), None)
         self.account = found or id_of(self.api.post(f"/api/accounting/accounts?client_id={client_id}", {
-            "name": ADVANCE_TAX_ACCOUNT, "code": "1401", "account_type": "Asset",
+            "name": ADVANCE_TAX_ACCOUNT, "code": free_account_code(self.api, "1401"), "account_type": "Asset",
             "account_subtype": "Short-term Loans and Advances"}))
 
     def read_deadlines(self, until: date) -> None:

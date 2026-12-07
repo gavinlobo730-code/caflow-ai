@@ -376,6 +376,13 @@ def test_a_salary_line_is_tied_to_payrolls_own_payment_and_a_deposit_is_posted_t
     assert not any(path.endswith("/post") and b for m, path, b in product.writes if "/banking/transactions/" in path)
 
 
+def test_the_client_door_answers_the_client_under_its_own_name():
+    """The stand-in above answers as the door does; if the door's answer moves, the robot's read-back must move with it."""
+    import inspect
+    from routers import clients
+    assert 'api_response(True, {"client": updated})' in inspect.getsource(clients.update_client)
+
+
 def test_the_company_is_registered_for_gst_from_the_day_it_began():
     """Its calendar then owes no return for a month before it began (POST-A-663)."""
     assert co.CLIENT["gst_registration_date"] == co.START.isoformat()
@@ -390,7 +397,8 @@ def test_the_robot_reads_back_the_registration_date_it_records_and_stops_if_it_w
         def get(self, path, params=None):
             return {"clients": [{"id": "c1", "client_name": co.COMPANY_NAME, "notes": co.MARKER}]}
         def patch(self, path, body):
-            return {"id": "c1", **(body if kept else {})}
+            # The door's own answer: the client under "client" (routers/clients.update_client).
+            return {"client": {"id": "c1", **(body if kept else {})}}
     books = Books(_Api(), say=lambda *_: None)
     if stops:
         with pytest.raises(SystemExit):
@@ -526,3 +534,27 @@ def test_the_self_assessment_tax_is_the_balance_and_the_return_is_recorded_after
     moves = [b["new_status"] for m, p, b in product.writes if p.endswith("/transition")]
     assert moves == ["review", "partner_review", "ready_for_filing"]
     assert [b["filed_date"] for m, p, b in product.writes if p == "/api/filing-demo/itr/record"] == ["2026-10-15"]
+
+
+def test_an_account_the_robot_makes_takes_a_code_no_account_in_the_firm_uses():
+    """Codes are unique across the whole firm; the live run of 7-12-2026 stopped on "1401", which another client's chart held.
+    The firm's chart is read whole, for its codes only, and the first free number at or above the wanted one is taken."""
+    from scripts.robot_ca.api import free_account_code
+    asked = []
+
+    class _Api:
+        def get(self, path, params=None):
+            asked.append((path, params))
+            return [{"id": "a", "account_code": "1401"}, {"id": "b", "account_code": "1402"}, {"id": "c", "code": "1404"}]
+    assert free_account_code(_Api(), "1401") == "1403"
+    assert free_account_code(_Api(), "1405") == "1405"
+    assert asked[0] == ("/api/accounting/accounts", None), "the firm's chart is read whole, with no client named"
+
+
+def test_every_account_the_robot_makes_asks_for_a_free_code():
+    import re
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "scripts" / "robot_ca"
+    for f in root.glob("*.py"):
+        for m in re.finditer(r'"code":\s*([^,}]+)', f.read_text(encoding="utf-8")):
+            assert m.group(1).startswith("free_account_code("), f"{f.name}: an account code is not asked of the firm's chart"

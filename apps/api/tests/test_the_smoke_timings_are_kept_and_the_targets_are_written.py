@@ -653,3 +653,17 @@ def test_this_runs_own_file_counts_once_even_when_the_listing_shows_it_too(step_
     proc, summary = step_env.run()
     assert proc.returncode == 0, proc.stdout + proc.stderr
     assert "| accounting/profit-loss | 1 |" in summary
+
+
+def test_the_smoke_runs_as_the_robot_cas_first_job_and_no_longer_on_its_own_schedule():
+    """The owner's decision of the night of 6 to 7 December 2026 (IST, POST-A-648): the nightly robot runs these read-only
+    checks and replaces the six-hourly run. The smoke stays one workflow (so every test above still reads its steps), called
+    by the robot as its first job, with the robot working only after it passed; it can still be run by hand on a candidate."""
+    smoke_head = _code(WORKFLOW).split("\njobs:")[0]
+    assert "schedule:" not in smoke_head, "the smoke runs on its own schedule again, beside the robot that replaced it"
+    assert "workflow_call:" in smoke_head and "workflow_dispatch:" in smoke_head
+    robot = _code(REPO / ".github" / "workflows" / "robot-ca.yml")
+    assert "uses: ./.github/workflows/smoke.yml" in robot and "secrets: inherit" in robot
+    assert re.search(r"\n  robot:\n(?:    .*\n)*?    needs: smoke\n", robot), "the robot works without the smoke having passed"
+    perms = re.search(r"^permissions:\n((?:\s+\S.*\n)+)", robot.split("\njobs:")[0] + "\n", re.M).group(1)
+    assert "actions: read" in perms and "write" not in perms, "the 30-day table cannot read the earlier timings"
