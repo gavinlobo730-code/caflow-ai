@@ -218,7 +218,7 @@ class YearEnd:
     def mca_form(self, fy: str, form: str, agm_on: date, d: date) -> None:
         company = self._company()
         self.api.doing = f"looking for the {form} of {fy}"
-        filings = [f for f in rows(self.api.get("/api/mca-workspace/filings", {"client_id": self.client}), "filings")
+        filings = [f for f in rows(self.api.get("/api/mca-workspace/filings", {"client_id": self.client}))
                    if f.get("form_type") == form and f.get("financial_year") == fy]
         filing = filings[0] if filings else None
         if filing and filing.get("status") == "filed":
@@ -266,8 +266,8 @@ class YearEnd:
     def return_of_income(self, fy: str, d: date) -> None:
         ay = f"{int(fy[:4]) + 1}-{(int(fy[:4]) + 2) % 100:02d}"
         self.api.doing = f"looking for the return of income for {fy}"
-        filings = [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client, "financial_year": fy}),
-                                   "filings") if f.get("financial_year") == fy]
+        filings = [f for f in rows(self.api.get("/api/itr/filings", {"client_id": self.client, "financial_year": fy}))
+                   if f.get("financial_year") == fy]
         filing = filings[0] if filings else None
         if filing and filing.get("status") == "filed":
             return
