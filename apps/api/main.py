@@ -736,6 +736,13 @@ def _boot_background() -> None:
     against a drifted schema is the thing #244 exists to prevent.
     """
     global _SCHEMA_DRIFT
+    # POST-A-661: the route table first, so the first request a person sends after a deploy or a wake-up does not spend four
+    # seconds building it. On this thread, which uvicorn does not wait for: /health still answers at once.
+    try:
+        from core.route_warmup import warm_route_table
+        warm_route_table(app)
+    except Exception:
+        _logger.exception("the route table could not be built ahead of the first request")
     try:
         from core.schema_guard import run_startup_check
         _SCHEMA_DRIFT = run_startup_check()

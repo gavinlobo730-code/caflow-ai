@@ -432,8 +432,10 @@ TOTAL_BUDGET = 181
 _COMMENT_OR_STRING_START = re.compile(r"//|/\*|[\"'`]")
 
 
-def _mask(text: str) -> str:
-    """Comments and string bodies blanked to spaces, newlines kept.
+def _mask(text: str, strings: bool = True) -> str:
+    """Comments and string bodies blanked to spaces, newlines kept. With `strings=False` only the comments are blanked and every
+    string is kept as written: that is the text an api-client member's URL is searched in, because a URL written in a COMMENT is
+    not a call (POST-A-665: a comment naming `/api/security/posture` beside a member a screen calls made the route read as reached).
 
     Brace counting has to ignore a `{` inside a comment or a string, and a
     naive two-pass (strip comments, then strip strings) gets it backwards: a
@@ -482,7 +484,10 @@ def _mask(text: str) -> str:
                     break
                 j += 1
             j = min(j + 1, n)
-        out.append("".join(c if c == "\n" else " " for c in text[i:j]))
+        if tok in ("//", "/*") or strings:
+            out.append("".join(c if c == "\n" else " " for c in text[i:j]))
+        else:
+            out.append(text[i:j])
         i = j
     return "".join(out)
 
@@ -593,7 +598,8 @@ def _screens_and_units(roots):
         lines = text.split("\n")
         masked = _mask(text).split("\n")
         rel = str(path)
-        members = _api_members(masked, lines)
+        # A member's body is read without its comments (POST-A-665): its strings stay, since its URL is one.
+        members = _api_members(masked, _mask(text, strings=False).split("\n"))
         for namespace, name, body in members:
             units.append((rel, f"{namespace}.{name}" if namespace else name, body))
         symbols, head = _top_level_symbols(masked, lines)

@@ -49,7 +49,8 @@ const BASE_URL = "http://localhost:8000";
 
 export const api = {
   ledger: {
-    called: () => request("/api/reached-through-a-called-member"),
+    /** Not `/api/named-only-in-a-comment`: that route was moved (POST-A-665). */
+    called: () => request("/api/reached-through-a-called-member"), // nor "/api/named-in-a-line-comment"
     uncalled: () => request("/api/reached-by-nobody"),
   },
   loose: () => request("/api/a-bare-member-on-api"),
@@ -118,6 +119,13 @@ def test_an_api_client_member_nobody_calls_is_not(frontend):
     thing.
     """
     assert "/api/reached-by-nobody" not in frontend
+
+
+def test_a_url_written_only_in_a_comment_of_a_called_member_is_not_reached(frontend):
+    """POST-A-665: a member's body is read without its comments, so a URL a comment names is not a call. Its strings stay, which
+    is why the member's own URL is still reached (the test above)."""
+    assert "/api/named-only-in-a-comment" not in frontend
+    assert "/api/named-in-a-line-comment" not in frontend
 
 
 def test_a_bare_member_on_api_itself_is_reached(frontend):

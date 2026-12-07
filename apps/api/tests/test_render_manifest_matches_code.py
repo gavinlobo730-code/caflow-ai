@@ -47,6 +47,9 @@ EXEMPT: dict[str, str] = {
     # password into the service's own environment — read by nothing, exposed to
     # everything the process can reach. The script skips with exit 0 when they
     # are unset, which is exactly what should happen anywhere but that workflow.
+    "REPO":
+        "CI-only (scripts/old_branches.py, run by hand by .github/workflows/delete-old-branches.yml, POST-A-563). The "
+        "repository the old-branch clean-up reads and deletes in; the deployed service never reads it.",
     "SMOKE_BASE_URL":
         "CI-only (scripts/smoke_api.py, run by .github/workflows/smoke.yml). The "
         "deployed service never reads it; it names the deployment being tested.",
