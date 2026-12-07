@@ -256,10 +256,9 @@ def financial_year_of_agm(agm: date) -> Optional[str]:
     """The financial year whose accounts an AGM held on `agm` adopts: the year that ended on the 31 March before it, when the
     meeting falls between that 1 April and 31 December (the nine months s.96(1) allows a first AGM, and the six of any
     other). An AGM outside that window adopts no year this can name, and None is answered rather than a guess."""
-    fye = agm.year if agm.month >= 4 else None
-    if fye is None or agm > date(fye, 12, 31):
+    if agm.month < 4:
         return None
-    return f"{fye - 1}-{fye % 100:02d}"
+    return ist_fy_label(date(agm.year - 1, 4, 1))
 
 
 def agm_date_for(client_id: str, firm_id: Optional[str], financial_year: str) -> Optional[str]:

@@ -194,7 +194,7 @@ BUDGET: dict[str, int] = {
     # /api/mca/calendar/firm, a route nothing serves, so the firm calendar
     # was counted unreached while its screen 404'd on every load. It asks
     # /api/mca-workspace/calendar/firm now.
-    "/api/mca-workspace": 3, "/api/recurring-invoices": 4, "/api/xbrl": 4,
+    "/api/mca-workspace": 2, "/api/recurring-invoices": 4, "/api/xbrl": 4,
     # /api/invoices 3 -> 2 on 28-09-2026: the engagement screen's Raise
     # Invoice now asks POST /from-engagement/{id}, which carries the
     # once-per-billing-period refusal a hand-built invoice never did.
@@ -354,7 +354,7 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # called, the engagement transition and the overdue check, had no other caller and are DELETED with their tests, so `/api/engagements` does not rise at all.
 # 186 -> 181 on 3-12-2026 (POST-B-193): the five earlier fee routes the demo seeder kept alive were deleted once it billed on the sales
 # engine (`/api/invoices` 4 -> 0, `/api/billing` 5 -> 4).
-TOTAL_BUDGET = 181
+TOTAL_BUDGET = 180
 
 
 # ---------------------------------------------------------------------------

@@ -363,7 +363,14 @@ def update_company(
         _MOCK_COMPANIES[company_id] = {**company, **updates}
     else:
         from core.supabase_client import get_supabase
-        done = (get_supabase().table("mca_companies").update(updates)
+        # Every column is named in a literal (the column check reads only those); a field the request left out keeps its value.
+        done = (get_supabase().table("mca_companies").update({
+                    "incorp_date": updates.get("incorp_date", company.get("incorp_date")),
+                    "last_agm_date": updates.get("last_agm_date", company.get("last_agm_date")),
+                    "registered_office": updates.get("registered_office", company.get("registered_office")),
+                    "authorized_capital_paise": updates.get("authorized_capital_paise", company.get("authorized_capital_paise")),
+                    "paid_up_capital_paise": updates.get("paid_up_capital_paise", company.get("paid_up_capital_paise")),
+                })
                 .eq("id", company_id).eq("firm_id", firm_id).execute().data) or []
         if not done:
             raise HTTPException(status_code=409, detail="The company was not changed. Read it again and retry.")
