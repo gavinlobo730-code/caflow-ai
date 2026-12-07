@@ -56,6 +56,8 @@ _TRANSITIONS: dict[str, list[str]] = {
 #: is mandatory before Ready for Filing (IT-23).
 _MAY_BECOME_FILED: frozenset[str] = frozenset(
     s for s, nxt in _TRANSITIONS.items() if "filed" in nxt)
+#: The same set for a reader outside this module (the filing walk-through's record step checks it before it records).
+MAY_BECOME_FILED = _MAY_BECOME_FILED
 
 
 class ITRWorkflowError(ValueError):

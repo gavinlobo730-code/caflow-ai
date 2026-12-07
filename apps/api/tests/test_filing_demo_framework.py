@@ -77,9 +77,13 @@ def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_d
     src = inspect.getsource(fd_router)
     for marker in _WRITE_MARKERS:
         assert marker not in src, f"routers/filing_demo.py contains {marker!r}"
-    record = inspect.getsource(fd_router.record)
-    assert "gst_workspace.update_gstr1_status" in record and "gst_workspace.update_gstr3b_status" in record
-    assert "arn=reference" in record and "honest_reference(flow, return_id)" in record
+    doors = inspect.getsource(fd_router._through_the_door)
+    for door in ("gst_workspace.update_gstr1_status", "gst_workspace.update_gstr3b_status", "tds_workspace.update_return_status",
+                 "payroll.record_remittance", "payroll.record_ecr_filed"):
+        assert door in doors, f"the record step no longer writes through {door}"
+    for field in ("arn=reference", "prn=reference", "challan_number=reference", "return_file_id=reference"):
+        assert field in doors, f"a record step no longer carries the SIM-NOT-FILED reference as {field.split('=')[0]}"
+    assert "honest_reference(flow, record_id)" in inspect.getsource(fd_router.record)
     preview = inspect.getsource(fd_router.preview)
     assert "gst_workspace" not in preview and "status=" not in preview, "the preview reached a status door"
 
