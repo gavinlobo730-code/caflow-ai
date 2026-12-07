@@ -130,6 +130,9 @@ SUPPLIERS = (
     Party("fasteners", "Demo Fasteners Pune", "27", "ZZDPF2002B", 30, sells=("bolt",)),
     Party("paints", "Demo Paints Thane", "27", "ZZDPP2003C", 45, sells=("paint",)),
     Party("welding", "Demo Welding Supplies Vapi", "24", "ZZDPW2004D", 30, sells=("rod",)),
+    # The two the company bought its machine and its laptop from (stage 4): they sell no raw material.
+    Party("machines", "Demo Machine Tools Nashik", "27", "ZZDPM2005E", 15),
+    Party("computers", "Demo Computers Pune", "27", "ZZDPC2006F", 7),
 )
 SUPPLIER_OF = {item: s for s in SUPPLIERS for item in s.sells}
 
@@ -199,4 +202,47 @@ INTEREST_ACCOUNT = "Interest on Unsecured Loans"
 
 #: The engagements the firm holds for the company, so the compliance calendar carries GST, TDS and payroll deadlines (the
 #: calendar generates a deadline for a keyword in an active engagement's service). The fee is the firm's own business.
-ENGAGEMENTS = (("GST Returns", 3_000_00), ("TDS Returns", 2_000_00), ("Payroll", 2_500_00))
+ENGAGEMENTS = (("GST Returns", 3_000_00), ("TDS Returns", 2_000_00), ("Payroll", 2_500_00), ("Advance Tax", 1_000_00))
+
+
+@dataclass(frozen=True)
+class Asset:
+    """Something the company bought to keep, not to sell (stage 4). It comes as the supplier's tax invoice, entered as a
+    purchase bill, and is capitalised from that bill, so its tax credit reaches the return through the bill as any other's."""
+    key: str
+    name: str
+    #: The product's own category; the product takes the useful life from Schedule II Part C for it (a general plant and
+    #: machinery's 15 years, an end user device's 3: read in the Companies Act 2013 as on 1-9-2026, stored under
+    #: docs/compliance/sources/companies-act/) and the robot does not override it.
+    category: str
+    #: Both are in Schedule II (9% central tax) of Notification 9/2025-Central Tax (Rate): S. No. 442 (8456, machine
+    #: tools working by plasma arc) and S. No. 456 (8471, automatic data processing machines), read in the stored copy.
+    hsn: str
+    #: The heading's own words, from the notification's row, for the firm's HSN library.
+    hsn_description: str
+    supplier: str
+    bought_on: date
+    cost_paise: int
+    location: str
+    custodian: str
+
+
+#: The cutting machine every product passes through, and the accounts office's laptop, bought in November 2025 (the live
+#: company's October bank statements were uploaded before this stage existed). Straight line, the company's choice
+#: (Schedule II allows either method); the residual value is Schedule II Part A paragraph 3(i)'s five per cent.
+ASSETS = (
+    Asset("cutter", "CNC plasma cutting machine", "Plant & Machinery", "8456",
+          "Machine-tools for working any material by removal of material by plasma arc processes", "machines", date(2025, 11, 5),
+          9_50_000_00,
+          "Factory floor, bay 1", "Production supervisor"),
+    Asset("laptop", "Laptop for the accounts office", "Computer & IT Equipment", "8471",
+          "Automatic data processing machines and units thereof", "computers", date(2025, 11, 7),
+          75_000_00, "Accounts office", "Accounts executive"),
+)
+RESIDUAL_PERCENT = 5
+
+
+#: The company's income-tax regime: section 115BAA, which a domestic company elects (Form 10-IC, filed on the income-tax portal
+#: by the due date of its first return under the section) and which the product's engine computes at the rate it holds. The
+#: product has nowhere to record the election itself; the robot states it on every computation it asks for.
+TAX_REGIME = "115BAA"

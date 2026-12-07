@@ -31,9 +31,11 @@ from pydantic import ValidationError
 
 from scripts.robot_ca import company as co
 from scripts.robot_ca import world
+from scripts.robot_ca.assets import Assets
 from scripts.robot_ca.books import Books
 from scripts.robot_ca.gst import Gst
 from scripts.robot_ca.payroll import Payroll
+from scripts.robot_ca.tax import Tax
 from scripts.robot_ca.__main__ import run_the_night
 from services.idempotency import KEY_SHAPE
 from tests._fastapi_compat import body_annotation
@@ -101,8 +103,17 @@ class _Product:
             for kind, start, due in (("TDS24Q", "2025-10-01", "2026-01-31"), ("TDS26Q", "2025-10-01", "2026-01-31")):
                 out.append({"id": f"ob-{kind}", "obligation_type": kind, "status": "Not Started", "period_start": start,
                             "due_date": due})
+            for due in ("2025-12-15", "2026-03-15"):
+                out.append({"id": f"ob-AT-{due}", "obligation_type": "ADVANCE_TAX", "status": "Not Started",
+                            "period_start": due, "due_date": due})
             want = (params or {}).get("compliance_type")
+            if want == "Income Tax":
+                return {"obligations": [o for o in out if o["obligation_type"] == "ADVANCE_TAX"]}
             return {"obligations": [o for o in out if want != "TDS" or o["obligation_type"].startswith("TDS")]}
+        if path == "/api/income-tax/advance-tax":
+            return []
+        if path == "/api/accounting/profit-loss":
+            return {"net_profit_paise": 4_00_000_00}
         if path == "/api/accounting/accounts":
             # The firm's chart, with the payroll and TDS liabilities a firm's chart holds.
             return [{"id": f"acc-{n}", "account_name": n} for n in
@@ -161,6 +172,13 @@ class _Product:
         if method == "POST" and path.startswith("/api/tds/") and path.endswith("/from-books"):
             return {"deductees": [{"deductee_pan": co.DIRECTOR.pan}], "deductee_count": 1, "total_tds_deducted_paise": 6_000_00,
                     "total_tds_deposited_paise": 6_000_00, "validation_errors": []}
+        if method == "POST" and path == "/api/income-tax/compute":
+            return {"tax": {"total_tax_paise": 3_00_000_00}}
+        if method == "POST" and path == "/api/income-tax/advance-tax/compute":
+            return {"installments": [
+                {"installment_number": n, "due_date": due, "required_cumulative_paise": 3_00_000_00 * pct // 100,
+                 "actual_cumulative_paid_paise": sum(i["paid_amount_paise"] for i in body["installments"] if i["installment_number"] < n)}
+                for n, due, pct in ((1, "2025-06-15", 15), (2, "2025-09-15", 45), (3, "2025-12-15", 75), (4, "2026-03-15", 100))]}
         if method == "POST" and path == "/api/production-runs":
             return self._new(**body)
         return self._new()
@@ -198,8 +216,9 @@ def _night(until: date) -> tuple[_Product, Books]:
     """One night run through `run_the_night`, the order the live robot keeps, with the live limit moved to `until`."""
     product = _Product()
     books, gst, payroll = Books(product, say=lambda *_: None), Gst(product, say=lambda *_: None), Payroll(product, say=lambda *_: None)
-    run_the_night(books, gst, payroll, until, max_days=400, works_up_to=until)
-    books.gst, books.payroll = gst, payroll
+    assets, tax = Assets(product, books, say=lambda *_: None), Tax(product, payroll, say=lambda *_: None)
+    run_the_night(books, gst, payroll, assets, until, max_days=400, works_up_to=until, tax=tax)
+    books.gst, books.payroll, books.assets, books.tax = gst, payroll, assets, tax
     return product, books
 
 
@@ -238,7 +257,8 @@ def test_every_write_is_to_its_own_company(night):
     own = books.ids.client
     elsewhere = []
     for method, path, body in product.writes:
-        if path in ("/api/clients", "/api/firm-hsn-library/"):
+        # The firm's own records, and a computation that writes nothing and takes no client (the advance-tax schedule).
+        if path in ("/api/clients", "/api/firm-hsn-library/", "/api/income-tax/advance-tax/compute"):
             continue
         named = body.get("client_id") or (re.search(r"client_id=([^&]+)", path) or [None, None])[1]
         if named is not None and named != own:
@@ -386,3 +406,32 @@ def test_the_robot_corrects_its_incorporation_date_through_the_company_door_and_
     (path, body), = sent
     assert path == "/api/mca-workspace/companies/mc-1" and body == {"incorporation_date": co.START.isoformat()}
     UpdateCompanyRequest.model_validate(body)
+
+
+def test_each_asset_is_bought_on_its_suppliers_bill_capitalised_from_it_and_depreciated_each_month(night):
+    """The machine and the laptop come as purchase bills, received, then capitalised from those bills (never a second
+    acquisition journal), with the product's own Schedule II life; each month's last working day runs the depreciation."""
+    product, books = night
+    assert books.assets.done["assets"] == 2
+    made = [b for m, p, b in product.writes if m == "POST" and p == "/api/fixed-assets"]
+    assert [a["acquisition_mode"] for a in made] == ["from_bill", "from_bill"]
+    assert all(a.get("purchase_bill_id") and "useful_life_years" not in a for a in made), "the robot overrode Schedule II"
+    bills = {b["bill_no"] for m, p, b in product.writes if p == "/api/purchase-bills/"}
+    assert {"MT/CAP/251105", "CP/CAP/251107"} <= bills
+    runs = [b["to_period"] for m, p, b in product.writes if p == "/api/fixed-assets/run-depreciation"]
+    assert runs == ["2025-11", "2025-12", "2026-01"], "from the month the first asset was bought"
+    paid = [p for m, p, b in product.writes if "/match-multi" in p]
+    assert paid, "the machine's supplier was not paid through the bank"
+
+
+def test_the_advance_tax_instalment_is_paid_on_its_date_from_the_products_own_figures(night):
+    """On 15 December the instalment pays what the product's schedule requires (75 per cent of the engine's tax, less nothing
+    paid), records it in the register with its challan, and the challan comes back on the statement and is posted."""
+    product, books = night
+    assert books.tax.done["advance_tax_paid"] == 1, "only the December instalment falls before 2 February"
+    asked = [b for m, p, b in product.writes if p == "/api/income-tax/compute"]
+    assert asked and all(b["company_regime"] == co.TAX_REGIME and b["entity_type"] == "Private Limited" for b in asked)
+    saved = [b for m, p, b in product.writes if p == "/api/income-tax/advance-tax"]
+    (paid,) = saved[-1]["installments"]
+    assert paid["installment_number"] == 3 and paid["paid_amount_paise"] == 2_25_000_00 and paid["paid_date"] == "2025-12-15"
+    assert any("/post" in p for m, p, b in product.writes if "/banking/transactions/" in p), "the challan line was not posted"

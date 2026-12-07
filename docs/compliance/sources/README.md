@@ -32,6 +32,21 @@ approximation), 18 and 19 (standard cost and the retail method), 20 to 25 (net r
 AS 1 paragraph 10(b), consistency. Several citations in the code had the numbers wrong (paragraph 14 for the two formulas,
 17 for standard cost, 24 for obsolescence) and one quoted words that are Ind AS 2's; they were corrected against this text.
 
+### `companies-act/` — India Code
+Fetched by Claude on **07-12-2026** (IST) from India Code (`indiacode.gov.in`): the Companies Act, 2013 (18 of 2013) as on
+01-09-2026, the English PDF attached to the Act's record (`A2013-18.pdf`, 369 pages), extracted to text with
+`pdftotext -layout`. Only Schedule II is kept, in one file; `SHA256SUMS-2026-12-07.txt` records the original PDF. The site's
+diagonal "India Code" watermark shows as stray letters between some lines.
+
+**What it settled.** The useful lives in Part C that `apps/api/domain/fixed_assets/schedule_ii.py` holds were read against it
+and all agree: factory buildings 30 years (the row says "-do-" of the 30 above it), general plant and machinery 15 and
+continuous process plant 25, general furniture 10 and hotels' 8, office equipment 5, end user computers 3 and servers 6, motor
+cars 8 and those run on hire 6, two-wheelers 10. The residual-value cap of five per cent is Part A paragraph 3(i) as substituted
+by G.S.R. 627(E) of 29-08-2014 ("shall not be more than five per cent. of the original cost"), not the "Note 5" with the word
+"ordinarily" the module used to quote, which is the 2013 text the substitution replaced; the module's comment now cites the
+paragraph. Note 2 of Part C (an addition during the year is depreciated pro rata from the date of addition) is what the product's
+monthly charge does. Used by the nightly robot CA (POST-A-648), which lets the product take each asset's life from this table.
+
 ### `e-invoice/` — NIC's Invoice Registration Portal
 Fetched **18-09-2026** from `einv-apisandbox.nic.in` (the API developer portal, which
 needs no login for these) and `einvoice1.gst.gov.in`.

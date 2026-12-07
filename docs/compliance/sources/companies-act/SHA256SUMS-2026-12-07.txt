@@ -1,0 +1,2 @@
+# SHA-256 and size of the ORIGINAL PDF this directory's text was extracted from (07-12-2026)
+5786935b5fa67608ccfafc313e58b5be59cf7744351f7b1089cc78610c234785    5387830  companies-act-2013-schedule-ii.txt  (from A2013-18.pdf, the Act as on 01-09-2026, Schedule II only)

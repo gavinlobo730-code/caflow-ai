@@ -160,12 +160,13 @@ class Books:
         clients, so the robot adds only a code that is missing and changes none that is there."""
         self.api.doing = "adding the company's HSN codes to the firm's library"
         held = {str(r.get("hsn_code")) for r in rows(self.api.get("/api/firm-hsn-library/"), "entries", "codes")}
-        for item in co.ITEMS:
-            if item.hsn not in held:
+        codes = [(i.hsn, i.hsn_description, i.unit) for i in co.ITEMS] + [(a.hsn, a.hsn_description, "NOS") for a in co.ASSETS]
+        for hsn, description, unit in codes:
+            if hsn not in held:
                 self.api.post("/api/firm-hsn-library/", {
-                    "hsn_code": item.hsn, "description": item.hsn_description, "hsn_type": "goods",
-                    "gst_rate_pct": co.GST_RATE_PERCENT, "uqc": item.unit})
-                held.add(item.hsn)
+                    "hsn_code": hsn, "description": description, "hsn_type": "goods",
+                    "gst_rate_pct": co.GST_RATE_PERCENT, "uqc": unit})
+                held.add(hsn)
 
     def _items(self, cid: str) -> None:
         self.api.doing = "setting up the company's products and materials"

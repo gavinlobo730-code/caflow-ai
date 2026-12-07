@@ -29,13 +29,20 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Optional
 
 
-# Schedule II, Part C, Note 5: "Ordinarily, the residual value of an asset is
-# often insignificant but it should generally be not more than 5% of the
-# original cost of the asset." Named rather than written inline because it is
-# the one term in the derivation that is a statutory cap and not an input.
+# Schedule II, Part A, paragraph 3(i), as substituted by G.S.R. 627(E) of
+# 29-08-2014: "the residual value of an asset shall not be more than five per
+# cent. of the original cost of the asset", with a proviso that a different value
+# is disclosed and justified by technical advice. (This comment used to quote a
+# "Note 5" saying "ordinarily ... should generally be", which is the 2013 text the
+# substitution replaced.) Read in the Act as on 1-9-2026, stored at
+# docs/compliance/sources/companies-act/. Named rather than written inline
+# because it is the one term in the derivation that is a statutory cap and not an
+# input.
 SCHEDULE_II_RESIDUAL_FRACTION = Decimal("0.05")
 
-# Part C, by the Schedule's own headings. Where a heading prescribes more than
+# Part C, by the Schedule's own headings; every life below was read against the
+# Act as on 1-9-2026 on 7-12-2026 and agrees (factory buildings are the "-do-" of
+# the 30 years above them). Where a heading prescribes more than
 # one life the CA has a real choice, so ALL of them are offered and the first
 # is only the default — a server is not a laptop and a lorry on hire is not a
 # company car. A life of None means Schedule II prescribes none for that class,
