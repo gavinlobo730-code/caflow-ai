@@ -936,8 +936,13 @@ class BankPostingService:
         # A multi-invoice settlement is a receipt, not a bank journal. Told apart
         # by the journal's own source_type: match_and_settle_multi books through
         # receipt_service, so the entry it leaves behind is not ours to reverse.
-        je = (db.table("journal_entries").select("id, source_type, entry_date, reversal_of")
+        je = (db.table("journal_entries").select("id, source_type, source_id, entry_date, reversal_of")
               .eq("id", journal_id).eq("firm_id", firm_id).limit(1).execute().data or [None])[0]
+        # A TIED line (POST-A-660): the entry is a salary payment, an asset paid for or a journal, posted from its own screen, and
+        # was never this line's to reverse. Undo unties it and reverses nothing.
+        from services import bank_tie_service
+        if bank_tie_service.is_a_tie(txn, je):
+            return bank_tie_service.untie(db, firm_id, txn, {"auth_user_id": actor_auth_id, "id": actor_id})
         if je and je.get("source_type") not in (None, "bank_transaction"):
             raise HTTPException(
                 status_code=422,

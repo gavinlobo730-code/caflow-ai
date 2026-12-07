@@ -60,7 +60,7 @@ from models.banking import (
     BankTransferPairIn, BankBatchIn, BankAttachmentIn, BankAttachmentRemoveIn,
     ReconciliationCreateIn, ReconciliationUpdateIn, ReconciliationAdjustmentIn,
     ReconcileItemsIn,
-    ReconciliationReopenIn, EntriesRedraftIn, EntriesPassReadyIn, PassEntryIn,
+    ReconciliationReopenIn, EntriesRedraftIn, EntriesPassReadyIn, PassEntryIn, BankTieIn,
 )
 from core.permissions import can_user, rbac
 from services.banking_service import banking_service
@@ -1930,6 +1930,39 @@ def match_transaction_multi(
         actor=current_user,
     )
     return api_response(True, result)
+
+
+@router.get("/transactions/{txn_id}/entries-that-moved-it")
+def tie_candidates(
+    txn_id: str,
+    current_user: dict = Depends(rbac("banking", "read")),
+):
+    """The ledger entries already in the books that this bank line could be (POST-A-660): a salary payment, an asset paid for,
+    a journal. Each moved this bank account by exactly the line's amount, in its direction, within a week, and is no other
+    line's. Writes nothing."""
+    db = _db()
+    if not db:
+        return api_response(True, {"transaction_id": txn_id, "entries": [], "has_more": False})
+    _assert_txn_scope(db, current_user, txn_id)
+    from services import bank_tie_service
+    return api_response(True, bank_tie_service.candidates(db, current_user["firm_id"], txn_id))
+
+
+@router.post("/transactions/{txn_id}/tie")
+def tie_transaction(
+    txn_id: str,
+    data: BankTieIn,
+    current_user: dict = Depends(rbac("banking", "write")),
+):
+    """Tie this bank line to the ledger entry that already moved the bank for it (POST-A-660). Posts NO journal: the line is
+    marked in the books against the entry that is there, so the bank can be reconciled without booking the money twice. Undo
+    unties it and reverses nothing."""
+    db = _db()
+    if not db:
+        return api_response(True, {"id": txn_id, "match_status": "posted", "tied": True})
+    _assert_txn_scope(db, current_user, txn_id)
+    from services import bank_tie_service
+    return api_response(True, bank_tie_service.tie(db, current_user["firm_id"], txn_id, data.journal_entry_id, current_user))
 
 
 @router.patch("/transactions/{txn_id}")
