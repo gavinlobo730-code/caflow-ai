@@ -225,7 +225,10 @@ class Payroll:
             return
         ref = f"INT/{month}"
         self.api.doing = f"looking for {month}'s loan interest"
-        found = rows(self.api.get("/api/tds-workspace/deductions", {"client_id": self.client, "search": ref}), "deductions")
+        # The register has no search: the month's financial year, read whole (the route's own most), is where the deduction would be.
+        fy, _ = _fy_and_quarter(d)
+        found = rows(self.api.get("/api/tds-workspace/deductions",
+                                  {"client_id": self.client, "financial_year": fy, "limit": 2000}), "deductions")
         if any(str(x.get("notes") or "") == ref for x in found):
             return
         interest = co.DIRECTOR_LOAN_PAISE * co.DIRECTOR_LOAN_INTEREST_BPS * days // (10_000 * 365)
