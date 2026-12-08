@@ -48,8 +48,10 @@ _ADMIN = os.environ.get("HARNESS_PG")
 NO_CLIENT_COLUMN = {"attendance", "document_extractions", "leave_balances"}
 NEVER_EXISTED_074 = {"compliance_tasks"}
 CREATED_AFTER_074_COVERED_BY_THE_ASSIGNMENT_SCOPE = {"bank_accounts", "salary_structures"}
-# 154: names no migration builds a table for.
-NEVER_EXISTED_154 = {"ai_memory_triggers", "pattern_anomalies", "year_end_reports"}
+# 154: names no migration builds a table for, or one a later migration dropped (818: notes_to_accounts, year_end_checklists and
+# year_end_reviews, POST-B-315).
+NEVER_EXISTED_154 = {"ai_memory_triggers", "pattern_anomalies", "year_end_reports", "year_end_checklists", "notes_to_accounts",
+                     "year_end_reviews"}
 
 
 def _list_in(migration: str, opener: str) -> list[str]:

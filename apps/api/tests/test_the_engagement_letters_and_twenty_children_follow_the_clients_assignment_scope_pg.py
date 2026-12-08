@@ -93,7 +93,6 @@ CHILDREN: dict[str, list[tuple[str, str]]] = {
     "customer_payment_events": [("customer_payments", "payment_id")],
     "document_extractions": [("documents", "document_id")],
     "itr_filing_versions": [("itr_filings", "itr_filing_id")],
-    "notes_to_accounts": [("year_end_engagements", "engagement_id")],
     "onboarding_tasks": [("onboarding_workflows", "workflow_id")],
     "recurring_journal_runs": [("recurring_journal_templates", "template_id")],
     "recurring_purchase_bill_runs": [("recurring_purchase_bill_templates", "template_id")],
@@ -101,8 +100,6 @@ CHILDREN: dict[str, list[tuple[str, str]]] = {
     "workflow_executions": [("workflow_instances", "instance_id")],
     "workflow_failures": [("workflow_instances", "instance_id")],
     "year_end_checklist_items": [("year_end_engagements", "engagement_id")],
-    "year_end_checklists": [("year_end_engagements", "engagement_id")],
-    "year_end_reviews": [("year_end_engagements", "engagement_id")],
     "task_tags": [("tasks", "task_id")],
     "task_timeline_events": [("tasks", "task_id")],
 }
@@ -115,12 +112,13 @@ READ_ONLY = {"credit_note_allocations", "debit_note_allocations", "purchase_cred
 WRITABLE_CHILDREN = [t for t in CHILDREN if t not in READ_ONLY]
 WRITABLE = ["engagements", *WRITABLE_CHILDREN]
 NULLABLE_PARENT = {"customer_payment_events", "onboarding_tasks"}          # a row with no parent stays open to the firm
+# Never in production, and dropped from a database built from the migrations by migration 818 (POST-B-315), so their three
+# children's policies are not checked table by table any more; the one test below still proves 529 applies without them.
 ABSENT_FROM_PRODUCTION = ("notes_to_accounts", "year_end_checklists", "year_end_reviews")
 # a second row a child MAY name (the column is nullable): the policy asks it too when it is set
 OPTIONAL_LINKS = {
     "recurring_journal_runs": ("journal_entries", "journal_entry_id"),
     "recurring_purchase_bill_runs": ("purchase_bills", "purchase_bill_id"),
-    "notes_to_accounts": ("financial_statement_versions", "version_id"),
 }
 ALL_TABLES = ["engagements", *CHILDREN]
 POLICIES = {"engagements": ["engagements_assignment_scope", "engagements_internal_partner_only"]}
@@ -672,7 +670,7 @@ def test_the_migration_applies_and_rolls_back_on_a_database_without_the_three_ye
     dsn = world.dsn
     assert _psql_file(dsn, ROLLBACK).returncode == 0
     for table in ABSENT_FROM_PRODUCTION:
-        assert _psql(dsn, f"DROP TABLE {table} CASCADE").returncode == 0
+        assert _psql(dsn, f"DROP TABLE IF EXISTS {table} CASCADE").returncode == 0
     applied = _psql_file(dsn, MIGRATION)
     assert applied.returncode == 0, applied.stderr
     have = {row[0] for row in _rows(dsn, "SELECT polname FROM pg_policy WHERE polname LIKE '%_parent_visible' "

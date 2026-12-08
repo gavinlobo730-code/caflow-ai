@@ -179,9 +179,13 @@ def test_a_genuinely_missing_column_is_still_reported(monkeypatch):
 
 
 def test_a_superseded_table_absent_entirely_does_not_fail_health(monkeypatch):
+    # The list is empty since migration 818 dropped the last two it held (POST-B-315), so the mechanism is
+    # exercised with an entry of its own.
+    monkeypatch.setattr("core.schema_guard.SUPERSEDED_TABLES",
+                        {"an_old_table": "a table the migrations declare and production never had"})
     monkeypatch.setattr(
         "core.schema_guard.expected_columns_from_migrations",
-        lambda *a, **k: {"notes_to_accounts": {"content", "note_data"}},
+        lambda *a, **k: {"an_old_table": {"content", "note_data"}},
     )
     db = _Db({"journal_entries": ["id"]})
     assert check_schema_drift(db) == {"checked": True, "missing": []}

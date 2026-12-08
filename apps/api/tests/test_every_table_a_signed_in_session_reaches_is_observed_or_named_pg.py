@@ -49,8 +49,8 @@ _ADMIN = os.environ.get("HARNESS_PG")
 
 #: Only ever lowered. Raising one is a decision a reviewer sees in the diff: a new table a signed-in session reaches that the matrix
 #: does not observe.
-CEILING = 190  # 810 drops invoice_sequences (POST-A-625)
-WRITABLE_CEILING = 68  # 778 takes the write of time_entries away (POST-A-546)
+CEILING = 187  # 818 drops notes_to_accounts, year_end_checklists and year_end_reviews (POST-B-315)
+WRITABLE_CEILING = 65  # 818 drops three tables a signed-in session could write (POST-B-315)
 
 _REACHABLE = """
 SELECT c.relname,
