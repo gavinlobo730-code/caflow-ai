@@ -281,19 +281,18 @@ class TestCreateInvoice:
         assert len(header_deletes) == 1, "header must be rolled back on line failure"
         assert header_deletes[0]["filters"].get("id") == "INV-TEST-1"
 
-    def test_line_unit_defaults_to_nos_when_omitted(self, fake_db):
-        """InvoiceLineIn.model_dump() always includes "unit" (None when the
-        caller omits it), so a plain `ln.get("unit", "NOS")` would return None,
-        not "NOS" — the fallback must be `ln.get("unit") or "NOS"`."""
+    def test_line_unit_is_none_when_omitted(self, fake_db):
+        """A line given no unit stores none (POST-B-208, the owner's decision of 1-12-2026): it used to be stored as NOS,
+        counted in NUMBERS, which nobody had said, and the GSTR-1 build now reports an absent unit on a goods line."""
         recorder, holder = fake_db
         holder["controller"] = _interstate_create_controller
 
         resp = answer(sales_invoices.create_invoice, self._payload(), _USER)
 
-        assert resp["data"]["lines"][0]["unit"] == "NOS"
+        assert resp["data"]["lines"][0]["unit"] is None
         line_inserts = [e for e in recorder
                         if e["table"] == "client_sales_invoice_lines" and e["op"] == "insert"]
-        assert line_inserts[0]["payload"][0]["unit"] == "NOS"
+        assert line_inserts[0]["payload"][0]["unit"] is None
 
     def test_line_unit_round_trips_when_provided(self, fake_db):
         recorder, holder = fake_db
@@ -403,7 +402,7 @@ class TestUpdateInvoice:
             assert row["sales_invoice_id"] == "INV-1"
             assert "invoice_id" not in row
 
-    def test_update_line_unit_defaults_to_nos_and_round_trips(self, fake_db):
+    def test_update_line_unit_is_none_when_omitted_and_round_trips(self, fake_db):
         recorder, holder = fake_db
 
         def _controller(event):
@@ -427,7 +426,7 @@ class TestUpdateInvoice:
         line_inserts = [e for e in recorder
                         if e["table"] == "client_sales_invoice_lines" and e["op"] == "insert"]
         rows = line_inserts[0]["payload"]
-        assert rows[0]["unit"] == "NOS"
+        assert rows[0]["unit"] is None
         assert rows[1]["unit"] == "HRS"
 
     def test_edit_remaps_interstate_flag_and_recomputes_intrastate(self, fake_db):

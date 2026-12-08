@@ -85,6 +85,7 @@ class Payroll:
         self.accounts: dict[str, str] = {}
         self.statements: dict[tuple[str, str, str], dict] = {}
         self.certified: set[tuple[str, str]] = set()
+        self.salary_certified: set[str] = set()
         self.gaps_released = 0
         self.done = {"payroll_runs": 0, "salaries_paid": 0, "challans": 0, "pf_returns": 0, "esi_payments": 0,
                      "interest_months": 0, "tds_statements": 0, "certificates": 0}
@@ -160,6 +161,10 @@ class Payroll:
                           for c in rows(self.api.get("/api/tds-workspace/certificates", {"client_id": self.client, "limit": 2000}),
                                         "certificates")
                           if c.get("certificate_type") == "16A" and c.get("quarter")}
+        self.salary_certified = {str(c.get("financial_year"))
+                                 for c in rows(self.api.get("/api/tds-workspace/certificates", {"client_id": self.client,
+                                                                                                "limit": 2000}), "certificates")
+                                 if c.get("certificate_type") == "16"}
 
     # ── each day ──────────────────────────────────────────────────────────────────────────────────────────────────────
     def day(self, d: date) -> None:
@@ -392,6 +397,38 @@ class Payroll:
                     "certificate_type": "16A", "quarter": quarter, "section": section, "tds_amount_paise": tax})
                 self.done["certificates"] += 1
             self.certified.add((fy, quarter))
+        self.salary_certificates_due()
+
+    def salary_certificates_due(self) -> None:
+        """The year's salary certificate, Form 130 (Form 16 before FY 2026-27), for each employee whose salary had tax deducted, in
+        a year whose fourth-quarter salary statement is filed: it is furnished by 15 June after the year (Rule 215(1) of the 2026
+        Rules, Sl. 1; Rule 31(3) of the 1962 Rules, Sl. 1), and is recorded the day that statement is filed. The tax is the year's
+        payslips' own, read once per run; a year the register already holds a salary certificate for is left alone. The register
+        keeps the 1961-Act key "16" for both forms and the screen names the year's own (POST-A-696)."""
+        for (form, fy, quarter), r in sorted(self.statements.items()):
+            if form != "24Q" or quarter != "Q4" or r.get("status") != "filed" or fy in self.salary_certified:
+                continue
+            start = int(fy[:4])
+            months = {f"{start}-{m:02d}" for m in range(4, 13)} | {f"{start + 1}-{m:02d}" for m in range(1, 4)}
+            tax_by_employee: dict[str, int] = {}
+            for month, run in sorted(self.runs.items()):
+                if month not in months or run.get("status") not in ("finalized", "paid"):
+                    continue
+                self.api.doing = f"reading {month}'s payslips for the year's salary certificates"
+                for slip in rows(self.api.get(f"/api/payroll/runs/{run['id']}/slips"), "slips"):
+                    key = str(slip.get("employee_id"))
+                    tax_by_employee[key] = tax_by_employee.get(key, 0) + int(slip.get("tds_paise") or 0)
+            who = {str(self.employees.get(e.code)): e for e in co.EMPLOYEES}
+            for employee_id, tax in sorted(tax_by_employee.items()):
+                person = who.get(employee_id)
+                if tax <= 0 or person is None:
+                    continue
+                self.api.doing = f"recording the {fy} salary certificate of {person.name}"
+                self.api.post("/api/tds-workspace/certificates", {
+                    "client_id": self.client, "deductee_pan": person.pan, "deductee_name": person.name, "financial_year": fy,
+                    "certificate_type": "16", "section": "192", "tds_amount_paise": tax})
+                self.done["certificates"] += 1
+            self.salary_certified.add(fy)
 
     # ── the bank ──────────────────────────────────────────────────────────────────────────────────────────────────────
     def _liability(self, run: dict, account: str) -> int:

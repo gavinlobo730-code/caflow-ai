@@ -50,7 +50,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { explainMfaRefusal } from "@/lib/auth/mfaRefusal";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-const EMPTY_LINE: PurchaseCreditNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "NOS", service_catalogue_id: "" };
+const EMPTY_LINE: PurchaseCreditNoteEditorLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", service_catalogue_id: "" };
 
 type EditorLine = PurchaseCreditNoteEditorLine & { _k: number; product?: ServiceCatalogueItem | null };
 
@@ -64,7 +64,7 @@ function purchaseServiceToLine(item: ServiceCatalogueItem): Partial<PurchaseCred
     hsn_sac: item.hsn_sac ?? "",
     rate: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
     gst_rate: item.gst_rate_bps == null ? 0 : item.gst_rate_bps / 100,
-    unit: item.unit ?? "NOS",
+    unit: item.unit ?? "",
   };
 }
 
@@ -139,7 +139,7 @@ function detailLinesToEditorLines(lines: PurchaseCreditNoteDetail["lines"]): Edi
     ...cessInputsFromStored(l),
     // The s.17(5) mark (POST-A-459), rehydrated for the same reason: a draft's save re-sends every line.
     ...blockedCreditFromStored(l),
-    unit: l.unit ?? "NOS",
+    unit: l.unit ?? "",
     service_catalogue_id: l.service_catalogue_id ?? "",
     _k: i,
   }));
@@ -626,8 +626,9 @@ export function PurchaseCreditNoteEditor({
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                       </td>
                       <td className="py-1.5 px-1">
-                        <select value={line.unit || "NOS"} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
+                        <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
+                          <option value="">— no unit —</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>

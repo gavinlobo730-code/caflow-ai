@@ -22,6 +22,7 @@ WHAT IT DOES NOT DO
     draft whether it adds up to its own lines (`draft_integrity_service`) before anything is posted.
 """
 from __future__ import annotations
+from domain.gst.uqc import recorded as unit_recorded
 
 import logging
 from typing import Optional
@@ -93,7 +94,7 @@ def set_line_units(db, document: str, document_id: str, firm_id: str, units: Opt
     old: dict[str, object] = {}
     new: dict[str, object] = {}
     for line_id, unit in units.items():
-        value = unit or "NOS"
+        value = unit_recorded(unit)   # a cleared unit is stored as none, never as NUMBERS (POST-B-208)
         # One literal chain per table, written here and not through a table of statements: `db` is the privileged client assigned above, which is what
         # `tests/test_a_write_of_a_table_the_signed_in_role_cannot_write_is_made_on_a_client_that_can.py` reads from a write it can see in this function.
         if document == "sales_invoice":

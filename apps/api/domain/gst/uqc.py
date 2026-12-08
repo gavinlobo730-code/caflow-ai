@@ -141,6 +141,16 @@ def is_valid(unit: Optional[str]) -> bool:
     return normalise(unit) in VALID_UQC_CODES
 
 
+def recorded(value) -> Optional[str]:
+    """The unit a line was given, trimmed, or None where it was given none (POST-B-208, the owner's decision of 1-12-2026).
+
+    Every document door used to write `unit or "NOS"`, so a line nobody gave a unit was stored as counted in NUMBERS, a fact
+    nobody stated, and the GSTR-1 gap for an unrecorded unit could not fire for it. Now the absence is stored as an absence and
+    the return reports it on a goods line (`gstr1_builder._hsn_summary_and_gaps`); a unit a person typed is kept as typed."""
+    text = str(value or "").strip()
+    return text or None
+
+
 def problem_with(unit: Optional[str]) -> Optional[str]:
     """What is wrong with this unit, or None when nothing is.
 

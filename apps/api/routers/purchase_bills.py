@@ -16,6 +16,7 @@ from pydantic import BaseModel, ValidationError as PydanticValidationError, fiel
 from models.iso_date import a_real_date_text
 from dataclasses import asdict
 from domain.purchases import near_duplicate
+from domain.gst.uqc import recorded as unit_recorded
 from domain.sales import inclusive_price
 from domain.inventory import stock_effect as stock_effects
 from domain.gst import compensation_cess, draft_bill_from_2b, gstr2b_intake
@@ -657,7 +658,7 @@ def _compute_bill_lines_and_totals(
             "hsn_sac":              ln.get("hsn_sac", ""),
             "expense_account_id":   ln.get("expense_account_id"),
             "quantity":             qty,
-            "unit":                 ln.get("unit") or "NOS",
+            "unit":                 unit_recorded(ln.get("unit")),
             "rate_paise":           rate_paise,
             "gst_rate_bps":         gst_rate_bps,
             "taxable_amount_paise": taxable,
@@ -1200,7 +1201,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             "hsn_sac":               ln["hsn_sac"],
             "expense_account_id":    ln.get("expense_account_id"),
             "quantity":              ln["quantity"],
-            "unit":                  ln.get("unit") or "NOS",
+            "unit":                  unit_recorded(ln.get("unit")),
             "rate_paise":            ln["rate_paise"],
             "gst_rate_bps":          ln["gst_rate_bps"],
             "taxable_amount_paise":  ln["taxable_amount_paise"],
@@ -1713,7 +1714,7 @@ def update_purchase_bill(
                     if line_units:
                         for ln in MOCK_PURCHASE_BILL_LINES:
                             if ln.get("id") in line_units and ln.get("bill_id") == bill_id:
-                                ln["unit"] = line_units[ln["id"]] or "NOS"
+                                ln["unit"] = unit_recorded(line_units[ln["id"]])
                     if "lines" in data:
                         # Draft-only (guarded above via _reject_locked_bill_fields —
                         # "lines" isn't in _SOFT_BILL_UPDATE_FIELDS, so this branch is
@@ -1846,7 +1847,7 @@ def update_purchase_bill(
                     "hsn_sac":               ln["hsn_sac"],
                     "expense_account_id":    ln.get("expense_account_id"),
                     "quantity":              ln["quantity"],
-                    "unit":                  ln.get("unit") or "NOS",
+                    "unit":                  unit_recorded(ln.get("unit")),
                     "rate_paise":            ln["rate_paise"],
                     "gst_rate_bps":          ln["gst_rate_bps"],
                     "taxable_amount_paise":  ln["taxable_amount_paise"],

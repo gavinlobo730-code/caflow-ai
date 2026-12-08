@@ -181,8 +181,12 @@ def test_the_LINE_TAX_engine_does_not_read_it():
 
 
 def test_the_GSTR1_builder_does_not_read_it_either():
+    """The builder does not read the COLUMN. Since POST-B-208 it asks the CODE whether a line is a service (Chapter 99,
+    `goods_or_services.is_service_code`) to decide whether an absent unit is a gap, which names no column and moves no rupee."""
     from domain.gst import gstr1_builder
-    assert "is_service" not in inspect.getsource(gstr1_builder)
+    src = inspect.getsource(gstr1_builder)
+    for reading in ('"is_service"', "'is_service'", ".is_service ", ".is_service)", ".is_service,", ".is_service\n"):
+        assert reading not in src, reading
 
 
 # ── the migration says what it did and what it deliberately did not ──────────

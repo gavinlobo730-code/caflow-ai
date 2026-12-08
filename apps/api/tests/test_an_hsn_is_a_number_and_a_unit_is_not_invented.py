@@ -275,7 +275,7 @@ def test_where_the_first_line_records_NO_unit_the_sentence_says_so():
 # ── C. nobody invents a unit ─────────────────────────────────────────────────
 
 def test_an_unrecorded_unit_is_REPORTED_and_still_filed_as_OTH():
-    out = _build([_invoice("INV/1", [_line(unit=None)])])
+    out = _build([_invoice("INV/1", [_line(hsn="7214", unit=None)])])
     assert uqc.GAP_UQC_NOT_RECORDED in _kinds(out)
     assert out.payload["hsn"]["data"][0]["uqc"] == "OTH", \
         "Table 12's uqc is a string in the schema, so it still carries a code"
@@ -288,12 +288,22 @@ def test_a_recorded_OTH_and_an_unrecorded_unit_are_TOLD_APART():
     anything, and before this they were the same row by the time the builder
     saw them.
     """
-    recorded = _build([_invoice("A", [_line(unit="OTH")])])
-    unrecorded = _build([_invoice("B", [_line(unit=None)])])
+    recorded = _build([_invoice("A", [_line(hsn="7214", unit="OTH")])])
+    unrecorded = _build([_invoice("B", [_line(hsn="7214", unit=None)])])
     assert recorded.payload["hsn"]["data"][0]["uqc"] == "OTH"
     assert unrecorded.payload["hsn"]["data"][0]["uqc"] == "OTH"
     assert uqc.GAP_UQC_NOT_RECORDED not in _kinds(recorded)
     assert uqc.GAP_UQC_NOT_RECORDED in _kinds(unrecorded)
+
+
+def test_a_service_line_with_no_unit_is_not_a_gap_but_a_wrong_unit_on_one_still_is():
+    """CGST Rule 46(h) asks for the unit on a supply of GOODS, and the e-invoice schema makes it optional for services, so a SAC
+    line (Chapter 99) given no unit is not reported (POST-B-208: since lines given no unit store none instead of NOS, service lines
+    arrive here without one). A unit that was given and is not a code is reported whatever the line is."""
+    service = _build([_invoice("S", [_line(hsn="998313", unit=None)])])
+    assert uqc.GAP_UQC_NOT_RECORDED not in _kinds(service)
+    wrong = _build([_invoice("W", [_line(hsn="998313", unit="hours please")])])
+    assert uqc.GAP_UQC_NOT_A_CODE in _kinds(wrong)
 
 
 @pytest.mark.parametrize("module,func", [

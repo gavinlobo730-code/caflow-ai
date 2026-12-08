@@ -34,6 +34,7 @@ from core.ist_clock import ist_now
 from services import named_row_ownership
 from services.line_item_ownership import items_are_the_clients
 from domain.gst import compensation_cess
+from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import discount as gst_discount
 from domain.purchases import order_cycle as oc
 from domain.purchases import three_way_match as twm
@@ -89,7 +90,7 @@ def compute_lines(lines: list, *, is_inter_state: bool) -> tuple:
             "description": str(ln.get("description") or "").strip(),
             "hsn_sac": ln.get("hsn_sac"),
             "quantity": str(_num(ln.get("quantity"), Decimal(1))),
-            "unit": ln.get("unit") or "NOS",
+            "unit": unit_recorded(ln.get("unit")),
             "rate_paise": int(ln.get("rate_paise") or 0),
             "gst_rate_percent": float(ln.get("gst_rate_percent") or 0),
             "is_service": bool(ln.get("is_service")),
@@ -575,7 +576,7 @@ def create_receipt(db, firm_id: str, payload: dict,
             "description": str(ln.get("description") or "").strip(),
             "hsn_sac": ln.get("hsn_sac"),
             "quantity": str(_num(ln.get("quantity"), Decimal(1))),
-            "unit": ln.get("unit") or "NOS",
+            "unit": unit_recorded(ln.get("unit")),
             "rejected_qty": str(_num(ln.get("rejected_qty"), Decimal(0))),
             "rejection_reason": ln.get("rejection_reason"),
             "service_catalogue_id": ln.get("service_catalogue_id"),

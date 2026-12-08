@@ -26,8 +26,8 @@ export type UnreadField = "quantity" | "unit" | "gst_rate" | "rate";
 export const UNREAD_FIELDS: readonly UnreadField[] = ["quantity", "unit", "gst_rate", "rate"];
 
 /** The three that move money. An unread UNIT does not: it is flagged, and the
- *  line still saves — the server's own `unit or "NOS"` fallback on the bill
- *  create path is what the caption under the table tells the CA about. */
+ *  line still saves with no unit (POST-B-208: the server stores none and the
+ *  GSTR-1 build reports it on a goods line), which the caption says. */
 export const BLOCKING_UNREAD: readonly UnreadField[] = ["quantity", "gst_rate", "rate"];
 
 export const UNREAD_LABEL: Record<UnreadField, string> = {

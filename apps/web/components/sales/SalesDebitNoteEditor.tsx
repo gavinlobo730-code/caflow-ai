@@ -50,7 +50,7 @@ import { Callout } from "@/components/ui/callout";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
-const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "NOS" };
+const EMPTY_LINE: InvoiceLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "" };
 
 type EditorLine = InvoiceLine & { _k: number; product?: ServiceCatalogueItem | null };
 
@@ -125,7 +125,7 @@ function detailLinesToEditorLines(lines: SalesDebitNoteDetail["lines"]): EditorL
     // Compensation cess (migration 615), rehydrated because a draft's save re-sends every line and the server derives the cess
     // from what is sent: a limb the editor did not carry would be a cess silently taken off a note nobody meant to change.
     ...cessInputsFromStored(l),
-    unit: l.unit ?? "NOS",
+    unit: l.unit ?? "",
     serviceCatalogueId: l.service_catalogue_id ?? null,
     _k: i,
   }));
@@ -549,8 +549,9 @@ export function SalesDebitNoteEditor({
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                       </td>
                       <td className="py-1.5 px-1">
-                        <select value={line.unit || "NOS"} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
+                        <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
+                          <option value="">— no unit —</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>

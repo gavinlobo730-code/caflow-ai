@@ -334,10 +334,10 @@ def _mark_register_issued(firm_id: str, certificate: dict, pan: Optional[str], w
     """The register's row for the certificate just shown (client, the employee's PAN, the year, Form 16) set to issued, with the
     moment (POST-A-623): showing it to the employee is issuing it. What happened is said on the answer, never silently skipped."""
     answer = {"id": certificate["id"], "register": "not_marked", "why": None}
-    if form_for(certificate["financial_year"]) != REGISTER_SALARY_TYPE:
-        answer["why"] = ("The TDS certificate register does not hold Form 130 yet, so nothing was marked there for a year under the "
-                         "2025 Act.")
-        return answer
+    # Every year's salary certificate is stored under the 1961-Act key "16", Form 130 included: the register translates at the
+    # boundary and never rekeys a store (`routers/tds_workspace._certificate_display` names the year's own form), so a year under
+    # the 2025 Act is marked like any other. It used to be skipped "until the type check is widened", which it never needed to be
+    # (POST-A-623).
     if not pan:
         answer["why"] = "The employee has no PAN on record, so the register's row for the certificate could not be found."
         return answer

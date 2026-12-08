@@ -17,6 +17,7 @@ from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft,
 from models.common import api_response
 from models.invoices import SalesInvoiceIn, SalesInvoiceUpdateIn
 from domain.gst import discount as gst_discount
+from domain.gst.uqc import recorded as unit_recorded
 from domain.sales.line_tax import compute_line_gst
 from domain.sales import inclusive_price
 from domain.sales import credit_limit
@@ -1037,11 +1038,10 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
             # a particular CGST Rule 46(h) asks for or demands one it does not.
             "is_service":     ln.get("is_service"),
             "quantity":       qty,
-            # `.get(k, default)` only falls back when the key is ABSENT, but
-            # InvoiceLineIn.model_dump() always includes "unit" (as None when
-            # the caller omits it) — so `or "NOS"` is required to catch both
-            # "missing" and "explicitly None/blank".
-            "unit":           ln.get("unit") or "NOS",
+            # A line given no unit stores none (POST-B-208): it used to be
+            # stored as NOS, counted in NUMBERS, which nobody had said; the
+            # GSTR-1 build now reports an absent unit on a goods line.
+            "unit":           unit_recorded(ln.get("unit")),
             "rate_paise":     rate_paise,
             "gst_rate_bps":   gst_rate_bps,
             # The line's GROSS is taxable_amount_paise + discount_paise, by
@@ -1931,7 +1931,7 @@ def update_invoice(
                     if line_units:
                         for ln in MOCK_SALES_INVOICE_LINES:
                             if ln.get("id") in line_units and ln.get("invoice_id") == invoice_id:
-                                ln["unit"] = line_units[ln["id"]] or "NOS"
+                                ln["unit"] = unit_recorded(line_units[ln["id"]])
                     MOCK_SALES_INVOICES[i] = {**inv, **data, "updated_at": datetime.now(timezone.utc).isoformat()}
                     return api_response(True, MOCK_SALES_INVOICES[i])
             raise HTTPException(status_code=404, detail=f"Invoice {invoice_id} not found")
@@ -2067,10 +2067,8 @@ def update_invoice(
                     "description":          ln.get("description", ""),
                     "hsn_sac":              ln.get("hsn_sac", ""),
                     "quantity":             qty,
-                    # See the analogous comment in create_invoice: model_dump()
-                    # always includes "unit" (None when omitted), so `.get(k,
-                    # default)` alone wouldn't fall back — `or "NOS"` is required.
-                    "unit":                 ln.get("unit") or "NOS",
+                    # A line given no unit stores none (POST-B-208), as in create_invoice.
+                    "unit":                 unit_recorded(ln.get("unit")),
                     "rate_paise":           rate_paise,
                     "gst_rate_bps":         gst_rate_bps,
                     "discount_paise":       line_discount,

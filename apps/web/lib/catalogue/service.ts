@@ -13,6 +13,7 @@
  * stock/quantity/valuation/SKU/barcode/warehouse concept here.
  */
 import { paiseFromRupeeInput, bpsFromPercentInput, parseQuantity } from "../money/rupeeInput.ts";
+import { formatPaise } from "../money/format.ts";
 import { editedText } from "../forms/editedValue.ts";
 import type { InvoiceLine } from "../invoices/gst";
 import type { PurchaseBillLine } from "../purchases/billEditor";
@@ -102,7 +103,7 @@ export function purchaseServiceToLine(
     hsn_sac: item.hsn_sac ?? "",
     rate: item.purchase_price_paise ? String(item.purchase_price_paise / 100) : "",
     gst_rate: item.gst_rate_bps == null ? 0 : item.gst_rate_bps / 100,
-    unit: item.unit ?? "NOS",
+    unit: item.unit ?? "",
   };
 }
 
@@ -127,11 +128,9 @@ export function formatServiceRate(bps?: number | null): string {
  * when the amount isn't a whole rupee, so a stored ₹123.45 is never truncated). */
 export function formatServicePrice(paise?: number | null): string {
   if (!paise) return "";
-  const hasPaise = paise % 100 !== 0;
-  return `₹${(paise / 100).toLocaleString("en-IN", {
-    minimumFractionDigits: hasPaise ? 2 : 0,
-    maximumFractionDigits: 2,
-  })}`;
+  // The one money formatter, so every amount in a column has its paise (POST-A-689: the inventory list showed ₹9, ₹53.10 and
+  // ₹7,052 in one column, because this writer dropped the paise only when they were nil).
+  return formatPaise(paise);
 }
 
 /** The muted secondary line for a picker/list row. */

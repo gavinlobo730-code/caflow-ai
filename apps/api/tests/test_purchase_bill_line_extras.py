@@ -62,7 +62,7 @@ def test_create_persists_service_catalogue_id_on_the_line(monkeypatch):
     )
 
 
-def test_create_persists_unit_defaulting_to_nos(monkeypatch):
+def test_create_persists_a_given_unit_and_stores_none_where_none_was_given(monkeypatch):
     db = _setup(monkeypatch)
     res = pb.create_purchase_bill(PurchaseBillIn(
         client_id="CLI", vendor_id="VEND1", bill_date="2025-06-01", bill_no="B2",
@@ -77,7 +77,7 @@ def test_create_persists_unit_defaulting_to_nos(monkeypatch):
 
     lines = {ln["description"]: ln for ln in db.rows("purchase_bill_lines")}
     assert lines["With unit"]["unit"] == "KGS"
-    assert lines["No unit given"]["unit"] == "NOS"
+    assert lines["No unit given"]["unit"] is None, "a line given no unit is stored as counted in NUMBERS (POST-B-208)"
 
 
 def test_create_persists_our_reference(monkeypatch):

@@ -34,6 +34,7 @@ from services import delivery_challan_writes as challan_writes
 from services import named_row_ownership
 from services.line_item_ownership import items_are_the_clients
 from domain.gst import compensation_cess
+from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import delivery_challan as dc
 from domain.gst import discount as gst_discount
 from domain.sales import order_cycle as oc
@@ -111,7 +112,7 @@ def compute_lines(lines: list, *, is_inter_state: bool,
             "description": str(ln.get("description") or "").strip(),
             "hsn_sac": ln.get("hsn_sac"),
             "quantity": str(_num(ln.get("quantity"), Decimal(1))),
-            "unit": ln.get("unit") or "NOS",
+            "unit": unit_recorded(ln.get("unit")),
             "rate_paise": int(ln.get("rate_paise") or 0),
             "gst_rate_percent": float(ln.get("gst_rate_percent") or 0),
             "is_service": bool(ln.get("is_service")),
