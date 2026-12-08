@@ -392,6 +392,31 @@ def late_amounts(bill, outcome) -> list:
     return out
 
 
+def _bank_rate_for(typed_bps: Optional[int], start: date, charged_until: date,
+                   months: int) -> tuple[Optional[int], Optional[str], str]:
+    """The Bank Rate one amount is charged at, where it came from, and the sentence its reason carries.
+
+    A typed rate answers every amount. Otherwise the table answers where one rate covers the charged period (with no rest
+    fallen due, any rate does, since nothing is charged), and nothing answers where the period starts before the table or the
+    RBI changed the rate during it, because section 16 does not say which rate governs (POST-C-221).
+    """
+    if typed_bps is not None:
+        return int(typed_bps), RATE_RECORDED, ""
+    in_force = rates_in_force(start, charged_until)
+    if months == 0:
+        return (in_force[0].bank_rate_bps, RATE_FROM_RBI_NOTICES, "") if in_force else (None, None, "")
+    if in_force is None:
+        return None, None, (f" No Bank Rate is held for a period starting {_when(start)}: the table starts on "
+                            f"{_when(BANK_RATE_HISTORY[0].effective_from)}. Record the rate to use.")
+    if len(in_force) > 1:
+        changes = ", ".join(f"{_pct(c.bank_rate_bps)} from {_when(max(c.effective_from, start))}" for c in in_force)
+        return None, None, (f" The RBI changed the Bank Rate during this period ({changes}), and section 16 does not say "
+                            f"which rate governs it. Record the rate to use and this computes the charge.")
+    only = in_force[0]
+    return only.bank_rate_bps, RATE_FROM_RBI_NOTICES, (
+        f" Bank Rate {_pct(only.bank_rate_bps)}, in force from {_when(only.effective_from)} ({only.notice}).")
+
+
 def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None,
             as_at: Optional[date] = None) -> MsmedInterestResult:
     """What §16 charges on each late principal, or why it cannot be said.
@@ -439,31 +464,10 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         months, part_days = whole_months_between(start, end)
         charged_until = _add_months(start, months) if months else start
 
-        rate_note = ""
-        bank: Optional[int] = None
-        source: Optional[str] = None
-        if bank_rate_bps is not None:
-            bank, source = int(bank_rate_bps), RATE_RECORDED
-        else:
-            in_force = rates_in_force(start, charged_until)
-            if months == 0:
-                if in_force:
-                    bank, source = in_force[0].bank_rate_bps, RATE_FROM_RBI_NOTICES
-            elif in_force is None:
-                rate_note = (f" No Bank Rate is held for a period starting {_when(start)}: the table starts on "
-                             f"{_when(BANK_RATE_HISTORY[0].effective_from)}. Record the rate to use.")
-            elif len(in_force) > 1:
-                changes = ", ".join(f"{_pct(c.bank_rate_bps)} from {_when(max(c.effective_from, start))}" for c in in_force)
-                rate_note = (f" The RBI changed the Bank Rate during this period ({changes}), and section 16 does not say "
-                             f"which rate governs it. Record the rate to use and this computes the charge.")
-            else:
-                only = in_force[0]
-                bank, source = only.bank_rate_bps, RATE_FROM_RBI_NOTICES
-                used_table = True
-                rate_note = (f" Bank Rate {_pct(only.bank_rate_bps)}, in force from {_when(only.effective_from)} "
-                             f"({only.notice}).")
-                if charged_until > BANK_RATE_CHECKED_ON:
-                    provisional = True
+        bank, source, rate_note = _bank_rate_for(bank_rate_bps, start, charged_until, months)
+        if source == RATE_FROM_RBI_NOTICES and months:
+            used_table = True
+            provisional = provisional or charged_until > BANK_RATE_CHECKED_ON
         rate = charged_rate_bps(bank)
         # No rest has fallen due: nothing is charged, whatever the rate.
         charge = 0 if months == 0 else (None if bank is None else compound_interest_paise(a.principal_paise, rate or 0, months))
