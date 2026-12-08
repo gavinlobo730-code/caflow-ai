@@ -246,11 +246,10 @@ NO_PERSON_WRITTEN_YET: set[tuple[str, str]] = {
     ("engagement_letters", "created_by"), ("entities", "created_by"), ("entity_relationships", "created_by"),
     ("fee_invoices", "deleted_by"), ("firm_hsn_library", "created_by"), ("firm_hsn_library", "updated_by"),
     ("firm_hsn_rate_history", "created_by"), ("lead_activities", "created_by"), ("leads", "created_by"),
-    ("notes_to_accounts", "created_by"), ("notes_to_accounts", "locked_by"), ("onboarding_workflows", "assigned_to"),
+    ("onboarding_workflows", "assigned_to"),
     ("onboarding_workflows", "created_by"), ("pending_invites", "invited_by"), ("platform_admins", "created_by"),
     ("proposals", "created_by"), ("purchase_credit_notes", "created_by"), ("renewals", "created_by"),
     ("workflow_approvals", "approver_id"), ("workflow_executions", "actor_id"), ("year_end_adjustments", "reviewed_by"),
-    ("year_end_checklists", "completed_by"), ("year_end_reviews", "actor_id"), ("year_end_reviews", "reviewed_by"),
 }
 
 #: A value a person TYPED (a route's path parameter, a body field) that is checked, before anything is written, to be a member of the caller's
@@ -867,7 +866,7 @@ def test_every_column_decided_from_the_code_says_what_decided_it_and_no_column_i
     for i, a in enumerate(lists):
         for b in lists[i + 1:]:
             assert not a & b, sorted(a & b)
-    assert len(NO_PERSON_WRITTEN_YET) == 33 and len(OTHER_PRINCIPALS) == 4
+    assert len(NO_PERSON_WRITTEN_YET) == 28 and len(OTHER_PRINCIPALS) == 4  # 33 -> 28: migration 818 dropped three tables (POST-B-315)
 
 
 def _supplies(call: ast.Call, name: str, position: int) -> bool:

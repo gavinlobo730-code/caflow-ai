@@ -74,9 +74,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   production held 2 firms with BOTH columns NULL — latent, and live the moment
   anybody typed one in. The `capital_wip` shape: built, reachable, structurally
   nil.
-  `domain/firm/identity.py` is the authority: **`gstin` is the column,
-  `gst_number` is READ as a fallback and never written**, and `gstin_of` is the
-  only reader. One writer, `PATCH /api/firms/profile` (Partner-only), which is
+  `domain/firm/identity.py` is the authority: **`gstin` is the column**, and
+  `gstin_of` is the only reader. **Since 8-12-2026 there is only the one
+  column** (POST-B-305): `gst_number` was read as a fallback until production
+  held no firm whose GSTIN was only in it, then the reads went in one change and
+  migration 818 dropped the column in the next. One writer, `PATCH /api/firms/profile` (Partner-only), which is
   also where the **CHECK DIGIT** is tested — `firms_gstin_format` is a shape
   regex and accepts a transposition, and that GSTIN goes on every fee invoice
   the practice raises with nothing downstream to re-check it. Writing BOTH

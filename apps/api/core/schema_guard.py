@@ -168,21 +168,10 @@ def _tables_dropped_by(statement_tail: str) -> set[str]:
 # Creating them to satisfy this guard would be the wrong repair: it would produce
 # a second, permanently-empty copy of data that already lives elsewhere, turning
 # a loud absence into a silent wrong answer.
-SUPERSEDED_TABLES: dict[str, str] = {
-    "notes_to_accounts":
-        "Production stores year-end notes in `year_end_notes` — the name a "
-        "divergent Studio migration gave the table. Migration 252's header "
-        "records the decision to repoint the routers rather than create a "
-        "duplicate; the last frontend query still naming the old table was "
-        "fixed too. Creating it would give the Notes tab an empty second home.",
-    "year_end_reviews":
-        "Same divergence as notes_to_accounts: production's table is "
-        "`year_end_review_events`, carrying the event_type and actor_id columns "
-        "migration 155 declares here. Both readers were repointed at it, so the "
-        "old name is queried by nothing in apps/api or apps/web.",
-}
+SUPERSEDED_TABLES: dict[str, str] = {}
 # `transactions` and `transaction_lines` were listed here until 4-11-2026: migration 139 drops both, and the parser now forgets a table
 # a later migration drops (_DROP_TABLE), so their entries excused nothing and the superseded-table test required their removal.
+# `notes_to_accounts` and `year_end_reviews` went the same way on 8-12-2026, when migration 818 dropped them (POST-B-315).
 
 # "table.column" pairs where the TABLE is live and correct but the column was
 # superseded. All three are migration 008's denormalised firm_id: production
