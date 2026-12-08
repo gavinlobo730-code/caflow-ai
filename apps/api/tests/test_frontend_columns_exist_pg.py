@@ -455,7 +455,10 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     #
     # 112 - 29 = 83 exactly. The Tax Audit tracker's writes went to the server too, and were never counted (its payload was a named
     # object, which this scan cannot read).
-    assert len(scan_writes(WEB)) >= 83, "write scan found too little — parser likely broke"
+    # 83 -> 72 on 8-12-2026 (POST-B-309, step one): lib/data/gst.ts saveGSTR3BReturn stopped writing the fourteen per-head
+    # gstr3b_returns columns nothing reads, ahead of migration 818 dropping them. The scan counted eleven of the fourteen (83 on
+    # main's file, 72 on this one, measured both ways); the other three sat under comment lines it does not count.
+    assert len(scan_writes(WEB)) >= 72, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG
