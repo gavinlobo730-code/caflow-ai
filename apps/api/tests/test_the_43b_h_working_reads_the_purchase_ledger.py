@@ -355,7 +355,9 @@ def test_the_working_carries_the_section_16_debt_as_well_as_the_deferral():
 
 def test_without_a_bank_rate_the_charge_is_refused_and_the_working_survives():
     """A screen showing nothing until a rate is typed reads as broken, and a
-    nil charge would read as 'nothing is owed'. Neither is true."""
+    nil charge would read as 'nothing is owed'. Neither is true. This bill's
+    delay spans changes in the RBI Bank Rate, so the table does not answer it
+    (POST-A-596)."""
     out = svc.for_financial_year(_store(), FIRM, CLIENT, FY)
     interest = out["msmed_interest"]
     assert interest["interest_paise"] is None
@@ -386,7 +388,8 @@ def test_the_endpoint_answers_section_16_in_mock_mode_too(monkeypatch):
     monkeypatch.setattr(it, "_db", lambda: None)
     out = it.msme_section_43bh(client_id=CLIENT, fy=FY, current_user=USER)
     assert "msmed_interest" in out["data"]
-    assert out["data"]["msmed_interest"]["interest_paise"] is None
+    # Nothing is late in mock mode, so nothing is owed: a nil, with no rate needed (POST-A-596).
+    assert out["data"]["msmed_interest"]["interest_paise"] == 0
 
 
 def test_the_bank_rate_is_the_callers_and_is_never_defaulted():

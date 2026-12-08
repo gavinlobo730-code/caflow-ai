@@ -129,7 +129,8 @@ def _clause_22_and_26(db, firm_id: str, client_id: str, financial_year: str,
               "— §16 of the MSMED Act, compound interest with monthly rests "
               "at three times the RBI Bank Rate, from the same appointed day "
               "§43B(h) uses. §23 disallows this interest outright. The rate "
-              "itself is not held here and is refused where not supplied."),
+              "is the one supplied, or the RBI's own notices where one rate "
+              "covers the period, and is refused where the RBI changed it."),
         "26": (clause_26, "The MSME-dues limb of §43B ONLY — "
               "domain/income_tax/section_43b_h.py's own disallowed_paise. "
               "The tax/duty/cess/fee, employer PF/gratuity/welfare-fund, "

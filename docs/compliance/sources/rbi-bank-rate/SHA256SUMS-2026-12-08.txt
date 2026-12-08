@@ -1,0 +1,8 @@
+# SHA-256 and size of each page or PDF this directory's text was taken from (08-12-2026)
+fd42732d7d1bf1d5004c60a9c2412cfe3e95402947ee78ae0fd7cd5bde038bf4      112993  2023-02-08-change-in-bank-rate.txt  (rbi.org.in Notifications Id 12450, fetched by Claude on 08-12-2026)
+fb2e4d2c845b555c1eb36eeb0a9109d54094b0e5adc58af54bfae908f7d15178      112819  2025-02-07-change-in-bank-rate.txt  (rbi.org.in Notifications Id 12776, fetched by Claude on 08-12-2026)
+d96a529d836f4b3f49543e77d9ce4162ea95dc1935be7e43412a48442f7a3a5a      111677  2025-04-09-change-in-bank-rate.txt  (rbi.org.in Notifications Id 12832, fetched by Claude on 08-12-2026)
+f9e72ed0573a8e5ddef924794861dc99ca62023ef62b6d67419c934f18401397      113031  2025-06-06-change-in-bank-rate.txt  (rbi.org.in Notifications Id 12857, fetched by Claude on 08-12-2026)
+87ad3624b101eddf37d6537075ac0f2ae9ee4b088f63462d8fa0cf1d1807f535      112793  2025-12-05-change-in-bank-rate.txt  (rbi.org.in Notifications Id 13208, fetched by Claude on 08-12-2026)
+5db68415afadcc8818f0e57267e314e25aa6563156bf8a3a68153e8b1a624c15      111185  2026-10-07-change-in-bank-rate.txt  (rbi.org.in Notifications Id 13728, fetched by Claude on 08-12-2026)
+010db64f6ec1e8a4b63976eaa1731ad1f4e8092d606d1c76526cb0395f19a5c2      112740  2026-12-04-change-in-bank-rate.txt  (rbi.org.in Notifications Id 13777, fetched by Claude on 08-12-2026)

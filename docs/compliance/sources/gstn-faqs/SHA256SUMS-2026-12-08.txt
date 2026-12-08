@@ -1,0 +1,2 @@
+# SHA-256 and size of the page this directory's text was taken from (08-12-2026)
+3351428603d2984c5076417866ae5178da4dd7eff34bec7e92a53ac2d9c9964c       34479  ims-faqs.txt  (tutorial.gst.gov.in/userguide/returns/FAQ_IMS_Dashboard.htm, fetched by Claude on 08-12-2026)

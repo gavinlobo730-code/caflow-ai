@@ -274,9 +274,9 @@ def for_financial_year(db, firm_id: str, client_id: str,
     # clock starts at the appointed day, which is exactly `outcome.due_by`, so
     # `late_amounts` reads the §43B(h) outcome instead of restating §15.
     #
-    # THE RATE IS NOT HELD and the module refuses rather than guessing, so this
-    # always answers — with the working and a named gap where no rate is
-    # recorded. See domain/income_tax/msmed_interest.py.
+    # THE RATE IS THE ONE SUPPLIED, OR THE RBI'S OWN NOTICES where one rate
+    # covers an amount's period, and a named gap where the RBI changed it, so
+    # this always answers. See domain/income_tax/msmed_interest.py.
     by_id = {b.bill_id: b for b in bills}
     late: list = []
     for outcome in result.bills:

@@ -1,10 +1,10 @@
 """MSMED §16 — what a buyer owes a micro or small supplier for paying late.
 
-⚠️ EVERY SECTION AND EVERY PERIOD HERE IS `[S]`-GRADED. Direct egress is
-refused at this environment's proxy, so none of it was read off the Act; each
-constant is pinned exactly by
-`tests/test_what_paying_a_small_supplier_late_costs.py` so a later correction
-is a deliberate edit rather than a drift.
+SECTIONS 2, 16, 22 AND 23 WERE READ ON 8-12-2026 from the Act as India Code
+holds it (the central Act's own file), and so were the RBI's notices of every
+Bank Rate change since 8 February 2023 (`BANK_RATE_HISTORY`, POST-A-596). Each
+constant is pinned by `tests/test_what_paying_a_small_supplier_late_costs.py`
+and the table by `tests/test_the_bank_rate_is_read_from_the_rbis_own_notices.py`.
 
 WHAT §16 CHARGES, AND WHY IT IS NOT §43B(h) AGAIN
 
@@ -52,25 +52,36 @@ THREE THINGS THE SECTION SETTLES THAT ARE EASY TO GET WRONG
     releases it. The two add-backs are therefore INDEPENDENT and are reported
     separately: §43B(h) defers a deduction, §23 denies one outright.
 
-THE RATE IS REFUSED, NOT GUESSED, AND THAT IS THE WHOLE DESIGN
+THE RATE IS READ, NEVER GUESSED, AND A RATE THE CA TYPES WINS
 
-    The RBI Bank Rate moves by notification, partway through a year, and a
-    delay spanning a change is governed by more than one rate. This module
-    therefore takes the rate as an INPUT and `interest_refusal` returns a
-    sentence when none is recorded, the shape `domain/payroll/perquisites.py`
-    uses for SBI's Rule 3(7)(i) rate and `public.dtaa_treaty_rates` uses for a
-    treaty rate: a figure the product cannot derive is a figure a person reads
-    once and records.
+    The Act does not define "bank rate"; s.16 says "the bank rate notified by
+    the Reserve Bank", and s.2(l) makes the Reserve Bank the RBI. The RBI
+    notifies each change in a notice headed "Change in Bank Rate" (to banks,
+    because penal interest on a CRR or SLR shortfall is tied to it), "with
+    immediate effect" from the day of the policy statement. `BANK_RATE_HISTORY`
+    holds every one of those since 8 February 2023, each with its reference,
+    read from the RBI's site on 8-12-2026 (POST-A-596). It is the DEFAULT: a
+    rate the CA records replaces it for the whole working.
+
+    THE TABLE IS USED ONLY WHERE ONE RATE COVERS THE WHOLE CHARGED PERIOD.
+    Section 16 does not say which rate governs a delay during which the RBI
+    changed the Bank Rate (the rate on the appointed day, or each rest at the
+    rate then in force), so such an amount is not charged from the table: its
+    reason names the rates and the days they took effect and asks for the rate
+    to use (POST-C-221 asks a practising CA). A period before the table starts
+    is refused the same way. A period running past the day the table was last
+    checked is charged at the last rate and SAYS it is provisional, because a
+    change after that day is not in it: the table is updated after each
+    Monetary Policy Committee meeting, like the CII after its notification.
 
     Writing a rate in from memory would be unsafe in BOTH directions and by a
     factor of three: too high tells a client they owe money they do not, too
-    low hides a statutory debt that is compounding. Neither is a number to
-    guess at.
+    low hides a statutory debt that is compounding.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal, ROUND_CEILING
 from typing import Optional
 from core.ist_clock import ist_today
@@ -81,14 +92,52 @@ BANK_RATE_MULTIPLE = 3
 #: §16 says "with monthly rests", so the compounding period is a month.
 RESTS_PER_YEAR = 12
 
-#: Nothing in this repository holds the RBI Bank Rate, deliberately. See the
-#: module docstring: it moves by notification and a delay can span a change.
+@dataclass(frozen=True)
+class BankRateChange:
+    """One RBI notice of a change in the Bank Rate, in force from `effective_from`."""
+    effective_from: date
+    bank_rate_bps: int
+    notice: str
+
+
+#: Every change in the RBI Bank Rate from 8 February 2023, read on 8-12-2026 from the RBI's own notices ("Change in Bank
+#: Rate", each "with immediate effect" from the day of the Monetary Policy Statement it names) at rbi.org.in, Notifications.
+#: Each notice names the one before it, so the chain is unbroken. The text of each is stored in
+#: docs/compliance/sources/rbi-bank-rate/.
+BANK_RATE_HISTORY: tuple[BankRateChange, ...] = (
+    BankRateChange(date(2023, 2, 8), 675, "RBI/2022-23/174 DOR.RET.REC.101/12.01.001/2022-23 of 8 February 2023"),
+    BankRateChange(date(2025, 2, 7), 650, "RBI/2024-25/111 DoR.RET.REC.57/12.01.001/2024-25 of 7 February 2025"),
+    BankRateChange(date(2025, 4, 9), 625, "RBI/2025-26/23 DoR.RET.REC.16/12.01.001/2025-26 of 9 April 2025"),
+    BankRateChange(date(2025, 6, 6), 575, "RBI/2025-26/45 DoR.RET.REC.22/12.01.001/2025-26 of 6 June 2025"),
+    BankRateChange(date(2025, 12, 5), 550, "RBI/2025-26/134 DoR.RET.REC.341/12.01.001/2025-26 of 5 December 2025"),
+    BankRateChange(date(2026, 10, 7), 575, "RBI/2026-27/283 DoR.RET.REC.239/12.01.001/2026-27 of 7 October 2026"),
+    BankRateChange(date(2026, 12, 4), 625, "RBI/2026-27/324 DoR.RET.REC.272/12.01.001/2026-27 of 4 December 2026"),
+)
+
+#: The day the table was last compared with the RBI's notices. A period running past it is charged at the last rate and
+#: says it is provisional, because a change after this day is not in the table.
+BANK_RATE_CHECKED_ON = date(2026, 12, 8)
+
+#: A rate the CA typed, or the table.
+RATE_RECORDED = "recorded"
+RATE_FROM_RBI_NOTICES = "rbi_notices"
+
 BANK_RATE_IS_NOT_HELD = (
     "MSMED §16 charges compound interest at THREE TIMES the Reserve Bank's Bank "
-    "Rate, and no Bank Rate is recorded here. It is not the repo rate and not a "
-    "lending rate; it moves by RBI notification partway through a year, so a "
-    "delay spanning a change is governed by more than one. Record the rate in "
+    "Rate, and no Bank Rate is recorded for this period. It is not the repo rate "
+    "and not a lending rate; it moves by RBI notification partway through a year, "
+    "so a delay spanning a change is governed by more than one. Record the rate in "
     "force over the delay and this working computes the charge."
+)
+
+BANK_RATE_FROM_THE_RBI = (
+    "The Bank Rate is taken from the RBI's own notices of each change, held from 8 February 2023 and last checked on "
+    "8 December 2026. A rate recorded here replaces it."
+)
+
+BANK_RATE_PROVISIONAL = (
+    "A period runs past 8 December 2026, the day the RBI Bank Rate table was last checked, so its charge assumes the rate "
+    "has not changed since. It is provisional until the table is checked again."
 )
 
 SECTION_23_DISALLOWS_IT = (
@@ -148,6 +197,10 @@ class InterestOnOneAmount:
     interest_paise: Optional[int]
     still_running: bool
     reason: str
+    #: The Bank Rate the charge was computed at, and where it came from (`RATE_RECORDED`, `RATE_FROM_RBI_NOTICES`, or
+    #: None where no single rate could be said).
+    bank_rate_bps: Optional[int] = None
+    rate_source: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -160,12 +213,15 @@ class MsmedInterestResult:
     amounts: tuple
     gaps: tuple
     caveats: tuple
+    #: `RATE_RECORDED` where the CA typed the rate, `RATE_FROM_RBI_NOTICES` where any amount was charged from the table.
+    bank_rate_source: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
             "financial_year": self.financial_year,
             "as_at": self.as_at,
             "bank_rate_bps": self.bank_rate_bps,
+            "bank_rate_source": self.bank_rate_source,
             "charged_rate_bps": self.charged_rate_bps,
             "interest_paise": self.interest_paise,
             "amounts": [
@@ -179,6 +235,8 @@ class MsmedInterestResult:
                     "interest_paise": a.interest_paise,
                     "still_running": a.still_running,
                     "reason": a.reason,
+                    "bank_rate_bps": a.bank_rate_bps,
+                    "rate_source": a.rate_source,
                 }
                 for a in self.amounts
             ],
@@ -195,8 +253,30 @@ def charged_rate_bps(bank_rate_bps: Optional[int]) -> Optional[int]:
 
 
 def interest_refusal(bank_rate_bps: Optional[int]) -> Optional[str]:
-    """The one place that decides whether §16 can be answered at all."""
+    """Whether a typed rate answers §16 by itself. With none, each amount asks `rates_in_force` instead."""
     return None if bank_rate_bps is not None else BANK_RATE_IS_NOT_HELD
+
+
+def rates_in_force(start: date, end: date) -> Optional[list[BankRateChange]]:
+    """The Bank Rate changes in force over the days from `start` to the day before `end`, oldest first.
+
+    None where `start` is before the table begins: the rate then is not held, and the answer must not pretend it is.
+    A period of no days asks about `start` alone.
+    """
+    if start < BANK_RATE_HISTORY[0].effective_from:
+        return None
+    last = max(start, end - timedelta(days=1))
+    in_force = [c for c in BANK_RATE_HISTORY if c.effective_from <= start][-1:]
+    in_force += [c for c in BANK_RATE_HISTORY if start < c.effective_from <= last]
+    return in_force
+
+
+def _pct(bps: int) -> str:
+    return f"{bps / 100:.2f}%"
+
+
+def _when(d: date) -> str:
+    return f"{d.day} {d.strftime('%B %Y')}"
 
 
 def whole_months_between(start: date, end: date) -> tuple:
@@ -312,23 +392,54 @@ def late_amounts(bill, outcome) -> list:
     return out
 
 
+def _bank_rate_for(typed_bps: Optional[int], start: date, charged_until: date,
+                   months: int) -> tuple[Optional[int], Optional[str], str]:
+    """The Bank Rate one amount is charged at, where it came from, and the sentence its reason carries.
+
+    A typed rate answers every amount. Otherwise the table answers where one rate covers the charged period (with no rest
+    fallen due, any rate does, since nothing is charged), and nothing answers where the period starts before the table or the
+    RBI changed the rate during it, because section 16 does not say which rate governs (POST-C-221).
+    """
+    if typed_bps is not None:
+        return int(typed_bps), RATE_RECORDED, ""
+    in_force = rates_in_force(start, charged_until)
+    if months == 0:
+        return (in_force[0].bank_rate_bps, RATE_FROM_RBI_NOTICES, "") if in_force else (None, None, "")
+    if in_force is None:
+        return None, None, (f" No Bank Rate is held for a period starting {_when(start)}: the table starts on "
+                            f"{_when(BANK_RATE_HISTORY[0].effective_from)}. Record the rate to use.")
+    if len(in_force) > 1:
+        changes = ", ".join(f"{_pct(c.bank_rate_bps)} from {_when(max(c.effective_from, start))}" for c in in_force)
+        return None, None, (f" The RBI changed the Bank Rate during this period ({changes}), and section 16 does not say "
+                            f"which rate governs it. Record the rate to use and this computes the charge.")
+    only = in_force[0]
+    return only.bank_rate_bps, RATE_FROM_RBI_NOTICES, (
+        f" Bank Rate {_pct(only.bank_rate_bps)}, in force from {_when(only.effective_from)} ({only.notice}).")
+
+
 def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None,
             as_at: Optional[date] = None) -> MsmedInterestResult:
     """What §16 charges on each late principal, or why it cannot be said.
 
-    A REFUSED RATE STILL PRODUCES THE WORKING. Every amount comes back with its
-    dates and its month count and a NULL charge, because "which bills are
-    accruing interest and since when" is useful before anybody looks up a rate,
-    and a screen that shows nothing until a figure is recorded teaches the CA
-    the feature is broken.
+    A RATE THE CA TYPED WINS for every amount. With none, each amount takes the RBI Bank Rate from
+    `BANK_RATE_HISTORY` where one rate covers its whole charged period, and is left uncharged, with a reason naming the
+    rates, where the RBI changed it during the period or the period starts before the table does.
+
+    A REFUSED RATE STILL PRODUCES THE WORKING. Every amount comes back with its dates and its month count and a NULL
+    charge, because "which bills are accruing interest and since when" is useful before anybody looks up a rate, and a
+    screen that shows nothing until a figure is recorded teaches the CA the feature is broken. A total with any amount
+    uncharged for want of a rate is NULL, never the sum of the others.
     """
-    refusal = interest_refusal(bank_rate_bps)
-    rate = charged_rate_bps(bank_rate_bps)
+    typed = bank_rate_bps is not None
     today = as_at or ist_today()
 
     rows: list[InterestOnOneAmount] = []
     gaps: list[str] = []
-    total: Optional[int] = None if refusal else 0
+    total: Optional[int] = 0
+    rate_unknown = False
+    used_table = False
+    provisional = False
+    rates_used: set[int] = set()
 
     for a in amounts:
         if a.due_by is None:
@@ -339,9 +450,10 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
             rows.append(InterestOnOneAmount(
                 bill_id=a.bill_id, bill_no=a.bill_no, vendor_name=a.vendor_name,
                 principal_paise=a.principal_paise, from_date=None, to_date=None,
-                months=0, part_days=0, annual_rate_bps=rate,
+                months=0, part_days=0, annual_rate_bps=charged_rate_bps(bank_rate_bps),
                 interest_paise=None, still_running=False,
-                reason="No appointed day recorded — MSMED §16 has no start date."))
+                reason="No appointed day recorded — MSMED §16 has no start date.",
+                bank_rate_bps=bank_rate_bps, rate_source=RATE_RECORDED if typed else None))
             continue
 
         # "from the date immediately following" — §16's own words, so the day
@@ -350,9 +462,22 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
         end = a.settled_on or today
         still_running = a.settled_on is None
         months, part_days = whole_months_between(start, end)
-        charge = None if refusal else compound_interest_paise(
-            a.principal_paise, rate or 0, months)
-        if charge is not None and total is not None:
+        charged_until = _add_months(start, months) if months else start
+
+        bank, source, rate_note = _bank_rate_for(bank_rate_bps, start, charged_until, months)
+        if source == RATE_FROM_RBI_NOTICES and months:
+            used_table = True
+            provisional = provisional or charged_until > BANK_RATE_CHECKED_ON
+        rate = charged_rate_bps(bank)
+        # No rest has fallen due: nothing is charged, whatever the rate.
+        charge = 0 if months == 0 else (None if bank is None else compound_interest_paise(a.principal_paise, rate or 0, months))
+        if charge is None:
+            rate_unknown = True
+            if rate_note:
+                gaps.append(f"{a.vendor_name} — {a.bill_no or a.bill_id}:{rate_note}")
+        elif months and bank is not None:
+            rates_used.add(bank)
+        if total is not None and charge is not None:
             total += charge
 
         if months == 0:
@@ -362,28 +487,45 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
             reason = (f"{months} monthly rest(s) since {start.isoformat()}"
                       + (f", plus {part_days} day(s) of a rest not yet due"
                          if part_days else "")
-                      + ("; still accruing." if still_running else "."))
+                      + ("; still accruing." if still_running else ".")
+                      + rate_note)
 
         rows.append(InterestOnOneAmount(
             bill_id=a.bill_id, bill_no=a.bill_no, vendor_name=a.vendor_name,
             principal_paise=a.principal_paise,
             from_date=start.isoformat(), to_date=end.isoformat(),
             months=months, part_days=part_days, annual_rate_bps=rate,
-            interest_paise=charge, still_running=still_running, reason=reason))
+            interest_paise=charge, still_running=still_running, reason=reason,
+            bank_rate_bps=bank, rate_source=source))
 
+    if rate_unknown:
+        total = None
     caveats = [SECTION_23_DISALLOWS_IT, SECTION_22_DISCLOSURE, NOTHING_IS_POSTED]
-    if refusal:
-        gaps.insert(0, refusal)
+    if used_table:
+        caveats.insert(0, BANK_RATE_FROM_THE_RBI)
+    if provisional:
+        caveats.insert(1 if used_table else 0, BANK_RATE_PROVISIONAL)
+    if rate_unknown and not typed:
+        gaps.insert(0, BANK_RATE_IS_NOT_HELD)
+
+    summary_rate: Optional[int] = None
+    if bank_rate_bps is not None:
+        summary_rate, source = int(bank_rate_bps), RATE_RECORDED
+    else:
+        source = RATE_FROM_RBI_NOTICES if used_table else None
+    charged = charged_rate_bps(summary_rate) if typed else (
+        charged_rate_bps(next(iter(rates_used))) if len(rates_used) == 1 and not rate_unknown else None)
 
     return MsmedInterestResult(
         financial_year=financial_year,
         as_at=today.isoformat(),
-        bank_rate_bps=bank_rate_bps,
-        charged_rate_bps=rate,
+        bank_rate_bps=summary_rate,
+        charged_rate_bps=charged,
         interest_paise=total,
         amounts=tuple(rows),
         gaps=tuple(gaps),
         caveats=tuple(caveats),
+        bank_rate_source=source,
     )
 
 

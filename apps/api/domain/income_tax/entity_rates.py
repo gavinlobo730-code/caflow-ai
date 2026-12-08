@@ -43,7 +43,7 @@ All monetary values are integer paise. Never float.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal, Optional
+from typing import Callable, Literal, Optional
 
 from domain.income_tax.statutory_rates import (
     SurchargeBracket, apply_surcharge_with_marginal_relief, cess_paise, rates_for,
@@ -52,7 +52,7 @@ from domain.money_sentence import rupee_text
 
 CRORE_PAISE = 1_00_00_000_00
 
-EntityKind = Literal["firm", "llp", "domestic_company"]
+EntityKind = Literal["firm", "llp", "domestic_company", "foreign_company"]
 CompanyRegime = Literal["normal", "115BAA", "115BAB"]
 
 
@@ -84,6 +84,14 @@ class EntityTaxRates:
     # docs/compliance/sources/income-tax/taxation-and-other-laws-amendment-act-2026-act-21.txt). Schedule V Note 2 of the 2025
     # Act: "an Indian company in which the business trust holds controlling interest".
     spv_concessional_surcharge_percent: Optional[int] = None
+    # A COMPANY OTHER THAN A DOMESTIC COMPANY (POST-A-616), None where the year's Act was not read for it. Paragraph E II of the
+    # First Schedule: 50% on royalties and fees for technical services received from the Government or an Indian concern under
+    # an agreement made after 31-03-1961 (royalties) or 29-02-1964 (fees) and before 01-04-1976 and approved by the Central
+    # Government, 35% on the balance; Paragraph F Table 1 Sl. No. 6: 2% above Rs 1 crore and 5% above Rs 10 crore, with the
+    # marginal relief of Table 2 Sl. No. 5 at both thresholds.
+    foreign_company_rate_percent: Optional[int] = None
+    foreign_company_legacy_agreement_rate_percent: Optional[int] = None
+    foreign_company_surcharge: tuple[SurchargeBracket, ...] = ()
 
 
 _FY_2025_26 = EntityTaxRates(
@@ -102,9 +110,18 @@ _FY_2025_26 = EntityTaxRates(
     s115baa_rate_percent=22,
     s115bab_rate_percent=15,
     concessional_surcharge_percent=10,
+    # Read on 8-12-2026 in the Finance Act 2026, First Schedule Part I-A (income of FY 2025-26, whose company paragraph names
+    # the turnover of "the previous year 2023-24"): Paragraph E II and Paragraph F Table 1 Sl. No. 6, Table 2 Sl. No. 5.
+    foreign_company_rate_percent=35,
+    foreign_company_legacy_agreement_rate_percent=50,
+    foreign_company_surcharge=(
+        SurchargeBracket(above_paise=1 * CRORE_PAISE, rate_percent=2),
+        SurchargeBracket(above_paise=10 * CRORE_PAISE, rate_percent=5),
+    ),
 )
 
-# The same figures, now read against the Finance Act 2026 (see LATEST_VERIFIED_FY).
+# The same figures, now read against the Finance Act 2026 (see LATEST_VERIFIED_FY). The foreign company's are Part I-B's
+# Paragraph E II, Table 1 Sl. No. 6 and Table 2 Sl. No. 5, the same 35%, 50%, 2% and 5% (read 8-12-2026, POST-A-616).
 _FY_2026_27 = EntityTaxRates(**{**_FY_2025_26.__dict__, "fy": "2026-27",
                                 "verified": True, "spv_concessional_surcharge_percent": 25})
 
@@ -183,6 +200,7 @@ def compute_entity_tax(
     company_regime: CompanyRegime = "normal",
     turnover_in_reference_year_paise: Optional[int] = None,
     special_purpose_vehicle: Optional[bool] = None,
+    pre_1976_agreement_income_paise: Optional[int] = None,
 ) -> EntityTaxResult:
     """Tax for a firm, an LLP or a domestic company.
 
@@ -197,10 +215,15 @@ def compute_entity_tax(
     (Schedule V Note 2): from FY 2026-27 one is surcharged at 25% and every other at 10% (POST-A-654). None means nobody said;
     the 10% row is applied and the working says so in words, with what it would be otherwise.
     """
+    if entity == "foreign_company" and fy is not None and fy not in RATES_BY_FY:
+        # Never the latest year's rates for a year nobody read: the fallback below would apply them silently.
+        raise ValueError(f"The rates for a company other than a domestic company are not held for FY {fy}: only "
+                         f"{', '.join(sorted(RATES_BY_FY))} have been read against their Finance Act.")
     rates = entity_rates_for(fy)
     income = max(0, total_income_paise)
     workings: list[str] = []
     ref_fy: Optional[str] = None
+    tax_on: Optional[Callable[[int], int]] = None
 
     if entity in ("firm", "llp"):
         rate = rates.firm_rate_percent
@@ -259,10 +282,36 @@ def compute_entity_tax(
                     f"{rupee_text(rates.company_turnover_limit_paise)} limit, so "
                     f"{rate}% applies."
                 )
+    elif entity == "foreign_company":
+        if rates.foreign_company_rate_percent is None or rates.foreign_company_legacy_agreement_rate_percent is None:
+            raise ValueError(f"The rates for a company other than a domestic company are not held for FY {rates.fy}.")
+        rate = rates.foreign_company_rate_percent
+        legacy_rate = rates.foreign_company_legacy_agreement_rate_percent
+        brackets = rates.foreign_company_surcharge
+        flat_surcharge = None
+        legacy = min(max(0, pre_1976_agreement_income_paise or 0), income)
+
+        def _split(inc: int) -> int:
+            part = min(legacy, inc)
+            return part * legacy_rate // 100 + (inc - part) * rate // 100
+        tax_on = _split
+
+        workings.append(
+            f"A company other than a domestic company is taxed at {rate}% of its total income (First Schedule, Paragraph E II),"
+            f" with surcharge of {brackets[0].rate_percent}% above {rupee_text(brackets[0].above_paise)} and"
+            f" {brackets[1].rate_percent}% above {rupee_text(brackets[1].above_paise)}, and marginal relief at both.")
+        if pre_1976_agreement_income_paise is None:
+            workings.append(
+                f"No income was stated from royalties or fees for technical services under an agreement with the Government or"
+                f" an Indian concern made before 1 April 1976 and approved by the Central Government; such income is taxed at"
+                f" {legacy_rate}%, so state it if there is any.")
+        elif legacy:
+            workings.append(f"{rupee_text(legacy)} of royalties or fees under an approved agreement made before 1 April 1976 is"
+                            f" taxed at {legacy_rate}% and the balance at {rate}%.")
     else:
         raise ValueError(f"{entity!r} is not an entity this module rates")
 
-    tax = income * rate // 100
+    tax = tax_on(income) if tax_on is not None else income * rate // 100
 
     if flat_surcharge is not None:
         # Flat and unconditional, so no marginal relief: there is no threshold
@@ -270,7 +319,7 @@ def compute_entity_tax(
         surcharge = tax * flat_surcharge // 100
     else:
         surcharge = apply_surcharge_with_marginal_relief(
-            income, tax, brackets, None, lambda inc: inc * rate // 100)
+            income, tax, brackets, None, tax_on if tax_on is not None else (lambda inc: inc * rate // 100))
 
     cess = cess_paise(tax + surcharge, rates_for(rates.fy))
     return EntityTaxResult(

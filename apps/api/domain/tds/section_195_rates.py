@@ -126,13 +126,25 @@ PAYEE_FIRM_LLP = "firm_llp"
 PAYEE_AOP_BOI = "aop_boi"
 PAYEE_CO_OPERATIVE = "co_operative"
 PAYEE_UNKNOWN = "unknown"
+# The two finer rows of Part II's surcharge table (Finance Act 2026, First Schedule Part II, "Surcharge on income-tax", Sl. Nos.
+# 2 and 3, read from docs/compliance/sources/income-tax/finance-act-2026-part-2.txt on 8-12-2026), held from FY 2026-27 (POST-A-639).
+# Neither can be read from a PAN: whether a payee is taxed under s. 202 (the 2025 Act's "New tax regime for individuals, Hindu
+# undivided family and others", read in the stored Act) and whether an AOP's members are all companies are facts the CA records
+# on the supplier. Sl. No. 2 covers an individual, HUF, AOP (other than one of companies alone), BOI or artificial juridical
+# person taxed under s. 202: 10% above Rs 50 lakh, 15% above Rs 1 crore, 25% above Rs 2 crore and no 37% step. Sl. No. 3 covers a
+# non-resident AOP of companies alone: 10% above Rs 50 lakh, 15% above Rs 1 crore.
+PAYEE_INDIVIDUAL_HUF_S202 = "individual_huf_s202"
+PAYEE_AOP_BOI_S202 = "aop_boi_s202"
+PAYEE_AOP_OF_COMPANIES = "aop_of_companies"
 
 PayeeClass = Literal["foreign_company", "individual_huf", "firm_llp",
-                     "aop_boi", "co_operative", "unknown"]
+                     "aop_boi", "co_operative", "unknown",
+                     "individual_huf_s202", "aop_boi_s202", "aop_of_companies"]
 
 ALL_PAYEE_CLASSES: tuple[str, ...] = (
     PAYEE_FOREIGN_COMPANY, PAYEE_INDIVIDUAL_HUF, PAYEE_FIRM_LLP,
     PAYEE_AOP_BOI, PAYEE_CO_OPERATIVE, PAYEE_UNKNOWN,
+    PAYEE_INDIVIDUAL_HUF_S202, PAYEE_AOP_BOI_S202, PAYEE_AOP_OF_COMPANIES,
 )
 
 #: What a CA sees in the vendor form. The wording matters: these are the
@@ -144,6 +156,9 @@ PAYEE_CLASS_LABELS: dict[str, str] = {
     PAYEE_AOP_BOI: "Association of persons / body of individuals",
     PAYEE_CO_OPERATIVE: "Co-operative society",
     PAYEE_UNKNOWN: "Not established",
+    PAYEE_INDIVIDUAL_HUF_S202: "Individual or HUF taxed under section 202 (the new regime)",
+    PAYEE_AOP_BOI_S202: "Association of persons / body of individuals taxed under section 202",
+    PAYEE_AOP_OF_COMPANIES: "Association of persons of companies only",
 }
 
 
@@ -293,9 +308,10 @@ _FY_2025_26 = FY195Rates(
 # The surcharge table of Part II gives the ladders. Individual, HUF, AOP and
 # BOI: 10% above Rs 50 lakh, 15% above Rs 1 crore, 25% above Rs 2 crore and 37%
 # above Rs 5 crore (Sl. No. 1), with dividend and capital gains capped at 15%
-# (1(vi)). Two finer rows are not modelled and both make this ladder deduct
-# MORE, never less: a payee taxed under s. 202 tops at 25% (Sl. No. 2), and an
-# AOP of companies alone at 15% (Sl. No. 3). A foreign company: 2% above Rs 1
+# (1(vi)). Two finer rows are held as classes of their own (POST-A-639): a payee
+# taxed under s. 202 tops at 25% (Sl. No. 2), and an AOP of companies alone at
+# 15% (Sl. No. 3); the CA records either on the supplier, since no PAN says it.
+# A foreign company: 2% above Rs 1
 # crore, 5% above Rs 10 crore (Sl. No. 6). Read for the first time and so held
 # from this year only: a firm (which includes an LLP, 2025 Act s. 2(45)) 12%
 # above Rs 1 crore (Sl. No. 5), and a co-operative society 7% above Rs 1 crore
@@ -342,6 +358,23 @@ _FY_2026_27 = FY195Rates(
         PAYEE_CO_OPERATIVE: (
             SurchargeBand(1_00_00_000_00, 7),
             SurchargeBand(10_00_00_000_00, 12),
+        ),
+        # Sl. No. 2: taxed under s. 202. Clause (iii) stops at 25% above Rs 2 crore; dividend and capital gains keep the 15%
+        # cap through `surcharge_capped_natures` (clauses (iv) and (v)).
+        PAYEE_INDIVIDUAL_HUF_S202: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
+            SurchargeBand(2_00_00_000_00, 25),
+        ),
+        PAYEE_AOP_BOI_S202: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
+            SurchargeBand(2_00_00_000_00, 25),
+        ),
+        # Sl. No. 3: an AOP of companies alone, whatever the income.
+        PAYEE_AOP_OF_COMPANIES: (
+            SurchargeBand(50_00_000_00, 10),
+            SurchargeBand(1_00_00_000_00, 15),
         ),
     },
     capital_gains_surcharge_cap_percent=15,

@@ -138,29 +138,36 @@ class ITCReversal:
     for (Notification 14/2022-Central Tax, Circular 170/02/2022-GST, live on
     the portal from 01-09-2022 and so for periods from August 2022).
 
-    THE CIRCULAR'S OWN TEST, which is what to reason from when a new kind of
-    reversal appears and none of the named rules fits it:
+    THE CIRCULAR'S OWN TEST (para 4.3, B and C), which is what to reason from
+    when a new kind of reversal appears and none of the named rules fits it:
 
-      4(B)(1)  "reversal of ITC that are absolute in nature and not
-               reclaimable ... such as those on account of rule 38 (reversal of
-               credit by a banking company or a financial institution), rule 42
+      4(B)(1)  "reversal of ITC, which are absolute in nature and are not
+               reclaimable, such as on account of rule 38 (reversal of credit
+               by a banking company or a financial institution), rule 42
                (reversal on input and input services on account of supply of
                exempted goods or services), rule 43 (reversal on capital goods
                on account of supply of exempted goods or services) of the CGST
                Rules and for reporting ineligible ITC under section 17(5) of
-               the CGST Act."
+               the CGST Act".
 
-      4(B)(2)  "ITC that is to be reclaimed or may be reclaimed on a future
-               date should be reported in Table 4(B)(2)" — headed "ITC
-               reversed - Others" — and "at the time of reclaim, ITC can be
-               reclaimed through Table 4A(5) with additional disclosure in
-               Table 4D(1)."
+      4(B)(2)  "reversal of ITC, which are not permanent in nature and can be
+               reclaimed in future subject to fulfilment of specific
+               conditions, such as on account of rule 37 of CGST Rules
+               (non-payment of consideration to supplier within 180 days),
+               section 16(2)(b) and section 16(2)(c) of the CGST Act". "Such
+               ITC may be reclaimed in Table 4(A)(5) on fulfilment of necessary
+               conditions. Further, all such reclaimed ITC shall also be shown
+               in Table 4(D)(1)." It "may also be used ... for reversal of any
+               ITC availed in Table 4(A) in previous tax periods because of
+               some inadvertent mistake."
 
-    Note "such as": the 4(B)(1) list is illustrative, not exhaustive. The test
-    is ABSOLUTE AND NOT RECLAIMABLE, so a reversal that meets it belongs there
-    whether or not the circular names it. Rule 37 / 37A (supplier unpaid past
-    180 days) and §16(2)(b) and (c) are the everyday 4(B)(2) cases: the credit
-    comes back when the supplier is paid.
+    Note "such as" in both: the lists illustrate the test, they do not exhaust
+    it. The test is ABSOLUTE AND NOT RECLAIMABLE against NOT PERMANENT AND
+    RECLAIMABLE, so a reversal belongs where it meets the test whether or not
+    the circular names it. Rule 37 and §16(2)(b) and (c) are named. Rule 37A
+    came later (Notification 26/2022-Central Tax, 26-12-2022) and is not named,
+    but its second proviso lets the recipient "re-avail" the credit once the
+    supplier files, so by the circular's test it is 4(B)(2) too.
 
     So:
       False -> 4(B)(1). Rules 38/42/43, §17(5), and anything else that is gone
@@ -173,11 +180,12 @@ class ITCReversal:
     statement reconciles against it. A permanent reversal declared there leaves
     a balance in that statement which never clears.
 
-    PROVENANCE: the wording above is quoted from secondary sources reproducing
-    the circular (GSTN's 02-09-2022 Table 4 advisory, Taxguru, ClearTax, VJM
-    Global). cbic-gst.gov.in and taxinformation.cbic.gov.in are unreachable
-    from this repo's build environment, so the text has not been diffed against
-    the CBIC PDF itself. Anyone who can reach it should do that once.
+    PROVENANCE: the wording above is the circular's own, read on 8-12-2026
+    from the GST Council's copy and stored in
+    docs/compliance/sources/gst-notifications/circular-170-02-2022-gst.txt
+    (POST-A-598). Until then it was quoted from secondary sources, which gave
+    4(B)(2) a defining sentence the circular does not contain; the test the
+    circular states is the same one.
     """
     igst_paise: int = 0
     cgst_paise: int = 0
@@ -887,8 +895,9 @@ class GSTR3BResult:
             #           rule 43 ... and for reporting ineligible ITC under
             #           section 17(5)". "Such as" — the list illustrates the
             #           test, it does not exhaust it. See ITCReversal.
-            #   4(B)(2) "ITC that is to be reclaimed or may be reclaimed on a
-            #           future date" — Rule 37/37A, §16(2)(b)/(c).
+            #   4(B)(2) reversals "not permanent in nature" that "can be
+            #           reclaimed in future" — Rule 37, §16(2)(b)/(c), and
+            #           Rule 37A by the same test. See ITCReversal.
             #   4(C)    net ITC available = 4(A) - 4(B). "Table 4A captures
             #           gross ITC, Table 4B shows reversals, and Table 4C is
             #           the net ITC flowing to the credit ledger."

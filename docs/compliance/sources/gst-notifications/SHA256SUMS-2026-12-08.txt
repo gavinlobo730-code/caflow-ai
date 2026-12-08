@@ -1,0 +1,5 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (08-12-2026)
+# Lines below cover only the files added on 08-12-2026.
+884bc7ff4dca731a6be11298136ca22920ebd52dec92f3bd0f286153f5afe693      478387  circular-246-03-2025-gst.txt  (fetched by Claude from cbic-gst.gov.in/pdf/cir-cgst-246-03-2025.pdf on 08-12-2026)
+65da8b67a32e687317934dd6b48e0e0a1fd6d1a0dbdbd2260ed94241be292a31      296039  08-2025-central-tax.txt  (fetched by Claude from gstcouncil.gov.in/sites/default/files/2025-01/ct-08-2025.pdf on 08-12-2026)
+bc1587af824f7ab1a174436b070843d64ac855d7e6992cb9ce0c43f944b7fffc      220088  circular-170-02-2022-gst.txt  (fetched by Claude from gstcouncil.gov.in/sites/default/files/2024-06/cir-170-02-2022-cgst.pdf on 08-12-2026)
