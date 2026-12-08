@@ -14,6 +14,7 @@ import {
   SERVICE_ONLY_ERROR_SENTENCES,
   PASSWORD_BREACHED,
   inviteEmailNotSentMessage,
+  authenticatorCodeRefusal,
 } from "./authErrorMessage.ts";
 
 // The shape of an AuthApiError as auth-js builds it: an Error with code/status.
@@ -268,5 +269,48 @@ test("the service-only codes are still ABSENT from the library's union, so the d
   for (const code of Object.keys(SERVICE_ONLY_ERROR_SENTENCES)) {
     assert.ok(!known.has(code), `${code} is now an auth-js ErrorCode: move it into AUTH_ERROR_SENTENCES`);
     assert.ok(!Object.prototype.hasOwnProperty.call(AUTH_ERROR_SENTENCES, code), `${code} must be in one map only`);
+  }
+});
+
+// ── an authenticator code that is refused (POST-A-690) ──────────────────────────────────────────────────────────────────────
+// Seen on 7-12-2026 (IST): the walk's sign-in was refused because the two halves of the check left from different addresses, and
+// the page said the code was wrong. Only the service's own "wrong code" answer is called a wrong code now.
+const WRONG = "Invalid code — check your authenticator app and try again.";
+
+test("only the service's wrong-code answer is called a wrong code, in the caller's words", () => {
+  assert.equal(authenticatorCodeRefusal(authApiError("Invalid TOTP code entered", 422, "mfa_verification_failed"), WRONG), WRONG);
+});
+
+test("a check refused for any other reason says that reason and never calls the code wrong", () => {
+  const cases: Array<[string, number, string | undefined, RegExp]> = [
+    ["Challenge and verify IP addresses mismatch", 422, "mfa_ip_address_mismatch", /address changed/i],
+    ["MFA challenge has expired", 422, "mfa_challenge_expired", /too late/i],
+    ["Request rate limit reached", 429, "over_request_rate_limit", /too many attempts/i],
+    ["Too Many Requests", 429, undefined, /too many attempts/i],
+    ["Factor not found", 404, "mfa_factor_not_found", /no longer on your account/i],
+    ["Rejected by hook", 403, "mfa_verification_rejected", /did not accept the code/i],
+  ];
+  for (const [message, status, code, said] of cases) {
+    const out = authenticatorCodeRefusal(authApiError(message, status, code), WRONG);
+    assert.match(out, said, `${code ?? status}: ${out}`);
+    assert.doesNotMatch(out, /invalid code|incorrect/i, `${code ?? status} was called a wrong code: ${out}`);
+  }
+});
+
+test("a refusal nobody recognises keeps the service's own words, and nothing at all is not called a wrong code", () => {
+  assert.equal(authenticatorCodeRefusal(authApiError("Something new", 400, "mfa_something_new"), WRONG), "Something new");
+  assert.equal(authenticatorCodeRefusal(null, WRONG), "The code could not be checked just now. Please try again.");
+});
+
+test("the sign-in page and the fresh-code step word a refused code through the one function", async () => {
+  const { readFile } = await import("node:fs/promises");
+  for (const file of ["app/login/page.tsx", "lib/auth/freshCodeStepUp.ts"]) {
+    const src = (await readFile(new URL(`../../${file}`, import.meta.url), "utf8")).replace(/\/\/.*$/gm, "");
+    assert.match(src, /authenticatorCodeRefusal\(/, `${file} does not use authenticatorCodeRefusal`);
+    // every "Invalid ... code" sentence left in the file is an argument of the function, never set on its own
+    for (const m of src.matchAll(/"Invalid[^"]*code[^"]*"|`Invalid code[^`]*`/g)) {
+      const before = src.slice(Math.max(0, (m.index ?? 0) - 260), m.index);
+      assert.match(before, /authenticatorCodeRefusal\([^;]*$/, `${file}: "${m[0]}" is set outside authenticatorCodeRefusal`);
+    }
   }
 });

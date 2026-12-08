@@ -180,6 +180,8 @@ services:
       # this too. If Cloudflare is ever put in front of this service the chain gains a hop: raise this to 2
       # in the SAME change, or every caller keys on a Cloudflare edge address and shares one window.
       # docs/operations/edge-protection.md §3.2 has the order of steps.
+      # ON RENDER this is the fallback only: the address is Cloudflare's CF-Connecting-IP, which a caller cannot set (Cloudflare
+      # refuses a request that brings its own; tried 8-12-2026), and the chain is read only when that header is absent (POST-A-676).
       - key: TRUSTED_PROXY_HOPS
         sync: false
 

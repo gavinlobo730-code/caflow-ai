@@ -53,6 +53,13 @@ export const AUTH_ERROR_SENTENCES: Readonly<Record<string, string>> = {
     "That code is incorrect. Enter the current six-digit code from your authenticator app.",
   mfa_challenge_expired:
     "That code was entered too late. Enter the current six-digit code from your authenticator app.",
+  // The check is two requests (a challenge, then the code), and the sign-in service refuses the code when the two came from
+  // different addresses: the walk's sign-in met this on 7-12-2026 and was told its code was wrong (POST-A-690).
+  mfa_ip_address_mismatch:
+    "Your connection's address changed between the two steps of the check, so the code could not be accepted. Enter a fresh "
+    + "code and try again on the same connection.",
+  mfa_factor_not_found: "That authenticator is no longer on your account. Choose another one, or sign in again.",
+  mfa_verification_rejected: "The sign-in service did not accept the code. Please try again.",
   request_timeout: "The sign-in service took too long to respond. Please try again.",
   hook_timeout: "The sign-in service took too long to respond. Please try again.",
   hook_timeout_after_retry: "The sign-in service took too long to respond. Please try again.",
@@ -177,4 +184,16 @@ export function authErrorMessage(err: unknown, fallback: string = DEFAULT_FALLBA
 /** What the Team screen shows when the member row was created and the email did not go. */
 export function inviteEmailNotSentMessage(name: string, email: string, reason: string): string {
   return `The invite for ${name} was created, but the email to ${email} could not be sent. ${reason} Until an email reaches them they have no link to join with.`;
+}
+
+/**
+ * What a refused authenticator code says (POST-A-690). Only the sign-in service's own "wrong code" answer is called a wrong code,
+ * in the caller's words (which may name the app); every other refusal (an expired check, a changed address, too many tries, an
+ * authenticator that is gone) is said as what it is, and an answer nobody recognises keeps the service's own words. The sign-in
+ * page and the fresh-code step both said "Invalid code" for every refusal, so a person who typed the right code was told it was wrong.
+ */
+export function authenticatorCodeRefusal(err: unknown, wrongCode: string): string {
+  const e = asErrorLike(err);
+  if (e && e.code === "mfa_verification_failed") return wrongCode;
+  return authErrorMessage(err, "The code could not be checked just now. Please try again.");
 }

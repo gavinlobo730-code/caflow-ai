@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { authErrorMessage, authenticatorCodeRefusal } from "@/lib/auth/authErrorMessage";
 import { chosenAuthenticator, rememberAuthenticator, rememberedAuthenticator, verifiedAuthenticators,
   type Authenticator } from "@/lib/auth/authenticatorChoice";
 import AuthenticatorResetRequest from "@/components/auth/AuthenticatorResetRequest";
@@ -111,8 +111,9 @@ export default function LoginPage() {
       });
       if (error) {
         const app = authenticators.length > 1 ? authenticators.find((a) => a.id === mfaFactorId)?.name : undefined;
-        setError(app ? `Invalid code for ${app}. Check that the code is from that app, or choose the other one above.`
-                     : "Invalid code — check your authenticator app and try again.");
+        setError(authenticatorCodeRefusal(error, app
+          ? `Invalid code for ${app}. Check that the code is from that app, or choose the other one above.`
+          : "Invalid code — check your authenticator app and try again."));
         setLoading(false);
         return;
       }

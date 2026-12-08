@@ -19,7 +19,9 @@ export function DeviceList({ devices }: { devices: LiveDevice[] }) {
             <Monitor size={14} className="shrink-0 text-ps-label" aria-hidden />
             <span className="truncate">
               {d.browser}
-              {d.address ? <span className="text-ps-label"> · address {d.address}</span> : <span className="text-ps-label"> · no address recorded</span>}
+              {d.address ? <span className="text-ps-label"> · address {d.address}</span>
+                : d.address_not_known ? <span className="text-ps-label"> · address not known (the server recorded its own network&apos;s, not yours)</span>
+                : <span className="text-ps-label"> · no address recorded</span>}
             </span>
             {d.is_current === true ? (
               <span className="shrink-0 rounded-full bg-state-ready-surface px-2 py-0.5 text-xs font-medium text-state-ready">This device</span>

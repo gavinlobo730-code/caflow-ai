@@ -349,7 +349,10 @@ def _with_browser(event: dict) -> dict:
     """A history row with the browser in words (`Chrome on Windows`) beside the raw text the browser sent, so a screen shows the first
     and does not parse the second. The sign-in service's session id is dropped: it names a session and a screen has no use for it."""
     shown = {k: v for k, v in event.items() if k != "session_id"}
-    return {**shown, "browser": devices.browser_label(event.get("user_agent")) if event.get("user_agent") else None}
+    # An address from the host's own network is not the person's and is not shown as theirs (POST-A-676).
+    public = devices.public_address(event.get("ip"))
+    return {**shown, "ip": public, "ip_not_known": bool(event.get("ip")) and public is None,
+            "browser": devices.browser_label(event.get("user_agent")) if event.get("user_agent") else None}
 
 
 @router.get("/users/{user_id}/login-history")

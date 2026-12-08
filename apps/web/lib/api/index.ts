@@ -10098,7 +10098,9 @@ export type InvitedMember = {
 
 export type LoginEvent = {
   id: string; user_id?: string; email?: string; event: string;
-  ip?: string; user_agent?: string; created_at?: string;
+  ip?: string | null; user_agent?: string; created_at?: string;
+  /** True when the address recorded was the host's own network, not the person's (POST-A-676). */
+  ip_not_known?: boolean;
   /** The browser in words ("Chrome on Windows"), made by the server from `user_agent`; null where none was recorded. */
   browser?: string | null;
 };
@@ -10108,6 +10110,8 @@ export type LiveDevice = {
   id: string;
   browser: string;
   address: string | null;
+  /** True when the address recorded was the host's own network, not the person's (POST-A-676); the screen says it is not known. */
+  address_not_known?: boolean;
   started_at: string | null;
   last_seen_at: string | null;
   /** True for the caller's own device on `my-devices`; null where the question does not apply (a Partner reading a member's). */
