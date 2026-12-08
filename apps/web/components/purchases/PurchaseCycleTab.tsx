@@ -45,7 +45,7 @@ type Msg = { type: "ok" | "err"; text: string } | null;
 
 interface Vendor { id: string; name?: string; vendor_name?: string }
 
-const BLANK_LINE = { description: "", hsn_sac: "", quantity: "1", unit: "NOS",
+const BLANK_LINE = { description: "", hsn_sac: "", quantity: "1", unit: "",
                      rate: "", gst_rate_percent: "18" };
 
 function rupees(paise: number): string {
@@ -248,7 +248,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
       description: l.description.trim(),
       hsn_sac: l.hsn_sac.trim() || null,
       quantity: parseQuantity(l.quantity) ?? 1,
-      unit: l.unit.trim() || "NOS",
+      unit: l.unit.trim() || null,
       rate_paise: paiseFromRupeeInput(l.rate) ?? 0,
       gst_rate_percent: Number(l.gst_rate_percent) || 0,
     }));

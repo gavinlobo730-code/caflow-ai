@@ -89,7 +89,7 @@ type EditorLine = PurchaseBillLine & {
    * HSN code shown on the line, not which preset name it maps to). */
   hsnMatches?: ServiceCatalogueItem[];
 };
-const EMPTY_LINE: PurchaseBillLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "NOS", expense_account_id: "", service_catalogue_id: "" };
+const EMPTY_LINE: PurchaseBillLine = { description: "", hsn_sac: "", qty: "1", rate: "", gst_rate: 18, unit: "", expense_account_id: "", service_catalogue_id: "" };
 
 /** AI-01 — a field the document did not state, drawn so the CA cannot mistake it
  *  for one that was read. Tokens only: `state-attention` is the palette's amber. */
@@ -246,7 +246,7 @@ function detailLinesToEditorLines(lines: PurchaseBillDetail["lines"]): EditorLin
     qty: String(l.quantity ?? 1),
     rate: String((l.rate_paise ?? 0) / 100),
     gst_rate: gstRateToPercent(l.gst_rate_bps),
-    unit: l.unit ?? "NOS",
+    unit: l.unit ?? "",
     expense_account_id: l.expense_account_id ?? "",
     service_catalogue_id: l.service_catalogue_id ?? "",
     itc_eligible: l.itc_eligible ?? true,
@@ -1740,14 +1740,14 @@ export function PurchaseBillEditor({
                           className={`w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
                       </td>
                       <td className="py-1.5 px-1">
-                        <select value={unreadOn(line, "unit") ? "" : (line.unit || "NOS")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
+                        <select value={unreadOn(line, "unit") ? "" : (line.unit || "")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           title={unreadOn(line, "unit")
                             ? (line.unitAsPrinted
                               ? `The document prints "${line.unitAsPrinted}", which is not one of the unit codes — choose the code. ${NOT_STATED_TITLE}`
                               : NOT_STATED_TITLE)
                             : undefined}
                           className={`w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs ${unreadOn(line, "unit") ? UNREAD_CLASS : "border-ps-border"}`}>
-                          {unreadOn(line, "unit") && <option value="">— unit? —</option>}
+                          <option value="">{unreadOn(line, "unit") ? "— unit? —" : "— no unit —"}</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>
@@ -1821,7 +1821,7 @@ export function PurchaseBillEditor({
             <p className="mt-2 text-3xs text-state-attention">
               Amber, empty fields were not stated on the document and have been left for you
               rather than guessed — a quantity, rate or GST rate must be entered before the bill
-              can be saved. A unit left blank is saved as NOS.
+              can be saved. A unit left blank is saved with no unit, and the GST return lists a goods line without one.
             </p>
           )}
           {fieldErr(validation.errors.unread)}

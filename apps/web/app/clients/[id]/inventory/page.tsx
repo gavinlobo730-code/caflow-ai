@@ -374,7 +374,7 @@ export default function InventoryPage() {
           Cost unknown
         </span>
       ) : (
-        <span className="font-mono font-semibold text-ps-ink">{formatServicePrice(i.stock_value_paise) || "₹0"}</span>
+        <span className="font-mono font-semibold text-ps-ink">{formatServicePrice(i.stock_value_paise) || "₹0.00"}</span>
       ) },
     { key: "is_active", header: "Status", accessor: (i) => (i.is_active ? "active" : "archived"),
       render: (i) => (
@@ -451,7 +451,7 @@ export default function InventoryPage() {
           <p className="text-xs text-ps-hint mt-0.5">
             {loadFailed
               ? "Couldn't load the stock register"
-              : `${items.length} stock-tracked product${items.length !== 1 ? "s" : ""} · ${asAt ? `Closing value as at ${formatDate(asAt)}` : "Total value"} ${formatServicePrice(totalValue) || "₹0"}`}
+              : `${items.length} stock-tracked product${items.length !== 1 ? "s" : ""} · ${asAt ? `Closing value as at ${formatDate(asAt)}` : "Total value"} ${formatServicePrice(totalValue) || "₹0.00"}`}
           </p>
         </div>
         <div className="flex items-end gap-3">
@@ -741,7 +741,7 @@ function StockLedgerDrillDown({
               {opening ? (
                 <span className="block mt-2 text-ps-label">
                   Held {fmtQty(opening.qty_units)} throughout, valued at{" "}
-                  {formatServicePrice(opening.value_paise) || "₹0"}.
+                  {formatServicePrice(opening.value_paise) || "₹0.00"}.
                 </span>
               ) : null}
             </div>
@@ -766,7 +766,7 @@ function StockLedgerDrillDown({
                     <td className="px-3 py-2" />
                     <td className="px-3 py-2" />
                     <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(opening.qty_units)}</td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(opening.value_paise) || "₹0"}</td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(opening.value_paise) || "₹0.00"}</td>
                   </tr>
                 ) : null}
                 {lines.map((l) => {
@@ -784,7 +784,7 @@ function StockLedgerDrillDown({
                           chained in insertion order, so beside a date-ordered
                           list they do not add up. See the interface above. */}
                       <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(l.balance_qty_units)}</td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(l.balance_value_paise) || "₹0"}</td>
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(l.balance_value_paise) || "₹0.00"}</td>
                     </tr>
                   );
                 })}
@@ -795,7 +795,7 @@ function StockLedgerDrillDown({
                     <td className="px-3 py-2" />
                     <td className="px-3 py-2" />
                     <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(closing.qty_units)}</td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(closing.value_paise) || "₹0"}</td>
+                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(closing.value_paise) || "₹0.00"}</td>
                   </tr>
                 ) : null}
               </tbody>
@@ -1049,7 +1049,7 @@ function NrvWritedownModal({
         <div className="space-y-3">
           <p className="text-2xs text-ps-hint">
             AS-2 / Ind AS 2 / ICDS-II: inventory must be carried at the lower of cost or net realisable value. Quantity
-            never changes — only the recorded value. Current average cost is {formatServicePrice(item.avg_cost_paise) || "₹0"}/unit
+            never changes — only the recorded value. Current average cost is {formatServicePrice(item.avg_cost_paise) || "₹0.00"}/unit
             on {fmtQty(qty)} units on hand.
           </p>
 
@@ -1082,7 +1082,7 @@ function NrvWritedownModal({
             preview.data.needed ? (
               <p className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg p-2.5">
                 This writes down inventory value by {formatServicePrice(preview.data.write_down_paise)}, from{" "}
-                {formatServicePrice(preview.data.carrying_value_paise)} to {formatServicePrice(preview.data.new_value_paise) || "₹0"}.
+                {formatServicePrice(preview.data.carrying_value_paise)} to {formatServicePrice(preview.data.new_value_paise) || "₹0.00"}.
               </p>
             ) : !preview.data.has_stock ? (
               <p className="text-xs text-ps-label bg-ps-bg border border-ps-border rounded-lg p-2.5">

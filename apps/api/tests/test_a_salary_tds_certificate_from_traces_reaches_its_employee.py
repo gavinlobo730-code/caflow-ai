@@ -261,9 +261,10 @@ def test_a_certificate_with_no_register_row_is_shown_and_says_so(monkeypatch):
     assert "No pending row" in done["register"][0]["why"]
 
 
-def test_a_year_under_the_2025_act_is_shown_and_the_register_is_not_touched(monkeypatch):
+def test_a_year_under_the_2025_act_marks_its_register_row_too(monkeypatch):
+    """Form 130's register row is stored under the key "16" like Form 16's, so showing it marks it issued (POST-A-623)."""
     db = _register(monkeypatch, {"id": "mine", "financial_year": "2026-27"})
     cid = _upload("ABCDE1234F.pdf", fy="2026-27")["rows"][0]["id"]
     done = C.show_certificates(C.ShowIn(certificate_ids=[cid]), current_user=PARTNER)["data"]
-    assert done["shown"] == [cid] and "Form 130" in done["register"][0]["why"]
-    assert db.rows("tds_certificates")[0]["status"] == "pending"
+    assert done["shown"] == [cid] and done["register"][0]["register"] == "marked"
+    assert db.rows("tds_certificates")[0]["status"] == "issued"

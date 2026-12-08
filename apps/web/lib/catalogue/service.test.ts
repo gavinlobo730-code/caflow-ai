@@ -48,9 +48,9 @@ test("purchaseServiceToLine reads purchase_price_paise, never default_rate_paise
   assert.equal(purchaseServiceToLine(item({ purchase_price_paise: null })).rate, "");
   assert.equal(purchaseServiceToLine(item({ description: "  " })).description, "");
   assert.equal(purchaseServiceToLine(item({ gst_rate_bps: null })).gst_rate, 0);
-  // Unlike serviceToLine, an unrecorded unit defaults to NOS rather than "" —
-  // PurchaseBillEditor's own prior behaviour, preserved by the move.
-  assert.equal(purchaseServiceToLine(item({ unit: null })).unit, "NOS");
+  // An item with no unit gives the line none, as serviceToLine does: the bill
+  // used to default it to NOS, which nobody had said (POST-B-208).
+  assert.equal(purchaseServiceToLine(item({ unit: null })).unit, "");
 });
 
 test("formatServiceKind: good reads as Product, matching the modal's own naming", () => {
@@ -63,11 +63,13 @@ test("formatServiceKind: good reads as Product, matching the modal's own naming"
 test("formatting helpers", () => {
   assert.equal(formatServiceRate(1800), "18% GST");
   assert.equal(formatServiceRate(null), "");
-  assert.equal(formatServicePrice(5000000), "₹50,000");
+  assert.equal(formatServicePrice(5000000), "₹50,000.00"); // paise always shown (POST-A-689)
+  assert.equal(formatServicePrice(900), "₹9.00");
+  assert.equal(formatServicePrice(705200), "₹7,052.00");
   assert.equal(formatServicePrice(12345), "₹123.45"); // paise never truncated
   assert.equal(formatServicePrice(0), "");
-  assert.equal(serviceSecondaryLine(item()), "SAC 998221 · 18% GST · ₹50,000");
-  assert.equal(serviceSecondaryLine(item({ hsn_sac: null, gst_rate_bps: null })), "₹50,000");
+  assert.equal(serviceSecondaryLine(item()), "SAC 998221 · 18% GST · ₹50,000.00");
+  assert.equal(serviceSecondaryLine(item({ hsn_sac: null, gst_rate_bps: null })), "₹50,000.00");
 });
 
 test("validateServiceForm: name required, non-negative prices, gst range", () => {

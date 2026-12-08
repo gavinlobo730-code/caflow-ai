@@ -23,6 +23,7 @@ from models.clearable import draft_only_clears, patch_dict, put_back_on_a_draft,
 from models.common import api_response
 from models.invoices import PurchaseNoteLineIn, registration_choice
 from domain.gst import note_blocked_credit
+from domain.gst.uqc import recorded as unit_recorded
 from domain.gst import compensation_cess
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
@@ -205,7 +206,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
         total_taxable += taxable; total_cgst += cgst; total_sgst += sgst; total_igst += igst
         computed.append({
             "description": ln.get("description", ""), "hsn_sac": ln.get("hsn_sac", ""),
-            "quantity": qty, "unit": ln.get("unit") or "NOS", "rate_paise": rate_paise, "gst_rate_bps": gst_rate_bps,
+            "quantity": qty, "unit": unit_recorded(ln.get("unit")), "rate_paise": rate_paise, "gst_rate_bps": gst_rate_bps,
             "taxable_amount_paise": taxable, "cgst_paise": cgst, "sgst_paise": sgst,
             "igst_paise": igst, **cess,
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],

@@ -42,9 +42,9 @@ WHAT THIS DELIBERATELY DOES NOT DO.
     migration 557: `users.first_run_dismissed_at`), and that is a fact about the person and
     not about the firm: a second Partner who has not dismissed it still sees it. The browser
     may also COLLAPSE the card on one device, a per-viewer convenience and not a record.
-  * It does not count the practice's own FEE invoices (`fee_invoices`): the step is about
-    the books of a client, which is what the product is for, and a pure-billing firm
-    that never raises a client invoice will see that step stay open.
+  * It does not count the practice's own fee bill: the step is about the books of a
+    client, and the fee bill ticks the practice list's own step (`practice_fee_bill`,
+    POST-A-533), so a firm that only bills its own fees still sees that work recorded.
   * It does not offer sample data or load the demo practice.
 
 REHEARSAL (a human step, and the finding's other half). Someone outside the team, with

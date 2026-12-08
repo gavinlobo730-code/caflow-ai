@@ -857,7 +857,7 @@ export function InvoiceEditor({
           // so mirroring isLocked here keeps a soft-field edit from failing on
           // fields the CA never touched.
           const lineUnits = Object.fromEntries(
-            lines.filter((l) => l.id).map((l) => [l.id as string, l.unit || "NOS"]),
+            lines.filter((l) => l.id).map((l) => [l.id as string, l.unit || ""]),
           );
           // A reference or a note the person EMPTIED is sent as null so the server clears it (POST-A-399): `x.trim() || undefined` sent nothing, the stored value stayed and the screen said
           // the invoice was updated. What was on file is the snapshot the form opened with, or last saved; a box that was empty then and is empty now sends nothing. The due date is not

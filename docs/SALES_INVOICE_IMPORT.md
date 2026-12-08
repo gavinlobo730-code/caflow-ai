@@ -98,11 +98,11 @@ The mapper converts to the backend's integer representation — never floats:
 
 ### Unit of measure (UQC) is never a column
 
-There's no `unit` column, and the manual editor doesn't surface it either —
-nobody has to think about it. It's still read silently from a matched
-`product_service`'s own unit, and the server defaults it to `NOS` whenever
-it's blank, so every line still carries a value (CGST Rule 46(h) requires a
-unit of measure for goods lines) without ever asking the CA to set one.
+There's no `unit` column. A line takes a matched `product_service`'s own
+unit; a line with none stores no unit (since 8-12-2026, POST-B-208: it used to
+be stored as `NOS`, counted in numbers, which nobody had said). CGST Rule 46(h)
+asks for the unit on a goods line, so the GSTR-1 build lists a goods line
+without one as a gap to correct, on the line or on the product.
 
 ## Validation rules
 

@@ -19,6 +19,7 @@ from core import db_provider
 from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from domain.gst import compensation_cess
+from domain.gst.uqc import recorded as unit_recorded
 from domain.inventory import note_goods
 from domain.inventory import stock_effect as stock_effects
 from services import idempotency
@@ -230,10 +231,10 @@ def _section_34_2_warning(db, firm_id: str, client_id: str, note_date: str,
 
 def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOwner] = None):
     """Shared by create and PATCH — matches debit_notes.py / purchase_credit_notes.py
-    / sales_debit_notes.py's own _compute_lines exactly, including "unit":
-    ln.get("unit") or "NOS" (those three routers originally omitted it,
-    silently dropping every line's unit despite the column, model field and
-    editor UI all supporting it — fixed here from the start)."""
+    / sales_debit_notes.py's own _compute_lines exactly, including "unit"
+    (those three routers originally omitted it, silently dropping every line's
+    unit despite the column, model field and editor UI all supporting it). A line
+    given no unit stores none, never NOS (POST-B-208)."""
     # Every line names an item of the note's own client (POST-A-246); None means there is no catalogue to read (mock mode).
     check_items_are_the_clients(owner, lines_data)
     computed, total_taxable, total_cgst, total_sgst, total_igst = [], 0, 0, 0, 0
@@ -252,7 +253,7 @@ def _compute_lines(lines_data: list, is_interstate: bool, owner: Optional[ItemOw
         total_taxable += taxable; total_cgst += cgst; total_sgst += sgst; total_igst += igst
         computed.append({
             "description": ln.get("description", ""), "hsn_sac": ln.get("hsn_sac", ""),
-            "quantity": qty, "unit": ln.get("unit") or "NOS", "rate_paise": rate_paise, "gst_rate_bps": gst_rate_bps,
+            "quantity": qty, "unit": unit_recorded(ln.get("unit")), "rate_paise": rate_paise, "gst_rate_bps": gst_rate_bps,
             "taxable_amount_paise": taxable, "cgst_paise": cgst, "sgst_paise": sgst,
             "igst_paise": igst, **cess,
             "line_total_paise": taxable + cgst + sgst + igst + cess["cess_paise"],

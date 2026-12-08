@@ -333,7 +333,7 @@ export function InvoiceViewDrawer({
                       <td className="px-2 py-1.5 text-ps-body">{l.description}</td>
                       <td className="px-2 py-1.5 font-mono text-ps-label">{l.hsn_sac || "—"}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.quantity}</td>
-                      <td className="px-2 py-1.5 text-ps-label">{l.unit || "NOS"}</td>
+                      <td className="px-2 py-1.5 text-ps-label">{l.unit || "—"}</td>
                       <td className="px-2 py-1.5 text-right font-mono text-ps-body">{fmt(l.rate_paise)}</td>
                       <td className="px-2 py-1.5 text-right text-ps-body">{l.gst_rate_bps / 100}%</td>
                       <td className="px-2 py-1.5 text-right font-mono text-ps-ink">{fmt(l.line_total_paise)}</td>

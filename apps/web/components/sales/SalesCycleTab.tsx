@@ -61,7 +61,7 @@ type CycleLineDraft = {
   /** A challan line only: the line of the chosen sales order this delivery is against (POST-A-421). */
   order_line_id?: string | null;
 };
-const BLANK_LINE: CycleLineDraft = { description: "", hsn_sac: "", quantity: "1", unit: "NOS",
+const BLANK_LINE: CycleLineDraft = { description: "", hsn_sac: "", quantity: "1", unit: "",
                      rate: "", gst_rate_percent: "18", service_catalogue_id: null, is_service: false, product: null };
 
 function rupees(paise: number): string {
@@ -239,7 +239,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
       description: l.description.trim(),
       hsn_sac: l.hsn_sac.trim() || null,
       quantity: parseQuantity(l.quantity) ?? 1,
-      unit: l.unit.trim() || "NOS",
+      unit: l.unit.trim() || null,
       rate_paise: paiseFromRupeeInput(l.rate) ?? 0,
       gst_rate_percent: Number(l.gst_rate_percent) || 0,
       service_catalogue_id: l.service_catalogue_id,
