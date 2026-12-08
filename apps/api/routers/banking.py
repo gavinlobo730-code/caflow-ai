@@ -254,9 +254,11 @@ def _ledger_problem(db, firm_id: str, client_id: Optional[str], coa_account_id: 
 def _next_bank_account_code(db, firm_id: str) -> str:
     """The next free 4-digit code in the bank block (1101 upwards).
 
-    Scanned across the WHOLE firm, not one client: chart_of_accounts is unique on
-    (firm_id, account_code), so a code already used by another client — or by the
-    shared client_id IS NULL chart — is not available here either.
+    Scanned across the WHOLE firm, not one client. Since migration 819 (POST-B-337) a
+    client's own ledger may repeat another client's code and may not repeat a
+    firm-level one's, so the whole firm is more than this needs; it is kept because a
+    code free across the firm is free for this client too, and two clients' bank
+    ledgers on different codes read more plainly in a firm-wide report.
 
     And so it is read with a client that SEES the whole firm, whatever it is handed: `chart_of_accounts` is
     assignment-scoped (and its rows of the practice's own internal client are hidden from everyone but a Partner), so read as
@@ -323,11 +325,12 @@ def _ensure_bank_ledger(db, firm_id: str, client_id: str, bank_name: str,
     unlinked rather than refusing the save outright. An unlinked account is
     recoverable by editing it; a lost form is not.
 
-    Retried because chart_of_accounts carries TWO firm-wide unique indexes —
-    (firm_id, account_code) and (firm_id, account_name). Both are reachable in
-    ordinary use: a firm with two clients banking at the same branch produces the
-    same "HDFC Bank — 7890", and so does one client re-adding an account after
-    deactivating it. Each attempt re-reads the codes and disambiguates the name."""
+    Retried because a client's own name must be unique among its own accounts and
+    must not repeat a firm-level account's (migration 819). One client re-adding an
+    account after deactivating it produces the same "HDFC Bank — 7890" again; two
+    clients banking at the same branch no longer collide (they did under the
+    firm-wide keys of migration 015). Each attempt re-reads the codes and
+    disambiguates the name."""
     _typ, _sub = ledger_shape_for_bank(account_type)
     base = account_kind.new_ledger_name(bank_name, account_no)
     for attempt in range(1, 6):

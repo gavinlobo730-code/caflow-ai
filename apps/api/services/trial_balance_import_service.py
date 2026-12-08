@@ -27,13 +27,15 @@ RELATIONSHIP TO opening_balance_service.py
     other's entries. test_trial_balance_import_service.py pins that separation.
 
 SCOPING
-    chart_of_accounts is UNIQUE on (firm_id, account_name) AND on (firm_id, account_code), whichever client an account
-    belongs to. Most accounts are firm-level (client_id NULL) and shared across a firm's clients, and
-    phase2_journal_service._find_account resolves 'client_id = this client OR NULL' accordingly; any account this import has
-    to create is created firm-level. But a client can own a ledger too (the per-bank ledgers routers/banking creates carry the
-    client's id, with codes from 1101 up and names such as 'HDFC Bank - 7890'), so the NAMES this import may MATCH are this
-    client's and the firm-level ones, while the CODES and NAMES it may not COLLIDE with are the whole firm's, another client's
-    included (ledger POST-A-313): a code or a name another client's ledger holds answered 23505 at the insert, as a generic 500.
+    Since migration 819 (POST-B-337) an account's code and name are unique within what one client sees: its own accounts and
+    the firm-level ones (client_id NULL), which every client shares and phase2_journal_service._find_account resolves as
+    'client_id = this client OR NULL'. Any account this import has to create is created FIRM-LEVEL, and a firm-level account
+    may share its code or name with no other account of the firm: not another firm-level one (819's shared keys) and not any
+    client's own ledger (819's trigger, since every client sees the firm-level account). A client can own a ledger (the
+    per-bank ledgers routers/banking creates carry the client's id, with codes from 1101 up and names such as 'HDFC Bank -
+    7890'), so the NAMES this import may MATCH are this client's and the firm-level ones, while the CODES and NAMES it may not
+    COLLIDE with are the whole firm's, another client's included (ledger POST-A-313): a code or a name another client's ledger
+    holds answered 23505 at the insert, as a generic 500.
     The CLIENT scoping of the books lives on the journal entry, which is what makes one client's trial balance distinct from
     another's.
 
@@ -99,9 +101,10 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
     firm-level' to mirror _find_account. Without the case-insensitive match an
     import of "CASH" would try to create a second account alongside "Cash" and
     hit UNIQUE (firm_id, account_name) at the insert instead."""
-    # THE WHOLE FIRM'S CHART, read with a client that sees all of it and in keyset pages. Both unique keys are the firm's, so a
-    # check made over this client's accounts and the firm-level ones alone cannot see a code or a name another client's ledger
-    # holds, and the insert then fails with 23505. `chart_of_accounts` is assignment-scoped, so read as the caller a member
+    # THE WHOLE FIRM'S CHART, read with a client that sees all of it and in keyset pages. The account this import creates is
+    # firm-level, which may share a code or a name with no account of the firm (migration 819), so a check made over this
+    # client's accounts and the firm-level ones alone cannot see a code or a name another client's ledger holds, and the insert
+    # then fails with 23505. `chart_of_accounts` is assignment-scoped, so read as the caller a member
     # assigned to some clients would not see the others' ledgers either; the route has authorised the caller, what comes back
     # is only names and codes used to avoid a collision, and the INSERT stays on the caller's own client. Without a privileged
     # client (mock mode, a test double) the one it was handed is all there is. PostgREST cuts a response at about a thousand
@@ -126,9 +129,9 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
         name = row.account_name.strip()
         if name.casefold() not in by_name and name.casefold() in held_elsewhere:
             raise TrialBalanceError(
-                f"The account '{name}' is another client's ledger in this firm, and an account name can be used once in a "
-                f"firm, so this import cannot create it again. Rename that row in the trial balance (for example with this "
-                f"client's name) and run the import again.")
+                f"The account '{name}' is another client's ledger in this firm. This import creates the accounts it adds "
+                f"at firm level, where every client sees them, so it cannot create one with the same name. Rename that row in "
+                f"the trial balance (for example with this client's name) and run the import again.")
 
     resolved: dict[str, str] = {}
     for row in rows:
@@ -139,8 +142,8 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
             continue
 
         code = (row.account_code or "").strip() or _slug_code(name)
-        # UNIQUE (firm_id, account_code): disambiguate rather than fail the whole
-        # import because two names slugged to the same code.
+        # A firm-level code is taken once across the firm (migration 819): disambiguate
+        # rather than fail the whole import because two names slugged to the same code.
         base, n = code, 2
         while code.upper() in used_codes:
             code = f"{base}-{n}"
@@ -149,8 +152,7 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
 
         created = (db.table("chart_of_accounts").insert({
             "firm_id": firm_id,
-            # Firm-level, matching every existing account in production and the
-            # UNIQUE (firm_id, account_name) constraint. See module docstring.
+            # Firm-level, shared by every client of the firm. See module docstring.
             "client_id": None,
             "account_name": name,
             "account_code": code,

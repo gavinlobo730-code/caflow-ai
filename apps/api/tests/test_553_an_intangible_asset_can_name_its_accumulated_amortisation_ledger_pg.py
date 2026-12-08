@@ -18,6 +18,8 @@ import uuid
 
 import pytest
 
+from tests._chart_keys_before_819 import put_the_firm_wide_chart_keys_back
+
 from domain.reporting.year_end_lines import schedule_line_for_account
 from services.coa_seed_service import STANDARD_COA
 
@@ -91,6 +93,7 @@ def db(pg_template):
     # The harness template is built with every migration, so the column is already there; the migration is idempotent and these
     # tests run it against charts as they stood, but start each from a database that does not yet have the column.
     try:
+        put_the_firm_wide_chart_keys_back(dsn)   # the schema the replayed migration ran against (tests/_chart_keys_before_819.py)
         firms = ", ".join(f"('{f}', 'Firm {i}', 'f{i}@t.in')" for i, f in enumerate(ALL_FIRMS))
         crowded = "\n".join(_account(CROWDED, str(c), f"Other {c}") for c in range(1591, 1600))
         seed = _psql(dsn, f"""

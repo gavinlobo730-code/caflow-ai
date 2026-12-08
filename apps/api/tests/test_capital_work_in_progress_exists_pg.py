@@ -26,6 +26,8 @@ import uuid
 
 import pytest
 
+from tests._chart_keys_before_819 import put_the_firm_wide_chart_keys_back
+
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(
@@ -58,6 +60,7 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
     try:
+        put_the_firm_wide_chart_keys_back(dsn)   # the schema the replayed migration ran against (tests/_chart_keys_before_819.py)
         seed = _psql(dsn, f"""
             INSERT INTO firms (id, name, email) VALUES ('{FIRM}', 'F1', 'f1@t.in');
             INSERT INTO clients (id, firm_id, client_name, entity_type, pan)
