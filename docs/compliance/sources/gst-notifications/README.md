@@ -31,3 +31,7 @@ cent. as may be notified". No percentage appears in the Act.
 ## Added on 05-12-2026
 
 Nine more notifications and CBIC's consolidated CGST Rules (to 26-12-2022) are in this directory as text; the table is in `../README.md` under "Added to `gst-notifications/` on 05-12-2026", and `SHA256SUMS-2026-12-05.txt` records the original PDFs.
+
+## Added on 08-12-2026
+
+Circular 246/03/2025-GST and Notification 08/2025-Central Tax, the GSTR-9C part of the annual-return late fee; the table is in `../README.md` under "Added to `gst-notifications/` on 08-12-2026", and `SHA256SUMS-2026-12-08.txt` records the original PDFs.

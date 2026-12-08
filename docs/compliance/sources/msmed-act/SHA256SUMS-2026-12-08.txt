@@ -1,0 +1,2 @@
+# SHA-256 and size of the PDF this directory's text was extracted from (08-12-2026)
+7714f89ddfa6f51fdae3b6d6702824a3b1bdad4997c145681a7a74a7a610f5ac      416436  msmed-act-2006.txt  (India Code, central Act 27 of 2006, file A2006-27.pdf, fetched by Claude on 08-12-2026)

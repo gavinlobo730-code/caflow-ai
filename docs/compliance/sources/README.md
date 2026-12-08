@@ -139,6 +139,15 @@ the checksum and size of each original PDF.
 | `cgst-rules-consolidated-to-2022-12-26-part-1.txt`, `-part-2.txt` | CBIC's consolidated CGST Rules, current only to 26-12-2022: later amendments are read from the amending notifications |
 | `73-2017-central-tax.txt`, `21-2021-central-tax.txt`, `23-2024-central-tax.txt` | the GSTR-4 and GSTR-7 late fees; fetched by Claude from the GST Council's site on 06-12-2026 (POST-A-603) |
 
+### Added to `gst-notifications/` on 08-12-2026
+Fetched by Claude on **08-12-2026** (IST); text only, `SHA256SUMS-2026-12-08.txt` records the original PDFs.
+
+| File | What it is |
+|---|---|
+| `circular-246-03-2025-gst.txt` | CBIC Circular 246/03/2025-GST (30-01-2025), from `cbic-gst.gov.in`: the s.47(2) late fee runs on the complete annual return, GSTR-9 with GSTR-9C where one is due, to the 9C's date where it came later (POST-A-600) |
+| `08-2025-central-tax.txt` | Notification 08/2025-Central Tax (23-01-2025), from `gstcouncil.gov.in`: for FY 2017-18 to 2022-23, the fee beyond the GSTR-9's date is waived where the 9C was furnished by 31-03-2025, with no refund |
+| `circular-170-02-2022-gst.txt` | CBIC Circular 170/02/2022-GST (06-07-2022), from `gstcouncil.gov.in`: GSTR-3B Table 4(B)(1) for reversals absolute and not reclaimable, 4(B)(2) for those not permanent and reclaimable, with "such as" lists (POST-A-598) |
+
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)
 and extracted to text with `pdftotext -layout`. `SHA256SUMS-2026-12-05.txt` records the
@@ -250,6 +259,28 @@ Fetched by the owner from `mahagst.gov.in` on the evening of **05-12-2026** (IST
 two rate schedules are text. **The Profession Tax (Amendment) Rules 2026 of 28-02-2026
 are kept as the PDF**, the one exception to the text-only rule here, because the Marathi
 font in it does not extract to text and it has to be read from the page images.
+
+### `gstn-faqs/` — GSTN's tutorial site
+Fetched by Claude on **08-12-2026** (IST) from `tutorial.gst.gov.in`, which answers where
+`www.gst.gov.in`'s news pages refuse an automated reader. `ims-faqs.txt` is GSTN's
+Invoice Management System FAQs (the dashboard, imports of goods and GSTIN amendments);
+the GSTR-3B walk-through's IMS step cites it by question (POST-A-598).
+`SHA256SUMS-2026-12-08.txt` records the page.
+
+### `msmed-act/` — India Code
+Fetched by Claude on **08-12-2026** (IST) from India Code (the central Act's own file,
+A2006-27.pdf). The Micro, Small and Medium Enterprises Development Act 2006 as amended:
+section 2 defines "appointed day" and "Reserve Bank" and does not define "bank rate";
+section 16 charges compound interest with monthly rests "at three times of the bank rate
+notified by the Reserve Bank" (POST-A-596).
+
+### `rbi-bank-rate/` — Reserve Bank of India
+Fetched by Claude on **08-12-2026** (IST) from `rbi.org.in`, Notifications: the RBI's
+notice of every change in the Bank Rate from 08-02-2023 to 04-12-2026, one file per
+change, named by the day it took effect. Each notice names the one before it, so the
+chain is unbroken. `domain/income_tax/msmed_interest.BANK_RATE_HISTORY` is read from
+them (POST-A-596). Add the next notice after each Monetary Policy Committee meeting that
+changes the rate, then move `BANK_RATE_CHECKED_ON`.
 
 ## How to add to this directory
 

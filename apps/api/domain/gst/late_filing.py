@@ -738,6 +738,43 @@ GSTR9_AMNESTY_FROM = date(2023, 4, 1)
 GSTR9_AMNESTY_TO = date(2023, 6, 30)
 GSTR9_AMNESTY_CAP_PAISE = 20_000_00
 
+# THE ANNUAL RETURN IS COMPLETE WHEN BOTH PARTS ARE IN (POST-A-600). CBIC Circular 246/03/2025-GST (30-01-2025), para 3.3: the
+# s.47(2) fee "is leviable for the delay in furnishing of complete annual return under section 44 ..., i.e. both FORM GSTR-9 and
+# FORM GSTR-9C (where FORM GSTR-9C is also required to be furnished)", "not separately leviable" for each, and runs to the date of
+# GSTR-9 where 9C is not required or is furnished along with it, and to "the date of furnishing of FORM GSTR-9C, if FORM GSTR-9C
+# is furnished subsequent to furnishing of FORM GSTR-9". Notification 08/2025-Central Tax (23-01-2025) waives, for FY 2017-18 to
+# 2022-23, the fee "in excess of the late fee payable ... upto the date of furnishing of FORM GSTR-9" for a person who was
+# required to furnish 9C with the return, did not, and furnished it "on or before the 31st March, 2025", with no refund of a fee
+# already paid. Both read from their official copies on 8-12-2026 and stored in docs/compliance/sources/gst-notifications.
+GSTR9C_WAIVER_YEARS = ("2017-18", "2018-19", "2019-20", "2020-21", "2021-22", "2022-23")
+GSTR9C_WAIVER_FILED_BY = date(2025, 3, 31)
+GSTR9C_RULE_SOURCE = "CBIC Circular 246/03/2025-GST, para 3.3"
+
+
+def annual_return_complete_on(*, financial_year: str, gstr9_filed_on: date, gstr9c_required: Optional[bool],
+                              gstr9c_filed_on: Optional[date]) -> tuple[date, list[str]]:
+    """The day the annual return counts as furnished for the s.47(2) fee, and what the answer had to say about it."""
+    notes: list[str] = []
+    if gstr9c_required is None:
+        notes.append("Whether a GSTR-9C is due for this year is not stated. Where it is due and was furnished after the GSTR-9, "
+                     f"the fee runs to the GSTR-9C's date ({GSTR9C_RULE_SOURCE}), so this may be understated.")
+        return gstr9_filed_on, notes
+    if not gstr9c_required:
+        return gstr9_filed_on, notes
+    if gstr9c_filed_on is None:
+        notes.append("A GSTR-9C is due and is not recorded as furnished: the annual return is not complete until it is, and the "
+                     f"fee keeps running ({GSTR9C_RULE_SOURCE}). The figure is the fee to the GSTR-9's date, the least it can be.")
+        return gstr9_filed_on, notes
+    if gstr9c_filed_on <= gstr9_filed_on:
+        return gstr9_filed_on, notes
+    if financial_year in GSTR9C_WAIVER_YEARS and gstr9c_filed_on <= GSTR9C_WAIVER_FILED_BY:
+        notes.append("Notification 08/2025-Central Tax waives the fee beyond the GSTR-9's date for this year, because the "
+                     "GSTR-9C was furnished by 31 March 2025; no fee already paid on it is refunded.")
+        return gstr9_filed_on, notes
+    notes.append(f"The GSTR-9C was furnished after the GSTR-9, so the annual return was complete on {gstr9c_filed_on.isoformat()}"
+                 f" and the fee runs to that day ({GSTR9C_RULE_SOURCE}).")
+    return gstr9c_filed_on, notes
+
 GAP_STATE_TURNOVER_NOT_HELD = "gst_state_turnover_not_held"
 
 SECTION_47_1_STATUTORY_PER_DAY_PAISE = 200_00
@@ -919,6 +956,8 @@ def late_fee(
     aggregate_turnover_paise: Optional[int] = None,
     state_turnover_paise: Optional[int] = None,
     tax_period_start: Optional[date] = None,
+    gstr9c_required: Optional[bool] = None,
+    gstr9c_filed_on: Optional[date] = None,
 ) -> LateFee | dict:
     """§47 — the notified fee where it is held, a named refusal where it is not.
 
@@ -943,10 +982,18 @@ def late_fee(
     # is a different function rather than a fourth row in the table — see the
     # comment above GSTR9_FEE_BANDS.
     if kind == "gstr9":
-        return _annual_late_fee(
-            financial_year=fy, days=days, filed_on=filed_on,
+        complete_on, notes = annual_return_complete_on(
+            financial_year=fy, gstr9_filed_on=filed_on, gstr9c_required=gstr9c_required, gstr9c_filed_on=gstr9c_filed_on)
+        out = _annual_late_fee(
+            financial_year=fy, days=days_late(due_date, complete_on), filed_on=complete_on,
             aggregate_turnover_paise=aggregate_turnover_paise,
             state_turnover_paise=state_turnover_paise)
+        if notes and isinstance(out, LateFee):
+            from dataclasses import replace
+            out = replace(out, caveats=tuple(out.caveats) + tuple(notes))
+        elif notes and isinstance(out, dict):
+            out = {**out, "notes": notes}
+        return out
     key = (kind, fy)
     rate = LATE_FEE_RATES.get(key)
     # APRIL AND MAY 2021 ARE IN FY 2021-22 AND OUTSIDE 19/2021 AND 20/2021.

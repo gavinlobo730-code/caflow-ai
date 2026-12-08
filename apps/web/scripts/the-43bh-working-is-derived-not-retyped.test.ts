@@ -59,9 +59,9 @@ test("MSMED §16 is shown, and its refusal is not a nil", () => {
   // of the two numbers.
   assert.match(PAGE, /msmed_interest/,
     "the §16 working must reach the screen");
-  // Nothing here holds the Bank Rate — it moves by RBI notification partway
-  // through a year — so it is the CA's own figure, typed, and a missing one
-  // means the server REFUSES with a sentence rather than reporting zero.
+  // The Bank Rate is the server's, read from the RBI's own notices, or the
+  // CA's own figure, typed; where neither answers, the server REFUSES with a
+  // sentence rather than reporting zero.
   assert.match(PAGE, /bpsFromPercentInput/,
     "a typed percentage goes through the one parser, never a bare parseFloat");
   assert.doesNotMatch(PAGE, /\b6\.75\b(?!")/,

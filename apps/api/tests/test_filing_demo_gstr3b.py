@@ -20,10 +20,10 @@ WHAT IS SPECIFIC TO GSTR-3B AND PINNED HERE
       GSTR-2B and therefore Table 4(A). The stage is pinned here as a RULE, not
       as a spelling: the practical advice (open IMS before Table 4, the four
       actions, the link to 4(A)) is present; every statement of how IMS behaves
-      carries a hedge ("as reported in GSTN's advisory and FAQs", "confirm on
-      the portal") because none was read from a primary source; no rule,
-      notification, section or effective date is cited for it; and the two
-      trade-press claims it must NOT repeat stay out.
+      cites the question of GSTN's IMS FAQs it comes from (read 8-12-2026 and
+      stored, POST-A-598), and every cited question exists there; the one
+      statement resting on a notice not stored says so and keeps a hedge; and
+      the two trade-press claims it must NOT repeat stay out.
     - The demo is gated on the SAME status the screen gates its button on:
       ca_approved. A submitted return already carries its real ARN.
     - Every figure is integer paise read off the saved gstr3b_returns record —
@@ -36,6 +36,7 @@ whose scans walk the whole services/filing_demo package. Run the two together.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 
 import pytest
 
@@ -197,31 +198,40 @@ def test_follows_the_portal_sequence_including_the_payment_stage():
 #
 # THE RULE, NOT A SPELLING. How IMS behaves (what silence does, when the draft
 # 2B is generated, recomputing, how long Pending waits, what a rejected credit
-# note does to the supplier) was graded [S-gov]/[S]/[U] from search summaries
-# of GSTN's advisory and FAQs and never read from a primary source, so the
-# walk-through shown to practising CAs must not state it as fact. What these
-# tests hold is therefore (1) the practical advice is there, (2) every
-# statement of a portal mechanic carries a hedge, and (3) no rule,
-# notification, section or effective date is cited for IMS. They do not pin
-# any sentence, so a reworded hedge passes and an unhedged new sentence fails.
+# note does to the supplier) is GSTN's IMS FAQs, read on 8-12-2026 and stored
+# in docs/compliance/sources/gstn-faqs/ims-faqs.txt (POST-A-598). What these
+# tests hold is (1) the practical advice is there, (2) every sentence stating a
+# portal mechanic cites the FAQ question it comes from, or keeps a hedge where
+# it rests on a notice not stored, (3) every cited question exists in the
+# stored FAQs, and (4) the only statutory citation is section 16(4), which the
+# FAQs themselves name. They pin no sentence, so a reworded citation passes and
+# an uncited new sentence fails.
 
+FAQS = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gstn-faqs"
+        / "ims-faqs.txt").read_text(encoding="utf-8")
 HEDGE_MARKERS = ("as reported in", "as reported,", "confirm on the portal")
+FAQ_CITE = re.compile(r"\bQ(\d+)\b")
 # A portal mechanic: what IMS or GSTR-2B generation DOES, as opposed to the
 # advice to open it. Stems, so "recomputed", "generated" and "waits" all count.
 MECHANIC = re.compile(
     r"deem|recomput|generat|\b14th\b|window|\bwait|stays on|kept out|"
-    r"treated as|reaches", re.IGNORECASE)
-# A statutory citation or effective date: the things this stage may not carry
-# until a person has read them.
+    r"treated as|reaches|goes to|auto-populates", re.IGNORECASE)
+# A statutory citation or effective date.
 CITATION = re.compile(
-    r"\bRule\s+\d|\bNotification\s+\d|\b\d+/20\d\d\b|§\s*\d|\bsection\s+\d|"
+    r"\bRule\s+\d|\bNotification\s+\d|\b\d+/20\d\d\b|§\s*\d|\bsection\s+\d+(?:\(\d+\))?|"
     r"\bwith effect from\b|\bsubstituted\b|\b\d{2}-\d{2}-\d{4}\b",
     re.IGNORECASE)
+# Read in the FAQs themselves (Q14, Q21: "the timeline prescribed in Section 16(4) of CGST Act").
+CITATIONS_THE_FAQS_MAKE = {"section 16(4)"}
 
 
 def _hedged(text: str) -> bool:
     low = text.lower()
     return any(m in low for m in HEDGE_MARKERS)
+
+
+def _cited(text: str) -> bool:
+    return bool(FAQ_CITE.search(text))
 
 
 def _sentences(text: str) -> list[str]:
@@ -234,9 +244,9 @@ def _ims_units(ims: dict) -> list[str]:
     return [ims["note"]] + [r[1]["text"] for r in ims["rows"]]
 
 
-def _unhedged_mechanics(units: list[str]) -> list[str]:
+def _uncited_mechanics(units: list[str]) -> list[str]:
     return [s for u in units for s in _sentences(u)
-            if MECHANIC.search(s) and not _hedged(s)]
+            if MECHANIC.search(s) and not (_cited(s) or _hedged(s))]
 
 
 def _citations(units: list[str]) -> list[str]:
@@ -262,39 +272,45 @@ def test_the_ims_stage_teaches_the_four_actions_and_the_practical_advice():
     assert "PracticeSync does not act on IMS" in note
 
 
-def test_every_statement_of_how_ims_behaves_is_hedged():
-    """The rule: a sentence that states a portal mechanic carries a hedge
-    ("as reported in GSTN's advisory and FAQs", "confirm on the portal"), and
-    so does every row's effect cell, however short. The note must still carry
-    the recompute advice (the step that silently loses an ITC decision)
-    rather than dropping it to be safe."""
+def test_every_statement_of_how_ims_behaves_cites_the_faq_it_comes_from():
+    """The rule: a sentence that states a portal mechanic names the question of
+    GSTN's IMS FAQs it comes from, or, resting on a notice not stored, keeps a
+    hedge. The note must still carry the recompute advice (the step that
+    silently loses an ITC decision) rather than dropping it."""
     ims = _stage(_build(), "Before Table 4")
-    unhedged = _unhedged_mechanics(_ims_units(ims))
-    assert not unhedged, (
-        "these sentences state how IMS behaves with no hedge; say 'as "
-        "reported in GSTN's advisory and FAQs' or 'confirm on the portal': "
-        f"{unhedged}")
-    for unit in _ims_units(ims):
-        assert _hedged(unit), f"an IMS statement with no hedge at all: {unit!r}"
-    assert "recomput" in ims["note"].lower(), (
-        "the timing advice (an action after the draft is generated reaches "
-        "Table 4 only if GSTR-2B is recomputed) is the practical half")
+    uncited = _uncited_mechanics(_ims_units(ims))
+    assert not uncited, f"these sentences state how IMS behaves and cite no FAQ question: {uncited}"
+    assert "recomput" in ims["note"].lower()
     assert "14th" in ims["note"]
 
 
-def test_the_ims_stage_cites_no_rule_notification_section_or_effective_date():
-    """None of the section substitution, the notification that brought it into
-    force, the rule on a rejected credit note or the dates attached to them
-    has been read from a primary source here, so the walk-through names none
-    of them. When a person reads them, this is the test they delete."""
+def test_every_cited_faq_question_exists_and_says_what_it_is_cited_for():
+    faq = " ".join(FAQS.split())
     ims = _stage(_build(), "Before Table 4")
-    assert _citations(_ims_units(ims)) == []
+    cited = {int(n) for u in _ims_units(ims) for n in FAQ_CITE.findall(u)}
+    assert cited, "the stage cites no FAQ"
+    for n in cited:
+        assert re.search(rf"(?:^|\s){n}\. [A-Z]", faq), f"Q{n} is not in the stored FAQs"
+    # The four things a CA is told, in the FAQs' own words.
+    assert "records with “No Action” will be deemed accepted at the time of GSTR-2B generation" in faq
+    assert "GSTR-2B will continue to be generated on 14th of every month" in faq
+    assert "there is no restriction on number of times such GSTR-2B can be recomputed" in faq
+    assert "till the time timeline prescribed in Section 16(4) of CGST Act" in faq
+    assert "the corresponding liability will be added to the supplier liability in the GSTR 3B of subsequent tax period" in faq
+
+
+def test_the_ims_stage_cites_only_what_the_faqs_themselves_name():
+    """No rule, notification, effective date or section beyond the one the FAQs
+    cite. The section substitution and the notification that brought IMS into
+    force are still unread here."""
+    ims = _stage(_build(), "Before Table 4")
+    assert {c.lower() for c in _citations(_ims_units(ims))} <= CITATIONS_THE_FAQS_MAKE
 
 
 def test_the_ims_detectors_catch_the_copy_that_was_removed():
-    """The negative control, kept: the rule's two detectors must flag the
-    sentences the stage used to carry, or the tests above could pass on a
-    stage that states everything as fact."""
+    """The negative control, kept: the detectors must flag sentences that state
+    a mechanic with no source, and the statutory citations the stage may not
+    carry."""
     old_units = [
         "CGST Act §38 was substituted with effect from 01-10-2025 "
         "(Notification 16/2025-Central Tax) and this is now the route by "
@@ -309,12 +325,9 @@ def test_the_ims_detectors_catch_the_copy_that_was_removed():
         "The draft GSTR-2B is cut on the 14th of the following month, and "
         "there is no limit on recomputing before filing.",
     ]
-    assert len(_unhedged_mechanics(old_units)) >= 4
+    assert len(_uncited_mechanics(old_units)) >= 4
     assert len(_citations(old_units)) >= 5
-    hedged_version = (
-        "As reported in GSTN's advisory and FAQs, a record with no action is "
-        "treated as accepted when GSTR-2B is generated; confirm on the portal.")
-    assert _unhedged_mechanics([hedged_version]) == []
+    assert _uncited_mechanics(["A record with no action is deemed accepted when GSTR-2B is generated (Q10)."]) == []
 
 
 def test_the_ims_stage_does_not_repeat_the_trade_presss_two_wrong_claims():
@@ -325,7 +338,9 @@ def test_the_ims_stage_does_not_repeat_the_trade_presss_two_wrong_claims():
     ims = _stage(_build(), "Before Table 4")
     text = str(ims)
     assert "deemed rejection" not in text.lower()
-    assert "mandatory" not in text.lower(), (
+    # Recomputing GSTR-2B is mandatory after a late action (FAQ Q29); using IMS is not shown to be.
+    assert not re.search(r"IMS (?:is|became|has become) (?:now )?mandatory|mandatory to (?:use|act on) IMS",
+                         text, re.IGNORECASE), (
         "the mandatoriness of IMS is unestablished; the stage teaches what "
         "the CA must DO, not a compulsion nobody has shown")
 

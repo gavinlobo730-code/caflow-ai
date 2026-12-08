@@ -10,9 +10,11 @@ WHY THIS IS A SEPARATE NUMBER (PUR-15's remaining half)
 
     A working that reports only the add-back reports the smaller of the two.
 
-⚠️ EVERY CONSTANT AND EVERY SECTION IS `[S]`-GRADED -- egress is refused at
-this environment's proxy -- so each is pinned EXACTLY here. A later correction
-is then a deliberate edit with a failing test in front of it, never a drift.
+Sections 2, 16, 22 and 23 were read on 8-12-2026 from the Act on India Code,
+and the Bank Rate table from the RBI's own notices
+(tests/test_the_bank_rate_is_read_from_the_rbis_own_notices.py). Each constant
+is pinned EXACTLY here, so a later correction is a deliberate edit with a
+failing test in front of it, never a drift.
 
 NEGATIVE CONTROLS
   * Make `compound_interest_paise` simple interest (drop the exponent) and
@@ -20,9 +22,9 @@ NEGATIVE CONTROLS
     over a year the gap is 198 rupees on a 10,000 rupee principal, and it
     widens with the delay.
   * Return a rate instead of None from `interest_refusal` and
-    `test_the_bank_rate_is_refused_and_never_guessed` fails -- which is the
-    whole design, because a guessed rate is wrong BY A FACTOR OF THREE in
-    whichever direction it is wrong.
+    `test_the_bank_rate_is_refused_and_never_guessed` fails -- because a
+    guessed rate is wrong BY A FACTOR OF THREE in whichever direction it is
+    wrong; the only rates the module holds are the RBI's own notices.
   * Round the charge DOWN and the rounding test fails.
 """
 from __future__ import annotations
@@ -62,12 +64,13 @@ def test_the_bank_rate_is_refused_and_never_guessed():
     assert "repo rate" in m.BANK_RATE_IS_NOT_HELD
 
 
-def test_no_bank_rate_is_stored_anywhere_in_the_module():
-    """A registry entry would be a figure nobody here read off a notification.
+def test_no_bank_rate_is_stored_anywhere_in_the_module_but_the_rbis_notices():
+    """A figure nobody read off a notice would be a guess, and §16 triples it.
 
     Stated as a property rather than as a spelling: no module-level constant
     holds a plausible rate. `BANK_RATE_MULTIPLE` and `RESTS_PER_YEAR` are the
-    section's own integers and are allowlisted by name.
+    section's own integers and are allowlisted by name; the only rates are the
+    entries of `BANK_RATE_HISTORY`, each naming the RBI notice it was read from.
     """
     allowed = {"BANK_RATE_MULTIPLE", "RESTS_PER_YEAR"}
     numeric = {
@@ -75,6 +78,7 @@ def test_no_bank_rate_is_stored_anywhere_in_the_module():
         if k.isupper() and isinstance(v, (int, float)) and k not in allowed
     }
     assert numeric == {}, f"a rate crept into the module: {numeric}"
+    assert all(c.notice.startswith("RBI/") for c in m.BANK_RATE_HISTORY)
 
 
 # ── Compounding, which is the thing simple interest gets wrong ───────────────
@@ -206,13 +210,14 @@ def test_a_settled_amount_stops_at_the_payment_date():
 def test_without_a_rate_the_working_survives_and_the_charge_is_named():
     """A screen that shows nothing until a rate is recorded teaches the CA the
     feature is broken. Which bills are accruing, and since when, is useful
-    before anybody looks anything up."""
-    r = m.compute([_amount()], financial_year="2025-26", as_at=date(2026, 7, 2))
+    before anybody looks anything up. With no rate typed, a delay during which
+    the RBI changed the Bank Rate is not charged from the table."""
+    r = m.compute([_amount()], financial_year="2025-26", as_at=date(2026, 11, 2))
     assert r.interest_paise is None
     assert r.charged_rate_bps is None
     row = r.amounts[0]
     assert row.interest_paise is None
-    assert row.months == 6                      # the working is intact
+    assert row.months == 10                     # the working is intact
     assert m.BANK_RATE_IS_NOT_HELD in r.gaps
     assert r.gaps[0] == m.BANK_RATE_IS_NOT_HELD, "the refusal comes first"
 

@@ -2443,8 +2443,9 @@ def msme_section_43bh(
     bank_rate_bps: Annotated[Optional[int], Query(
         ge=0, le=5000,
         description="RBI Bank Rate over the delay, in basis points (675 = 6.75%). "
-                    "MSMED §16 charges THREE TIMES this. Omit it and the §16 "
-                    "working still comes back, with the charge refused and named.",
+                    "MSMED §16 charges THREE TIMES this. Omit it and each amount "
+                    "takes the rate from the RBI's own notices where one rate covers "
+                    "its period, and is refused and named where the RBI changed it.",
     )] = None,
     current_user: dict = Depends(rbac("income_tax", "compute")),
 ):
@@ -2477,12 +2478,13 @@ def msme_section_43bh(
     independent. A working that reports only the deferral reports the smaller
     figure.
 
-    **THE BANK RATE IS NOT HELD HERE AND IS NOT GUESSED.** It moves by RBI
-    notification partway through a year and a delay spanning a change is
-    governed by more than one, so `bank_rate_bps` is the CA's own figure — the
-    shape `public.dtaa_treaty_rates` uses for a treaty rate. Omit it and the
-    working still names which bills are accruing, from when and over how many
-    monthly rests, with the charge itself refused in `gaps`.
+    **THE BANK RATE IS READ FROM THE RBI'S OWN NOTICES, AND A TYPED RATE WINS**
+    (POST-A-596). `domain/income_tax/msmed_interest.BANK_RATE_HISTORY` holds
+    every change since 8 February 2023. Omitted, each amount whose charged period
+    lies inside one rate is charged at it; one during which the RBI changed the
+    rate is refused in `gaps`, because section 16 does not say which rate
+    governs it. The working still names which bills are accruing, from when and
+    over how many monthly rests.
 
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal. This
     # computes a working for the tax computation; it writes nothing.
@@ -2789,8 +2791,8 @@ def form_3cd_register(
                           "clause 8 (§44AB), and never inferred from turnover"),
     bank_rate_bps: Optional[int] = Query(
         None, description="RBI Bank Rate over the delay, for clause 22's "
-                          "MSMED §16 interest — not held here, refused if "
-                          "omitted"),
+                          "MSMED §16 interest — omitted, the RBI's own notices "
+                          "are used where one rate covers the period"),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """The 44-clause register: every clause this product can honestly answer,

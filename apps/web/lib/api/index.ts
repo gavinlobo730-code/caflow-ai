@@ -1306,8 +1306,8 @@ export interface MSME43BHBill {
 }
 
 /** One principal that missed MSMED §15, with §16's own clock on it.
- *  `interest_paise` is null where no Bank Rate was supplied — the working
- *  (which bills, from when, how many rests) survives the refusal. */
+ *  `interest_paise` is null where no Bank Rate could be said for its period —
+ *  the working (which bills, from when, how many rests) survives the refusal. */
 export interface MSMEDInterestAmount {
   bill_id: string;
   bill_no: string | null;
@@ -1324,6 +1324,10 @@ export interface MSMEDInterestAmount {
   interest_paise: number | null;
   still_running: boolean;
   reason: string;
+  /** The Bank Rate this amount was charged at, and whether the CA typed it
+   *  ("recorded") or it came from the RBI's own notices ("rbi_notices"). */
+  bank_rate_bps?: number | null;
+  rate_source?: "recorded" | "rbi_notices" | null;
 }
 
 /** MSMED §16 — compound interest with monthly rests at THREE TIMES the RBI
@@ -1331,14 +1335,16 @@ export interface MSMEDInterestAmount {
  *  §43B(h)'s add-back: that defers a deduction, §23 denies this one outright,
  *  so paying it never releases it and the two are independent.
  *
- *  `bank_rate_bps` is null unless the CA supplied one. Nothing in the product
- *  holds the Bank Rate — it moves by RBI notification partway through a year
- *  and a delay spanning a change is governed by more than one — so a null
- *  `interest_paise` is a REFUSAL naming what to look up, never a nil charge. */
+ *  `bank_rate_bps` is the rate the CA supplied, or null. With none, each
+ *  amount takes the RBI Bank Rate from the RBI's own notices where one rate
+ *  covers its period (`bank_rate_source` "rbi_notices"); where the RBI changed
+ *  it during the period the amount is refused, so a null `interest_paise` is a
+ *  REFUSAL naming what to look up, never a nil charge (POST-A-596). */
 export interface MSMEDInterest {
   financial_year: string;
   as_at: string | null;
   bank_rate_bps: number | null;
+  bank_rate_source?: "recorded" | "rbi_notices" | null;
   charged_rate_bps: number | null;
   interest_paise: number | null;
   amounts: MSMEDInterestAmount[];

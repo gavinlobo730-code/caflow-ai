@@ -63,12 +63,10 @@ export default function MSME43BHPage() {
   const [working, setWorking] = useState<MSME43BHWorking | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // MSMED §16 charges THREE TIMES the RBI Bank Rate, and nothing in this
-  // product holds that rate: it moves by notification partway through a year,
-  // so a delay spanning a change is governed by more than one. It is the CA's
-  // own figure, typed here — the shape the DTAA treaty rates use. Empty means
-  // the server refuses the charge and names what to look up, which is a
-  // different thing from a nil charge.
+  // MSMED §16 charges THREE TIMES the RBI Bank Rate. Empty means the server
+  // takes it from the RBI's own notices where one rate covers a bill's period,
+  // and refuses the charge, naming what to look up, where the RBI changed it
+  // during the period (POST-A-596). A rate typed here replaces the notices.
   const [bankRate, setBankRate] = useState("");
 
   useEffect(() => { getClients().then(setClients).catch(() => setClients([])); }, []);
@@ -159,8 +157,8 @@ export default function MSME43BHPage() {
           <input
             id="bank-rate"
             inputMode="decimal"
-            placeholder="6.75"
-            title="MSMED §16 charges three times this. Not the repo rate and not a lending rate."
+            placeholder="RBI"
+            title="Leave empty to use the RBI's own notices of each change. MSMED §16 charges three times this. Not the repo rate and not a lending rate."
             className="w-[90px] border border-ps-border rounded-lg px-3 py-2 text-sm tabular-nums outline-none focus:border-brand"
             value={bankRate}
             onChange={e => setBankRate(e.target.value)}
@@ -310,10 +308,10 @@ export default function MSME43BHPage() {
  *            then disallows that interest outright — so paying it never
  *            releases it, and it is owed to somebody else entirely.
  *
- * THE CHARGE IS NULL WHERE NO BANK RATE WAS GIVEN, AND A NULL IS NOT A NIL.
- * Nothing in this product holds the Bank Rate: it moves by RBI notification
- * partway through a year, so a delay spanning a change is governed by more
- * than one. The working still renders — which bills are accruing, since when,
+ * THE CHARGE IS NULL WHERE NO BANK RATE COULD BE SAID, AND A NULL IS NOT A NIL.
+ * With no rate typed, the server takes the RBI's own notices where one rate
+ * covers a bill's period and refuses where the RBI changed it during the
+ * period. The working still renders — which bills are accruing, since when,
  * over how many rests — because that is useful before anybody looks a rate up,
  * and a panel that shows nothing until a figure is typed reads as broken.
  */
@@ -343,7 +341,9 @@ function MsmedInterestPanel({ interest }: { interest: MSMEDInterest }) {
               MSMED §16 — interest owed to the supplier
             </p>
             <p className="text-xs text-ps-label mt-0.5">
-              Compound interest with monthly rests, at three times the RBI Bank Rate.
+              Compound interest with monthly rests, at three times the RBI Bank Rate
+              {interest.bank_rate_source === "recorded" ? " recorded here" : ""}
+              {interest.bank_rate_source === "rbi_notices" ? " from the RBI's own notices" : ""}.
               {charged !== null && (
                 <> Charged at <strong className="tabular-nums">
                   {(charged / 100).toFixed(2)}%

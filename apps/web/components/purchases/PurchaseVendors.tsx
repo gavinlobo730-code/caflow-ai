@@ -1035,11 +1035,14 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       <option value="aop_boi">Association of persons / body of individuals</option>
                       <option value="firm_llp">Firm or LLP</option>
                       <option value="co_operative">Co-operative society</option>
+                      <option value="individual_huf_s202">Individual or HUF taxed under section 202 (the new regime)</option>
+                      <option value="aop_boi_s202">Association of persons / body of individuals taxed under section 202</option>
+                      <option value="aop_of_companies">Association of persons of companies only</option>
                     </select>
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Firm/LLP and co-operative are recordable but not yet rateable — this
-                      software does not hold Part II&apos;s ladder for them, and will say so
-                      rather than guess.
+                      From FY 2026-27 every class has its ladder. For FY 2025-26 a firm or LLP, a co-operative and the
+                      three finer classes are recordable but not rateable: this software does not hold that year&apos;s
+                      Part II ladder for them, and will say so rather than guess.
                     </p>
                   </div>
                   <div>
