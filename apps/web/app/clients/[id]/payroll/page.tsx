@@ -24,6 +24,7 @@ import { toCsv } from "@/lib/table/process";
 import { api } from "@/lib/api";
 import type { AnnexureIIResponse, ApiResp } from "@/lib/api";
 import { financialYearOfMonth } from "@/lib/dates/periods";
+import { runsInFinancialYear } from "@/lib/payroll/runsInYear";
 import { SalaryTdsCertificatesPanel } from "@/components/payroll/SalaryTdsCertificatesPanel";
 import { DisburseModal } from "@/components/payroll/DisburseModal";
 import EmployeeDrawer from "@/components/payroll/EmployeeDrawer";
@@ -310,7 +311,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
     </div>
   );
 
-  const latest = runs[0];
+  const latest = runs[0], thisYear = financialYearOfMonth(null);   // the card counts this financial year's runs (POST-A-686)
 
   return (
     <div className="p-5 space-y-5">
@@ -318,7 +319,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
         <StatCard icon={<Users size={14} className="text-blue-600" />} label="Active Employees" value={employees.length} />
         <StatCard icon={<IndianRupee size={14} className="text-emerald-600" />} label="Last Month Gross" value={latest ? fmt(latest.total_gross_paise) : "—"} />
         <StatCard icon={<CreditCard size={14} className="text-violet-600" />} label="Last Month Net" value={latest ? fmt(latest.total_net_paise) : "—"} />
-        <StatCard icon={<FileText size={14} className="text-amber-600" />} label="Runs This Year" value={runs.length} />
+        <StatCard icon={<FileText size={14} className="text-amber-600" />} label={`Runs in FY ${thisYear}`} value={runsInFinancialYear(runs, thisYear)} />
       </div>
 
       {latest && (
@@ -1314,7 +1315,6 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
     </div>
   );
 }
-
 
 // ─── Release — lock, pay, reverse. One lifecycle, one place. ─────────────────
 //

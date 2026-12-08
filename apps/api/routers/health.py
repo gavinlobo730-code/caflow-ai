@@ -54,6 +54,8 @@ from domain.health.overrides import apply_overrides, as_payload
 from domain.practice.compliance_overdue import FILED, SETTLED, overdue_records
 from core import db_provider
 from core.db_provider import privileged_for
+from core.db_paging import fetch_all
+from domain.banking import reconciliation_age as bank_age
 
 router = APIRouter(prefix="/api/health", tags=["health"])
 
@@ -181,6 +183,47 @@ def _bank_db(db):
     return _service_db() or db
 
 
+def _bank_gap_db(db, client_id: str, firm_id: str, before: date) -> Optional[bank_age.Gap]:
+    """The earliest bank line dated before `before` that the bank is not reconciled for, or None (POST-A-683).
+
+    `domain/banking/reconciliation_age` says what counts and why: a line nobody has dealt with, or a posted line no completed
+    reconciliation of its account covers. A set-aside line and a ticked one never count. Every read goes through `_bank_db`, so a
+    person whose Banking is blocked does not read a clean bank (POST-A-005). Each read of the lines is one row at most."""
+    bank = _bank_db(db)
+
+    def _lines():
+        return (_bank_db(db).table("bank_transactions").select("transaction_date")
+                .eq("firm_id", firm_id).eq("client_id", client_id).eq("reconciled", False)
+                .lt("transaction_date", before.isoformat()))
+
+    open_row = (_lines().or_(bank_age.open_state_filter())
+                .order("transaction_date").limit(1).execute().data or [None])[0]
+    gaps = [bank_age.gap_from_row(open_row, not_entered=True)]
+
+    statements = fetch_all(lambda: bank.table("bank_statements").select("id, bank_account_id")
+                           .eq("firm_id", firm_id).eq("client_id", client_id), label="health.bank_statements")
+    completed = fetch_all(lambda: bank.table("bank_reconciliations").select("id, bank_account_id, period_start, period_end")
+                          .eq("firm_id", firm_id).eq("client_id", client_id).eq("status", "completed"),
+                          label="health.bank_reconciliations")
+    spans = bank_age.covered_spans(completed)
+    by_account: dict[Optional[str], list[str]] = {}
+    for s in statements:
+        by_account.setdefault(s.get("bank_account_id"), []).append(str(s["id"]))
+    for account, ids in by_account.items():
+        outside = bank_age.outside_filter(spans.get(account, []))
+        for i in range(0, len(ids), 100):
+            q = _lines().in_("entry_state", list(bank_age.POSTED_STATES)).in_("statement_id", ids[i:i + 100])
+            if outside:
+                q = q.or_(outside)
+            row = (q.order("transaction_date").limit(1).execute().data or [None])[0]
+            gaps.append(bank_age.gap_from_row(row, not_entered=False))
+    # A line with no statement belongs to no account, so no reconciliation can cover it.
+    loose = (_lines().in_("entry_state", list(bank_age.POSTED_STATES)).is_("statement_id", "null")
+             .order("transaction_date").limit(1).execute().data or [None])[0]
+    gaps.append(bank_age.gap_from_row(loose, not_entered=False))
+    return bank_age.earliest(*gaps)
+
+
 
 
 # ─── Pydantic Models ──────────────────────────────────────────────────────────
@@ -238,10 +281,11 @@ def _detect_hard_override_mock(client_id: str) -> Optional[str]:
     return None
 
 
-def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
+def _detect_hard_override_with_reason_db(db, client_id: str, firm_id: str) -> tuple[Optional[str], Optional[str]]:
     """
     Check all hard override conditions (Product Bible Chapter 16).
-    Returns the first matching override key, or None.
+    Returns the first matching override key and the sentence the screen shows for it, or (None, None). The sentence is the
+    key's from HARD_OVERRIDE_REASONS, except where the rule can say more (the bank's names the month, POST-A-683).
     Integer date arithmetic only.
     """
     today = ist_today()
@@ -253,7 +297,7 @@ def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
     try:
         missed = db.table("government_notices").select("id").eq("firm_id", firm_id).eq("client_id", client_id).in_("status", ["open", "in_progress"]).lt("response_due_date", today.isoformat()).limit(1).execute().data or []
         if missed:
-            return "notice_deadline_missed"
+            return "notice_deadline_missed", HARD_OVERRIDE_REASONS["notice_deadline_missed"]
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.1", firm_id=firm_id, client_id=client_id)
 
@@ -293,7 +337,7 @@ def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
             ordered = sorted(set(nums))
             for i in range(len(ordered) - 1):
                 if ordered[i + 1] == ordered[i] + 1:
-                    return "advance_tax_2_consecutive"
+                    return "advance_tax_2_consecutive", HARD_OVERRIDE_REASONS["advance_tax_2_consecutive"]
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.2", firm_id=firm_id, client_id=client_id)
 
@@ -313,7 +357,7 @@ def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
                 continue
             due_m, due_y = (m + 1, y) if m < 12 else (1, y + 1)
             if (today - date(due_y, due_m, 20)).days > 61:
-                return "gstr3b_overdue_2months"
+                return "gstr3b_overdue_2months", HARD_OVERRIDE_REASONS["gstr3b_overdue_2months"]
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.3", firm_id=firm_id, client_id=client_id)
 
@@ -329,16 +373,16 @@ def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
                .not_.in_("status", list(SETTLED))
                .lt("due_date", six_months_ago).limit(1).execute().data or [])
         if itr:
-            return "itr_overdue_6months"
+            return "itr_overdue_6months", HARD_OVERRIDE_REASONS["itr_overdue_6months"]
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.4", firm_id=firm_id, client_id=client_id)
 
-    # 5. Bank reconciliation not done > 6 months
+    # 5. Bank reconciliation not done > 6 months: a line nobody has dealt with, or a posted line no completed reconciliation
+    # covers, dated more than 183 days ago. A set-aside line is not one (POST-A-683, `domain/banking/reconciliation_age`).
     try:
-        six_months_ago = (today - timedelta(days=183)).isoformat()
-        unreconciled = _bank_db(db).table("bank_transactions").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("reconciled", False).lt("transaction_date", six_months_ago).limit(1).execute().data or []
-        if unreconciled:
-            return "bank_recon_6months"
+        gap = _bank_gap_db(db, client_id, firm_id, today - timedelta(days=183))
+        if gap:
+            return "bank_recon_6months", f"{HARD_OVERRIDE_REASONS['bank_recon_6months']}: {gap.sentence()}"
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.5", firm_id=firm_id, client_id=client_id)
 
@@ -347,11 +391,16 @@ def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
         fourteen_days_ago = (today - timedelta(days=14)).isoformat()
         critical_insight = db.table("ai_insights").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("severity", "critical").eq("status", "open").lt("created_at", fourteen_days_ago).limit(1).execute().data or []
         if critical_insight:
-            return "critical_ai_insight_14d"
+            return "critical_ai_insight_14d", HARD_OVERRIDE_REASONS["critical_ai_insight_14d"]
     except Exception as exc:
         capture_soft_failure(exc, operation="health.detect_hard_override_db.6", firm_id=firm_id, client_id=client_id)
 
-    return None
+    return None, None
+
+
+def _detect_hard_override_db(db, client_id: str, firm_id: str) -> Optional[str]:
+    """The first matching override key, or None (the sentence is `_detect_hard_override_with_reason_db`'s)."""
+    return _detect_hard_override_with_reason_db(db, client_id, firm_id)[0]
 
 
 # ─── Dimension score helpers ──────────────────────────────────────────────────
@@ -412,16 +461,13 @@ def _dim_accounting_quality_db(db, client_id: str, firm_id: str) -> int:
     score = 100
     today = ist_today()
 
+    # The bank's reconciliation age is the one rule the six-month override asks (`_bank_gap_db`, POST-A-683): a set-aside line,
+    # or a posted line its month's completed reconciliation covers, takes nothing off.
     try:
-        cutoff_30 = (today - timedelta(days=30)).isoformat()
-        cutoff_90 = (today - timedelta(days=90)).isoformat()
-        old_90 = _bank_db(db).table("bank_transactions").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("reconciled", False).lt("transaction_date", cutoff_90).limit(1).execute().data or []
-        if old_90:
+        if _bank_gap_db(db, client_id, firm_id, today - timedelta(days=90)):
             score -= 50
-        else:
-            old_30 = _bank_db(db).table("bank_transactions").select("id").eq("firm_id", firm_id).eq("client_id", client_id).eq("reconciled", False).lt("transaction_date", cutoff_30).limit(1).execute().data or []
-            if old_30:
-                score -= 30
+        elif _bank_gap_db(db, client_id, firm_id, today - timedelta(days=30)):
+            score -= 30
     except Exception as exc:
         capture_soft_failure(exc, operation="health.dim_accounting_quality_db", firm_id=firm_id, client_id=client_id)
 
@@ -696,7 +742,7 @@ def _calculate_scores_db(db, client_id: str, firm_id: str) -> dict:
                                as_at=ist_today())
     dim_scores = _applied.scores
     overall_score = _applied.overall_score
-    hard_override = _detect_hard_override_db(db, client_id, firm_id)
+    hard_override, hard_override_reason = _detect_hard_override_with_reason_db(db, client_id, firm_id)
     band = _grade(overall_score)
     if hard_override:
         band = "Critical"
@@ -718,7 +764,7 @@ def _calculate_scores_db(db, client_id: str, firm_id: str) -> dict:
         "health_grade":   band,
         "trend":          "+0",
         "hard_override":  hard_override,
-        "hard_override_reason": HARD_OVERRIDE_REASONS.get(hard_override) if hard_override else None,
+        "hard_override_reason": hard_override_reason,
         "is_critical":    is_critical(overall_score, hard_override),
         "is_at_risk":     is_at_risk(overall_score),
         # Legacy flat columns kept for backward-compat with existing DB schema
@@ -802,11 +848,10 @@ def _dimension_detail_db(db, client_id: str, firm_id: str, dimension: str) -> li
 
     elif dimension == "accounting_quality":
         try:
-            cutoff_30 = (today - timedelta(days=30)).isoformat()
-            old = _bank_db(db).table("bank_transactions").select("id, transaction_date").eq("firm_id", firm_id).eq("client_id", client_id).eq("reconciled", False).lt("transaction_date", cutoff_30).limit(1).execute().data or []
-            if old:
+            gap = _bank_gap_db(db, client_id, firm_id, today - timedelta(days=30))
+            if gap:
                 factors.append({
-                    "label": "Unreconciled bank transactions > 30 days old",
+                    "label": f"Unreconciled bank transactions > 30 days old: {gap.sentence()}",
                     "impact": -30,
                     "action_label": "Reconcile",
                     "action_url": f"/clients/{client_id}/accounting",

@@ -107,7 +107,9 @@ def test_every_read_of_the_bank_lines_in_the_health_router_goes_through_the_one_
         if (isinstance(receiver, ast.Call) and isinstance(receiver.func, ast.Name)
                 and receiver.func.id == "_bank_db"):
             through_the_chooser += 1
-    assert reads >= 4, "the scan found almost no read of the bank lines in the health router: it is reading nothing"
+    # Two since POST-A-683: the three reads that judged the bank's reconciliation age became one helper (`_bank_gap_db`), beside
+    # the "anything to score" read. The floor keeps the scan from passing because it found nothing.
+    assert reads >= 2, "the scan found almost no read of the bank lines in the health router: it is reading nothing"
     assert reads == through_the_chooser, (
         f"{reads - through_the_chooser} read(s) of bank_transactions in routers/health.py do not go through _bank_db, "
         "so a person whose Banking is blocked would read zero rows and the score would count them as a clean bank")

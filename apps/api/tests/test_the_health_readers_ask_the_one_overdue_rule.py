@@ -96,7 +96,7 @@ def test_the_factor_list_holds_every_late_obligation_when_there_are_few(db):
 
 
 def test_the_itr_override_keeps_asking_the_date_because_six_months_is_a_length(db):
-    src = inspect.getsource(health._detect_hard_override_db)
+    src = inspect.getsource(health._detect_hard_override_with_reason_db)   # the rules; `_detect_hard_override_db` answers its key
     assert 'six_months_ago' in src and '.lt("due_date", six_months_ago)' in src
 
 
