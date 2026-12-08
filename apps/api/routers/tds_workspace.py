@@ -163,10 +163,11 @@ def _certificate_display(certificate_type: str, fy: str) -> dict:
     migration 037's CHECK holds and because CLAUDE.md's rule is to translate at
     the boundary and never rekey a store. This is that boundary.
 
-    `certificate_note` is not decoration. Form 131 is issued QUARTERLY where
-    Form 16A was annual, and Form 130 has three parts where Form 16 had two, so
-    a screen that swapped the number and kept the cadence would show one
-    certificate where four are due. domain/tds/vocabulary.py holds both.
+    `certificate_note` is not decoration: Form 130 has three parts where Form 16
+    had two. Form 131 is quarterly as Form 16A was (Rule 215(1) of the 2026
+    Rules and Rule 31(3) of the 1962 Rules, read 8-12-2026: the earlier note said
+    16A was annual, which the 1962 Rule's own table contradicts). The quarter is
+    a field of the request. domain/tds/vocabulary.py holds the notes.
 
     16B and 16C (s. 194-IA / s. 194-IB property deductions) have no kind in the
     vocabulary module, so they are returned under their own name rather than
@@ -495,6 +496,8 @@ class CreateCertificateRequest(BaseModel):
                          "130/131 are accepted and normalised")
     tds_amount_paise: int = Field(default=0, description="Integer paise only")
     section: str
+    quarter: Optional[Literal["Q1", "Q2", "Q3", "Q4"]] = Field(
+        None, description="The quarter's statement a non-salary certificate is for (required for 16A / 131); none for any other")
 
     @field_validator("certificate_type")
     @classmethod
@@ -507,6 +510,22 @@ class CreateCertificateRequest(BaseModel):
                 "CHECK accepts. 'Form 16A' and the 2025 Act's 130/131 are "
                 "accepted too and stored under the 1961-Act key.")
         return key
+
+    @model_validator(mode="after")
+    def _quarter_when_the_form_has_one(self) -> "CreateCertificateRequest":
+        # A non-salary certificate is furnished for each quarter's statement: Form 16A within fifteen days of that statement's due
+        # date (Rule 31(3) of the Income-tax Rules 1962, its table's Sl. 2, "Quarterly"), and Form 131 the same (Rule 215(1) of
+        # the 2026 Rules, Sl. 2), both read from docs/compliance/sources/income-tax on 8-12-2026. A row with no quarter could not
+        # say which of the year's four it is (POST-A-691). Form 16 / 130 is annual (Sl. 1 of both), and 16B / 16C follow a
+        # transaction's own statement, so a quarter on any of them would be a fact the form does not have.
+        if self.certificate_type == "16A" and not self.quarter:
+            raise ValueError("Form 16A (Form 131 from FY 2026-27) is issued for each quarter's statement: say which quarter "
+                             "this certificate is for.")
+        if self.certificate_type != "16A" and self.quarter:
+            raise ValueError("Only a non-salary certificate (Form 16A, or Form 131) is issued quarterly; Form 16 (Form 130) "
+                             "is issued once for the year, and Form 16B and 16C follow their own statement. Leave the quarter "
+                             "empty.")
+        return self
 
 
 class Form26ASUploadRequest(BaseModel):
@@ -2345,16 +2364,17 @@ def create_certificate(
             # missing (migration 232).
             "tds_deducted_paise": body.tds_amount_paise,
             "section": body.section,
+            "quarter": body.quarter,
             "status": "pending",
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
         # THE FORM'S NAME IN ITS OWN PERIOD, derived rather than stored — the
         # same posture the register takes with return_type. From 01-04-2026
-        # Form 16 is 130 and Form 16A is 131 (CBDT Notification 22/2026), and
-        # 131 is issued QUARTERLY where 16A was annual, which is a change of
-        # SHAPE and not just of number. domain/tds/vocabulary.py is the one
-        # module that knows this; certificate_note is what stops a caller
-        # renumbering and issuing one certificate where four are due.
+        # Form 16 is 130 and Form 16A is 131 (CBDT Notification 22/2026); both
+        # non-salary forms are one certificate per quarter's statement (Rule
+        # 31(3) of the 1962 Rules, Rule 215(1) of the 2026 Rules), which is why
+        # the request carries the quarter. domain/tds/vocabulary.py is the one
+        # module that knows the numbers.
         display = _certificate_display(record["certificate_type"], body.financial_year)
 
         if _USE_MOCK:

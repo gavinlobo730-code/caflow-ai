@@ -26,12 +26,17 @@ class _Api:
         self.calls.append(("PATCH", path))
         return {}
 
+    def get(self, path, params=None):
+        self.calls.append(("GET", path))
+        return {"deductions": [{"deductee_pan": "AAAAA0000A", "deductee_name": "A", "section": "194C", "tds_paise": 100,
+                                "return_type": "26Q"}]} if path == "/api/tds-workspace/deductions" else {}
+
 
 def _payroll(built):
     p = Payroll.__new__(Payroll)
-    p.api, p.client, p.statements, p.said = _Api(built), "c", {}, []
+    p.api, p.client, p.statements, p.said, p.certified = _Api(built), "c", {}, [], set()
     p.say = p.said.append
-    p.done = {"tds_statements": 0}
+    p.done = {"tds_statements": 0, "certificates": 0}
     return p
 
 
@@ -48,4 +53,7 @@ def test_a_statement_with_deductees_is_saved_approved_and_recorded():
     p.statement("26Q", date(2025, 10, 1), date(2026, 1, 31))
     paths = [c[1] for c in p.api.calls]
     assert "/api/tds-workspace/returns" in paths and any(x.endswith("/status") for x in paths)
-    assert paths[-1] == "/api/filing-demo/tds/record" and p.done["tds_statements"] == 1
+    assert p.done["tds_statements"] == 1
+    # The statement is recorded, and only then are its quarter's certificates read and recorded (POST-A-691).
+    recorded = paths.index("/api/filing-demo/tds/record")
+    assert paths[recorded + 1:] == ["/api/tds-workspace/deductions", "/api/tds-workspace/certificates"]

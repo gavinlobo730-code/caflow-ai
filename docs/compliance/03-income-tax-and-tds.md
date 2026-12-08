@@ -38,7 +38,7 @@ correct errors, so check the corrected text rather than the original. `[S]`
 | 1961 Act | 2025 Act | Note |
 |---|---|---|
 | Form 16 | **130** | now **three** parts (A/B/C), not two. **Still TRACES-generated and cannot be issued manually** |
-| Form 16A | **131** | now issued **quarterly**, not annually |
+| Form 16A | **131** | still one certificate per quarter's statement, as Form 16A was (Rule 31(3) of the 1962 Rules; Rule 215(1) of the 2026 Rules; read 8-12-2026, when this row's old "now quarterly, not annually" was found to be wrong) |
 | Form 26AS | **168** | annual tax credit statement, integrating AIS data |
 | Form 15G + 15H | **121** | merged |
 

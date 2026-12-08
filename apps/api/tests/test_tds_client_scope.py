@@ -131,7 +131,7 @@ def test_creating_a_certificate_for_another_clients_deductee_is_refused(deny):
     with pytest.raises(HTTPException):
         tw.create_certificate(tw.CreateCertificateRequest(
             client_id=THEIRS, deductee_pan="ABCDE1234F", deductee_name="X",
-            financial_year="2025-26", certificate_type="Form 16A",
+            financial_year="2025-26", certificate_type="Form 16A", quarter="Q3",
             tds_amount_paise=1000, section="194A"), current_user=USER)
 
 

@@ -143,8 +143,9 @@ _CERTIFICATE_NOTES: dict[str, dict[str, str]] = {
             "Form 130 has THREE parts (A/B/C), where Form 16 had two. Still "
             "TRACES-generated and cannot be issued manually.",
         NON_SALARY_CERTIFICATE:
-            "Form 131 is issued QUARTERLY, where Form 16A was annual. Changing "
-            "only the number would issue one certificate where four are due.",
+            "Form 131 replaces Form 16A and, like it, is issued for each "
+            "quarter's statement, within fifteen days of that statement's due "
+            "date (Rule 215 of the Income-tax Rules 2026).",
         NO_DEDUCTION_DECLARATION:
             "Form 121 MERGES 15G and 15H. There is no longer a separate "
             "senior-citizen form.",
@@ -357,9 +358,10 @@ def certificate_note(kind: str, *, fy_label: str | None = None,
                      event_date: date | None = None) -> str | None:
     """What ELSE changed about this certificate, beyond its number.
 
-    Returns None where nothing did. Read it: Form 131 is quarterly where 16A was
-    annual, and a caller that renumbers without re-cadencing issues one
-    certificate where four are due.
+    Returns None where nothing did. Form 130 has three parts where Form 16 had
+    two; Form 131 is quarterly exactly as Form 16A was (Rule 215(1) of the 2026
+    Rules, Rule 31(3) of the 1962 Rules), and the note says so because an
+    earlier one said 16A was annual.
     """
     act = _act_from(fy_label, event_date)
     return _CERTIFICATE_NOTES.get(act, {}).get(kind)

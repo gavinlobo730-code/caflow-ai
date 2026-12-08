@@ -113,7 +113,7 @@ def test_create_director_accepts_valid_din_and_pan(client):
 def test_create_certificate_rejects_invalid_deductee_pan(client):
     resp = client.post("/api/tds-workspace/certificates", json={
         "client_id": _CLIENT_ID, "deductee_pan": "BADPAN", "deductee_name": "V",
-        "financial_year": "2025-26", "certificate_type": "Form 16A", "section": "194C",
+        "financial_year": "2025-26", "certificate_type": "Form 16A", "quarter": "Q3", "section": "194C",
     }, headers=_HEADERS)
     assert resp.status_code == 422
 
@@ -121,7 +121,7 @@ def test_create_certificate_rejects_invalid_deductee_pan(client):
 def test_create_certificate_accepts_valid_deductee_pan(client):
     resp = client.post("/api/tds-workspace/certificates", json={
         "client_id": _CLIENT_ID, "deductee_pan": "abcde1234f", "deductee_name": "V",
-        "financial_year": "2025-26", "certificate_type": "Form 16A", "section": "194C",
+        "financial_year": "2025-26", "certificate_type": "Form 16A", "quarter": "Q3", "section": "194C",
     }, headers=_HEADERS)
     assert resp.status_code == 200
     assert resp.json()["data"]["deductee_pan"] == "ABCDE1234F"

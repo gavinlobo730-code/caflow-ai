@@ -129,7 +129,7 @@ def test_certificate_generation_draft_only(client):
         "deductee_pan": "ABCDE1234F",
         "deductee_name": "Test Vendor",
         "financial_year": "2025-26",
-        "certificate_type": "Form 16A",
+        "certificate_type": "Form 16A", "quarter": "Q3",
         "tds_amount_paise": 100000,
         "section": "194C",
     }, headers=_HEADERS)

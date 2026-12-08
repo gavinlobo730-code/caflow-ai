@@ -223,7 +223,7 @@ def _call(name):
         "list_certificates": lambda: fn(client_id=c, limit=50, offset=0, current_user=USER),
         "create_certificate": lambda: fn(tw.CreateCertificateRequest(
             client_id=c, deductee_pan="ABCDE1234F", deductee_name="X", financial_year="2025-26",
-            certificate_type="Form 16A", tds_amount_paise=1000, section="194A"),
+            certificate_type="Form 16A", quarter="Q3", tds_amount_paise=1000, section="194A"),
             current_user=USER),
         "upload_form26as": lambda: fn(tw.Form26ASUploadRequest(client_id=c, financial_year="2025-26"),
                                       current_user=USER),
