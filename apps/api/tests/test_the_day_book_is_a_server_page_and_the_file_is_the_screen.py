@@ -310,7 +310,7 @@ def test_the_export_offers_a_pdf_and_a_spreadsheet_and_both_carry_the_total():
 
     class _Db:
         def table(self, name):
-            return _Q([{"id": FIRM, "name": "Sharma & Co.", "gstin": None, "gst_number": "27AABCS1429B1ZU"}]
+            return _Q([{"id": FIRM, "name": "Sharma & Co.", "gstin": "27AABCS1429B1ZU"}]
                       if name == "firms" else
                       {"id": CLIENT, "client_name": "Acme", "legal_name": "Acme Traders Pvt Ltd",
                        "gstin": "27AAACA1111A1Z4", "pan": "AAACA1111A"})

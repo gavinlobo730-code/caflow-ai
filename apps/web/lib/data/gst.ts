@@ -1068,26 +1068,12 @@ export async function saveGSTR3BReturn(
     // more than one GST registration (GST-20, migration 390) could never
     // hold more than one month's 3B between them via this screen.
     gstin: gstinKey,
-    outward_taxable_igst_paise: w.outward.taxable_igst_paise,
-    outward_taxable_cgst_paise: w.outward.taxable_cgst_paise,
-    outward_taxable_sgst_paise: w.outward.taxable_sgst_paise,
-    outward_zero_rated_paise: w.outward.zero_rated_paise,
-    outward_nil_exempt_paise: w.outward.nil_exempt_paise,
-    // Table 4(C) — the credit the return actually claims, after 4(B).
-    itc_igst_paise: w.itc.net_igst_paise,
-    itc_cgst_paise: w.itc.net_cgst_paise,
-    itc_sgst_paise: w.itc.net_sgst_paise,
-    // The purchase register, before Section 17(5) and before any reversal.
-    itc_book_igst_paise: w.itc.igst_paise,
-    itc_book_cgst_paise: w.itc.cgst_paise,
-    itc_book_sgst_paise: w.itc.sgst_paise,
-    // itc_2a_* are deliberately NOT written. The from-books path does no
-    // GSTR-2A comparison — that is the 2A/2B reconciliation screen's job — so
-    // these three read as whatever they last held. Writing 0 would assert that
-    // no supplier filed anything against this client for the period, which is
-    // a different and much worse claim than "not computed here". They default
-    // to 0 NOT NULL on a first insert (migration 036), which is the same
-    // not-computed state the columns have always carried on this path.
+    // The per-head outward, ITC, book-ITC, 2A and reverse-charge columns of
+    // migration 036 are NOT written (POST-B-309): no reader in the product
+    // reads them (the return's figures are read from payload_json, which the
+    // GSTR-9 builder also uses), the server's own save never wrote them, and
+    // the next migration drops them. Writing a column nothing reads is how a
+    // stale figure ends up looking like a computed one.
     net_igst_paise: w.net_payable.igst_paise,
     net_cgst_paise: w.net_payable.cgst_paise,
     net_sgst_paise: w.net_payable.sgst_paise,

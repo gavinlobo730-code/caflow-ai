@@ -113,12 +113,11 @@ class _Q:
 
 
 class FakeDB:
-    """Just the two rows a letterhead reads. `gstin` is empty and the number is
-    in the LEGACY column — the row a firm saved before 17-09-2026 has."""
+    """Just the two rows a letterhead reads."""
 
     def __init__(self, firm=None, holder=None):
         self.firm = firm if firm is not None else {
-            "id": FIRM, "name": "Sharma & Co.", "gstin": None, "gst_number": "27AABCS1429B1ZU"}
+            "id": FIRM, "name": "Sharma & Co.", "gstin": "27AABCS1429B1ZU"}
         self.holder = holder if holder is not None else {
             "id": CLIENT, "client_name": "Acme", "legal_name": "Acme Traders Pvt Ltd",
             "gstin": "27AAACA1111A1Z4", "pan": "AAACA1111A"}
@@ -166,16 +165,16 @@ def test_a_ledger_pdf_carries_the_screens_figures_and_names_the_firm_and_client(
     assert "12,34,567.50" in text and "1,234,567.50" not in text
 
 
-def test_the_firms_gstin_is_found_in_whichever_column_holds_it():
-    """`firms.gstin` is NULL here and the number is in `gst_number`, which is
-    where a firm that saved its profile before 17-09-2026 has it. A reader that
-    looks at one column prints a letterhead with no GSTIN on it."""
+def test_the_firms_gstin_is_printed_and_an_absent_one_is_left_off():
+    """The firm's GSTIN is read through `domain/firm/identity.gstin_of` (one
+    column since POST-B-305) and printed; a firm with none prints its name and
+    no GSTIN."""
     out = export("trial-balance", "pdf", as_of_date=END)
     assert "GSTIN 27AABCS1429B1ZU" in pdf_text(out.content)
 
     both_empty = export("trial-balance", "pdf", as_of_date=END,
                         db=FakeDB(firm={"id": FIRM, "name": "Sharma & Co.",
-                                        "gstin": "", "gst_number": None}))
+                                        "gstin": ""}))
     assert "27AABCS1429B1ZU" not in pdf_text(both_empty.content)
     assert "Sharma & Co." in pdf_text(both_empty.content)
 

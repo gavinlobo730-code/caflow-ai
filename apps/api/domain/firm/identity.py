@@ -28,18 +28,18 @@ live the moment anybody typed a GSTIN into Settings. The same shape as
 
 THE RULE
 
-    `gstin` is the column. `gst_number` is read as a fallback and never written.
+    `gstin` is the column, written by one writer and read through one function.
 
 One writer — `PATCH /api/firms/profile`, where `domain/gst/gstin.problem_with`
-runs the CHECK DIGIT neither column's CHECK constraint can — and one reader,
-below. A row written before this change still answers, because `gstin_of` falls
-back; a row written after it needs no fallback.
+runs the CHECK DIGIT the column's CHECK constraint cannot — and one reader,
+below.
 
-WHY NOT A MIGRATION. Back-filling `gstin` from `gst_number` and dropping one
-column is the honest end state and is an OWNER decision: merging a migration to
-`main` applies it to the production database with no review step in between
-(CLAUDE.md, "Migrations"). The fallback costs one `or` and keeps every existing
-row readable until that decision is taken.
+THE FALLBACK IS GONE (POST-B-305). Until 8-12-2026 `gstin_of` fell back to
+`gst_number` for a firm saved before 17-09-2026. Migration 399 back-filled
+`gstin` from it, and on 8-12-2026 production held no firm whose GSTIN was only
+in `gst_number` and none where the two differed, so nothing reads it now and
+the next migration drops the column. The reads stop first, in a change of
+their own, so the API never names a column the database has just lost.
 """
 from __future__ import annotations
 
@@ -48,14 +48,10 @@ from typing import Any, Mapping, Optional
 #: The column the product writes and reads. Everything else is history.
 CANONICAL_COLUMN = "gstin"
 
-#: Migration 003's column. Still carries the value for any firm whose profile
-#: was saved before 17-09-2026, so it is READ and never written.
-LEGACY_COLUMN = "gst_number"
-
 #: What a `select()` must name for `gstin_of` to be able to answer. A narrow
-#: projection that omits one of these makes the fallback a silent no-op — the
-#: same trap `domain/accounting/opening_documents` records for `is_opening`.
-COLUMNS = (CANONICAL_COLUMN, LEGACY_COLUMN)
+#: projection that omits it answers None — the same trap
+#: `domain/accounting/opening_documents` records for `is_opening`.
+COLUMNS = (CANONICAL_COLUMN,)
 
 
 def gstin_of(firm: Optional[Mapping[str, Any]]) -> Optional[str]:
@@ -77,9 +73,6 @@ def gstin_of(firm: Optional[Mapping[str, Any]]) -> Optional[str]:
 def writes(gstin: Optional[str]) -> dict:
     """The column(s) a firm-profile save sets for a GSTIN.
 
-    Only the canonical one. Writing both would make `gst_number` a cache with
-    two writers, which is the shape CLAUDE.md records going wrong on
-    `clients.gstin` and on the retired supplier table (PUR-16); leaving it alone makes it inert
-    history that `gstin_of` can still read.
+    Only the canonical one, the only one there is.
     """
     return {CANONICAL_COLUMN: (gstin or None)}

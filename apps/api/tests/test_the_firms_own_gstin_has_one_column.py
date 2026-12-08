@@ -30,10 +30,11 @@ THE RULE, WHICH IS THE DURABLE HALF
     domain/firm/identity.gstin_of.
 
 The endpoint is where the CHECK DIGIT is tested; `firms_gstin_format` is a shape
-regex and cannot. `gstin_of` falls back to `gst_number` so a row saved before
-17-09-2026 still answers, which is what lets this ship with no migration —
-back-filling and dropping a column is an owner decision, because merging a
-migration applies it to production.
+regex and cannot. `gstin_of` fell back to `gst_number` until 8-12-2026, so a row
+saved before 17-09-2026 still answered. Migration 399 back-filled `gstin`, and on
+8-12-2026 production held no firm whose GSTIN was only in `gst_number`, so the
+fallback and every read of `gst_number` went (POST-B-305) ahead of the migration
+that drops the column.
 """
 from __future__ import annotations
 
@@ -52,18 +53,16 @@ WEB_ROOT = API_ROOT.parents[1] / "apps" / "web"
 def test_the_canonical_column_is_the_one_the_backend_reads():
     from domain.firm import identity
     assert identity.CANONICAL_COLUMN == "gstin"
-    assert identity.LEGACY_COLUMN == "gst_number"
-    assert identity.COLUMNS == ("gstin", "gst_number")
+    assert identity.COLUMNS == ("gstin",)
+    assert not hasattr(identity, "LEGACY_COLUMN"), "nothing reads gst_number any more (POST-B-305)"
 
 
 @pytest.mark.parametrize("row,expected", [
     ({"gstin": "27AABCS1429B1ZU"}, "27AABCS1429B1ZU"),
-    ({"gst_number": "27AABCS1429B1ZU"}, "27AABCS1429B1ZU"),
-    # The canonical column wins where both carry a value — a row written after
-    # 17-09-2026 needs no fallback and must not be overridden by history.
-    ({"gstin": "27AABCS1429B1ZU", "gst_number": "27AAAAA0000A1Z5"}, "27AABCS1429B1ZU"),
-    ({"gst_number": " 27aabcs1429b1zu "}, "27AABCS1429B1ZU"),
-    ({"gstin": "", "gst_number": "   "}, None),
+    ({"gstin": " 27aabcs1429b1zu "}, "27AABCS1429B1ZU"),
+    # The old column is no longer read at all (POST-B-305).
+    ({"gst_number": "27AABCS1429B1ZU"}, None),
+    ({"gstin": "   "}, None),
     ({}, None),
     (None, None),
 ])
@@ -75,7 +74,7 @@ def test_gstin_of_resolves_or_answers_none(row, expected):
 def test_a_save_writes_only_the_canonical_column():
     """Writing both would make `gst_number` a cache with two writers, which is
     the shape CLAUDE.md records going wrong on `clients.gstin` and on
-    the retired supplier table (PUR-16). Left alone it is inert history the resolver can read."""
+    the retired supplier table (PUR-16); since POST-B-305 there is only one."""
     from domain.firm.identity import writes
     assert writes("27AABCS1429B1ZU") == {"gstin": "27AABCS1429B1ZU"}
     assert writes(None) == {"gstin": None}
@@ -106,17 +105,13 @@ def test_no_module_reads_a_firms_gstin_column_directly():
     ]
     assert not offenders, (
         "these read a firm's GSTIN column directly instead of through "
-        "domain/firm/identity.gstin_of, so they see only ONE of the two "
-        "columns the table carries:\n  " + "\n  ".join(offenders))
+        "domain/firm/identity.gstin_of:\n  " + "\n  ".join(offenders))
 
 
-def test_a_narrow_projection_names_both_columns():
-    """The fallback is a silent no-op when the row never carried the column.
-
-    `routers/practice.py` used to `select("name, pan, gstin, state")`, which
-    would have made `gstin_of` answer None for exactly the rows the fallback
-    exists for. Same trap `domain/accounting/opening_documents` records for
-    `is_opening`.
+def test_a_firms_projection_names_gstin_and_never_the_dropped_column():
+    """A read that wants the firm's GSTIN names `gstin`, and no read names
+    `gst_number`, which the next migration drops (POST-B-305): a projection
+    naming a column the database has lost fails the whole read.
 
     READ OFF THE AST, NOT A REGEX, and the first draft is why. It matched a
     ``.select(`` followed by one quoted run containing "gstin", which sees the
@@ -151,15 +146,12 @@ def test_a_narrow_projection_names_both_columns():
                 f"it asks for. Write the projection out at the call site — "
                 f"routers/firms.py says why.\n  {ast.unparse(arg)}")
             projection = arg.value
-            if not any(c in projection for c in identity.COLUMNS):
+            assert not re.search(r"\bgst_number\b", projection), (
+                f"{rel}:{node.lineno} still names `gst_number` off `firms`, a column "
+                f"POST-B-305 drops.\n  {projection}")
+            if not any(re.search(rf"\b{c}\b", projection) for c in identity.COLUMNS):
                 continue          # a firms read that wants no GSTIN at all
             seen.append(f"{rel}:{node.lineno} {projection}")
-            named = [c for c in identity.COLUMNS
-                     if re.search(rf"\b{c}\b", projection)]
-            assert len(named) != 1, (
-                f"{rel}:{node.lineno} projects {named[0]!r} off `firms` without "
-                f"the other column, so domain/firm/identity.gstin_of cannot fall "
-                f"back. Name both — identity.COLUMNS is the list.\n  {projection}")
 
     # A FLOOR, BECAUSE THIS GUARD WAS VACUOUS ON ITS FIRST DAY — twice over, for
     # two different reasons, which is why it is worth a number. The three reads
@@ -168,8 +160,8 @@ def test_a_narrow_projection_names_both_columns():
     # which the regex above could not see either. Both times the test passed
     # having looked at nothing, on exactly the queries it exists for.
     assert len(seen) >= 3, (
-        "fewer than the three firms projections that must name both gstin "
-        "columns were found — one was probably moved, or narrowed to drop the "
+        "fewer than the three firms projections that must name `gstin` "
+        "were found — one was probably moved, or narrowed to drop the "
         "GSTIN entirely:\n  " + "\n  ".join(seen))
 
 
@@ -272,10 +264,8 @@ def test_the_endpoint_tests_the_check_digit_and_the_column_check_cannot():
 
 
 def test_the_served_row_carries_one_resolved_gstin():
-    """A screen that could see both columns would have to choose between them,
-    and choosing is domain/firm/identity's job."""
+    """The GSTIN a screen sees is the one domain/firm/identity resolves, and a
+    firm with none is served None, not an empty string."""
     from routers.firms import _served
-    served = _served({"id": "f1", "name": "X", "gstin": None,
-                      "gst_number": "27AABCS1429B1ZU"})
-    assert served["gstin"] == "27AABCS1429B1ZU"
-    assert "gst_number" not in served
+    assert _served({"id": "f1", "name": "X", "gstin": " 27aabcs1429b1zu "})["gstin"] == "27AABCS1429B1ZU"
+    assert _served({"id": "f1", "name": "X", "gstin": ""})["gstin"] is None

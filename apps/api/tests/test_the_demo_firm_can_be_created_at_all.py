@@ -50,7 +50,7 @@ _PAN = re.compile(r"^[A-Z]{5}[0-9]{4}[A-Z]$")
 
 
 def _seeded_gstins() -> list[tuple[str, str]]:
-    out = [("the firm itself", DEMO_FIRM["gst_number"])]
+    out = [("the firm itself", DEMO_FIRM["gstin"])]
     out += [(c["client_name"], c["gstin"]) for c in SEED_CLIENTS]
     return out
 

@@ -94,7 +94,7 @@ def test_nesting_is_indented_and_an_empty_thing_says_so():
 def _seed_books(db: FakeDB) -> None:
     db.seed("clients", {"id": CLIENT, "firm_id": FIRM, "client_name": "Mehta Traders", "legal_name": "Mehta Traders Private Limited",
                         "gstin": "27AAAAA0000A1Z5", "pan": "AAAAA0000A", "inventory_costing_method": "fifo"})
-    db.seed("firms", {"id": FIRM, "name": "Rao and Associates", "gstin": None, "gst_number": None})
+    db.seed("firms", {"id": FIRM, "name": "Rao and Associates", "gstin": None})
     db.seed("client_statutory_identity", {"firm_id": FIRM, "client_id": CLIENT, "tan": "MUMB12345A"})
     db.seed("tds_deductions", {"firm_id": FIRM, "client_id": CLIENT, "section": "194C", "payment_amount_paise": 12_34_567_00,
                                "tds_paise": 24_691_00, "transaction_date": "2025-05-10"})
