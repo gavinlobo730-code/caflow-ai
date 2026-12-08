@@ -229,13 +229,12 @@ def _bound_ageing(documents) -> None:
 def load_firm(db, firm_id: str) -> dict:
     """The practice that is preparing the document.
 
-    BOTH gstin columns are named in the projection, written out at the call
-    site: `domain/firm/identity.gstin_of` falls back from `gstin` to
-    `gst_number`, and a read that names one makes that fallback a silent no-op
-    (`tests/test_the_firms_own_gstin_has_one_column.py` holds every `firms`
+    `gstin` is named in the projection, written out at the call site:
+    `domain/firm/identity.gstin_of` reads it, and a read that omits it answers
+    None (`tests/test_the_firms_own_gstin_has_one_column.py` holds every `firms`
     projection to it). Firm-scoped by construction — the id IS the caller's.
     """
-    rows = (db.table("firms").select("id, name, gstin, gst_number")
+    rows = (db.table("firms").select("id, name, gstin")
             .eq("id", firm_id).limit(1).execute().data) or []
     return rows[0] if rows else {}
 

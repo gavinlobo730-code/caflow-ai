@@ -83,20 +83,20 @@ class FirmProfileIn(BaseModel):
 #     twice before, for `services/sales_cycle_service` and
 #     `services/purchase_cycle_service`: remove the unreadability rather than
 #     budget it wherever a literal will do.
-#   * `test_a_narrow_projection_names_both_columns`, this feature's OWN guard,
+#   * `test_a_firms_projection_names_gstin_and_never_the_dropped_column`, this feature's OWN guard,
 #     matches a literal `.select("…gstin…")`. Behind a constant it never fired
 #     on the two reads it was written for — the guard was vacuous here.
-#   * both must name BOTH gstin columns, because `firm_identity.gstin_of` falls
-#     back to `gst_number` and a row fetched without it makes that fallback a
-#     silent no-op. Two literals that a guard checks beat one constant no guard
-#     can see; a test also asserts the two are identical.
+#   * both must name `gstin`, because a row fetched without it makes
+#     `firm_identity.gstin_of` answer None. Two literals that a guard checks
+#     beat one constant no guard can see; a test also asserts the two are
+#     identical. (`gst_number` was named here too until POST-B-305.)
 
 
 def _served(firm: dict) -> dict:
     """The row as a screen should render it — one `gstin`, resolved.
 
-    `gst_number` is deliberately NOT in the answer. A screen that could see both
-    would have to decide between them, and deciding is this module's job.
+    The firm's GSTIN is served resolved, through `firm_identity.gstin_of`, so a
+    screen never decides which column to read.
     """
     out = {k: v for k, v in firm.items() if k not in firm_identity.COLUMNS}
     out["gstin"] = firm_identity.gstin_of(firm)
@@ -115,7 +115,7 @@ def get_firm_profile(current_user: dict = Depends(rbac("firm", "read"))):
     rows = (get_service_supabase().table("firms")
             .select("id, name, email, phone, website, icai_mrn, pan, address, "
                     "address_line1, address_line2, city, state, pincode, "
-                    "gstin, gst_number")
+                    "gstin")
             .eq("id", firm_id).limit(1).execute().data or [])
     if not rows:
         raise HTTPException(status_code=404, detail="Firm not found.")
@@ -191,6 +191,6 @@ def update_firm_profile(
     rows = (db.table("firms")
             .select("id, name, email, phone, website, icai_mrn, pan, address, "
                     "address_line1, address_line2, city, state, pincode, "
-                    "gstin, gst_number")
+                    "gstin")
             .eq("id", firm_id).limit(1).execute().data or [])
     return api_response(True, _served(rows[0] if rows else {"id": firm_id}))

@@ -57,7 +57,7 @@ DEMO_FIRM = {
     "city": "Mumbai",
     "state": "Maharashtra",
     "pincode": "400001",
-    "gst_number": "27ABCGL1234D1ZR",
+    "gstin": "27ABCGL1234D1ZR",
     "icai_mrn": "ICAI-MRN-123456",
     "plan": "professional",
 }

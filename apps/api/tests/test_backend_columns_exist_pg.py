@@ -348,7 +348,7 @@ UNFIXED: dict[str, str] = {}
 # a name (first `", ".join(firm_identity.COLUMNS)`, then a module constant) and
 # are written out at each call site now, and `routers/practice.py`'s firms read
 # went back to a literal with it. Removing them paid twice: that router's own
-# guard, `test_a_narrow_projection_names_both_columns`, matches a LITERAL
+# guard, `test_a_firms_projection_names_gstin_and_never_the_dropped_column`, matches a LITERAL
 # `.select("…gstin…")`, so behind the join it had never fired on the two reads it
 # was written for. It now does, and carries a floor saying how many it must see.
 # 458 -> 459. PAY-26's declaration VERIFY path in `routers/payroll.py` builds its
