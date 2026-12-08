@@ -28,11 +28,14 @@ from core.ist_clock import ist_today
 from services import due_date_extension_service as X
 
 def _entry(**over) -> dict:
+    """One entry, with every date relative to ONE reading of the Indian day. A value given as a function of that day is resolved
+    against it here, so a run that is collected before midnight IST and run after it does not compare two different days."""
+    today = ist_today()
     base = dict(obligation_type="GSTR3B", covers_from=date(2026, 10, 1), covers_to=date(2026, 10, 1), state_codes=None,
                 extended_due_date=date(2026, 11, 30), notification="Notification No. 99/2026-Central Tax",
-                notification_date=ist_today() - timedelta(days=2), read_from="the notification as published, read today",
-                today=ist_today())
-    base.update(over)
+                notification_date=today - timedelta(days=2), read_from="the notification as published, read today",
+                today=today)
+    base.update({k: (v(today) if callable(v) else v) for k, v in over.items()})
     return base
 
 
@@ -41,7 +44,7 @@ def _entry(**over) -> dict:
     (dict(covers_to=date(2026, 9, 1)), "cannot be before the first"),
     (dict(state_codes=[]), "Name at least one state"),
     (dict(state_codes=["27", "MH"]), "These are not state codes: MH"),
-    (dict(notification_date=ist_today() + timedelta(days=1)), "cannot be after today"),
+    (dict(notification_date=lambda today: today + timedelta(days=1)), "cannot be after today"),
     (dict(extended_due_date=date(2026, 9, 1)), "cannot be before the first period it covers begins"),
     (dict(notification="  "), "Cite the notification"),
     (dict(read_from=""), "Say what was read"),
