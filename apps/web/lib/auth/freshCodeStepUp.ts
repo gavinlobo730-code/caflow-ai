@@ -9,7 +9,7 @@
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { promptDialog } from "@/components/ui/confirm-dialog";
 import { isFreshCodeRefusal, sixDigitCode } from "@/lib/auth/freshCode";
-import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { authErrorMessage, authenticatorCodeRefusal } from "@/lib/auth/authErrorMessage";
 import { chosenAuthenticator, rememberAuthenticator, rememberedAuthenticator, verifiedAuthenticators,
   type Authenticator } from "@/lib/auth/authenticatorChoice";
 
@@ -34,8 +34,8 @@ export async function stepUpWithCode(code: string, factorId?: string): Promise<v
   const { error: vErr } = await sb.auth.mfa.verify({ factorId: id, challengeId: ch.id, code });
   if (vErr) {
     const name = apps.length > 1 ? apps.find((a) => a.id === id)?.name : undefined;
-    throw new Error(name ? `Invalid code for ${name}. Check that the code is from that app and try again.`
-                         : "Invalid authenticator code. Please try again.");
+    throw new Error(authenticatorCodeRefusal(vErr, name ? `Invalid code for ${name}. Check that the code is from that app and try again.`
+                                                        : "Invalid authenticator code. Please try again."));
   }
   rememberAuthenticator(id);
 }

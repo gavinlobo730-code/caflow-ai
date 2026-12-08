@@ -16,6 +16,7 @@ Pure: no database, no clock of its own. The caller passes `now`.
 """
 from __future__ import annotations
 
+import ipaddress
 from datetime import datetime, timedelta, timezone
 from typing import Any, Iterable, Mapping, Optional
 
@@ -125,6 +126,27 @@ def devices_sentence(count: int) -> str:
     return f"Signed in on {count} devices"
 
 
+#: The ranges a host's own network uses, which no person reaches the internet from: private (RFC 1918 and IPv6 unique local),
+#: shared carrier space, loopback, link-local and unspecified. Render's internal network is in the first (10.24.x).
+_HOST_NETWORKS = tuple(ipaddress.ip_network(n) for n in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "0.0.0.0/32",
+    "fc00::/7", "fe80::/10", "::1/128", "::/128"))
+
+
+def public_address(value: Any) -> Optional[str]:
+    """The recorded address, unless it is one of the host's own network (Render's 10.x, which every sign-in was recorded from
+    until POST-A-676): that names the host, not the person, so it is not shown as theirs or sent to the Partners as where a sign-in
+    came from."""
+    try:
+        ip = ipaddress.ip_address(str(value or "").strip())
+    except ValueError:
+        # Not an address at all (nothing recorded, or a stored value that is not one): there is nothing to show.
+        return None
+    if any(ip.version == net.version and ip in net for net in _HOST_NETWORKS):
+        return None
+    return str(ip)
+
+
 def present(row: Mapping[str, Any], *, current_session_id: Optional[str] = None) -> dict:
     """One live session as the screen is served it. The sign-in service's session id is never sent: `is_current` says which one
     is the caller's own (None where the question does not apply, a Partner reading somebody else's), and `id` is the row's own."""
@@ -132,7 +154,10 @@ def present(row: Mapping[str, Any], *, current_session_id: Optional[str] = None)
     return {
         "id": row.get("id"),
         "browser": browser_label(row.get("user_agent")),
-        "address": row.get("ip") or None,
+        "address": public_address(row.get("ip")),
+        # An address recorded from the host's own network (before 8-12-2026 every one was) is not the person's and is not shown as if
+        # it were: the screen says it is not known (POST-A-676).
+        "address_not_known": bool(row.get("ip")) and public_address(row.get("ip")) is None,
         "started_at": row.get("started_at"),
         "last_seen_at": row.get("last_seen_at"),
         "is_current": (None if current_session_id is None else bool(sid) and sid == current_session_id),
@@ -159,7 +184,8 @@ def second_device_notice(member_name: str, browser: str, address: Optional[str],
     It says what was recorded and no more: it does not say the sign-in was wrong, because it may be the same person's phone."""
     who = (member_name or "").strip() or "A team member"
     title = f"{who} is signed in on another device"
-    where = f" from address {address}" if address else ""
+    shown = public_address(address)
+    where = f" from address {shown}" if shown else ""
     body = (
         f"A new sign-in{where} on {browser} while this login was already signed in on "
         f"{others_live} other session{'s' if others_live != 1 else ''} (each browser counts once, so a second browser on one computer counts too). "

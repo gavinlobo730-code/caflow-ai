@@ -43,6 +43,17 @@ WHY THE DEFAULT IS 1 AND NOT A GUESS AT RENDER'S TOPOLOGY
     (or a log line) shows beside it. If the chain ends in an address that is a
     proxy's, raise TRUSTED_PROXY_HOPS by one.
 
+ON RENDER THE ANSWER IS CLOUDFLARE'S OWN HEADER (POST-A-676, 8-12-2026)
+    With one hop the chain's last entry was Render's own network (10.24.x), so every sign-in was recorded from an address that
+    identifies nobody and every per-address limit shared one window. Every public request to a Render web service passes through
+    Cloudflare ("All inbound traffic to Render web services passes through Cloudflare's global network", Render's article on DDoS
+    handling), Cloudflare writes the connecting address in `CF-Connecting-IP`, and it REFUSES a request that brings its own
+    (Render's article on PocketBase: 403, Cloudflare error 1000). That refusal was tried against this API on 8-12-2026: a request
+    carrying `CF-Connecting-IP: 203.0.113.9` was answered 403 "error code: 1000", the same request without it 200. So on Render the
+    header is read first; a caller cannot choose it. Render's private network bypasses Cloudflare and a caller there could set it,
+    and nothing of ours calls the API over it. Off Render (`RENDER_GIT_COMMIT`, which Render sets on every deploy, is absent) the
+    header is never read, because nothing there vouches for it, and the hop rule below is the answer.
+
 WHAT IT IS NOT
     Not an authorization decision. It keys a rate limiter and labels evidence;
     nothing grants access on the strength of an address.
@@ -110,6 +121,16 @@ def _chain(request) -> list[str]:
     return [e for e in entries if e][-_MAX_ENTRIES:]
 
 
+#: The header Cloudflare writes with the address that connected to it, and refuses from a caller (see the module header).
+CLOUDFLARE_CLIENT_HEADER = "cf-connecting-ip"
+
+
+def on_render() -> bool:
+    """Whether this process runs on Render, where every public request passed through Cloudflare. Render sets RENDER_GIT_COMMIT on
+    every deploy (the health answer's `build` is that value)."""
+    return bool(os.environ.get("RENDER_GIT_COMMIT", "").strip())
+
+
 def _peer(request) -> Optional[str]:
     client = getattr(request, "client", None)
     return client.host if client else None
@@ -122,6 +143,10 @@ def client_ip(request) -> Optional[str]:
     Accepts anything with `.headers` (a mapping with lower-case keys, as
     Starlette's is) and `.client`.
     """
+    if on_render():
+        from_cloudflare = _as_ip(request.headers.get(CLOUDFLARE_CLIENT_HEADER, "") or "")
+        if from_cloudflare:
+            return from_cloudflare
     hops = trusted_proxy_hops()
     if hops:
         chain = _chain(request)

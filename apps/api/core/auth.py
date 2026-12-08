@@ -1,6 +1,6 @@
 """
 FastAPI JWT authentication dependency.
-Validates Supabase-issued JWTs via JWKS (supports ES256 / RS256 / HS256).
+Validates Supabase-issued JWTs via JWKS (ES256 or RS256; HS256 is refused, POST-A-675).
 Extracts user identity and resolves firm_id from the users table.
 """
 import logging
@@ -248,7 +248,11 @@ _JWT_AUDIENCE = "authenticated"
 #: stop working; `iat` is what the session-revocation comparison below reads, and
 #: a token without one used to skip that comparison altogether.
 _JWT_REQUIRED_CLAIMS = ["exp", "sub", "iat"]
-_JWT_ALGORITHMS = ["ES256", "RS256", "HS256"]
+#: Asymmetric only (POST-A-675, 8-12-2026). The project signs with an ECC (P-256) key: the owner read it in the dashboard on
+#: 7-12-2026, the published key set (`/auth/v1/.well-known/jwks.json`) holds one EC key and nothing else, and a live sign-in's token
+#: on 8-12-2026 named ES256 and that key's id. HS256 is a SHARED secret: listed here, a token minted with a leaked or guessed copy of
+#: the old secret was one key lookup away from being accepted. RS256 stays because it is asymmetric too, for a key rotation.
+_JWT_ALGORITHMS = ["ES256", "RS256"]
 
 
 def expected_jwt_issuer() -> str:
@@ -289,8 +293,8 @@ def decode_supabase_jwt(token: str) -> dict:
     `MissingRequiredClaimError`, a subclass), so callers keep one `except`.
     """
     # PyJWKClient fetches the public key matching the token's kid header, then
-    # verifies the signature using the algorithm declared in the token. This
-    # handles ES256 (ECC P-256), RS256, and HS256 without hardcoding.
+    # verifies the signature with the algorithm the token declares, which must be
+    # one of _JWT_ALGORITHMS: ES256 (ECC P-256) or RS256, never HS256.
     signing_key = _get_jwks_client().get_signing_key_from_jwt(token)
     return jwt.decode(
         token,
@@ -459,8 +463,8 @@ def get_current_user(
     """
     Dependency: validates Bearer JWT from Supabase Auth.
     Returns dict with: auth_user_id, firm_id, email, role
-    Supports ES256 (ECC P-256), RS256, and HS256 signing keys automatically
-    via JWKS — no algorithm hardcoding required.
+    Accepts ES256 (ECC P-256) and RS256 signing keys via JWKS; an HS256 token
+    (a shared secret) is refused (POST-A-675).
     In dev/test mode (no SUPABASE_URL), reads X-User-Role / X-Firm-Id headers.
     """
     # Dev fallback — only allowed when APP_ENV=development AND no SUPABASE_URL.

@@ -137,7 +137,8 @@ export default function LoginHistoryPage() {
             <div key={e.id} className="flex items-center justify-between px-4 py-2.5 border-b border-ps-border text-xs">
               <div className="min-w-0">
                 <span className="text-brand font-medium">{e.email || e.user_id || "—"}</span>
-                {e.ip ? <span className="text-ps-hint"> · {e.ip}</span> : null}
+                {e.ip ? <span className="text-ps-hint"> · {e.ip}</span>
+                  : e.ip_not_known ? <span className="text-ps-hint"> · address not known</span> : null}
                 {e.browser ? <span className="text-ps-hint"> · {e.browser}</span> : null}
               </div>
               <div className="flex items-center gap-3 shrink-0">
