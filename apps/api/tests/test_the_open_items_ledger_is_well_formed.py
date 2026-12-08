@@ -55,7 +55,7 @@ BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A
                "pre-demo-A-mine.md": ("PRE-B",), "post-demo-A-mine.md": ("POST-B",)}
 
 #: The owner's two set-aside groups (30-11-2026): money and marketing and website. They hold a line of ANY letter and phase, with its id unchanged, and are not counted as open.
-LATER_FILES = ("money-later.md", "marketing-website-later.md")
+LATER_FILES = ("money-later.md", "marketing-website-later.md", "lawyer-later.md")
 
 #: The parked file holds after-demo items of any letter, never a pre-demo one (README, "post-demo-parked.md").
 PARKED_FILE = "post-demo-parked.md"

@@ -413,7 +413,8 @@ def test_the_summary_says_the_notice_is_not_published_while_none_is():
     that makes somebody reword the page the same day."""
     assert _routes_named(MARKETING / "app") == [], "a terms or notice page exists: the summary's status sentences are stale"
     assert _routes_named(WEB / "app") == [], "the product has a terms or notice page: the summary's status sentences are stale"
-    ledger_text = (OPEN_ITEMS / "post-demo-B-ours.md").read_text(encoding="utf-8")
+    # set aside with the items that wait on a lawyer on 8-12-2026 (IST), its line unchanged: set aside is still open
+    ledger_text = (OPEN_ITEMS / "lawyer-later.md").read_text(encoding="utf-8")
     assert re.search(r"^- \*\*POST-B-259\*\*", ledger_text, re.M), (
         "POST-B-259 (publish a real Privacy Notice and Terms of Service) is closed: the summary's 'still to come' "
         "sentences were written while it was open. Rewrite the page, then this test.")

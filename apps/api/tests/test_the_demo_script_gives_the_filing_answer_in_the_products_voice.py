@@ -247,9 +247,9 @@ def product_source() -> tuple[str, str]:
 def ledger_ids() -> frozenset[str]:
     ids: set[str] = set()
     # the six section files, the new findings (the same ledger, kept apart since 7-11-2026: an item moved there, as POST-C-121
-    # went on to POST-A-656 on 7-12-2026, is still open) and the owner's two set-aside groups (30-11-2026), whose lines keep their ids
+    # went on to POST-A-656 on 7-12-2026, is still open) and the owner's set-aside groups (money and marketing, 30-11-2026; a lawyer's, 8-12-2026), whose lines keep their ids
     for p in [*LEDGER_DIR.glob("pre-demo-*.md"), *LEDGER_DIR.glob("post-demo-*.md"), LEDGER_DIR / "new-findings.md",
-              LEDGER_DIR / "money-later.md", LEDGER_DIR / "marketing-website-later.md"]:
+              LEDGER_DIR / "money-later.md", LEDGER_DIR / "marketing-website-later.md", LEDGER_DIR / "lawyer-later.md"]:
         ids.update(re.findall(rf"^- \*\*({LEDGER_ID.pattern})\*\*", read(p), re.M))
     return frozenset(ids)
 
