@@ -29,8 +29,8 @@ holds the sentence, the long form, the forbidden words, the ids this file cites 
    the demo account's firm (POST-A-648), whose books the robot has kept through the API and which was walked
    on the live site that night; the seeded practice (Sharma & Associates, written by
    `apps/api/scripts/seed_demo_firm.py`) is no longer the demo, and the seeder stays for the tests. The run of
-   show below was written for the seeded practice and is walked again on the company before the day (POST-A-691
-   tidies what the first walk found). Open **Verify Books**, the **GSTR-1** and **GSTR-3B** tabs and the
+   show below was written for the seeded practice and is walked again on the company before the day (what the
+   first walk found was tidied on 8-12-2026). Open **Verify Books**, the **GSTR-1** and **GSTR-3B** tabs and the
    client's overview, and stop if anything is empty or red. Stay on FY 2025-26, the year the books were first
    closed (section 6).
 3. Sign-in. A Partner account with its authenticator code to hand: a second factor is required in

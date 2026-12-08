@@ -6616,6 +6616,8 @@ export const api = {
      *  only on those and holds no list of its own. */
     reopenableTypes: () =>
       request<ApiResp<{ obligation_types: string[]; not_requirable_types?: string[]; max_reason_chars: number }>>(`/api/compliance/reopenable-types`),
+    /** What each obligation key is called on a screen ("GSTR3B" is "GSTR-3B"), the server's one list (POST-A-687). */
+    obligationNames: () => request<ApiResp<{ names: Record<string, string> }>>(`/api/compliance/obligation-names`),
     runEscalations: () => request("/api/compliance/run-escalations", { method: "POST" }),
     /** The caller's own open obligations, the ones they are named on as preparer, reviewer or approver (POST-A-206). */
     mine: () => request<ApiResp<Record<string, unknown>>>(`/api/compliance/obligations/mine`),

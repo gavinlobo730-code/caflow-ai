@@ -349,6 +349,14 @@ def obligation_required_again(record_id: str, body: ReopenBody,
     })
 
 
+@router.get("/obligation-names")
+def obligation_names(current_user: dict = Depends(rbac("compliance", "read"))):
+    """What each obligation key on the calendar is called on a screen (POST-A-687): `{names: {key: name}}`, one list for every
+    screen, so "GSTR3B" is shown as "GSTR-3B" everywhere and a key with no name fails a test, not a CA's eye."""
+    from domain.compliance_names import OBLIGATION_NAMES
+    return api_response(True, {"names": dict(OBLIGATION_NAMES)})
+
+
 @router.get("/reopenable-types")
 def reopenable_obligation_types(current_user: dict = Depends(rbac("compliance", "read"))):
     """Which obligation types the reopen door accepts, so a screen offers it only on those and holds no list of its own; and which

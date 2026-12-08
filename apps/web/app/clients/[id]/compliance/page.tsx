@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { downloadCsv } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
-import { getComplianceCalendarDirect, getReopenRule, getTdsMonthBooks, markFiled as markObligationFiled, reopenObligation, seedComplianceCalendar, setObligationRequired } from "@/lib/data/compliance";
+import { getComplianceCalendarDirect, getObligationNames, getReopenRule, getTdsMonthBooks, markFiled as markObligationFiled, obligationName, reopenObligation, seedComplianceCalendar, setObligationRequired } from "@/lib/data/compliance";
 import type { ComplianceEntry, ReopenRule, TdsMonthBooks } from "@/lib/data/compliance";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { formatDate } from "@/lib/services/formatting";
@@ -371,6 +371,10 @@ export default function CompliancePage() {
   const { can } = usePermissions();
   const canReopen = can("compliance", "approve");
   const [reopenRule, setReopenRule] = useState<ReopenRule>({ types: [], maxReasonChars: 500, notRequirableTypes: [] });
+  // Each obligation by its name ("GSTR-3B", "TDS deposit — salaries"), the server's one list (POST-A-687); the key where none is held.
+  const [names, setNames] = useState<Record<string, string>>({});
+  useEffect(() => { let live = true; getObligationNames().then((n) => { if (live) setNames(n); }); return () => { live = false; }; }, []);
+  const nameOf = (key: string | null | undefined) => obligationName(names, key);
   // Recording an obligation as NOT REQUIRED of this client, or taking that back (POST-A-267, item 4): the same person and the same
   // server-held list of types, `compliance.approve`.
   const [requiredForm, setRequiredForm] = useState<{ id: string; required: boolean } | null>(null);
@@ -508,7 +512,7 @@ export default function CompliancePage() {
       // month.
       const outcome = describeFilingOutcome(
         result,
-        `${entry?.compliance_type ?? "Filing"}${entry ? ` ${formatRangeLabel(entry.period_start, entry.period_end)}` : ""}`,
+        `${entry ? nameOf(entry.compliance_type) : "Filing"}${entry ? ` ${formatRangeLabel(entry.period_start, entry.period_end)}` : ""}`,
       );
       toast({ title: outcome.title, description: outcome.description });
 
@@ -520,7 +524,7 @@ export default function CompliancePage() {
           category: "compliance",
           event_type: "filing_marked_filed",
           severity: "success",
-          title: `${entry?.compliance_type ?? "Filing"} marked as filed`,
+          title: `${entry ? nameOf(entry.compliance_type) : "Filing"} marked as filed`,
           description: [`Filed on ${v.filedDate}`, v.arn ? `ARN: ${v.arn}` : null].filter(Boolean).join(" · "),
           entity_type: "compliance_record",
           entity_id: markFiled.id,
@@ -582,7 +586,7 @@ export default function CompliancePage() {
   });
 
   const complianceExportColumns: { key: string; header: string; accessor: (row: ComplianceEntry) => unknown }[] = [
-    { key: "compliance_type", header: "Type", accessor: (row) => row.compliance_type },
+    { key: "compliance_type", header: "Type", accessor: (row) => nameOf(row.compliance_type) },
     { key: "period_start", header: "Period Start", accessor: (row) => formatDate(row.period_start) },
     { key: "period_end", header: "Period End", accessor: (row) => formatDate(row.period_end) },
     { key: "due_date", header: "Due Date", accessor: (row) => formatDate(row.due_date) },
@@ -732,7 +736,7 @@ export default function CompliancePage() {
         <MarkFiledModal
           intro={(() => {
             const e = compliance.find((c) => c.id === markFiled.id);
-            return e ? `${e.compliance_type}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
+            return e ? `${nameOf(e.compliance_type)}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
           })()}
           initialArn={markFiled.arn}
           busy={filingLoading}
@@ -745,7 +749,7 @@ export default function CompliancePage() {
         <ReopenObligationModal
           intro={(() => {
             const e = compliance.find((c) => c.id === reopenId);
-            return e ? `${e.compliance_type}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
+            return e ? `${nameOf(e.compliance_type)}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
           })()}
           maxReasonChars={reopenRule.maxReasonChars}
           busy={reopening}
@@ -759,7 +763,7 @@ export default function CompliancePage() {
           required={requiredForm.required}
           intro={(() => {
             const e = compliance.find((c) => c.id === requiredForm.id);
-            return e ? `${e.compliance_type}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
+            return e ? `${nameOf(e.compliance_type)}, ${formatRangeLabel(e.period_start, e.period_end)}` : undefined;
           })()}
           obligationType={compliance.find((c) => c.id === requiredForm.id)?.compliance_type}
           booksSentence={tdsBooks[requiredForm.id]?.sentence}
@@ -858,13 +862,13 @@ export default function CompliancePage() {
                     <td className="px-5 py-3">
                       <input
                         type="checkbox"
-                        aria-label={`Select ${c.compliance_type} filing`}
+                        aria-label={`Select ${nameOf(c.compliance_type)} filing`}
                         checked={selected.has(c.id)}
                         onChange={() => toggleRow(c.id)}
                         className="h-3.5 w-3.5 rounded border-ps-border-strong"
                       />
                     </td>
-                    <td className="px-3 py-3 text-sm font-medium text-ps-ink">{c.compliance_type}</td>
+                    <td className="px-3 py-3 text-sm font-medium text-ps-ink">{nameOf(c.compliance_type)}</td>
                     <td className="px-3 py-3 text-xs text-ps-label">
                       {formatDate(c.period_start)} – {formatDate(c.period_end)}
                     </td>
