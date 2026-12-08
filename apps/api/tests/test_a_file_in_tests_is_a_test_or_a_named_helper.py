@@ -67,6 +67,9 @@ HELPERS = {
     # Migration 788's one edit (accounting write re-tiered to Executive, POST-B-349), undone or re-applied by the real-Postgres tests
     # that compare a definition with an earlier migration's text or replay an earlier migration.
     "later_retier_788.py",
+    # Migration 819's rollback, put on a throwaway database by the real-Postgres tests that replay migrations 397, 482 and 553,
+    # which ran against the firm-wide chart keys 819 dropped (POST-B-337).
+    "_chart_keys_before_819.py",
     "_backend_query_parser.py",
     "_frontend_select_parser.py",
     "_schema_checked_db.py",

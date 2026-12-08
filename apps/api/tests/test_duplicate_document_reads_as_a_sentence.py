@@ -39,9 +39,12 @@ def _dup(index: str) -> _PgError:
     ("debit_notes_firm_client_debit_note_no_key", "debit note"),
     ("uq_client_sales_invoices_recurring", "recurring"),
     ("bank_accounts_client_id_account_no_key", "bank account"),
-    ("chart_of_accounts_firm_code_unique", "code"),
     ("chart_of_accounts_firm_id_client_id_account_code_key", "code"),
-    ("chart_of_accounts_firm_name_unique", "name"),
+    ("chart_of_accounts_client_name_unique", "name"),
+    ("chart_of_accounts_shared_code_unique", "code"),
+    ("chart_of_accounts_shared_name_unique", "name"),
+    ("chart_of_accounts_own_and_shared_code_unique", "code"),
+    ("chart_of_accounts_own_and_shared_name_unique", "name"),
 ])
 def test_each_index_has_its_own_sentence(index, must_say):
     said = duplicate_document(_dup(index))
@@ -78,65 +81,72 @@ def test_a_failure_that_is_not_a_duplicate_says_nothing_here():
     assert duplicate_document(ValueError("nothing to do with the database")) is None
 
 
-# ── a ledger refused by the chart of accounts (PRE-A-001) ────────────────────
+# ── a ledger refused by the chart of accounts (PRE-A-001, POST-B-337) ────────
 #
 # Creating a ledger from inside a voucher with a code another ledger held showed
 # the CA "Could not create the account: duplicate key value violates unique
 # constraint chart_of_accounts_firm_id_client_id_account_code_key", because no
-# chart_of_accounts index was in the table. Production holds three unique
-# indexes there and two of them are keyed on the FIRM, so the ledger that refused
-# the code or the name may be a firm-level account or another client's.
+# chart_of_accounts index was in the table. Since migration 819 a code and a name
+# are unique within what one client sees: its own accounts, the firm-level
+# accounts every client shares, and never one of each with the same code or name.
+# Each of the six rules has its own sentence, and none blames another client.
 
 import json
+import re
 from pathlib import Path
 
 from fastapi import HTTPException
 
 from core.exceptions import document_failure_detail
 
-CHART_INDEXES = (
-    "chart_of_accounts_firm_code_unique",
-    "chart_of_accounts_firm_id_client_id_account_code_key",
-    "chart_of_accounts_firm_name_unique",
-)
+MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
+OWN = ("chart_of_accounts_firm_id_client_id_account_code_key", "chart_of_accounts_client_name_unique")
+SHARED = ("chart_of_accounts_shared_code_unique", "chart_of_accounts_shared_name_unique")
+CROSS = ("chart_of_accounts_own_and_shared_code_unique", "chart_of_accounts_own_and_shared_name_unique")
+CHART_INDEXES = OWN + SHARED + CROSS
+DROPPED_BY_819 = {"chart_of_accounts_firm_code_unique", "chart_of_accounts_firm_name_unique"}
 
 
-def test_the_chart_indexes_named_here_are_the_ones_production_holds():
-    """The names are read off the production snapshot, not remembered: a sentence
-    keyed on an index nothing creates is a sentence that is never said."""
+def test_every_name_here_is_one_a_migration_gives_the_database():
+    """A sentence keyed on a name nothing creates is a sentence that is never said."""
+    m819 = next(MIGRATIONS.glob("819_*[!k].sql")).read_text()
+    for name in OWN[1:] + SHARED:
+        assert re.search(rf"CREATE UNIQUE INDEX IF NOT EXISTS {name}\b", m819), name
+    for name in CROSS:
+        assert f"CONSTRAINT = '{name}'" in m819 and f'"{name}"' in m819, name
+    # migration 003's key: UNIQUE (firm_id, client_id, account_code), named by Postgres
+    assert "UNIQUE (firm_id, client_id, account_code)" in (MIGRATIONS / "003_phase3a_foundation.sql").read_text()
+    for name in DROPPED_BY_819:
+        assert f"DROP CONSTRAINT IF EXISTS {name}" in m819, name
+
+
+def test_the_snapshot_production_held_is_what_819_starts_from():
+    """Read off the production snapshot of 3-9-2026: the firm-wide keys 819 drops and the per-client key it keeps."""
     guards = json.loads(
         (Path(__file__).parent / "fixtures" / "production_guards_2026-09-03.json").read_text())
     unique = {k.split(".", 1)[1] for k, v in guards["constraint"].items()
               if k.startswith("chart_of_accounts.") and v.get("detail") == "u"}
-    assert set(CHART_INDEXES) == unique, (
-        "production's unique constraints on chart_of_accounts changed; "
-        "core.exceptions._DUPLICATE_DOCUMENT must say what each now means")
+    assert unique == DROPPED_BY_819 | {OWN[0]}, unique
 
 
-def test_every_unique_index_on_the_chart_has_a_sentence():
-    for index in CHART_INDEXES:
-        assert duplicate_document(_dup(index)), index
+def test_every_rule_on_the_chart_has_a_sentence_and_they_are_told_apart():
+    said = {name: duplicate_document(_dup(name)) for name in CHART_INDEXES}
+    assert all(said.values()), said
+    assert len(set(said.values())) == 6, "each rule says which accounts hold the value"
+    for name in OWN:
+        assert said[name].startswith("This client already has an account"), said[name]
+    for name in SHARED:
+        assert said[name].startswith("A firm-level account, which every client shares"), said[name]
+    for name in CROSS:
+        assert "cannot share" in said[name] and "a client sees both" in said[name], said[name]
 
 
-def test_a_taken_code_and_a_taken_name_are_told_apart():
-    code = duplicate_document(_dup("chart_of_accounts_firm_code_unique"))
-    name = duplicate_document(_dup("chart_of_accounts_firm_name_unique"))
-    assert code != name
-    assert code.startswith("An account with this code")
-    assert name.startswith("An account with this name")
-    # both code indexes mean the same thing to the CA
-    assert duplicate_document(_dup("chart_of_accounts_firm_id_client_id_account_code_key")) == code
-
-
-def test_the_sentence_says_the_firm_and_not_only_this_clients_chart():
-    """Two of the three indexes are keyed on the firm, so the ledger that refused
-    a code may be a firm-level account every client shares or another client's;
-    "unique within this client" would send the CA to look in the wrong chart."""
-    for index in CHART_INDEXES:
-        said = duplicate_document(_dup(index))
-        assert "whole firm" in said and "another client" in said, said
-        assert "select the existing account" in said.lower(), said
-        assert "this client's chart" not in said
+def test_no_sentence_blames_another_client_or_the_whole_firm():
+    """Another client's own ledger no longer stands in the way (POST-B-337), so a sentence
+    sending the CA to look there would send them to the wrong chart."""
+    for name in CHART_INDEXES:
+        said = duplicate_document(_dup(name))
+        assert "whole firm" not in said and "another client" not in said, said
 
 
 def test_the_account_door_shows_the_sentence_and_not_the_index():
@@ -171,19 +181,17 @@ def test_creating_an_account_over_a_taken_code_answers_422_with_the_sentence(mon
             AccountIn(name="Office Rent", code="5100", account_type="Expense"),
             client_id="c-1", current_user={"firm_id": "f-1", "role": "Partner"})
     assert caught.value.status_code == 422
-    assert caught.value.detail == duplicate_document(_dup("chart_of_accounts_firm_code_unique"))
+    assert caught.value.detail == duplicate_document(_dup("chart_of_accounts_firm_id_client_id_account_code_key"))
     assert "duplicate key" not in caught.value.detail
 
 
 def test_the_ledger_dialog_promises_the_scope_the_database_holds():
-    """The hint under the Code box used to read "Unique within this client's chart",
-    which is false for a firm-keyed index. It is held from THIS side because the
-    scope is the database's fact, and a guard written in apps/web would assert the
-    dialog against a copy of itself."""
-    import re
+    """The hint under the Code box is held from THIS side because the scope is the database's fact, and a guard written in
+    apps/web would assert the dialog against a copy of itself. Since migration 819 the scope is this client's own accounts and
+    the firm-level ones; it once said the whole firm, and before that "within this client's chart" alone."""
     source = (Path(__file__).resolve().parents[2] / "web" / "components" / "journal"
               / "QuickAddLedger.tsx").read_text()
     hint = re.search(r'label="Code"[^>]*\bhint="([^"]+)"', source)
     assert hint, "the Code field no longer carries a hint"
     text = hint.group(1).lower()
-    assert "firm" in text and "within this client" not in text, hint.group(1)
+    assert "this client" in text and "firm-level" in text and "whole chart" not in text, hint.group(1)

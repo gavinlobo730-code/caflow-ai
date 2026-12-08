@@ -22,7 +22,7 @@ ROUTERS = pathlib.Path(__file__).resolve().parents[1] / "routers"
 
 
 def _duplicate_code() -> APIError:
-    return APIError({"code": "23505", "message": 'duplicate key value violates unique constraint "chart_of_accounts_firm_code_unique"',
+    return APIError({"code": "23505", "message": 'duplicate key value violates unique constraint "chart_of_accounts_shared_code_unique"',
                      "details": "Key (firm_id, account_code)=(f, 1401) already exists.", "hint": None})
 
 

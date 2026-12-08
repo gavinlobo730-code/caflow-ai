@@ -19,6 +19,8 @@ import uuid
 
 import pytest
 
+from tests._chart_keys_before_819 import put_the_firm_wide_chart_keys_back
+
 from services.coa_seed_service import STANDARD_COA
 
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -89,6 +91,7 @@ def db(pg_template):
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
     try:
+        put_the_firm_wide_chart_keys_back(dsn)   # the schema the replayed migration ran against (tests/_chart_keys_before_819.py)
         firms = ", ".join(f"('{f}', 'Firm {i}', 'f{i}@t.in')" for i, f in enumerate(ALL_FIRMS))
         seed = _psql(dsn, f"""
             INSERT INTO firms (id, name, email) VALUES {firms};

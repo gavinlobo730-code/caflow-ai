@@ -3,13 +3,15 @@
 WHY A DATABASE
     The mock-mode halves are `test_a_trial_balance_import_does_not_collide_with_another_clients_ledger.py` and
     `test_a_corrected_bank_layout_does_not_overwrite_another_accounts.py`. Both rest on facts about the real tables that a double
-    only imitates: `chart_of_accounts` is unique on (firm_id, account_code) and on (firm_id, account_name) whichever client owns
-    the account, and `bank_statement_column_mappings` is unique per (bank_account_id, header_fingerprint). So the real functions
+    only imitates: since migration 819 (POST-B-337) `chart_of_accounts` holds a code and a name unique within what one client
+    sees (its own accounts and the firm-level ones, never one of each alike), so the FIRM-LEVEL account this import creates may
+    repeat no account of the firm, and `bank_statement_column_mappings` is unique per (bank_account_id, header_fingerprint). So the real functions
     run here against the migration-built schema, through the signed-in double of `tests/_signed_in_postgrest.py`.
 
 WHAT IS HELD
-    * the two firm-wide unique keys exist and refuse a firm-level account that repeats a code or a name another client's ledger
-      holds (the premise of POST-A-313);
+    * a firm-level account that repeats a code or a name another client's ledger holds is refused (the premise of POST-A-313, by
+      migration 819's trigger since POST-B-337), while two clients' own accounts may share a code and a name, a client's own
+      account may not repeat a firm-level one's, and neither one client nor the firm level holds the same code or name twice;
     * `_resolve_or_create_accounts` numbers past a code another client's ledger holds, explicit or slugged, and creates the
       account without a 23505; a name another client's ledger holds refuses the import in words and creates nothing;
     * a corrected layout saved for one bank account leaves the other account's row byte-for-byte as it was and records one for
@@ -111,13 +113,50 @@ def tb(name, code=None):
 
 # ── POST-A-313 ───────────────────────────────────────────────────────────────────
 
-def test_the_chart_is_unique_per_firm_on_code_and_on_name_whichever_client_owns_the_account(world):
-    code = _psql(world.dsn, f"INSERT INTO chart_of_accounts (firm_id, account_name, account_code, account_type) "
-                            f"VALUES ('{FIRM}', 'Another name', '{B_LEDGER_CODE}', 'Asset');")
-    assert code.returncode != 0 and "chart_of_accounts_firm_code_unique" in code.stderr, code.stderr
-    name = _psql(world.dsn, f"INSERT INTO chart_of_accounts (firm_id, account_name, account_code, account_type) "
-                            f"VALUES ('{FIRM}', '{B_LEDGER_NAME}', 'ANOTHER-CODE', 'Asset');")
-    assert name.returncode != 0 and "chart_of_accounts_firm_name_unique" in name.stderr, name.stderr
+def _insert(world, client, name, code):
+    who = f"'{client}'" if client else "NULL"
+    return _psql(world.dsn, f"INSERT INTO chart_of_accounts (firm_id, client_id, account_name, account_code, account_type) "
+                            f"VALUES ('{FIRM}', {who}, '{name}', '{code}', 'Asset');")
+
+
+def test_a_firm_level_account_may_not_repeat_another_clients_ledger(world):
+    """Every client sees a firm-level account, so it may share no code and no name with any client's own (migration 819)."""
+    code = _insert(world, None, "Another name", B_LEDGER_CODE)
+    assert code.returncode != 0 and "chart_of_accounts_own_and_shared_code_unique" in code.stderr, code.stderr
+    name = _insert(world, None, B_LEDGER_NAME, "ANOTHER-CODE")
+    assert name.returncode != 0 and "chart_of_accounts_own_and_shared_name_unique" in name.stderr, name.stderr
+
+
+def test_two_clients_may_each_have_an_account_with_the_same_code_and_name(world):
+    """POST-B-337, the owner's decision of 1-12-2026: unique per client, not per firm."""
+    same = _insert(world, CLIENT_A, B_LEDGER_NAME, B_LEDGER_CODE)
+    assert same.returncode == 0, same.stderr
+    both = _rows(world.dsn, f"SELECT client_id FROM chart_of_accounts WHERE firm_id = '{FIRM}' AND account_code = '{B_LEDGER_CODE}' "
+                            f"AND account_name = '{B_LEDGER_NAME}' ORDER BY client_id")
+    assert both == [[CLIENT_A], [CLIENT_B]], both
+
+
+def test_one_client_and_the_firm_level_each_hold_a_code_and_a_name_once(world):
+    again_code = _insert(world, CLIENT_B, "Something else", B_LEDGER_CODE)
+    assert again_code.returncode != 0 and "chart_of_accounts_firm_id_client_id_account_code_key" in again_code.stderr
+    again_name = _insert(world, CLIENT_B, B_LEDGER_NAME, "9999")
+    assert again_name.returncode != 0 and "chart_of_accounts_client_name_unique" in again_name.stderr
+    assert _insert(world, None, "Office Rent", "5100").returncode == 0
+    shared_code = _insert(world, None, "Office Rent 2", "5100")
+    assert shared_code.returncode != 0 and "chart_of_accounts_shared_code_unique" in shared_code.stderr
+    shared_name = _insert(world, None, "Office Rent", "5101")
+    assert shared_name.returncode != 0 and "chart_of_accounts_shared_name_unique" in shared_name.stderr
+    # a client's own account may not repeat what it already sees at firm level
+    own_over_shared = _insert(world, CLIENT_A, "Office Rent", "7777")
+    assert own_over_shared.returncode != 0 and "chart_of_accounts_own_and_shared_name_unique" in own_over_shared.stderr
+    renamed = _psql(world.dsn, f"UPDATE chart_of_accounts SET account_code = '5100' WHERE firm_id = '{FIRM}' "
+                               f"AND client_id = '{CLIENT_B}' AND account_name = 'Petty Cash';")
+    assert renamed.returncode != 0 and "chart_of_accounts_own_and_shared_code_unique" in renamed.stderr, "an UPDATE is checked too"
+
+
+def test_the_firm_wide_keys_are_gone(world):
+    names = {r[0] for r in _rows(world.dsn, "SELECT conname FROM pg_constraint WHERE conrelid = 'public.chart_of_accounts'::regclass")}
+    assert not names & {"chart_of_accounts_firm_code_unique", "chart_of_accounts_firm_name_unique"}, names
 
 
 def test_an_explicit_code_another_clients_ledger_holds_is_numbered_past_and_the_account_is_created(world):

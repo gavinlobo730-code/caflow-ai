@@ -2,14 +2,15 @@
 
 THE DEFECT
     `_resolve_or_create_accounts` read `chart_of_accounts` for "this client OR firm-level" and built both its name map and its set
-    of used codes from that. But the table is unique on (firm_id, account_code) and on (firm_id, account_name), whichever client an
-    account belongs to, and a client can own a ledger (the per-bank ledgers `routers/banking._ensure_bank_ledger` creates carry the
+    of used codes from that. But the table was unique on (firm_id, account_code) and on (firm_id, account_name), whichever client an
+    account belongs to (a firm-level account, which is what this import creates, still is, since migration 819), and a client can own a ledger (the per-bank ledgers `routers/banking._ensure_bank_ledger` creates carry the
     client's id, codes from 1101 up, names such as "HDFC Bank - 7890"). Another client's ledger was invisible to the import, so a
     trial-balance row that slugged or was numbered to the same code, or was named the same, answered 23505 at the insert and the
     endpoint (which turns only `TrialBalanceError` and `ValueError` into a 422) answered a generic 500. The filter was the
     import's own and not row security, so a Partner was hit too.
 
-WHAT IS HELD (no database; a double that refuses a duplicate the way the two unique keys do and answers at most a page)
+WHAT IS HELD (no database; a double that refuses a FIRM-LEVEL account repeating any account's code or name in the firm, which is
+the rule for what this import creates since migration 819, POST-B-337, and answers at most a page)
     * a code another client's ledger holds is never chosen: the import numbers past it, in any page of the firm's chart;
     * a name another client's ledger holds is not matched as this client's account and cannot be created again: the import is
       refused in words BEFORE it creates anything, naming the row;
