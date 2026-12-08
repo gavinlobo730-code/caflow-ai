@@ -83,7 +83,7 @@ class FirmProfileIn(BaseModel):
 #     twice before, for `services/sales_cycle_service` and
 #     `services/purchase_cycle_service`: remove the unreadability rather than
 #     budget it wherever a literal will do.
-#   * `test_a_narrow_projection_names_both_columns`, this feature's OWN guard,
+#   * `test_a_firms_projection_names_gstin_and_never_the_dropped_column`, this feature's OWN guard,
 #     matches a literal `.select("…gstin…")`. Behind a constant it never fired
 #     on the two reads it was written for — the guard was vacuous here.
 #   * both must name `gstin`, because a row fetched without it makes
