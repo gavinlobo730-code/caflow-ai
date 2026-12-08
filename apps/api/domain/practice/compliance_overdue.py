@@ -90,3 +90,10 @@ def is_overdue(record: dict, today: date) -> bool:
 def overdue_records(records: Iterable[dict], today: date) -> list[dict]:
     """The records that are overdue on `today`, in the order given."""
     return [r for r in records if is_overdue(r, today)]
+
+
+def overdue_filter(today: date) -> str:
+    """`is_overdue`'s two limbs as a PostgREST `or`, for a COUNT the database makes (the hub's compliance tile, POST-A-685): moved to
+    Overdue by hand, or due strictly before `today`. The caller adds "not settled" (`.in_` over the open states); a missing due
+    date matches neither limb, as `is_overdue` reads it. Kept here, beside the rule, so the word is handed to a filter in one place."""
+    return f"status.eq.{STORED_OVERDUE},due_date.lt.{today.isoformat()[:10]}"

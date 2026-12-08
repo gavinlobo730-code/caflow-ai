@@ -521,7 +521,7 @@ def _statement_analysis(monkeypatch) -> None:
 #: out of the payload would be caught.
 def _hub_payload() -> dict:
     return {"client_name": LEGAL_NAME, "legal_name": TRADING_NAME, "tiles": [
-        {"id": "sales", "label": "Sales", "question": "Overdue from customers", "unit": "paise",
+        {"id": "sales", "label": "Sales", "question": "Outstanding from customers", "unit": "paise",
          "answerable": True, "signal": 1_18_000_00},
         {"id": "gst", "label": "GST", "question": "Returns prepared and not yet filed", "unit": "count",
          "answerable": True, "signal": 3},
@@ -687,7 +687,7 @@ def _firm_copilot_route(monkeypatch) -> None:
 #: the no-name test from passing on an empty prompt: a builder that sent nothing would contain no name.
 FIGURE_FEATURES = {
     "statement_analysis": ("domain/financial_analysis_service.py", _statement_analysis, "Revenue: Rs 12,00,000.00"),
-    "assistant_client_brief": ("routers/assistant.py", _assistant, "Overdue from customers): Rs 1,18,000"),
+    "assistant_client_brief": ("routers/assistant.py", _assistant, "Outstanding from customers): Rs 1,18,000"),
     "digest": ("services/digest_service.py", _digest, "4 filings overdue across 2 clients"),
     "executive_dashboard": ("domain/ai_copilot_service.py", _executive_dashboard, "Clients in view: 2"),
     "copilot_global": ("domain/ai_copilot_service.py", _copilot_chat("global", None), "TOTAL CLIENTS: 2"),
@@ -764,7 +764,7 @@ def test_the_assistant_is_given_a_clients_rupee_figures_and_not_its_name(sent, m
     assert len(briefs) == 1, "no client brief was attached, so the rest of this proves nothing"
     brief = briefs[0]
     assert brief.startswith("CLIENT CONTEXT — this client (Private Limited)"), brief
-    assert "- Sales (Overdue from customers): Rs 1,18,000" in brief, "a rupee amount from the client's records is sent"
+    assert "- Sales (Outstanding from customers): Rs 1,18,000" in brief, "a rupee amount from the client's records is sent"
     assert "- GST (Returns prepared and not yet filed): 3" in brief
     assert not [p for p in PLANTED if p in everything]
 

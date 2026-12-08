@@ -47,7 +47,8 @@ from domain.banking import entry as bank_entry
 from domain.hub.tiles import describe, not_recorded_caveat, tiles_for_scope
 from core import db_provider
 from services import tds_position_service
-from domain.practice.compliance_overdue import SETTLED
+from core.ist_clock import ist_today
+from domain.practice.compliance_overdue import SETTLED, overdue_filter
 
 logger = logging.getLogger("caflow.hub")
 
@@ -156,7 +157,7 @@ def _safely(name: str, fn: Callable[[], Any]) -> Any:
 def _count(table: str, firm_id: str, client_ids: Optional[list[str]],
            *, eq: Optional[dict] = None, in_: Optional[tuple[str, list]] = None,
            gt: Optional[tuple[str, int]] = None, is_null: Optional[str] = None,
-           not_clients: Optional[list[str]] = None) -> int:
+           not_clients: Optional[list[str]] = None, any_of: Optional[str] = None) -> int:
     """A COUNT, never a row set. `not_clients` leaves those clients' rows out (the firm's own practice, see `_signals`).
 
     `select("id", count="exact").limit(1)` is the idiom this codebase settled
@@ -177,6 +178,8 @@ def _count(table: str, firm_id: str, client_ids: Optional[list[str]],
         q = q.gt(gt[0], gt[1])
     if is_null:
         q = q.is_(is_null, "null")
+    if any_of:
+        q = q.or_(any_of)
     return int(q.limit(1).execute().count or 0)
 
 
@@ -323,9 +326,16 @@ def _signals(firm_id: str, scope: Optional[list[str]],
         # Without the practice's own obligations (POST-A-534): since 22-11-2026 the practice has rows of its own (the
         # deposits its own payroll owes), and the tile opens Deadlines, a list across the firm's clients that leaves the
         # practice out (G2), so a count that included them would not add up to the list it leads to.
+        #
+        # OVERDUE BY THE ONE RULE, AND NOT EVERY OPEN OBLIGATION (POST-A-685). The tile asked "Obligations due and not yet filed"
+        # and counted every obligation not settled, whatever its date: 49 on the demo company on 7-12-2026 (IST), of which 11 were
+        # overdue and 38 not yet due, while the same page showed "Overdue filings 11". It counts what `compliance_overdue` calls
+        # overdue now (not settled, and either moved to Overdue by hand or due strictly before today, the Indian day; a missing
+        # due date is not late), and a deleted obligation is owed by nobody.
         "compliance": lambda: _count(
             "compliance_records", firm_id, scope,
-            in_=("status", _outstanding("compliance_records", _COMPLIANCE_DONE)), not_clients=_not_practice()),
+            in_=("status", _outstanding("compliance_records", _COMPLIANCE_DONE)), is_null="deleted_at",
+            any_of=overdue_filter(ist_today()), not_clients=_not_practice()),
         "gst": lambda: _count(
             "gstr1_returns", firm_id, scope,
             in_=("status", _outstanding("gst_returns", _GST_RETURN_DONE)))
@@ -340,10 +350,11 @@ def _signals(firm_id: str, scope: Optional[list[str]],
             in_=("status", _outstanding("journal_entries", _JOURNAL_DONE))),
         # What the clients' CUSTOMERS owe them and what they owe their
         # SUPPLIERS — over live documents only, the ageing screens' rule.
-        # ⚠️ Both questions say "Overdue" and both figures are everything
-        # still OUTSTANDING, due or not; whether to filter on `due_date` or
-        # reword the question is an open owner decision, deliberately not
-        # taken here.
+        # Both figures are everything still OUTSTANDING, due or not, and both
+        # questions say so: purchases was reworded first (apex-sales-purchases-07)
+        # and sales on 8-12-2026 (POST-A-684), when the demo company's Overview
+        # called its whole ₹19,97,740 receivable "Overdue from customers" while
+        # most of it fell due from December to February.
         "sales": worklist_tiles["sales"],
         "purchases": worklist_tiles["purchases"],
         # Deducted and NOT YET DEPOSITED, from the CHALLAN REGISTER (migration 523's `tds_deposit_position`, twin

@@ -51,9 +51,12 @@ def _seed(db: FakeDB) -> None:
     def row(table, client, **kw):
         db.seed(table, {"firm_id": FIRM, "client_id": client, **kw})
 
-    # compliance: "In Progress" is outstanding, "Filed" is not.
-    row("compliance_records", CLIENT_A, status="In Progress")
-    row("compliance_records", CLIENT_A, status="Filed")
+    # compliance: OVERDUE by the one rule (POST-A-685): "In Progress" with a date gone by counts and so does a hand-set "Overdue";
+    # "Filed" does not, and neither does one not yet due nor one with no due date.
+    row("compliance_records", CLIENT_A, status="In Progress", due_date="2020-01-20")
+    row("compliance_records", CLIENT_A, status="Filed", due_date="2020-01-20")
+    row("compliance_records", CLIENT_A, status="Not Started", due_date="2999-03-31")
+    row("compliance_records", CLIENT_A, status="Not Started")
     row("compliance_records", CLIENT_B, status="Overdue")
 
     # gst: both return tables feed one tile, so the figure is their SUM.
@@ -240,7 +243,7 @@ def test_a_money_tile_is_in_paise_not_rupees(db):
 # ── The counts, one per remaining tile that has one ─────────────────────────
 
 @pytest.mark.parametrize("tile_id,expected", [
-    ("compliance", 2),       # In Progress + Overdue; Filed is done
+    ("compliance", 2),       # In Progress past its date + hand-set Overdue; Filed, not yet due and no date are not
     ("gst", 2),              # one gstr1 draft + one gstr3b ca_approved
     ("banking", 1),
     ("accounting", 1),

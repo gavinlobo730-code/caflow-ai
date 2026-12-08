@@ -148,7 +148,9 @@ TILES: tuple[Tile, ...] = (
         # Compliance Calendar, which lives at /clients/{id}/compliance/ — a
         # real, existing section this tile had simply never been pointed at.
         client_section="compliance",
-        question="Obligations due and not yet filed",
+        # POST-A-685: was "Obligations due and not yet filed" over every open obligation, 38 of the demo company's 49 not yet
+        # due. It counts the overdue ones now, by `domain/practice/compliance_overdue`'s rule (hub_service says how).
+        question="Obligations overdue",
         unit=Unit.COUNT,
     ),
     Tile(
@@ -209,7 +211,9 @@ TILES: tuple[Tile, ...] = (
         # `domain/hub/worklist.py`.
         firm_href="/accounting/invoices",
         client_section="sales",
-        question="Overdue from customers",
+        # POST-A-684: was "Overdue from customers" over every open invoice, due or not (the demo company's whole ₹19,97,740,
+        # most of it due from December to February). "Outstanding", as the purchases tile below already says of its own figure.
+        question="Outstanding from customers",
         unit=Unit.PAISE,
     ),
     Tile(
