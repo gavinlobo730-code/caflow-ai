@@ -82,6 +82,26 @@ test("every destructive action asks for a code first, and the permanent one for 
   assert.match(purge.slice(0, 400), /typedName: f\.name/);
 });
 
+test("a permanent delete is asked for, waits, and is confirmed or cancelled through the server's own routes", () => {
+  // The page called the immediate DELETE /firms/{id}/permanent that the server removed on 3-12-2026 (POST-B-350), so the
+  // button answered "Not Found" (8-12-2026). It asks for the delete, lists what waits, and confirms or cancels it.
+  const app = code(src("app.js"));
+  assert.doesNotMatch(app, /\/permanent`/, "the immediate delete route no longer exists on the server");
+  const fn = (name) => app.slice(app.indexOf(`async function ${name}(`), app.indexOf("\n}\n", app.indexOf(`async function ${name}(`)));
+  assert.match(fn("purge"), /\/purge-requests`,\s*\{ method: "POST", body: \{ firm_name: answer\.name \} \}/);
+  assert.match(fn("confirmPurge"), /withCode\(answer/);
+  assert.match(fn("confirmPurge"), /typedName: w\.firm_name/);
+  assert.match(fn("confirmPurge"), /\/purge-requests\/\$\{encodeURIComponent\(w\.id\)\}\/confirm`,\s*\{ method: "POST", body: \{ firm_name: answer\.name \} \}/);
+  assert.match(fn("cancelPurge"), /withCode\(answer/);
+  assert.match(fn("cancelPurge"), /\/purge-requests\/\$\{encodeURIComponent\(w\.id\)\}\/cancel`/);
+  assert.match(app, /api\("\/api\/platform\/purge-requests"\)/, "the waiting deletes are read");
+  assert.match(app, /b\.disabled = !ready/, "a delete is not offered for confirmation before the server says it may be");
+  assert.match(app, /name: \$\("confirm-name"\)\.value/, "the typed name reaches the server, which checks it");
+  const html = src("index.html");
+  assert.match(html, /<tbody id="purges"><\/tbody>/);
+  assert.match(html, /id="purges-empty"/);
+});
+
 test("an idle session ends and a reload starts again from the password", () => {
   const app = code(src("app.js"));
   assert.match(app, /const IDLE_MS = 15 \* 60 \* 1000;/);

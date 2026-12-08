@@ -21,6 +21,8 @@ const ACTION_WORDS = {
   platform_unsuspend: "Reopened a firm",
   platform_delete: "Deleted a firm (records kept)",
   platform_purge: "Permanently deleted a firm",
+  platform_purge_requested: "Asked for a firm to be deleted permanently",
+  platform_purge_cancelled: "Cancelled a permanent delete",
   platform_firmless_rule_on: "An account that belongs to no firm was listed: accounts that belong to a firm are refused from now on",
 };
 
@@ -103,7 +105,10 @@ async function api(path, { method = "GET", body } = {}) {
 
 // ── the console ─────────────────────────────────────────────────────────────────────────────────────────────────────
 async function load() {
-  const [stats, firms, activity] = await Promise.all([api("/api/platform/stats"), api("/api/platform/firms"), api("/api/platform/activity")]);
+  const [stats, firms, activity, purges] = await Promise.all([api("/api/platform/stats"), api("/api/platform/firms"),
+    api("/api/platform/activity"), api("/api/platform/purge-requests")]);
+  const waiting = (purges && purges.waiting) || [];
+  const asked = new Set(waiting.map((w) => w.firm_id));
   const dl = $("stats");
   dl.replaceChildren();
   for (const [label, key] of [["Firms", "total_firms"], ["Active", "active_firms"], ["Suspended", "suspended_firms"],
@@ -129,9 +134,29 @@ async function load() {
     if (f.status === "active") button("Suspend", suspend);
     if (f.status === "suspended") button("Reopen", reopen);
     if (f.status !== "deleted") button("Delete", softDelete);
-    button("Delete permanently", purge);
+    // A firm whose permanent delete is already asked for is confirmed or cancelled in the list below, not asked for again.
+    if (!asked.has(f.id)) button("Delete permanently", purge);
     body.appendChild(row);
   }
+  // THE PERMANENT DELETES WAITING (POST-B-350): asked for, then 24 hours, then confirmed by an administrator; nothing is
+  // deleted by itself. The server decides whether a confirmation is allowed yet and says so in its own words.
+  const purgeRows = $("purges");
+  purgeRows.replaceChildren();
+  for (const w of waiting) {
+    const row = document.createElement("tr");
+    cell(row, w.firm_name); cell(row, w.requested_by); cell(row, when(w.requested_at)); cell(row, w.wipe_after_words);
+    const actions = cell(row, "");
+    actions.textContent = "";
+    for (const [label, fn, ready] of [["Confirm the delete", confirmPurge, w.can_confirm_now], ["Cancel", cancelPurge, true]]) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.disabled = !ready;
+      if (!ready) b.title = `It can be confirmed from ${w.wipe_after_words}.`;
+      b.addEventListener("click", () => run(b, () => fn(w)));
+      actions.appendChild(b);
+    }
+    purgeRows.appendChild(row);
+  }
+  $("purges-empty").hidden = waiting.length > 0;
   const log = $("activity");
   log.replaceChildren();
   for (const a of activity || []) {
@@ -179,7 +204,7 @@ function confirmAction({ title, text, go, reason = false, typedName = null }) {
     dialog.oncancel = () => resolve(null);
     $("confirm-form").onsubmit = (event) => {
       event.preventDefault();
-      const answer = { reason: $("confirm-reason").value.trim(), code: $("confirm-code").value.trim() };
+      const answer = { reason: $("confirm-reason").value.trim(), code: $("confirm-code").value.trim(), name: $("confirm-name").value };
       // Said inside the dialog: the page's own message line sits behind it.
       if (reason && !answer.reason) { $("confirm-error").textContent = "A reason is required."; return; }
       if (typedName !== null && $("confirm-name").value !== typedName) {
@@ -220,12 +245,33 @@ async function softDelete(f) {
   await load();
 }
 
+// A permanent delete is ASKED FOR here, and carried out only when an administrator confirms it after a 24-hour wait (POST-B-350).
+// This page called the immediate delete the server removed on 3-12-2026, so the button answered "Not Found" (found 8-12-2026).
 async function purge(f) {
-  const answer = await confirmAction({ title: `Permanently delete ${f.name}?`, go: "Delete permanently", typedName: f.name,
+  const answer = await confirmAction({ title: `Ask to delete ${f.name} permanently?`, go: "Ask for the permanent delete", typedName: f.name,
+    text: "Nothing is deleted now. The delete waits 24 hours and may be cancelled; after that an administrator confirms it, and only "
+      + "then are the firm and all of its data removed, which cannot be undone. The database has no daily backup." });
+  const made = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/purge-requests`,
+    { method: "POST", body: { firm_name: answer.name } }));
+  say(`The permanent delete of ${f.name} is asked for. It can be confirmed from ${made && made.wipe_after_words ? made.wipe_after_words : "24 hours from now"}, and cancelled before then.`);
+  await load();
+}
+
+async function confirmPurge(w) {
+  const answer = await confirmAction({ title: `Permanently delete ${w.firm_name} now?`, go: "Delete permanently", typedName: w.firm_name,
     text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup." });
-  await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/permanent`, { method: "DELETE" }));
-  say(`${f.name} was permanently deleted.`);
+  await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
+    { method: "POST", body: { firm_name: answer.name } }));
+  say(`${w.firm_name} was permanently deleted.`);
   $("people").hidden = true;
+  await load();
+}
+
+async function cancelPurge(w) {
+  const answer = await confirmAction({ title: `Cancel the permanent delete of ${w.firm_name}?`, go: "Cancel the delete",
+    text: "The firm stays as it is. The request is kept on the record, with who cancelled it and when." });
+  await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/cancel`, { method: "POST" }));
+  say(`The permanent delete of ${w.firm_name} was cancelled.`);
   await load();
 }
 

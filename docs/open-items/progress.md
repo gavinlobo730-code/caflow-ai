@@ -24,7 +24,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 5 Dec | 486 | 7 | 0 | 67 | 4 | 3 |
 | 6 Dec | 454 | 32 | 0 | 74 | 17 | 10 |
 | 7 Dec | 451 | 3 | 0 | 80 | 35 | 29 |
-| 8 Dec | 433 | 18 | 0 | 94 | 19 | 5 |
+| 8 Dec | 433 | 18 | 0 | 94 | 20 | 6 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -36,3 +36,4 @@ How to read it.
 - 8 December's row is the owner's laptop session of the night of 7 to 8 December (about 22:30 to 01:00 IST), written at about 02:00 IST: the five backlog closures are four owner items done or moot that night (POST-C-005, -006, -007, -013) and PRE-B-001, superseded by the owner's decision that the robot's company is the demo; the one new finding fixed is POST-A-514, and the 17 found are POST-A-675 to POST-A-691 (two of them carry the human half of POST-C-006 and of POST-A-506 forward, eight are the owner's design decisions and seven came from the walk of the demo company). Later that morning the owner set aside the thirteen items that wait on a lawyer, as a third group beside money and marketing (`lawyer-later.md`), so the day's backlog closures are 18: those 13 and the five above.
 - 8 December's new findings were updated at about 12:00 IST: POST-A-683 to POST-A-686, the four wrong figures on the demo company's screens, were fixed that morning, and POST-A-692 was found while fixing the first of them.
 - 8 December's nineteenth new finding is POST-B-355 (the morning jobs run hours late on the free server), found from the owner's overdue-task mail of 10:49 IST.
+- 8 December's twentieth new finding, POST-A-693, was found and fixed the same afternoon: the platform administration site still called the permanent delete the server removed on 3 December.
