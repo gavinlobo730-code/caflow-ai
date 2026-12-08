@@ -366,3 +366,22 @@ export async function markFiled(
   });
   return res.data;
 }
+
+/** What each obligation key is called on a screen, from the server's one list (POST-A-687). An empty map when it could not be read,
+ *  so a screen falls back to the key rather than to nothing. */
+export async function getObligationNames(): Promise<Record<string, string>> {
+  try {
+    const res = await api.complianceOps.obligationNames();
+    const names = objectOrNull<Record<string, unknown>>(objectOrNull<Record<string, unknown>>(res?.data)?.names) ?? {};
+    return Object.fromEntries(Object.entries(names).filter(([, v]) => typeof v === "string")) as Record<string, string>;
+  } catch {
+    // The names only label rows: without them each row shows its key, as before, and nothing else on the screen depends on them,
+    // so a failed read is not worth a message of its own.
+    return {};
+  }
+}
+
+/** An obligation's name from that map, or its key where the map holds none. */
+export function obligationName(names: Record<string, string>, key: string | null | undefined): string {
+  return (key && names[key]) || key || "";
+}

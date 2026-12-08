@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Mail, Phone, MapPin, Calendar, TrendingUp, CheckSquare, Shield, AlertTriangle, AlertCircle, Info } from "lucide-react";
 import { getClient } from "@/lib/data/clients";
 import { countOpenTasksForClient } from "@/lib/data/tasks";
-import { getComplianceCalendar, seedComplianceCalendar } from "@/lib/data/compliance";
+import { getComplianceCalendar, getObligationNames, obligationName, seedComplianceCalendar } from "@/lib/data/compliance";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { getOrCalculateClientHealth, deriveHealthAlerts, DIMENSION_LABELS, type ClientHealth, type HealthAlert } from "@/lib/services/health-score-compute";
 import { ClientTimeline } from "@/components/ClientTimeline";
@@ -30,6 +30,8 @@ export default function OverviewPage() {
   // null = the count could not be read (shown as a failed load), never zero.
   const [openTaskCount, setOpenTaskCount] = useState<number | null>(null);
   const [compliance, setCompliance] = useState<ComplianceEntry[]>([]);
+  // The Upcoming list names each obligation from the server's one list (POST-A-687), not by its stored key.
+  const [names, setNames] = useState<Record<string, string>>({});
   const [health, setHealth] = useState<ClientHealth | null>(null);
   const [alerts, setAlerts] = useState<HealthAlert[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,6 +105,8 @@ export default function OverviewPage() {
     // back to a skeleton for several seconds to satisfy a feed that did not
     // need any of it reloaded.
   }, [clientId, reloadKey]);
+  // The names of the obligations, read once (POST-A-687); kept after the load effect above, which the overview's guard reads first.
+  useEffect(() => { let live = true; getObligationNames().then((n) => { if (live) setNames(n); }); return () => { live = false; }; }, []);
 
   const today = todayIstISO();
   const overdueFiling = compliance.filter((c) => isOverdue(c, today));
@@ -304,7 +308,7 @@ export default function OverviewPage() {
                 .slice(0, 4)
                 .map((c) => (
                   <div key={c.id} className="flex items-center justify-between gap-2">
-                    <p className="text-2xs text-ps-label truncate">{c.compliance_type}</p>
+                    <p className="text-2xs text-ps-label truncate">{obligationName(names, c.compliance_type)}</p>
                     <p className={`text-3xs font-mono shrink-0 ${
                       daysUntil(c.due_date) <= 7 ? "text-amber-600" : "text-ps-label"
                     }`}>

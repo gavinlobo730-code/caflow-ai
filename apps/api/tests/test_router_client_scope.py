@@ -1597,6 +1597,9 @@ EXEMPT: dict[str, str] = {
         "as /due-dates/calculate above, and exempt for the same reason. It "
         "exists because the two payroll calendars in apps/web were computing "
         "these in the browser and getting them wrong (PAY-19).",
+    "/api/compliance/obligation-names":
+        "no parameters at all — the fixed list of what each obligation key is called on a screen (POST-A-687), a property of the "
+        "SOFTWARE, identical for every firm and client. It names no assessee and reads no row.",
     "/api/compliance/reopenable-types":
         "no parameters at all — the fixed list of obligation types the reopen door accepts and the limit on a reason, a property "
         "of the SOFTWARE, identical for every firm and client. It names no assessee and reads no row; the door it describes "

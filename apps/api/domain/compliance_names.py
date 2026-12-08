@@ -1,0 +1,42 @@
+"""What each obligation on the compliance calendar is called on a screen (POST-A-687).
+
+The calendar stores a stable key per obligation (`compliance_records.obligation_type`: "GSTR1", "TDS_SALARY_DEPOSIT"), and the
+generator deduplicates on it, so it is never renamed. Screens showed the key itself ("GSTR3B", "TDS_SALARY_DEP…", "ESI_DEPOSIT",
+seen on the demo company on 7-12-2026 IST) where a CA expects "GSTR-3B" or "TDS deposit — salaries". This is the one list of names,
+served by `GET /api/compliance/obligation-names`, so every screen says the same; a test fails a key the generator can write that has
+no name here.
+
+The names say WHAT the obligation is and nothing about its form NUMBER where that number changed: the TDS statements were renumbered
+from FY 2026-27 (24Q is 138, 26Q is 140, 27Q is 144, 27EQ is 143; `domain/tds/vocabulary.py`), and a row's own `period_label`
+already carries the number of its year.
+"""
+from __future__ import annotations
+
+OBLIGATION_NAMES: dict[str, str] = {
+    "GSTR1": "GSTR-1",
+    "GSTR3B": "GSTR-3B",
+    "GSTR9": "GSTR-9",
+    "GSTR9C": "GSTR-9C",
+    "PMT06": "PMT-06 payment",
+    "ITR": "Income-tax return",
+    "ADVANCE_TAX": "Advance tax",
+    "TAX_AUDIT": "Tax audit report",
+    "TDS": "TDS",
+    "TDS24Q": "TDS statement — salaries",
+    "TDS26Q": "TDS statement — other payments to residents",
+    "TDS27Q": "TDS statement — payments to non-residents",
+    "TDS27EQ": "TCS statement",
+    "TDS_SALARY_DEPOSIT": "TDS deposit — salaries",
+    "TDS_NON_SALARY_DEPOSIT": "TDS deposit — other payments",
+    "EPF_DEPOSIT": "EPF contribution",
+    "ESI_DEPOSIT": "ESI contribution",
+    "MCA_ADT1": "Form ADT-1",
+    "MCA_AOC4": "Form AOC-4",
+    "MCA_MGT7": "Form MGT-7",
+}
+
+
+def name_of(obligation_type: str | None) -> str:
+    """The obligation's name, or its key where none is held (so nothing is shown blank)."""
+    key = str(obligation_type or "")
+    return OBLIGATION_NAMES.get(key, key)
