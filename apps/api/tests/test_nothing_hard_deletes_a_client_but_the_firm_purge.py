@@ -69,8 +69,9 @@ def test_the_delete_route_marks_the_client_and_never_removes_it():
 
 
 def test_the_purge_function_is_the_only_statement_that_removes_client_rows_in_the_migrations():
-    """The migrations are the other place a `DELETE FROM clients` could hide. Only the three definitions of the firm purge
-    (089, 090, 141) have one, and each removes the whole firm in the same function."""
+    """The migrations are the other place a `DELETE FROM clients` could hide. Only the four definitions of the firm purge
+    (089, 090, 141, and 817, which also removes the rows that hang from the firm's rows) have one, and each removes the whole firm
+    in the same function."""
     holders = []
     for path in sorted((API_ROOT / "migrations").glob("*.sql")):
         text = path.read_text(encoding="utf-8")
@@ -78,4 +79,5 @@ def test_the_purge_function_is_the_only_statement_that_removes_client_rows_in_th
             continue
         if re.search(r"(?i)delete\s+from\s+(public\.)?clients\b", text):
             holders.append(path.name)
-    assert holders == ["089_platform_purge.sql", "090_platform_purge_typesafe.sql", "141_hotfix_platform_purge_firm_authz.sql"], holders
+    assert holders == ["089_platform_purge.sql", "090_platform_purge_typesafe.sql", "141_hotfix_platform_purge_firm_authz.sql",
+                       "817_a_firm_purge_removes_the_rows_that_hang_from_its_rows_and_names_its_stored_files.sql"], holders
