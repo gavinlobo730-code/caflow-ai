@@ -59,10 +59,12 @@ def test_a_request_is_recorded_open_and_listed_newest_first_with_its_total():
 
 
 @pytest.mark.parametrize("over, words", [
-    (dict(received_on=ist_today() + timedelta(days=1)), "cannot be after today"),
-    (dict(respond_by=ist_today() - timedelta(days=9)), "cannot be before the day the request was received"),
+    # Days are read when the test RUNS, not when the file is collected, so a run that crosses midnight IST compares one day.
+    (dict(received_on=lambda: ist_today() + timedelta(days=1)), "cannot be after today"),
+    (dict(respond_by=lambda: ist_today() - timedelta(days=9)), "cannot be before the day the request was received"),
 ])
 def test_a_request_with_an_impossible_day_is_refused_in_words(over, words):
+    over = {k: (v() if callable(v) else v) for k, v in over.items()}
     with pytest.raises(HTTPException) as e:
         _request(**over)
     assert e.value.status_code == 422 and words in e.value.detail

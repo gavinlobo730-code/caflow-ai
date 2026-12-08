@@ -57,12 +57,15 @@ def test_the_agm_and_the_incorporation_date_are_recorded_and_audited(company):
 
 
 @pytest.mark.parametrize("fields, words", [
-    (dict(last_agm_date=(ist_today() + timedelta(days=1)).isoformat()), "has not come"),
-    (dict(incorporation_date=(ist_today() + timedelta(days=1)).isoformat()), "has not come"),
+    # "Tomorrow" is read when the test RUNS, not when the file is collected: a run collected before midnight IST and run after it
+    # would otherwise offer today's date as tomorrow's.
+    (dict(last_agm_date=lambda: (ist_today() + timedelta(days=1)).isoformat()), "has not come"),
+    (dict(incorporation_date=lambda: (ist_today() + timedelta(days=1)).isoformat()), "has not come"),
     (dict(last_agm_date="2025-09-01"), "before the company was incorporated"),
     (dict(), "Say what to record"),
 ])
 def test_what_cannot_be_true_is_refused_and_nothing_changes(company, fields, words):
+    fields = {k: (v() if callable(v) else v) for k, v in fields.items()}
     with pytest.raises(HTTPException) as e:
         _patch(**fields)
     assert e.value.status_code == 422 and words in e.value.detail
