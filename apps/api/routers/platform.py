@@ -287,6 +287,12 @@ def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
     except Exception:
         _unmark_closed_accounts(db, marked)              # the firm is still whole, so nobody of it is "closed"
         raise
+    # The firm's stored files, which the purge names and leaves to the storage door (migration 817, POST-A-694). Removed after the
+    # database purge committed, so a failed purge never leaves records pointing at files that are gone; a file that could not be
+    # removed is counted, logged and recorded below, never reported as removed.
+    removed = dict(removed or {})
+    files_removed, files_left = _remove_stored_files(firm_id, removed.pop("files", None) or [])
+    removed["files_removed"], removed["files_not_removed"] = files_removed, files_left
     # Told BEFORE the audit row is written, so a purge whose row then fails is still mailed (the review of 27-11-2026).
     platform_notice.later(platform_notice.note_action, admin, "platform_purge", firm_id, firm.get("name"),
                           f"{len(marked)} people were told their firm is closed.", record=False)
@@ -301,6 +307,44 @@ def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
         "metadata": {**(removed or {}), "people_marked_closed": len(marked), "purge_request_id": request_id},
     }).execute()
     return {"firm_id": firm_id, "status": "purged", "removed": removed, "people_marked_closed": len(marked)}
+
+
+def _remove_stored_files(firm_id: str, files: list) -> tuple[int, int]:
+    """Remove a purged firm's stored files, which `platform_purge_firm` names (migration 817): (removed, not removed).
+
+    Each key goes through the storage door bound to the two-folder place its layout puts it in (`core/storage_door.py`), never a door
+    on the whole firm: a client's folder in the firm (`{firm}/{client}/...`, the documents and the year-end packs), the firm's logo
+    folder (`logos/{firm}/...`) and a client's shared-report folder (`shared_reports/{client}/...`, for the firm's clients the purge
+    read). A key in none of them is not removed and is counted, because the door would refuse it and a guess at its folder could reach
+    somebody else's. A batch the storage service refuses is counted and logged, and the purge it follows stands: the records are gone
+    either way, and the count says what is left to clear."""
+    from core.storage_door import storage_folder
+    groups: dict[tuple[str, str, str, str], list[str]] = {}
+    left = 0
+    for f in files:
+        bucket, name = str((f or {}).get("bucket") or ""), str((f or {}).get("name") or "")
+        parts = name.split("/")
+        if len(parts) > 2 and parts[0] == firm_id and parts[1]:
+            place = (bucket, "client", firm_id, parts[1])
+        elif len(parts) > 2 and parts[0] == "logos" and parts[1] == firm_id:
+            place = (bucket, "logos", "logos", firm_id)
+        elif len(parts) > 2 and parts[0] == "shared_reports" and parts[1]:
+            place = (bucket, "shared", "shared_reports", parts[1])
+        else:
+            left += 1
+            continue
+        groups.setdefault(place, []).append(name)
+    gone = 0
+    for (bucket, _kind, first, second), names in groups.items():
+        for i in range(0, len(names), 100):
+            batch = names[i:i + 100]
+            try:
+                storage_folder(bucket, first, second).remove(batch)
+                gone += len(batch)
+            except Exception:                            # noqa: BLE001 — counted and logged; the purge has already committed
+                left += len(batch)
+                _logger.exception("could not remove %d stored files of purged firm %s from %s", len(batch), firm_id, bucket)
+    return gone, left
 
 
 # ─── Permanent delete: asked for, a 24-hour wait, confirmed again (POST-B-350) ──
