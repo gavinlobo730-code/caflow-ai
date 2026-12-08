@@ -47,6 +47,17 @@ ACTION_WORDS = {
     "platform_purge_cancelled": "taken off the permanent-delete list (the request was cancelled; nothing was deleted)",
 }
 
+# The mail's subject, one per action. It took the first word of ACTION_WORDS, which read right for the four actions that existed
+# and became "a firm was asked" and "a firm was taken" for the two that POST-B-350 added (seen by the owner on 8-12-2026, IST).
+SUBJECT_WORDS = {
+    "platform_suspend": "a firm was suspended",
+    "platform_unsuspend": "a firm was reopened",
+    "platform_delete": "a firm was deleted (records kept)",
+    "platform_purge": "a firm was PERMANENTLY deleted",
+    "platform_purge_requested": "a permanent delete of a firm was asked for",
+    "platform_purge_cancelled": "a permanent delete of a firm was cancelled",
+}
+
 
 def later(fn, *args, **kwargs) -> None:
     """Run one notice on a daemon thread. The notices never raise, so the thread needs nothing around it."""
@@ -148,7 +159,7 @@ def note_action(admin: dict, action: str, firm_id: str, firm_name: Optional[str]
                 f"{extra}{_transitional_line(admin)}"
                 "<p>If this was not you, sign in to the platform pages, reverse what can be reversed, and change that "
                 "account's password and authenticator.</p>")
-        mailed = _send_to_all(db, f"PracticeSync platform: a firm was {words.split(' ')[0]}", body)
+        mailed = _send_to_all(db, f"PracticeSync platform: {SUBJECT_WORDS[action]}", body)
         if record:
             db.table("platform_audit").insert({
                 "action": action, "target_firm_id": firm_id, "firm_name": firm_name,
