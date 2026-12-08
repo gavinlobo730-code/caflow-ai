@@ -132,6 +132,9 @@ interface ReconReport {
    *  that has no such key, and a certified report never recomputes. */
   not_passed?: ReconLine[];
   counts: { reconciled: number; unreconciled: number; exceptions: number; not_passed?: number };
+  /** On a completed period: the lines dated in it that it does not include and that were imported or posted after it was completed
+   *  (POST-A-692), with the server's sentence. Absent on an open period, and on an older server. */
+  added_after_completion?: { count: number; deposits_paise: number; withdrawals_paise: number; sentence?: string } | null;
 }
 
 /** The buckets that are NOT a work list on this screen. Exceptions belong to
@@ -658,6 +661,14 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                 </>
               )}
             </div>
+
+            {/* A completed period whose month gained lines afterwards no longer covers every line of it (POST-A-692): the frozen
+                report stays as it was certified, and the server says what has happened since. */}
+            {completed && (report.added_after_completion?.count ?? 0) > 0 && report.added_after_completion?.sentence && (
+              <p role="status" className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded px-3 py-2">
+                {report.added_after_completion.sentence}{mayReopen ? "" : " A Partner can reopen it."}
+              </p>
+            )}
 
             {/* A period that has been reopened is a fact about the books, so it
                 stays visible on the session rather than only in the audit log. */}

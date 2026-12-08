@@ -43,6 +43,20 @@ def _d(value) -> str:
     return str(value)[:10]
 
 
+
+def _instant(value) -> Optional[datetime]:
+    """A stored timestamp as an aware instant, or None where there is none (a naive one is read as UTC, as PostgREST sends them)."""
+    if not value:
+        return None
+    if isinstance(value, datetime):
+        return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        # Not a timestamp: such a value says nothing about when a line arrived, so it is not counted as arriving late.
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=timezone.utc)
+
 class BankReconciliationService:
 
     # ── session fetch / scoping ────────────────────────────────────────────────
@@ -1136,13 +1150,47 @@ class BankReconciliationService:
 
     def report(self, db, firm_id, recon_id) -> dict:
         """Completed sessions serve a frozen snapshot (F2); mutable sessions compute
-        live. No recomputation ever changes a completed reconciliation."""
+        live. No recomputation ever changes a completed reconciliation; what has
+        happened to the period SINCE is said beside it (`added_after_completion`)."""
         session = self._get_session(db, firm_id, recon_id)
         snap = self._frozen_snapshot(session)
         if snap is not None:
-            return snap
+            return {**snap, "added_after_completion": self.added_after_completion(db, firm_id, session)}
         txns = self._session_txns(db, firm_id, session)
         return self._compute_report(session, txns)
+
+    def added_after_completion(self, db, firm_id, session: dict) -> Optional[dict]:
+        """The bank lines dated in a COMPLETED period that it does not include and that were imported or posted after it was completed
+        (POST-A-692), or None for a period that is not completed.
+
+        The demo company's December 2025 was completed at 11:07 IST on 7-12-2026 and a December salary line was posted at 13:54 the
+        same day: in the books, outside the reconciliation, and nothing said so, so December's reconciled closing balance no longer
+        covered every line of the month. Neither the statement import nor the posting refuses or warns on a completed month (read on
+        8-12-2026), and the frozen report is right not to change, so the screen is told here and offers the reopen it already has. A
+        set-aside line is not a transaction and is not counted; a line another period's reconciliation claimed is that period's."""
+        if session.get("status") != "completed" or not session.get("completed_at"):
+            return None
+        completed = _instant(session.get("completed_at"))
+        stmt_ids = self._account_statement_ids(db, firm_id, session["bank_account_id"])
+        rows = fetch_all(
+            lambda: (privileged_for(db).table("bank_transactions")
+                     .select("id, transaction_date, debit_paise, credit_paise, entry_state, reconciliation_id, created_at, posted_at")
+                     .eq("firm_id", firm_id).in_("statement_id", stmt_ids)
+                     .gte("transaction_date", session["period_start"])
+                     .lte("transaction_date", session["period_end"])),
+            label="reconciliation.added_after_completion") if stmt_ids and completed else []
+        late = [r for r in rows
+                if not r.get("reconciliation_id") and r.get("entry_state") != E.SET_ASIDE
+                and any((_instant(r.get(k)) or completed) > completed for k in ("created_at", "posted_at"))]
+        count = len(late)
+        out = {"count": count,
+               "deposits_paise": sum(int(r.get("credit_paise") or 0) for r in late),
+               "withdrawals_paise": sum(int(r.get("debit_paise") or 0) for r in late)}
+        if count:
+            out["sentence"] = (f"{count} bank line{'s' if count != 1 else ''} dated in this period "
+                               f"{'were' if count != 1 else 'was'} added or posted after it was completed, so its reconciled "
+                               "closing balance does not cover them. Reopen it to include them.")
+        return out
 
     def report_csv(self, db, firm_id, recon_id) -> str:
         rep = self.report(db, firm_id, recon_id)
