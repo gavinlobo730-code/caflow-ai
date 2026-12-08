@@ -84,9 +84,10 @@ class Payroll:
         self.challans: list[dict] = []
         self.accounts: dict[str, str] = {}
         self.statements: dict[tuple[str, str, str], dict] = {}
+        self.certified: set[tuple[str, str]] = set()
         self.gaps_released = 0
         self.done = {"payroll_runs": 0, "salaries_paid": 0, "challans": 0, "pf_returns": 0, "esi_payments": 0,
-                     "interest_months": 0, "tds_statements": 0}
+                     "interest_months": 0, "tds_statements": 0, "certificates": 0}
 
     # ── once a night ──────────────────────────────────────────────────────────────────────────────────────────────────
     def setup(self, client_id: str, bank_account_id: str) -> None:
@@ -155,6 +156,10 @@ class Payroll:
                              "challans")
         for r in rows(self.api.get("/api/tds-workspace/returns", {"client_id": self.client}), "returns"):
             self.statements[(str(r.get("return_type")), str(r.get("financial_year")), str(r.get("quarter")))] = r
+        self.certified = {(str(c.get("financial_year")), str(c.get("quarter")))
+                          for c in rows(self.api.get("/api/tds-workspace/certificates", {"client_id": self.client, "limit": 2000}),
+                                        "certificates")
+                          if c.get("certificate_type") == "16A" and c.get("quarter")}
 
     # ── each day ──────────────────────────────────────────────────────────────────────────────────────────────────────
     def day(self, d: date) -> None:
@@ -173,6 +178,7 @@ class Payroll:
         if d == on_or_before(date(d.year, d.month, 15)):
             self.pf_and_esi(month_of(prev), d)
         self.statements_due(d)
+        self.certificates_due()
 
     def run_month(self, d: date) -> None:
         month = month_of(d)
@@ -359,6 +365,33 @@ class Payroll:
         self.api.post("/api/filing-demo/tds/record", {**ref, "filed_date": filed_on.isoformat()})
         saved["status"] = "filed"
         self.done["tds_statements"] += 1
+        self.certificates_due()
+
+    def certificates_due(self) -> None:
+        """Each filed non-salary statement's certificates, recorded in the register: one per person and section for the quarter,
+        Form 16A (Form 131 from FY 2026-27), each furnished within fifteen days of the statement's due date (Rule 31(3) of the 1962
+        Rules; Rule 215(1) of the 2026 Rules). Recorded the day the statement is filed, inside that window; a quarter whose
+        certificates are already in the register is left alone. The register row is all the product makes: the certificate is
+        generated on TRACES, which this robot does not reach, and the row says so (POST-A-691)."""
+        for (form, fy, quarter), r in sorted(self.statements.items()):
+            if form != "26Q" or r.get("status") != "filed" or (fy, quarter) in self.certified:
+                continue
+            self.api.doing = f"reading the deductions of {fy} {quarter} for its certificates"
+            by_person: dict[tuple[str, str], list] = {}
+            for t in rows(self.api.get("/api/tds-workspace/deductions", {
+                    "client_id": self.client, "financial_year": fy, "quarter": quarter, "limit": 2000}), "deductions"):
+                tax = int(t.get("tds_paise") or 0)
+                if t.get("return_type") not in (None, "26Q") or tax <= 0 or not t.get("deductee_pan"):
+                    continue
+                held = by_person.setdefault((str(t["deductee_pan"]), str(t.get("section") or "")), [t.get("deductee_name"), 0])
+                held[1] += tax
+            for (pan, section), (name, tax) in sorted(by_person.items()):
+                self.api.doing = f"recording the {fy} {quarter} certificate of {name} (section {section})"
+                self.api.post("/api/tds-workspace/certificates", {
+                    "client_id": self.client, "deductee_pan": pan, "deductee_name": name, "financial_year": fy,
+                    "certificate_type": "16A", "quarter": quarter, "section": section, "tds_amount_paise": tax})
+                self.done["certificates"] += 1
+            self.certified.add((fy, quarter))
 
     # ── the bank ──────────────────────────────────────────────────────────────────────────────────────────────────────
     def _liability(self, run: dict, account: str) -> int:

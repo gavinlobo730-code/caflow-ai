@@ -89,7 +89,7 @@ def test_create_certificate_rejects_foreign_client(enforced):
     import routers.tds_workspace as m
     body = m.CreateCertificateRequest(
         client_id="C-OTHER", deductee_pan="ABCDE1234F", deductee_name="X",
-        financial_year="2025-26", certificate_type="Form 16A",
+        financial_year="2025-26", certificate_type="Form 16A", quarter="Q3",
         tds_amount_paise=1000, section="194C")
     with pytest.raises(HTTPException) as ei:
         m.create_certificate(body, PARTNER_F1)
@@ -100,7 +100,7 @@ def test_create_certificate_accepts_own_firm(enforced):
     import routers.tds_workspace as m
     body = m.CreateCertificateRequest(
         client_id="C1", deductee_pan="ABCDE1234F", deductee_name="X",
-        financial_year="2025-26", certificate_type="Form 16A",
+        financial_year="2025-26", certificate_type="Form 16A", quarter="Q3",
         tds_amount_paise=1000, section="194C")
     resp = m.create_certificate(body, PARTNER_F1)
     assert resp["success"] is True

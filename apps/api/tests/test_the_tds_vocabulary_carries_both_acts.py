@@ -133,11 +133,15 @@ def test_the_certificates_are_renumbered(kind, old, new):
     assert v.certificate_form(kind, fy_label="2026-27") == new
 
 
-def test_form_131_is_quarterly_and_says_so():
-    """The trap: renumber 16A to 131 and keep the annual cadence, and you issue
-    one certificate where four are due. The number is not the whole change."""
+def test_form_131_is_quarterly_as_16a_was_and_says_so():
+    """Both non-salary forms are one certificate per quarter's statement: Rule
+    31(3) of the 1962 Rules (its table: Form 16A, "Quarterly") and Rule 215(1)
+    of the 2026 Rules (Form 131, fifteen days after the statement's due date),
+    read 8-12-2026. The note used to say 16A was annual, which the 1962 Rule's
+    own table contradicts (POST-A-691)."""
     note = v.certificate_note("non_salary_certificate", fy_label="2026-27")
-    assert note and "QUARTERLY" in note
+    assert note and "quarter" in note and "Rule 215" in note
+    assert "annual" not in note.lower()
 
 
 def test_form_130_has_three_parts_and_says_so():

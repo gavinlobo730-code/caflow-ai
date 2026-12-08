@@ -169,7 +169,9 @@ class Books:
         """Weighted average from the first day, recorded before any stock moves (the product refuses a formula dated after stock
         has moved, AS 2 paragraph 16 making the formula a policy chosen in advance)."""
         self.api.doing = "recording the cost formula"
-        if not self.api.get("/api/inventory/costing-policy", {"client_id": cid}):
+        # Asked of `is_recorded`: the read always answers the formula in force (the weighted average when nothing is recorded), so
+        # asking whether it answered at all never recorded one, and the demo company showed "Not recorded" (POST-A-691).
+        if not (self.api.get("/api/inventory/costing-policy", {"client_id": cid}) or {}).get("is_recorded"):
             self.api.put("/api/inventory/costing-policy", {
                 "client_id": cid, "method": "moving_average", "effective_from": co.START.isoformat()})
 

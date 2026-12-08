@@ -1204,7 +1204,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
   // Exception` turned that into an HTTP 200 saying success: false, which
   // saveNew did not read (TDS-04). The label the CA sees comes back from the
   // server, in the FY's own vocabulary.
-  const [form, setForm] = useState({ deductee_pan: "", deductee_name: "", financial_year: "", certificate_type: "16A", section: "", tds_amount_rupees: "" });
+  const [form, setForm] = useState({ deductee_pan: "", deductee_name: "", financial_year: "", certificate_type: "16A", section: "", tds_amount_rupees: "", quarter: "Q1" });
   const [saveError, setSaveError] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -1232,7 +1232,10 @@ function CertificatesTab({ clientId }: { clientId: string }) {
     try {
       const res = await apiFetch("/api/tds-workspace/certificates", {
         method: "POST",
-        body: JSON.stringify({ ...form, client_id: clientId, tds_amount_paise: tdsAmount }),
+        // A non-salary certificate is one per quarter's statement (Rule 31(3); Rule 215 from FY 2026-27), so it names its quarter;
+        // Form 16 is annual and sends none (the server refuses a quarter on it).
+        body: JSON.stringify({ ...form, quarter: form.certificate_type === "16A" ? form.quarter : null, client_id: clientId,
+                               tds_amount_paise: tdsAmount }),
       });
       if (!res.success) { setSaveError(res.error ?? "Could not record the certificate."); return; }
     } catch (e) {
@@ -1292,6 +1295,13 @@ function CertificatesTab({ clientId }: { clientId: string }) {
               <option value="16">Form 16 — salary</option>
               <option value="16A">Form 16A — non-salary</option>
             </select>
+            {form.certificate_type === "16A" && (
+              <select aria-label="Quarter" value={form.quarter}
+                onChange={(e) => setForm((f) => ({ ...f, quarter: e.target.value }))}
+                className="border rounded px-3 py-1.5 text-sm">
+                {["Q1", "Q2", "Q3", "Q4"].map((q) => <option key={q} value={q}>{q}</option>)}
+              </select>
+            )}
           </div>
           {saveError && <p className="text-sm text-state-problem">{saveError}</p>}
           <div className="flex gap-2">
@@ -1302,7 +1312,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
       )}
 
       <ListWindowNotice hasMore={more} what={`the latest ${rows.length} certificates`} limit={rows.length} maxLimit={rows.length} />
-      {loading ? <TableSkeleton cols={6} bare /> : (
+      {loading ? <TableSkeleton cols={7} bare /> : (
         <table className="w-full text-sm border-collapse">
           <thead>
             <tr className="bg-ps-bg text-left">
@@ -1310,6 +1320,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
               <th className="px-3 py-2 border-b">Deductee</th>
               <th className="px-3 py-2 border-b">PAN</th>
               <th className="px-3 py-2 border-b">FY</th>
+              <th className="px-3 py-2 border-b">Quarter</th>
               <th className="px-3 py-2 border-b">TDS</th>
               <th className="px-3 py-2 border-b">Status</th>
             </tr>
@@ -1321,7 +1332,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                     several years at once and the stored '16A' is Form 16A for
                     2025-26 and Form 131 for 2026-27; the server derives it per
                     row from domain/tds/vocabulary.py. The note says what ELSE
-                    changed — Form 131 is quarterly where 16A was annual. */}
+                    changed — Form 130's three parts; 131 is quarterly as 16A was. */}
                 <td className="px-3 py-2">
                   Form {(r.certificate_form as string) ?? (r.certificate_type as string)}
                   {r.certificate_note ? (
@@ -1331,6 +1342,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                 <td className="px-3 py-2">{r.deductee_name as string}</td>
                 <td className="px-3 py-2 font-mono text-xs">{r.deductee_pan as string}</td>
                 <td className="px-3 py-2">{r.financial_year as string}</td>
+                <td className="px-3 py-2">{(r.quarter as string | null | undefined) ?? "Year"}</td>
                 <td className="px-3 py-2">{rupees((r.tds_deducted_paise as number) ?? 0)}</td>
                 <td className="px-3 py-2">
                   <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS["pending"]}`}>
@@ -1340,12 +1352,12 @@ function CertificatesTab({ clientId }: { clientId: string }) {
               </tr>
             ))}
             {loadError ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center">
+              <tr><td colSpan={7} className="px-3 py-6 text-center">
                 <p className="text-sm text-state-problem font-medium">{loadError}</p>
                 <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
               </td></tr>
             ) : rows.length === 0 && (
-              <tr><td colSpan={6}>
+              <tr><td colSpan={7}>
                 <EmptyState
                   className="py-8"
                   title="No certificates recorded"

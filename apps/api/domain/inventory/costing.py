@@ -173,6 +173,11 @@ def switch_refusal(*, current: Optional[str], wanted: str,
     # already on that formula is told there is nothing to do.
     if current and method_for(current) == wanted:
         return f"This client is already on {METHOD_LABELS[wanted]}."
+    if not current and wanted == METHOD_WHEN_UNRECORDED:
+        # ...and the confirmation changes nothing, so it needs no date and cannot fall behind a movement: every movement already
+        # recorded was priced on this very formula. Asking for a date after the last movement refused the demo company's CA the
+        # sentence the books already obey (POST-A-691, 8-12-2026).
+        return None
     if not effective_from:
         return ("A change of cost formula takes effect from a DATE and is not "
                 "retrospective. Say which date it applies from — AS-5 "
