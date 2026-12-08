@@ -24,7 +24,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 5 Dec | 486 | 7 | 0 | 67 | 4 | 3 |
 | 6 Dec | 454 | 32 | 0 | 74 | 17 | 10 |
 | 7 Dec | 451 | 3 | 0 | 80 | 35 | 29 |
-| 8 Dec | 433 | 18 | 0 | 95 | 22 | 7 |
+| 8 Dec | 433 | 18 | 0 | 95 | 23 | 8 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -38,3 +38,4 @@ How to read it.
 - 8 December's nineteenth new finding is POST-B-355 (the morning jobs run hours late on the free server), found from the owner's overdue-task mail of 10:49 IST.
 - 8 December's twentieth new finding, POST-A-693, was found and fixed the same afternoon: the platform administration site still called the permanent delete the server removed on 3 December.
 - 8 December's twenty-first and twenty-second new findings: POST-A-694 (a permanent delete leaves line items, payslips and files), found from the owner's question about what it removes, and POST-B-356, the owner's direction for the platform administration site.
+- 8 December's afternoon: POST-A-694 was fixed by migration 817 (a firm's permanent delete removes the rows that hang from its rows and its stored files), and POST-A-695 (the platform mail's cut-off subject) was found and fixed; the morning's clean-up of the demo firm is recorded on POST-A-691.

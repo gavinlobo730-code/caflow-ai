@@ -237,6 +237,23 @@ def test_every_action_is_mailed_with_the_firm_name_escaped(monkeypatch):
         assert db.rows["platform_audit"][0]["action"] == action
 
 
+def test_every_action_has_a_subject_that_says_what_happened(monkeypatch):
+    """The subject took the first word of the action's sentence: "a firm was asked" for a permanent delete asked for, and "a firm
+    was taken" for one cancelled (8-12-2026). Each action now names its own subject, and every action has one."""
+    assert set(platform_notice.SUBJECT_WORDS) == set(platform_notice.ACTION_WORDS)
+    subjects = {}
+    for action in platform_notice.ACTION_WORDS:
+        sent = []
+        _mail_db(monkeypatch, {"platform_admins": [{"email": "a@example.com"}]}, sent)
+        platform_notice.note_action(_ADMIN, action, "F1", "Acme")
+        subjects[action] = sent[0][1]
+    assert subjects["platform_purge_requested"] == "PracticeSync platform: a permanent delete of a firm was asked for"
+    assert subjects["platform_purge_cancelled"] == "PracticeSync platform: a permanent delete of a firm was cancelled"
+    assert len(set(subjects.values())) == len(subjects), "two actions share a subject"
+    for s in subjects.values():
+        assert not s.endswith(("was asked", "was taken")), s
+
+
 def test_the_purge_writes_its_own_row_so_the_notice_does_not_write_a_second(monkeypatch):
     sent = []
     db = _mail_db(monkeypatch, {"platform_admins": [{"email": "a@example.com"}]}, sent)
