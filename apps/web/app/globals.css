@@ -161,6 +161,74 @@ body {
   }
 }
 
+/* ─── A phone or a tablet (POST-B-280) ────────────────────────────────────────
+   EVERY RULE HERE IS INSIDE A `screen and (max-width: …)` QUERY, SO A LAPTOP
+   NEVER SEES ONE. The owner's rule of 29-11-2026: every screen works on a
+   phone, and a narrow width rearranges a screen and never alters the wide one.
+   `screen` and not just a width, because a printed page is about 794 CSS
+   pixels wide and would otherwise be laid out as a tablet.
+
+   1. A TABLE OF DOCUMENT LINES IS ONE CARD PER LINE (`table.ps-stack`).
+      The line tables of the sales and purchase editors are 760 to 920 pixels
+      wide at their narrowest, so below a laptop they were swiped sideways one
+      box at a time, with the description squeezed to a sliver. Below 1024px
+      each `<tr>` is a grid: a "Line N" heading, each cell under its own label
+      (the cell's `data-label`, the same words as its column heading), the
+      product and the description across the card (`data-stack="wide"`), and
+      the remove button in the heading's corner (`data-stack="remove"`). Two
+      columns on a phone, four on a tablet. The column headings stay in the
+      page for a screen reader (the `sr-only` shape), and every box keeps the
+      `aria-label` it already had, so nothing a screen reader says changes.
+      The DOM is the same one the laptop gets: the inputs, their order, the
+      Tab order and the keyboard handlers are untouched. `the-document-lines-
+      stack-on-a-phone.test.ts` holds every cell of such a table to a label.
+
+   2. A BOX A PERSON TYPES IN IS 16 PIXELS ON A TOUCH SCREEN. Safari on an
+      iPhone zooms the whole page in when a box with smaller text is tapped,
+      and leaves it zoomed, so every 12-pixel box in the product (most of
+      them) threw the page off the screen at the first tap. `pointer: coarse`
+      as well as the width, so a narrow window on a laptop is not affected;
+      `!important` because the size it replaces is a class on every box. */
+@media screen and (max-width: 1023.98px) {
+  table.ps-stack { display: block; min-width: 0; }
+  table.ps-stack > thead {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
+  }
+  table.ps-stack > tbody { display: block; counter-reset: ps-line; }
+  table.ps-stack > tbody > tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem; row-gap: 0.625rem; padding: 0.875rem 0;
+    counter-increment: ps-line;
+  }
+  table.ps-stack > tbody > tr::before {
+    content: "Line " counter(ps-line); grid-column: 1 / -2; align-self: center;
+    @apply text-xs font-semibold text-ps-ink;
+  }
+  table.ps-stack > tbody > tr > td { display: block; min-width: 0; padding: 0; text-align: left; }
+  table.ps-stack > tbody > tr > td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 0.25rem;
+    @apply text-2xs font-semibold text-ps-hint;
+  }
+  table.ps-stack > tbody > tr > td[data-stack="wide"] { grid-column: 1 / -1; }
+  table.ps-stack > tbody > tr > td[data-stack="remove"] {
+    grid-row: 1; grid-column: -2 / -1; display: flex; justify-content: flex-end; align-items: center;
+  }
+  table.ps-stack > tbody > tr > td[data-stack="remove"]:empty { display: none; }
+  table.ps-stack > tbody > tr > td[data-stack="remove"] button { padding: 0.5rem; margin: -0.5rem; }
+}
+@media screen and (min-width: 640px) and (max-width: 1023.98px) {
+  table.ps-stack > tbody > tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  table.ps-stack > tbody > tr > td[data-stack="wide"] { grid-column: span 2 / span 2; }
+}
+@media screen and (max-width: 1023.98px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
 /* ─── Print ───────────────────────────────────────────────────────────────────
    THE PRINT RULES IN THE APP: ONE REGION OF A SCREEN (PRE-A-016), A ROW KEPT
    WHOLE, AND A SCROLL BOX DRAWN IN FULL (POST-A-217).

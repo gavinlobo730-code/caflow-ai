@@ -1467,7 +1467,7 @@ export function InvoiceEditor({
             </p>
           )}
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[900px]">
+            <table className="ps-stack w-full text-xs min-w-[900px]">
               <thead>
                 <tr className="border-b border-ps-border text-ps-hint">
                   <th className="pb-2 text-left font-semibold w-40">Product/Service *</th>
@@ -1544,7 +1544,7 @@ export function InvoiceEditor({
                   const invalid = !isLocked && attempted && !isValidLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
                         <ServiceCataloguePicker
                           ref={(el) => { productRefs.current[idx] = el; }}
                           clientId={clientId}
@@ -1555,7 +1555,7 @@ export function InvoiceEditor({
                           ariaLabel={`Line ${idx + 1} product or service`}
                         />
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         {/* Plain, editable — NOT a search box (Final Invoice
                             Workflow Alignment). Description is filled by
                             picking a Product/Service on this row and stays
@@ -1584,7 +1584,7 @@ export function InvoiceEditor({
                           </p>
                         )}
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="HSN/SAC" className="py-1.5 pr-2">
                         {/* Auto-filled from the Product/Service pick; renders
                             as static text + "Change" (chrome="plain"), not
                             an always-visible dropdown — the invoice-level
@@ -1600,12 +1600,12 @@ export function InvoiceEditor({
                           }}
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" disabled={isLocked} />
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Qty" className="py-1.5 pr-2">
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })}
                           onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} aria-label={`Line ${idx + 1} quantity`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Unit" className="py-1.5 pr-2">
                         {/* Unit (UQC) only for goods — CGST Rule 46(h) requires
                             it for goods lines, not services. `line.product`
                             is only populated by a pick THIS session (existing
@@ -1626,7 +1626,7 @@ export function InvoiceEditor({
                           <span className="text-ps-disabled">—</span>
                         )}
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label={`Rate (${isForeign ? currency : "₹"})`} className="py-1.5 pr-2">
                         <div className="flex items-center gap-1">
                           <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })}
                             onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
@@ -1637,13 +1637,13 @@ export function InvoiceEditor({
                             <button type="button" onClick={() => setInclusiveFor(line._k)} tabIndex={-1}
                               aria-label={`Line ${idx + 1}: work out the rate from a price including GST`}
                               title="Work out the rate from a price including GST" data-inclusive-open=""
-                              className="shrink-0 rounded p-1 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                               <Calculator size={13} aria-hidden />
                             </button>
                           )}
                         </div>
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="GST %" className="py-1.5 pr-2">
                         {/* Last editable column: spreadsheet-style Tab here
                             always lands on the NEXT row's Product/Service
                             cell, creating that row first if this is the last
@@ -1656,7 +1656,7 @@ export function InvoiceEditor({
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
                         </select>
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Disc %" className="py-1.5 pr-2">
                         <input type="number" min="0" max="100" step="0.01"
                           value={line.discountPercent ?? ""}
                           onChange={(e) => setLine(idx, { discountPercent: e.target.value })}
@@ -1666,7 +1666,7 @@ export function InvoiceEditor({
                       </td>
                       {showCess && (
                         <>
-                          <td className="py-1.5 pr-2">
+                          <td data-label="Cess %" className="py-1.5 pr-2">
                             <input type="number" min="0" step="0.01"
                               value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
@@ -1674,7 +1674,7 @@ export function InvoiceEditor({
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs disabled:bg-ps-bg disabled:text-ps-hint" />
                           </td>
-                          <td className="py-1.5 pr-2">
+                          <td data-label="Cess/unit" className="py-1.5 pr-2">
                             <input type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
@@ -1684,8 +1684,8 @@ export function InvoiceEditor({
                           </td>
                         </>
                       )}
-                      <td className="py-1.5 px-2 text-right font-mono text-ps-body">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</td>
-                      <td className="py-1.5">
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
+                      <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && !isLocked && (
                           <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-red-600" aria-label="Remove line">
                             <Trash2 size={13} />
@@ -1702,7 +1702,7 @@ export function InvoiceEditor({
             <button
               type="button"
               onClick={addLine}
-              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+              className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 max-lg:py-1.5"
             >
               <Plus size={13} /> Add line
             </button>
