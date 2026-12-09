@@ -228,7 +228,8 @@ export default function DeductionsPage() {
   const [clientId, setClientId] = useState("");
   const [state, setState] = useState<DeductionState>(DEFAULT_STATE);
   const [saving, setSaving] = useState(false);
-  const [saveMsg, setSaveMsg] = useState<string | null>(null);
+  // What the last save said, and whether it was a refusal: a refused save was drawn in the "saved" green (POST-A-669).
+  const [saveMsg, setSaveMsg] = useState<{ text: string; refused: boolean } | null>(null);
   const [notes, setNotes] = useState("");
 
   const [oldResult, setOldResult] = useState<ITRComputeResult | null>(null);
@@ -424,10 +425,10 @@ export default function DeductionsPage() {
         regime: recommended,
         tax_paise: recommended === "new" ? newRegimeTax : oldRegimeTax,
       });
-      setSaveMsg("Saved successfully");
+      setSaveMsg({ text: "Saved successfully", refused: false });
       setTimeout(() => setSaveMsg(null), 3000);
     } catch (e) {
-      setSaveMsg(e instanceof Error ? e.message : "Save failed");
+      setSaveMsg({ text: e instanceof Error ? e.message : "Save failed", refused: true });
     } finally {
       setSaving(false);
     }
@@ -723,7 +724,9 @@ export default function DeductionsPage() {
           className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm rounded-lg hover:bg-brand-dark disabled:opacity-60">
           <Save size={15} /> {saving ? "Saving…" : "Save for Client"}
         </Button>
-        {saveMsg && <p className="text-xs text-state-ready">{saveMsg}</p>}
+        {saveMsg && (saveMsg.refused
+          ? <p role="alert" className="text-xs text-state-problem">{saveMsg.text}</p>
+          : <p role="status" className="text-xs text-state-ready">{saveMsg.text}</p>)}
       </div>
     </div>
   );
