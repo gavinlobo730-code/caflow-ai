@@ -44,7 +44,8 @@ from __future__ import annotations
 from datetime import date
 
 from services import year_end_financial_service
-from services.compliance_engine import MCA_AGM_OFFSET_DAYS, mca_due_date
+from domain.compliance.dates_in_force import mca_for_agm
+from services.compliance_engine import MCA_AGM_OFFSET_DAYS
 from services.filing_demo import common
 from core.ist_clock import ist_today
 
@@ -214,7 +215,8 @@ def _overdue_warning(form_type: str, agm_date_iso: str):
     offset_form = "MGT-7" if form_type == "MGT-7A" else form_type
     if offset_form not in MCA_AGM_OFFSET_DAYS:
         return None
-    due = mca_due_date(agm, offset_form)
+    # The date in force, a recorded extension included (POST-A-624).
+    due = mca_for_agm(agm, offset_form)
     if ist_today() <= due:
         return None
 

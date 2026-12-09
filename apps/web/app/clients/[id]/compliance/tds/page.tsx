@@ -28,6 +28,7 @@ import { minorHeadLabel } from "@/lib/tds/minorHead";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
+import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
@@ -187,6 +188,10 @@ function TDSDashboard({ clientId }: { clientId: string }) {
   if (!summary) return <p className="text-sm text-state-problem">Failed to load TDS dashboard.</p>;
 
   return (
+    <div className="space-y-4">
+    {/* The next deposit and statement of each kind, from the calendar's own records (POST-A-688): the four counts below say
+        nothing about November's deposit falling due on 7 December. */}
+    <NextDuePanel clientId={clientId} area="tds" />
     <div className="grid grid-cols-2 gap-4">
       <div className="rounded border p-4 bg-blue-50">
         <p className="text-xs text-ps-label">Total Challans</p>
@@ -204,6 +209,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
         <p className="text-xs text-ps-label">Certificates</p>
         <p className="text-2xl font-bold">{summary.total_certificates}</p>
       </div>
+    </div>
     </div>
   );
 }

@@ -76,7 +76,9 @@ SOURCES = Path(__file__).resolve().parents[3]
 
 
 def _check(entry) -> None:
-    """What every entry must be: one the calendar can apply, citing a stored notification that carries its own number."""
+    """What every entry must be: one the calendar can apply, citing a stored notification that carries its own number, and saying
+    which charged clocks the notification also moves (POST-A-624)."""
+    assert isinstance(entry.also_moves, frozenset) and entry.also_moves <= R.CHARGED_CLOCKS, f"also_moves: {entry.also_moves}"
     assert X.problem_with(obligation_type=entry.obligation_type, covers_from=entry.covers_from, covers_to=entry.covers_to,
                           state_codes=list(entry.state_codes) if entry.state_codes else None,
                           extended_due_date=entry.extended_due_date, notification=entry.notification,
@@ -100,6 +102,8 @@ def test_the_table_ships_empty_and_the_entry_check_refuses_an_entry_with_no_stor
         _check(_ext(source="docs/compliance/sources/no-such-notification.txt"))
     with pytest.raises(AssertionError):
         _check(_ext(obligation_type="GSTR-3B"))
+    with pytest.raises(AssertionError, match="penalty"):
+        _check(_ext(also_moves=frozenset({"penalty"})))
 
 
 class _Table:
@@ -143,7 +147,8 @@ class _Db:
 def _ext(**over):
     base = dict(obligation_type="GSTR3B", covers_from=date(2026, 10, 1), covers_to=date(2026, 10, 1),
                 extended_due_date=date(2026, 11, 30), notification="Notification No. 99/2026-Central Tax",
-                notification_date=date(2026, 11, 18), source="docs/compliance/sources/x.txt", read_on=date(2026, 11, 19))
+                notification_date=date(2026, 11, 18), source="docs/compliance/sources/x.txt", read_on=date(2026, 11, 19),
+                also_moves=frozenset())
     base.update(over)
     return R.Extension(**base)
 

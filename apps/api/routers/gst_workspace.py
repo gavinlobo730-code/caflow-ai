@@ -32,8 +32,9 @@ from services import gst_2b_bulk_service, gst_2b_drop_record, gst_2b_reconciliat
 from domain.gst import credit_ledger, gstr2b_intake, return_period
 from domain.gst.gstr2b import parse_gstr2b, paise as gstr2b_paise
 from services.period_validation_service import period_validation_service
+from domain.compliance import dates_in_force
 from services.compliance_engine import (
-    gstr1_due_date, gstr3b_due_date, pmt06_due_date, iff_due_date,
+    iff_due_date,
     gst_state_category, gst_period_month_in_quarter, MONTHLY, QUARTERLY,
 )
 from services.gst_filing_record_service import (
@@ -58,19 +59,21 @@ _MOCK_GSTR2B: dict[str, dict] = {}
 # services/compliance_engine.py already computes canonically (and every other
 # caller of due dates already uses) — now thin string<->date adapters over it.
 
-def _gstr1_due_date(period: str, frequency: str = MONTHLY) -> str:
+def _gstr1_due_date(period: str, frequency: str = MONTHLY, state_code: Optional[str] = None) -> str:
     """CGST Act §37 with Rule 59 — 11th of the following month, or the 13th of
-    the month after the QUARTER for a QRMP filer."""
+    the month after the QUARTER for a QRMP filer; a recorded extension moves it
+    (domain/compliance/dates_in_force, POST-A-624)."""
     mm, yyyy = int(period[:2]), int(period[2:])
-    return gstr1_due_date(yyyy, mm, frequency).isoformat()
+    return dates_in_force.gstr1(yyyy, mm, frequency, state_code).isoformat()
 
 
 def _gstr3b_due_date(period: str, frequency: str = MONTHLY,
                      state_code: Optional[str] = None) -> str:
     """CGST Act §39 with Rule 61 — 20th of the following month, or the 22nd/24th
-    of the month after the quarter for a QRMP filer, by state."""
+    of the month after the quarter for a QRMP filer, by state; a recorded
+    extension moves it (POST-A-624)."""
     mm, yyyy = int(period[:2]), int(period[2:])
-    return gstr3b_due_date(yyyy, mm, frequency, state_code).isoformat()
+    return dates_in_force.gstr3b(yyyy, mm, frequency, state_code).isoformat()
 
 
 def _gst_regime(client_id: str, firm_id: str) -> dict:
@@ -527,16 +530,17 @@ def gst_dashboard(
                 "real_filing": False,
             },
             "upcoming_due_dates": {
-                "gstr1": _gstr1_due_date(current_period, regime["frequency"]),
+                "gstr1": _gstr1_due_date(current_period, regime["frequency"], regime["state_code"]),
                 "gstr3b": _gstr3b_due_date(current_period, regime["frequency"],
                                            regime["state_code"]),
                 # Rule 61A: a QRMP filer still pays monthly by challan for the
                 # first two months of the quarter. Null in month 3, and for a
                 # monthly filer, because nothing is due — not because it is
                 # unknown.
-                "pmt06": (pmt06_due_date(int(current_period[2:]), int(current_period[:2])).isoformat()
+                "pmt06": (_pmt06.isoformat()
                           if regime["frequency"] == QUARTERLY
-                          and pmt06_due_date(int(current_period[2:]), int(current_period[:2]))
+                          and (_pmt06 := dates_in_force.pmt06(int(current_period[2:]), int(current_period[:2]),
+                                                              regime["state_code"])) is not None
                           else None),
                 # Optional (Rule 59(2)), offered so the recipient's ITC does not
                 # wait a quarter. Reported as a date, never as an obligation.

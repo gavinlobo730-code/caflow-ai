@@ -349,6 +349,20 @@ def obligation_required_again(record_id: str, body: ReopenBody,
     })
 
 
+@router.get("/next-due")
+def next_due_for_client(client_id: str = Query(...),
+                        area: Annotated[str, Query(pattern="^(gst|tds)$", description="gst or tds")] = "gst",
+                        current_user: dict = Depends(rbac("compliance", "read"))):
+    """What this client has due next in GST or TDS, from the calendar's own records (POST-A-688): for each kind of return or
+    deposit, the earliest obligation not yet settled, with its period, its due date (a recorded extension already applied by the
+    database) and whether it is overdue by the one rule every reader uses. An area with nothing on the calendar, and one whose
+    obligations are all settled, are said in words rather than shown as nothing due."""
+    from domain.compliance import next_due
+    assert_client_access(current_user, client_id)
+    rows = compliance_record_service.list_records(firm_id=current_user["firm_id"], client_id=client_id)
+    return api_response(True, next_due.next_due(rows, area, ist_today()))
+
+
 @router.get("/obligation-names")
 def obligation_names(current_user: dict = Depends(rbac("compliance", "read"))):
     """What each obligation key on the calendar is called on a screen (POST-A-687): `{names: {key: name}}`, one list for every

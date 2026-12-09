@@ -12,11 +12,9 @@ from core import db_provider
 # gave every company client 31 July. Explanation 2 to §139(1) is applied by
 # services.compliance_obligation_service.itr_due_date_for_client, which is the
 # only thing that reads a client's facts before choosing a branch.
-from services.compliance_engine import (
-    gstr1_due_date, gstr3b_due_date, gstr9_due_date,
-    gst_state_category, MONTHLY, QUARTERLY,
-    advance_tax_due_dates,
-)
+# The calendar calculators below read `domain/compliance/dates_in_force`, the dates in force with a recorded extension applied
+# (POST-A-624), and not the engine's rule functions.
+from services.compliance_engine import gst_state_category, MONTHLY, QUARTERLY
 from services.gst_filing_record_service import (
     FILING_TYPE_FOR_RETURN, NO_FILING_ROW_DEFAULT, NO_FILING_ROW_REASON)
 from domain.compliance_record_service import clean_filed_date, compliance_record_service
@@ -106,8 +104,11 @@ def itr_due_date_for_one_client(
     assert_client_access(current_user, client_id)
     from services.compliance_obligation_service import (
         itr_profile_for, itr_due_date_for_client)
+    from domain.compliance import dates_in_force
     entity_type, tax_audit = itr_profile_for(client_id, current_user.get("firm_id"))
-    resolved = itr_due_date_for_client(financial_year, entity_type, tax_audit)
+    # The date in force: a recorded extension moves the date the resolver decides (POST-A-624).
+    resolved = dates_in_force.itr_resolved(itr_due_date_for_client(financial_year, entity_type, tax_audit),
+                                           int(financial_year[:4]) + 1)
     return api_response(True, {**resolved, "client_id": client_id,
                                "entity_type": entity_type})
 
@@ -170,11 +171,12 @@ def tax_audit_due_dates(
     # is_audit defaulting to False is what gave every company client 31 July.
     # This caller passes is_audit=True EXPLICITLY and says so in its docstring
     # and in `basis`, which is the one shape that is not that bug.
-    from services.compliance_engine import itr_due_date, tax_audit_report_due_date
+    # The dates in force, a recorded extension included (POST-A-624).
+    from domain.compliance import dates_in_force
     return api_response(True, {
         "financial_year": financial_year,
-        "report_due_date": tax_audit_report_due_date(fy_end).isoformat(),
-        "return_due_date": itr_due_date(fy_end, is_audit=True).isoformat(),
+        "report_due_date": dates_in_force.tax_audit_report(fy_end).isoformat(),
+        "return_due_date": dates_in_force.itr(fy_end, is_audit=True).isoformat(),
         "basis": ("IT Act §44AB Explanation (ii) — the specified date is one "
                   "month prior to the §139(1) due date. Assumes §44AB applies; "
                   "a §92E transfer-pricing case is not modelled."),
@@ -199,6 +201,7 @@ def payroll_deposit_due_dates_for_fy(
     silently, so the endpoint reads as guarded.
     """
     from services import compliance_engine as ce
+    from domain.compliance import dates_in_force  # the dates in force, a recorded extension included (POST-A-624)
 
     start_year = int(financial_year[:4])
     fy_end = start_year + 1
@@ -213,7 +216,7 @@ def payroll_deposit_due_dates_for_fy(
                 "deposits": [
                     {"label": d["label"], "authority": d["authority"],
                      "statute": d["statute"], "due_date": d["due_date"].isoformat()}
-                    for d in ce.payroll_deposit_due_dates(y, m)
+                    for d in dates_in_force.payroll_deposit_due_dates(y, m)
                 ],
             }
             for y, m in months
@@ -223,7 +226,7 @@ def payroll_deposit_due_dates_for_fy(
              "authority": "Income Tax Department",
              "statute": "IT Act Rule 31A(2)",
              "due_date": r["due_date"].isoformat()}
-            for r in ce.tds_return_due_dates_for_fy(fy_end)
+            for r in dates_in_force.tds_return_due_dates_for_fy(fy_end)
         ],
         "gaps": [
             "Professional tax is not in this calendar. Its due date is fixed by "
@@ -269,6 +272,7 @@ def payroll_deposit_due_dates(
     client has no PT liability, and the CA is the only one who can settle it.
     """
     from services import compliance_engine as ce
+    from domain.compliance import dates_in_force  # the dates in force, a recorded extension included (POST-A-624)
 
     if not 1 <= month <= 12:
         raise HTTPException(status_code=422,
@@ -277,7 +281,7 @@ def payroll_deposit_due_dates(
     deposits = [
         {"label": d["label"], "authority": d["authority"],
          "statute": d["statute"], "due_date": d["due_date"].isoformat()}
-        for d in ce.payroll_deposit_due_dates(year, month)
+        for d in dates_in_force.payroll_deposit_due_dates(year, month)
     ]
 
     # ALL FOUR QUARTERS OF THE MONTH'S OWN FINANCIAL YEAR, not "the quarter this
@@ -301,7 +305,7 @@ def payroll_deposit_due_dates(
              "authority": "Income Tax Department",
              "statute": "IT Act Rule 31A(2)",
              "due_date": r["due_date"].isoformat()}
-            for r in ce.tds_return_due_dates_for_fy(fy_end)
+            for r in dates_in_force.tds_return_due_dates_for_fy(fy_end)
         ],
         "gaps": [
             "Professional tax is not in this list. Its due date is fixed by "
@@ -310,6 +314,26 @@ def payroll_deposit_due_dates(
             "for any employee whose state levies PT."
         ],
     })
+
+
+@router.get("/statutory-calendar")
+def statutory_calendar(
+    limit: Annotated[int, Query(ge=1, le=20, description="how many rows, nearest first")] = 6,
+    current_user: dict = Depends(rbac("compliance_record", "read")),
+):
+    """The next statutory dates of the firm's year, nearest first, for the home page (POST-A-635).
+
+    The home page built this list in the browser from hard-coded days, so every GSTR-3B was the 20th and the ITR row could only
+    ever be the 31 July case. It is `domain/compliance/statutory_calendar` now, built from the dates in force (a recorded
+    extension applied), and a row whose date depends on a fact about a client says which case it shows in `assumed`.
+
+    NO CLIENT, so no client scoping: the firm's general calendar, the same shape as /due-dates/calculate below and exempt for
+    the same reason. Each client's own dates are on the Deadlines list. "Today" is India's day.
+    """
+    from core.ist_clock import ist_today
+    from domain.compliance import statutory_calendar as calendar
+    today = ist_today()
+    return api_response(True, {"today": today.isoformat(), "rows": calendar.upcoming(today, limit)})
 
 
 @router.get("/due-dates/calculate")
@@ -342,15 +366,16 @@ def calculate_due_dates(year: int, month: int,
     freq = QUARTERLY if str(frequency).lower() == QUARTERLY else MONTHLY
 
     from services.compliance_obligation_service import itr_due_date_for_client
-    itr = itr_due_date_for_client(f"{fy_end - 1}-{str(fy_end)[-2:]}")
+    from domain.compliance import dates_in_force  # the dates in force, a recorded extension included (POST-A-624)
+    itr = dates_in_force.itr_resolved(itr_due_date_for_client(f"{fy_end - 1}-{str(fy_end)[-2:]}"), fy_end, state_code)
 
     return api_response(True, {
         "period": f"{year}-{month:02d}",
         "frequency": freq,
-        "gstr1_due_date": gstr1_due_date(year, month, freq).isoformat(),
-        "gstr3b_due_date": gstr3b_due_date(year, month, freq, state_code).isoformat(),
+        "gstr1_due_date": dates_in_force.gstr1(year, month, freq, state_code).isoformat(),
+        "gstr3b_due_date": dates_in_force.gstr3b(year, month, freq, state_code).isoformat(),
         "gstr3b_state_category": gst_state_category(state_code) if freq == QUARTERLY else None,
-        "gstr9_due_date": gstr9_due_date(fy_end).isoformat(),
+        "gstr9_due_date": dates_in_force.gstr9(fy_end, state_code).isoformat(),
         "itr_due_date": itr["due_date"],
         "itr_due_date_decided": itr["decided"],
         "itr_due_date_basis": itr["basis"],
@@ -363,7 +388,7 @@ def calculate_due_dates(year: int, month: int,
             "be audited. The date above is the earliest, 31 July. GET /api/compliance/itr-due-date resolves "
             "it for a named client and financial year."
         ],
-        "advance_tax_schedule": advance_tax_due_dates(fy_end),
+        "advance_tax_schedule": dates_in_force.advance_tax_due_dates(fy_end, state_code),
     })
 
 

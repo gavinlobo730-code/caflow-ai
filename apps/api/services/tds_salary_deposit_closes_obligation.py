@@ -58,12 +58,12 @@ from typing import Any, Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today
+from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_text
 from domain.practice.compliance_overdue import is_settled
 from domain.tds import deposit_due
 from domain.tds.section_rates import quarter_dates
 from repositories.compliance_records_repository import compliance_records_repo
-from services import compliance_engine as ce
 from services.obligation_closure import (
     FROM_COMPLIANCE, NOT_ALLOWED, NOT_CLOSED, NOT_ON_THE_CALENDAR, answer, mark_filed_and_answer,
 )
@@ -266,7 +266,7 @@ def close_for_recorded_challan(*, db, firm_id: str, client_id: str, challan: dic
                                        "deducted and was left open. Someone with payroll access can record a challan for the month, "
                                        "or it can be marked filed from Compliance.", record.get("id")),
                  "month": wage_month, "needs_action": True}]
-    decision = decide(today=ist_today(), due=ce.tds_deposit_due_date(year, mon), month_start=month_start, what=what,
+    decision = decide(today=ist_today(), due=dates_in_force.tds_deposit(year, mon, "TDS_SALARY_DEPOSIT"), month_start=month_start, what=what,
                       deducted_paise=tax_deducted(db, firm_id, client_id, wage_month),
                       challans=challans_naming(db, firm_id, client_id, wage_month), closed_on_before=closed_on(record))
     if decision.filed_on is None:

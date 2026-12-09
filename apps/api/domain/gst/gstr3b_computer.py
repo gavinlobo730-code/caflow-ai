@@ -265,15 +265,18 @@ def _interest_5_1(result: "GSTR3BResult", period: str,
     date is used: a QRMP taxpayer's 3B is quarterly and this computer is handed
     a monthly period string, so the two cannot be told apart here — and the
     monthly date is the EARLIER of the two, which over-states the delay rather
-    than hiding it.
+    than hiding it. A recorded extension for every state moves it where its notification says it moves the interest too
+    (POST-A-624); one confined to some states does not, because no state reaches this computer, which again over-states the delay
+    rather than hiding it.
     """
     zeros = {"iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
     if filed_on is None or len(period) != 6 or not period.isdigit():
         return zeros
-    from domain.compliance_engine import gstr3b_due_date
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_INTEREST
     from domain.gst.late_filing import interest_on_late_return
 
-    due = gstr3b_due_date(int(period[2:]), int(period[:2]))
+    due = dates_in_force.gstr3b(int(period[2:]), int(period[:2]), clock=CLOCK_INTEREST)
     per_head = {
         "iamt": result.cash_payable_igst,
         "camt": result.cash_payable_cgst,

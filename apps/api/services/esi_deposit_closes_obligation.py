@@ -63,9 +63,9 @@ from core.db_provider import privileged_for
 from core.db_paging import fetch_all
 from core.observability import capture_soft_failure
 from core.ist_clock import ist_today
+from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_text
 from repositories.compliance_records_repository import compliance_records_repo
-from services import compliance_engine as ce
 from services.obligation_closure import (
     FROM_COMPLIANCE, NOT_ALLOWED, NOT_CLOSED, NOT_ON_THE_CALENDAR, answer, mark_filed_and_answer,
 )
@@ -208,7 +208,7 @@ def close_for_recorded_remittance(
     owed = esi_owed(db, firm_id, client_id, wage_month)
     employee, employer = owed if owed is not None else (0, 0)
     decision = decide(
-        today=ist_today(), due=ce.esi_deposit_due_date(year, mon), month_start=month_start, what=what,
+        today=ist_today(), due=dates_in_force.esi_deposit(year, mon), month_start=month_start, what=what,
         owed_paise=None if owed is None else employee + employer, employee_paise=employee, employer_paise=employer,
         paid_paise=int(remittance.get("amount_paise") or 0), paid_on=_as_date(remittance.get("paid_on")),
         challan_number=remittance.get("challan_number"))

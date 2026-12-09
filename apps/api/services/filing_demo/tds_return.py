@@ -137,15 +137,21 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
                 "rather than invented numbers.")
 
     # Due date from the single authority — services/compliance_engine.py::
-    # tds_return_due_date (Rule 31A). Never restated as literals here.
-    from services.compliance_engine import tds_return_due_date
-    due = None
+    # tds_return_due_date (Rule 31A) — as it is in force, a recorded extension
+    # included (POST-A-624). Never restated as literals here. §234E's fee runs
+    # from its own clock, which an extension moves only where its notification
+    # says so.
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
+    due = fee_from = None
     try:
         # financial_year is "2025-26"; the authority wants the calendar year
         # Mar 31 falls in (FY start year + 1).
-        due = tds_return_due_date(quarter, int(fy[:4]) + 1)
+        kind = f"TDS{form}" if f"TDS{form}" in dates_in_force.TDS_RETURN_TYPES else None
+        due = dates_in_force.tds_return(quarter, int(fy[:4]) + 1, kind)
+        fee_from = dates_in_force.tds_return(quarter, int(fy[:4]) + 1, kind, clock=CLOCK_LATE_FEE)
     except (ValueError, KeyError, IndexError):
-        due = None  # a malformed FY/quarter loses the due-date extras only
+        due = fee_from = None  # a malformed FY/quarter loses the due-date extras only
 
     # THE FIGURE MUST AGREE WITH THE TITLE. The title above already reads
     # "Form 138" for a 2026-27 quarter (vocabulary.statement, from the
@@ -230,7 +236,7 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
         "revised. An error in a filed statement is fixed by filing a "
         "correction statement (tracked on TRACES) — the original filing "
         "stands.")
-    if due is not None and deducted > 0:
+    if due is not None and fee_from is not None and deducted > 0:
         # §234E is computed by domain/tds/interest.py, not here. It used to be
         # a `min(days * 200_00, deducted)` local to this demo — the only place
         # in the product that knew the fee at all (TDS-08) — and the demo is
@@ -239,13 +245,13 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
         # statement due today read as one day late for the first five and a
         # half hours of every Indian day.
         fee = tds_interest.fee_234e(
-            due_date=due, filed_on=ist_today(), tax_deductible_paise=deducted)
+            due_date=fee_from, filed_on=ist_today(), tax_deductible_paise=deducted)
         if fee.applies:
             cap_note = (" capped at the TDS amount," if fee.fee_paise < fee.uncapped_paise
                         else "")
             warning += (
                 f" This statement is past its Rule 31A due date "
-                f"({due.isoformat()}): the late-filing fee under IT Act "
+                f"({fee_from.isoformat()}): the late-filing fee under IT Act "
                 f"§234E is ₹200 per day — {_inr(fee.fee_paise)} for "
                 f"{fee.days_late} day(s),{cap_note} payable before the "
                 "statement is filed.")

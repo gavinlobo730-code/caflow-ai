@@ -79,5 +79,7 @@ def test_the_engine_has_one_home_and_the_old_name_is_the_same_module():
     for rel in ("domain/dpdp/retention.py", "domain/gst/correction_window.py", "domain/gst/credit_note_window.py",
                 "domain/gst/gstr3b_computer.py", "domain/income_tax/regime_election.py"):
         src = (api / rel).read_text(encoding="utf-8")
-        assert "from services.compliance_engine" not in src and "from domain.compliance_engine import" in src, rel
+        # The engine, or the dates in force built on it (POST-A-624: gstr3b_computer's interest reads a date an extension can move).
+        assert "from services.compliance_engine" not in src and ("from domain.compliance_engine import" in src
+                                                                 or "from domain.compliance import dates_in_force" in src), rel
 

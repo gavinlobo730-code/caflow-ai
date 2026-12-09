@@ -84,8 +84,8 @@ from domain.tds import vocabulary as tds_vocabulary
 from domain.dpdp import retention as dpdp_retention
 from services import epfo_ecr_filing_service as ecr_filings
 from services import statutory_remittance_service as remittances
-from services.compliance_engine import (epf_deposit_due_date,
-                                        esi_deposit_due_date)
+# The deposit dates in force, a recorded extension included (POST-A-624).
+from domain.compliance import dates_in_force
 from domain.payroll.esic import build_esic_return
 from domain.payroll import esic_mapped_ips
 from domain.payroll import annexure2 as annexure2_domain
@@ -7399,7 +7399,7 @@ def run_handoff(
     obligations = [
         handoff_domain.epf_obligation(
             wage_month=month,
-            due_date=epf_deposit_due_date(y, m).isoformat(),
+            due_date=dates_in_force.epf_deposit(y, m).isoformat(),
             establishment_code=ident.get("epf_establishment_code"),
             identity_gaps=[g.note for g in identity_domain.ecr_gaps(ident)],
             file_totals=ecr.totals(),
@@ -7420,7 +7420,7 @@ def run_handoff(
         handoff_domain.esic_obligation(
             wage_month=month,
             contribution_period=esi_contribution_period(month),
-            due_date=esi_deposit_due_date(y, m).isoformat(),
+            due_date=dates_in_force.esi_deposit(y, m).isoformat(),
             employer_code=ident.get("esic_employer_code"),
             identity_gaps=[g.note for g in identity_domain.esic_gaps(ident)],
             file_totals=esic.totals(),

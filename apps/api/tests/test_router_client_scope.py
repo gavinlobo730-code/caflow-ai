@@ -1584,6 +1584,10 @@ EXEMPT: dict[str, str] = {
     "/api/compliance/due-dates/calculate":
         "plain year/month query params — GST/ITR due-date math (CGST Act "
         "§§37/39), no client_id, nothing stored or read.",
+    "/api/compliance/statutory-calendar":
+        "a row count and nothing else — the firm's general statutory calendar for the home page (POST-A-635), the next GST, TDS, "
+        "advance-tax, GSTR-9 and ITR dates from India's today. It names no assessee and reads no row; a date that depends on a "
+        "client's facts says which case it shows, and each client's own dates are on the Deadlines list.",
     "/api/compliance/payroll-deposit-due-dates/fy":
         "a financial-year label and nothing else — the same arithmetic as the "
         "per-month route below, for all twelve wage months at once because the "

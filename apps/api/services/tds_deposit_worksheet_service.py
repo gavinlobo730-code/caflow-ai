@@ -21,9 +21,11 @@ from datetime import date, timedelta
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_fy_label, ist_today
+from domain.compliance import dates_in_force
+from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.tds import deposit_due as deposit_due_rules
 from domain.tds.section_rates import quarter_dates
-from services.compliance_engine import tds_deposit_due_date, tds_quarter_of_month
+from services.compliance_engine import tds_quarter_of_month
 
 
 def month_window(year: int, mon: int) -> dict:
@@ -33,7 +35,9 @@ def month_window(year: int, mon: int) -> dict:
     fy = ist_fy_label(month_start)
     quarter = tds_quarter_of_month(mon)
     return {"fy": fy, "quarter": quarter, "month_start": month_start, "month_end": month_end,
-            "quarter_start": quarter_dates(fy, quarter)[0], "due": tds_deposit_due_date(year, mon)}
+            "quarter_start": quarter_dates(fy, quarter)[0], "due": dates_in_force.tds_deposit(year, mon),
+            # §201(1A)(ii)'s clock: moved by an extension only where its notification says so (POST-A-624)
+            "interest_due": dates_in_force.tds_deposit(year, mon, clock=CLOCK_INTEREST)}
 
 
 def read_register(db, firm_id: str, client_id: str, window: dict) -> tuple[list, list]:
@@ -70,6 +74,8 @@ def build_sheet(year: int, mon: int, window: dict, quarter_rows: list, challans:
     mapping = deposit_due_rules.mapping_from_register(quarter_rows, challans, fy=window["fy"])
     sheet = deposit_due_rules.build(
         rows, month=f"{year:04d}-{mon:02d}", due_date=window["due"], as_at=ist_today(), deposits=mapping,
+        interest_due_date=window.get("interest_due"),
+        interest_note=dates_in_force.charged_from_note("interest", window["due"], window.get("interest_due") or window["due"]),
         deposits_read=(f"{len(counted)} non-salary challan{'' if len(counted) == 1 else 's'} recorded for {label}, "
                        "matched to the quarter's deductions first in first out, section by section."
                        if counted else

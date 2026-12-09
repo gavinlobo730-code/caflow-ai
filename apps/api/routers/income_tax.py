@@ -632,7 +632,7 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
         the engine cannot compute; only the server knows which those are.
     """
     from domain.income_tax.statutory_rates import RATES_BY_FY, current_fy
-    from services.compliance_engine import advance_tax_due_dates
+    from domain.compliance import dates_in_force
     years = sorted(RATES_BY_FY.keys(), reverse=True)
     fy_now = current_fy()
     return api_response(True, {
@@ -653,7 +653,8 @@ def supported_financial_years(current_user: dict = Depends(rbac("income_tax", "r
         # the SERVER rather than computed in the browser from `new Date()`:
         # `current_fy` is IST (core.ist_clock), and a browser in another zone
         # flips the financial year on 31 March.
-        "current_fy_advance_tax": advance_tax_due_dates(int(fy_now[:4]) + 1),
+        # The dates in force, a recorded extension included (POST-A-624).
+        "current_fy_advance_tax": dates_in_force.advance_tax_due_dates(int(fy_now[:4]) + 1),
     })
 
 
@@ -757,10 +758,10 @@ def tax_audit_applicability(
     # §44AB is one month before the §139(1) date, and compliance_engine owns
     # both so a CBDT extension of one moves the other.
     if result.required:
-        from services import compliance_engine as ce
+        from domain.compliance import dates_in_force  # the dates in force, a recorded extension included (POST-A-624)
         fye = fy_end_year(result.financial_year)
-        data["report_due_date"] = ce.tax_audit_report_due_date(fye).isoformat()
-        data["return_due_date"] = ce.itr_due_date(fye, is_audit=True).isoformat()
+        data["report_due_date"] = dates_in_force.tax_audit_report(fye).isoformat()
+        data["return_due_date"] = dates_in_force.itr(fye, is_audit=True).isoformat()
     else:
         data["report_due_date"] = None
         data["return_due_date"] = None
@@ -1710,13 +1711,21 @@ def compute_234ab_interest(
 ):
     """Stateless §234A and §234B interest — persists nothing.
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT to Income Tax Portal"""
-    due = itr_due_date_for_client(
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_INTEREST
+    resolved = itr_due_date_for_client(
         req.fy,
         entity_type=req.entity_type,
         has_tax_audit_engagement=req.has_tax_audit_engagement,
         has_transfer_pricing_report=req.has_transfer_pricing_report,
     )
+    # §234A runs from its own clock: a recorded extension of the return's date moves it only where the notification says it moves
+    # the interest too, and the answer says so when it does not (POST-A-624).
+    fye = fy_end_year(req.fy)
+    due = dates_in_force.itr_resolved(resolved, fye, clock=CLOCK_INTEREST)
     due_date = date.fromisoformat(due["due_date"])
+    interest_note = dates_in_force.charged_from_note(
+        "interest", date.fromisoformat(dates_in_force.itr_resolved(resolved, fye)["due_date"]), due_date)
     assessment_date = date.fromisoformat(req.assessment_date) if req.assessment_date else ist_today()
     furnished = date.fromisoformat(req.return_furnished_on) if req.return_furnished_on else None
 
@@ -1762,6 +1771,7 @@ def compute_234ab_interest(
         # EARLIER date was taken — the interest below is then a floor, not a
         # figure to rely on, and statutory_gaps names what would settle it.
         "itr_due_date": due,
+        "interest_note": interest_note,
         "assessment_date": assessment_date.isoformat(),
         "return_furnished_on": furnished.isoformat() if furnished else None,
     })

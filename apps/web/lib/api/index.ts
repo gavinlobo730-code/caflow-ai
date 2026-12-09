@@ -1388,6 +1388,35 @@ export interface PayrollDepositDueDates_FY {
   gaps: string[];
 }
 
+/** GET /api/compliance/next-due — one kind of return or deposit, its earliest obligation not yet settled (POST-A-688). */
+export type NextDueRow = {
+  id: string | null;
+  obligation_type: string;
+  name: string;
+  period_label: string | null;
+  period_start: string | null;
+  due_date: string;            // YYYY-MM-DD, as stored (a recorded extension already applied)
+  days_left: number;           // negative when it is past
+  overdue: boolean;
+  status: string | null;
+};
+export type NextDue = {
+  area: "gst" | "tds";
+  state: "open" | "all_settled" | "none_on_the_calendar";
+  rows: NextDueRow[];
+  sentence: string | null;     // said when there is no row
+  today: string;
+};
+
+/** GET /api/compliance/statutory-calendar — one row of the home page's calendar (POST-A-635). */
+export type StatutoryCalendarRow = {
+  name: string;
+  due_date: string;            // YYYY-MM-DD, the date in force
+  days_left: number;           // from India's today, never negative
+  assumed: string | null;      // the case the date is for, where it depends on a fact about a client
+};
+export type StatutoryCalendar = { today: string; rows: StatutoryCalendarRow[] };
+
 /** GET /api/compliance/due-dates/calculate — the fields this app reads. The
  *  endpoint returns more (ITR, advance tax, and the gaps that go with them);
  *  those belong to the income-tax screens, not the GST filing tracker. */
@@ -5306,6 +5335,10 @@ export const api = {
     calculateDueDates: (year: number, month: number) =>
       request<ApiResp<GstDueDates>>(
         `/api/compliance/due-dates/calculate?year=${year}&month=${month}`),
+    /** The next statutory dates of the firm's year, nearest first, for the home page (POST-A-635). Built on the server from the
+     *  dates in force; a row whose date depends on a client's facts says which case it shows in `assumed`. */
+    statutoryCalendar: (limit = 6) =>
+      request<ApiResp<StatutoryCalendar>>(`/api/compliance/statutory-calendar?limit=${limit}`),
     /** When the §44AB audit report and the return that follows it are due.
      *
      *  TWO DATES, A MONTH APART: Explanation (ii) to §44AB makes the report's
@@ -6624,6 +6657,9 @@ export const api = {
       request<ApiResp<{ obligation_types: string[]; not_requirable_types?: string[]; max_reason_chars: number }>>(`/api/compliance/reopenable-types`),
     /** What each obligation key is called on a screen ("GSTR3B" is "GSTR-3B"), the server's one list (POST-A-687). */
     obligationNames: () => request<ApiResp<{ names: Record<string, string> }>>(`/api/compliance/obligation-names`),
+    /** What one client has due next in GST or TDS, from the calendar's own records (POST-A-688). */
+    nextDue: (clientId: string, area: "gst" | "tds") =>
+      request<ApiResp<NextDue>>(`/api/compliance/next-due?client_id=${encodeURIComponent(clientId)}&area=${area}`),
     runEscalations: () => request("/api/compliance/run-escalations", { method: "POST" }),
     /** The caller's own open obligations, the ones they are named on as preparer, reviewer or approver (POST-A-206). */
     mine: () => request<ApiResp<Record<string, unknown>>>(`/api/compliance/obligations/mine`),
