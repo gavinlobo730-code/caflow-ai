@@ -240,8 +240,8 @@ export default function AIAssistantPage() {
           <p className="text-3xs text-ps-hint">
             Answers for this client are given the figures the hub computes —
             how much is outstanding in each module — and those figures go to
-            Groq with your question. No document, no ledger line, no employee
-            record and no GSTIN or PAN is sent.
+            the AI service with your question. No document, no ledger line, no
+            employee record and no GSTIN or PAN is sent.
           </p>
         </div>
       )}

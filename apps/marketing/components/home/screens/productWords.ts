@@ -221,7 +221,7 @@ export const COPILOT_QUESTIONS = {
 /** What the copilot tells the CA before a message is sent: the product's sentence, letter for letter. */
 export const COPILOT_DISCLOSURE = {
   sentence:
-    "Your messages, and counts from your practice's own records, are sent to Groq, an AI provider outside India. No client name is added from our side. What you type is sent as written, except that anything shaped like a PAN or a GSTIN is replaced first.",
+    "Your messages, and counts from your practice's own records, are sent to an AI service outside India that does not store what it is sent. No client name is added from our side. What you type is sent as written, except that anything shaped like a PAN or a GSTIN is replaced first.",
 } as const;
 
 /** Every group above but the module list (which is checked entry by entry), with the file it came from. */

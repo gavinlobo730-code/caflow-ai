@@ -24,17 +24,15 @@ THE RULE, IN THREE PARTS
    one that sends no content a person typed or uploaded. Equality in both directions:
    a NEW caller fails until somebody classifies it, and a stale exemption fails too.
    This is also what forces a new kind of AI screen through a person who adds its
-   trigger to the screen guard (apps/web/scripts/a-screen-that-sends-content-to-ai-names-
-   the-provider.test.ts), which cannot see a spelling it was not told about.
-3. A sentence says what the code can vouch for and no more: each provider by the name a
-   person is shown, "outside India" (the fact the public site already states, pinned in
-   test_the_facts_behind_the_marketing_claims), and the page limit of a scanned PDF as
-   the constant that enforces it.
+   trigger to the screen guard (apps/web/scripts/a-screen-that-sends-content-to-ai-says-
+   so-before-the-click.test.ts), which cannot see a spelling it was not told about.
+3. A sentence says what the code can vouch for and no more: no provider by name (the owner's decision of 6-7 December 2026,
+   IST, POST-A-641: no screen a CA works in names the provider), the terms clause of each service it lists (`PROVIDER_TERMS`,
+   the providers' own pages read on 9-12-2026 and stored), "outside India" (the fact the public site already states, pinned
+   in test_the_facts_behind_the_marketing_claims), and the page limit of a scanned PDF as the constant that enforces it.
 
-WHAT IT DELIBERATELY DOES NOT PIN: anything about training, retention or security of
-the content at the provider. Those are the provider-terms questions (PRE-B-013,
-Decision 5) and are unsettled, so the vocabulary of such a claim is refused on the web
-side (lib/ai/disclosure.test.ts), not asserted here.
+WHAT IT DELIBERATELY DOES NOT PIN: the words of the terms clauses against the stored pages, and any other claim about training,
+retention or security; both are held on the web side (lib/ai/disclosure.test.ts), where the words live.
 """
 from __future__ import annotations
 
@@ -205,9 +203,11 @@ def _parse_disclosure(src: str) -> dict:
         }
     names_block = re.search(r"export const AI_PROVIDER_NAMES[^=]*=\s*\{(.*?)\}", code, re.S)
     names = dict(re.findall(r'(\w+)\s*:\s*"([^"]+)"', names_block.group(1))) if names_block else {}
+    terms_block = re.search(r"export const PROVIDER_TERMS[^=]*=\s*\{(.*?)\};", code, re.S)
+    terms = dict(re.findall(r'(\w+)\s*:\s*"([^"]+)"', terms_block.group(1))) if terms_block else {}
     union = re.search(r'export type AiDisclosureSurface\s*=\s*((?:\|\s*"[a-z_]+"\s*)+);', code)
     declared = re.findall(r'"([a-z_]+)"', union.group(1)) if union else []
-    return {"entries": entries, "names": names, "union": declared}
+    return {"entries": entries, "names": names, "terms": terms, "union": declared}
 
 
 @pytest.fixture(scope="module")
@@ -307,14 +307,17 @@ def test_a_route_exempted_as_having_no_screen_really_has_none(rel):
 # ── part 3: what a sentence says that the code can vouch for ────────────────────
 
 @pytest.mark.parametrize("surface", sorted(SURFACE_MODULES))
-def test_a_sentence_names_each_provider_by_the_name_a_person_is_shown_and_says_where_it_goes(surface, disclosure):
+def test_a_sentence_names_no_provider_says_what_each_service_it_reaches_does_and_says_where_it_goes(surface, disclosure):
+    """POST-A-641. The services a sentence's terms clauses speak for are exactly the ones its backend calls, so a Gemini call added
+    to the assistant fails here until the assistant's sentence says what the image service's terms say."""
     entry = disclosure["entries"][surface]
-    for p in entry["providers"]:
-        assert disclosure["names"][p] in entry["sentence"], (
-            f"{surface}: lists {p} but the sentence does not say {disclosure['names'][p]}")
-    for p in set(DOOR_MODULE) - set(entry["providers"]):
-        assert disclosure["names"][p] not in entry["sentence"], (
-            f"{surface}: names {disclosure['names'][p]}, which its backend does not call")
+    assert set(disclosure["terms"]) == set(DOOR_MODULE), "PROVIDER_TERMS is not keyed by the backend's provider ids"
+    for p in DOOR_MODULE:
+        assert disclosure["names"][p] not in entry["sentence"], f"{surface}: names {disclosure['names'][p]}"
+        if p in entry["providers"]:
+            assert disclosure["terms"][p] in entry["sentence"], f"{surface}: lists {p} but does not say what its terms say"
+        else:
+            assert disclosure["terms"][p] not in entry["sentence"], f"{surface}: speaks for {p}, which its backend does not call"
     assert "outside India" in entry["sentence"]
 
 
