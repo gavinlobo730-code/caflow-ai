@@ -8181,8 +8181,8 @@ export const api = {
       request(`/api/firm-hsn-rate-history/${id}`, { method: "DELETE" }),
   },
   receipts: {
-    create: (body: unknown) =>
-      request("/api/receipts/", { method: "POST", body: JSON.stringify(body) }),
+    // `create` is gone (POST-A-620): nothing called it, and a receipt create without a save key is the second-press hole every
+    // screen that records a receipt has closed. The Sales page's form and import call the route through `apiCall` with a key.
 
     /** APPLY AN ADVANCE TO INVOICES (SALES-14).
      *

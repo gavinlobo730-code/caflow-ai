@@ -21,7 +21,8 @@ import { DataTable } from "@/components/ui/data-table";
 import type { Column, FilterDef } from "@/lib/table/types";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import CsvImportModal from "@/components/LazyCsvImportModal";
-import type { ImportRow } from "@/components/CsvImportModal";
+import type { ImportResult, ImportRow } from "@/components/CsvImportModal";
+import { importRowKeys, wasReplayed } from "@/lib/api/importRowKeys";
 import AllocateReceiptModal from "@/components/sales/AllocateReceiptModal";
 import { unallocatedOf } from "@/lib/sales/receiptAllocation";
 import { buildReceipts, RECEIPT_IMPORT_COLUMNS } from "@/lib/imports/mappers";
@@ -156,17 +157,26 @@ export default function Receipts({
   }
 
   /** Bulk-import unallocated receipts through the EXISTING /api/receipts/ endpoint. */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+  // POST-A-620: each row carries a key made from the row itself, so running the same file again (after an answer that never arrived,
+  // or a page closed half way) makes no second receipt: the server returns the first answer and says it is a replay, and the row is
+  // reported as made by the earlier run rather than counted again.
+  async function handleImport(rows: ImportRow[]): Promise<ImportResult> {
     const { records, errors } = buildReceipts(rows, clientId, customers);
     const token = await getAuthToken();
+    const keys = await importRowKeys("receipt", clientId, records);
     let imported = 0;
-    for (const rec of records) {
-      const result = await apiCall("/api/receipts/", "POST", rec, token);
-      if (result.success) imported++;
-      else errors.push(`Receipt for "${rec.customer_id}" on ${rec.receipt_date}: ${result.error ?? "failed to create"}`);
+    const already: string[] = [];
+    // The row in a person's words: the customer's name and the day, never the customer's id.
+    const rowWords = (r: (typeof records)[number]) =>
+      `Receipt from "${customers.find((c) => c.id === r.customer_id)?.name ?? "a customer"}" on ${formatDate(r.receipt_date)}`;
+    for (const [i, rec] of records.entries()) {
+      const result = await apiCall("/api/receipts/", "POST", rec, token, { saveKey: keys[i] });
+      if (!result.success) errors.push(`${rowWords(rec)}: ${result.error ?? "failed to create"}`);
+      else if (wasReplayed(result.data)) already.push(rowWords(rec));
+      else imported++;
     }
     if (imported > 0) load();
-    return { imported, errors };
+    return { imported, errors, skipped: already.length, skippedDetail: already };
   }
 
   // ── DataTable columns / filters ───────────────────────────────────────────
@@ -256,6 +266,7 @@ export default function Receipts({
           columns={RECEIPT_IMPORT_COLUMNS}
           templateFilename="receipts-template.csv"
           onImport={handleImport}
+          skippedHeading="Already recorded by an earlier run of this file (no second receipt was made):"
           onClose={() => setShowImport(false)}
         />
       )}
