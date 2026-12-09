@@ -1207,12 +1207,18 @@ def _late_filing_block(result, period: str, filed_on,
                        "using today's date would give the figure a value that "
                        "changes every day the return is not filed."),
         }
-    from services.compliance_engine import (
-        MONTHLY, QUARTERLY, gst_state_category, gstr3b_due_date)
+    from services.compliance_engine import MONTHLY, QUARTERLY, gst_state_category
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_INTEREST, CLOCK_LATE_FEE
     from domain.gst import late_filing as _lf
 
     freq = QUARTERLY if (frequency or "").strip().lower() == QUARTERLY else MONTHLY
-    due = gstr3b_due_date(int(period[2:]), int(period[:2]), freq, state_code)
+    # The date in force, a recorded extension included (POST-A-624). Interest and the late fee each run from their own clock, which
+    # an extension moves only where its notification says so; otherwise from the rule's date, and the answer says which.
+    py, pm = int(period[2:]), int(period[:2])
+    due = dates_in_force.gstr3b(py, pm, freq, state_code)
+    interest_from = dates_in_force.gstr3b(py, pm, freq, state_code, clock=CLOCK_INTEREST)
+    fee_from = dates_in_force.gstr3b(py, pm, freq, state_code, clock=CLOCK_LATE_FEE)
     heads = [
         ("igst", result.cash_payable_igst),
         ("cgst", result.cash_payable_cgst),
@@ -1229,10 +1235,14 @@ def _late_filing_block(result, period: str, filed_on,
             "dates (the 22nd). If the registration is in a 24th state the "
             "interest below is overstated by two days — record the state code "
             "on the registration and recompute.")
+    for what, charged_from in (("interest", interest_from), ("late fee", fee_from)):
+        note = dates_in_force.charged_from_note(what, due, charged_from)
+        if note:
+            caveats.append(note)
     period_start = date(int(period[2:]), int(period[:2]), 1)
     for head, cash in heads:
         c = _lf.interest_on_late_return(
-            due_date=due, filed_on=filed_on, cash_payable_paise=cash,
+            due_date=interest_from, filed_on=filed_on, cash_payable_paise=cash,
             period_start=period_start)
         total += c.interest_paise
         charges.append({"head": head, **c.as_dict()})
@@ -1250,7 +1260,7 @@ def _late_filing_block(result, period: str, filed_on,
     # all-India and cannot be derived from one client's books.
     fee = _lf.late_fee(return_type="gstr3b",
                        financial_year=ist_fy_label(period_start.isoformat()),
-                       due_date=due, filed_on=filed_on,
+                       due_date=fee_from, filed_on=filed_on,
                        aggregate_turnover_paise=aggregate_turnover_paise)
     return {
         "available": True,

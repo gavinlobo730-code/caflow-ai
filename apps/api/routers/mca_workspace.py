@@ -40,7 +40,9 @@ from core.validators import validate_cin, validate_din, validate_pan
 from domain.compliance_record_service import clean_filed_date
 from services.audit_service import log_event
 from services.timeline_service import timeline_service
-from services.compliance_engine import mca_due_date, MCA_AGM_OFFSET_DAYS
+from services.compliance_engine import MCA_AGM_OFFSET_DAYS
+# The ROC dates in force, a recorded extension included (POST-A-624).
+from domain.compliance.dates_in_force import mca_for_agm
 from models.fy import OptionalFYLabel
 from models.iso_date import OptionalIsoDate, a_real_date
 
@@ -1073,7 +1075,7 @@ def mca_calendar_firmwide(current_user: dict = Depends(rbac("mca", "read"))):
                 "cin": c.get("cin"),
                 "form_type": form,
                 "agm_date": agm_dt.isoformat(),
-                "due_date": mca_due_date(agm_dt, form).isoformat(),
+                "due_date": mca_for_agm(agm_dt, form).isoformat(),
                 "description": f"Companies Act 2013 {section} — {form}, "
                                f"AGM + {MCA_AGM_OFFSET_DAYS[form]} days",
             })
@@ -1127,19 +1129,19 @@ def mca_calendar(
             {
                 "form_type": "ADT-1",
                 "description": "Auditor Appointment — Companies Act 2013 §139",
-                "due_date": mca_due_date(agm_dt, "ADT-1").isoformat(),
+                "due_date": mca_for_agm(agm_dt, "ADT-1").isoformat(),
                 "days_from_agm": 15,
             },
             {
                 "form_type": "AOC-4",
                 "description": "Financial Statements — Companies Act 2013 §137",
-                "due_date": mca_due_date(agm_dt, "AOC-4").isoformat(),
+                "due_date": mca_for_agm(agm_dt, "AOC-4").isoformat(),
                 "days_from_agm": 30,
             },
             {
                 "form_type": "MGT-7",
                 "description": "Annual Return — Companies Act 2013 §92",
-                "due_date": mca_due_date(agm_dt, "MGT-7").isoformat(),
+                "due_date": mca_for_agm(agm_dt, "MGT-7").isoformat(),
                 "days_from_agm": 60,
             },
         ]

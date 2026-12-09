@@ -12,9 +12,9 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { getFirmId } from "@/lib/data/getFirmId";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { cn } from "@/lib/utils";
-import { toLocalISO, daysBetweenLocalISO, istToday } from "@/lib/dateMath";
-import { formatDate, formatMonthYear, formatWeekdayDate, todayIstISO } from "@/lib/dates/format";
-import { api } from "@/lib/api";
+import { toLocalISO, istToday } from "@/lib/dateMath";
+import { formatDate, formatWeekdayDate } from "@/lib/dates/format";
+import { api, type StatutoryCalendarRow } from "@/lib/api";
 import { mapComplianceKpis } from "@/lib/dashboard/complianceKpis";
 import { Hub } from "@/components/hub/Hub";
 import { FirstRunChecklist } from "@/components/onboarding/FirstRunChecklist";
@@ -47,64 +47,9 @@ interface RecentTask {
   client_name: string | null;
 }
 
-interface UpcomingDeadline {
-  name: string;
-  date: string;
-  daysLeft: number;
-}
-
-// ─── Deadline generator ───────────────────────────────────────────────────────
-// CGST Act §39 — GSTR-1 due 11th; GSTR-3B due 20th of following month
-// IT Act §139 — ITR due 31 July, 31 August or 31 October by Explanation 2 (the server decides); §208 — advance tax instalments
-// CGST Act §44 — GSTR-9 annual 31st December
-// Rule 31A(2) — TDS return Q1 31 Jul, Q2 31 Oct, Q3 31 Jan, Q4 31 May (not the month after the quarter)
-function getUpcomingDeadlines(today: Date): UpcomingDeadline[] {
-  const year = today.getFullYear();
-  const month = today.getMonth();
-  const deadlines: { name: string; date: Date }[] = [];
-
-  for (let offset = -1; offset <= 2; offset++) {
-    let m = month + offset;
-    let y = year;
-    while (m < 0) { m += 12; y--; }
-    while (m > 11) { m -= 12; y++; }
-    const gstr1Month = m + 1 > 11 ? 0 : m + 1;
-    const gstr1Year = m + 1 > 11 ? y + 1 : y;
-    const monthLabel = formatMonthYear(toLocalISO(new Date(y, m, 1)));
-    deadlines.push({ name: `GSTR-1 (${monthLabel})`, date: new Date(gstr1Year, gstr1Month, 11) });
-    deadlines.push({ name: `GSTR-3B (${monthLabel})`, date: new Date(gstr1Year, gstr1Month, 20) });
-  }
-
-  const fyStart = month >= 3 ? year : year - 1;
-  deadlines.push({ name: "Advance Tax — 1st (15%)", date: new Date(fyStart, 5, 15) });
-  deadlines.push({ name: "Advance Tax — 2nd (45%)", date: new Date(fyStart, 8, 15) });
-  deadlines.push({ name: "Advance Tax — 3rd (75%)", date: new Date(fyStart, 11, 15) });
-  deadlines.push({ name: "Advance Tax — Final (100%)", date: new Date(fyStart + 1, 2, 15) });
-  deadlines.push({ name: "GSTR-9 Annual Return", date: new Date(year, 11, 31) });
-  const fyYear = month >= 3 ? year : year - 1;
-  deadlines.push({ name: "TDS Return Q1", date: new Date(fyYear, 6, 31) });
-  deadlines.push({ name: "TDS Return Q2", date: new Date(fyYear, 9, 31) });
-  deadlines.push({ name: "TDS Return Q3", date: new Date(fyYear + 1, 0, 31) });
-  deadlines.push({ name: "TDS Return Q4", date: new Date(fyYear + 1, 4, 31) });
-  // Only the 31 July case of Explanation 2 to §139(1): a company or an audited assessee is 31 October and, from FY 2025-26, an unaudited
-  // business 31 August, so the label says which case this is (the whole list moving to the server is POST-A-635).
-  deadlines.push({ name: "ITR (31 July case: no business income)", date: new Date(fyYear + 1, 6, 31) });
-
-  // Both operands here were locally-built Dates, so the arithmetic was right —
-  // but it was right by construction, not by rule, and nothing said so. The
-  // shared helper takes calendar dates on both sides and cannot be handed a
-  // live instant by mistake.
-  const todayISO = todayIstISO();
-  return deadlines
-    .map((d) => ({
-      name: d.name,
-      date: toLocalISO(d.date),
-      daysLeft: daysBetweenLocalISO(todayISO, toLocalISO(d.date)) ?? 0,
-    }))
-    .filter((d) => d.daysLeft >= 0)
-    .sort((a, b) => a.daysLeft - b.daysLeft)
-    .slice(0, 6);
-}
+// The home page's statutory calendar is the server's (POST-A-635): `GET /api/compliance/statutory-calendar`, built from the dates
+// in force. It used to be built here from hard-coded days, which gave every GSTR-3B the 20th.
+type UpcomingDeadline = StatutoryCalendarRow;
 
 function getGreeting(fullName: string | null, email: string): string {
   const hour = new Date().getHours();
@@ -177,7 +122,24 @@ export default function DashboardContent() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const today = istToday();                                  // India's day (POST-A-404), not the browser's
-  const upcomingDeadlines = getUpcomingDeadlines(today);
+  // null while it loads; a failed read is said, never shown as an empty calendar.
+  const [upcomingDeadlines, setUpcomingDeadlines] = useState<UpcomingDeadline[] | null>(null);
+  const [deadlinesFailed, setDeadlinesFailed] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    setDeadlinesFailed(false);
+    api.compliance.statutoryCalendar(6)
+      .then((res) => {
+        if (cancelled) return;
+        if (!res.success || !Array.isArray(res.data?.rows)) { setDeadlinesFailed(true); return; }
+        setUpcomingDeadlines(res.data.rows);
+      })
+      .catch(() => { if (!cancelled) setDeadlinesFailed(true); });
+    return () => { cancelled = true; };
+  }, [user, reloadKey]);
+  const assumedCases = Array.from(new Set((upcomingDeadlines ?? []).map((d) => d.assumed).filter((a): a is string => !!a)));
 
   // The onboarding completion redirect still lands here with ?welcome=1. It used to switch
   // on a welcome card that appeared once and was gone for good; the first-run checklist
@@ -404,29 +366,53 @@ export default function DashboardContent() {
             </Link>
           </div>
           <div className="divide-y divide-ps-border">
-            {upcomingDeadlines.map((d) => (
-              <Link key={d.name + d.date} href="/deadlines">
+            {deadlinesFailed ? (
+              <p className="px-5 py-4 text-sm text-ps-muted" role="status">
+                The statutory calendar could not be loaded. The Deadlines list has every client&apos;s dates.
+              </p>
+            ) : upcomingDeadlines === null ? (
+              <LoadingRegion label="Loading the statutory calendar" noticeClassName="px-5">
+                <div className="divide-y divide-ps-border">
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="flex items-center gap-3 px-5 py-3.5">
+                      <Skeleton className="h-1.5 w-1.5 rounded-full" />
+                      <div className="flex-1 space-y-1.5">
+                        <Skeleton className="h-3.5 w-40" />
+                        <Skeleton className="h-3 w-24" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </LoadingRegion>
+            ) : upcomingDeadlines.map((d) => (
+              <Link key={d.name + d.due_date} href="/deadlines">
                 <div className="flex items-center justify-between px-5 py-3.5 hover:bg-ps-bg transition-colors">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={cn(
                       "w-1.5 h-1.5 rounded-full shrink-0",
-                      d.daysLeft === 0 ? "bg-red-400" :
-                      d.daysLeft <= 3 ? "bg-red-400" :
-                      d.daysLeft <= 7 ? "bg-amber-400" :
+                      d.days_left <= 3 ? "bg-red-400" :
+                      d.days_left <= 7 ? "bg-amber-400" :
                       "bg-emerald-400"
                     )} />
                     <div className="min-w-0">
                       <p className="text-sm text-ps-ink font-medium truncate">{d.name}</p>
                       <p className="text-2xs text-ps-hint mt-0.5">
-                        {formatDate(d.date)}
+                        {formatDate(d.due_date)}{d.assumed ? " · one case, see the note below" : ""}
                       </p>
                     </div>
                   </div>
-                  <DeadlineBadge daysLeft={d.daysLeft} />
+                  <DeadlineBadge daysLeft={d.days_left} />
                 </div>
               </Link>
             ))}
           </div>
+          {assumedCases.length > 0 && (
+            <div className="px-5 py-3 border-t border-ps-border space-y-1">
+              {assumedCases.map((a) => (
+                <p key={a} className="text-2xs text-ps-muted">{a}</p>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Column 2: Recent Clients */}

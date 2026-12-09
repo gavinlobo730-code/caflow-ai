@@ -29,7 +29,8 @@ row existing, not on a status.
 """
 from __future__ import annotations
 
-from services.compliance_engine import gstr9_due_date, november_30_cutoff
+from domain.compliance import dates_in_force
+from services.compliance_engine import november_30_cutoff
 from services.filing_demo import common
 from services.gst_return_service import (
     gstr9_fy_periods,
@@ -86,8 +87,9 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     totals = summary["totals"]
 
     # CGST Act §44: annual return due 31 December following the FY —
-    # services/compliance_engine.py::gstr9_due_date is the date authority.
-    due = gstr9_due_date(fy_end_year)
+    # services/compliance_engine.py::gstr9_due_date is the rule; the date shown
+    # is the one in force, a recorded extension included (POST-A-624).
+    due = dates_in_force.gstr9(fy_end_year)
     due_text = f"{due.day} {due.strftime('%B')} {due.year}"
     # §37(3)/§39(9)/§16(4) statutory outer limit — the demo quotes it from
     # compliance_engine.november_30_cutoff and states the earlier-of rule that

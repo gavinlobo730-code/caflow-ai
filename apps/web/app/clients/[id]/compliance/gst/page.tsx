@@ -42,7 +42,9 @@ import { Button } from "@/components/ui/button";
 import { Drawer } from "@/components/ui/drawer";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
-import { todayIstISO } from "@/lib/dates/format";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
+import { NextDuePanel } from "@/components/compliance/NextDuePanel";
+import type { GSTDashboardData } from "@/lib/gst/dashboard";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
@@ -367,18 +369,6 @@ interface Staleness {
 
 // ── Dashboard ──────────────────────────────────────────────────────────────
 
-interface GSTDashboardData {
-  gstr1Count: number;
-  gstr3bCount: number;
-  frequency: "monthly" | "quarterly";
-  stateCategory: "X" | "Y" | null;
-  gstr1Due: string;
-  gstr3bDue: string;
-  pmt06Due: string | null;
-  iffDue: string | null;
-  monthInQuarter: number | null;
-  currentPeriod: string;
-}
 
 /**
  * WHY THIS NOW ASKS THE SERVER FOR ITS DATES
@@ -451,6 +441,9 @@ function GSTDashboard({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-4">
+      {/* The next return or deposit of each kind (POST-A-688); the cards below are the CURRENT period's dates, not that. */}
+      <NextDuePanel clientId={clientId} area="gst" />
+
       {/* Which regime this client is on, said out loud. The dates below mean
           different things under each, and until now the screen showed monthly
           dates for everyone without ever naming the assumption. */}
@@ -474,15 +467,15 @@ function GSTDashboard({ clientId }: { clientId: string }) {
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded border p-4 bg-blue-50">
           <p className="text-xs text-ps-label">
-            GSTR-1 due date{quarterly ? " (quarter)" : ""}
+            GSTR-1 for period {gstPeriodLabel(data.currentPeriod)}{quarterly ? " (quarter)" : ""} is due
           </p>
-          <p className="font-semibold">{data.gstr1Due}</p>
+          <p className="font-semibold">{data.gstr1Due ? formatDate(data.gstr1Due) : "Not known"}</p>
         </div>
         <div className="rounded border p-4 bg-state-attention-surface">
           <p className="text-xs text-ps-label">
-            GSTR-3B due date{quarterly ? " (quarter)" : ""}
+            GSTR-3B for period {gstPeriodLabel(data.currentPeriod)}{quarterly ? " (quarter)" : ""} is due
           </p>
-          <p className="font-semibold">{data.gstr3bDue}</p>
+          <p className="font-semibold">{data.gstr3bDue ? formatDate(data.gstr3bDue) : "Not known"}</p>
         </div>
       </div>
 
@@ -500,13 +493,13 @@ function GSTDashboard({ clientId }: { clientId: string }) {
           <div className={`rounded border p-4 ${data.pmt06Due ? "bg-state-problem-surface" : ""}`}>
             <p className="text-xs text-ps-label">PMT-06 challan (tax is still paid monthly)</p>
             <p className="font-semibold">
-              {data.pmt06Due ?? "Not due — this month's tax is paid with the quarterly return"}
+              {data.pmt06Due ? formatDate(data.pmt06Due) : "Not due — this month's tax is paid with the quarterly return"}
             </p>
           </div>
           <div className="rounded border p-4">
             <p className="text-xs text-ps-label">IFF — optional, B2B only</p>
             <p className="font-semibold">
-              {data.iffDue ?? "Not applicable in the last month of a quarter"}
+              {data.iffDue ? formatDate(data.iffDue) : "Not applicable in the last month of a quarter"}
             </p>
             <p className="text-3xs text-ps-hint mt-1">
               Upload B2B invoices so the customer&apos;s ITC does not wait for the quarter.

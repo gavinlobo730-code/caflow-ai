@@ -26,10 +26,11 @@ from typing import Optional
 
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
+from domain.compliance import dates_in_force
 from domain.hub.tiles import not_recorded_caveat
 from domain.tds import deposit_due, deposit_state
 from domain.tds.undeposited import is_salary
-from services import compliance_engine, tds_position_service
+from services import tds_position_service
 
 _logger = logging.getLogger("caflow.tds.deposit_state")
 
@@ -43,8 +44,8 @@ BASIS_ONLY_SALARY = "The only tax recorded here is salary tax, which payroll dep
 
 
 def _due_date_of(on):
-    # Rule 30(2): the one definition of the date a month's deductions fall due, `compliance_engine`'s.
-    return compliance_engine.tds_deposit_due_date(on.year, on.month)
+    # Rule 30(2)'s date, or a recorded extension of it (POST-A-624): the date in force, as the calendar's obligation carries it.
+    return dates_in_force.tds_deposit(on.year, on.month)
 
 
 def read(db, firm_id: str, client_id: str, *, position: Optional[tuple[int, int]] = None) -> dict:

@@ -57,7 +57,7 @@ from __future__ import annotations
 
 from domain.income_tax import itr_json
 
-from services import compliance_engine
+from domain.compliance import dates_in_force
 from services.filing_demo import common
 
 
@@ -208,9 +208,10 @@ def _due_date_line(financial_year: str) -> str | None:
     except (TypeError, ValueError):
         # A year label that cannot be read: the walk-through shows no due-date line rather than a wrong one.
         return None
-    non_audit = compliance_engine.itr_due_date(fy_end, is_audit=False)
-    audit = compliance_engine.itr_due_date(fy_end, is_audit=True)
-    business = compliance_engine.itr_due_date(fy_end, business_income_not_audited=True)
+    # The dates in force, a recorded extension included (POST-A-624).
+    non_audit = dates_in_force.itr(fy_end, is_audit=False)
+    audit = dates_in_force.itr(fy_end, is_audit=True)
+    business = dates_in_force.itr(fy_end, business_income_not_audited=True)
     if business != non_audit:
         # Row 3 of Explanation 2 as substituted by the Finance Act 2026.
         return (f"Due date under §139(1): {non_audit.strftime('%d %b %Y')}; "

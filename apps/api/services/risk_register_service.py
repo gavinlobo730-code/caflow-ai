@@ -43,7 +43,7 @@ from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from domain.practice.compliance_overdue import as_calendar_entry
 from domain.risk import register as rule
-from services.compliance_engine import advance_tax_due_dates
+from domain.compliance import dates_in_force
 
 _logger = logging.getLogger("caflow.risk.register")
 
@@ -121,9 +121,11 @@ def build_register(db, firm_id: str, client_ids: Optional[set[str]] = None) -> d
     }
     # The FY the register is being read in. §208's four dates are derived by
     # `compliance_engine`, never written out here — CLAUDE.md makes that module
-    # the single source for every due date in this product.
+    # the single source for every due date in this product. Taken as the dates in
+    # force (POST-A-624): the calendar's stored instalments carry a recorded
+    # extension's date, and the two are matched by date below.
     fy_end = as_at.year + 1 if as_at.month >= 4 else as_at.year
-    installments = advance_tax_due_dates(fy_end)
+    installments = dates_in_force.advance_tax_due_dates(fy_end)
 
     # `dsc_records` carries no client_id — a DSC is held by a PERSON and
     # registered to the FIRM — so it is firm-scoped and never client-scoped, and

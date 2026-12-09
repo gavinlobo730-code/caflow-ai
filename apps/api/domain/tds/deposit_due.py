@@ -152,6 +152,8 @@ class Worksheet:
     statutory_gaps: tuple[dict, ...] = field(default_factory=tuple)
     #: What was read to decide what is deposited. Empty when the caller read nothing beyond the rows.
     deposits_read: str = ""
+    #: Said when the due date shown is an extension's and the interest is still judged by the rule's date (POST-A-624).
+    interest_note: Optional[str] = None
 
     @property
     def totals(self) -> dict:
@@ -178,6 +180,7 @@ class Worksheet:
             "covers": SCOPE_NOTE,
             "deposits_read_from": self.deposits_read or None,
             "statutory_gaps": list(self.statutory_gaps),
+            "interest_note": self.interest_note,
         }
 
 
@@ -252,7 +255,8 @@ def mapping_from_register(rows, challans, *, fy: str) -> "challan_mapping.Mappin
 
 
 def build(rows, *, month: str, due_date: date, as_at: date,
-          deposits: "Optional[challan_mapping.Mapping]" = None, deposits_read: str = "") -> Worksheet:
+          deposits: "Optional[challan_mapping.Mapping]" = None, deposits_read: str = "",
+          interest_due_date: Optional[date] = None, interest_note: Optional[str] = None) -> Worksheet:
     """One month of `tds_deductions` rows → the challan-281 worksheet.
 
     `rows` are already filtered to the month and the client; this function
@@ -265,7 +269,11 @@ def build(rows, *, month: str, due_date: date, as_at: date,
     `challan_date` alone, which is what this function did before the register was asked. `deposits_read` is the sentence
     that says WHAT was read to decide it (which challans, for which quarter); it is carried on the answer so that a CA who
     sees tax outstanding can see where "deposited" comes from.
+
+    `interest_due_date` is the date §201(1A)(ii) judges a deposit late by, where it is not `due_date`: a recorded extension moves
+    the date shown, and moves the interest's only where its notification says so (POST-A-624). `interest_note` says so.
     """
+    interest_due = interest_due_date or due_date
     by_section: dict[str, dict] = {}
     gaps: dict[str, list[str]] = {}
 
@@ -312,7 +320,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
             if part <= 0:
                 continue
             charge = tds_interest.interest_on_late_deposit(
-                tax_paise=part, deducted_on=deducted_on, due_date=due_date,
+                tax_paise=part, deducted_on=deducted_on, due_date=interest_due,
                 deposited_on=paid_on, as_at=as_at)
             if charge.applies:
                 line["interest_paise"] += charge.interest_paise
@@ -341,4 +349,5 @@ def build(rows, *, month: str, due_date: date, as_at: date,
         for kind, names in sorted(gaps.items())
     )
     return Worksheet(month=month, due_date=due_date, as_at=as_at,
-                     sections=sections, statutory_gaps=statutory_gaps, deposits_read=deposits_read)
+                     sections=sections, statutory_gaps=statutory_gaps, deposits_read=deposits_read,
+                     interest_note=interest_note)

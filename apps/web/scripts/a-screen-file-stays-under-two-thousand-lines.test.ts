@@ -28,7 +28,7 @@ const OVER: Record<string, number> = {
   "app/clients/[id]/accounting/page.tsx": 4552,
   "app/clients/[id]/tax/computation/page.tsx": 2789,
   "app/clients/[id]/payroll/page.tsx": 2762,
-  "app/clients/[id]/compliance/gst/page.tsx": 2635,
+  "app/clients/[id]/compliance/gst/page.tsx": 2628,
   "app/clients/[id]/fixed-assets/page.tsx": 2625,
 };
 

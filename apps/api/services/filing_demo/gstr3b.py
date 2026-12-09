@@ -74,7 +74,7 @@ def _p(d, key: str) -> int:
     return int((d or {}).get(key) or 0)
 
 
-def _due_date(client_id: str, firm_id: str, period: str) -> str:
+def _due_date(client_id: str, firm_id: str, period: str, clock: str = "deadline") -> str:
     """GSTR-3B's due date for this period, from the single authority.
 
     services/compliance_engine.py::gstr3b_due_date is the only place any GST
@@ -85,13 +85,17 @@ def _due_date(client_id: str, firm_id: str, period: str) -> str:
 
     Returns "" rather than raising: a malformed period costs the walk-through
     its due-date line, not the walk-through.
+
+    The date in force, a recorded extension included (POST-A-624); `clock`
+    asks for the late fee's instead, which an extension moves only where its
+    notification says so.
     """
     try:
-        from services.compliance_engine import gstr3b_due_date
+        from domain.compliance import dates_in_force
         from services.compliance_obligation_service import gst_profile_for
         frequency, state_code = gst_profile_for(client_id, firm_id)
-        return gstr3b_due_date(int(period[2:]), int(period[:2]),
-                               frequency, state_code).isoformat()
+        return dates_in_force.gstr3b(int(period[2:]), int(period[:2]),
+                                     frequency, state_code, clock=clock).isoformat()
     except (ValueError, TypeError, IndexError):
         # A malformed period costs the walk-through its due-date line, not the walk-through (docstring).
         return ""
@@ -401,8 +405,11 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                      "portal's own figures govern. Both are payable in CASH: "
                      "§49(4) lets the credit ledger pay output tax only, and "
                      "interest and fee are neither.")
-    if due:
-        interest_note += f" Late fee runs from this return's due date, {due}."
+    fee_from = _due_date(client_id, firm_id, period, clock="late_fee") if due else ""
+    if fee_from:
+        interest_note += (f" Late fee runs from this return's due date, {fee_from}." if fee_from == due else
+                          f" The due date was extended to {due}, but the notification does not say it moves the late fee, "
+                          f"so the late fee runs from {fee_from}.")
     stages.append(common.table_stage(
         "Table 5.1 — Interest and late fee",
         interest_note,
