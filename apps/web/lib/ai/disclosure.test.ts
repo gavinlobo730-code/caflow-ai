@@ -1,61 +1,56 @@
-// What a screen tells the CA before it sends content to an AI provider (PRE-A-006).
+// What a screen tells the CA before it sends content to an AI service (PRE-A-006, POST-A-641).
 // Run with: node --experimental-strip-types --test lib/ai/disclosure.test.ts
 //
-// This holds the WORDS. That the providers listed are the ones the backend really
+// This holds the WORDS. That the services listed are the ones the backend really
 // calls is held from the Python side
 // (apps/api/tests/test_the_ai_disclosure_names_the_providers_the_code_calls.py),
 // and that every screen which sends content renders one is held by
-// scripts/a-screen-that-sends-content-to-ai-names-the-provider.test.ts.
+// scripts/a-screen-that-sends-content-to-ai-says-so-before-the-click.test.ts.
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
   AI_DISCLOSURES,
   AI_PROVIDER_NAMES,
+  PROVIDER_TERMS,
   type AiProvider,
 } from "./disclosure.ts";
 
 const SURFACES = Object.keys(AI_DISCLOSURES) as (keyof typeof AI_DISCLOSURES)[];
 const PROVIDERS = Object.keys(AI_PROVIDER_NAMES) as AiProvider[];
 
-/** The vocabulary of a claim about what a provider does AFTER receiving the
- *  content: training, keeping, deleting, privacy, security. Whether any is true is
- *  the provider-terms question (PRE-B-013, Decision 5) and is not settled, so no
- *  sentence on a screen may say one. "Sent" and "replaced" are the only verbs a
- *  disclosure here has earned. */
+/** The vocabulary of a claim about what a service does AFTER receiving the content: training, keeping, deleting, privacy,
+ *  security. The only such claims a sentence may make are the services' own terms clauses (`PROVIDER_TERMS`, read from their
+ *  pages on 9-12-2026, IST), so the test below takes those out first and finds nothing else. */
 const CLAIM_ABOUT_WHAT_THE_PROVIDER_DOES_NEXT =
   /\b(train\w*|retain\w*|retention|stor(?:e|es|ed|ing|age)|kept|keep(?:s|ing)?|delet\w*|erase\w*|purge\w*|private|privacy|confidential\w*|secur(?:e|ed|ely|ity)|safe(?:ly)?|safety|protect\w*|encrypt\w*|anonymi[sz]\w*|never (?:used|shared|logged))\b/i;
 
-test("every surface names a provider, and the provider ids are the ones the backend uses", () => {
+test("every surface lists the services its content goes to, by the ids the backend uses", () => {
   assert.deepEqual([...PROVIDERS].sort(), ["gemini", "groq"]);
   assert.ok(SURFACES.length >= 5, "invoice, statement scan, notice, assistant, copilot");
   for (const s of SURFACES) {
     const { providers } = AI_DISCLOSURES[s];
-    assert.ok(providers.length > 0, `${s} names no provider`);
-    assert.equal(new Set(providers).size, providers.length, `${s} repeats a provider`);
-    for (const p of providers) assert.ok(PROVIDERS.includes(p), `${s}: unknown provider ${p}`);
+    assert.ok(providers.length > 0, `${s} lists no service`);
+    assert.equal(new Set(providers).size, providers.length, `${s} repeats a service`);
+    for (const p of providers) assert.ok(PROVIDERS.includes(p), `${s}: unknown service ${p}`);
   }
 });
 
-test("a sentence names each provider it lists, by the name a person is shown", () => {
+test("no sentence names a provider (POST-A-641)", () => {
+  // The owner's decision of 6-7 December 2026 (IST): no screen a CA works in names the provider. The names stay in the footer's
+  // privacy summary and on Settings > AI status.
   for (const s of SURFACES) {
-    const { providers, sentence } = AI_DISCLOSURES[s];
-    for (const p of providers) {
-      assert.ok(sentence.includes(AI_PROVIDER_NAMES[p]),
-        `${s}: the sentence does not say ${AI_PROVIDER_NAMES[p]}`);
-    }
+    const { sentence } = AI_DISCLOSURES[s];
+    for (const p of PROVIDERS) assert.ok(!sentence.includes(AI_PROVIDER_NAMES[p]), `${s} names ${AI_PROVIDER_NAMES[p]}`);
+    assert.doesNotMatch(sentence, /\b(groq|gemini|google|openai|llama)\b/i, `${s} names a provider or a model`);
   }
 });
 
-test("a sentence does not name a provider that does not receive the content", () => {
-  // Naming a second provider "just in case" would tell the CA the content goes
-  // somewhere it does not, which is as wrong as leaving a real one out.
+test("a sentence carries, word for word, the terms clause of every service it lists and of no other", () => {
   for (const s of SURFACES) {
-    const { providers, sentence } = AI_DISCLOSURES[s];
-    for (const p of PROVIDERS.filter((q) => !providers.includes(q))) {
-      assert.ok(!sentence.includes(AI_PROVIDER_NAMES[p]),
-        `${s}: names ${AI_PROVIDER_NAMES[p]}, which is not one of its providers`);
-      if (p === "gemini") assert.ok(!/\b(gemini|google)\b/i.test(sentence), `${s}: mentions Google`);
-      if (p === "groq") assert.ok(!/\bgroq\b/i.test(sentence), `${s}: mentions Groq`);
+    const { sentence, providers } = AI_DISCLOSURES[s];
+    for (const p of PROVIDERS) {
+      if (providers.includes(p)) assert.ok(sentence.includes(PROVIDER_TERMS[p]), `${s} does not say what ${p}'s terms say happens`);
+      else assert.ok(!sentence.includes(PROVIDER_TERMS[p]), `${s} carries the terms of ${p}, which does not receive its content`);
     }
   }
 });
@@ -68,12 +63,27 @@ test("every sentence says the content leaves India", () => {
   }
 });
 
-test("no sentence makes a claim about training, retention or security", () => {
+test("no sentence makes a claim about training, retention or security beyond the services' own terms", () => {
   for (const s of SURFACES) {
-    const { sentence } = AI_DISCLOSURES[s];
-    const hit = sentence.match(CLAIM_ABOUT_WHAT_THE_PROVIDER_DOES_NEXT);
-    assert.equal(hit, null, `${s} says "${hit?.[0]}" — a claim about what the provider does next, which is unsettled`);
+    let rest = AI_DISCLOSURES[s].sentence;
+    for (const p of PROVIDERS) rest = rest.split(PROVIDER_TERMS[p]).join(" ");
+    const hit = rest.match(CLAIM_ABOUT_WHAT_THE_PROVIDER_DOES_NEXT);
+    assert.equal(hit, null, `${s} says "${hit?.[0]}", a claim about what the service does next that no stored terms page supports`);
   }
+});
+
+test("each terms clause is the provider's own page, as stored", async () => {
+  // The words are a summary of a page, so each clause names what it rests on: the stored copy carries the sentence it summarises.
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const dir = join(import.meta.dirname, "..", "..", "..", "..", "docs", "compliance", "sources", "ai-providers");
+  const squash = (t: string) => t.replace(/\s+/g, " ");
+  const groq = squash(readFileSync(join(dir, "groq-your-data-in-groqcloud-read-2026-12-09.txt"), "utf8"));
+  assert.match(groq, /When ZDR is enabled, Groq will not retain customer data for system reliability and abuse monitoring/);
+  assert.match(groq, /By default, Groq does not retain customer data for inference requests/);
+  const gemini = squash(readFileSync(join(dir, "gemini-api-additional-terms-read-2026-12-09.txt"), "utf8"));
+  assert.match(gemini, /doesn't use your prompts .* or responses to improve our products/);
+  assert.match(gemini, /logs prompts and responses for a limited period of time, solely for detecting and preventing violations/);
 });
 
 test("the detector for that vocabulary is not vacuous", () => {
@@ -93,7 +103,7 @@ test("the detector for that vocabulary is not vacuous", () => {
   }
   // …and does not catch what a disclosure legitimately says.
   assert.doesNotMatch(
-    "Extract sends the file to Groq, an AI provider outside India; a PDF with readable text is not sent as an image.",
+    "Extract sends the file to an AI service outside India; a PDF with readable text is not sent as an image.",
     CLAIM_ABOUT_WHAT_THE_PROVIDER_DOES_NEXT);
 });
 
@@ -103,7 +113,7 @@ test("a sentence is one plain sentence-case line a person can read", () => {
     assert.equal(sentence, sentence.trim());
     assert.ok(!/\n/.test(sentence), `${s} spans lines`);
     assert.ok(/[.]$/.test(sentence), `${s} does not end in a full stop`);
-    assert.ok(sentence.length >= 60 && sentence.length <= 400, `${s}: ${sentence.length} characters`);
+    assert.ok(sentence.length >= 60 && sentence.length <= 450, `${s}: ${sentence.length} characters`);
   }
 });
 

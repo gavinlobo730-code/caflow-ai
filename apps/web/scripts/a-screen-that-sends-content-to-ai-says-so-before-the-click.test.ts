@@ -1,7 +1,7 @@
-// A screen that sends typed or uploaded content to an AI provider says which provider,
-// before the button is pressed (PRE-A-006).
+// A screen that sends typed or uploaded content to an AI service says so before the button is pressed: that it leaves India and
+// what the service's own terms say happens to it, naming no provider (PRE-A-006, POST-A-641).
 //
-// Run with: node --experimental-strip-types --test scripts/a-screen-that-sends-content-to-ai-names-the-provider.test.ts
+// Run with: node --experimental-strip-types --test scripts/a-screen-that-sends-content-to-ai-says-so-before-the-click.test.ts
 //
 // THE DEFECT. The invoice Extract box, the statement scan opt-in and the AI Assistant
 // said "AI" and nothing more: not who receives the file, not that it leaves India. The

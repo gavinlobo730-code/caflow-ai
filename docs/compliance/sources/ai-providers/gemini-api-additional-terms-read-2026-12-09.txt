@@ -1,0 +1,17 @@
+Gemini API Additional Terms of Service (https://ai.google.dev/gemini-api/terms, which now redirects to https://aistudio.google.com/docs/terms),
+as read by Claude on 9-12-2026 (IST) from this environment, for POST-A-641. Kept: the title and effective date, and the paragraph on how Google
+uses data under Paid Services, which is what the account is on (docs/compliance/06 section 8). The rest of the page is left out; the copy pasted by
+the owner on 7-12-2026 (gemini-api-additional-terms-2026-03-23.txt) carries the same effective date and the same words.
+
+----- the title and effective date -----
+# Gemini API Additional Terms of Service Effective March 23, 2026
+
+----- Paid Services: How Google Uses Your Data -----
+When you use Paid Services, including, for example, the paid quota of the Gemini API, Google doesn't use your prompts
+(including associated system instructions, cached content, and files such as images, videos, or documents) or responses
+to improve our products, and will process your prompts and responses in accordance with the [Data Processing Addendum
+for Products Where Google is a Data Processor](https://business.safety.google/processorterms/). For Paid Services,
+Google logs prompts and responses for a limited period of time, solely for detecting and preventing violations of the
+[Prohibited Use Policy](https://policies.google.com/terms/generative-ai/use-policy) to maintain the safety and security
+of the Services, and any required legal or regulatory disclosures. This data may be stored transiently or cached in any
+country in which Google or its agents maintain facilities.

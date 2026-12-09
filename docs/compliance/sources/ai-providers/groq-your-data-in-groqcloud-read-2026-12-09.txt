@@ -1,0 +1,55 @@
+Your Data in GroqCloud (https://console.groq.com/docs/your-data), as read by Claude on 9-12-2026 (IST) from this environment, for POST-A-641.
+The page's article text only: the HTML was reduced to its text and the site's navigation before and after the article was left out.
+Nothing in between was changed. The SHA-256 of the HTML as fetched is in SHA256SUMS-2026-12-09.txt.
+
+----- the article -----
+Your Data in GroqCloud - GroqDocs Docs Login Playground API Keys Dashboard Docs Log In Documentation Docs API Reference
+Search Docs Getting Started Overview Quickstart Models OpenAI Compatibility Responses API Rate Limits Templates API
+Reference Core Features Text Generation Speech to Text Text to Speech Orpheus OCR and Image Recognition Reasoning
+Content Moderation Structured Outputs Prompt Caching Tools & Integrations Tool Use Overview Groq Built-In Tools Code
+Execution Browser Search (GPT OSS Models) Remote Tools and MCP Connectors Local Tool Calling Integrations Catalog Coding
+with Groq Factory Droid OpenCode Kilo Code Roo Code Cline Guides Prompting Guide Basics Patterns Model Migration
+Assistant Message Prefilling Service Tiers Service Tiers Performance Tier Flex Processing Batch Processing Advanced LoRA
+Inference Production Readiness Production Checklist Optimizing Latency Security Onboarding Prometheus Metrics Account
+and Console Spend Limits Projects Model Permissions Billing FAQs Your Data Developer Resources SDK Libraries Groq Badge
+Developer Community OpenBench Error Codes Changelog Legal Policies & Notices Search Docs API Reference Getting Started
+Overview Quickstart Models OpenAI Compatibility Responses API Rate Limits Templates API Reference Core Features Text
+Generation Speech to Text Text to Speech Orpheus OCR and Image Recognition Reasoning Content Moderation Structured
+Outputs Prompt Caching Tools & Integrations Tool Use Overview Groq Built-In Tools Code Execution Browser Search (GPT OSS
+Models) Remote Tools and MCP Connectors Local Tool Calling Integrations Catalog Coding with Groq Factory Droid OpenCode
+Kilo Code Roo Code Cline Guides Prompting Guide Basics Patterns Model Migration Assistant Message Prefilling Service
+Tiers Service Tiers Performance Tier Flex Processing Batch Processing Advanced LoRA Inference Production Readiness
+Production Checklist Optimizing Latency Security Onboarding Prometheus Metrics Account and Console Spend Limits Projects
+Model Permissions Billing FAQs Your Data Developer Resources SDK Libraries Groq Badge Developer Community OpenBench
+Error Codes Changelog Legal Policies & Notices Your Data in GroqCloud Copy page Understand how Groq uses customer data
+and the controls you have. What Data Groq Retains Groq handles two distinct types of information: Usage Metadata (always
+retained) We collect usage metadata for all users to measure service activity and system performance. This metadata does
+not contain customer inputs or outputs. Customer Data (retained only in limited circumstances) By default, Groq does not
+retain customer data for inference requests. Customer data (inputs, outputs, and related state) is only retained in two
+cases: If you use features that require data retention to function (e.g., batch jobs, fine-tuning and LoRAs). If needed
+to protect platform reliability (e.g., to troubleshoot system failures or investigate abuse). You can control these
+settings yourself in the Data Controls settings . When Customer Data May Be Retained Review the Data Location section
+below to learn where data is retained. 1. Application State Certain API features require data retention to function:
+Batch Processing ( /openai/v1/batches ) : Input and output files retained for 30 days unless deleted earlier by the
+customer. Fine-tuning ( /openai/v1/fine_tunings ) : Model weights and training datasets retained until deleted by the
+customer. To prevent data retention for application state, you can disable these features for all users in your
+organization in Data Controls settings . 2. System Reliability and Abuse Monitoring As noted above, inference requests
+are not retained by default. We may temporarily log inputs and outputs only when : Troubleshooting errors that degrade
+platform reliability, or Investigating suspected abuse (e.g. rate-limit circumvention). These logs are retained for up
+to 30 days , unless legally required to retain longer. You may opt out of this storage in Data Controls settings , but
+you remain responsible for ensuring safe, compliant usage of the services in accordance with the terms and Acceptable
+Use & Responsible AI Policy . Summary Table Product Endpoints Data Retention Type Retention Period ZDR Eligible
+Inference /openai/v1/chat/completions /openai/v1/responses /openai/v1/audio/transcriptions /openai/v1/audio/translations
+/openai/v1/audio/speech System reliability and abuse monitoring Up to 30 days Yes Batch /openai/v1/batches
+/openai/v1/files (purpose: batch ) Application state Up to 30 days Yes (feature disabled) Fine-tuning
+/openai/v1/fine_tunings /openai/v1/files (purpose: fine_tuning ) Application state Until deleted Yes (feature disabled)
+Zero Data Retention All customers may enable Zero Data Retention (ZDR) in Data Controls settings . When ZDR is enabled,
+Groq will not retain customer data for system reliability and abuse monitoring. As noted above, this also means that
+features that rely on data retention to function will be disabled. Organization admins can decide to enable ZDR globally
+or on a per-feature basis at any time on the Data Controls page in Data Controls settings . Data Location All customer
+data is retained in Google Cloud Platform (GCP) buckets located in the United States. Groq maintains strict access
+controls and security standards as detailed in the Groq Trust Center . Where applicable, Customers can rely on standard
+contractual clauses (SCCs) for transfers between third countries and the U.S. Key Takeaways Usage metadata : always
+collected, never includes customer data. Customer data : not retained by default. Only retained if you opt into
+persistence features, or in cases for system reliability and abuse monitoring. Controls : You can manage data retention
+in Data Controls settings , including opting into Zero Data Retention .

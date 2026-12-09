@@ -376,7 +376,10 @@ def test_the_page_prints_no_address_and_names_no_exact_region_it_cannot_confirm(
 
 
 def test_the_providers_the_page_names_are_the_two_doors_the_code_has():
-    names = dict(re.findall(r'^\s*(groq|gemini):\s*"([^"]+)"', (WEB / "lib" / "ai" / "disclosure.ts").read_text(encoding="utf-8"), re.M))
+    # The names block only: the same module also holds each provider's terms clause, keyed the same way (POST-A-641).
+    block = re.search(r"export const AI_PROVIDER_NAMES[^=]*=\s*\{(.*?)\};",
+                      (WEB / "lib" / "ai" / "disclosure.ts").read_text(encoding="utf-8"), re.S)
+    names = dict(re.findall(r'^\s*(groq|gemini):\s*"([^"]+)"', block.group(1) if block else "", re.M))
     assert set(names) == {"groq", "gemini"}, "the in-app provider names moved: read the page's AI sentences again"
     text = " ".join(_page_sentences(2))
     for provider, display in names.items():
