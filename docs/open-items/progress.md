@@ -25,7 +25,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 6 Dec | 454 | 32 | 0 | 74 | 17 | 10 |
 | 7 Dec | 451 | 3 | 0 | 80 | 35 | 29 |
 | 8 Dec | 427 | 24 | 0 | 84 | 25 | 21 |
-| 9 Dec | 427 | 0 | 0 | 78 | 2 | 8 |
+| 9 Dec | 426 | 1 | 0 | 82 | 7 | 8 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -35,6 +35,7 @@ How to read it.
 - The Claude-alone items are counted in the README ("WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP"). Until 30 November 2026 the A files also held lines that waited on the owner and the README said "72 are Claude's, of which 33 need no help"; the owner asked for the true number only, those lines moved to the B files (ids unchanged) and the headline is the count of what needs no one.
 - 7 December's row is the owner's night session of 6 to 7 December (21:00 to about 01:40 IST), written at about 02:30 IST: two of its three backlog closures (POST-C-121 and POST-C-211) are owner items that moved to Claude as POST-A-656 and POST-A-657, so two of the 19 new findings are those two, not new problems; the other 17 are the owner's decisions and what the session found.
 - 8 December's row is the owner's laptop session of the night of 7 to 8 December (about 22:30 to 01:00 IST), written at about 02:00 IST: the five backlog closures are four owner items done or moot that night (POST-C-005, -006, -007, -013) and PRE-B-001, superseded by the owner's decision that the robot's company is the demo; the one new finding fixed is POST-A-514, and the 17 found are POST-A-675 to POST-A-691 (two of them carry the human half of POST-C-006 and of POST-A-506 forward, eight are the owner's design decisions and seven came from the walk of the demo company). Later that morning the owner set aside the thirteen items that wait on a lawyer, as a third group beside money and marketing (`lawyer-later.md`), so the day's backlog closures are 18: those 13 and the five above.
+- 9 December's row includes the owner's phone decisions of that afternoon: the one backlog closure is POST-B-269, merged into POST-A-205 (the same export); five of the seven found are POST-A-699 to POST-A-702 and POST-C-222, from those decisions; POST-B-355 moved to the money group, so the new findings' open count falls by one without a fix.
 - 8 December's new findings were updated at about 12:00 IST: POST-A-683 to POST-A-686, the four wrong figures on the demo company's screens, were fixed that morning, and POST-A-692 was found while fixing the first of them.
 - 8 December's nineteenth new finding is POST-B-355 (the morning jobs run hours late on the free server), found from the owner's overdue-task mail of 10:49 IST.
 - 8 December's twentieth new finding, POST-A-693, was found and fixed the same afternoon: the platform administration site still called the permanent delete the server removed on 3 December.
