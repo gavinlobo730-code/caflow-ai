@@ -131,6 +131,8 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
   let refusals = 0;
   /** The next write whose path matches is refused with this sentence, once, whatever routes say (POST-A-650). */
   let refuseNext = null;
+  /** The next change sent to the sign-in service that this refuses (a password sign-in, a new password), in the service's own shape. */
+  let refuseAuth = null;
   /** The signed-in auth user, when a scenario needs one other than FAKE_USER (an account holding a verified second
    *  factor, so the sign-in challenge is owed). Cleared by `reset()`. */
   let authUser = null;
@@ -158,6 +160,14 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
     const siteHeaders = headersFor(headerRules, pathname);
 
     if (pathname.startsWith("/__supabase/auth/v1/")) {
+      // A refusal the scenario asked for (POST-A-669): the service answers in its own shape, `{ code, error_code, msg }`, which the
+      // sign-in library turns into the error a page reads. A read (GET) is never refused, so the page can still load.
+      if (refuseAuth && req.method !== "GET" && refuseAuth.re.test(pathname + url.search)) {
+        const { sentence } = refuseAuth;
+        refuseAuth = null;
+        refusals += 1;
+        return sendJson(res, { code: 422, error_code: "validation_failed", msg: sentence }, 422);
+      }
       // The sign-in service answers the account lookup after `authUserDelayMs`: what the assurance check waits for in production.
       if (pathname.endsWith("/user")) {
         return authUserDelayMs
@@ -276,6 +286,7 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
       grantedToken = null;
       insertAnswers = {};
       refuseNext = null;
+      refuseAuth = null;
       writes = [];
       writeDelayMs = 700;
       generation += 1;
@@ -317,6 +328,8 @@ export function createStub({ root, port, headerRules, resolveBuilt }) {
     setGrantedToken(token) { grantedToken = token; },
     /** Refuse the next write whose path matches `re` with a 422 carrying `sentence`, once, ahead of every route (POST-A-650). */
     refuseNextWrite(re, sentence) { refuseNext = { re, sentence }; },
+    /** Refuse the next change sent to the sign-in service whose path matches (a sign-in, a new password), with this sentence. */
+    refuseNextAuth(re, sentence) { refuseAuth = { re, sentence }; },
     /** Register an API route ahead of the defaults. */
     route(spec) { routes.unshift({ method: undefined, delay: undefined, status: undefined, ...spec }); },
     setWriteDelay(ms) { writeDelayMs = ms; },
