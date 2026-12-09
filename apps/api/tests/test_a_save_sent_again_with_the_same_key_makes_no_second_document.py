@@ -59,7 +59,8 @@ def test_a_second_press_with_the_same_key_returns_the_first_answer_and_creates_n
     make = _Maker()
     first = _run(db, make)
     again = _run(db, make)
-    assert make.runs == 1 and again == first == {"success": True, "data": {"id": "doc-1"}, "error": None}
+    assert make.runs == 1 and first == {"success": True, "data": {"id": "doc-1"}, "error": None}
+    assert again == {"success": True, "data": {"id": "doc-1", "replayed": True}, "error": None}, "a replay says it is one"
     if db is not None:
         [row] = db.rows["idempotent_requests"]
         assert row["state"] == "done" and row["status_code"] == 200 and row["firm_id"] == FIRM and row["user_id"] == ME["id"]
@@ -120,6 +121,13 @@ def test_keys_are_the_members_own_and_old_ones_are_cleared():
     assert (FIRM, ME["id"], "older-key-0001") not in I._MOCK
 
 
+def test_a_replay_says_it_is_one_and_an_answer_with_no_object_is_returned_as_kept():
+    """POST-A-620: the receipt import sends many saves and must tell a row made now from one an earlier run made."""
+    assert I.replayed({"success": True, "data": {"id": "r-1"}, "error": None})["data"] == {"id": "r-1", "replayed": True}
+    assert I.replayed({"success": True, "data": ["a"], "error": None}) == {"success": True, "data": ["a"], "error": None}
+    assert I.replayed("kept") == "kept"
+
+
 def test_the_fingerprint_does_not_depend_on_the_order_of_the_fields():
     assert I.fingerprint("op", {"a": 1, "b": 2}) == I.fingerprint("op", {"b": 2, "a": 1})
     assert I.fingerprint("op", {"a": 1}) != I.fingerprint("other", {"a": 1})
@@ -162,7 +170,7 @@ def test_a_receipt_pressed_twice_with_one_key_is_one_receipt(monkeypatch):
                      amount_paise=100_00, receipt_date="2026-11-30", payment_mode="bank")
     first = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
     second = R.create_receipt(body, current_user=ME, idempotency_key=KEY)
-    assert first == second and len(made) == 1
+    assert second == {**first, "data": {**first["data"], "replayed": True}} and len(made) == 1
 
 
 @pytest.mark.parametrize("module, inner", [
@@ -184,6 +192,6 @@ def test_a_bill_or_a_note_pressed_twice_with_one_key_is_one_document(monkeypatch
     key = KEY + inner[-6:].replace("_", "y")
     first = public(body, current_user=ME, idempotency_key=key)
     second = public(body, current_user=ME, idempotency_key=key)
-    assert first == second and len(made) == 1, module
+    assert second == {**first, "data": {**first["data"], "replayed": True}} and len(made) == 1, module
     public(body, ME)
     assert len(made) == 2, f"{module}: without a key the create runs as before"

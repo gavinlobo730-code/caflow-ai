@@ -19,6 +19,10 @@ WHAT THIS DOES
       * a save the server refused in a 4xx (nothing was written) gives its key back, so the corrected request can use it; any
         other failure keeps the claim, because whether it wrote something is not known.
 
+    A replayed answer SAYS it is one (POST-A-620): where its `data` is an object it carries `replayed: true`, which the first answer
+    never does, so a caller sending many saves (the receipt import, a key per row) can tell a row made now from one an earlier run
+    made, and report it rather than count it twice.
+
     "The same request" is a fingerprint of the operation and the body sent. The rows are the API's alone (migration 798) and are kept
     48 hours; a member's older rows are cleared as they claim a new one. Mock mode keeps them in memory, so the rule is the same.
 """
@@ -162,7 +166,7 @@ def run_once(db, *, key: Optional[str], current_user: dict, operation: str, body
     except Refused as r:
         raise HTTPException(status_code=r.status_code, detail=r.sentence) from None
     if got.replay is not None:
-        return got.replay
+        return replayed(got.replay)
     try:
         out = make()
     except HTTPException as e:
@@ -171,6 +175,13 @@ def run_once(db, *, key: Optional[str], current_user: dict, operation: str, body
         raise
     complete(db, firm_id, user_id, key, status_code=200, response=out)
     return out
+
+
+def replayed(answer: Any) -> Any:
+    """The stored first answer, marked as a replay where its `data` is an object (the module docstring says why)."""
+    if isinstance(answer, dict) and isinstance(answer.get("data"), dict):
+        return {**answer, "data": {**answer["data"], "replayed": True}}
+    return answer
 
 
 def store():

@@ -69,3 +69,14 @@ test("the key is sent in the header the server reads, and a fresh one is inside 
   // a UUID is 36 characters of hex and hyphens: inside [A-Za-z0-9_-]{8,100}
   assert.match("3f2b8a52-1c4e-4d1a-9b7e-0c2f6a1d9e47", /^[A-Za-z0-9_-]{8,100}$/);
 });
+
+test("the receipt import sends a key per row made from the row, and reports a row an earlier run made instead of counting it", () => {
+  // POST-A-620: an import is run again on the same file after an answer that never arrived; a random key per press would make
+  // every receipt a second time.
+  const src = read("components/sales/SalesReceipts.tsx");
+  assert.match(src, /const keys = await importRowKeys\("receipt", clientId, records\);/);
+  assert.match(src, /apiCall\("\/api\/receipts\/", "POST", rec, token, \{ saveKey: keys\[i\] \}\)/);
+  assert.match(src, /else if \(wasReplayed\(result\.data\)\) already\.push\(/, "a replay is reported, not counted as made now");
+  assert.match(src, /skipped: already\.length, skippedDetail: already/);
+  assert.doesNotMatch(read("lib/api/index.ts"), /receipts: \{\s*create:/, "a receipt create with no key is not offered");
+});
