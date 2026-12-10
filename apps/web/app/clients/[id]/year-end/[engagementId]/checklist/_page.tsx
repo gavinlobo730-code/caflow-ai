@@ -33,8 +33,8 @@ const STATUS_BADGE: Record<ChecklistItemStatus, string> = {
 };
 
 function StatusIcon({ status }: { status: ChecklistItemStatus }) {
-  if (status === "complete") return <CheckCircle2 size={16} className="text-green-600 flex-shrink-0" />;
-  if (status === "in_progress") return <Clock size={16} className="text-amber-500 flex-shrink-0" />;
+  if (status === "complete") return <CheckCircle2 size={16} className="text-state-ready flex-shrink-0" />;
+  if (status === "in_progress") return <Clock size={16} className="text-state-attention flex-shrink-0" />;
   if (status === "not_applicable") return <Ban size={16} className="text-ps-hint flex-shrink-0" />;
   return <Circle size={16} className="text-ps-disabled flex-shrink-0" />;
 }
@@ -200,7 +200,7 @@ export default function ChecklistPage() {
       {actionError && (
         <div role="alert" className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5 text-sm text-state-problem flex items-center justify-between gap-3">
           <span>{actionError}</span>
-          <button onClick={() => setActionError(null)} className="text-red-400 hover:text-red-600 shrink-0">✕</button>
+          <button onClick={() => setActionError(null)} className="text-state-problem shrink-0">✕</button>
         </div>
       )}
       {/* Progress bar */}
@@ -316,7 +316,7 @@ export default function ChecklistPage() {
 
       {/* Submit for Review */}
       {submitMsg && (
-        <div className={`rounded-lg px-4 py-3 text-xs font-medium ${submitMsg.includes("success") ? "bg-green-50 text-green-700 border border-green-100" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
+        <div className={`rounded-lg px-4 py-3 text-xs font-medium ${submitMsg.includes("success") ? "bg-state-ready-surface text-state-ready border border-state-ready-border" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
           {submitMsg}
         </div>
       )}

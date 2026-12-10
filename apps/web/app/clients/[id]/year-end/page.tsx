@@ -211,7 +211,7 @@ export default function YearEndPage() {
             <label className="text-xs text-ps-label mb-1 block">Financial Year</label>
             <YearPicker value={selectedFY} onChange={setSelectedFY} size="sm" />
           </div>
-          {createError && <p className="text-xs text-red-600">{createError}</p>}
+          {createError && <p className="text-xs text-state-problem">{createError}</p>}
           <div className="flex gap-2 justify-end">
             <button onClick={() => setShowCreate(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded hover:bg-ps-bg">
               Cancel
@@ -254,7 +254,7 @@ export default function YearEndPage() {
             <Link href={`/clients/${clientId}/year-end/${eng.id}`}
               key={eng.id}
               className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left">
-              <Calendar size={16} className="text-blue-500 flex-shrink-0" />
+              <Calendar size={16} className="text-brand flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">
                   {eng.engagement_name ?? `FY ${eng.financial_year}`}

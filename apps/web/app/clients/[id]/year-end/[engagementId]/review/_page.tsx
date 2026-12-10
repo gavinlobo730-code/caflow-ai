@@ -161,16 +161,16 @@ export default function ReviewPage() {
               <div key={stepKey} className="flex-1 flex flex-col items-center relative">
                 {/* Connector line */}
                 {idx < 2 && (
-                  <div className={`absolute top-4 left-1/2 w-full h-0.5 ${done ? "bg-green-400" : "bg-ps-border"}`} />
+                  <div className={`absolute top-4 left-1/2 w-full h-0.5 ${done ? "bg-state-ready-solid" : "bg-ps-border"}`} />
                 )}
                 {/* Icon */}
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center z-10 border-2 ${
                   done
-                    ? "bg-green-100 border-green-400"
+                    ? "bg-state-ready-surface border-state-ready-solid"
                     : "bg-white border-ps-border"
                 }`}>
                   {done ? (
-                    <CheckCircle2 size={14} className="text-green-600" />
+                    <CheckCircle2 size={14} className="text-state-ready" />
                   ) : (
                     <Circle size={14} className="text-ps-disabled" />
                   )}
@@ -217,7 +217,7 @@ export default function ReviewPage() {
         </div>
 
         {actionMsg && (
-          <div className={`rounded-lg px-4 py-2 text-xs font-medium ${actionMsg.ok ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-state-problem"}`}>
+          <div className={`rounded-lg px-4 py-2 text-xs font-medium ${actionMsg.ok ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
             {actionMsg.msg}
           </div>
         )}
@@ -345,7 +345,7 @@ function ActionButton({
 }) {
   const styles = {
     primary: "bg-brand text-white hover:bg-brand-dark",
-    success: "bg-green-600 text-white hover:bg-green-700",
+    success: "bg-state-ready text-white hover:bg-state-ready/90",
     danger: "bg-state-problem-surface text-state-problem hover:bg-state-problem-hover border border-state-problem-border",
   };
 

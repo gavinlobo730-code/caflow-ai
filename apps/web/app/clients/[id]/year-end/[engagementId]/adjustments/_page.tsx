@@ -45,12 +45,12 @@ const TYPE_LABELS: Record<AdjustmentType, string> = {
 };
 
 const TYPE_BADGE: Record<AdjustmentType, string> = {
-  accrual: "bg-blue-100 text-blue-700",
-  prepayment: "bg-purple-100 text-purple-700",
-  provision: "bg-orange-100 text-orange-700",
-  reclassification: "bg-cyan-100 text-cyan-700",
-  depreciation_adj: "bg-state-problem-surface text-state-problem",
-  manual: "bg-ps-muted text-ps-label",
+  accrual: "bg-ps-muted text-ps-body",
+  prepayment: "bg-ps-muted text-ps-body",
+  provision: "bg-ps-muted text-ps-body",
+  reclassification: "bg-ps-muted text-ps-body",
+  depreciation_adj: "bg-ps-muted text-ps-body",
+  manual: "bg-ps-muted text-ps-body",
 };
 
 const STATUS_BADGE: Record<AdjustmentStatus, string> = {
@@ -201,7 +201,7 @@ export default function AdjustmentsPage() {
   return (
     <div className="p-6 space-y-5 max-w-4xl mx-auto">
       {toast && (
-        <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-green-50 border-green-100 text-green-700" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
+        <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-state-ready-surface border-state-ready-border text-state-ready" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
           {toast.msg}
         </div>
       )}
@@ -267,7 +267,7 @@ export default function AdjustmentsPage() {
                 {adjustments.map((adj) => (
                   <tr key={adj.id} ref={adj.id === ringed ? ringRef : undefined}
                     data-ringed={adj.id === ringed ? "true" : undefined}
-                    className={adj.id === ringed ? "hover:bg-ps-bg bg-state-attention-surface ring-2 ring-inset ring-amber-300" : "hover:bg-ps-bg"}>
+                    className={adj.id === ringed ? "hover:bg-ps-bg bg-state-attention-surface ring-2 ring-inset ring-state-attention-border" : "hover:bg-ps-bg"}>
                     <td className="px-4 py-2.5">
                       <span className={`text-3xs font-medium px-1.5 py-0.5 rounded-full ${TYPE_BADGE[adj.adjustment_type]}`}>
                         {TYPE_LABELS[adj.adjustment_type]}
@@ -365,7 +365,7 @@ function AdjActions({
   }
   if (adj.status === "pending_review") {
     return (
-      <button onClick={() => onAction("approve")} className="text-xs text-green-600 hover:underline">
+      <button onClick={() => onAction("approve")} className="text-xs text-state-ready hover:underline">
         Approve
       </button>
     );

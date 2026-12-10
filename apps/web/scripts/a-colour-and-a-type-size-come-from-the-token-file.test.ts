@@ -269,7 +269,15 @@ const HEX_BUDGET = 0;
 // mapped by role (a label `ps-label`, a hint `ps-hint`, a rule `ps-border`); a "—" and "0 overdue" drawn in gray-300 (1.5:1 on
 // white) are `ps-hint` and readable now; an overdue figure is `problem`, the "due this month" count `working`, and a notice
 // band is the brand surface.
-const NAMED_COLOUR_BUDGET = 1742;
+// 1,742 → 1,578 ON 10-12-2026, a client's Tax tab (computation, 26AS, filing, 84 sites) and Year End tab (the engagement
+// workspace, checklist, adjustments, notes, financial statements, review, exports and XBRL, 80 sites), POST-A-143. A refund is
+// `ready` and tax payable `problem`, as the snapshot list already said; a notice is `attention` and its "I have read these"
+// button the attention fill (white on #B45309, 5.0:1); a computation snapshot and an engagement go draft (grey), in review
+// (`attention`), reviewed or approved (`ready`), finalised or locked (the brand), so the two tabs say the same states the same
+// way; an adjustment's type and a note's source are categories written in words, one quiet chip, and a depreciation
+// adjustment is no longer drawn in the error red; "Record as Filed" and the review's approve button are `ready` with white
+// (the green-button guard's rule), and the review's progress line is the solid green with no words on it.
+const NAMED_COLOUR_BUDGET = 1578;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

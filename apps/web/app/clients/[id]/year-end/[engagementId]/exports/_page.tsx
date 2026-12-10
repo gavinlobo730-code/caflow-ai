@@ -210,7 +210,7 @@ export default function ExportsPage() {
       {/* Draft warning banner */}
       {isDraft && (
         <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <AlertTriangle size={14} className="text-amber-600 flex-shrink-0" />
+          <AlertTriangle size={14} className="text-state-attention flex-shrink-0" />
           <p className="text-xs font-medium text-state-attention">
             DRAFT — All exports will be watermarked. Approve the engagement to generate final copies.
           </p>
@@ -230,13 +230,13 @@ export default function ExportsPage() {
             <div
               key={cfg.type}
               className={`bg-white rounded-xl border p-4 space-y-3 flex flex-col ${
-                cfg.primary ? "border-blue-200 bg-blue-50/30" : "border-ps-border"
+                cfg.primary ? "border-brand-light bg-brand-surface/30" : "border-ps-border"
               }`}
             >
               <div className="flex items-start gap-2">
-                <Icon size={16} className={cfg.primary ? "text-blue-600" : "text-ps-label"} />
+                <Icon size={16} className={cfg.primary ? "text-brand" : "text-ps-label"} />
                 <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-semibold ${cfg.primary ? "text-blue-700" : "text-ps-body"}`}>
+                  <p className={`text-xs font-semibold ${cfg.primary ? "text-brand" : "text-ps-body"}`}>
                     {cfg.label}
                   </p>
                   <p className="text-3xs text-ps-hint mt-0.5">{description}</p>
@@ -284,7 +284,7 @@ export default function ExportsPage() {
       {toast && (
         <div
           role={toast.ok ? "status" : "alert"}
-          className={`rounded-lg px-4 py-3 text-xs font-medium border flex items-start justify-between gap-3 ${toast.ok ? "bg-green-50 border-green-100 text-green-700" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}
+          className={`rounded-lg px-4 py-3 text-xs font-medium border flex items-start justify-between gap-3 ${toast.ok ? "bg-state-ready-surface border-state-ready-border text-state-ready" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}
         >
           <span className="min-w-0 break-words">{toast.msg}</span>
           <button
@@ -330,7 +330,7 @@ export default function ExportsPage() {
                       {(exp.is_draft ?? false) ? (
                         <span className="text-3xs font-medium px-1.5 py-0.5 rounded-full bg-state-attention-surface text-state-attention">Draft</span>
                       ) : (
-                        <span className="text-3xs font-medium px-1.5 py-0.5 rounded-full bg-green-100 text-green-700">Final</span>
+                        <span className="text-3xs font-medium px-1.5 py-0.5 rounded-full bg-state-ready-surface text-state-ready">Final</span>
                       )}
                     </td>
                     <td className="px-4 py-2.5">
