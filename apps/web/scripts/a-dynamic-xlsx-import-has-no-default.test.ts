@@ -83,11 +83,12 @@ test("no dynamic import of xlsx reads .default", () => {
     "parameter) instead:\n  " + offenders.join("\n  "));
 });
 
-test("the accounting screen's two xlsx exports use the namespace import", () => {
+test("the statements export's two xlsx imports use the namespace import", () => {
   // THE BEHAVIOUR, not just the absence of the bad pattern: assert the actual
   // fixed call sites are present, so a future edit that removes the import
   // entirely (rather than fixing it) still fails a test.
-  const rel = join("app", "clients", "[id]", "accounting", "page.tsx");
+  // The export moved from the Accounting screen to the client's Reports page (POST-A-680).
+  const rel = join("components", "reports", "ExportAndShare.tsx");
   const src = readFileSync(join(WEB, rel), "utf8");
   const matches = src.match(/const XLSX = await import\(["']xlsx["']\);/g) ?? [];
   assert.equal(matches.length, 2,

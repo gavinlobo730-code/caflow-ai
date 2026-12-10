@@ -29,6 +29,14 @@ import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "accounting", "page.tsx");
+// The Accounting tab's Reports part moved to the client's Reports page (POST-A-680): the foreign-currency reports and
+// the export are read where they live now, so a move out of the page is not a way out of this rule.
+const MOVED = [
+  path.join(__dirname, "..", "components", "reports", "ClientFxReports.tsx"),
+  path.join(__dirname, "..", "components", "reports", "ExportAndShare.tsx"),
+];
+const allReports = (): Report[] =>
+  [PAGE, ...MOVED].flatMap((f) => dateScopedReports(fs.readFileSync(f, "utf8")));
 
 interface Report {
   name: string;
@@ -51,7 +59,7 @@ export function dateScopedReports(src: string): Report[] {
   const lines = src.split("\n");
   const starts: { line: number; name: string }[] = [];
   lines.forEach((l, i) => {
-    const m = /^function ([A-Z]\w+)\s*\(/.exec(l);
+    const m = /^(?:export\s+(?:default\s+)?)?function ([A-Z]\w+)\s*\(/.exec(l);
     if (m) starts.push({ line: i, name: m[1] });
   });
   starts.push({ line: lines.length, name: "__EOF__" });
@@ -177,9 +185,11 @@ function Second({ x }: P) {
  *   AccountingDashboard  KPI tiles for whatever the page header's FY dropdown
  *                        says. A second period control on the same screen,
  *                        disagreeing with the first, would be worse than none.
- *   FinancialReports     the export hub. It has no on-screen period — it
- *                        writes files for the selected FY. If it ever renders
- *                        a report, it belongs in the picker set instead.
+ *   ExportAndShare       the export (the Accounting tab's FinancialReports,
+ *                        moved to the Reports page by POST-A-680). It has no
+ *                        on-screen period: it writes files for the selected
+ *                        FY. If it ever renders a report, it belongs in the
+ *                        picker set instead.
  *
  * TrialBalance and FXReports were here and have been cleared. Both were the
  * same omission as Cash Flow: a report reading fyDateRange(financialYear) and
@@ -190,11 +200,11 @@ function Second({ x }: P) {
  */
 const KNOWN_UNCHANGEABLE = [
   "AccountingDashboard",
-  "FinancialReports",
+  "ExportAndShare",
 ];
 
 test("no new date-scoped report ships without a period picker", () => {
-  const reports = dateScopedReports(fs.readFileSync(PAGE, "utf8"));
+  const reports = allReports();
 
   // Vacuity guard. If the split ever stopped matching — a refactor to arrow
   // components, a move to separate files — every assertion below would pass on
@@ -214,7 +224,7 @@ test("no new date-scoped report ships without a period picker", () => {
 });
 
 test("the reports that were given pickers still have them", () => {
-  const reports = dateScopedReports(fs.readFileSync(PAGE, "utf8"));
+  const reports = allReports();
   for (const name of ["ProfitAndLoss", "BalanceSheet", "CashFlow", "TrialBalance", "FXReports"]) {
     const r = reports.find((x) => x.name === name);
     assert.ok(r, `${name} is no longer a recognised date-scoped report`);

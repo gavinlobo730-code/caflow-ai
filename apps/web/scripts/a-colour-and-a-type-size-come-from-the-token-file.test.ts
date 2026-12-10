@@ -898,6 +898,9 @@ test("money direction is used where money has a direction", () => {
     "components/accounting/CashFlowSectionBlock.tsx",
     // An exchange revaluation's gain or loss on a foreign-currency balance: a movement of value, never a state.
     "components/accounting/FxRevaluationPanel.tsx",
+    // The same client's foreign-currency reports (realised and unrealised gain or loss), moved from the Accounting
+    // screen to its Reports page by POST-A-680 with the colours they had there.
+    "components/reports/ClientFxReports.tsx",
     // The firm's budget against actuals (actual revenue, actual expenses, a budgeted or actual profit or loss) and the Schedule III
     // statement's profit before tax.
     "app/accounting/budget/page.tsx",

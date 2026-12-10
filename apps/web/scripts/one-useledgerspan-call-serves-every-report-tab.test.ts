@@ -12,6 +12,9 @@
  *   top-level AccountingPage component, and its result is threaded down as
  *   a `ledgerSpan` prop to TrialBalance, FXReports, ProfitAndLoss,
  *   BalanceSheet and CashFlow.
+ *
+ * FXReports moved to the client's Reports page with the rest of the Accounting tab's Reports part (POST-A-680). The
+ * same rule holds there: that page's foreign-currency view calls the hook once and passes the span down.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -19,6 +22,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const FILE = join(import.meta.dirname, "..", "app/clients/[id]/accounting/page.tsx");
+const REPORTS_PAGE = join(import.meta.dirname, "..", "app/clients/[id]/reports/page.tsx");
+const FX_FILE = join(import.meta.dirname, "..", "components/reports/ClientFxReports.tsx");
 
 function code(src: string): string {
   return src
@@ -41,7 +46,20 @@ test("useLedgerSpan(clientId) is called exactly once on the accounting page", ()
   );
 });
 
-const COMPONENTS = ["TrialBalance", "FXReports", "ProfitAndLoss", "BalanceSheet", "CashFlow"];
+const COMPONENTS = ["TrialBalance", "ProfitAndLoss", "BalanceSheet", "CashFlow"];
+
+test("the Reports page's foreign-currency view reads the span once and hands it to FXReports", () => {
+  const page = code(readFileSync(REPORTS_PAGE, "utf8"));
+  assert.equal((page.match(/useLedgerSpan\(clientId\)/g) ?? []).length, 1, "one useLedgerSpan(clientId) call on the Reports page");
+  const jsx = page.match(/<FXReports\b[^>]*>/g) ?? [];
+  assert.equal(jsx.length, 1, "the Reports page renders FXReports once");
+  assert.match(jsx[0], /ledgerSpan=\{ledgerSpan\}/);
+  const fx = code(readFileSync(FX_FILE, "utf8"));
+  const sig = fx.match(/function FXReports\(\{[^}]*\}:\s*\{[^}]*\}\)\s*\{/);
+  assert.ok(sig, "FXReports' signature");
+  assert.match(sig![0], /ledgerSpan/, "FXReports takes ledgerSpan as a prop");
+  assert.doesNotMatch(fx, /useLedgerSpan\(/, "FXReports does not call the hook itself");
+});
 
 for (const name of COMPONENTS) {
   test(`${name} takes ledgerSpan as a prop rather than calling the hook itself`, () => {

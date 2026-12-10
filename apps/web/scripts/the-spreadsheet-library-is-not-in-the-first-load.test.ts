@@ -166,7 +166,8 @@ test("the scan reads the tree it claims to, and the lazy imports are there", () 
     "app/accounting/schedule-iii/page.tsx",
     "app/clients/[id]/reports/trend/page.tsx",
     "app/income-tax/ais/page.tsx",
-    "app/clients/[id]/accounting/page.tsx",
+    // The statements' export moved from the Accounting screen to the client's Reports page (POST-A-680).
+    "components/reports/ExportAndShare.tsx",
   ]) {
     assert.ok(lazy.includes(expected),
       `${expected} no longer fetches xlsx lazily (lazy importers: ${lazy.join(", ")})`);

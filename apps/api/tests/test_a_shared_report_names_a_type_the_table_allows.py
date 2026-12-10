@@ -2,7 +2,7 @@
 browser holds neither privileged write.
 
 ── THE DEFECT ───────────────────────────────────────────────────────────────
-`app/clients/[id]/accounting/page.tsx` offers three reports to share with the
+`components/reports/ExportAndShare.tsx` (until POST-A-680, the Accounting tab) offers three reports to share with the
 client's own portal — Profit & Loss, Balance Sheet and Trial Balance — and
 mapped one of them:
 
@@ -55,7 +55,8 @@ from domain.reporting.shared_report import ALLOWED_REPORT_TYPES, REPORT_TYPES
 
 API = Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
-SCREEN = WEB / "app" / "clients" / "[id]" / "accounting" / "page.tsx"
+# The Accounting tab's export moved to the client's Reports page (POST-A-680).
+SCREEN = WEB / "components" / "reports" / "ExportAndShare.tsx"
 
 
 def _allowed_report_types() -> set[str]:
