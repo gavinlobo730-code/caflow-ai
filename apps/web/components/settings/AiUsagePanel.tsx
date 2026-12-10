@@ -276,9 +276,9 @@ export function AiUsagePanel() {
               </thead>
               <tbody className="divide-y divide-ps-border">
                 {features.length === 0 && (
-                  <tr><td colSpan={6} className="px-3 py-4 text-sm text-ps-label">
+                  <tr><td colSpan={6} className="px-3 py-4 text-sm text-ps-label"><div>
                     No call was recorded for this firm in {data.month?.label ?? "this month"}.
-                  </td></tr>
+                  </div></td></tr>
                 )}
                 {features.map((f) => (
                   <tr key={`${f.provider}/${f.feature}`}>

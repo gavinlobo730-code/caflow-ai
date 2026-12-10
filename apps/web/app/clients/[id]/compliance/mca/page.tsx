@@ -576,10 +576,10 @@ function DirectorsTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                <tr><td colSpan={6} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
                 <tr><td colSpan={6}>
                   <EmptyState
@@ -965,12 +965,12 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={5} className="px-3 py-6 text-center">
+                <tr><td colSpan={5} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
-                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No {category} filings.</td></tr>
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint"><div>No {category} filings.</div></td></tr>
               )}
             </tbody>
           </table>
@@ -1062,12 +1062,12 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={5} className="px-3 py-6 text-center">
+                <tr><td colSpan={5} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
-                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No filed records.</td></tr>
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint"><div>No filed records.</div></td></tr>
               )}
             </tbody>
           </table>

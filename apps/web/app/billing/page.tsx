@@ -522,7 +522,7 @@ export default function BillingPage() {
               </thead>
               <tbody className="divide-y divide-ps-border">
                 {outstanding.length === 0 && (
-                  <tr><td colSpan={8} className="text-center py-8 text-ps-hint">No outstanding invoices</td></tr>
+                  <tr><td colSpan={8} className="text-center py-8 text-ps-hint"><div>No outstanding invoices</div></td></tr>
                 )}
                 {outstanding.map(row => (
                   <tr key={row.client_id} className="hover:bg-ps-bg">

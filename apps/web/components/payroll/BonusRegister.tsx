@@ -277,9 +277,9 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                   </tr>
                 ))}
                 {data.employees.length === 0 && (
-                  <tr><td colSpan={6} className="px-3 py-6 text-center text-ps-hint">
+                  <tr><td colSpan={6} className="px-3 py-6 text-center text-ps-hint"><div>
                     No employees on this client&apos;s payroll master.
-                  </td></tr>
+                  </div></td></tr>
                 )}
               </tbody>
             </table>

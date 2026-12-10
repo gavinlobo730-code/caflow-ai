@@ -1952,7 +1952,7 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
             </thead>
             <tbody className="divide-y divide-ps-border">
               {visibleRows.length === 0 && (
-                <tr><td colSpan={periodic ? 9 : 5} className="px-4 py-6 text-center text-ps-hint">No account matches. <button type="button" onClick={() => setFilter(NO_FILTER)} className="text-brand underline">Clear the search</button></td></tr>
+                <tr><td colSpan={periodic ? 9 : 5} className="px-4 py-6 text-center text-ps-hint"><div>No account matches. <button type="button" onClick={() => setFilter(NO_FILTER)} className="text-brand underline">Clear the search</button></div></td></tr>
               )}
               {visibleRows.map((r) => {
                 // The brought-forward surplus is DERIVED, not an account, so it
@@ -2281,7 +2281,7 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
               </tr>
             </thead>
             <tbody>
-              <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide">I. Revenue</td></tr>
+              <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide"><div>I. Revenue</div></td></tr>
               {[...PL_REV_ORDER, ...revExtraBuckets].map((bucket) => {
                 const items = revBuckets[bucket] ?? [];
                 if (items.length === 0) return null;
@@ -2291,7 +2291,7 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
                 <td className="px-5 py-2.5 text-ps-ink">Total Revenue (I)</td>
                 {totalRevenueByCol.map((v, i) => <td key={i} className="px-4 py-2.5 text-right font-mono text-ps-ink">{fmt(v)}</td>)}
               </tr>
-              <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide">II. Expenses</td></tr>
+              <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide"><div>II. Expenses</div></td></tr>
               {[...PL_EXP_ORDER, ...expExtraBuckets].map((bucket) => {
                 const items = expBuckets[bucket] ?? [];
                 if (items.length === 0) return null;
@@ -2631,13 +2631,13 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
                 </tr>
               </thead>
               <tbody>
-                <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide">(A) Equity</td></tr>
+                <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide"><div>(A) Equity</div></td></tr>
                 {[...BS_EQ_ORDER, ...eqExtraBuckets].map((bucket) => { const items = equityBuckets[bucket] ?? []; if (!items.length) return null; return <BSSectionRows key={bucket} label={bucket} items={items} columnMaps={columnMaps} onDrillDown={onDrillDown} filter={filter} />; })}
                 <tr className="border-t border-ps-border font-semibold">
                   <td className="px-5 py-2.5 text-ps-ink">Total Equity</td>
                   {totalEquityByCol.map((v, i) => <td key={i} className="px-4 py-2.5 text-right font-mono text-ps-ink">{fmt(v)}</td>)}
                 </tr>
-                <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide">(B) Liabilities</td></tr>
+                <tr><td colSpan={columns.length + 1} className="px-5 py-2 font-semibold text-ps-body bg-ps-bg text-3xs uppercase tracking-wide"><div>(B) Liabilities</div></td></tr>
                 {[...BS_LIAB_ORDER, ...liabExtraBuckets].map((bucket) => { const items = liabBuckets[bucket] ?? []; if (!items.length) return null; return <BSSectionRows key={bucket} label={bucket} items={items} columnMaps={columnMaps} onDrillDown={onDrillDown} filter={filter} />; })}
                 <tr className="border-t border-ps-border font-semibold">
                   <td className="px-5 py-2.5 text-ps-ink">Total Liabilities</td>

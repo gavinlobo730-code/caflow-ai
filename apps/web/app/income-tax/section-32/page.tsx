@@ -335,10 +335,10 @@ export default function Section32Page() {
               </thead>
               <tbody className="divide-y divide-ps-border">
                 {answer.blocks.length === 0 ? (
-                  <tr><td colSpan={8} className="px-4 py-10 text-center text-ps-hint">
+                  <tr><td colSpan={8} className="px-4 py-10 text-center text-ps-hint"><div>
                     No blocks recorded for FY {fy}. Add one with its opening written-down
                     value from last year&apos;s return.
-                  </td></tr>
+                  </div></td></tr>
                 ) : answer.blocks.map(b => (
                   <tr key={b.block_key} className="align-top">
                     <td className="px-4 py-3">

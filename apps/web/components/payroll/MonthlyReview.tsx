@@ -230,9 +230,9 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
                     </tr>
                   ))}
                   {variance.employees.every(e => e.status === "unchanged") && (
-                    <tr><td colSpan={4} className="py-3 px-5 text-ps-label">
+                    <tr><td colSpan={4} className="py-3 px-5 text-ps-label"><div>
                       Nobody&apos;s pay moved between these two months.
-                    </td></tr>
+                    </div></td></tr>
                   )}
                 </tbody>
               </table>

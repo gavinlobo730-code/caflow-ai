@@ -246,9 +246,9 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
               );
             })}
             {!loading && sheet && rows.length === 0 && (
-              <tr><td colSpan={7} className="px-3 py-8 text-center text-ps-hint">
+              <tr><td colSpan={7} className="px-3 py-8 text-center text-ps-hint"><div>
                 No item holds stock just now, so there is nothing to write down. Stock comes in through a purchase bill or an opening balance.
-              </td></tr>
+              </div></td></tr>
             )}
             {loading && !sheet && (
               <tr><td colSpan={7} className="px-3 py-8 text-center text-ps-hint"><LoadingRegion label="Loading the register" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion></td></tr>

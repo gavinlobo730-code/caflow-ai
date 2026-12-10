@@ -239,9 +239,9 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {rows.length === 0 && (
-                      <tr><td colSpan={8} className="text-center text-ps-hint py-8 text-sm">
+                      <tr><td colSpan={8} className="text-center text-ps-hint py-8 text-sm"><div>
                         No purchase bills for this client.
-                      </td></tr>
+                      </div></td></tr>
                     )}
                     {rows.map(b => (
                       <tr key={b.bill_id} className={b.disallowed_paise > 0 ? "bg-state-problem-surface/40" : ""}>

@@ -1172,9 +1172,9 @@ function KeyingSheetPanel({ sheet, filing }: { sheet: KeyingSheet; filing: Filin
             {groups.map(g => (
               <Fragment key={g.schedule}>
                 <tr className="bg-ps-bg">
-                  <td colSpan={3} className="px-3 py-1.5 text-3xs font-semibold text-ps-label uppercase">
+                  <td colSpan={3} className="px-3 py-1.5 text-3xs font-semibold text-ps-label uppercase"><div>
                     {g.schedule}
-                  </td>
+                  </div></td>
                 </tr>
                 {g.rows.map(p => (
                   <tr key={p.key} className="border-b border-ps-border align-top">

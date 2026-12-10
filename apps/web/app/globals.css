@@ -218,12 +218,28 @@ body {
       draws exactly what it drew. It is for the screen only, as every rule in
       this block is: a printed page never scrolls, and `@media print` must not
       clip a table. `a-hand-built-table-scrolls-in-its-own-box-on-a-phone.test.ts`
-      reads every table in the product and fails one with no such box. */
+      reads every table in the product and fails one with no such box.
+
+   7. AN EMPTY LIST'S MESSAGE STAYS IN VIEW IN A TABLE THAT SCROLLS (11-12-2026).
+      A table that is wider than the phone scrolls in its box (items 5 and 6),
+      and the row that says the list is empty spans every column, so its
+      message was centred across the whole table: on a phone it sat off to the
+      right, out of view until somebody scrolled. The box is now a size
+      container, and the message inside a lone spanning row is as wide as the
+      box's visible part and stays at its left edge while the table scrolls. A
+      table that fits draws the message where it drew it. Rows of data, a total
+      or a heading row among others, are not touched: the rule asks for the
+      only row of the body. `an-empty-message-stays-in-view-in-a-wide-table`
+      `.test.ts` holds the rule and the plain-text messages that needed a box. */
 @media screen and (max-width: 1023.98px) {
   .ps-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
   .ps-tabs > * { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }
   .overflow-hidden:has(> table) { overflow-x: auto; }
   .ps-table-scroll { overflow-x: auto; }
+  :is(.ps-table-scroll, .overflow-hidden, .overflow-x-auto):has(> table) { container-type: inline-size; }
+  :is(.ps-table-scroll, .overflow-hidden, .overflow-x-auto) > table > tbody > tr:only-child > td[colspan]:only-child > * {
+    position: sticky; left: 0; max-width: calc(100cqw - 2rem);
+  }
   table.ps-stack { display: block; min-width: 0; }
   table.ps-stack > thead {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
