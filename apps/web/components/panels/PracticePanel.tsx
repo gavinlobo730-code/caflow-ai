@@ -19,6 +19,8 @@ const NAV_ITEMS = [
   // does this client sit", and a reader who has opened one wants the other.
   { label: "Client benchmark", href: "/practice/benchmark", icon: BarChart3 },
   { label: "Billing Schedules", href: "/practice/billing", icon: Receipt },
+  // The same schedules as fixed-fee retainers, one row per client, at the address they had on the Accounting menu (POST-A-678).
+  { label: "Retainers",    href: "/accounting/retainer",  icon: IndianRupee },
   { label: "Collections",  href: "/practice/collections", icon: Wallet },
   { label: "AR Aging",     href: "/practice/ar",          icon: ClipboardList },
   { label: "Compliance Workload", href: "/practice/compliance", icon: ShieldCheck },

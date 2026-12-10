@@ -87,7 +87,7 @@ const FROZEN: Record<string, { count: number; kind: "different-shell" | "print-o
     kind: "different-shell",
     reason: "the employee invitation card: an employee principal with no staff navigation",
   },
-  "app/accounting/schedule-iii/page.tsx": {
+  "components/accounting/ScheduleIIIStatements.tsx": {
     count: 1,
     kind: "print-only",
     reason: "the PRINT-ONLY centred heading of a statutory report (hidden on screen)",
@@ -166,8 +166,8 @@ test("a 'different shell' freeze is a route AppShell really draws no shell aroun
 
 test("a raw h1 inside the product shell is a print-only heading and nothing else", () => {
   const inShell = Object.entries(FROZEN).filter(([, v]) => v.kind === "print-only").map(([f]) => f);
-  assert.deepEqual(inShell, ["app/accounting/schedule-iii/page.tsx"]);
-  assert.match(code("app/accounting/schedule-iii/page.tsx"), /hidden print:block[^>]*>\s*<h1\b/,
+  assert.deepEqual(inShell, ["components/accounting/ScheduleIIIStatements.tsx"]);
+  assert.match(code("components/accounting/ScheduleIIIStatements.tsx"), /hidden print:block[^>]*>\s*<h1\b/,
     "the one in-shell raw h1 must be the print-only heading");
 });
 

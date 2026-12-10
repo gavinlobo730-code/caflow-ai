@@ -321,7 +321,7 @@ export default function RetainerPage() {
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
-        back={{ href: "/accounting", label: "Accounting" }}
+        back={{ href: "/practice", label: "My practice" }}
         title="Monthly Retainer Tracker"
         subtitle="Fixed-fee arrangements, saved for the firm. Generating raises a real draft invoice in the practice&apos;s books."
         actions={

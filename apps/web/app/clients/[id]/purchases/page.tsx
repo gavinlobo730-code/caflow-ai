@@ -65,11 +65,15 @@ const DebitNotes = dynamic(() => import("@/components/purchases/PurchaseDebitNot
 const PurchaseCreditNotes = dynamic(() => import("@/components/purchases/PurchaseCreditNotesTab"), {
   ssr: false, loading: () => <LoadingRegion label="Opening credit notes"><SkeletonText lines={4} /></LoadingRegion>,
 });
+const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the §43B(h) working"><SkeletonText lines={4} /></LoadingRegion>,
+});
 // The page's request helpers are the invoice screens' (lib/invoices/shared): one place reads a refusal, and a request that gets no answer says the product's sentence
 // (POST-A-410). This page held a copy that read a failed status its own way and called `fetch` itself.
 
-type PurchaseTab = "purchase-cycle" | "bills" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "statements" | "post-dated-cheques";
-const TABS: { id: PurchaseTab; label: string }[] = [
+type PurchaseTab = "purchase-cycle" | "bills" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "statements" | "post-dated-cheques" | "msme";
+// `requires` is the pair a tab's own first read asks, so a person it would refuse is not offered it (as on the Accounting page).
+const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, string] }[] = [
   // PUR-25 — the cycle BEFORE the bill. First, because that is the order the
   // documents are raised in, and because the goods receipt is what CGST
   // s.16(2)(b) conditions the credit on.
@@ -90,6 +94,9 @@ const TABS: { id: PurchaseTab; label: string }[] = [
   // accounting-21 — cheques issued, dated ahead. A memorandum: nothing is in the books
   // until a due cheque is converted into a payment.
   { id: "post-dated-cheques", label: "Post-dated Cheques" },
+  // POST-A-678: the §43B(h) working is read from this client's purchase ledger, so it is here rather than a firm page with a
+  // client picker. income_tax.py msme_section_43bh → rbac("income_tax", "compute").
+  { id: "msme", label: "MSME §43B(h)", requires: ["income_tax", "compute"] },
 ];
 
 
@@ -149,6 +156,7 @@ export default function PurchasesPage() {
   // so switching year on one tab carries to the next instead of resetting.
   const [financialYear, setFinancialYear] = useState(getCurrentFinancialYear());
   const [tab, setTab] = useState<PurchaseTab>("bills");
+  const { can: tabsCan, resolved: tabsResolved } = usePermissions();
   // On a phone the tab strip scrolls; keep the open tab in view (the strip moves, never the page).
   const tabStrip = useRef<HTMLDivElement>(null);
   useTabInView(tabStrip, tab);
@@ -200,7 +208,7 @@ export default function PurchasesPage() {
     <div className="flex flex-col h-full overflow-hidden">
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !t.requires || !tabsResolved || tabsCan(t.requires[0], t.requires[1])).map((t) => (
             <button
               key={t.id} data-active={tab === t.id}
               onClick={() => selectTab(t.id)}
@@ -225,6 +233,16 @@ export default function PurchasesPage() {
         {tab === "bills-of-entry" && <BillsOfEntryTab clientId={clientId} openDoc={openDoc} />}
         {tab === "statements" && <VendorStatementsTab clientId={clientId} />}
         {tab === "post-dated-cheques" && <PostDatedChequesPanel clientId={clientId} direction="issued" />}
+        {tab === "msme" && (
+          // Reached by a link or a typed address by someone the tab is not offered to: say so rather than load and be refused.
+          tabsResolved && !tabsCan("income_tax", "compute") ? (
+            <p role="status" className="text-sm text-ps-label">
+              The §43B(h) working is part of a tax computation, so it needs permission to compute income tax, which your access does not include.
+            </p>
+          ) : (
+            <Msme43bh clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} />
+          )
+        )}
       </div>
     </div>
   );

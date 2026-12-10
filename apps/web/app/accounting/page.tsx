@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { RefreshCw, FileText, ClipboardCheck, IndianRupee, Scale, Lock, Landmark, Users, Building2, ArrowRight } from "lucide-react";
+import { RefreshCw, ClipboardCheck, Lock, Landmark, Users, Building2, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { NAV_GROUPS } from "@/components/panels/AccountingPanel";
@@ -34,10 +34,10 @@ const ADMIN_CARDS: {
   // would be a warning that is no longer true.
   { label: "Recurring Journals", description: "Templates that generate a draft journal each period", href: "/accounting/recurring", icon: RefreshCw },
   // "Budget vs Actuals" left on 11-12-2026 (POST-A-678): a budget is one client's, so it is a tab of the client's Accounting.
-  { label: "Retainer Tracker", description: "Fixed-fee arrangements, and a draft invoice per period", href: "/accounting/retainer", icon: IndianRupee },
-  { label: "MSME 43B(h) Tracker", description: "Track MSME vendor payments to avoid IT Act §43B(h) disallowance", href: "/accounting/msme-tracker", icon: FileText },
+  // "Retainer Tracker" left on 11-12-2026 (POST-A-678): the retainers are the practice's own billing, so they are in My practice.
+  // "MSME 43B(h) Tracker" left on 11-12-2026 (POST-A-678): the working is one client's, so it is a tab of the client's Purchases.
   { label: "Schedule III Statements", description: "Balance Sheet & P&L in Companies Act 2013 Schedule III format for MCA/ROC", href: "/accounting/schedule-iii", icon: ClipboardCheck },
-  { label: "Trial Balance Import", description: "Import opening balances from Tally, Busy, QuickBooks, Zoho, Excel CSV", href: "/accounting/trial-balance-import", icon: Scale },
+  // "Trial Balance Import" left on 11-12-2026 (POST-A-678): a trial balance is one client's, so it is on the client's Opening Balances.
   { label: "Lock Financial Year", description: "Lock closed years to prevent accidental edits", href: "/accounting/lock-year", icon: Lock },
 ];
 

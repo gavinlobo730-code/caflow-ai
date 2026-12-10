@@ -198,7 +198,7 @@ const FIXED: [string, string][] = [
   ["app/clients/[id]/compliance/page.tsx", "CompliancePage"],
   ["app/clients/[id]/compliance/gst/page.tsx", "GSTR3BDetailDrawer"],
   ["components/accounting/RecurringJournals.tsx", "RecurringJournals"],
-  ["app/accounting/schedule-iii/page.tsx", "ScheduleIIIPage"],
+  ["components/accounting/ScheduleIIIStatements.tsx", "ScheduleIIIStatements"],
 ];
 for (const [file, name] of FIXED) {
   test(`C: ${name} does not export what a failed read left on screen`, () => {

@@ -51,7 +51,7 @@ test("a group says which permissions put the area on the menu and which only ope
   assert.deepEqual(of("deadlines", "income_tax:compute")?.screens, ["/income-tax/book-to-tax", "/income-tax/section-32", "/income-tax/deductions"]);
   assert.equal(groups.accounting.areaNeeds, "all");
   assert.equal(of("accounting", "accounting:read")?.opensTheArea, true);
-  assert.equal(of("accounting", "billing:read")?.opensTheArea, false);
+  assert.equal(of("accounting", "accounting:approve")?.opensTheArea, false);
   // One tick, shown wherever it matters: seeing clients is Clients, Relationships and Health, and opens five accounting lists.
   assert.deepEqual(of("clients", "client:read")?.alsoIn.sort(), ["accounting", "health", "relationships"]);
   assert.equal(of("clients", "pipeline:read")?.opensTheArea, false);

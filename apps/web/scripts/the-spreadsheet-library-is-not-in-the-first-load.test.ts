@@ -161,9 +161,9 @@ test("the scan reads the tree it claims to, and the lazy imports are there", () 
   const lazy = FILES.filter((f) => /await\s+import\(\s*["']xlsx["']\s*\)/.test(code(f)));
   for (const expected of [
     "components/CsvImportModal.tsx",
-    "app/accounting/msme-tracker/page.tsx",
+    "components/tax/Msme43bh.tsx",
     "components/accounting/BudgetVsActuals.tsx",
-    "app/accounting/schedule-iii/page.tsx",
+    "components/accounting/ScheduleIIIStatements.tsx",
     "app/clients/[id]/reports/trend/page.tsx",
     "app/income-tax/ais/page.tsx",
     // The statements' export moved from the Accounting screen to the client's Reports page (POST-A-680).

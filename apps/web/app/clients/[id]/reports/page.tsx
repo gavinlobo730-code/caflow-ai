@@ -15,6 +15,10 @@ import BooksExportCard from "@/components/reports/BooksExportCard";
 import ExportAndShare from "@/components/reports/ExportAndShare";
 import { FXReports } from "@/components/reports/ClientFxReports";
 import { StatementAnalysisPanel } from "@/components/accounting/StatementAnalysisPanel";
+import ScheduleIIIStatements from "@/components/accounting/ScheduleIIIStatements";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { useClientEntityType } from "@/lib/clients/useClientEntityType";
+import { usesScheduleIII } from "@/lib/entityObligations";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import {
   REPORT_GROUPS, groupsFor, searchGroups, favouriteReports, toggleFavourite, readFavourites, favouritesKey,
@@ -31,7 +35,8 @@ import {
  *
  * The Accounting tab's Reports part lives here now, as three views of this page (`?view=`, a query parameter and not a
  * new route, decision D10): Export and share, Statement analysis, and Foreign currency. Each moved with what it reads and
- * computes unchanged. The Accounting tab's old address for it comes here.
+ * computes unchanged. The Accounting tab's old address for it comes here. A fourth view, Schedule III statements, is the
+ * firm's Schedule III page drawn for this client (POST-A-678).
  *
  * A search box finds a report by its name and the other words a person might use for it, and a star keeps a report at
  * the top. The stars are a per-viewer convenience kept in this browser, and the page says so: they are not the firm's
@@ -60,6 +65,7 @@ export default function ClientReportsPage() {
   if (view === "export") return <ExportView clientId={clientId} />;
   if (view === "analysis") return <AnalysisView clientId={clientId} />;
   if (view === "fx") return <FxView clientId={clientId} />;
+  if (view === "schedule-iii") return <ScheduleIIIView clientId={clientId} />;
   return <Directory clientId={clientId} />;
 }
 
@@ -90,7 +96,10 @@ function Directory({ clientId }: { clientId: string }) {
     return () => { cancelled = true; };
   }, [clientId]);
 
-  const groups = useMemo(() => groupsFor(REPORT_GROUPS, { multiCurrency }), [multiCurrency]);
+  // Schedule III binds companies, so its view is listed only once the client is known to be one.
+  const entity = useClientEntityType(clientId);
+  const company = !entity.loading && !entity.error && usesScheduleIII(entity.entityType);
+  const groups = useMemo(() => groupsFor(REPORT_GROUPS, { multiCurrency, company }), [multiCurrency, company]);
   const found = useMemo(() => searchGroups(groups, query), [groups, query]);
   const starred = useMemo(() => favouriteReports(groups, favourites), [groups, favourites]);
   const searching = query.trim() !== "";
@@ -283,6 +292,36 @@ function AnalysisView({ clientId }: { clientId: string }) {
         <BasisToggle basis={basis} onChange={setBasis} />
       </div>
       <StatementAnalysisPanel clientId={clientId} financialYear={financialYear} basis={basis} />
+    </ViewFrame>
+  );
+}
+
+/** The Schedule III statements of this client, which were a firm page with a client picker until POST-A-678 (the owner's
+ *  decision of 7-12-2026, IST). The firm page stays for its other clients and its all-clients view. */
+function ScheduleIIIView({ clientId }: { clientId: string }) {
+  // Reached by an old link or a typed address for a client Schedule III does not bind: say so and point to the client's
+  // own statements rather than draw a format that does not apply (lib/entityObligations.usesScheduleIII).
+  const entity = useClientEntityType(clientId);
+  return (
+    <ViewFrame clientId={clientId} title="Schedule III statements"
+      desc="The Balance Sheet and the Statement of Profit and Loss in the Schedule III layout, with the preceding year beside them, computed by the server.">
+      {entity.loading ? (
+        <LoadingRegion label="Checking what kind of entity this client is">
+          <SkeletonText lines={2} />
+        </LoadingRegion>
+      ) : entity.error ? (
+        <p role="alert" className="text-sm text-state-problem">
+          This client&apos;s entity type could not be read, so whether Schedule III applies is not known. Reload to try again.
+        </p>
+      ) : usesScheduleIII(entity.entityType) ? (
+        <ScheduleIIIStatements clientId={clientId} />
+      ) : (
+        <p role="status" className="text-sm text-ps-label">
+          Schedule III is the format the Companies Act prescribes for a company, and this client is not recorded as one. Its
+          {" "}<Link href={`/clients/${clientId}/accounting?tab=pl`} className="text-link hover:text-link-hover">Profit &amp; Loss</Link> and
+          {" "}<Link href={`/clients/${clientId}/accounting?tab=balance-sheet`} className="text-link hover:text-link-hover">Balance Sheet</Link> are on Accounting.
+        </p>
+      )}
     </ViewFrame>
   );
 }

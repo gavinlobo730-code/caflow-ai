@@ -906,7 +906,7 @@ test("money direction is used where money has a direction", () => {
     // The firm's budget against actuals (actual revenue, actual expenses, a budgeted or actual profit or loss) and the Schedule III
     // statement's profit before tax.
     "components/accounting/BudgetVsActuals.tsx",
-    "app/accounting/schedule-iii/page.tsx",
+    "components/accounting/ScheduleIIIStatements.tsx",
     // A payroll register (10-12-2026, POST-A-143): what is deducted leaves the employee's gross pay and the net is what reaches
     // them, the two directions of one salary, on the firm's registers and statutory summary and on a client's Payroll tab.
     "app/payroll/reports/page.tsx",

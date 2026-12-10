@@ -305,18 +305,6 @@
   ]
  },
  {
-  "id": "firm:/accounting/msme-tracker",
-  "name": "MSME payments",
-  "section": "Accounting",
-  "words": [
-   "43b(h)",
-   "43bh",
-   "micro small",
-   "msmed",
-   "section 43b"
-  ]
- },
- {
   "id": "firm:/accounting/receivables",
   "name": "Earlier fee receivables",
   "section": "Practice",
@@ -400,7 +388,7 @@
  {
   "id": "firm:/accounting/retainer",
   "name": "Retainers",
-  "section": "Accounting",
+  "section": "Practice",
   "words": [
    "retainer billing",
    "fixed fee"
@@ -435,15 +423,6 @@
   "words": [
    "vendors",
    "creditors"
-  ]
- },
- {
-  "id": "firm:/accounting/trial-balance-import",
-  "name": "Import trial balance",
-  "section": "Accounting",
-  "words": [
-   "tb import",
-   "opening tb"
   ]
  },
  {
@@ -1164,7 +1143,10 @@
    "gl",
    "books",
    "budget vs actual",
-   "variance"
+   "variance",
+   "import trial balance",
+   "tb import",
+   "opening tb"
   ]
  },
  {
@@ -1195,7 +1177,13 @@
   "words": [
    "bills",
    "vendors",
-   "payments"
+   "payments",
+   "43b(h)",
+   "43bh",
+   "msme",
+   "micro small",
+   "msmed",
+   "section 43b"
   ]
  },
  {
@@ -1348,7 +1336,9 @@
   "section": "Client",
   "words": [
    "statements",
-   "registers"
+   "registers",
+   "schedule iii",
+   "schedule 3"
   ]
  },
  {

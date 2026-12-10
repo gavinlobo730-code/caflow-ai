@@ -238,7 +238,7 @@ test("a trial-balance cell that will not read blocks the import instead of posti
   const parser = code("lib/accounting/trialBalanceParser.ts");
   assert.match(parser, /dr_unreadable/,
     "0 and \"could not read it\" must not be the same fact on the row");
-  const page = code("app/accounting/trial-balance-import/page.tsx");
+  const page = code("components/accounting/TrialBalanceImport.tsx");
   assert.match(page, /unreadable\.length > 0/,
     "and the import button must be blocked while any row is unreadable");
 });
