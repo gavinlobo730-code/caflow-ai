@@ -337,9 +337,9 @@ function PLStatementReport({ data }: { data: PLData }) {
             <tbody className="divide-y divide-ps-border">
               {t.revenue.length === 0 ? (
                 <tr>
-                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
+                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs"><div>
                     No revenue transactions in this period
-                  </td>
+                  </div></td>
                 </tr>
               ) : (
                 t.revenue.map((r, i) => (
@@ -379,9 +379,9 @@ function PLStatementReport({ data }: { data: PLData }) {
             <tbody className="divide-y divide-ps-border">
               {t.expenses.length === 0 ? (
                 <tr>
-                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
+                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs"><div>
                     No expense transactions in this period
-                  </td>
+                  </div></td>
                 </tr>
               ) : (
                 t.expenses.map((r, i) => (
@@ -470,9 +470,9 @@ function ComplianceStatusReport({ data }: { data: ComplianceRow[] }) {
           <tbody className="divide-y divide-ps-border">
             {data.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-ps-hint text-xs">
+                <td colSpan={4} className="px-4 py-6 text-center text-ps-hint text-xs"><div>
                   No compliance data found
-                </td>
+                </div></td>
               </tr>
             ) : (
               data.map((row) => (
@@ -545,9 +545,9 @@ function OutstandingInvoicesReport({ data }: { data: OutstandingRow[] }) {
           <tbody className="divide-y divide-ps-border">
             {data.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-6 text-center text-ps-hint text-xs">
+                <td colSpan={5} className="px-4 py-6 text-center text-ps-hint text-xs"><div>
                   No outstanding invoices
-                </td>
+                </div></td>
               </tr>
             ) : (
               data.map((row) => (

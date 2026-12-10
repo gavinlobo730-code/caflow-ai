@@ -1016,10 +1016,10 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
               </tr>
             ))}
             {loadError ? (
-              <tr><td colSpan={5} className="px-3 py-6 text-center">
+              <tr><td colSpan={5} className="px-3 py-6 text-center"><div>
                 <p className="text-sm text-state-problem font-medium">{loadError}</p>
                 <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
+              </div></td></tr>
             ) : returns.length === 0 && (
               <tr><td colSpan={5}>
                 <EmptyState
@@ -1807,10 +1807,10 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
               ) : null,
             ])}
             {loadError ? (
-              <tr><td colSpan={8} className="px-3 py-6 text-center">
+              <tr><td colSpan={8} className="px-3 py-6 text-center"><div>
                 <p className="text-sm text-state-problem font-medium">{loadError}</p>
                 <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
+              </div></td></tr>
             ) : returns.length === 0 && (
               <tr><td colSpan={8}>
                 <EmptyState
@@ -2223,7 +2223,7 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
               </thead>
               <tbody>
                 {shown.length === 0 && (
-                  <tr><td colSpan={bucket === "missing_in_books" ? 6 : 5} className="py-3 text-ps-hint">Nothing in this bucket.</td></tr>
+                  <tr><td colSpan={bucket === "missing_in_books" ? 6 : 5} className="py-3 text-ps-hint"><div>Nothing in this bucket.</div></td></tr>
                 )}
                 {shown.map((m, i) => (
                   <tr key={i} className="border-b last:border-0">
@@ -2371,7 +2371,7 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
             </tr>
           ))}
           {all.length === 0 && (
-            <tr><td colSpan={4} className="px-3 py-4 text-center text-ps-hint">No filed returns yet.</td></tr>
+            <tr><td colSpan={4} className="px-3 py-4 text-center text-ps-hint"><div>No filed returns yet.</div></td></tr>
           )}
         </tbody>
       </table></div>

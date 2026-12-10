@@ -1031,9 +1031,9 @@ export default function ClientPortalPage() {
                             ))
                           : (
                             <tr>
-                              <td colSpan={5} className="text-center text-xs text-ps-hint py-8">
+                              <td colSpan={5} className="text-center text-xs text-ps-hint py-8"><div>
                                 No filed entries in compliance calendar for this client
-                              </td>
+                              </div></td>
                             </tr>
                           )}
                       </tbody>

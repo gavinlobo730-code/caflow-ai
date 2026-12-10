@@ -251,9 +251,9 @@ export function StockCountSheetPanel({
                   </tr>
                 ))}
                 {!sheet?.lines?.length && (
-                  <tr><td colSpan={6} className="px-3 py-8 text-center text-ps-hint">
+                  <tr><td colSpan={6} className="px-3 py-8 text-center text-ps-hint"><div>
                     No stock-tracked products on this sheet.
-                  </td></tr>
+                  </div></td></tr>
                 )}
               </tbody>
             </table>

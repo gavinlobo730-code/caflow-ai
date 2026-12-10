@@ -569,7 +569,7 @@ function RegisterTab({ clientId, openDoc }:
                   </tr>
                   {expanded === a.id && (
                     <tr key={`${a.id}-exp`} className="bg-ps-bg">
-                      <td colSpan={11} className="px-8 py-3">
+                      <td colSpan={11} className="px-8 py-3"><div>
                         <div className="grid grid-cols-4 gap-4 text-xs">
                           <div><span className="text-ps-hint">Location:</span> <span className="text-ps-ink">{a.location ?? "none recorded"}</span></div>
                           <div><span className="text-ps-hint">Kept by:</span> <span className="text-ps-ink">{a.custodian ?? "nobody named"}</span></div>
@@ -582,7 +582,7 @@ function RegisterTab({ clientId, openDoc }:
                         <AssetMovements assetId={a.id}
                           onMoved={(moved) => setAssets((rows) => rows.map((r) => (r.id === a.id
                             ? { ...r, location: moved.to_location ?? undefined, custodian: moved.to_custodian } : r)))} />
-                      </td>
+                      </div></td>
                     </tr>
                   )}
                 </>

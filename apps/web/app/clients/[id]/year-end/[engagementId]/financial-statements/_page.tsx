@@ -784,9 +784,9 @@ function ProfitLossView({ lines, money, amountHeader, previousHeader }:
               // Section header
               return (
                 <tr key={i} className="bg-ps-bg">
-                  <td colSpan={hasPrevious ? 3 : 2} className="px-5 py-2 text-3xs font-semibold uppercase tracking-wide text-ps-body">
+                  <td colSpan={hasPrevious ? 3 : 2} className="px-5 py-2 text-3xs font-semibold uppercase tracking-wide text-ps-body"><div>
                     {line.label}
-                  </td>
+                  </div></td>
                 </tr>
               );
             }

@@ -270,10 +270,10 @@ function DeductionsTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                <tr><td colSpan={6} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
                 <tr><td colSpan={6}>
                   <EmptyState
@@ -485,10 +485,10 @@ function ChallansTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center">
+                <tr><td colSpan={7} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
                 <tr><td colSpan={7}>
                   <EmptyState
@@ -1033,10 +1033,10 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                <tr><td colSpan={6} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
                 <tr><td colSpan={6}>
                   <EmptyState
@@ -1365,10 +1365,10 @@ function CertificatesTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
               {loadError ? (
-                <tr><td colSpan={7} className="px-3 py-6 text-center">
+                <tr><td colSpan={7} className="px-3 py-6 text-center"><div>
                   <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-                </td></tr>
+                </div></td></tr>
               ) : rows.length === 0 && (
                 <tr><td colSpan={7}>
                   <EmptyState

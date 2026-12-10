@@ -687,9 +687,9 @@ export function DataTable<T>({
                   {detail != null && (
                     <tr className={cn("bg-ps-bg", rowClassName?.(row))} data-card="detail">
                       <td colSpan={colSpan} className="px-3 pb-3 pt-1"
-                          onClick={(e) => e.stopPropagation()}>
+                          onClick={(e) => e.stopPropagation()}><div>
                         {detail}
-                      </td>
+                      </div></td>
                     </tr>
                   )}
                   </React.Fragment>

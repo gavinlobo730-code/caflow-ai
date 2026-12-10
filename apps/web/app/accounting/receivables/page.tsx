@@ -354,7 +354,7 @@ export default function ReceivablesAgingPage() {
                   </tr>
                 ))}
                 {rows.length === 0 && (
-                  <tr><td colSpan={9} className="px-4 py-8 text-center text-ps-hint text-sm">No unpaid fee invoices found.</td></tr>
+                  <tr><td colSpan={9} className="px-4 py-8 text-center text-ps-hint text-sm"><div>No unpaid fee invoices found.</div></td></tr>
                 )}
               </tbody>
             </table>
