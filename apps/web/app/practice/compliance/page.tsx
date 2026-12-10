@@ -213,13 +213,13 @@ function ComplianceDashboard() {
 
       {/* Queue */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div className="flex items-center justify-between px-4 py-3 border-b border-ps-border">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-ps-border max-md:flex-wrap max-md:gap-2">
           <div className="flex items-center gap-2">
             <CalendarClock size={15} className="text-brand" />
             <h2 className="text-sm font-semibold text-brand">Compliance queue</h2>
             <span className="text-2xs text-ps-hint">{queue.length} of {dash?.queue?.length ?? 0}</span>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2 max-md:flex-wrap">
             <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
               className="text-xs border border-gray-200 rounded-lg px-2 py-1 text-gray-600">
               <option value="all">All statuses</option>

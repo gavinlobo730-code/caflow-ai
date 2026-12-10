@@ -855,7 +855,7 @@ export default function IncomeTaxPage() {
         }
       >
         {/* Sub-navigation */}
-        <div className="flex gap-2 mt-3">
+        <div className="flex gap-2 mt-3 max-md:flex-wrap">
           <a href="/income-tax/capital-gains" className="text-xs font-medium text-brand hover:text-brand-dark border border-brand-light bg-brand-surface px-2.5 py-1 rounded-lg hover:bg-brand-light transition-colors">
             Capital Gains Calculator
           </a>
@@ -926,7 +926,7 @@ export default function IncomeTaxPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-ps-border">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((tab) => (
           <button
             key={tab}

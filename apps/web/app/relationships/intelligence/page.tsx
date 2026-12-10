@@ -223,7 +223,7 @@ export default function RelationshipIntelligencePage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-200">
+      <div className="flex gap-1 border-b border-gray-200 ps-tabs">
         {tabs.map((tab) => (
           <button
             key={tab.key}

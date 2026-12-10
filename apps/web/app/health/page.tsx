@@ -387,7 +387,7 @@ export default function HealthPage() {
       </Card>
 
       {/* Filter tabs (band scope) */}
-      <div className="flex gap-1 border-b border-gray-200">
+      <div className="flex gap-1 border-b border-gray-200 ps-tabs">
         {(["All", "Critical", "At-Risk", "Healthy"] as FilterTab[]).map((tab) => (
           <button
             key={tab}

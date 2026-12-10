@@ -310,7 +310,7 @@ export default function BillingPage() {
         <div className="rounded-lg bg-state-attention-surface border border-state-attention-border px-4 py-3 text-sm text-amber-800">{error}</div>
       )}
 
-      <div className="flex gap-1 border-b border-ps-border overflow-x-auto">
+      <div className="flex gap-1 border-b border-ps-border overflow-x-auto ps-tabs">
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${

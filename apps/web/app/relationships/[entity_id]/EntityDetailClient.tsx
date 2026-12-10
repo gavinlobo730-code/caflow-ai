@@ -531,7 +531,7 @@ export default function EntityDetailPage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-700">
+      <div className="flex gap-1 border-b border-gray-700 ps-tabs">
         {TABS.map((tab) => (
           <button
             key={tab.id}

@@ -137,7 +137,7 @@ export default function ApprovalsPage() {
         className="mb-4"
       />
 
-      <div className="flex gap-1 mb-4 border-b border-gray-200">
+      <div className="flex gap-1 mb-4 border-b border-gray-200 ps-tabs">
         {(["pending", "history"] as const).map((t) => (
           <button
             key={t}

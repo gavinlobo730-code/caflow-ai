@@ -24,3 +24,24 @@ dt { color: var(--muted); }
 dd { margin: 0; font-size: 20px; }
 dialog { border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); max-width: 420px; }
 menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
+
+/* A phone (POST-B-280). Below 640px each table row is a card: its first cell across the top, every other cell under its
+   column's heading (`data-label`, set by labelCells in app.js), the buttons across the foot, and the confirmation fits the window. A box a person types in is
+   16px on a touch screen, because Safari zooms the whole page into a smaller one and leaves it zoomed. A laptop sees none
+   of this. */
+@media screen and (max-width: 639.98px) {
+  table thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
+  table, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  tbody td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  tbody td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 13px; }
+  tbody td:first-child { grid-column: 1 / -1; font-weight: 600; }
+  tbody td:first-child::before { content: none; }
+  tbody td:has(button) { grid-column: 1 / -1; }
+  tbody td:has(button)::before { content: none; }
+  tbody td button { min-height: 36px; }
+  dialog { max-width: calc(100vw - 32px); }
+}
+@media screen and (pointer: coarse) {
+  input { font-size: 16px; }
+}

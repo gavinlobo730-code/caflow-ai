@@ -485,7 +485,7 @@ export default function WhatsAppPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-ps-border">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {(["compose", "bulk", "history"] as Tab[]).map((tab) => (
           <button
             key={tab}

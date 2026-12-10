@@ -311,7 +311,7 @@ export default function NotificationsPage() {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {/* Tabs (server-side scope: all / unread / archived) */}
-      <div className="flex gap-1 border-b">
+      <div className="flex gap-1 border-b ps-tabs">
         {tabs.map(t => (
           <button
             key={t.id}

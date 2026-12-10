@@ -126,7 +126,9 @@ export function PageHeader({
         )}
         {children}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {/* Many screens hand their buttons over as one row of their own; on a phone that row wraps too, so a
+          fourth button goes under the first instead of pushing the page sideways (POST-B-280). */}
+      {actions && <div className="flex flex-wrap items-center gap-2 max-md:[&>div]:flex-wrap">{actions}</div>}
     </div>
   );
 }

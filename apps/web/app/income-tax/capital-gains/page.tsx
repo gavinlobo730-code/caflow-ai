@@ -528,7 +528,7 @@ export default function CapitalGainsPage() {
       />
 
       {/* Tab switcher */}
-      <div className="flex border-b border-ps-border">
+      <div className="flex border-b border-ps-border ps-tabs">
         <button
           onClick={() => setActiveTab("calculator")}
           className={`flex items-center gap-2 px-4 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === "calculator" ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"}`}

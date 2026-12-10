@@ -845,7 +845,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             {bankAccounts.map((b) => <option key={b.id} value={b.id}>{b.bank_name} · {b.account_no.slice(-4)}</option>)}
           </select>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 max-md:flex-wrap">
           <button onClick={() => setShowAccounts(true)} title="Bank accounts and imported statements"
             className="text-xs px-2 py-1.5 text-ps-label hover:text-ps-body inline-flex items-center gap-1.5">
             <Landmark size={12} /> Accounts

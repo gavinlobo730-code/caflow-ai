@@ -1485,7 +1485,7 @@ export default function TDSPage() {
       <UnlinkedChallansPanel reloadKey={unlinkedKey} onOpenClient={(id) => { setSelectedClientId(id); setActiveTab(1); }} />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-ps-border">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((tab, i) => (
           <button key={tab} onClick={() => setActiveTab(i)}
             className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === i ? "border-brand text-blue-700" : "border-transparent text-ps-label hover:text-ps-body"}`}>
@@ -1511,7 +1511,7 @@ export default function TDSPage() {
       {/* Tab: Deductions — shared DataTable (search, filters, sort, pagination, export, prefs) */}
       {activeTab === 0 && (
         <div className="space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
             <div>
               <h2 className="text-sm font-semibold text-ps-ink">TDS Deductions</h2>
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 194 — deductions recorded</p>

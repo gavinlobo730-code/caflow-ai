@@ -233,7 +233,7 @@ export default function WorkflowsPage() {
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 border-b border-ps-border">
+        <div className="flex gap-1 border-b border-ps-border ps-tabs">
           {(["templates", "instances", "analytics"] as const).filter((t) => t !== "analytics" || mayReadStats).map(t => (
             <button
               key={t}

@@ -399,7 +399,7 @@ export default function TDSReturnsPage() {
 
           {/* Tabs */}
           <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
-            <div className="flex border-b border-ps-border">
+            <div className="flex border-b border-ps-border ps-tabs">
               {(["summary", "deductees", "challans", "keying", "json"] as const).map(t => (
                 <button key={t} onClick={() => setTab(t)}
                   className={`px-4 py-3 text-sm font-medium capitalize transition-colors ${

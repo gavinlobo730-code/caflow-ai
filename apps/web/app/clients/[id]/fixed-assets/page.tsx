@@ -308,7 +308,7 @@ export default function FixedAssetsPage() {
 
       {/* Tabs */}
       <div className="bg-white border-b border-ps-border px-6 shrink-0">
-        <nav className="flex gap-0">
+        <nav className="flex gap-0 ps-tabs">
           {TABS.map((t) => (
             <button
               key={t.id}
