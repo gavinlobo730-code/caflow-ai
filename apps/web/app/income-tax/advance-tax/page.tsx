@@ -830,7 +830,7 @@ export default function AdvanceTaxPage() {
           {/* Add a challan. BSR code, date and serial number are Schedule IT's
               own three identifying particulars; the split is what the bank's
               counterfoil carries. */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
             <label className="text-xs text-ps-label">BSR code
               <input type="text" inputMode="numeric" value={saForm.bsr_code}
                 onChange={e => setSaForm({ ...saForm, bsr_code: e.target.value })}
@@ -857,7 +857,7 @@ export default function AdvanceTaxPage() {
             </label>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
+          <div className="grid grid-cols-2 md:grid-cols-6 gap-2 max-sm:grid-cols-1">
             {([
               ["tax_rs", "Tax (₹)"], ["surcharge_rs", "Surcharge (₹)"],
               ["cess_rs", "Cess (₹)"], ["interest_rs", "Interest (₹)"],

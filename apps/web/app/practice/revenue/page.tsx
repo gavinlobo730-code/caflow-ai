@@ -68,7 +68,8 @@ function Revenue() {
           </div>
         ))}
       </div>
-      <div className="flex gap-3">
+      {/* The three links wrap on a phone rather than push the third past the edge (POST-B-280). */}
+      <div className="flex gap-3 max-sm:flex-wrap">
         {links.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-brand hover:bg-ps-bg">
             <Icon size={14} /> {label}

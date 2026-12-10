@@ -300,7 +300,7 @@ export default function TDSReturnsPage() {
 
       {/* Selector */}
       <div className="bg-white border border-ps-border rounded-xl p-4">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-sm:grid-cols-1">
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Client *</label>
             <div className="w-full">

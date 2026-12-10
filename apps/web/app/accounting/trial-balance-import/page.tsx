@@ -258,7 +258,7 @@ export default function TrialBalanceImportPage() {
             <Card>
               <CardHeader><CardTitle>Map Columns</CardTitle></CardHeader>
               <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 mb-6 max-sm:grid-cols-1">
                   {([
                     { label: "Account Name *", key: "nameCol" },
                     { label: "Account Code (optional)", key: "codeCol" },

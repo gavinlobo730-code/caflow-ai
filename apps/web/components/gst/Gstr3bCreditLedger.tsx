@@ -194,7 +194,7 @@ export function Gstr3bCreditLedger({
             this return&apos;s period opened. Nothing is filed or posted — it changes the figures
             on this return, which you still review.
           </p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 max-sm:grid-cols-1">
             {HEADS.map((h) => (
               <div key={h.key}>
                 <label htmlFor={`credit-opening-${h.key}`} className="block text-2xs text-ps-label">

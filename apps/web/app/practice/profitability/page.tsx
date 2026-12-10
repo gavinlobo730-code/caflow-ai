@@ -242,12 +242,14 @@ export default function ProfitabilityPage() {
         title="Profitability"
         subtitle={<>Revenue less what the time cost, per client · {(!loading && !error ? (profit?.period ?? realization?.period) : null) ?? "—"}</>}
         actions={
-          <div className="flex items-center gap-2 shrink-0">
+          // On a phone the period takes the row and gives the refresh button room: the longest period's width pushed it 29
+          // pixels past a 360-pixel screen (POST-B-280).
+          <div className="flex items-center gap-2 shrink-0 max-sm:w-full">
             <select
               aria-label="Period"
               value={period}
               onChange={(e) => setPeriod(e.target.value)}
-              className="text-xs border border-ps-border rounded-lg px-2.5 py-1.5 bg-white text-ps-body outline-none focus:border-brand"
+              className="text-xs border border-ps-border rounded-lg px-2.5 py-1.5 bg-white text-ps-body outline-none focus:border-brand max-sm:min-w-0 max-sm:flex-1"
             >
               {windowChoices.map((p) => (
                 <option key={p.id} value={p.id}>{p.label}</option>

@@ -591,13 +591,13 @@ export default function MemoryPage() {
         className="mb-6"
       />
 
-      {/* Tabs */}
-      <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 w-fit mb-6 shadow-sm">
+      {/* Tabs. On a phone the three share the width, so the third is not pushed 21 pixels past a 360-pixel screen (POST-B-280). */}
+      <div className="flex gap-1 bg-white border border-slate-200 rounded-xl p-1 w-fit mb-6 shadow-sm max-sm:w-full">
         {tabs.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => setActiveTab(id)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all max-sm:flex-1 max-sm:justify-center max-sm:gap-1.5 max-sm:px-2 ${
               activeTab === id
                 ? "bg-brand text-white shadow"
                 : "text-slate-500 hover:text-slate-700 hover:bg-slate-50"
