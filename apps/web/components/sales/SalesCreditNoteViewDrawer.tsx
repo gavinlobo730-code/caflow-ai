@@ -26,11 +26,10 @@ import { ActivityNote } from "@/components/documents/ActivityNote";
 const CN_STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
   issued: "bg-state-working-surface text-state-working",
-  // Raw, deliberately: a cancelled note is a settled fact, not a failure.
-  // `problem` says "it failed, or it will" and `done` would drop the colour a
-  // CA reads at a glance, so neither fits and a sixth state is not worth one
-  // badge. Left raw the way the token file left `explained`.
-  cancelled: "bg-red-100 text-red-600",
+  // A cancelled note is a settled fact, not a failure: `done`, the way a cancelled
+  // invoice and a cancelled bill are drawn. It was red-600 on red-100, which read as
+  // an error and was under 4.5:1 at this size.
+  cancelled: "bg-state-done-surface text-state-done",
 };
 
 interface JournalLine { account_name?: string; account_id?: string; debit_paise: number; credit_paise: number }

@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test lib/compliance/calendarGroups.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { categoryOf, groupObligations, groupsOnDay, overdueGroups, upcomingGroups } from "./calendarGroups.ts";
+import { categoryOf, isPayrollDeposit, groupObligations, groupsOnDay, overdueGroups, upcomingGroups } from "./calendarGroups.ts";
 import type { ComplianceEntry } from "../data/compliance.ts";
 
 const TODAY = "2026-10-10";
@@ -95,9 +95,11 @@ for (const [type, category] of [
   ["TDS24Q", "TDS"], ["TDS26Q", "TDS"], ["TDS27Q", "TDS"], ["TCS_RETURN", "TDS"],
   ["MCA_AOC4", "MCA"], ["MCA_MGT7", "MCA"],
   ["EPF_DEPOSIT", "Payroll"], ["ESI_DEPOSIT", "Payroll"], ["TDS_SALARY_DEPOSIT", "Payroll"],
+  // A §194-series deposit is owed by a TDS engagement, not a payroll one.
+  ["TDS_NON_SALARY_DEPOSIT", "TDS"],
   ["SOMETHING_NEW", "Other"], ["", "Other"],
 ] as const) {
-  test(`${JSON.stringify(type)} is coloured ${category}`, () => {
+  test(`${JSON.stringify(type)} is named ${category}`, () => {
     assert.equal(categoryOf(type), category);
   });
 }
@@ -115,4 +117,11 @@ test("a group with one late row and one that is not late is in both lists, each 
   ], TODAY);
   assert.equal(overdueGroups(groups).length, 1);
   assert.equal(upcomingGroups(groups, TODAY).length, 1);
+});
+
+test("the payroll deposits are EPF, ESI and the salary TDS, and a non-salary TDS deposit is not one", () => {
+  assert.deepEqual(
+    ["EPF_DEPOSIT", "ESI_DEPOSIT", "TDS_SALARY_DEPOSIT", "TDS_NON_SALARY_DEPOSIT", "TDS26Q", "GSTR3B"].filter(isPayrollDeposit),
+    ["EPF_DEPOSIT", "ESI_DEPOSIT", "TDS_SALARY_DEPOSIT"],
+  );
 });

@@ -12,7 +12,7 @@
  * WHAT IT DOES NOT DO. It states no due date, derives none and moves none: a group
  * lands on the day its rows' own `due_date` says. It names an obligation by the
  * `period_label` the engine wrote ("GSTR-3B Jun 2026") and keeps no table of
- * labels. The colour category is a presentation hint read off the obligation-type
+ * labels. The category, the type a chip names, is read off the obligation-type
  * string with the same prefix rule `/deadlines` filters by.
  *
  * THE OLD CALENDAR attached every deadline to ALL clients, built them in the
@@ -25,13 +25,22 @@ import { isOverdue } from "./overdue.ts";
 
 export type CalendarCategory = "GST" | "IncomeTax" | "TDS" | "MCA" | "Payroll" | "Other";
 
-/** A presentation hint (a colour), read off the stored obligation type. */
+/** The monthly deposits a PAYROLL engagement owes: EPF, ESI and the salary TDS. A
+ *  deposit of non-salary TDS ends the same way and is not one of them: it is owed by a
+ *  TDS engagement for the §194 series (`TDS_NON_SALARY_DEPOSIT`, TDS-12), and calling it
+ *  payroll put it under "Payroll deposits" on the calendar and in the Deadlines
+ *  screen's Payroll filter. The one place that says which deposits are payroll. */
+export function isPayrollDeposit(complianceType: string): boolean {
+  const t = (complianceType ?? "").toUpperCase();
+  return t.endsWith("_DEPOSIT") && t !== "TDS_NON_SALARY_DEPOSIT";
+}
+
+/** Which type a calendar chip names, read off the stored obligation type. */
 export function categoryOf(complianceType: string): CalendarCategory {
   const t = (complianceType ?? "").toUpperCase();
   if (t.startsWith("MCA")) return "MCA";
-  // The three monthly payroll DEPOSITS end this way and nothing else does. Asked
-  // before TDS because TDS_SALARY_DEPOSIT is the one that would otherwise match it.
-  if (t.endsWith("_DEPOSIT")) return "Payroll";
+  // Asked before TDS because TDS_SALARY_DEPOSIT is the one that would otherwise match it.
+  if (isPayrollDeposit(t)) return "Payroll";
   if (t.startsWith("TDS") || t === "TCS_RETURN") return "TDS";
   if (t.startsWith("GSTR") || t.startsWith("GST") || t === "PMT06") return "GST";
   if (t.startsWith("ITR") || t === "ADVANCE_TAX" || t === "TAX_AUDIT") return "IncomeTax";

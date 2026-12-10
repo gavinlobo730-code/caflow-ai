@@ -65,16 +65,56 @@ import { formatDate } from "@/lib/services/formatting";
 import { PageHeader } from "@/components/ui/page-header";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 
-// ─── COLOUR SCHEME ────────────────────────────────────────────────────────────
+// ─── WHAT A CHIP SAYS, AND WHAT ITS COLOUR SAYS ──────────────────────────────
+//
+// A return's TYPE is written on the chip, in a short tag; its COLOUR says only what
+// needs doing, the way every other screen uses the palette (the owner's choice of
+// 10-12-2026, POST-A-143). Each type used to have a colour of its own, and GST's was
+// the overdue red, so every GST chip read as late whether or not anything was.
+// A type is a category, not a state, so it takes no colour at all; a tag also reads
+// for a person who cannot tell colours apart, and still fits a phone's narrow day.
 
-const CATEGORY_STYLES: Record<CalendarCategory, { chip: string; badge: string }> = {
-  GST:       { chip: "bg-state-problem-surface text-state-problem border-state-problem-border", badge: "bg-red-500" },
-  IncomeTax: { chip: "bg-blue-100 text-blue-700 border-blue-200", badge: "bg-blue-500" },
-  TDS:       { chip: "bg-orange-100 text-orange-700 border-orange-200", badge: "bg-orange-500" },
-  MCA:       { chip: "bg-purple-100 text-purple-700 border-purple-200", badge: "bg-purple-500" },
-  Payroll:   { chip: "bg-teal-100 text-teal-700 border-teal-200", badge: "bg-teal-500" },
-  Other:     { chip: "bg-green-100 text-green-700 border-green-200", badge: "bg-green-500" },
+const CATEGORY_TAGS: Record<CalendarCategory, string> = {
+  GST: "GST", IncomeTax: "IT", TDS: "TDS", MCA: "MCA", Payroll: "PAY", Other: "Other",
 };
+
+/** How near a due date turns a chip amber, and the Upcoming panel's day count with it.
+ *  A view of the calendar, not a statutory figure. */
+const DUE_SOON_DAYS = 7;
+
+type ChipState = "late" | "soon" | "todo" | "filed";
+
+/** What a chip on a day is: everything done, something late, due within the week, or
+ *  still to do. Late is the group's own count of rows the one overdue rule calls late. */
+function chipState(g: ObligationGroup, todayISO: string): ChipState {
+  if (g.open === 0) return "filed";
+  if (g.overdue > 0) return "late";
+  const away = daysBetweenLocalISO(todayISO, g.due_date);
+  return away !== null && away >= 0 && away <= DUE_SOON_DAYS ? "soon" : "todo";
+}
+
+const CHIP_STYLES: Record<ChipState, string> = {
+  late:  "bg-state-problem-surface border-state-problem-border text-state-problem",
+  soon:  "bg-state-attention-surface border-state-attention-border text-ps-ink",
+  todo:  "bg-white border-ps-border-strong text-ps-ink",
+  filed: "bg-white border-ps-border text-ps-label opacity-50",
+};
+
+const LEGEND: { state: ChipState; label: string }[] = [
+  { state: "todo", label: "To do" },
+  { state: "soon", label: `Due within ${DUE_SOON_DAYS} days` },
+  { state: "late", label: "Overdue" },
+  { state: "filed", label: "All filed" },
+];
+
+/** The type's tag beside a row in the Overdue and Upcoming lists. */
+function TypeTag({ category }: { category: CalendarCategory }) {
+  return (
+    <span className="w-10 shrink-0 rounded bg-ps-muted py-0.5 text-center text-3xs font-semibold text-ps-label" title={CATEGORY_LABELS[category]}>
+      {CATEGORY_TAGS[category]}
+    </span>
+  );
+}
 
 const CATEGORY_LABELS: Record<CalendarCategory, string> = {
   GST: "GST", IncomeTax: "Income Tax", TDS: "TDS", MCA: "MCA", Payroll: "Payroll deposits", Other: "Other",
@@ -372,14 +412,19 @@ export default function CalendarPage() {
         }
       />
 
-      {/* Legend */}
-      <div className="flex flex-wrap gap-3">
-        {(Object.keys(CATEGORY_STYLES) as CalendarCategory[]).map((cat) => (
-          <div key={cat} className="flex items-center gap-1.5">
-            <span className={`w-2.5 h-2.5 rounded-full ${CATEGORY_STYLES[cat].badge}`} />
-            <span className="text-xs text-ps-label">{CATEGORY_LABELS[cat]}</span>
+      {/* Legend: the colours are states; the type is written on each chip. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+        {LEGEND.map(({ state, label }) => (
+          <div key={state} className="flex items-center gap-1.5">
+            <span className={`w-3.5 h-2.5 rounded-sm border ${CHIP_STYLES[state]}`} />
+            <span className="text-xs text-ps-label">{state === "filed" ? `✓ ${label}` : label}</span>
           </div>
         ))}
+        <span className="text-xs text-ps-hint">
+          Each entry names its type: {(Object.keys(CATEGORY_TAGS) as CalendarCategory[])
+            .map((c) => (CATEGORY_TAGS[c] === CATEGORY_LABELS[c] ? CATEGORY_TAGS[c] : `${CATEGORY_TAGS[c]} ${CATEGORY_LABELS[c]}`))
+            .join(" · ")}
+        </span>
       </div>
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-6">
@@ -428,17 +473,20 @@ export default function CalendarPage() {
                   </div>
                   <div className="space-y-0.5">
                     {chips.slice(0, 3).map((g) => {
-                      const allDone = g.open === 0;
+                      const state = chipState(g, todayISO);
                       return (
                         <div
                           key={g.key}
-                          title={`${g.label} — ${g.filed} of ${g.total} filed`}
-                          className={`flex items-center gap-1 px-1.5 py-0.5 rounded border text-3xs font-medium select-none
-                            ${CATEGORY_STYLES[g.category].chip} ${allDone ? "opacity-50" : ""}`}
+                          title={`${CATEGORY_LABELS[g.category]}: ${g.label} — ${g.filed} of ${g.total} filed${state === "late" ? `, ${g.overdue} overdue` : ""}`}
+                          className={`flex min-w-0 items-center gap-1 px-1 sm:px-1.5 py-0.5 rounded border text-3xs font-medium select-none ${CHIP_STYLES[state]}`}
                         >
-                          {allDone ? <CheckCircle className="w-3 h-3 shrink-0" /> : <Circle className="w-3 h-3 shrink-0" />}
-                          <span className="truncate">{g.label}</span>
-                          <span className="opacity-70 shrink-0">· {g.total}</span>
+                          {/* The tick says "all filed" beside the faded colour; a still-open chip leaves the room to its words. */}
+                          {state === "filed" && <CheckCircle className="hidden sm:block w-3 h-3 shrink-0" />}
+                          <span className="shrink-0 font-bold">{CATEGORY_TAGS[g.category]}</span>
+                          {/* On a phone the day is too narrow for more than the tag; the words stay for a screen reader,
+                              and the day's panel lists them in full. */}
+                          <span className="sr-only sm:not-sr-only sm:truncate">{g.label}</span>
+                          <span className="sr-only sm:not-sr-only sm:shrink-0 sm:opacity-70">· {g.total}</span>
                         </div>
                       );
                     })}
@@ -468,7 +516,7 @@ export default function CalendarPage() {
                   {selectedGroups.map((g) => (
                     <div key={g.key} className="px-4 py-3 space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-3xs px-1.5 py-0.5 rounded border font-medium ${CATEGORY_STYLES[g.category].chip}`}>
+                        <span className="text-3xs px-1.5 py-0.5 rounded border border-ps-border bg-ps-muted font-medium text-ps-body">
                           {CATEGORY_LABELS[g.category]}
                         </span>
                         <span className="text-sm font-medium text-ps-ink">{g.label}</span>
@@ -532,7 +580,7 @@ export default function CalendarPage() {
               <div className="divide-y divide-ps-border">
                 {late.slice(0, 6).map((g) => (
                   <div key={g.key} className="px-4 py-2.5 flex items-center gap-3">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${CATEGORY_STYLES[g.category].badge}`} />
+                    <TypeTag category={g.category} />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-ps-ink truncate">{g.label}</p>
                       <p className="text-3xs text-ps-hint">{formatDate(g.due_date)} · {g.overdue} of {g.total} not filed</p>
@@ -562,10 +610,10 @@ export default function CalendarPage() {
               <div className="divide-y divide-ps-border">
                 {upcoming.map((g) => {
                   const away = daysBetweenLocalISO(todayISO, g.due_date) ?? 0;
-                  const urgent = away <= 3 ? "text-state-problem font-semibold" : away <= 7 ? "text-state-attention" : "text-ps-hint";
+                  const urgent = away <= 3 ? "text-state-problem font-semibold" : away <= DUE_SOON_DAYS ? "text-state-attention" : "text-ps-hint";
                   return (
                     <div key={g.key} className="px-4 py-2.5 flex items-center gap-3">
-                      <span className={`w-2 h-2 rounded-full shrink-0 ${CATEGORY_STYLES[g.category].badge}`} />
+                      <TypeTag category={g.category} />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium text-ps-ink truncate">{g.label}</p>
                         <p className="text-3xs text-ps-hint">{formatDate(g.due_date)} · {g.open} of {g.total} to do</p>

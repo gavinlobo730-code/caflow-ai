@@ -383,7 +383,14 @@ const HEX_BUDGET = 0;
 // the dark account menu's role line and sign-out are white at 70% on the navy, where slate-500 was under 3:1. What is left is
 // argued entry by entry: the calendar's 21 (six return-type colours, a category set the palette does not have, waiting for the
 // owner's choice), the AIS screen's `explained` (2) and the sales credit note's `cancelled` (2), each with its reason beside it.
-const NAMED_COLOUR_BUDGET = 25;
+// 25 → 0 ON 10-12-2026, the calendar, POST-A-143, by the owner's choice (option B of three shown as pictures): a return's type is
+// written on its chip in a short tag (GST, IT, TDS, MCA, PAY, Other) and takes no colour, because a type is a category and not a
+// state; the chip's colour is its state (`problem` overdue, `attention` due within a week, the strong border to do, faded with a
+// tick when every client has filed). Each type had a colour of its own, and GST's was the overdue red. And the last 4: the AIS
+// screen's `explained` and the sales credit note's `cancelled` are `done`, settled and kept for the record, the way a cancelled
+// invoice and bill already were (the note's red-600 on red-100 was under 4.5:1 and read as an error); a cancelled purchase and a
+// cancelled IRN, drawn `problem`, follow them. ZERO: a named palette step is now a regression with nothing to argue it.
+const NAMED_COLOUR_BUDGET = 0;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
@@ -1173,12 +1180,10 @@ const PRIMARY_FOCUS = new RegExp(
 
 /** Each entry says what the colour is DOING there, because "it is on a list"
  *  is not a reason and the next reader has to be able to check it. */
-const NOT_A_PRIMARY: Record<string, string> = {
-  "app/calendar/page.tsx":
-    "a map keyed by COMPLIANCE AREA — GST, Income Tax, TDS, MCA — which is a " +
-    "category and not an action; painting one of them the brand would say " +
-    "this area is the primary one.",
-};
+//  Empty since 10-12-2026: its one entry, the calendar's map of a colour per
+//  compliance area, is gone; the calendar writes the area as a tag and keeps
+//  colour for state (POST-A-143). The next entry needs a reason as good.
+const NOT_A_PRIMARY: Record<string, string> = {};
 
 test("a primary action and a focus ring come from the brand", () => {
   const offenders: string[] = [];

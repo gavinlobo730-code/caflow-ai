@@ -62,7 +62,8 @@ export const STATUS_COLORS: Record<string, string> = {
   received: "bg-state-working-surface text-state-working",
   partially_paid: "bg-state-attention-surface text-state-attention",
   paid: "bg-state-ready-surface text-state-ready",
-  cancelled: "bg-state-problem-surface text-state-problem",
+  // A settled fact, not a failure: `done`, as the bill's own drawer draws it.
+  cancelled: "bg-state-done-surface text-state-done",
   issued: "bg-state-working-surface text-state-working",
 };
 
