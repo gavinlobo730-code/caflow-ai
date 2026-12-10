@@ -471,7 +471,7 @@ export default function FinancialStatementsPage() {
         )}
 
         {/* Balance indicator */}
-        <span className={`text-xs font-semibold px-2 py-1 rounded-lg ${isBalanced ? "bg-green-100 text-green-700" : "bg-state-problem-surface text-state-problem"}`}>
+        <span className={`text-xs font-semibold px-2 py-1 rounded-lg ${isBalanced ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {isBalanced ? "✓ Balanced" : "✗ Not Balanced"}
         </span>
 
@@ -485,7 +485,7 @@ export default function FinancialStatementsPage() {
       </div>
 
       {snapshotMsg && (
-        <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-2 text-xs text-blue-700">
+        <div className="bg-brand-surface border border-brand-light rounded-lg px-4 py-2 text-xs text-ps-body">
           {snapshotMsg}
         </div>
       )}
@@ -533,7 +533,7 @@ export default function FinancialStatementsPage() {
               thing a reader assumes is a bug in the software rather than an
               entry in the books. */}
           {(activeData?.closing_entry_dates?.length ?? 0) > 0 && (
-            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-amber-900">
+            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-state-attention">
               <p className="font-semibold">
                 This year already carries a closing entry
                 {(activeData?.closing_entry_dates?.length ?? 0) > 1 ? " on each of these dates" : ""}:{" "}
@@ -754,9 +754,9 @@ function ProfitLossView({ lines, money, amountHeader, previousHeader }:
           {lines.map((line, i) => {
             if (line.is_total) {
               return (
-                <tr key={i} className={`border-t-2 border-ps-border font-bold ${(line.amount_paise ?? 0) >= 0 ? "bg-green-50" : "bg-state-problem-surface"}`}>
+                <tr key={i} className={`border-t-2 border-ps-border font-bold ${(line.amount_paise ?? 0) >= 0 ? "bg-state-ready-surface" : "bg-state-problem-surface"}`}>
                   <td className="px-5 py-2.5 text-ps-ink text-sm">{line.label}</td>
-                  <td className={`px-4 py-2.5 text-right font-mono text-sm ${(line.amount_paise ?? 0) >= 0 ? "text-green-700" : "text-state-problem"}`}>
+                  <td className={`px-4 py-2.5 text-right font-mono text-sm ${(line.amount_paise ?? 0) >= 0 ? "text-state-ready" : "text-state-problem"}`}>
                     {money(line.amount_paise ?? 0)}
                   </td>
                   {hasPrevious && (

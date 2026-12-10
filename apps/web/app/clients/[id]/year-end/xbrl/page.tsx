@@ -238,7 +238,7 @@ export default function XBRLPage() {
 
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
         <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
-        <p className="text-xs font-medium text-red-800">
+        <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — DO NOT AUTO-FILE XBRL to MCA portal. Partner review mandatory.
         </p>
       </div>
@@ -265,7 +265,7 @@ export default function XBRLPage() {
         <ListSkeleton rows={2} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-state-problem-border px-5 py-12 text-center space-y-2">
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : packages.length === 0 ? (
@@ -288,9 +288,9 @@ export default function XBRLPage() {
             <button key={pkg.id}
               onClick={() => setSelected(pkg)}
               className={`w-full bg-white rounded-xl border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left ${
-                selected?.id === pkg.id ? "border-blue-200" : "border-ps-border"
+                selected?.id === pkg.id ? "border-brand-light" : "border-ps-border"
               }`}>
-              <Code size={16} className="text-blue-500 flex-shrink-0" />
+              <Code size={16} className="text-brand flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">FY {pkg.financial_year} — {pkg.taxonomy_version}</p>
                 <p className="text-3xs text-ps-hint">v{pkg.version} · {formatDate(pkg.created_at)}</p>
@@ -313,7 +313,7 @@ export default function XBRLPage() {
 
           {selected.validation_errors.length > 0 && (
             <div className="space-y-1">
-              <p className="text-3xs font-semibold text-red-600">PracticeSync check errors</p>
+              <p className="text-3xs font-semibold text-state-problem">PracticeSync check errors</p>
               {selected.validation_errors.map((e, i) => (
                 <div key={i} className="flex items-start gap-1.5">
                   <XCircle size={10} className="text-state-problem mt-0.5 flex-shrink-0" />
@@ -325,10 +325,10 @@ export default function XBRLPage() {
 
           {selected.missing_tags.length > 0 && (
             <div className="space-y-1">
-              <p className="text-3xs font-semibold text-amber-600">Missing Mandatory Tags ({selected.missing_tags.length})</p>
+              <p className="text-3xs font-semibold text-state-attention">Missing Mandatory Tags ({selected.missing_tags.length})</p>
               {selected.missing_tags.slice(0, 5).map((t, i) => (
                 <div key={i} className="flex items-start gap-1.5">
-                  <AlertTriangle size={10} className="text-amber-500 mt-0.5 flex-shrink-0" />
+                  <AlertTriangle size={10} className="text-state-attention mt-0.5 flex-shrink-0" />
                   <p className="text-3xs text-state-attention font-mono">{t}</p>
                 </div>
               ))}
@@ -339,11 +339,11 @@ export default function XBRLPage() {
           )}
 
           {selected.status === "validated" && selected.validation_errors.length === 0 && (
-            <div className="flex items-start gap-2 bg-green-50 border border-green-100 rounded-lg p-3">
-              <CheckCircle size={14} className="text-green-500 mt-0.5 flex-shrink-0" />
+            <div className="flex items-start gap-2 bg-state-ready-surface border border-state-ready-border rounded-lg p-3">
+              <CheckCircle size={14} className="text-state-ready mt-0.5 flex-shrink-0" />
               <div className="space-y-1">
-                <p className="text-xs text-green-700">Passed PracticeSync&apos;s completeness check — ready for review</p>
-                <p className="text-3xs text-green-700">{PRACTICESYNC_CHECK_ONLY}</p>
+                <p className="text-xs text-state-ready">Passed PracticeSync&apos;s completeness check — ready for review</p>
+                <p className="text-3xs text-state-ready">{PRACTICESYNC_CHECK_ONLY}</p>
               </div>
             </div>
           )}

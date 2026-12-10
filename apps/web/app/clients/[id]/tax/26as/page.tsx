@@ -283,8 +283,8 @@ export default function Form26ASPage() {
       </div>
 
       <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-amber-600 flex-shrink-0" />
-        <p className="text-xs text-amber-800 font-medium">
+        <AlertTriangle size={13} className="text-state-attention flex-shrink-0" />
+        <p className="text-xs text-state-attention font-medium">
           CA REVIEW REQUIRED — Review reconciliation results before filing ITR.
         </p>
       </div>
@@ -302,7 +302,7 @@ export default function Form26ASPage() {
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">Reconciliation Summary</p>
             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${
-              recon.status === "completed" ? "bg-green-100 text-green-700" : "bg-state-attention-surface text-state-attention"
+              recon.status === "completed" ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"
             }`}>{recon.status}</span>
           </div>
 
@@ -312,8 +312,8 @@ export default function Form26ASPage() {
               NULL on exactly those rows. */}
           {!recon.books_source && (
             <div className="flex items-start gap-2 bg-state-attention-surface border border-state-attention-border rounded-lg p-3">
-              <AlertTriangle size={14} className="text-amber-600 mt-px shrink-0" />
-              <p className="text-xs text-amber-800">
+              <AlertTriangle size={14} className="text-state-attention mt-px shrink-0" />
+              <p className="text-xs text-state-attention">
                 This result predates the current reconciliation and compared the wrong
                 side of TDS. Run it again before relying on any figure below.
               </p>
@@ -344,8 +344,8 @@ export default function Form26ASPage() {
 
           {recon.provisional_credit_paise > 0 && (
             <div className="flex items-start gap-2 bg-state-attention-surface border border-state-attention-border rounded-lg p-3">
-              <AlertTriangle size={14} className="text-amber-600 mt-px shrink-0" />
-              <p className="text-xs text-amber-800">
+              <AlertTriangle size={14} className="text-state-attention mt-px shrink-0" />
+              <p className="text-xs text-state-attention">
                 <span className="font-semibold">{paise(recon.provisional_credit_paise)}</span>{" "}
                 sits on 26AS rows whose booking status is not final — the deductor has
                 reported it but the challan is unmatched, overbooked or provisional.
@@ -393,7 +393,7 @@ export default function Form26ASPage() {
             </div>
             <div>
               <p className="text-ps-hint">Variance</p>
-              <p className={`font-semibold ${recon.variance_paise > 0 ? "text-red-600" : "text-green-600"}`}>
+              <p className={`font-semibold ${recon.variance_paise > 0 ? "text-state-problem" : "text-state-ready"}`}>
                 {paise(recon.variance_paise)}
               </p>
             </div>
@@ -405,8 +405,8 @@ export default function Form26ASPage() {
               books. */}
           {recon.unreconciled_gl_paise !== 0 && (
             <div className="flex items-start gap-2 bg-state-attention-surface border border-state-attention-border rounded-lg p-3">
-              <AlertTriangle size={14} className="text-amber-600 mt-px shrink-0" />
-              <p className="text-xs text-amber-800">
+              <AlertTriangle size={14} className="text-state-attention mt-px shrink-0" />
+              <p className="text-xs text-state-attention">
                 The TDS Receivable ledger moved {paise(recon.gl_control_paise)} this year,
                 but only {paise(recon.total_tds_books_paise)} of that came through receipts.{" "}
                 <span className="font-semibold">{paise(Math.abs(recon.unreconciled_gl_paise))}</span>{" "}
@@ -416,7 +416,7 @@ export default function Form26ASPage() {
           )}
 
           {recon.ai_insight_triggered && (
-            <div className="flex items-center gap-2 bg-state-problem-surface border border-red-100 rounded-lg p-3">
+            <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-lg p-3">
               <XCircle size={14} className="text-state-problem" />
               <p className="text-xs text-state-problem">
                 Flagged for review — the variance exceeds the 1% threshold, or credit in
@@ -447,7 +447,7 @@ export default function Form26ASPage() {
         )}
       </div>
 
-      {reconError && <p className="text-xs text-red-600">{reconError}</p>}
+      {reconError && <p className="text-xs text-state-problem">{reconError}</p>}
 
       {/* Upload Form */}
       {showUpload && (
@@ -463,21 +463,21 @@ export default function Form26ASPage() {
             className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
             placeholder="Paste Form 26AS text here..."
           />
-          {uploadError && <p className="text-xs text-red-600">{uploadError}</p>}
+          {uploadError && <p className="text-xs text-state-problem">{uploadError}</p>}
           {skipped && (
-            <div className="text-xs bg-state-attention-surface border border-amber-300 rounded-lg px-3 py-2.5 space-y-2">
-              <p className="font-semibold text-amber-900">
+            <div className="text-xs bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2.5 space-y-2">
+              <p className="font-semibold text-state-attention">
                 {skipped.read} row{skipped.read === 1 ? "" : "s"} read
                 {" · "}{skipped.lines.length} line{skipped.lines.length === 1 ? "" : "s"} could not be
               </p>
-              <p className="text-amber-900/80">
+              <p className="text-state-attention">
                 Each of these is tax the deductor may have deposited. Leave them out and the
                 reconciliation reports the deductor as missing from 26AS, and the return claims
                 less credit than the portal shows (IT Act s.199).
               </p>
               <ul className="space-y-1.5 max-h-52 overflow-y-auto">
                 {skipped.lines.map(l => (
-                  <li key={l.line_no} className="text-amber-900/90">
+                  <li key={l.line_no} className="text-state-attention">
                     <span className="font-mono">line {l.line_no}:</span>{" "}
                     <span className="font-mono opacity-80">{l.text}</span>
                     <br />
@@ -487,7 +487,7 @@ export default function Form26ASPage() {
               </ul>
               <button
                 onClick={() => { setShowUpload(false); setRawText(""); setSkipped(null); }}
-                className="rounded-md bg-amber-900 px-3 py-1.5 text-2xs font-semibold text-white">
+                className="rounded-md bg-state-attention px-3 py-1.5 text-2xs font-semibold text-white">
                 I have read these — close
               </button>
             </div>
@@ -522,10 +522,10 @@ export default function Form26ASPage() {
                 </div>
                 <div className="flex items-center gap-1.5">
                   {u.parse_status === "parsed"
-                    ? <CheckCircle size={12} className="text-green-500" />
-                    : <Loader2 size={12} className="text-amber-500 animate-spin" />
+                    ? <CheckCircle size={12} className="text-state-ready" />
+                    : <Loader2 size={12} className="text-state-attention animate-spin" />
                   }
-                  <span className={`text-3xs ${u.parse_status === "parsed" ? "text-green-600" : "text-amber-600"}`}>
+                  <span className={`text-3xs ${u.parse_status === "parsed" ? "text-state-ready" : "text-state-attention"}`}>
                     {u.parse_status}
                   </span>
                 </div>

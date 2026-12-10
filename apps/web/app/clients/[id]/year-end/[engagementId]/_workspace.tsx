@@ -82,10 +82,10 @@ function isStageId(v: string | null): v is StageId {
 
 function StatusBadge({ status }: { status: EngagementStatus }) {
   const map: Record<EngagementStatus, { label: string; className: string }> = {
-    draft: { label: "Draft", className: "bg-slate-100 text-slate-600" },
-    in_review: { label: "In Review", className: "bg-yellow-100 text-yellow-700" },
-    approved: { label: "Approved", className: "bg-green-100 text-green-700" },
-    locked: { label: "Locked", className: "bg-blue-100 text-blue-700" },
+    draft: { label: "Draft", className: "bg-ps-muted text-ps-label" },
+    in_review: { label: "In Review", className: "bg-state-attention-surface text-state-attention" },
+    approved: { label: "Approved", className: "bg-state-ready-surface text-state-ready" },
+    locked: { label: "Locked", className: "bg-brand-surface text-brand" },
   };
   const { label, className } = map[status];
   return (
@@ -181,7 +181,7 @@ function YearEndWorkspaceInner() {
               className={`w-full flex flex-col items-center py-2.5 px-1 gap-1 text-3xs font-medium transition-colors rounded-none
                 ${isActive
                   ? "bg-brand-surface text-brand border-r-2 border-brand"
-                  : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                  : "text-ps-hint hover:bg-ps-bg hover:text-ps-body"
                 }`}
             >
               <Icon className="w-4.5 h-4.5" />
@@ -196,11 +196,11 @@ function YearEndWorkspaceInner() {
         <header className="h-12 bg-white border-b border-ps-border flex items-center px-5 gap-3 shrink-0">
           {engagement ? (
             <>
-              <span className="text-sm font-semibold text-slate-800 truncate max-w-[180px]">
+              <span className="text-sm font-semibold text-ps-ink truncate max-w-[180px]">
                 Year End
               </span>
-              <span className="text-slate-300">|</span>
-              <span className="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-medium">
+              <span className="text-ps-border-strong">|</span>
+              <span className="text-xs bg-ps-muted text-ps-body px-2 py-0.5 rounded font-medium">
                 FY {engagement.financial_year}
               </span>
               <StatusBadge status={engagement.status} />

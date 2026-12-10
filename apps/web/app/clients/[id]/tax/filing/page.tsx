@@ -682,7 +682,7 @@ export default function ITRFilingPage() {
       {/* CA Review Banner */}
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
         <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
-        <p className="text-xs font-medium text-red-800">
+        <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — Partner review mandatory before Ready for Filing. DO NOT AUTO-SUBMIT.
         </p>
       </div>
@@ -806,7 +806,7 @@ export default function ITRFilingPage() {
               </p>
             </div>
           )}
-          {createError && <p className="text-xs text-red-600">{createError}</p>}
+          {createError && <p className="text-xs text-state-problem">{createError}</p>}
           <div className="flex gap-2 justify-end">
             <button onClick={closeCreate} className="text-xs px-3 py-1.5 border border-ps-border rounded">Cancel</button>
             <Button variant="plain" size="none" spinner={false} onClick={handleCreate} disabled={actionInFlight}
@@ -822,7 +822,7 @@ export default function ITRFilingPage() {
         <TransactionListSkeleton rows={3} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-state-problem-border text-center py-16 space-y-2">
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button onClick={() => load()} className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : filings.length === 0 ? (
@@ -846,10 +846,10 @@ export default function ITRFilingPage() {
               key={f.id}
               onClick={() => chooseFiling(f)}
               className={`w-full bg-white rounded-xl border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg text-left ${
-                selectedFiling?.id === f.id ? "border-blue-200 bg-blue-50/30" : "border-ps-border"
+                selectedFiling?.id === f.id ? "border-brand-light bg-brand-surface/30" : "border-ps-border"
               }`}
             >
-              <FileText size={16} className="text-blue-500 flex-shrink-0" />
+              <FileText size={16} className="text-brand flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink flex items-center gap-1.5">
                   {f.itr_form} — FY {f.financial_year}
@@ -857,7 +857,7 @@ export default function ITRFilingPage() {
                       says nothing, and the original is what a row without one
                       has always been. */}
                   {(f.return_type ?? "original") !== "original" && (
-                    <span className="text-3xs font-medium px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800">
+                    <span className="text-3xs font-medium px-1.5 py-0.5 rounded-full bg-state-attention-surface text-state-attention">
                       {KIND_LABEL[f.return_type as string] ?? f.return_type}
                     </span>
                   )}
@@ -904,11 +904,11 @@ export default function ITRFilingPage() {
           </div>
 
           {selectedFiling.status === "filed" && selectedFiling.acknowledgement_number && (
-            <div className="flex items-center gap-2 bg-green-50 border border-green-100 rounded-lg p-3">
-              <CheckCircle size={14} className="text-green-500" />
+            <div className="flex items-center gap-2 bg-state-ready-surface border border-state-ready-border rounded-lg p-3">
+              <CheckCircle size={14} className="text-state-ready" />
               <div>
-                <p className="text-xs font-medium text-green-800">Filed Successfully</p>
-                <p className="text-3xs text-green-600">Ack: {selectedFiling.acknowledgement_number} · {formatDate(selectedFiling.filing_date)}</p>
+                <p className="text-xs font-medium text-state-ready">Filed Successfully</p>
+                <p className="text-3xs text-state-ready">Ack: {selectedFiling.acknowledgement_number} · {formatDate(selectedFiling.filing_date)}</p>
               </div>
             </div>
           )}
@@ -965,7 +965,7 @@ export default function ITRFilingPage() {
             </div>
           )}
 
-          {transitionError && <p className="text-xs text-red-600">{transitionError}</p>}
+          {transitionError && <p className="text-xs text-state-problem">{transitionError}</p>}
 
           <div className="flex gap-2 flex-wrap">
             {(nextStatus(selectedFiling.status) || selectedFiling.status === "ready_for_filing") && selectedFiling.status !== "filed" && permissionsRead && !mayApprove && (
@@ -988,7 +988,7 @@ export default function ITRFilingPage() {
             {selectedFiling.status === "ready_for_filing" && demoFlows.includes("itr") && (
               <button
                 onClick={() => setDemo({ id: selectedFiling.id })}
-                className="text-xs px-4 py-2 border border-amber-300 rounded-lg hover:bg-state-attention-hover text-amber-800"
+                className="text-xs px-4 py-2 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention"
               >
                 File (demo)
               </button>
@@ -1079,7 +1079,7 @@ export default function ITRFilingPage() {
                 <Button variant="plain" size="none" spinner={false}
                   onClick={() => handleRecordAck(selectedFiling)}
                   disabled={actionInFlight || !ackNumber || !ackDate}
-                  className="text-xs px-3 py-1.5 bg-green-600 text-white rounded disabled:opacity-50 flex items-center gap-1"
+                  className="text-xs px-3 py-1.5 bg-state-ready hover:bg-state-ready/90 text-white rounded disabled:opacity-50 flex items-center gap-1"
                 >
                   {savingAck && <Loader2 size={10} className="animate-spin" />}
                   Record as Filed

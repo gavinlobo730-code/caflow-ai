@@ -1246,8 +1246,8 @@ export default function TaxComputationPage() {
 
       {/* CA Review Banner */}
       <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-amber-600 flex-shrink-0" />
-        <p className="text-xs text-amber-800 font-medium">CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT</p>
+        <AlertTriangle size={13} className="text-state-attention flex-shrink-0" />
+        <p className="text-xs text-state-attention font-medium">CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT</p>
       </div>
 
       {loadError && (
@@ -1274,15 +1274,15 @@ export default function TaxComputationPage() {
               <p className="text-3xs text-ps-hint">
                 {latestSnap.is_refund ? REFUND_LABEL : PAYABLE_LABEL}
               </p>
-              <p className={`text-sm font-semibold ${latestSnap.is_refund ? "text-green-600" : "text-red-600"}`}>
+              <p className={`text-sm font-semibold ${latestSnap.is_refund ? "text-state-ready" : "text-state-problem"}`}>
                 {paise(Math.abs(latestSnap.net_payable_paise))}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2 mt-3">
             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${
-              latestSnap.status === "reviewed" ? "bg-green-100 text-green-700" :
-              latestSnap.status === "finalized" ? "bg-blue-100 text-blue-700" :
+              latestSnap.status === "reviewed" ? "bg-state-ready-surface text-state-ready" :
+              latestSnap.status === "finalized" ? "bg-brand-surface text-brand" :
               "bg-ps-muted text-ps-label"
             }`}>{latestSnap.status}</span>
             <span className="text-3xs text-ps-hint">
@@ -1425,9 +1425,9 @@ export default function TaxComputationPage() {
                 the claim and the books are the check on it. */}
             {claim && (
               <div className={`rounded-lg border px-4 py-3 ${
-                claim.available ? "border-blue-100 bg-blue-50/50" : "border-state-attention-border bg-state-attention-surface"}`}>
+                claim.available ? "border-brand-light bg-brand-surface/50" : "border-state-attention-border bg-state-attention-surface"}`}>
                 {!claim.available ? (
-                  <p className="text-2xs text-amber-900">{claim.reason}</p>
+                  <p className="text-2xs text-state-attention">{claim.reason}</p>
                 ) : (
                   <>
                     <div className="flex items-baseline justify-between gap-3">
@@ -1442,7 +1442,7 @@ export default function TaxComputationPage() {
                       {tdsTouched && (
                         <button
                           onClick={() => { setTds(String((claim.tds_claimable_paise ?? 0) / 100)); }}
-                          className="text-3xs text-blue-700 border border-blue-200 rounded-md px-2 py-0.5 hover:bg-blue-100 flex-shrink-0"
+                          className="text-3xs text-brand border border-brand-light rounded-md px-2 py-0.5 hover:bg-brand-surface flex-shrink-0"
                         >
                           Use the 26AS figure
                         </button>
@@ -1458,7 +1458,7 @@ export default function TaxComputationPage() {
                         caught exactly that here. */}
                     {tdsTouched
                       && (paiseFromRupeeInput(tds || "0") ?? 0) !== (claim.tds_claimable_paise ?? 0) && (
-                      <p className="text-2xs text-amber-800 mt-1">
+                      <p className="text-2xs text-state-attention mt-1">
                         You have entered {paise(paiseFromRupeeInput(tds || "0") ?? 0)}, which is
                         not the 26AS figure. Under Rule 37BA(1) the department gives credit on the
                         deductor&apos;s statement — a claim above it is the one that comes back as a
@@ -1470,13 +1470,13 @@ export default function TaxComputationPage() {
                     ))}
                     {(claim.by_deductor ?? []).length > 0 && (
                       <details className="mt-1.5">
-                        <summary className="text-3xs text-blue-700 cursor-pointer">
+                        <summary className="text-3xs text-brand cursor-pointer">
                           Per deductor ({(claim.by_deductor ?? []).length})
                         </summary>
                         <div className="ps-table-scroll"><table className="w-full text-3xs mt-1">
                           <tbody>
                             {(claim.by_deductor ?? []).map((d, i) => (
-                              <tr key={i} className="border-t border-blue-100">
+                              <tr key={i} className="border-t border-ps-border">
                                 <td className="py-0.5 pr-2 text-ps-body">{d.deductor_name}</td>
                                 <td className="py-0.5 pr-2 text-ps-hint">{d.deductor_tan ?? "—"}</td>
                                 <td className="py-0.5 pr-2 uppercase text-ps-hint">{d.kind}</td>
@@ -1637,7 +1637,7 @@ export default function TaxComputationPage() {
                             className="col-span-5 text-xs px-2 py-1.5 border border-ps-border rounded-lg" />
                           <button type="button" aria-label="Remove carriage"
                             onClick={() => setPresVehicles(rows => rows.filter((_, j) => j !== i))}
-                            className="col-span-1 text-2xs text-ps-hint hover:text-red-600">
+                            className="col-span-1 text-2xs text-ps-hint hover:text-state-problem">
                             ×
                           </button>
                         </div>
@@ -2040,7 +2040,7 @@ export default function TaxComputationPage() {
                       </select>
                       <button type="button" aria-label="Remove donation"
                         onClick={() => setDonations(rows => rows.filter((_, j) => j !== i))}
-                        className="col-span-1 text-2xs text-ps-hint hover:text-red-600 py-1.5">
+                        className="col-span-1 text-2xs text-ps-hint hover:text-state-problem py-1.5">
                         ×
                       </button>
                       <label className="col-span-12 flex items-center gap-1.5 text-3xs text-ps-label -mt-1">
@@ -2107,7 +2107,7 @@ export default function TaxComputationPage() {
               </div>
             )}
 
-            {computeError && <p className="text-xs text-red-600">{computeError}</p>}
+            {computeError && <p className="text-xs text-state-problem">{computeError}</p>}
             {snapshotError && (
               <p role="alert" className="text-xs text-state-problem bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
                 {snapshotError}
@@ -2129,7 +2129,7 @@ export default function TaxComputationPage() {
 
             {computeResult && computeResult.fy && computeResult.fy !== fy && (
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 mb-3">
-                <p className="text-2xs text-amber-800">
+                <p className="text-2xs text-state-attention">
                   Computed at <strong>FY {computeResult.fy}</strong> rates, not
                   FY {fy} — this build has no rate table for the year you
                   selected. Treat the figures as indicative only.
@@ -2138,7 +2138,7 @@ export default function TaxComputationPage() {
             )}
             {computeResult && computeResult.rates_verified === false && (
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 mb-3">
-                <p className="text-2xs text-amber-800">
+                <p className="text-2xs text-state-attention">
                   FY {computeResult.fy} rates are <strong>provisional</strong> —
                   carried forward pending the Finance Act.
                 </p>
@@ -2189,7 +2189,7 @@ export default function TaxComputationPage() {
                   )}
                   <div>
                     <p className="text-ps-hint">{computeResult.payable?.is_refund ? REFUND_LABEL : PAYABLE_LABEL}</p>
-                    <p className={`font-medium ${computeResult.payable?.is_refund ? "text-green-600" : "text-red-600"}`}>
+                    <p className={`font-medium ${computeResult.payable?.is_refund ? "text-state-ready" : "text-state-problem"}`}>
                       {paise(Math.abs(computeResult.payable?.net_payable_paise ?? 0))}
                     </p>
                   </div>
@@ -2219,12 +2219,12 @@ export default function TaxComputationPage() {
                     permanent cost that is invisible in the year it arises. */}
                 {computeResult.minimum_tax?.applied && (
                   <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface p-2.5 space-y-1">
-                    <p className="text-2xs font-medium text-amber-900">
+                    <p className="text-2xs font-medium text-state-attention">
                       §{computeResult.minimum_tax.section} minimum tax applies —{" "}
                       {paise(computeResult.minimum_tax.minimum_tax_paise)} is payable
                       instead of the ordinary computation.
                     </p>
-                    <p className="text-2xs text-amber-900">
+                    <p className="text-2xs text-state-attention">
                       Credit carried forward:{" "}
                       <strong>{paise(computeResult.minimum_tax.credit_paise)}</strong>
                       {computeResult.minimum_tax.credit_expires_after_ay
@@ -2233,7 +2233,7 @@ export default function TaxComputationPage() {
                       .
                     </p>
                     {computeResult.minimum_tax.reasons?.map((r: string, i: number) => (
-                      <p key={i} className="text-3xs text-amber-800">{r}</p>
+                      <p key={i} className="text-3xs text-state-attention">{r}</p>
                     ))}
                   </div>
                 )}
@@ -2360,7 +2360,7 @@ export default function TaxComputationPage() {
                 {(computeResult.warnings?.length > 0) && (
                   <div className="mt-2 space-y-1">
                     {computeResult.warnings.map((w: string, i: number) => (
-                      <p key={i} className="text-3xs text-amber-600">⚠ {w}</p>
+                      <p key={i} className="text-3xs text-state-attention">⚠ {w}</p>
                     ))}
                   </div>
                 )}
@@ -2423,7 +2423,7 @@ export default function TaxComputationPage() {
         >
           <div className="flex items-center gap-2">
             <p className="text-xs font-semibold text-ps-body">Disallowances</p>
-            <span className="text-3xs px-1.5 py-0.5 bg-state-problem-surface text-red-600 rounded-full">
+            <span className="text-3xs px-1.5 py-0.5 bg-state-problem-surface text-state-problem rounded-full">
               {disallowances.length}
             </span>
           </div>
@@ -2453,8 +2453,8 @@ export default function TaxComputationPage() {
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-xs font-semibold text-red-600">{paise(d.amount_paise)}</p>
-                      <span className={`text-3xs ${d.status === "accepted" ? "text-green-600" : d.status === "rejected" ? "text-state-problem" : "text-amber-600"}`}>
+                      <p className="text-xs font-semibold text-state-problem">{paise(d.amount_paise)}</p>
+                      <span className={`text-3xs ${d.status === "accepted" ? "text-state-ready" : d.status === "rejected" ? "text-state-problem" : "text-state-attention"}`}>
                         {d.status}
                         {d.status !== "accepted" && <span className="text-ps-hint"> · not in the computation</span>}
                       </span>
@@ -2472,7 +2472,7 @@ export default function TaxComputationPage() {
                               type="button"
                               onClick={() => setDisallowanceStatus(d.id, "accepted")}
                               disabled={statusBusy === d.id || actionInFlight}
-                              className="text-3xs px-2 py-0.5 rounded border border-green-200 text-green-700 hover:bg-green-50 disabled:opacity-40"
+                              className="text-3xs px-2 py-0.5 rounded border border-state-ready-border text-state-ready hover:bg-state-ready-surface disabled:opacity-40"
                             >
                               {statusBusy === d.id ? "…" : "Accept"}
                             </Button>
@@ -2566,7 +2566,7 @@ export default function TaxComputationPage() {
         >
           <div className="flex items-center gap-2">
             <p className="text-xs font-semibold text-ps-body">Brought Forward Losses</p>
-            <span className="text-3xs px-1.5 py-0.5 bg-state-attention-surface text-amber-600 rounded-full">
+            <span className="text-3xs px-1.5 py-0.5 bg-state-attention-surface text-state-attention rounded-full">
               {bfLosses.length}
             </span>
           </div>
@@ -2750,12 +2750,12 @@ export default function TaxComputationPage() {
                         {reviewing === s.id ? "Marking…" : "Mark reviewed"}
                       </Button>
                     )}
-                    {s.status === "reviewed" && <CheckCircle size={12} className="text-green-500" />}
+                    {s.status === "reviewed" && <CheckCircle size={12} className="text-state-ready" />}
                     <div>
                       <p className="text-xs font-semibold text-ps-ink">
                         {s.is_refund ? "+" : ""}{paise(Math.abs(s.net_payable_paise))}
                       </p>
-                      <p className={`text-3xs ${s.is_refund ? "text-green-600" : "text-state-problem"}`}>
+                      <p className={`text-3xs ${s.is_refund ? "text-state-ready" : "text-state-problem"}`}>
                         {s.is_refund ? REFUND_LABEL : PAYABLE_LABEL}
                       </p>
                     </div>

@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
 const TYPE_BADGE: Record<string, string> = {
-  auto: "bg-blue-100 text-blue-700",
+  auto: "bg-brand-surface text-brand",
   manual: "bg-ps-muted text-ps-label",
 };
 
@@ -166,7 +166,7 @@ export default function NotesPage() {
   return (
     <div className="p-6 space-y-4 max-w-3xl mx-auto">
       {toast && (
-        <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-green-50 border-green-100 text-green-700" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
+        <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-state-ready-surface border-state-ready-border text-state-ready" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
           {toast.msg}
         </div>
       )}
