@@ -152,3 +152,42 @@ test("a part marked hidden stays hidden, so a confirmation shows only the boxes 
     assert.match(html, new RegExp(`<label id="${id}" hidden>`), `${id} is not a label the page hides`);
   }
 });
+
+test("the page wears the product's frame: a navy bar, a menu of its four parts and a drawer on a phone (POST-A-679)", () => {
+  const html = src("index.html");
+  const app = code(src("app.js"));
+  const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  // The menu's four entries each point at a heading this page has.
+  const parts = [...html.matchAll(/<a href="#([^"]+)" data-part="([^"]+)">/g)];
+  assert.equal(parts.length, 4);
+  for (const [, href, part] of parts) {
+    assert.equal(href, part);
+    assert.match(html, new RegExp(`<h2 id="${part}">`), `${part} names no heading`);
+  }
+  assert.match(html, /<button id="menu-button"[^>]*aria-controls="side"[^>]*aria-expanded="false"/);
+  // Below 1024px the menu is a drawer, inert while it is shut, and Escape, the shade or a link shuts it.
+  const narrow = css.indexOf("@media screen and (max-width: 1023.98px)");
+  assert.ok(narrow > 0 && css.indexOf(".side { position: fixed", narrow) > narrow, "the menu is not a drawer below 1024px");
+  assert.match(app, /side\.inert = NARROW\.matches && !open;/);
+  assert.match(app, /event\.key === "Escape" && \$\("side"\)\.classList\.contains\("open"\)/);
+  assert.match(app, /\$\("side-backdrop"\)\.addEventListener\("click", \(\) => openMenu\(false\)\)/);
+  // The menu and the bar are offered only once signed in.
+  assert.match(app, /for \(const id of \["sign-out", "who", "side", "menu-button"\]\) \$\(id\)\.hidden = !inside;/);
+});
+
+test("every colour on the page is a value of the product's recorded palette (POST-A-679)", () => {
+  // The palette is read from the product's token file, so a colour this page invents fails here and not in a review.
+  const tokens = fs.readFileSync(path.join(ROOT, "..", "web", "tailwind.config.ts"), "utf8");
+  const palette = new Set([...tokens.matchAll(/"(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()));
+  palette.add("#FFFFFF");
+  const hex = (r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+  const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const used = [
+    ...[...css.matchAll(/#[0-9A-Fa-f]{6}\b/g)].map((m) => m[0].toUpperCase()),
+    ...[...css.matchAll(/#fff\b/gi)].map(() => "#FFFFFF"),
+    ...[...css.matchAll(/rgba?\((\d+),\s*(\d+),\s*(\d+)/g)].map((m) => hex(m[1], m[2], m[3])),
+  ];
+  assert.ok(used.length > 20, "the sheet's colours were not read");
+  const strays = [...new Set(used.filter((c) => !palette.has(c)))];
+  assert.deepEqual(strays, [], `colours not in the palette: ${strays.join(", ")}`);
+});
