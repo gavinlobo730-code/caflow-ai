@@ -27,10 +27,10 @@ import { SectionPlaceholder } from "@/components/ui/page-frame";
 function UtilisationBar({ pct }: { pct: number }) {
   const clamped = Math.min(100, Math.max(0, pct));
   const color =
-    clamped > 90 ? "bg-red-500" :
-    clamped > 70 ? "bg-amber-400" :
-    clamped < 20 ? "bg-gray-300" :
-    "bg-green-500";
+    clamped > 90 ? "bg-sev-critical" :
+    clamped > 70 ? "bg-sev-medium" :
+    clamped < 20 ? "bg-ps-border-strong" :
+    "bg-sev-ok";
   return (
     <div className="flex items-center gap-2">
       <div className="flex-1 h-1.5 bg-ps-muted rounded-full overflow-hidden">
@@ -127,7 +127,7 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
       <CardContent className="py-4 px-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-600 to-blue-400 text-white flex items-center justify-center text-2xs font-bold shrink-0">
+            <div className="w-8 h-8 rounded-full bg-brand text-white flex items-center justify-center text-2xs font-bold shrink-0">
               {initials}
             </div>
             <div className="min-w-0">
@@ -149,7 +149,7 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
             <button
               onClick={() => onEditCapacity(member)}
               title="Edit capacity"
-              className="p-1 rounded text-ps-disabled hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              className="p-1 rounded text-ps-disabled hover:text-brand hover:bg-brand-surface transition-colors"
             >
               <Pencil size={12} />
             </button>
@@ -180,7 +180,7 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
             <p className="text-3xs text-ps-hint">Active</p>
           </div>
           <div>
-            <p className={`text-lg font-bold ${member.overdue_tasks > 0 ? "text-red-600" : "text-ps-ink"}`}>
+            <p className={`text-lg font-bold ${member.overdue_tasks > 0 ? "text-state-problem" : "text-ps-ink"}`}>
               {member.overdue_tasks}
             </p>
             <p className="text-3xs text-ps-hint">Overdue</p>
@@ -190,7 +190,7 @@ function MemberCard({ member, onEditCapacity }: { member: WorkloadMember; onEdit
             <p className="text-3xs text-ps-hint">This Week</p>
           </div>
           <div>
-            <p className="text-lg font-bold text-green-600">{member.completed_this_week}</p>
+            <p className="text-lg font-bold text-state-ready">{member.completed_this_week}</p>
             <p className="text-3xs text-ps-hint">Completed</p>
           </div>
         </div>
@@ -482,7 +482,7 @@ export default function WorkloadPage() {
             <Card>
               <CardContent className="py-4">
                 <p className="text-xs text-ps-label">Overdue Tasks</p>
-                <p className={`text-2xl font-bold mt-1 ${workload.total_overdue_tasks > 0 ? "text-red-600" : "text-ps-ink"}`}>
+                <p className={`text-2xl font-bold mt-1 ${workload.total_overdue_tasks > 0 ? "text-state-problem" : "text-ps-ink"}`}>
                   {workload.total_overdue_tasks}
                 </p>
               </CardContent>
@@ -490,7 +490,7 @@ export default function WorkloadPage() {
             <Card className={workload.overloaded_count > 0 ? "border-state-problem-border" : ""}>
               <CardContent className="py-4">
                 <p className="text-xs text-ps-label">Overloaded</p>
-                <p className={`text-2xl font-bold mt-1 ${workload.overloaded_count > 0 ? "text-red-600" : "text-ps-ink"}`}>
+                <p className={`text-2xl font-bold mt-1 ${workload.overloaded_count > 0 ? "text-state-problem" : "text-ps-ink"}`}>
                   {workload.overloaded_count}
                 </p>
               </CardContent>
@@ -518,7 +518,7 @@ export default function WorkloadPage() {
               )}
               {underutilised.length > 0 && (
                 <div className="flex items-start gap-2 bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-                  <TrendingDown size={14} className="text-amber-500 mt-0.5 shrink-0" />
+                  <TrendingDown size={14} className="text-state-attention mt-0.5 shrink-0" />
                   <p className="text-sm text-state-attention">
                     <strong>{underutilised.map(m => m.user_name).join(", ")}</strong>
                     {underutilised.length === 1 ? " has" : " have"} low workload and can take on more tasks.

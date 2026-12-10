@@ -89,7 +89,7 @@ export function SignedInNow({ canEnd }: { canEnd: boolean }) {
               {canEnd && !m.is_you && (
                 <Button
                   variant="plain" size="none" onClick={() => signOut(m)} disabled={busyId !== null}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-2.5 py-1 text-xs text-red-600 hover:bg-state-problem-hover disabled:opacity-60"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-state-problem-border px-2.5 py-1 text-xs text-state-problem hover:bg-state-problem-hover disabled:opacity-60"
                 >
                   {busyId === m.user_id ? <Loader2 size={12} className="animate-spin" /> : <LogOut size={12} />} Sign out everywhere
                 </Button>

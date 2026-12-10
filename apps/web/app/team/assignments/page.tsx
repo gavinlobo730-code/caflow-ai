@@ -130,14 +130,14 @@ export default function AssignmentsPage() {
           <ShieldAlert size={14} /> View only. Changing assignments needs the permission to change who is assigned to which client.
         </div>
       )}
-      {error && <div className="text-xs text-red-600 mb-3">{error}</div>}
+      {error && <div className="text-xs text-state-problem mb-3">{error}</div>}
 
       {loading ? (
         <SectionPlaceholder label="Loading assignments" shape="table" cols={3} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
           {/* Staff list */}
-          <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+          <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
             <div className="px-3 py-2 border-b border-ps-border text-2xs font-semibold uppercase tracking-wide text-ps-hint">
               Staff
             </div>
@@ -157,7 +157,7 @@ export default function AssignmentsPage() {
           </div>
 
           {/* Client assignment grid */}
-          <div className="bg-white border border-gray-200 rounded-xl">
+          <div className="bg-white border border-ps-border rounded-xl">
             {!selectedUser ? (
               <p className="px-4 py-10 text-center text-xs text-ps-hint">Select a staff member to manage their clients.</p>
             ) : (
@@ -188,7 +188,7 @@ export default function AssignmentsPage() {
                             <p className="text-2xs text-ps-hint">{c.entity_type}{c.gstin ? ` · ${c.gstin}` : ""}</p>
                           </div>
                           <span className={`flex items-center justify-center w-5 h-5 rounded border ${
-                            on ? "bg-brand border-brand text-white" : "border-gray-300"
+                            on ? "bg-brand border-brand text-white" : "border-ps-border-strong"
                           }`}>
                             {busy === c.id ? <Loader2 size={12} className="animate-spin" /> : on ? <Check size={12} /> : null}
                           </span>

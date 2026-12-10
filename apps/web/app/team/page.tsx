@@ -119,10 +119,10 @@ const BADGE_TONE: Record<MemberBadge["tone"], string> = {
 const ROLES: Role[] = ["Partner", "Manager", "Executive", "Reviewer"];
 
 const ROLE_COLORS: Record<Role, string> = {
-  Partner: "bg-purple-100 text-purple-700",
-  Manager: "bg-blue-100 text-blue-700",
-  Executive: "bg-teal-100 text-teal-700",
-  Reviewer: "bg-ps-muted text-ps-label",
+  Partner: "bg-ps-muted text-ps-body",
+  Manager: "bg-ps-muted text-ps-body",
+  Executive: "bg-ps-muted text-ps-body",
+  Reviewer: "bg-ps-muted text-ps-body",
 };
 
 // ---- Invite Modal ----
@@ -209,8 +209,8 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
     return (
       <Modal title="Invitation Sent" onClose={onClose}>
         <div className="space-y-4 text-center">
-          <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-            <Mail className="w-6 h-6 text-green-600" />
+          <div className="w-12 h-12 rounded-full bg-state-ready-surface flex items-center justify-center mx-auto">
+            <Mail className="w-6 h-6 text-state-ready" />
           </div>
           <p className="text-xs text-ps-label">
             The invitation went to {email}. Its link signs {name} in
@@ -403,7 +403,7 @@ function ActionsMenu({ member, onEdit, onDeactivate, onResend, onResetAuthentica
             <button
               onClick={() => { setOpen(false); onDeactivate(); }}
               className={`w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-ps-bg ${
-                isActive ? "text-state-problem" : "text-green-600"
+                isActive ? "text-state-problem" : "text-state-ready"
               }`}
             >
               <Users className="w-3.5 h-3.5" />
@@ -446,8 +446,8 @@ function RolePermissionsCard() {
   return (
     <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
       <div className="flex items-center gap-2">
-        <div className="w-7 h-7 rounded-lg bg-violet-100 flex items-center justify-center">
-          <Lock className="w-3.5 h-3.5 text-violet-600" />
+        <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
+          <Lock className="w-3.5 h-3.5 text-brand" />
         </div>
         <div>
           <h3 className="text-sm font-semibold text-ps-ink">Role Permissions</h3>
@@ -480,7 +480,7 @@ function RolePermissionsCard() {
                   ))}
                   {denied.map(m => (
                     <div key={m.resource} className="flex items-center gap-1.5 text-xs text-ps-hint">
-                      <span className="w-1.5 h-1.5 rounded-full bg-gray-200 shrink-0" />
+                      <span className="w-1.5 h-1.5 rounded-full bg-ps-border shrink-0" />
                       {m.label}
                     </div>
                   ))}
@@ -591,7 +591,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
   if (activeMembers.length === 0) {
     return (
       <div className="bg-white rounded-xl border border-ps-border p-10 text-center">
-        <Users className="w-8 h-8 text-gray-200 mx-auto mb-2" />
+        <Users className="w-8 h-8 text-ps-border mx-auto mb-2" />
         <p className="text-sm text-ps-hint">No active team members to configure</p>
       </div>
     );
@@ -619,7 +619,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
           <p className="text-xs text-ps-hint mt-0.5">
             What each member can actually reach, read from the server. A role sets
             the starting point; select a member to allow or block anything for
-            that person alone. An <span className="text-orange-600 font-medium">amber</span> cell
+            that person alone. An <span className="text-state-attention font-medium">amber</span> cell
             differs from what their role gives them.
           </p>
           {unreadMembers.length > 0 && (
@@ -717,10 +717,10 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
                               "inline-flex w-5 h-5 rounded items-center justify-center border",
                               enabled
                                 ? overridden
-                                  ? "bg-orange-500 border-orange-500"
+                                  ? "bg-state-attention border-state-attention"
                                   : "bg-brand border-brand"
                                 : overridden
-                                  ? "border-orange-400 border-dashed bg-white"
+                                  ? "border-state-attention border-dashed bg-white"
                                   : "border-ps-border bg-white",
                             ].join(" ")}
                           >
@@ -747,11 +747,11 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
             Access granted (role default)
           </div>
           <div className="flex items-center gap-1.5 text-xs text-ps-label">
-            <span className="w-4 h-4 rounded bg-orange-500 inline-block" />
+            <span className="w-4 h-4 rounded bg-state-attention inline-block" />
             Allowed for this person
           </div>
           <div className="flex items-center gap-1.5 text-xs text-ps-label">
-            <span className="w-4 h-4 rounded border border-dashed border-orange-400 bg-white inline-block" />
+            <span className="w-4 h-4 rounded border border-dashed border-state-attention bg-white inline-block" />
             Blocked for this person
           </div>
           <div className="flex items-center gap-1.5 text-xs text-ps-label">
@@ -971,7 +971,7 @@ export default function TeamPage() {
       label: "Total Members",
       value: members.length,
       icon: Users,
-      gradient: "bg-gradient-to-br from-blue-600 to-blue-500",
+      gradient: "bg-brand",
       // A count is a statement about the firm: while the list is being read, or could not be, it is not made.
       sub: loading || listUnread ? "Active members" : `${activeMembers.length} active`,
     },
@@ -979,21 +979,21 @@ export default function TeamPage() {
       label: "Partners",
       value: partners,
       icon: Shield,
-      gradient: "bg-gradient-to-br from-violet-500 to-purple-600",
+      gradient: "bg-brand",
       sub: "Senior leadership",
     },
     {
       label: "Managers",
       value: managers,
       icon: Users,
-      gradient: "bg-gradient-to-br from-blue-500 to-blue-600",
+      gradient: "bg-brand",
       sub: "Team leads",
     },
     {
       label: "Articles / Staff",
       value: articlesStaff,
       icon: Users,
-      gradient: "bg-gradient-to-br from-amber-400 to-orange-500",
+      gradient: "bg-brand",
       sub: "Support staff",
     },
   ];
@@ -1142,7 +1142,7 @@ export default function TeamPage() {
                               <p className="text-sm font-medium text-ps-ink">
                                 {member.full_name}
                                 {isCurrentUser && (
-                                  <span className="ml-1.5 text-xs text-blue-500 font-normal">(You)</span>
+                                  <span className="ml-1.5 text-xs text-ps-hint font-normal">(You)</span>
                                 )}
                               </p>
                               {employeeOfMember(staffRoster, member.id) && (

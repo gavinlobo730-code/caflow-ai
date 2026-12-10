@@ -64,18 +64,18 @@ interface WorkflowAnalytics {
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const CATEGORY_COLORS: Record<string, string> = {
-  gst:          "bg-green-100 text-green-700",
-  tds:          "bg-blue-100 text-blue-700",
-  onboarding:   "bg-purple-100 text-purple-700",
-  compliance:   "bg-orange-100 text-orange-700",
-  health:       "bg-pink-100 text-pink-700",
-  relationship: "bg-cyan-100 text-cyan-700",
-  lifecycle:    "bg-brand-surface text-brand",
-  income_tax:   "bg-yellow-100 text-yellow-700",
-  payroll:      "bg-teal-100 text-teal-700",
-  mca:          "bg-rose-100 text-rose-700",
-  accounting:   "bg-slate-100 text-slate-700",
-  general:      "bg-gray-100 text-gray-600",
+  gst:          "bg-ps-muted text-ps-body",
+  tds:          "bg-ps-muted text-ps-body",
+  onboarding:   "bg-ps-muted text-ps-body",
+  compliance:   "bg-ps-muted text-ps-body",
+  health:       "bg-ps-muted text-ps-body",
+  relationship: "bg-ps-muted text-ps-body",
+  lifecycle:    "bg-ps-muted text-ps-body",
+  income_tax:   "bg-ps-muted text-ps-body",
+  payroll:      "bg-ps-muted text-ps-body",
+  mca:          "bg-ps-muted text-ps-body",
+  accounting:   "bg-ps-muted text-ps-body",
+  general:      "bg-ps-muted text-ps-body",
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
@@ -200,7 +200,7 @@ export default function WorkflowsPage() {
                 <CheckCircle2 size={14} />
                 Approvals
                 {summary?.pending_approvals ? (
-                  <span className="ml-1 bg-orange-500 text-white text-xs rounded-full px-1.5 py-0.5 font-semibold">
+                  <span className="ml-1 bg-state-attention text-white text-xs rounded-full px-1.5 py-0.5 font-semibold">
                     {summary.pending_approvals}
                   </span>
                 ) : null}
@@ -288,7 +288,7 @@ export default function WorkflowsPage() {
             <SectionPlaceholder label="Loading workflows" shape="cards" rows={6} />
           ) : loadError ? (
             <div className="text-center py-16">
-              <p className="text-sm text-red-600 font-medium">{loadError}</p>
+              <p className="text-sm text-state-problem font-medium">{loadError}</p>
               <button onClick={() => load()} className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">Retry</button>
             </div>
           ) : filtered.length === 0 ? (
@@ -329,7 +329,7 @@ export default function WorkflowsPage() {
                             </span>
                             <span>{analyticsRow?.total_executions ?? template.execution_count} executions</span>
                             {analyticsRow && analyticsRow.total_executions > 0 && (
-                              <span className={analyticsRow.success_rate >= 90 ? "text-green-600" : analyticsRow.success_rate >= 70 ? "text-amber-600" : "text-red-600"}>
+                              <span className={analyticsRow.success_rate >= 90 ? "text-sev-ok" : analyticsRow.success_rate >= 70 ? "text-sev-medium" : "text-sev-critical"}>
                                 {analyticsRow.success_rate}% success
                               </span>
                             )}
@@ -340,7 +340,7 @@ export default function WorkflowsPage() {
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {analyticsRow?.pending_approvals ? (
-                          <span className="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full font-medium">
+                          <span className="text-xs bg-state-attention-surface text-state-attention px-2 py-0.5 rounded-full font-medium">
                             {analyticsRow.pending_approvals} pending
                           </span>
                         ) : null}
@@ -350,7 +350,7 @@ export default function WorkflowsPage() {
                           disabled={toggling === template.id || template.is_system}
                           className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors ${
                             template.is_active
-                              ? "bg-green-50 text-green-700 border-green-200 hover:bg-green-100"
+                              ? "bg-state-ready-surface text-state-ready border-state-ready-border hover:bg-state-ready-hover"
                               : "bg-ps-muted text-ps-label border-ps-border hover:bg-ps-border"
                           } ${template.is_system ? "opacity-50 cursor-not-allowed" : ""}`}
                           title={template.is_system ? "System workflows cannot be toggled" : undefined}
@@ -383,10 +383,10 @@ export default function WorkflowsPage() {
                     <tr key={row.template_id} className={`border-b border-ps-border hover:bg-ps-bg ${i % 2 === 0 ? "" : "bg-ps-bg"}`}>
                       <td className="px-4 py-3 font-medium text-brand">{row.template_name}</td>
                       <td className="px-4 py-3 text-ps-body">{row.total_executions}</td>
-                      <td className="px-4 py-3 text-green-600 font-medium">{row.successful}</td>
-                      <td className="px-4 py-3 text-red-600 font-medium">{row.failed}</td>
+                      <td className="px-4 py-3 text-state-ready font-medium">{row.successful}</td>
+                      <td className="px-4 py-3 text-state-problem font-medium">{row.failed}</td>
                       <td className="px-4 py-3">
-                        <span className={`font-semibold ${row.success_rate >= 90 ? "text-green-600" : row.success_rate >= 70 ? "text-amber-600" : "text-red-600"}`}>
+                        <span className={`font-semibold ${row.success_rate >= 90 ? "text-sev-ok" : row.success_rate >= 70 ? "text-sev-medium" : "text-sev-critical"}`}>
                           {row.success_rate}%
                         </span>
                       </td>
@@ -440,7 +440,7 @@ function WorkflowInstancesTab() {
     completed: "bg-state-ready-surface text-state-ready",
     failed: "bg-state-problem-surface text-state-problem",
     running: "bg-state-working-surface text-state-working",
-    pending: "bg-gray-100 text-gray-600",
+    pending: "bg-ps-muted text-ps-label",
     cancelled: "bg-state-done-surface text-state-done",
     waiting_approval: "bg-state-attention-surface text-state-attention",
     // A run waiting out a delay step (POST-A-204): the per-minute tick takes it up when its moment has passed.
@@ -466,7 +466,7 @@ function WorkflowInstancesTab() {
         <SectionPlaceholder label="Loading workflow runs" rows={6} cols={5} />
       ) : loadError ? (
         <div className="text-center py-12">
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button onClick={() => load()} className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">Retry</button>
         </div>
       ) : instances.length === 0 ? (
@@ -487,7 +487,7 @@ function WorkflowInstancesTab() {
                   <td className="px-4 py-3 font-mono text-xs text-ps-label">{inst.id.slice(0,12)}...</td>
                   <td className="px-4 py-3 text-ps-body">{TRIGGER_LABELS[inst.trigger_event] || inst.trigger_event}</td>
                   <td className="px-4 py-3">
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${STATUS_STYLES[inst.status] || "bg-gray-100 text-gray-600"}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium capitalize ${STATUS_STYLES[inst.status] || "bg-ps-muted text-ps-label"}`}>
                       {inst.status.replace("_"," ")}
                     </span>
                   </td>
