@@ -161,6 +161,9 @@ const SUPPLIER_SENTENCES = [
   /^"Name is required"$/, /^gstinIssue$/, /^removed$/,
   /^"Opening balance must be an amount in rupees, "\s*\+\s*"e\.g\. 125000 or 125000\.50 \(commas only where an amount is usually grouped, as in 1,25,000\)\."$/,
   /^"TDS rate must be a percentage, e\.g\. 10 or 7\.5\."$/, /^"Treaty rate must be a percentage, e\.g\. 10 or 7\.5\."$/,
+  // The credit limit and the payment terms, with the form since POST-A-678 merged the firm's Supplier Master into it.
+  /^"Credit limit must be an amount in rupees, e\.g\. 500000 or 500000\.50 "\s*\+\s*"\(commas only where an amount is usually grouped, as in 5,00,000\)\."$/,
+  /^"Payment terms must be a whole number of days, such as 30, or blank where none are agreed\."$/,
   /^"Withholding nil on business profits rests on the payee having no permanent establishment in India — tick the no-PE declaration, or choose a different nature of income\."$/,
   /^dup\.duplicate_reason\s*\?\?\s*"Not added — [^"]*"$/,
 ];

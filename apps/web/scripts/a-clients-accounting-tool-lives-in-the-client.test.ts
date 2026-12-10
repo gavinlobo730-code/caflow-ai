@@ -127,3 +127,24 @@ test("the retainers are the practice's own billing, so they are in My practice a
   assert.match(read("lib/workspace/routeOwnership.ts"), /pathname\.startsWith\("\/accounting\/retainer"\)\) return "practice";/);
   assert.match(read("app/accounting/retainer/page.tsx"), /back=\{\{ href: "\/practice", label: "My practice" \}\}/);
 });
+
+test("the Supplier Master is merged into the client's Vendors, which keeps what only it had", () => {
+  // The firm screen was one client's suppliers behind a picker: a second copy of the Vendors form. What it alone had comes with it.
+  const vendors = read("components/purchases/PurchaseVendors.tsx");
+  assert.match(vendors, /aria-label="Credit Limit \(₹\)"/, "the Vendors form takes no credit limit");
+  assert.match(vendors, /aria-label="Payment Terms \(days\)"/, "the Vendors form takes no payment terms");
+  assert.match(vendors, /credit_limit_paise: edited\(creditLimitPaise, was\?\.credit_limit_paise\)/);
+  assert.match(vendors, /credit_days: edited\(creditDaysNumber, was\?\.credit_days\)/);
+  assert.match(vendors, /computeTdsAmount\(\{/, "the bill calculator does not ask the server's TDS engine");
+  assert.match(vendors, /listTdsSections\(\)/, "the section list is not the server's");
+  assert.match(vendors, /\.filter\(\(sec\) => sec\.vendor_eligible \?\? true\)/);
+  assert.doesNotMatch(read("components/purchases/purchasesShared.tsx"), /export const TDS_SECTIONS = \[/,
+    "a fixed list of sections is back beside the server's");
+  // …and the firm's address only says where it went.
+  const old = read("app/accounting/suppliers/page.tsx");
+  assert.match(old, /<MovedToClientWorkspace\s+feature="Supplier Master"\s+section="Purchases"\s+tab="Vendors"/);
+  assert.doesNotMatch(old, /api\.vendors|tds_section|useState/, "the firm's supplier address holds a form again");
+  assert.doesNotMatch(read("components/panels/AccountingPanel.tsx"), /href: "\/accounting\/suppliers"/);
+  assert.doesNotMatch(read("app/accounting/page.tsx"), /href: "\/accounting\/suppliers"/);
+  assert.doesNotMatch(read("lib/navigation/screens.ts"), /firm\("\/accounting\/suppliers"/);
+});

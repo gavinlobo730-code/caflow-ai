@@ -70,17 +70,10 @@ const SCREENS: Screen[] = [
     file: "components/purchases/PurchaseVendors.tsx",
     from: "const fields = {",
     to: "const result = editingVendor",
+    // The credit limit and the payment terms came with the firm's Supplier Master, merged here by POST-A-678 (11-12-2026).
     clearable: ["email", "phone", "residential_status", "gst_registration_status", "country_of_residence", "section_195_nature_of_income",
-                "non_resident_payee_class", "treaty_rate_bps"],
+                "non_resident_payee_class", "treaty_rate_bps", "credit_limit_paise", "credit_days"],
     identifiers: [{ key: "gstin", label: "GSTIN" }, { key: "pan", label: "PAN" }, { key: "tax_identification_number", label: "tax identification number" }],
-  },
-  {
-    name: "the firm's supplier screen",
-    file: "app/accounting/suppliers/page.tsx",
-    from: "const body: VendorWrite = {",
-    to: "try {",
-    clearable: ["gst_registration_status"],
-    identifiers: [{ key: "gstin", label: "GSTIN" }, { key: "pan", label: "PAN" }],
   },
   {
     name: "the bank-account form",
@@ -155,12 +148,14 @@ test("the customer form does not refuse an emptied PAN or TAN, which no return r
 });
 
 test("the bank-account form keeps its ledger link and refuses emptying one on file", () => {
-  const body = region(SCREENS[3]);
+  const body = region(SCREENS.find((s) => s.file === "components/banking/AccountsPanel.tsx")!);
   assert.match(valueOf(body, "coa_account_id") ?? "", /^coaId \|\| undefined$/, "the edit sends an emptied ledger link as something other than nothing");
   assert.match(read("components/banking/AccountsPanel.tsx"), /if \(editing && account\?\.coa_account_id && !coaId\)/, "an emptied ledger link on file is not refused");
 });
 
-test("the firm's supplier screen shows a credit limit of 0 as 0, so a Save does not read it as no limit", () => {
-  const src = read("app/accounting/suppliers/page.tsx");
-  assert.match(src, /credit_limit_rs: v\.credit_limit_paise != null \?/, "a limit of 0 opens as a blank box, which the route now clears to 'no limit'");
+test("the supplier form shows a credit limit of 0 as 0, so a Save does not read it as no limit", () => {
+  // The firm's Supplier Master held this until POST-A-678 merged it into the client's Vendors form.
+  const src = read("components/purchases/PurchaseVendors.tsx");
+  assert.match(src, /setCreditLimit\(v\.credit_limit_paise != null \?/, "a limit of 0 opens as a blank box, which the route now clears to 'no limit'");
+  assert.match(src, /setCreditDays\(v\.credit_days != null \?/, "payment terms of 0 days open as a blank box, which the route now clears to 'not confirmed'");
 });

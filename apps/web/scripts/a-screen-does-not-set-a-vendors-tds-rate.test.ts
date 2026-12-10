@@ -148,7 +148,10 @@ test("the supplier master offers no section the engine cannot price", () => {
   // exactly that — so every bill from such a vendor was refused, while the
   // calculator beside the picker showed the manual rate's arithmetic and
   // taught the CA it worked.
-  const page = code(fs.readFileSync(path.join(WEB, "app/accounting/suppliers/page.tsx"), "utf8"));
+  // The supplier master is the client's Vendors form since POST-A-678 merged the firm's screen into it (11-12-2026), and its section
+  // list is the server's, read with its names from components/purchases/purchasesShared.tsx.
+  const page = code(fs.readFileSync(path.join(WEB, "components/purchases/PurchaseVendors.tsx"), "utf8"))
+    + code(fs.readFileSync(path.join(WEB, "components/purchases/purchasesShared.tsx"), "utf8"));
   assert.ok(!/["']other["']/.test(page), (
     "the supplier master offers a section outside the registry again. Every " +
     "deduction is under a section; `tds_applicable` with no section is a 422 " +

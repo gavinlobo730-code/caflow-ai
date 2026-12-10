@@ -162,16 +162,17 @@ export const scenarios = [
     },
   },
   {
+    // The firm's Supplier Master until POST-A-678 (11-12-2026) merged it into a client's Purchases, Vendors.
     id: "the-supplier-master-says-a-refused-new-supplier",
-    title: "Accounting > Suppliers: a new supplier, refused by the server, says the server's sentence",
+    title: "Purchases > Vendors: a new supplier, refused by the server, says the server's sentence",
     async run(env) {
       const { page } = env;
-      await page.goto(`${env.base}/accounting/suppliers/`, { waitUntil: "networkidle" });
-      await page.getByLabel("Client").first().click();
-      await page.locator("[role=listbox] [role=option]").first().click();
-      await page.getByRole("button", { name: /Add Supplier/ }).first().click();
-      await page.getByLabel("Supplier Name").fill("ABC Contractors Pvt Ltd");
-      await refusedAt(env, /api\/vendors/, page.getByRole("button", { name: "Save Supplier" }), { what: "a new supplier" });
+      await page.goto(env.at("/purchases/?tab=vendors"), { waitUntil: "networkidle" });
+      await page.getByRole("button", { name: "Add Vendor" }).first().click();
+      await page.getByLabel("Name", { exact: true }).fill("ABC Contractors Pvt Ltd");
+      // The form's own Add Vendor, not the toolbar's or the empty state's.
+      const form = page.locator("div.bg-white.rounded-xl.border").filter({ has: page.getByRole("heading", { name: "New Vendor" }) });
+      await refusedAt(env, /api\/vendors/, form.getByRole("button", { name: "Add Vendor", exact: true }), { what: "a new supplier" });
     },
   },
   {

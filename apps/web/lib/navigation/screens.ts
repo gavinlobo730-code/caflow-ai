@@ -136,7 +136,6 @@ export const SCREENS: Screen[] = [
   firm("/accounting/schedule-iii", "Schedule III statements", "Accounting",
     ["schedule 3", "balance sheet", "profit and loss", "p&l", "section 129", "statements"]),
   firm("/accounting/schedule-iii-mapping", "Schedule III account mapping", "Accounting", ["map accounts", "schedule 3 mapping"]),
-  firm("/accounting/suppliers", "Suppliers (firm)", "Accounting", ["vendors", "creditors"]),
 
   // ── GST ───────────────────────────────────────────────────────────────────
   firm("/gst", "GST", "GST", ["goods and services tax"]),
@@ -245,7 +244,8 @@ export const SCREENS: Screen[] = [
   client("bank", "Bank", "Client", ["statement", "reconciliation", "brs", "pass book"]),
   client("sales", "Sales", "Client", ["invoices", "customers", "receipts"]),
   // The MSME §43B(h) working is a tab here since POST-A-678, so the words a CA types for it find the client's Purchases.
-  client("purchases", "Purchases", "Client", ["bills", "vendors", "payments", "43b(h)", "43bh", "msme", "micro small", "msmed", "section 43b"]),
+  client("purchases", "Purchases", "Client", ["bills", "vendors", "payments", "43b(h)", "43bh", "msme", "micro small", "msmed", "section 43b",
+    "suppliers", "supplier master", "creditors", "credit limit", "payment terms"]),
   client("inventory", "Inventory", "Client", ["stock", "godown", "batch", "reorder"]),
   client("fixed-assets", "Fixed assets", "Client", ["depreciation", "schedule ii", "wdv", "block"]),
   client("payroll", "Payroll", "Client", ["salary", "pf", "esi", "payslip"]),
@@ -331,6 +331,9 @@ export const UNLISTED: Record<string, string> = {
     "the words a CA types for it are on the client's Accounting above",
   "/accounting/msme-tracker":
     "it only says where MSME §43B(h) went (a tab of the client's Purchases since POST-A-678), for an old link; " +
+    "the words a CA types for it are on the client's Purchases above",
+  "/accounting/suppliers":
+    "it only says where the Supplier Master went (the Vendors of the client's Purchases since POST-A-678), for an old link; " +
     "the words a CA types for it are on the client's Purchases above",
 };
 
