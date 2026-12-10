@@ -296,7 +296,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
               : "Point at a journal already posted for the reclaim and name the reversal it brings back. Refused if it would reclaim more than that reversal still has outstanding — credit can only come back once."}
           </p>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="text-2xs text-ps-label">
               Journal entry id
               <input value={journalId} onChange={(e) => setJournalId(e.target.value)}
@@ -354,7 +354,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             </label>
           </div>
 
-          <div className="grid grid-cols-4 gap-3">
+          <div className="grid grid-cols-4 gap-3 max-sm:grid-cols-1">
             {HEADS.map((h) => {
               const bad = (amounts[h.key] ?? "").trim() !== ""
                 && paiseFromRupeeInput(amounts[h.key] ?? "") === null;

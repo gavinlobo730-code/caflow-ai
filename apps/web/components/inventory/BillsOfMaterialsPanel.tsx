@@ -295,7 +295,7 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
       <div className="space-y-3">
         {error && <Callout tone="problem">{error}</Callout>}
         {readOnly && <Callout tone="attention">An archived recipe is kept and readable, and is not edited.</Callout>}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Makes</span>
             <select value={finished} onChange={(e) => setFinished(e.target.value)} disabled={Boolean(recipe)} className={INPUT}>

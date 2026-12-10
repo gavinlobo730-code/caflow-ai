@@ -211,7 +211,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">Register Company</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             {(([
               { key: "cin", placeholder: "CIN (e.g. U74999MH2020PTC123456)", maxLength: 21 },
               { key: "company_name", placeholder: "Company Name" },
@@ -241,7 +241,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
             )))}
             <input placeholder="Registered Address" aria-label="Registered address" value={form.registered_address}
               onChange={(e) => setForm((f) => ({ ...f, registered_address: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2" />
+              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
             <select aria-label="Company type" value={form.company_type} onChange={(e) => setForm((f) => ({ ...f, company_type: e.target.value }))}
               className="border rounded px-3 py-1.5 text-sm">
               {["PVT", "PUB", "OPC", "LLP"].map((t) => <option key={t}>{t}</option>)}
@@ -333,7 +333,7 @@ function CompanyDatesForm({ company, onClose, onSaved }: {
   return (
     <div className="border rounded p-4 space-y-3 bg-ps-bg mt-3">
       <p className="text-sm font-medium">{company.company_name as string}: AGM and incorporation</p>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label htmlFor="mca-company-agm" className="block text-xs text-ps-label mb-1">Last AGM held on</label>
           <DateInput id="mca-company-agm" aria-label="Last AGM held on" value={agm} onChange={(v) => setAgm(v)}
@@ -497,7 +497,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">Add Director</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             {(([
               { key: "din", placeholder: "DIN (8 digits) *", maxLength: 8, required: true },
               { key: "name", placeholder: "Full Name *", required: true },
@@ -842,7 +842,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">Create Filing</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <select aria-label="Form" value={form.form_type} onChange={(e) => setForm((f) => ({ ...f, form_type: e.target.value }))}
               className="border rounded px-3 py-1.5 text-sm">
               <option value="">Select Form</option>
@@ -982,7 +982,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
               portal. Verify the SRN before confirming.
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <input placeholder="SRN (required)" aria-label="SRN (required)" value={srn}
               onChange={(e) => setSrn(e.target.value)}
               className="border rounded px-3 py-1.5 text-sm font-mono" />

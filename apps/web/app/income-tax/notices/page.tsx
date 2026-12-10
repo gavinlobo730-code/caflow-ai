@@ -183,7 +183,7 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
               ariaLabel="Client"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>Notice Type</label>
               <Combobox<string>
@@ -203,7 +203,7 @@ function AddModal({ clients, presetClientId, onClose, onAdded }: {
               <YearPicker kind="ay" value={form.assessmentYear} onChange={v => upd({ assessmentYear: v })} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="notice-date-received" className={lbl}>Date Received *</label>
               <DateInput id="notice-date-received" value={form.dateReceived} onChange={v => upd({ dateReceived: v })} onStateChange={dates.watch("received", "Date received")} className={inputCls} />

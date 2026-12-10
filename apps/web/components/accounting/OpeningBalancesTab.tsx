@@ -435,7 +435,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
                 </span>
               </label>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <label className="text-xs block">
                   <span className="block text-ps-body font-medium mb-1">Document date *</span>
                   <DateInput id="opening-doc-date" value={form.document_date}

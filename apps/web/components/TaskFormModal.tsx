@@ -167,7 +167,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
           )}
 
           {/* Priority + Due Date */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Priority</label>
               <select aria-label="Priority"

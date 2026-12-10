@@ -899,7 +899,7 @@ function AdjustStockModal({
             Currently {fmtQty(item.stock_qty_units)} on hand. This posts a journal entry immediately — review the details before saving.
           </p>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Direction</label>
               <select aria-label="Direction" value={direction} onChange={(e) => onDirectionChange(e.target.value as "increase" | "decrease")}
@@ -933,7 +933,7 @@ function AdjustStockModal({
             </label>
           )}
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="stock-adjust-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
               <DateInput id="stock-adjust-date" value={adjustmentDate} onChange={setAdjustmentDate} onStateChange={dates.watch("adjustmentDate", "Date")}
@@ -1053,7 +1053,7 @@ function NrvWritedownModal({
             on {fmtQty(qty)} units on hand.
           </p>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Net realisable value / unit (₹) *</label>
               <input aria-label="Net realisable value / unit (₹)" type="text" inputMode="decimal" value={nrvPerUnit} onChange={(e) => setNrvPerUnit(e.target.value)}

@@ -424,7 +424,7 @@ function ProjectModal({ clientId, onClose, onSaved }: {
       <Field label="Project name">
         <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Reference (optional)">
           <input value={code} onChange={(e) => setCode(e.target.value)} className={INPUT} />
         </Field>
@@ -435,7 +435,7 @@ function ProjectModal({ clientId, onClose, onSaved }: {
       {/* Both OPTIONAL and never defaulted here. The completion schedule
           measures against the ORIGINAL approval, and the server names a project
           with neither rather than reporting it as on track. */}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Approved completion date" hint="As originally approved — blank if there is none">
           <DateInput aria-label="Approved completion date" anchor={started || null} notBefore={started || null} value={approvedDate} onChange={setApprovedDate}
             onStateChange={dates.watch("approved", "Approved completion date")} className={INPUT} />
@@ -493,7 +493,7 @@ function CostModal({ clientId, project, onClose, onSaved }: {
         <input value={description} onChange={(e) => setDescription(e.target.value)}
           placeholder="Contractor running bill" className={INPUT} />
       </Field>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Field label="Amount (₹)">
           <input value={amount} inputMode="decimal" onChange={(e) => setAmount(e.target.value)}
             className={`${INPUT} text-right tabular-nums`} />

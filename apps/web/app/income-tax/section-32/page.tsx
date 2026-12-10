@@ -509,7 +509,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
                  placeholder="Plant &amp; Machinery 15%" />
         </label>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block text-xs font-medium text-ps-label">
             Rate (%)
             <input className={input} type="number" min={0} max={100} step={1}

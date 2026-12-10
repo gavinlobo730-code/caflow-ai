@@ -306,8 +306,8 @@ export function CustomerFormModal({
 
   return (
     <Modal key="form" title={existing ? "Edit Customer" : "Add Customer"} onClose={() => { if (!saving) (onClose)(); }} maxWidthClass="max-w-2xl">
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
+        <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">
           <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
           <input aria-label="Name" autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="ABC Pvt Ltd" className={inputCls} />
         </div>

@@ -113,8 +113,8 @@ function LedgerDialog({ account, onClose, onSaved }:
         </Button>
       </>}>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="col-span-2 max-sm:col-span-1">
             <label htmlFor={nameId} className="block text-2xs font-medium text-ps-label mb-1">Ledger name</label>
             <input id={nameId} name="name" className="w-full border border-ps-border rounded-lg px-3 py-2 text-xs"
                    value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />

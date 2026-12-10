@@ -233,7 +233,7 @@ export function SalaryWorksheet({
               <Trash2 size={14} />
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             {([["Salary — §17(1) (₹)", "salary"], ["Profits in lieu — §17(3) (₹)", "profitsInLieu"],
                ["Professional tax (₹)", "professionalTax"]] as [string, keyof Emp][]).map(([label, field]) => (
               <div key={field}>
@@ -322,7 +322,7 @@ export function SalaryWorksheet({
 
       <div className="border border-ps-border rounded-lg p-3 space-y-2">
         <p className="text-2xs font-semibold text-ps-body">House rent allowance — §10(13A), for the year</p>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
           {([["Basic + DA (₹)", "basic"], ["HRA received (₹)", "received"],
              ["Rent paid (₹)", "rent"]] as [string, "basic" | "received" | "rent"][]).map(([label, field]) => (
             <div key={field}>

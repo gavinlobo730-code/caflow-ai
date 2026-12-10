@@ -201,7 +201,7 @@ function EntityFormModal({
           ))}
         </select>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-gray-600 font-medium">PAN</label>
           <input aria-label="PAN"
@@ -223,7 +223,7 @@ function EntityFormModal({
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-gray-600 font-medium">Email</label>
           <input aria-label="Email"

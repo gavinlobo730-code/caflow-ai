@@ -321,7 +321,7 @@ export default function TaskTemplatesPage() {
                   placeholder="Brief description of this template"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Default Priority</label>
                   <select aria-label="Default Priority"

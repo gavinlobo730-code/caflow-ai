@@ -189,7 +189,7 @@ export function AssetMovements({ assetId, onMoved }: {
         </ul>
       )}
       {open && (
-        <div className="mt-2 grid grid-cols-2 gap-2 bg-white border border-ps-border rounded-lg p-3">
+        <div className="mt-2 grid grid-cols-2 gap-2 bg-white border border-ps-border rounded-lg p-3 max-sm:grid-cols-1">
           <label className="flex flex-col gap-1">
             <span className="text-ps-label">Moved on</span>
             <DateInput id={`asset-moved-on-${assetId}`} value={form.moved_on} notAfter={todayIstISO()}
@@ -211,8 +211,8 @@ export function AssetMovements({ assetId, onMoved }: {
             <input aria-label="Note (optional)" maxLength={500} value={form.note} onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
               className="border border-ps-border rounded px-2 py-1" />
           </label>
-          {error && <p role="alert" className="col-span-2 text-2xs text-state-problem">{error}</p>}
-          <div className="col-span-2 flex gap-2">
+          {error && <p role="alert" className="col-span-2 max-sm:col-span-1 text-2xs text-state-problem">{error}</p>}
+          <div className="col-span-2 max-sm:col-span-1 flex gap-2">
             <Button variant="plain" size="none" onClick={() => record()} disabled={saving}
               className="px-3 py-1 bg-brand text-white rounded text-2xs disabled:opacity-50">{saving ? "Recording…" : "Record the movement"}</Button>
             <button type="button" onClick={() => setOpen(false)} disabled={saving} className="px-3 py-1 border rounded text-2xs disabled:opacity-50">Cancel</button>

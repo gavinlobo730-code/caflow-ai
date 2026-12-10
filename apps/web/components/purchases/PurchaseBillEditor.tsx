@@ -1379,8 +1379,8 @@ export function PurchaseBillEditor({
 
         {/* Party + metadata */}
         <section className="bg-white rounded-xl border border-ps-border p-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
               <VendorLookup vendors={vendors} recent={recentVendors} value={vendorId} onChange={onVendorChange} ariaLabel="Vendor" disabled={isEdit} />
               {isEdit && <p className="mt-1 text-3xs text-ps-hint">Vendor can&apos;t be changed once a bill exists — it&apos;s locked to the TDS section resolved at creation.</p>}
@@ -1422,7 +1422,7 @@ export function PurchaseBillEditor({
                 {isEdit ? "Locked once a bill exists." : "CGST Act §9(3)/(4) — GTA, import of services, notified supplies, or purchases from an unregistered person in a specified category."}
               </p>
             </div>
-            <div className="col-span-2 lg:col-span-4">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-4">
               <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
               <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
@@ -1430,7 +1430,7 @@ export function PurchaseBillEditor({
           </div>
 
           {mcActive && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
                 <select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}
@@ -1481,7 +1481,7 @@ export function PurchaseBillEditor({
               portal. These three can still be edited after the bill is received,
               because the remittance happens later.
             </p>
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 mt-3 max-sm:grid-cols-1">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">
                   Form 15CA acknowledgement no.

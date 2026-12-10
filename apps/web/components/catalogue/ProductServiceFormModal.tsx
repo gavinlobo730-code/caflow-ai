@@ -132,7 +132,7 @@ export function ProductServiceFormModal({
         <Field label="Description (optional)">
           <input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Line description shown on the invoice" className={inputCls} />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Kind">
             <select value={form.kind} onChange={(e) => set("kind", e.target.value as CatalogueKind)} className={inputCls}>
               <option value="service">Service</option>
@@ -154,7 +154,7 @@ export function ProductServiceFormModal({
             </datalist>
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="HSN/SAC (optional)">
             <HsnLookup value={form.hsn_sac} onChange={(val) => set("hsn_sac", val)}
               onPick={(p) => { if (p.gst_rate_bps != null) set("gstRate", gstRateToPercent(p.gst_rate_bps)); }}
@@ -166,7 +166,7 @@ export function ProductServiceFormModal({
             </select>
           </Field>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <Field label="Selling price (₹, optional)" error={attempted ? v.errors.rate : undefined}>
             <input type="number" min="0" step="0.01" value={form.rate} onChange={(e) => set("rate", e.target.value)} placeholder="0.00" className={inputCls} />
           </Field>
@@ -179,7 +179,7 @@ export function ProductServiceFormModal({
             Quantity Code (CGST Rule 46(h) only requires UQC for goods) and
             can't carry stock. */}
         {form.kind === "capital_good" && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Unit (optional)">
               <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputCls}>
                 <option value="">— Select —</option>
@@ -192,7 +192,7 @@ export function ProductServiceFormModal({
           </div>
         )}
         {form.kind === "good" && (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Unit (optional)">
               <select value={form.unit} onChange={(e) => set("unit", e.target.value)} className={inputCls}>
                 <option value="">— Select —</option>
@@ -219,7 +219,7 @@ export function ProductServiceFormModal({
             what a CA may TYPE and never what the register holds. Goods only,
             for the same reason the unit itself is. */}
         {form.kind === "good" && (
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <Field label="Alternate unit (optional)">
               {/* Choosing None empties the factor with it. The factor's box is disabled while there is no alternate unit, so a
                   factor left in it could not be cleared by the person, and Save refused with "pick the unit, or clear the

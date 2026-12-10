@@ -410,7 +410,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               disabled={!!editAudit}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>Financial Year</label>
               <YearPicker value={form.financialYear} onChange={v => upd({ financialYear: v })}
@@ -424,7 +424,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               </select>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>Turnover / Gross Receipts (₹)</label>
               <input aria-label="Turnover / Gross Receipts (₹)" type="number" min="0" step="0.01" value={form.turnoverRs} onChange={e => upd({ turnoverRs: e.target.value })} className={inputCls} placeholder="Enter turnover for threshold check" />
@@ -467,7 +467,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
                     missed audit. A cheque or bank draft that is not account payee counts
                     as cash for this test. The answer below states the figures it used.
                   </p>
-                  <div className="grid grid-cols-3 gap-3">
+                  <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label className={lbl}>Cash receipts (₹)</label>
                       <input aria-label="Cash receipts (₹)" type="number" min="0" step="0.01" value={form.cashReceiptsRs} onChange={e => upd({ cashReceiptsRs: e.target.value })} className={inputCls} />
@@ -536,7 +536,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
             <label className={lbl}>Auditor Name</label>
             <input aria-label="Auditor Name" type="text" value={form.auditorName} onChange={e => upd({ auditorName: e.target.value })} className={inputCls} placeholder="CA firm / individual name" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="tax-audit-date" className={lbl}>Audit Date</label>
               <DateInput id="tax-audit-date" notAfter={auditBound} value={form.auditDate} onChange={v => upd({ auditDate: v })} onStateChange={dates.watch("audit", "Audit date", { afterMax: auditBound !== null })} className={inputCls} />
@@ -546,7 +546,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
               <DateInput id="tax-audit-filing-date" anchor={form.auditDate || null} notBefore={form.auditDate || null} notAfter={filingBound} value={form.filingDate} onChange={v => upd({ filingDate: v })} onStateChange={dates.watch("filing", "Filing date", { afterMax: filingBound !== null })} className={inputCls} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={lbl}>UDIN</label>
               <input aria-label="UDIN" type="text" value={form.udin} onChange={e => upd({ udin: e.target.value })} className={inputCls} placeholder="ICAI UDIN" />

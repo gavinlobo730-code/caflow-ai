@@ -415,7 +415,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New TDS Challan</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             {[
               { key: "challan_no", placeholder: "Challan No." },
               { key: "challan_date", placeholder: "Challan date", date: true },
@@ -780,7 +780,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
             finalized payroll runs. All three reconcile the total TDS deducted to the
             General Ledger.
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <select aria-label="Return type" value={computeForm.return_type} onChange={(e) => chooseStatement({ return_type: e.target.value })} disabled={actionInFlight}
               className="border rounded px-3 py-1.5 text-sm disabled:opacity-50">
               <option value="26Q">26Q — Vendor / Non-Salary (residents)</option>
@@ -805,7 +805,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
               className="border rounded px-3 py-1.5 text-sm font-mono" />
             <input placeholder="Deductor Address" aria-label="Deductor address" value={computeForm.deductor_address}
               onChange={(e) => setComputeForm((f) => ({ ...f, deductor_address: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2" />
+              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
           </div>
           {deductorLoading && (
             <LoadingRegion label="Reading the deductor details on file"><SkeletonText lines={3} /></LoadingRegion>
@@ -945,7 +945,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">New TDS Return</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <select aria-label="Return type" value={form.return_type} onChange={(e) => setForm((f) => ({ ...f, return_type: e.target.value }))}
               className="border rounded px-3 py-1.5 text-sm">
               {["24Q", "26Q", "27Q"].map((t) => <option key={t}>{t}</option>)}
@@ -1278,7 +1278,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           <p className="text-sm font-medium">Record a certificate</p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             {[
               { key: "deductee_pan", placeholder: "Deductee PAN" },
               { key: "deductee_name", placeholder: "Deductee Name" },
@@ -1621,7 +1621,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
       {showNew && (
         <div className="border rounded p-4 bg-ps-bg space-y-3">
           {saveError && <p className="text-sm text-state-problem">{saveError}</p>}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <select aria-label="Vendor" value={form.vendor_id} onChange={(e) => setForm((f) => ({ ...f, vendor_id: e.target.value }))}
               className="border rounded px-3 py-1.5 text-sm">
               <option value="">Vendor…</option>
@@ -1648,7 +1648,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
               className="w-full border rounded px-3 py-1.5 text-sm" />
             <input placeholder="Amount it applies up to (₹)" aria-label="Amount the certificate applies up to, in rupees" value={form.ceiling_rupees}
               onChange={(e) => setForm((f) => ({ ...f, ceiling_rupees: e.target.value }))}
-              className="border rounded px-3 py-1.5 text-sm col-span-2" />
+              className="border rounded px-3 py-1.5 text-sm col-span-2 max-sm:col-span-1" />
           </div>
           <div className="flex gap-2 justify-end">
             <button onClick={() => { setShowNew(false); setSaveError(null); }}

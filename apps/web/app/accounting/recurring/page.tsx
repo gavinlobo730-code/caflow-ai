@@ -668,7 +668,7 @@ export default function RecurringPage() {
                 The firm&apos;s accounts could not be read, so none can be chosen below. That is not a firm with no accounts: reload this page to read them.
               </p>
             )}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-dr" className="text-xs font-medium text-ps-body block mb-1">Debit account</label>
                 <select
@@ -695,7 +695,7 @@ export default function RecurringPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-amount" className="text-xs font-medium text-ps-body block mb-1">Amount (₹)</label>
                 <input
@@ -721,7 +721,7 @@ export default function RecurringPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="rj-day" className="text-xs font-medium text-ps-body block mb-1">Day of month</label>
                 <select

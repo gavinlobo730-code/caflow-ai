@@ -344,7 +344,7 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>PAN
           <input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
             maxLength={10} aria-invalid={removedAt("pan") ? true : undefined}
@@ -525,7 +525,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Last working day
           <DateInput id="drawer-last-working-day" value={leavingDate} onChange={setLeavingDate} onStateChange={dates.watch("leaving", "Last working day")}
             className={`${FIELD} mt-1`} />
@@ -584,7 +584,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
         </label>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <Money label="Salary to the last day" value={salaryToLastDay} onChange={setSalaryToLastDay} />
         <Money label="Leave encashment paid" value={leaveAmount} onChange={setLeaveAmount} />
         <label className={LABEL}>Leave days encashed
@@ -797,7 +797,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
           finalised keep the figures they were paid on; a backdated revision creates a
           difference, and settling it is a separate decision — see §89 relief.
         </p>
-        <div className="grid grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
           <label className={LABEL}>Effective from
             <DateInput id="drawer-revision-effective-from" value={effectiveFrom} onChange={setEffectiveFrom} onStateChange={dates.watch("effectiveFrom", "Effective from")}
               className={`${FIELD} mt-1`} />
@@ -815,7 +815,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
           <Money label="Medical" value={medical} onChange={setMedical} />
           <Money label="Special allowance" value={special} onChange={setSpecial} />
           <Money label="Other allowances" value={other} onChange={setOther} />
-          <label className={`${LABEL} col-span-2`}>Reason
+          <label className={`${LABEL} col-span-2 max-sm:col-span-1`}>Reason
             <input value={reason} onChange={(e) => setReason(e.target.value)}
               placeholder="Annual increment, promotion, correction…"
               className={`${FIELD} mt-1`} />
@@ -925,7 +925,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
           Recovered through the payslip AFTER the statutory deductions and only out of
           what is left — PF, ESI, professional tax and TDS are owed to somebody else.
         </p>
-        <div className="grid grid-cols-2 gap-3 mt-3">
+        <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
           <Money label="Principal" value={principal} onChange={setPrincipal} />
           <Money label="Monthly instalment" value={instalment} onChange={setInstalment} />
           <label className={LABEL}>Interest rate %
@@ -940,7 +940,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
             <DateInput id="drawer-loan-started-on" value={startedOn} onChange={setStartedOn} onStateChange={dates.watch("startedOn", "Started on")}
               className={`${FIELD} mt-1`} />
           </label>
-          <label className={`${LABEL} col-span-2`}>Purpose
+          <label className={`${LABEL} col-span-2 max-sm:col-span-1`}>Purpose
             <input value={purpose} onChange={(e) => setPurpose(e.target.value)}
               className={`${FIELD} mt-1`} />
           </label>
@@ -1107,7 +1107,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           Accommodation provided
         </label>
         {accommodation && (
-          <div className="grid grid-cols-2 gap-3 mt-2">
+          <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>City population (lakh)
               <input value={populationLakh} onChange={(e) => setPopulationLakh(e.target.value.replace(/[^0-9]/g, ""))}
                 inputMode="numeric" className={`${FIELD} mt-1`} />
@@ -1132,7 +1132,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           Car provided
         </label>
         {motorCar && (
-          <div className="grid grid-cols-2 gap-3 mt-2">
+          <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>Engine capacity (litres)
               <input value={engineLitres} onChange={(e) => setEngineLitres(e.target.value)}
                 type="text" inputMode="decimal" className={`${FIELD} mt-1`} />
@@ -1162,7 +1162,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
           Loan provided
         </label>
         {loan && (
-          <div className="grid grid-cols-2 gap-3 mt-2">
+          <div className="grid grid-cols-2 gap-3 mt-2 max-sm:grid-cols-1">
             <Money label="Maximum monthly outstanding" value={loanOutstanding} onChange={setLoanOutstanding} />
             <label className={LABEL}>SBI rate %
               <input value={sbiRatePercent} onChange={(e) => setSbiRatePercent(e.target.value)}
@@ -1309,7 +1309,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
         would have been paid had each instalment fallen in its own year.
       </p>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <label className={LABEL}>Year of receipt
           <YearPicker className="mt-1" value={receiptFy} onChange={setReceiptFy} />
         </label>
@@ -1339,7 +1339,7 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
           return — the employer never held it, so it is asked for rather than assumed.
         </p>
         {slices.map((s, i) => (
-          <div key={i} className="grid grid-cols-3 gap-3 mt-2">
+          <div key={i} className="grid grid-cols-3 gap-3 mt-2 max-sm:grid-cols-1">
             <label className={LABEL}>Financial year
               <input value={s.fy} placeholder="2023-24"
                 onChange={(e) => setSlices((v) => v.map((x, n) => n === i ? { ...x, fy: e.target.value } : x))}

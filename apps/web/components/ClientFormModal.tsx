@@ -142,8 +142,8 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
       note={editClient ? "Update client details" : "Register a new client with your firm"}>
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Row 1 */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="col-span-2">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-body mb-1">Client / Business Name *</label>
               <input aria-label="Client / Business Name"
                 required value={form.client_name}
@@ -204,7 +204,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           </label>
 
           {/* Tax IDs */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">PAN *</label>
               <input aria-label="PAN"
@@ -243,7 +243,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           ) : null}
 
           {/* Contact */}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Mobile</label>
               <input aria-label="Mobile"
@@ -274,7 +274,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
             />
           </div>
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">City</label>
               <input aria-label="City"

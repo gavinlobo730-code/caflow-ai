@@ -412,7 +412,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
             </select>
             <p className="text-3xs text-ps-label mt-1">INC-20A, DIR-3 KYC and MSME-1 are not recorded here.</p>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
               {offeredYears.length > 0 && !periodTyped ? (
@@ -438,7 +438,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
               <DateInput id="mca-due-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={dueDate} onChange={setDueDate} onStateChange={dueDates.watch("dueDate", "Due date")} />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Status</label>
               <select aria-label="Status" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={status} onChange={e => {

@@ -138,7 +138,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-label block mb-1">Logo Position</label>
               <select aria-label="Logo Position" value={logoPos} onChange={(e) => setLogoPos(e.target.value as typeof logoPos)} className="w-full text-sm text-ps-ink border border-ps-border rounded-lg px-3 py-2 bg-ps-bg">

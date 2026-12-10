@@ -134,7 +134,7 @@ function MarkFiledDialog({ period, saving, error, onCancel, onConfirm }: {
         against the return and locks the period against further postings that would
         change what was filed.
       </p>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-ps-body block mb-1">ARN from the portal</label>
           <input aria-label="ARN from the portal"
@@ -1407,7 +1407,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           <RegistrationPicker state={reg} id="gstr3b-compute-registration"
             disabled={actionInFlight}
             onChange={() => { setComputeResult(null); setComputeError(null); }} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <input aria-label="GSTR-3B return period to compute (MMYYYY)" placeholder="Period (MMYYYY e.g. 042025)" value={computePeriod}
               onChange={(e) => setComputePeriod(e.target.value)}
               className="w-full border rounded px-3 py-1.5 text-sm" />

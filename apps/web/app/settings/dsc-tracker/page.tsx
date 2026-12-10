@@ -290,7 +290,7 @@ function CorrectDSCModal({ record, onClose, onSaved }: {
           <label className="block text-2xs text-ps-label mb-0.5">PAN</label>
           <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value)} className={field} />
         </div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
           <div>
             <label className="block text-2xs text-ps-label mb-0.5">Issue date</label>
             <DateInput aria-label="Issue date" value={issuedDate} onChange={setIssuedDate} onStateChange={dates.watch("issued", "Issue date")} className={field} />
@@ -373,8 +373,8 @@ function AddDSCModal({ onClose, onAdded }: {
         </Button>
       </>}>
         {err && <Callout tone="problem">{err}</Callout>}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Full Name</label>
             <input aria-label="Full Name" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={holderName} onChange={e => setHolderName(e.target.value)} placeholder="CA / Director name" />
           </div>
@@ -408,7 +408,7 @@ function AddDSCModal({ onClose, onAdded }: {
             <label className="text-xs font-medium text-ps-body block mb-1">Expiry Date</label>
             <DateInput aria-label="Expiry date" anchor={issueDate || null} notBefore={issueDate || null} className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={expiryDate} onChange={setExpiryDate} onStateChange={dates.watch("expiry", "Expiry date")} />
           </div>
-          <div className="col-span-2">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Notes</label>
             <input aria-label="Notes" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Optional" />
           </div>

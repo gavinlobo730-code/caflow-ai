@@ -563,7 +563,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
                 CA's smaller clients actually bank with. */}
             <input aria-label="Bank Name" value={bankName} onChange={(e) => setBankName(e.target.value)} className={inputCls} placeholder="e.g. Saraswat Co-operative Bank" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={labelCls}>Account Number *</label>
               <input aria-label="Account Number" value={accountNo} onChange={(e) => setAccountNo(e.target.value)} disabled={editing} className={`${inputCls} font-mono ${editing ? "bg-ps-bg text-ps-hint" : ""}`} placeholder="50100XXXXXXX" />
@@ -573,7 +573,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
               <input aria-label="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value.toUpperCase())} maxLength={11} className={`${inputCls} font-mono`} placeholder="HDFC0001234" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className={labelCls}>Account Type</label>
               <select aria-label="Account Type" value={accountType} onChange={(e) => setAccountType(e.target.value)} className={inputCls}>
@@ -586,7 +586,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
               <input aria-label={`${openingLabel} (₹)`} type="number" step="0.01" value={openingBal} onChange={(e) => setOpeningBal(e.target.value)} className={inputCls} placeholder="0.00" />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="bank-opening-date" className={labelCls}>
                 Opening Balance Date{openingBal && openingBal !== "0" ? " *" : ""}
@@ -1143,7 +1143,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                       : " — optional; they say this file is the whole period"}
                   </span>
                 </label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                   <input aria-label="Opening balance printed on the statement (₹)" value={openingRs} onChange={(e) => setOpeningRs(e.target.value)}
                          placeholder="Opening e.g. 1,00,000.00" className={inputCls} inputMode="decimal" />
                   <input aria-label="Closing balance printed on the statement (₹)" value={closingRs} onChange={(e) => setClosingRs(e.target.value)}
@@ -1196,7 +1196,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-x-4 gap-y-2">
+                <div className="grid grid-cols-2 gap-x-4 gap-y-2 max-sm:grid-cols-1">
                   {MAPPING_FIELDS.map((f) => (
                     <div key={f.key}>
                       <label className="block text-2xs font-medium text-ps-label">

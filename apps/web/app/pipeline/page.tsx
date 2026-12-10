@@ -433,7 +433,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
           </div>
 
           {/* Phone + Email */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Phone *
@@ -480,7 +480,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
           </div>
 
           {/* Entity Type + Source */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Entity Type *
@@ -536,7 +536,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
           </div>
 
           {/* Dates */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">
                 Last Contact Date

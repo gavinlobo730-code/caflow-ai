@@ -224,9 +224,9 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
           Regular outstanding, and EPFO will block next month.
         </p>
       )}
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
         {isEpf && (
-          <div className="col-span-3">
+          <div className="col-span-3 max-sm:col-span-1">
             <label className="block text-3xs text-ps-label mb-0.5">
               Return type
             </label>

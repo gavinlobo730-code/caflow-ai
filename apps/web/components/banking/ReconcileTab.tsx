@@ -450,8 +450,8 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
       {showNew && (
         <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
           <p className="text-xs font-semibold text-ps-body">Open a reconciliation</p>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="block col-span-2">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <label className="block col-span-2 max-sm:col-span-1">
               <span className="text-2xs font-medium text-ps-label">Bank account</span>
               <select value={form.bank_account_id} onChange={(e) => setForm((f) => ({ ...f, bank_account_id: e.target.value }))} className="mt-1 w-full px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand">
                 <option value="">— Select bank account —</option>

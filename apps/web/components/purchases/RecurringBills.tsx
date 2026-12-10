@@ -595,12 +595,12 @@ function RecurringBillEditor({
         <div className="space-y-4">
           {err && <Callout tone="problem">{err}</Callout>}
 
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
               <VendorLookup vendors={vendors} recent={recentVendors} value={vendorId} onChange={setVendorId} ariaLabel="Vendor" />
             </div>
-            <div className="col-span-2 lg:col-span-2">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
               <input aria-label="Name" value={title} onChange={(e) => setTitle(e.target.value)}
                 placeholder="Office rent — Andheri"
@@ -625,7 +625,7 @@ function RecurringBillEditor({
                 onStateChange={dates.watch("end", "Stop after")}
                 className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
             </div>
-            <div className="col-span-2 lg:col-span-3 flex flex-wrap gap-4 pt-1">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-3 flex flex-wrap gap-4 pt-1">
               <label className="flex items-center gap-2 text-xs text-ps-label">
                 <input type="checkbox" checked={interState} onChange={(e) => setInterState(e.target.checked)} />
                 Inter-state supply (IGST)
@@ -648,8 +648,8 @@ function RecurringBillEditor({
             <div className="divide-y divide-ps-border">
               {lines.map((l, i) => (
                 <div key={i} className="p-3 space-y-2">
-                  <div className="grid grid-cols-2 lg:grid-cols-6 gap-2">
-                    <div className="col-span-2">
+                  <div className="grid grid-cols-2 lg:grid-cols-6 gap-2 max-sm:grid-cols-1">
+                    <div className="col-span-2 max-sm:col-span-1">
                       <label className="block text-3xs text-ps-hint mb-1">Product / Service *</label>
                       <EntityLookup
                         items={catalogue}
@@ -663,7 +663,7 @@ function RecurringBillEditor({
                         ariaLabel={`Product or service for line ${i + 1}`}
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="col-span-2 max-sm:col-span-1">
                       <label className="block text-3xs text-ps-hint mb-1">Description</label>
                       <input aria-label="Description" value={l.description} onChange={(e) => setLine(i, { description: e.target.value })}
                         className="w-full px-2 py-1 text-xs border border-ps-border rounded-md focus:outline-none focus:ring-2 focus:ring-brand" />
