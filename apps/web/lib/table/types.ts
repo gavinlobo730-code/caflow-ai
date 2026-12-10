@@ -31,6 +31,10 @@ export interface Column<T> {
   width?: string;
   /** Pin as the sticky first column on horizontal scroll. */
   sticky?: boolean;
+  /** On a phone, where each row is a card, this column is the card's title.
+   *  Default: the first visible column. For a list whose first column is often
+   *  blank (an optional reference), so a card is not titled with a dash. */
+  cardTitle?: boolean;
   /** Override the CSV export value (default: String(accessor(row))). */
   exportValue?: (row: T) => string | number;
   className?: string;

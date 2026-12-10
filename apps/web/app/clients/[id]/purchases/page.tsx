@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { usePermissions } from "@/lib/auth/AuthContext";
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useTabInView } from "@/lib/ui/tabInView";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Upload, AlertCircle, AlertTriangle, CheckCircle, Trash2, X, Paperclip, MoreHorizontal } from "lucide-react";
 import { PurchaseBillViewDrawer } from "@/components/purchases/PurchaseBillViewDrawer";
@@ -147,6 +148,9 @@ export default function PurchasesPage() {
   // so switching year on one tab carries to the next instead of resetting.
   const [financialYear, setFinancialYear] = useState(getCurrentFinancialYear());
   const [tab, setTab] = useState<PurchaseTab>("bills");
+  // On a phone the tab strip scrolls; keep the open tab in view (the strip moves, never the page).
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useTabInView(tabStrip, tab);
   // ACC-22 — a ledger row's drill-through arrives as ?tab=<id>&doc=<uuid>. The
   // tab is validated against this screen's own TABS rather than trusted; the
   // document id rings the row. Read in an effect because this page is part of
@@ -181,11 +185,11 @@ export default function PurchasesPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
-              key={t.id}
+              key={t.id} data-active={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"
@@ -722,7 +726,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
   const billColumns: Column<PurchaseBillRow>[] = useMemo(() => [
     { key: "our_reference", header: "Our Ref", accessor: (b) => b.our_reference ?? "", searchable: true,
       render: (b) => <span className="font-mono text-3xs text-ps-label">{b.our_reference ?? "—"}</span> },
-    { key: "bill_no", header: "Vendor Invoice", accessor: (b) => b.bill_no ?? "", searchable: true,
+    { key: "bill_no", header: "Vendor Invoice", accessor: (b) => b.bill_no ?? "", searchable: true, cardTitle: true,
       render: (b) => (
         <span className="text-ps-label inline-flex items-center gap-1">
           {b.bill_no ?? "—"}

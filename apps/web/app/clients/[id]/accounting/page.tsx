@@ -764,7 +764,7 @@ function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDril
   const columns: Column<Account>[] = [
     { key: "account_code", header: "Code", accessor: (a) => a.account_code, searchable: true, sortable: true, sticky: true, hideable: false, width: "6rem",
       render: (a) => <span className="font-mono text-ps-label">{a.account_code}</span> },
-    { key: "account_name", header: "Account", accessor: (a) => a.account_name, searchable: true, sortable: true,
+    { key: "account_name", header: "Account", accessor: (a) => a.account_name, searchable: true, sortable: true, cardTitle: true,
       render: (a) => <span className="font-medium text-ps-ink">{a.account_name}</span> },
     { key: "account_type", header: "Type", accessor: (a) => a.account_type, sortable: true,
       render: (a) => <span className={`text-3xs font-semibold px-2 py-0.5 rounded-full ${TYPE_COLORS[a.account_type] ?? "text-ps-label bg-ps-muted"}`}>{a.account_type}</span> },

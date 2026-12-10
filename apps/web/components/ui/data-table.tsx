@@ -21,6 +21,7 @@ import { emptyKind, FILTERED_EMPTY } from "@/lib/table/emptyKind";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { toCsv } from "@/lib/table/process";
+import { cardTitleKey } from "@/lib/table/cardTitle";
 import { isFromInteractiveControl, rowKeyAction, stepIndex } from "@/lib/table/rowKeyboard";
 import type { BulkAction, Column, FilterDef, SortState } from "@/lib/table/types";
 // The CSV writer MOVED to `lib/export/csv.ts`, which is now the one place a
@@ -92,7 +93,7 @@ function ColumnResizer({
       onDoubleClick={(e) => { e.stopPropagation(); onReset(columnKey); }}
       onClick={(e) => e.stopPropagation()}
       className="absolute top-0 right-0 h-full w-1.5 cursor-col-resize select-none
-                 hover:bg-brand-light active:bg-brand touch-none"
+                 hover:bg-brand-light active:bg-brand touch-none max-sm:hidden"
     />
   );
 }
@@ -273,6 +274,7 @@ export function DataTable<T>({
   }, [highlightRowId]);
   const hasSearch = columns.some((c) => c.searchable);
   const hasBulk = Boolean(bulkActions && bulkActions.length);
+  const selectAllId = React.useId();
   // Which bulk action (by id) is currently running — disables the whole bar
   // so a second click can't fire mid-run, and shows a spinner on that button.
   const [runningActionId, setRunningActionId] = React.useState<string | null>(null);
@@ -302,6 +304,8 @@ export function DataTable<T>({
 
   const { page } = t;
   const colSpan = t.visibleColumns.length + (hasBulk ? 1 : 0) + (rowActions ? 1 : 0);
+  // The column a phone's card is titled with (`table.ps-cards` in globals.css).
+  const titleKey = cardTitleKey(t.visibleColumns);
   const start = page.total === 0 ? 0 : (page.page - 1) * t.prefs.pageSize + 1;
   const end = t.prefs.pageSize <= 0 ? page.total : Math.min(page.page * t.prefs.pageSize, page.total);
 
@@ -382,7 +386,7 @@ export function DataTable<T>({
           <button
             type="button"
             onClick={clearAll}
-            className="text-xs font-medium text-ps-label underline-offset-2 hover:underline"
+            className="text-xs font-medium text-ps-label underline-offset-2 hover:underline max-sm:px-1 max-sm:py-1.5"
           >
             Clear
           </button>
@@ -549,18 +553,25 @@ export function DataTable<T>({
         }
       >
         <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
-          <table className="w-full text-xs">
+          {/* Below 640 pixels each row is a card and the sortable headings are a row of
+              buttons (`table.ps-cards` in globals.css); the data-* marks say which cell
+              is which. Nothing here applies at a wider width. */}
+          <table className="w-full text-xs ps-cards"
+            data-bulk={hasBulk || undefined}
+            data-sortable={t.visibleColumns.some((c) => c.sortable) || undefined}>
             <thead className={cn(stickyHeader && "sticky top-0 z-10", "bg-ps-bg")}>
               <tr className="border-b border-ps-border text-ps-hint">
                 {hasBulk && (
-                  <th className="w-8 px-3 py-3">
+                  <th className="w-8 px-3 py-3" data-card="select">
                     <input
+                      id={selectAllId}
                       type="checkbox"
                       aria-label="Select all on this page"
                       checked={t.allOnPageSelected}
                       onChange={t.toggleAllOnPage}
                       className="cursor-pointer accent-brand"
                     />
+                    <label htmlFor={selectAllId} className="sm:hidden cursor-pointer font-semibold">Select all</label>
                   </th>
                 )}
                 {t.visibleColumns.map((c) => {
@@ -569,6 +580,7 @@ export function DataTable<T>({
                     <th
                       key={c.key}
                       scope="col"
+                      data-sortable={c.sortable || undefined}
                       aria-sort={active ? (t.state.sort!.dir === "asc" ? "ascending" : "descending") : "none"}
                       style={t.state.columnWidths[c.key]
                         ? { width: `${t.state.columnWidths[c.key]}px`,
@@ -626,7 +638,7 @@ export function DataTable<T>({
                     onKeyDown={clickable ? (e) => onRowKeyDown(e, row) : undefined}
                   >
                     {hasBulk && (
-                      <td className="px-3 py-2" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-3 py-2" data-card="select" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           aria-label="Select row"
@@ -639,9 +651,12 @@ export function DataTable<T>({
                     {t.visibleColumns.map((c, i) => {
                       const content = c.render ? c.render(row) : String(c.accessor(row) ?? "");
                       const href = i === 0 ? rowHref?.(row) : null;
+                      const title = c.key === titleKey;
                       return (
                         <td
                           key={c.key}
+                          data-card={title ? "title" : undefined}
+                          data-label={title ? undefined : c.header || undefined}
                           className={cn("px-3 py-2 text-ps-body", align(c.align), c.sticky && "sticky left-0 bg-white", c.className)}
                         >
                           {href ? (
@@ -661,7 +676,7 @@ export function DataTable<T>({
                       );
                     })}
                     {rowActions && (
-                      <td className="px-3 py-2 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td className="px-3 py-2 text-right" data-card="actions" onClick={(e) => e.stopPropagation()}>
                         {rowActions(row)}
                       </td>
                     )}
@@ -670,7 +685,7 @@ export function DataTable<T>({
                       stopped here: it holds controls of its own, and bubbling
                       into onRowClick would collapse the thing being used. */}
                   {detail != null && (
-                    <tr className={cn("bg-ps-bg", rowClassName?.(row))}>
+                    <tr className={cn("bg-ps-bg", rowClassName?.(row))} data-card="detail">
                       <td colSpan={colSpan} className="px-3 pb-3 pt-1"
                           onClick={(e) => e.stopPropagation()}>
                         {detail}
@@ -824,10 +839,10 @@ function FilterControl<T>({
   };
   const toRupees = (p?: number) => (p == null ? "" : rupeeInputFromPaise(p));
   return (
-    <span className="inline-flex items-center gap-1" title={`${def.label} (₹)`}>
-      <input type="number" inputMode="decimal" placeholder={`${def.label} min ₹`} aria-label={`${def.label} minimum`} className={num} value={toRupees(v.min)} onChange={(e) => onChange({ ...v, min: toPaise(e.target.value) })} />
+    <span className="inline-flex items-center gap-1 max-sm:flex max-sm:w-full" title={`${def.label} (₹)`}>
+      <input type="number" inputMode="decimal" placeholder={`${def.label} min ₹`} aria-label={`${def.label} minimum`} className={cn(num, "max-sm:w-auto max-sm:min-w-0 max-sm:flex-1")} value={toRupees(v.min)} onChange={(e) => onChange({ ...v, min: toPaise(e.target.value) })} />
       <span className="text-ps-disabled">–</span>
-      <input type="number" inputMode="decimal" placeholder="max ₹" aria-label={`${def.label} maximum`} className={num} value={toRupees(v.max)} onChange={(e) => onChange({ ...v, max: toPaise(e.target.value) })} />
+      <input type="number" inputMode="decimal" placeholder="max ₹" aria-label={`${def.label} maximum`} className={cn(num, "max-sm:w-auto max-sm:min-w-0 max-sm:flex-1")} value={toRupees(v.max)} onChange={(e) => onChange({ ...v, max: toPaise(e.target.value) })} />
     </span>
   );
 }

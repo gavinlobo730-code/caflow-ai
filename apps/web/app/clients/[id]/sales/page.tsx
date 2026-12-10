@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useTabInView } from "@/lib/ui/tabInView";
 import { Plus, CheckCircle, Upload, Send, Clock, Pencil, Trash2, Eye, Loader2, AlertTriangle, CreditCard, Copy, MoreHorizontal } from "lucide-react";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -155,6 +156,9 @@ export default function SalesPage() {
   // (there is none) or with another tab.
   const [financialYear, setFinancialYear] = useState(getCurrentFinancialYear());
   const [tab, setTab] = useState<SalesTab>("invoices");
+  // On a phone the tab strip scrolls; keep the open tab in view (the strip moves, never the page).
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useTabInView(tabStrip, tab);
   // ACC-22 — a ledger row's drill-through arrives as ?tab=<id>&doc=<uuid>. The
   // tab is validated against this screen's own TABS rather than trusted, and
   // the document id is passed down so the list can ring the row. Read in an
@@ -236,11 +240,11 @@ export default function SalesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
-      <div className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
-              key={t.id}
+              key={t.id} data-active={tab === t.id}
               onClick={() => selectTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id
