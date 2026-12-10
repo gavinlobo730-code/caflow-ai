@@ -235,7 +235,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                       ? (a.ledger_account_code
                           ? <span className="font-mono text-2xs">{a.ledger_account_code} · {a.ledger_account_name}</span>
                           : "Linked")
-                      : <span className="text-amber-600">Not linked</span>}
+                      : <span className="text-state-attention">Not linked</span>}
                   </td>
                   <td className="px-3 py-2.5 text-right font-mono text-ps-body">
                     {fmt(a.opening_balance_paise)}
@@ -251,14 +251,14 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                   <td className="px-4 py-2.5 text-right whitespace-nowrap">
                     <button onClick={() => setAccountModal(a)} className="text-brand hover:text-brand-dark inline-flex items-center gap-1"><Pencil size={11} /> Edit</button>
                     {a.is_active
-                      ? <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deactivateAccount(a)} className="ml-3 text-state-problem hover:text-red-800">Deactivate</Button>
+                      ? <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deactivateAccount(a)} className="ml-3 text-state-problem hover:text-state-problem/80">Deactivate</Button>
                       : <Button variant="plain" size="none" disabled={rowBusy} onClick={() => reactivateAccount(a)} className="ml-3 text-state-ready hover:underline">Reactivate</Button>}
                     {/* Delete is offered only for an account with no footprint.
                         When it is blocked the button stays, disabled, carrying the
                         reason — "why can't I delete this?" is the question a
                         missing button leaves unanswered. */}
                     {deletability[a.id]?.deletable ? (
-                      <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deleteAccount(a)} className="ml-3 text-state-problem hover:text-red-800">Delete</Button>
+                      <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deleteAccount(a)} className="ml-3 text-state-problem hover:text-state-problem/80">Delete</Button>
                     ) : deletability[a.id] ? (
                       <span className="ml-3 text-ps-disabled cursor-not-allowed"
                             title={deletability[a.id].reason
@@ -372,7 +372,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                       <td className="px-3 py-2 text-right font-mono text-money-out">{t.debit_paise > 0 ? fmt(t.debit_paise) : "—"}</td>
                       <td className="px-3 py-2 text-right font-mono text-money-in">{t.credit_paise > 0 ? fmt(t.credit_paise) : "—"}</td>
                       <td className="px-3 py-2">
-                        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${t.match_status === "posted" ? "bg-state-ready-surface text-state-ready" : t.match_status === "matched" ? "bg-blue-100 text-blue-700" : t.match_status === "ignored" ? "bg-ps-muted text-ps-hint" : "bg-state-attention-surface text-state-attention"}`}>{t.match_status}</span>
+                        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${t.match_status === "posted" ? "bg-state-ready-surface text-state-ready" : t.match_status === "matched" ? "bg-state-working-surface text-state-working" : t.match_status === "ignored" ? "bg-ps-muted text-ps-hint" : "bg-state-attention-surface text-state-attention"}`}>{t.match_status}</span>
                       </td>
                     </tr>
                   ))}
@@ -1038,12 +1038,12 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                 when the question in the CA's head is "is this statement in?".
                 Nothing was rejected here, so nothing is coloured as a problem;
                 what changes is which sentence is the big one. */}
-            <div className="bg-state-ready-surface border border-green-100 rounded-lg px-4 py-3 text-center space-y-1">
-              <CheckCircle size={20} className="text-green-600 mx-auto" />
+            <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 text-center space-y-1">
+              <CheckCircle size={20} className="text-state-ready mx-auto" />
               {result.imported === 0 && result.duplicates_skipped > 0 ? (
                 <>
                   <p className="text-sm font-medium text-money-in">Already imported — nothing new to add</p>
-                  <p className="text-xs text-green-600">
+                  <p className="text-xs text-state-ready">
                     All {result.duplicates_skipped} line{result.duplicates_skipped === 1 ? " was" : "s were"} already in this client&apos;s books.
                   </p>
                 </>
@@ -1051,7 +1051,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                 <>
                   <p className="text-sm font-medium text-money-in">{result.imported} transaction{result.imported === 1 ? "" : "s"} imported</p>
                   {result.duplicates_skipped > 0 && (
-                    <p className="text-xs text-green-600">{result.duplicates_skipped} line{result.duplicates_skipped === 1 ? " was" : "s were"} already in and {result.duplicates_skipped === 1 ? "was" : "were"} skipped</p>
+                    <p className="text-xs text-state-ready">{result.duplicates_skipped} line{result.duplicates_skipped === 1 ? " was" : "s were"} already in and {result.duplicates_skipped === 1 ? "was" : "were"} skipped</p>
                   )}
                 </>
               )}
@@ -1101,7 +1101,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Statement File * <span className="font-normal text-ps-hint">(.csv, .xlsx or .pdf)</span></label>
                 <input aria-label="Statement File * (.csv, .xlsx or .pdf)" ref={fileRef} type="file" accept=".csv,.txt,.xlsx,.pdf,.jpg,.jpeg,.png,.webp" onChange={handleFile} className="hidden" />
-                <button onClick={() => fileRef.current?.click()} disabled={busy} className="disabled:opacity-40 w-full border-2 border-dashed border-ps-border rounded-lg py-4 text-sm text-ps-label hover:border-blue-300 hover:text-blue-600 transition-colors flex items-center justify-center gap-2">
+                <button onClick={() => fileRef.current?.click()} disabled={busy} className="disabled:opacity-40 w-full border-2 border-dashed border-ps-border rounded-lg py-4 text-sm text-ps-label hover:border-brand-light hover:text-brand transition-colors flex items-center justify-center gap-2">
                   <Upload size={16} /> {file ? file.name : "Click to select a statement file"}
                 </button>
                 <p className="text-3xs text-ps-hint mt-1">The file is parsed on the server — HDFC / SBI / ICICI / Axis are auto-detected. Any other bank: use <span className="font-medium">Map columns</span> once and we&apos;ll remember it. Amounts stay exact.</p>
@@ -1229,7 +1229,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
 
                 <div className="flex items-center gap-3">
                   <button onClick={runPreview} disabled={busy}
-                          className="text-xs px-3 py-1.5 border border-blue-200 text-blue-700 bg-blue-50 rounded-lg hover:bg-blue-100 disabled:opacity-40">
+                          className="text-xs px-3 py-1.5 border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg disabled:opacity-40">
                     {checking ? "Checking…" : "Check this mapping"}
                   </button>
                   <label className="flex items-center gap-1.5 text-2xs text-ps-label">
@@ -1339,7 +1339,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
                     onChange={(e) => setAckReason(e.target.value)}
                     rows={2}
                     placeholder="e.g. the export is filtered to one page; the printed total covers the whole month"
-                    className="mt-1 w-full px-2 py-1.5 font-normal border border-state-attention-border rounded focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    className="mt-1 w-full px-2 py-1.5 font-normal border border-state-attention-border rounded focus:outline-none focus:ring-2 focus:ring-state-attention"
                   />
                 </label>
                 <p className="text-2xs text-state-attention">

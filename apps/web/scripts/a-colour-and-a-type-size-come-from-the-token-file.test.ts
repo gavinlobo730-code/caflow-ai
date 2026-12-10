@@ -305,7 +305,15 @@ const HEX_BUDGET = 0;
 // a colour of success; a trend's movement is `ready` when it is good for the business and `problem` when it is not, and
 // stays neutral where the line can go either way; a reviewed-or-saved toggle and an HSN suggestion are the brand outline,
 // whose white rest and brand-surface hover differ, which is what the two "raw, deliberately" notes were waiting for.
-const NAMED_COLOUR_BUDGET = 1126;
+// 1,126 → 1,010 ON 10-12-2026, the engagements screen (40 sites), the bank screens (the accounts panel, the bank and cash
+// books, the reconciliation and the match finder, 38) and a client's Fixed Assets tab (38), POST-A-143. A draft letter is the
+// quiet grey and "Signed" `ready`; a signed letter's confirm is the `ready` fill, a rejection the `problem` fill and a fresh
+// signing link the `attention` fill (#B45309, 5.0:1 with white, where the amber-600 it replaces was 3.2:1); a service type
+// is a category in one quiet chip and "Default" `ready`; a bank line a reconciliation has claimed but not completed ("C")
+// and a balance that differs from the statement ("≠") are `attention`; a matched line waiting to post is `working`; an
+// account's delete and an asset's delete or disposal are the `problem` fill; a fixed asset's additions are `ready`, the
+// reports' rule for a movement that is good for the business.
+const NAMED_COLOUR_BUDGET = 1010;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

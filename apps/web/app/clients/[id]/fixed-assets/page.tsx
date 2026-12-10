@@ -475,7 +475,7 @@ function RegisterTab({ clientId, openDoc }:
         <TableSkeleton cols={11} rows={4} />
       ) : loadFailed ? (
         <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
-          <p className="text-sm text-red-600 font-medium">Couldn&apos;t load the asset register — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium">Couldn&apos;t load the asset register — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : assets.length === 0 ? (
@@ -516,7 +516,7 @@ function RegisterTab({ clientId, openDoc }:
                   <tr
                     key={a.id}
                     className={"hover:bg-ps-bg cursor-pointer" +
-                      (openDoc && a.id === openDoc ? " bg-state-attention-surface ring-2 ring-inset ring-amber-300" : "")}
+                      (openDoc && a.id === openDoc ? " bg-state-attention-surface ring-2 ring-inset ring-state-attention-border" : "")}
                     onClick={() => setExpanded(expanded === a.id ? null : a.id)}
                   >
                     <td className="px-4 py-2.5 text-ps-hint">
@@ -559,7 +559,7 @@ function RegisterTab({ clientId, openDoc }:
                           </button>
                           <button
                             onClick={() => setDeleting(a)}
-                            className="text-2xs text-red-600 hover:underline ml-3"
+                            className="text-2xs text-state-problem hover:underline ml-3"
                           >
                             Delete
                           </button>
@@ -747,7 +747,7 @@ function DeleteAssetDialog({ asset, onClose, onSaved }: { asset: Asset; onClose:
   return (
     <Modal title={`Delete ${asset.asset_code ?? asset.asset_name}?`} onClose={() => { if (!working) onClose(); }}>
       <div className="flex gap-2">
-        <Trash2 size={15} className="text-red-600 shrink-0 mt-0.5" />
+        <Trash2 size={15} className="text-state-problem shrink-0 mt-0.5" />
         <p className="text-2xs text-ps-label">
           For an asset created by mistake. Its acquisition journal is reversed and the
           asset leaves the register — its code is kept so no later asset can take it.
@@ -760,7 +760,7 @@ function DeleteAssetDialog({ asset, onClose, onSaved }: { asset: Asset; onClose:
 
       <div className="flex gap-2">
         <button onClick={onClose} disabled={working} className="flex-1 text-xs border border-ps-border rounded-lg py-2 text-ps-body hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" onClick={remove} disabled={working} className="flex-1 text-xs bg-red-600 text-white rounded-lg py-2 hover:bg-red-700 disabled:opacity-50">
+        <Button variant="plain" size="none" onClick={remove} disabled={working} className="flex-1 text-xs bg-state-problem text-white rounded-lg py-2 hover:bg-state-problem/90 disabled:opacity-50">
           {working ? "Deleting…" : "Delete asset"}
         </Button>
       </div>
@@ -1062,11 +1062,11 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
             </Field>
           </div>
           {catsFailed && (
-            <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-amber-800 text-2xs flex items-center justify-between gap-3">
+            <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-state-attention text-2xs flex items-center justify-between gap-3">
               {/* No fallback list: a category picked from a stale copy of the
                   Schedule is the defect this change removed. The form waits. */}
               <span>Couldn&apos;t load the Schedule II categories — the request failed or timed out.</span>
-              <button onClick={loadCategories} className="shrink-0 px-2 py-1 border border-amber-300 rounded hover:bg-amber-100">Retry</button>
+              <button onClick={loadCategories} className="shrink-0 px-2 py-1 border border-state-attention-border rounded hover:bg-state-attention-hover">Retry</button>
             </div>
           )}
           <Field label="Category">
@@ -1630,7 +1630,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
           {runResult.assets.filter(a => a.reason).length > 0 && (
             <ul className="space-y-1">
               {runResult.assets.filter(a => a.reason).map(a => (
-                <li key={a.asset_id} className="text-2xs text-amber-800">
+                <li key={a.asset_id} className="text-2xs text-state-attention">
                   <span className="font-medium">{a.asset_code ?? a.asset_name}</span>
                   {a.months_posted > 0 && <> — {a.months_posted} posted, then</>} stopped at {formatDateTime(a.stopped_at)}: {a.reason}
                 </li>
@@ -1657,7 +1657,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
         <TableSkeleton cols={6} rows={3} />
       ) : loadFailed ? (
         <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
-          <p className="text-sm text-red-600 font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : rows.length === 0 ? (
@@ -1728,7 +1728,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
                           <span className="block text-3xs text-state-attention mt-1 max-w-xs">{notices[r.asset_id]}</span>
                         )}
                         {errors[r.asset_id] && (
-                          <span className="block text-3xs text-red-600 mt-1 max-w-xs">{errors[r.asset_id]}</span>
+                          <span className="block text-3xs text-state-problem mt-1 max-w-xs">{errors[r.asset_id]}</span>
                         )}
                       </>
                     ) : r.annual_depreciation_paise > 0 ? null : (
@@ -1745,7 +1745,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
                           <Button variant="plain" size="none"
                             onClick={() => reverseLastMonth(r.asset_id, r.unfinished_reversal!.month)}
                             disabled={posting === r.asset_id}
-                            className="block text-3xs text-red-600 hover:underline disabled:opacity-50 mt-1"
+                            className="block text-3xs text-state-problem hover:underline disabled:opacity-50 mt-1"
                           >
                             Finish reversing {r.unfinished_reversal.month}
                           </Button>
@@ -1759,7 +1759,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
                       <Button variant="plain" size="none"
                         onClick={() => reverseLastMonth(r.asset_id, r.depreciation_posted_through!)}
                         disabled={posting === r.asset_id}
-                        className="block text-3xs text-red-600 hover:underline disabled:opacity-50 mt-1"
+                        className="block text-3xs text-state-problem hover:underline disabled:opacity-50 mt-1"
                       >
                         Reverse {r.depreciation_posted_through}
                       </Button>
@@ -1780,8 +1780,8 @@ function DepreciationTab({ clientId }: { clientId: string }) {
         </div>
       )}
 
-      <div className="bg-state-attention-surface border border-amber-100 rounded-xl px-4 py-3">
-        <p className="text-xs font-semibold text-amber-800">CA Review Required</p>
+      <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
+        <p className="text-xs font-semibold text-state-attention">CA Review Required</p>
         <p className="text-2xs text-state-attention mt-1">
           Depreciation journals are posted to the ledger after CA review. Rates follow <strong>Companies Act 2013, Schedule II</strong>.
           WDV rates are applied to the Written Down Value; SL rates to the original cost less salvage.
@@ -2015,10 +2015,10 @@ function DisposalTab({ clientId }: { clientId: string }) {
         </p>
       )}
       {mayWriteBooks && (
-      <div className="bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3 flex gap-2">
+      <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3 flex gap-2">
         <AlertCircle size={14} className="text-state-problem shrink-0 mt-0.5" />
         <div>
-          <p className="text-xs font-semibold text-red-800">Asset Disposal — CA Review Required</p>
+          <p className="text-xs font-semibold text-state-problem">Asset Disposal — CA Review Required</p>
           <p className="text-2xs text-state-problem mt-0.5">
             Disposal creates a journal entry: Dr Accumulated Depreciation (or Accumulated Amortisation, for an intangible asset on its own ledger) + Dr/Cr Bank / Cr Fixed Asset ± Profit/Loss on Disposal.
             This action cannot be undone. CA must review before confirming.
@@ -2031,7 +2031,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
         <TableSkeleton cols={5} rows={3} />
       ) : loadFailed ? (
         <div className="bg-white rounded-xl border border-ps-border text-center py-12 space-y-3">
-          <p className="text-sm text-red-600 font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : assets.length === 0 ? (
@@ -2063,7 +2063,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
                     {mayWriteBooks && (
                       <button
                         onClick={() => setSelected(selected?.id === a.id ? null : a)}
-                        className="text-xs text-red-600 hover:underline flex items-center gap-1"
+                        className="text-xs text-state-problem hover:underline flex items-center gap-1"
                       >
                         <Trash2 size={11} /> Dispose
                       </button>
@@ -2140,7 +2140,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
                 (preview
                   ? preview.gain_loss_paise
                   : (proceedsPaise ?? 0) - (selected.purchase_cost_paise - selected.accumulated_depreciation_paise)
-                ) >= 0 ? "text-green-700" : "text-state-problem"
+                ) >= 0 ? "text-state-ready" : "text-state-problem"
               }`}>
                 {proceedsPaise === null
                   ? "—"
@@ -2196,12 +2196,12 @@ function DisposalTab({ clientId }: { clientId: string }) {
                 <p key={i} className="text-2xs text-brand">{c}</p>
               ))}
               {preview.section_18_6.gaps.map((g, i) => (
-                <p key={i} className="text-2xs text-amber-800">{g}</p>
+                <p key={i} className="text-2xs text-state-attention">{g}</p>
               ))}
             </div>
           )}
           {(preview?.depreciation_months_outstanding?.length ?? 0) > 0 && (
-            <p className="text-2xs text-amber-800">
+            <p className="text-2xs text-state-attention">
               Depreciation for {preview!.depreciation_months_outstanding.join(", ")} has
               not been posted. The disposal will be refused until it is — the gain
               is computed from the written-down value.
@@ -2212,7 +2212,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
               setSelected(null); setProceeds(""); setGstRateBps("");
               setIsSupply(""); setInterstate(false); setPreview(null);
             }} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label">Cancel</button>
-            <Button variant="plain" size="none" onClick={dispose} disabled={disposing} className="flex-1 py-2 rounded-lg bg-red-600 text-white text-xs font-medium hover:bg-red-700 disabled:opacity-50">
+            <Button variant="plain" size="none" onClick={dispose} disabled={disposing} className="flex-1 py-2 rounded-lg bg-state-problem text-white text-xs font-medium hover:bg-state-problem/90 disabled:opacity-50">
               {disposing ? "Processing…" : "Confirm Disposal"}
             </Button>
           </div>
@@ -2325,7 +2325,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
     return (
       <div className="space-y-5 max-w-ps-data mx-auto">
         <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
-          <p className="text-sm text-red-600 font-medium">Couldn&apos;t load the fixed-asset report — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium">Couldn&apos;t load the fixed-asset report — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       </div>
@@ -2388,7 +2388,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
                   <tr key={c.asset_class} className="hover:bg-ps-bg">
                     <td className="px-5 py-2.5 font-medium text-ps-ink whitespace-nowrap">{c.asset_class}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-ps-label">{fmt(c.opening_gross_paise)}</td>
-                    <td className="px-3 py-2.5 text-right font-mono text-green-700">{c.additions_paise ? fmt(c.additions_paise) : "—"}</td>
+                    <td className="px-3 py-2.5 text-right font-mono text-state-ready">{c.additions_paise ? fmt(c.additions_paise) : "—"}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-state-problem">{c.deductions_paise ? fmt(c.deductions_paise) : "—"}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(c.closing_gross_paise)}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-state-attention">{c.charge_paise ? fmt(c.charge_paise) : "—"}</td>
@@ -2544,19 +2544,19 @@ function RegisterIntegrity({ clientId }: { clientId: string }) {
       )}
 
       {state.phase === "error" && (
-        <p className="text-xs text-red-600 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
+        <p className="text-xs text-state-problem bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
           {state.message} — this is a failed check, not a clean register.
         </p>
       )}
 
       {state.phase === "ok" && state.findings.length === 0 && state.notChecked.length === 0 && (
-        <p className="text-xs text-green-800 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+        <p className="text-xs text-state-ready bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2">
           {state.checked} asset{state.checked === 1 ? "" : "s"} checked, nothing to report.
         </p>
       )}
 
       {state.phase === "ok" && state.notChecked.length > 0 && (
-        <p className="text-xs text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        <p className="text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
           {state.findings.length === 0 ? `${state.checked} asset${state.checked === 1 ? "" : "s"} checked, nothing to report, but: ` : ""}
           {state.notChecked.join(" ")}
         </p>
@@ -2574,20 +2574,20 @@ function RegisterIntegrity({ clientId }: { clientId: string }) {
               <li key={`${f.kind}-${f.asset_code ?? f.asset_codes?.join(",") ?? f.reference_no ?? i}-${i}`}
                   className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2">
                 <div className="flex items-start gap-2">
-                  <AlertCircle size={12} className="text-amber-600 mt-0.5 shrink-0" />
+                  <AlertCircle size={12} className="text-state-attention mt-0.5 shrink-0" />
                   <div className="min-w-0">
-                    <p className="text-2xs font-semibold text-amber-900">
+                    <p className="text-2xs font-semibold text-state-attention">
                       {FINDING_TITLE[f.kind] ?? f.kind}
                       {f.asset_code ? ` — ${f.asset_code}` : ""}
                       {f.asset_codes?.length ? ` — ${f.asset_codes.filter(Boolean).join(", ")}` : ""}
                       {f.reference_no ? ` — ${f.reference_no}` : ""}
                     </p>
                     {f.asset_name && (
-                      <p className="text-2xs text-amber-800">{f.asset_name}</p>
+                      <p className="text-2xs text-state-attention">{f.asset_name}</p>
                     )}
                     {/* The sentence is composed on the SERVER, next to the rule
                         it states. Rendered, never rebuilt here. */}
-                    <p className="text-2xs text-amber-800 mt-0.5">{f.what_it_means}</p>
+                    <p className="text-2xs text-state-attention mt-0.5">{f.what_it_means}</p>
                     {f.field === "wdv_rate_percent" && f.schedule_ii_prescribes?.length ? (
                       <p className="text-3xs text-state-attention mt-0.5">
                         Stored {f.stored}% · Schedule II Part C prescribes{" "}

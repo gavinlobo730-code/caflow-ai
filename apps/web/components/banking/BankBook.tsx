@@ -283,7 +283,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
           does not exist. */}
       {data?.account?.opening_balance_gap && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <p className="text-xs font-semibold text-amber-900">
+          <p className="text-xs font-semibold text-state-attention">
             This account&apos;s opening balance has no date
           </p>
           <p className="text-2xs text-state-attention mt-1">{data.account.opening_balance_gap}</p>
@@ -297,7 +297,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
 
       {data?.divergence && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <p className="text-xs font-semibold text-amber-900">
+          <p className="text-xs font-semibold text-state-attention">
             This register stops agreeing with the statement on {formatDate(data.divergence.transaction_date)}
           </p>
           <p className="text-2xs text-state-attention mt-1">
@@ -316,8 +316,8 @@ export function BankRegister({ clientId }: { clientId: string }) {
       )}
 
       {summary && summary.precedes_opening_count > 0 && (
-        <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-2.5">
-          <p className="text-2xs text-blue-800">
+        <div className="bg-brand-surface border border-brand-light rounded-xl px-4 py-2.5">
+          <p className="text-2xs text-ps-body">
             {summary.precedes_opening_count} transaction{summary.precedes_opening_count === 1 ? " is" : "s are"} dated
             before this account&apos;s opening balance
             {data?.account?.opening_balance_date ? ` (${data.account.opening_balance_date})` : ""} and{" "}
@@ -396,7 +396,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
                         <span className="text-3xs px-1 py-0.5 rounded bg-ps-muted text-ps-label ml-1.5">not posted</span>
                       )}
                       {l.precedes_opening && (
-                        <span className="text-3xs px-1 py-0.5 rounded bg-blue-50 text-blue-700 ml-1.5">before opening</span>
+                        <span className="text-3xs px-1 py-0.5 rounded bg-ps-muted text-ps-body ml-1.5">before opening</span>
                       )}
                     </td>
                     <td className="px-3 py-1.5 text-ps-label whitespace-nowrap">{l.category ?? "—"}</td>
@@ -406,7 +406,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
                               className="text-3xs font-semibold text-money-in">R</span>
                       ) : l.cleared === "C" ? (
                         <span title="Cleared — claimed by a reconciliation still in progress"
-                              className="text-3xs font-semibold text-amber-600">C</span>
+                              className="text-3xs font-semibold text-state-attention">C</span>
                       ) : <span className="text-ps-disabled">—</span>}
                     </td>
                     <td className="px-3 py-1.5 text-right font-mono text-money-out whitespace-nowrap">
@@ -420,7 +420,7 @@ export function BankRegister({ clientId }: { clientId: string }) {
                       {fmt(l.balance_paise)}
                       {!!l.balance_delta_paise && (
                         <span title={`The statement said ${fmt(l.statement_balance_paise ?? 0)} here`}
-                              className="ml-1 text-3xs text-amber-600">≠</span>
+                              className="ml-1 text-3xs text-state-attention">≠</span>
                       )}
                     </td>
                   </tr>
