@@ -222,7 +222,14 @@ const HEX_BUDGET = 0;
 // 48 indigo and violet sites (POST-B-283) and 191 blue ones that were a link or a button written as one, now `text-link` or,
 // for an open tab, `text-brand` (POST-B-285).
 // The blue that is not a link (265 `text-blue-*`: chips, panels, icons) is still counted here and is the named-palette pass's.
-const NAMED_COLOUR_BUDGET = 3116;
+// 3,116 → 3,010 ON 10-12-2026, the client's Accounting screens and the shared accounting pieces (106 sites, POST-A-143), mapped by
+// ROLE: a figure's sign is MONEY, not state (revenue, a cash inflow and an exchange gain in `money-in`; expenses, an outflow and a
+// loss in `money-out`; a net loss, a position below zero, in `money-negative`), so a summary card is a plain white card as the bank
+// book's are and only the unmatched-bank tile, which asks a person, is `attention`; the account TYPE is a category written in words
+// and is one quiet chip (its red Expense and green Revenue said a problem and a go-ahead); a ledger's Dr/Cr side is said in words
+// and its balance is `ps-ink`; a posted entry, a balanced trial balance and "no issues found" are `ready`; the row's Approve & Post
+// is the brand primary (white on the old green-600 was 3.3:1); the Schedule III note is the quiet `brand-surface` panel.
+const NAMED_COLOUR_BUDGET = 3010;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
@@ -719,10 +726,18 @@ test("a money-direction colour is never a status", () => {
 
 test("money direction is used where money has a direction", () => {
   // A location rule stands in for a meaning rule, and the budget is the honest
-  // part: today every one of these is in the banking module, which is where an
-  // amount has a direction. If another module genuinely shows a debit or a
+  // part: these are the banking module and the accounting statements, which is
+  // where an amount has a direction. If another module genuinely shows a debit or a
   // credit, add it here WITH THE REASON rather than raising a number.
-  const WHERE_MONEY_MOVES = ["components/banking/"];
+  const WHERE_MONEY_MOVES = [
+    "components/banking/",
+    // A client's Accounting screens (10-12-2026, POST-A-143): revenue against expenses on the summary cards, a net
+    // profit or a net loss, and the cash flow statement, whose whole point is the direction of each line.
+    "app/clients/[id]/accounting/page.tsx",
+    "components/accounting/CashFlowSectionBlock.tsx",
+    // An exchange revaluation's gain or loss on a foreign-currency balance: a movement of value, never a state.
+    "components/accounting/FxRevaluationPanel.tsx",
+  ];
   const stray = BODIES
     .filter(({ file }) => !WHERE_MONEY_MOVES.some((p) => file.includes(p)))
     .filter(({ body }) => MONEY.test(body))

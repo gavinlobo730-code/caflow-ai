@@ -54,7 +54,8 @@ interface Plan {
 
 function delta(paise: number | null) {
   if (paise === null || paise === 0) return <span className="font-mono text-ps-hint">—</span>;
-  const cls = paise > 0 ? "text-green-700" : "text-state-problem";
+  // A revaluation gain or loss is a movement of value, not a state to act on.
+  const cls = paise > 0 ? "text-money-in" : "text-money-out";
   return <span className={`font-mono ${cls}`}>{paise > 0 ? "+" : "−"}{formatPaise(Math.abs(paise))}</span>;
 }
 
@@ -156,7 +157,7 @@ export default function FxRevaluationPanel({
       </div>
 
       {plan.period_problem && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-amber-900">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-state-attention">
           {plan.period_problem}
         </div>
       )}
@@ -209,7 +210,7 @@ export default function FxRevaluationPanel({
 
       {error && <Callout tone="problem">{error}</Callout>}
       {posted && (
-        <p className="text-xs text-green-800 bg-green-50 border border-green-200 rounded px-2 py-1">{posted}</p>
+        <p className="text-xs text-state-ready bg-state-ready-surface border border-state-ready-border rounded px-2 py-1">{posted}</p>
       )}
 
       <div className="flex items-center justify-between gap-3">
