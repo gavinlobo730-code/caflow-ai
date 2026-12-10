@@ -240,7 +240,12 @@ const HEX_BUDGET = 0;
 // or role type is a category written in words and is one quiet chip (nine hues for nine types said nothing a word does not); a
 // pending match is `attention`, a confirmed one `ready` and a rejected one `problem`; the Section 185 and 186 flags and the
 // count of matches to review ask a person and are `attention`, not the red of a failure.
-const NAMED_COLOUR_BUDGET = 2592;
+// 2,592 → 2,301 ON 10-12-2026, the Payroll screens, the firm's and a client's tab (291 sites, POST-A-143). One rule for every
+// register: a deduction leaves the employee's pay (`money.out`) and the net reaches them (`money.in`), where the same screen
+// had painted deductions red on one table, a different colour per scheme on the next and the problem red on the totals; PF,
+// ESI, PT and TDS tiles, chips and challan figures are one ink, told apart by their labels; a run that is paid, finalised or a
+// draft wears the tab's own status vocabulary. Two figures that failed contrast (an orange and an amber at about 3.5:1) went.
+const NAMED_COLOUR_BUDGET = 2301;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
@@ -752,6 +757,12 @@ test("money direction is used where money has a direction", () => {
     // statement's profit before tax.
     "app/accounting/budget/page.tsx",
     "app/accounting/schedule-iii/page.tsx",
+    // A payroll register (10-12-2026, POST-A-143): what is deducted leaves the employee's gross pay and the net is what reaches
+    // them, the two directions of one salary, on the firm's registers and statutory summary and on a client's Payroll tab.
+    "app/payroll/reports/page.tsx",
+    "app/payroll/statutory/page.tsx",
+    "app/payroll/page.tsx",
+    "app/clients/[id]/payroll/page.tsx",
   ];
   const stray = BODIES
     .filter(({ file }) => !WHERE_MONEY_MOVES.some((p) => file.includes(p)))

@@ -141,7 +141,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Scale size={14} className="text-blue-600" />
+            <Scale size={14} className="text-brand" />
             <h2 className="text-sm font-semibold text-ps-ink">
               Statutory bonus
             </h2>
@@ -182,7 +182,7 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                 <p className="text-xs font-semibold text-ps-ink">
                   Rate {(data.rate_bps / 100).toFixed(2)}%
                   {data.rate_is_the_statutory_minimum && (
-                    <span className="ml-2 px-1.5 py-0.5 rounded text-3xs bg-slate-100 text-slate-600 border border-slate-200">
+                    <span className="ml-2 px-1.5 py-0.5 rounded text-3xs bg-ps-muted text-ps-label border border-ps-border">
                       statutory minimum
                     </span>
                   )}

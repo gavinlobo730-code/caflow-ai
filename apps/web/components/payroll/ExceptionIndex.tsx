@@ -91,7 +91,7 @@ export function ExceptionIndexTab() {
         {Object.keys(summary).length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
             {Object.entries(summary).map(([kind, n]) => (
-              <span key={kind} className="text-2xs px-2 py-0.5 rounded bg-state-attention-surface text-amber-800">
+              <span key={kind} className="text-2xs px-2 py-0.5 rounded bg-state-attention-surface text-state-attention">
                 {EXCEPTION_LABEL[kind] ?? kind}: {n}
               </span>
             ))}
@@ -103,7 +103,7 @@ export function ExceptionIndexTab() {
           <LoadingRegion label="Checking the roster" className="py-12" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
         ) : error ? (
           <div className="p-8 text-center">
-            <p className="text-sm text-red-600 font-medium mb-2">{error}</p>
+            <p className="text-sm text-state-problem font-medium mb-2">{error}</p>
             <Button size="sm" variant="outline" onClick={load}>Retry</Button>
           </div>
         ) : rows.length === 0 ? (
@@ -127,7 +127,7 @@ export function ExceptionIndexTab() {
                     <td className="py-3 px-4 font-medium text-ps-ink">{r.employee}</td>
                     <td className="py-3 px-4 text-ps-label">{r.client_name || "—"}</td>
                     <td className="py-3 px-4">
-                      <span className="inline-block px-2 py-0.5 rounded text-xs bg-amber-100 text-amber-800">
+                      <span className="inline-block px-2 py-0.5 rounded text-xs bg-state-attention-surface text-state-attention">
                         {r.blocks}
                       </span>
                     </td>

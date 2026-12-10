@@ -113,7 +113,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
             assign. Nothing is shown to an employee in the portal until you show it.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:shrink">
           <YearPicker value={fy} onChange={setFy} anchorMonth={month} size="sm" className="w-auto" />
           <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only"
             aria-label="Choose the certificate PDF files" onChange={(e) => upload(e.target.files)} />

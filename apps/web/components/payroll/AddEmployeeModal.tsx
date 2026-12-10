@@ -285,7 +285,7 @@ export function AddEmployeeModal({
         </div>
       )}
     >
-        {err && <p className="text-red-600 text-sm mb-3">{err}</p>}
+        {err && <p className="text-state-problem text-sm mb-3">{err}</p>}
         {teamMember && !isEdit && (
           <p data-linked-team-member className="text-xs text-ps-body bg-ps-bg border border-ps-border rounded-lg px-3 py-2 mb-3">
             This employee will be linked to the team sign-in of <strong>{teamMember.name}</strong>. The two records stay separate:

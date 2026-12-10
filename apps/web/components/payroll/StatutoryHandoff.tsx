@@ -98,7 +98,7 @@ function IdentityRow({ label, value, note }: {
         {value ? (
           <p className="text-sm font-mono text-ps-ink break-all">{value}</p>
         ) : (
-          <p className="text-xs text-red-600">Not recorded</p>
+          <p className="text-xs text-state-attention">Not recorded</p>
         )}
         {note && <p className="text-3xs text-ps-hint mt-0.5">{note}</p>}
       </div>
@@ -380,10 +380,10 @@ function MappedIpCheck({ runId }: { runId: string }) {
           {result && (
             <div className={`rounded-lg px-3 py-2 border text-2xs ${
               result.would_be_rejected
-                ? "bg-state-problem-surface border-state-problem-border text-red-800"
+                ? "bg-state-problem-surface border-state-problem-border text-state-problem"
                 : result.not_mapped_at_esic.length
-                  ? "bg-state-attention-surface border-state-attention-border text-amber-900"
-                  : "bg-green-50 border-green-200 text-green-800"}`}>
+                  ? "bg-state-attention-surface border-state-attention-border text-state-attention"
+                  : "bg-state-ready-surface border-state-ready-border text-state-ready"}`}>
               {/* Composed on the server — it carries ESIC's own rule, which a
                   sentence written here would lose. */}
               <p>{result.what_it_means}</p>
@@ -498,7 +498,7 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
 
       {/* ── what changes what you do, but does not stop you ─────────────── */}
       {o.warnings.map((w, i) => (
-        <p key={i} className="text-2xs text-amber-900 bg-state-attention-surface border border-state-attention-border
+        <p key={i} className="text-2xs text-state-attention bg-state-attention-surface border border-state-attention-border
                               rounded-lg px-3 py-2 flex items-start gap-2">
           <AlertTriangle size={12} className="mt-0.5 shrink-0" />{w}
         </p>
@@ -566,16 +566,16 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
         )}
         {note && (
           <p className={`text-2xs mt-2 px-3 py-2 rounded-lg ${
-            note.kind === "ok" ? "bg-green-50 text-green-700"
-            : note.kind === "warn" ? "bg-state-attention-surface text-amber-800"
-            : "bg-state-problem-surface text-red-600"}`}>{note.text}</p>
+            note.kind === "ok" ? "bg-state-ready-surface text-state-ready"
+            : note.kind === "warn" ? "bg-state-attention-surface text-state-attention"
+            : "bg-state-problem-surface text-state-problem"}`}>{note.text}</p>
         )}
       </div>
 
       {/* ── 4. what came back ───────────────────────────────────────────── */}
       {recorded ? (
         <div className="border-t border-ps-border pt-3">
-          <p className="text-2xs text-green-800 bg-green-50 border border-green-200
+          <p className="text-2xs text-state-ready bg-state-ready-surface border border-state-ready-border
                         rounded-lg px-3 py-2 flex items-start gap-2">
             <Check size={12} className="mt-0.5 shrink-0" />
             <span>
@@ -655,7 +655,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
   if (!confirming) {
     return (
       <button type="button" onClick={() => setConfirming(true)}
-        className="mt-2 text-2xs text-ps-label hover:text-red-600 underline
+        className="mt-2 text-2xs text-ps-label hover:text-state-problem underline
                    underline-offset-2">
         Recorded in error? Retract
       </button>
@@ -664,7 +664,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
   return (
     <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2
                     space-y-2">
-      <p className="text-2xs text-amber-900">
+      <p className="text-2xs text-state-attention">
         This removes PracticeSync&apos;s record that the return was filed and the
         challan paid. It does not undo anything at the portal, and it does not
         touch the ledger — if a bank entry paid this, that entry stays. It does not
@@ -674,7 +674,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
       </p>
       <div className="flex items-center gap-2">
         <Button variant="plain" size="none" type="button" onClick={go} disabled={busy}
-          className="text-2xs font-semibold text-white bg-red-600 hover:bg-red-700
+          className="text-2xs font-semibold text-white bg-state-problem hover:bg-state-problem/90
                      disabled:opacity-50 rounded-md px-3 py-1.5">
           {busy ? "Retracting…" : "Yes, retract it"}
         </Button>
@@ -843,8 +843,8 @@ function UnmatchedRemittances({ clientId, onLinked }: {
                     <p className="text-2xs text-ps-ink">
                       <span className={`inline-block px-1.5 py-0.5 rounded mr-1.5
                         text-3xs font-semibold uppercase tracking-wide ${
-                        c.grade === "exact" ? "bg-green-100 text-green-800"
-                                            : "bg-slate-100 text-slate-600"}`}>
+                        c.grade === "exact" ? "bg-state-ready-surface text-state-ready"
+                                            : "bg-ps-muted text-ps-label"}`}>
                         {c.grade}
                       </span>
                       {formatDate(c.entry_date)}
@@ -962,7 +962,7 @@ export default function StatutoryHandoff({ clientId }: { clientId: string }) {
       </div>
 
       {/* The one sentence that has to survive every redesign of this screen. */}
-      <p className="text-2xs text-ps-label bg-blue-50 border border-blue-200
+      <p className="text-2xs text-ps-label bg-brand-surface border border-brand-light
                     rounded-xl px-3 py-2">
         You file these yourself, on the portals. PracticeSync computes the
         figures, builds the files and remembers what you filed — it transmits
@@ -971,7 +971,7 @@ export default function StatutoryHandoff({ clientId }: { clientId: string }) {
       </p>
 
       {err && (
-        <p className="text-xs px-3 py-2 rounded-lg bg-state-attention-surface text-amber-800">
+        <p className="text-xs px-3 py-2 rounded-lg bg-state-attention-surface text-state-attention">
           {err}
         </p>
       )}

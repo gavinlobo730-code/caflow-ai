@@ -213,8 +213,8 @@ export default function StatutoryPage() {
         </Card>
 
         <div className="flex items-start gap-2 p-3 bg-state-attention-surface border border-state-attention-border rounded-lg mb-4">
-          <AlertCircle size={15} className="text-amber-600 mt-0.5 flex-shrink-0" />
-          <p className="text-xs text-amber-800">
+          <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
+          <p className="text-xs text-state-attention">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
             <strong>CA Review Required.</strong> PF and ESIC challans must be reviewed and
             submitted by a qualified Chartered Accountant. Gratuity here is what would be
@@ -233,7 +233,7 @@ export default function StatutoryPage() {
 
         {!loading && loadFailed && (
           <Card><CardContent className="py-12 text-center">
-            <p className="text-sm text-red-600 font-medium mb-2">
+            <p className="text-sm text-state-problem font-medium mb-2">
               Couldn&apos;t load statutory data — the request failed or timed out.
             </p>
             <button onClick={() => void load()}
@@ -244,7 +244,7 @@ export default function StatutoryPage() {
         )}
 
         {!loading && !loadFailed && showChallan && rows.length > 0 && (
-          <Card className="mb-4 border-blue-500/20 bg-blue-500/[0.08]">
+          <Card className="mb-4 border-brand-light bg-brand-surface">
             <CardHeader>
               <CardTitle className="text-base text-ps-ink">
                 Challan Summary — {MONTHS[selMonth - 1]} {selYear}
@@ -252,8 +252,8 @@ export default function StatutoryPage() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="bg-white rounded-lg p-4 border border-blue-500/20">
-                  <p className="text-xs font-semibold uppercase text-blue-600 mb-3">PF Challan</p>
+                <div className="bg-white rounded-lg p-4 border border-ps-border">
+                  <p className="text-xs font-semibold uppercase text-ps-label mb-3">PF Challan</p>
                   <div className="ps-table-scroll">
                     <table className="w-full text-sm"><tbody>
                       <tr><td className="py-1 text-ps-label">Employee PF</td><td className="text-right font-mono">{formatPaise(totalEmpPF)}</td></tr>
@@ -262,7 +262,7 @@ export default function StatutoryPage() {
                       <tr><td className="py-1 text-ps-label">EDLI</td><td className="text-right font-mono">{formatPaise(t.edli_paise ?? 0)}</td></tr>
                       <tr><td className="py-1 text-ps-label">Admin charges</td><td className="text-right font-mono">{formatPaise(t.pf_admin_paise ?? 0)}</td></tr>
                       <tr className="border-t font-bold"><td className="py-2">Total PF Payable</td>
-                        <td className="text-right font-mono text-blue-600">
+                        <td className="text-right font-mono text-ps-ink">
                           {formatPaise(totalEmpPF + totalEmprPF + (t.edli_paise ?? 0) + (t.pf_admin_paise ?? 0))}
                         </td></tr>
                     </tbody></table>
@@ -273,14 +273,14 @@ export default function StatutoryPage() {
                     and never to one payslip.
                   </p>
                 </div>
-                <div className="bg-white rounded-lg p-4 border border-green-100">
-                  <p className="text-xs font-semibold uppercase text-green-600 mb-3">ESIC Challan</p>
+                <div className="bg-white rounded-lg p-4 border border-ps-border">
+                  <p className="text-xs font-semibold uppercase text-ps-label mb-3">ESIC Challan</p>
                   <div className="ps-table-scroll">
                     <table className="w-full text-sm"><tbody>
                       <tr><td className="py-1 text-ps-label">Employee ESIC (0.75%)</td><td className="text-right font-mono">{formatPaise(totalEmpESIC)}</td></tr>
                       <tr><td className="py-1 text-ps-label">Employer ESIC (3.25%)</td><td className="text-right font-mono">{formatPaise(totalEmprESIC)}</td></tr>
                       <tr className="border-t font-bold"><td className="py-2">Total ESIC Payable</td>
-                        <td className="text-right font-mono text-green-700">{formatPaise(totalEmpESIC + totalEmprESIC)}</td></tr>
+                        <td className="text-right font-mono text-ps-ink">{formatPaise(totalEmpESIC + totalEmprESIC)}</td></tr>
                     </tbody></table>
                   </div>
                   <p className="text-xs text-ps-hint mt-2">
@@ -288,14 +288,14 @@ export default function StatutoryPage() {
                     period stays in the scheme until that period ends (Rule 50).
                   </p>
                 </div>
-                <div className="bg-white rounded-lg p-4 border border-orange-100">
-                  <p className="text-xs font-semibold uppercase text-orange-600 mb-3">Gratuity Liability (Code on Social Security, 2020, section 53)</p>
+                <div className="bg-white rounded-lg p-4 border border-ps-border">
+                  <p className="text-xs font-semibold uppercase text-ps-label mb-3">Gratuity Liability (Code on Social Security, 2020, section 53)</p>
                   <div className="ps-table-scroll">
                     <table className="w-full text-sm"><tbody>
                       <tr><td className="py-1 text-ps-label">Eligible employees</td>
                         <td className="text-right font-mono">{rows.filter((r) => r.gratuity_eligible).length}</td></tr>
                       <tr className="border-t font-bold"><td className="py-2">Total gratuity liability</td>
-                        <td className="text-right font-mono text-orange-700">{formatPaise(totalGratuity)}</td></tr>
+                        <td className="text-right font-mono text-ps-ink">{formatPaise(totalGratuity)}</td></tr>
                     </tbody></table>
                   </div>
                   <p className="text-xs text-ps-hint mt-2">
@@ -342,10 +342,10 @@ export default function StatutoryPage() {
                           <div className="font-medium text-ps-ink">{r.name}</div>
                           <div className="flex gap-1 mt-0.5">
                             {r.pf_applicable && (
-                              <span className="text-3xs px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">PF</span>
+                              <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-body">PF</span>
                             )}
                             {r.esi_applicable && r.esi_employee_paise > 0 && (
-                              <span className="text-3xs px-1.5 py-0.5 rounded bg-green-100 text-green-700">ESIC</span>
+                              <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-body">ESIC</span>
                             )}
                             {r.pf_applicable && r.pf_on_actual_wages && (
                               <span className="text-3xs px-1.5 py-0.5 rounded bg-ps-muted text-ps-label"
@@ -363,26 +363,26 @@ export default function StatutoryPage() {
                         </td>
                         <td className="py-3 px-3 text-right font-mono text-xs">{formatPaise(r.basic_paise + r.da_paise)}</td>
                         <td className="py-3 px-3 text-right font-mono text-xs">{formatPaise(r.gross_paise)}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-red-600">
+                        <td className="py-3 px-3 text-right font-mono text-xs text-money-out">
                           {r.pf_employee_paise > 0 ? formatPaise(r.pf_employee_paise) : <span className="text-ps-disabled">—</span>}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-orange-600">
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
                           {r.pf_employer_paise > 0 ? formatPaise(r.pf_employer_paise) : <span className="text-ps-disabled">—</span>}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-red-600">
+                        <td className="py-3 px-3 text-right font-mono text-xs text-money-out">
                           {r.esi_employee_paise > 0 ? formatPaise(r.esi_employee_paise) : <span className="text-ps-disabled">—</span>}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-orange-600">
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
                           {r.esi_employer_paise > 0 ? formatPaise(r.esi_employer_paise) : <span className="text-ps-disabled">—</span>}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-purple-700">
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">
                           {r.gratuity_payable_paise > 0
                             ? formatPaise(r.gratuity_payable_paise)
                             : <span className="text-ps-disabled" title={r.gratuity_reasons[0] ?? ""}>—</span>}
                         </td>
                         <td className="py-3 px-3 text-center text-xs">
                           {r.joining_date
-                            ? <span className={r.gratuity_eligible ? "text-green-700 font-medium" : "text-ps-label"}>
+                            ? <span className={r.gratuity_eligible ? "text-state-ready font-medium" : "text-ps-label"}>
                                 {r.gratuity_years}y
                               </span>
                             : <span className="text-ps-disabled" title="No joining date on record">—</span>}
@@ -398,11 +398,11 @@ export default function StatutoryPage() {
                           {formatPaise(rows.reduce((s, r) => s + r.basic_paise + r.da_paise, 0))}</td>
                         <td className="py-3 px-3 text-right font-mono text-xs">
                           {formatPaise(rows.reduce((s, r) => s + r.gross_paise, 0))}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-red-600">{formatPaise(totalEmpPF)}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-orange-600">{formatPaise(totalEmprPF)}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-red-600">{formatPaise(totalEmpESIC)}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-orange-600">{formatPaise(totalEmprESIC)}</td>
-                        <td className="py-3 px-3 text-right font-mono text-xs text-purple-700">{formatPaise(totalGratuity)}</td>
+                        <td className="py-3 px-3 text-right font-mono text-xs text-money-out">{formatPaise(totalEmpPF)}</td>
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">{formatPaise(totalEmprPF)}</td>
+                        <td className="py-3 px-3 text-right font-mono text-xs text-money-out">{formatPaise(totalEmpESIC)}</td>
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">{formatPaise(totalEmprESIC)}</td>
+                        <td className="py-3 px-3 text-right font-mono text-xs text-ps-body">{formatPaise(totalGratuity)}</td>
                         <td></td>
                       </tr>
                     </tfoot>

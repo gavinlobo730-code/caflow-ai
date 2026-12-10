@@ -716,7 +716,7 @@ export default function AttendancePage() {
     return (
       <div className="min-h-screen bg-ps-bg flex items-center justify-center">
         <div className="text-center">
-          <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load attendance data — {loadError ?? "the request failed or timed out."}</p>
+          <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load attendance data — {loadError ?? "the request failed or timed out."}</p>
           <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       </div>
@@ -815,7 +815,7 @@ export default function AttendancePage() {
                 </div>
                 <p className="mt-2 text-xs text-ps-label">{ATTENDANCE_EXPORT_NOTE}</p>
                 {saveMsg && (
-                  <p className={`mt-3 text-sm font-medium ${saveMsg.startsWith("Error") ? "text-red-600" : "text-green-600"}`}>
+                  <p className={`mt-3 text-sm font-medium ${saveMsg.startsWith("Error") ? "text-state-problem" : "text-state-ready"}`}>
                     {saveMsg}
                   </p>
                 )}
@@ -867,12 +867,12 @@ export default function AttendancePage() {
                                     and the old Save turned every one of the first
                                     kind into the second. */}
                                 {!isEntered && !isTouched && (
-                                  <div className="text-3xs font-medium text-amber-600 mt-0.5">
+                                  <div className="text-3xs font-medium text-state-attention mt-0.5">
                                     Not entered — the run will assume a full month
                                   </div>
                                 )}
                                 {isTouched && (
-                                  <div className="text-3xs font-medium text-blue-600 mt-0.5">
+                                  <div className="text-3xs font-medium text-state-working mt-0.5">
                                     Edited — will be saved
                                   </div>
                                 )}
@@ -899,13 +899,13 @@ export default function AttendancePage() {
                                     entered vs {row.working_days} working
                                   </span>
                                 ) : (
-                                  <span className={`font-semibold ${lop > 0 ? "text-red-600" : "text-ps-hint"}`}>{lop}</span>
+                                  <span className={`font-semibold ${lop > 0 ? "text-state-attention" : "text-ps-hint"}`}>{lop}</span>
                                 )}
                               </td>
                               <td className="py-3 px-3 text-center">
                                 {remainder < 0
                                   ? <span className="text-ps-hint">—</span>
-                                  : <span className="font-semibold text-green-700">{netDays}</span>}
+                                  : <span className="font-semibold text-ps-ink">{netDays}</span>}
                               </td>
                             </tr>
                           );
@@ -963,7 +963,7 @@ export default function AttendancePage() {
               <CardContent className="p-0">
                 {leaveLoadFailed ? (
                   <div className="p-8 text-center">
-                    <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load leave balances — the request failed or timed out.</p>
+                    <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load leave balances — the request failed or timed out.</p>
                     <button onClick={() => loadLeaveBalances()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
                   </div>
                 ) : (
@@ -1031,7 +1031,7 @@ export default function AttendancePage() {
                             <td className="py-2 px-2 text-center">
                               {clRem == null
                                 ? <span className="text-ps-hint">—</span>
-                                : <span className={clRem < 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold"}>{clRem}</span>}
+                                : <span className={clRem < 0 ? "text-state-problem font-semibold" : "text-ps-ink font-semibold"}>{clRem}</span>}
                             </td>
                             {/* SL */}
                             <td className="py-2 px-2 text-center">
@@ -1051,7 +1051,7 @@ export default function AttendancePage() {
                             <td className="py-2 px-2 text-center">
                               {slRem == null
                                 ? <span className="text-ps-hint">—</span>
-                                : <span className={slRem < 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold"}>{slRem}</span>}
+                                : <span className={slRem < 0 ? "text-state-problem font-semibold" : "text-ps-ink font-semibold"}>{slRem}</span>}
                             </td>
                             {/* EL */}
                             <td className="py-2 px-2 text-center">
@@ -1071,7 +1071,7 @@ export default function AttendancePage() {
                             <td className="py-2 px-2 text-center">
                               {elRem == null
                                 ? <span className="text-ps-hint">—</span>
-                                : <span className={elRem < 0 ? "text-red-600 font-semibold" : "text-green-700 font-semibold"}>{elRem}</span>}
+                                : <span className={elRem < 0 ? "text-state-problem font-semibold" : "text-ps-ink font-semibold"}>{elRem}</span>}
                             </td>
                             <td className="py-2 px-4">
                               {isEditing ? (
@@ -1174,7 +1174,7 @@ export default function AttendancePage() {
                                    items-start justify-between gap-3 ${
                     payrollOn[earnClient]
                       ? "border-ps-border bg-white text-ps-body"
-                      : "border-slate-300 bg-slate-50 text-ps-body"}`}>
+                      : "border-ps-border-strong bg-ps-bg text-ps-body"}`}>
                     <span>
                       {payrollOn[earnClient] ? (
                         <>This firm runs payroll for{" "}
@@ -1198,8 +1198,8 @@ export default function AttendancePage() {
                 )}
 
                 {earnLocked && (
-                  <div className="mb-4 rounded-lg border border-amber-300 bg-state-attention-surface px-3 py-2
-                                  text-sm text-amber-900 flex items-start gap-2">
+                  <div className="mb-4 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2
+                                  text-sm text-state-attention flex items-start gap-2">
                     <AlertTriangle size={16} className="mt-0.5 shrink-0" />
                     <span>
                       This month&apos;s payroll is released. Its payslips already carry these
@@ -1332,7 +1332,7 @@ export default function AttendancePage() {
                             ))}
                             <td className="py-2">
                               <button
-                                className="text-ps-label hover:text-red-600 disabled:opacity-40"
+                                className="text-ps-label hover:text-state-problem disabled:opacity-40"
                                 disabled={earnLocked}
                                 aria-label="Remove earning"
                                 onClick={() => setEarnings(prev =>
@@ -1349,7 +1349,7 @@ export default function AttendancePage() {
                     {earnings.some(r => r.divergence) && (
                       <div className="mt-4 space-y-1">
                         {earnings.filter(r => r.divergence).map(r => (
-                          <p key={r.key} className="text-xs text-amber-800 flex items-start gap-1.5">
+                          <p key={r.key} className="text-xs text-state-attention flex items-start gap-1.5">
                             <AlertTriangle size={13} className="mt-0.5 shrink-0" />
                             {r.divergence}
                           </p>

@@ -150,7 +150,7 @@ export function OpeningPositionsTab({ clientId }: { clientId: string }) {
       <div className="flex items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <History size={14} className="text-blue-600" />
+            <History size={14} className="text-brand" />
             <h2 className="text-sm font-semibold text-ps-ink">Opening positions</h2>
           </div>
           <p className="text-2xs text-ps-label mt-0.5">For a client that came over part-way through the year</p>
