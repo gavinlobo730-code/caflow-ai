@@ -191,9 +191,9 @@ export default function ClientRatioNotePage() {
       {!loading && note && (
         <>
           {outstanding > 0 && (
-            <div className="flex items-start gap-2.5 bg-state-attention-surface border border-amber-100 rounded-xl px-4 py-3">
-              <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-2xs text-amber-900">
+            <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
+              <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <p className="text-2xs text-state-attention">
                 <span className="font-medium">
                   {outstanding} of {moved} ratio{moved === 1 ? "" : "s"} that moved by more
                   than 25%
@@ -290,7 +290,7 @@ function RatioRow({
             </p>
           )}
           {r.unavailable_reason && (
-            <p className="text-3xs text-amber-800 mt-1.5 bg-state-attention-surface border border-amber-100 rounded-lg px-2.5 py-1.5">
+            <p className="text-3xs text-state-attention mt-1.5 bg-state-attention-surface border border-state-attention-border rounded-lg px-2.5 py-1.5">
               {r.unavailable_reason}
             </p>
           )}
@@ -356,7 +356,7 @@ function RatioRow({
               <button
                 onClick={onSave}
                 disabled={busy || !draft.trim()}
-                className="text-3xs border border-blue-200 bg-blue-50 text-blue-700 rounded-md px-2 py-1 hover:bg-blue-100 disabled:opacity-50"
+                className="text-3xs border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-md px-2 py-1 disabled:opacity-50"
               >
                 {busy ? "…" : <Check size={12} />}
               </button>
@@ -380,7 +380,7 @@ function RatioRow({
           ) : (
             <button
               onClick={onEdit}
-              className="text-3xs border border-state-attention-border bg-state-attention-surface text-amber-800 rounded-md px-2.5 py-1 hover:bg-amber-100"
+              className="text-3xs border border-state-attention-border bg-state-attention-surface text-state-attention rounded-md px-2.5 py-1 hover:bg-state-attention-hover"
             >
               Explain this movement
             </button>

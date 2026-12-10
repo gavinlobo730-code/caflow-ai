@@ -422,9 +422,9 @@ export default function ClientAgeingSchedulePage() {
       )}
 
       {detailError && (
-        <div className="flex items-start gap-2.5 bg-state-attention-surface border border-amber-100 rounded-xl px-4 py-3">
-          <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-          <p className="text-2xs text-amber-900">{detailError}</p>
+        <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
+          <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+          <p className="text-2xs text-state-attention">{detailError}</p>
         </div>
       )}
 
@@ -452,7 +452,7 @@ export default function ClientAgeingSchedulePage() {
 
               {unclassified.length > 0 && (
                 <section className="bg-white rounded-xl border border-state-attention-border overflow-hidden">
-                  <div className="px-4 py-3 border-b border-amber-100 bg-state-attention-surface/50">
+                  <div className="px-4 py-3 border-b border-state-attention-border bg-state-attention-surface/50">
                     <p className="text-xs font-semibold text-ps-body">
                       Classify these vendors before signing the payables note
                     </p>
@@ -575,7 +575,7 @@ function UnbilledLine({ table, reviewedOn, onReview }: {
         </p>
         {paise === null ? (
           <button onClick={onReview}
-            className="text-3xs border border-state-attention-border bg-state-attention-surface text-amber-800 rounded-md px-2 py-0.5 hover:bg-amber-100">
+            className="text-3xs border border-state-attention-border bg-state-attention-surface text-state-attention rounded-md px-2 py-0.5 hover:bg-state-attention-hover">
             Not reviewed — review the accounts
           </button>
         ) : (
@@ -593,7 +593,7 @@ function UnbilledLine({ table, reviewedOn, onReview }: {
               <span className="text-3xs text-ps-hint tabular-nums">{a.account_code}</span>
               <span className="text-3xs text-ps-hint flex-1 truncate">{a.account_name}</span>
               <span className={`text-3xs tabular-nums ${
-                a.balance_paise < 0 ? "text-red-600" : "text-ps-hint"}`}>
+                a.balance_paise < 0 ? "text-state-problem" : "text-ps-hint"}`}>
                 {formatPaise(a.balance_paise)}
               </span>
             </div>
@@ -684,11 +684,11 @@ function AdvancesPanel({ kind, section }: {
       </div>
 
       {section.gaps.length > 0 && (
-        <div className="px-4 py-3 bg-state-attention-surface/60 border-b border-amber-100 space-y-1.5">
+        <div className="px-4 py-3 bg-state-attention-surface/60 border-b border-state-attention-border space-y-1.5">
           {section.gaps.map((g, i) => (
             <div key={i} className="flex items-start gap-2">
-              <AlertTriangle size={12} className="text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-3xs text-amber-900">{g}</p>
+              <AlertTriangle size={12} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <p className="text-3xs text-state-attention">{g}</p>
             </div>
           ))}
         </div>
@@ -921,7 +921,7 @@ function MarkToggle({ on, busy, onClick }: { on: boolean; busy: boolean; onClick
       aria-pressed={on}
       className={`text-3xs border rounded-md px-2 py-0.5 disabled:opacity-50 transition-colors ${
         on
-          ? "border-amber-300 bg-state-attention-surface text-amber-800 hover:bg-amber-100"
+          ? "border-state-attention-border bg-state-attention-surface text-state-attention hover:bg-state-attention-hover"
           : "border-ps-border text-ps-hint hover:bg-ps-muted hover:text-ps-label"
       }`}
     >
@@ -990,7 +990,7 @@ function UnbilledPanel({
               className={`flex items-center gap-1.5 text-2xs rounded-lg px-3 py-1.5 disabled:opacity-50 ${
                 reviewedOn
                   ? "border border-ps-border text-ps-label hover:bg-ps-muted"
-                  : "border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"}`}
+                  : "border border-brand-light bg-white text-brand hover:bg-brand-surface"}`}
             >
               {saving === "review" ? <Loader2 size={12} className="animate-spin" />
                 : reviewedOn ? null : <Check size={12} />}

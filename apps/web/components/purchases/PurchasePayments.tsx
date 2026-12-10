@@ -451,7 +451,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           <span className="text-ps-label capitalize">{p.payment_mode}</span>
           {postingAccountNotice(p.bank_account_id, p.payment_mode) && (
             <span
-              className="text-3xs text-amber-700 whitespace-nowrap"
+              className="text-3xs text-state-attention whitespace-nowrap"
               title={postingAccountNotice(p.bank_account_id, p.payment_mode) ?? undefined}
             >
               general ledger
@@ -483,7 +483,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {msg && (
-        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
           <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
@@ -493,7 +493,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       <div className="grid grid-cols-2 gap-3">
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <p className="text-3xs text-ps-label mb-1">Total Paid (FY)</p>
-          <p className="text-lg font-bold text-green-700 tabular-nums">{loadFailed ? "—" : fmt(totalPaid)}</p>
+          <p className="text-lg font-bold text-ps-ink tabular-nums">{loadFailed ? "—" : fmt(totalPaid)}</p>
         </div>
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <p className="text-3xs text-ps-label mb-1">Transactions</p>
@@ -670,7 +670,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                                 placeholder="0.00"
                                 aria-label={`Allocate to ${b.our_reference ?? b.bill_no ?? "bill"}`}
                                 aria-invalid={bad || undefined}
-                                className={`w-32 px-2 py-1 text-xs border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand ${bad ? "border-red-400 bg-state-problem-surface" : "border-ps-border"}`}
+                                className={`w-32 px-2 py-1 text-xs border rounded-md text-right font-mono focus:outline-none focus:ring-2 focus:ring-brand ${bad ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
                               />
                             </td>
                           </tr>
@@ -688,12 +688,12 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                 <span className="text-ps-label">
                   Unallocated {unallocatedPaise > 0 ? "(recorded as an advance)" : ""}
                 </span>
-                <span className={`tabular-nums font-semibold ${unallocatedPaise < 0 ? "text-red-600" : "text-ps-ink"}`}>
+                <span className={`tabular-nums font-semibold ${unallocatedPaise < 0 ? "text-state-problem" : "text-ps-ink"}`}>
                   {fmt(unallocatedPaise)}
                 </span>
               </div>
               {unallocatedPaise < 0 && (
-                <p className="px-3 pb-2 text-3xs text-red-600">
+                <p className="px-3 pb-2 text-3xs text-state-problem">
                   More is allocated than the payment is for.
                 </p>
               )}
@@ -752,7 +752,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             )}
             {mayReverse && (
               <Button variant="plain" size="none" onClick={() => reversePayment(p)}
-                className="text-2xs text-red-600 hover:text-red-800 hover:underline">
+                className="text-2xs text-state-problem hover:underline">
                 Reverse
               </Button>
             )}

@@ -321,7 +321,7 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {msg && (
-        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
           <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
@@ -340,12 +340,12 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
           <div className="flex items-start gap-2">
             <AlertTriangle size={14} className="text-state-attention mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-amber-900">
+              <p className="text-sm font-medium text-state-attention">
                 Issued. The TDS register has something to settle before the quarter is filed:
               </p>
               <ul className="mt-1 space-y-0.5">
                 {registerNotes.map((n, i) => (
-                  <li key={i} className="text-xs text-amber-800">
+                  <li key={i} className="text-xs text-state-attention">
                     {n.vendor ? <span className="font-medium">{n.vendor}: </span> : null}{n.text}
                   </li>
                 ))}
@@ -384,7 +384,7 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
                 <>
                   <div className="my-1 border-t border-ps-border" />
                   <Button variant="plain" size="none" onClick={() => { setMenu(null); return deletePcn(d); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                     Delete draft
                   </Button>
                 </>

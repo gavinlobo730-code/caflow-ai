@@ -1626,14 +1626,13 @@ export function PurchaseBillEditor({
                           <div className="mt-1 flex flex-wrap gap-1 items-center">
                             <span className="text-3xs text-ps-hint">HSN {line.hsn_sac} matches:</span>
                             {line.hsnMatches.map((m) => (
-                              /* Raw, deliberately: the base is blue-50, for
-                                 which there is no token, and mapping it to
-                                 `working-surface` (= blue-100) would make it
-                                 the same colour as its own hover — the
+                              /* The brand's quiet outline: a white chip that
+                                 turns the brand surface under the cursor, so
+                                 the resting and hover fills differ (the
                                  surface-on-surface defect the token file
-                                 records under `problem-hover`. */
+                                 records under `problem-hover`). */
                               <button key={m.id} type="button" onClick={() => onPickProduct(idx, m)}
-                                className="text-3xs px-1.5 py-0.5 rounded-full bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200">
+                                className="text-3xs px-1.5 py-0.5 rounded-full bg-white text-brand hover:bg-brand-surface border border-brand-light">
                                 {m.name}
                               </button>
                             ))}

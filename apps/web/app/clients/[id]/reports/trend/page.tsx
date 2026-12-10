@@ -79,7 +79,7 @@ function formatMovement(bps: number | null): string {
 function movementTone(bps: number | null, higherIsBetter: boolean | null): string {
   if (bps === null || bps === 0 || higherIsBetter === null) return "text-ps-hint";
   const good = bps > 0 ? higherIsBetter : !higherIsBetter;
-  return good ? "text-emerald-600" : "text-red-600";
+  return good ? "text-state-ready" : "text-state-problem";
 }
 
 function MovementIcon({ bps }: { bps: number | null }) {
@@ -218,15 +218,15 @@ export default function ClientTrendPage() {
       {!loading && trend && (
         <>
           {/* The banner is the point, not the chrome. */}
-          <div className="flex items-start gap-2.5 bg-blue-50/60 border border-blue-100 rounded-xl px-4 py-3">
-            <Info size={14} className="text-blue-500 flex-shrink-0 mt-0.5" />
-            <p className="text-2xs text-blue-900">{trend.basis}</p>
+          <div className="flex items-start gap-2.5 bg-brand-surface border border-brand-light rounded-xl px-4 py-3">
+            <Info size={14} className="text-brand flex-shrink-0 mt-0.5" />
+            <p className="text-2xs text-ps-body">{trend.basis}</p>
           </div>
 
           {trend.dropped_fys.length > 0 && (
-            <div className="flex items-start gap-2.5 bg-state-attention-surface border border-amber-100 rounded-xl px-4 py-3">
-              <AlertTriangle size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-              <p className="text-2xs text-amber-900">
+            <div className="flex items-start gap-2.5 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
+              <AlertTriangle size={14} className="text-state-attention flex-shrink-0 mt-0.5" />
+              <p className="text-2xs text-state-attention">
                 <span className="font-medium">
                   {trend.dropped_fys.join(", ")} left out
                 </span>{" "}
@@ -243,9 +243,9 @@ export default function ClientTrendPage() {
               records for those years; this one says the request failed and the
               books may be complete. */}
           {trend.unreadable_fys.length > 0 && (
-            <div className="flex items-start gap-2.5 bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3">
+            <div className="flex items-start gap-2.5 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
               <AlertTriangle size={14} className="text-state-problem flex-shrink-0 mt-0.5" />
-              <p className="text-2xs text-red-800">
+              <p className="text-2xs text-state-problem">
                 <span className="font-medium">
                   {trend.unreadable_fys.join(", ")} could not be read
                 </span>{" "}
@@ -374,7 +374,7 @@ function RatioTable({ fys, series }: { fys: string[]; series: TrendRatioSeries[]
                   {/* A gap is stated, never left blank — a dash reads as
                       "nothing to report", which is its opposite. */}
                   {s.unavailable_reason && (
-                    <p className="text-3xs text-amber-800 mt-1 bg-state-attention-surface border border-amber-100 rounded-lg px-2 py-1">
+                    <p className="text-3xs text-state-attention mt-1 bg-state-attention-surface border border-state-attention-border rounded-lg px-2 py-1">
                       {s.unavailable_reason}
                     </p>
                   )}

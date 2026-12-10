@@ -628,7 +628,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
     { key: "gstin", header: "GSTIN", accessor: (v) => v.gstin ?? "", searchable: true,
       render: (v) => <span className="font-mono text-3xs text-ps-label">{v.gstin ?? "—"}</span> },
     { key: "tds_applicable", header: "TDS", accessor: (v) => v.tds_applicable, align: "center",
-      render: (v) => v.tds_applicable ? <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-blue-100 text-blue-700">Yes</span> : <span className="text-ps-hint">—</span> },
+      render: (v) => v.tds_applicable ? <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-brand-surface text-brand">Yes</span> : <span className="text-ps-hint">—</span> },
     { key: "tds_section", header: "Section", accessor: (v) => v.tds_section ?? "",
       render: (v) => <span className="text-ps-label">{v.tds_section ?? "—"}</span> },
     // Shown because an unclassified vendor is filed on an ASSUMPTION — 26Q,
@@ -652,7 +652,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       render: (v) => <span className="text-ps-label">{v.phone ?? "—"}</span> },
     { key: "is_active", header: "Status", accessor: (v) => (v.is_active ? "active" : "inactive"),
       render: (v) => v.is_active ? (
-        <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-green-100 text-green-700">Active</span>
+        <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-state-ready-surface text-state-ready">Active</span>
       ) : (
         <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-ps-muted text-ps-label">Inactive</span>
       ) },
@@ -695,7 +695,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {msg && (
-        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
           <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
@@ -729,7 +729,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
               <Button variant="plain" size="none"
                 onClick={confirmDeactivate}
                 disabled={actionInFlight}
-                className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-state-problem hover:bg-state-problem/90 disabled:opacity-50"
               >
                 {deactivating ? "Deactivating…" : "Deactivate"}
               </Button>
@@ -765,7 +765,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   <Button variant="plain" size="none"
                     onClick={confirmDelete}
                     disabled={actionInFlight}
-                    className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-state-problem hover:bg-state-problem/90 disabled:opacity-50"
                   >
                     {deleteBusy ? "Deleting…" : "Delete permanently"}
                   </Button>
@@ -793,7 +793,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                       .filter(([k]) => (deleteDeps.dependencies?.[k] ?? 0) > 0)
                       .map(([k, label]) => (
                         <li key={k} className="flex items-center gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-state-attention" />
                           {k === "opening_balance"
                             ? "Has an opening balance"
                             : `${label}: ${deleteDeps.dependencies[k]}`}
@@ -849,13 +849,13 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 </button>
               ) : !v.is_active && mayEditParty ? (
                 <Button variant="plain" size="none" onClick={() => { setMenu(null); return reactivateVendor(v); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-green-700">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-state-ready">
                   <RotateCcw size={13} /> Reactivate
                 </Button>
               ) : null}
               {mayRemoveParty && (
                 <button onClick={() => { setMenu(null); startDelete(v); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                   <Trash2 size={13} /> Delete
                 </button>
               )}
@@ -1138,10 +1138,10 @@ export default function Vendors({ clientId }: { clientId: string }) {
           </div>
 
           {/* TDS section */}
-          <div className="bg-blue-50 border border-blue-100 rounded-lg p-3 space-y-2">
+          <div className="bg-brand-surface border border-brand-light rounded-lg p-3 space-y-2">
             <div className="flex items-center gap-2">
               <input type="checkbox" id="tds-toggle" checked={tdsApplicable} onChange={(e) => setTdsApplicable(e.target.checked)} className="rounded" />
-              <label htmlFor="tds-toggle" className="text-xs font-medium text-blue-800">TDS Applicable (IT Act §194C/I/J)</label>
+              <label htmlFor="tds-toggle" className="text-xs font-medium text-ps-body">TDS Applicable (IT Act §194C/I/J)</label>
             </div>
             {tdsApplicable && (
               <div className="grid grid-cols-2 gap-3 pt-1 max-sm:grid-cols-1">
