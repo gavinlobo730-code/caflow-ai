@@ -446,12 +446,12 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           {(() => {
             const shown = quoting ? null : quote;
             return (
-          <div className="col-span-2 max-sm:col-span-1 bg-blue-50 rounded-lg px-3 py-2 space-y-1">
+          <div className="col-span-2 max-sm:col-span-1 bg-brand-surface rounded-lg px-3 py-2 space-y-1">
             <div className="flex justify-between items-center">
-              <span className="text-xs text-blue-700 font-medium">
+              <span className="text-xs text-brand font-medium">
                 TDS {shown && shown.explain.applies ? `§${section} @ ${shown.tds_rate_pct}%` : "on this payment"}
               </span>
-              <span className="text-sm font-semibold text-blue-900">
+              <span className="text-sm font-semibold text-brand">
                 {quoting ? "…" : quote ? formatPaise(quote.tds_paise) : "—"}
               </span>
             </div>
@@ -464,23 +464,23 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
             {/* WHOSE YEAR THIS PAYMENT IS COUNTED IN, said whenever the server found a supplier, including one it matched by the PAN alone: a CA who typed a PAN
                 needs to know it was added to that supplier's bills. And why it found none where a supplier holds the PAN (two do, or only an inactive one). */}
             {shown?.explain.supplier && (
-              <p className="text-2xs text-blue-800">
+              <p className="text-2xs text-ps-body">
                 Counted in the year of supplier {shown.explain.supplier.name}
                 {vendorId ? "" : ", found by the PAN"}, with its purchase bills and advances.
               </p>
             )}
             {shown?.explain.supplier_note && (
-              <p className="text-2xs text-blue-800">{shown.explain.supplier_note}</p>
+              <p className="text-2xs text-ps-body">{shown.explain.supplier_note}</p>
             )}
             {/* A supplier's charge is worded by the bill path's own resolver (`why`, always sent where a supplier is named), which already names the year it was
                 charged on, a s.197 certificate or a s.194A class; the two sentences below are this door's own wording for a payee who is not a supplier, whose year is
                 the typed deductions for the PAN. */}
             {shown?.explain.why ? (
-              <p className="text-2xs text-blue-800">{shown.explain.why}</p>
+              <p className="text-2xs text-ps-body">{shown.explain.why}</p>
             ) : (
               <>
                 {shown && !shown.explain.applies && (
-                  <p className="text-2xs text-blue-800">
+                  <p className="text-2xs text-ps-body">
                     Nothing is deducted — this payment is below §{section}&apos;s threshold
                     {shown.explain.aggregate_tested === true
                       ? ", and with the payments already typed on this screen for this payee in the year it is below the section's yearly threshold too."
@@ -488,7 +488,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
                   </p>
                 )}
                 {shown && (shown.explain.fy_prior_tds_paise ?? 0) > 0 && (
-                  <p className="text-2xs text-blue-800">
+                  <p className="text-2xs text-ps-body">
                     Charged on the year&apos;s aggregate for this payee, crediting the{" "}
                     {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld (IT Act §200).
                   </p>
@@ -496,22 +496,22 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
               </>
             )}
             {shown?.explain.rate_basis && (
-              <p className="text-2xs text-blue-800">{shown.explain.rate_basis}</p>
+              <p className="text-2xs text-ps-body">{shown.explain.rate_basis}</p>
             )}
             {shown && (shown.explain.shortfall_paise ?? 0) > 0 && (
-              <p className="text-2xs text-blue-800">
+              <p className="text-2xs text-ps-body">
                 {formatPaise(shown.explain.shortfall_paise ?? 0)} of the year&apos;s tax is not withheld on this payment, because it is more than the payment.
               </p>
             )}
             {shown && shown.quarter && (
-              <p className="text-3xs text-blue-700">
+              <p className="text-3xs text-ps-label">
                 Recorded in {shown.quarter}, derived from the payment date.
               </p>
             )}
             {shown?.explain.gap_messages.map((m) => (
               <p key={m} className="text-2xs text-state-attention bg-state-attention-surface rounded px-2 py-1">{m}</p>
             ))}
-            {quoteErr && <p className="text-2xs text-red-600">{quoteErr}</p>}
+            {quoteErr && <p className="text-2xs text-state-problem">{quoteErr}</p>}
           </div>
             );
           })()}
@@ -534,7 +534,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
             {saving ? "Saving…" : "Add Deduction"}
           </Button>
         </div>
-        <p className="text-3xs text-amber-600 bg-state-attention-surface rounded px-2 py-1.5">
+        <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
           Deposit TDS to the government account via e-Pay Tax on incometax.gov.in (challan ITNS 281). PracticeSync does not auto-submit.
         </p>
@@ -610,7 +610,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
         <p className="px-5 py-8 text-center text-xs text-ps-hint">Pick a client to see what is due.</p>
       )}
       {state.phase === "error" && (
-        <p className="mx-5 my-4 text-xs text-red-600 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
+        <p className="mx-5 my-4 text-xs text-state-problem bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
           {state.message} — this is a failed check, not a clear month.
         </p>
       )}
@@ -638,7 +638,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
                 <tbody className="divide-y divide-ps-border">
                   {state.sheet.sections.map(row => (
                     <tr key={row.section} className="hover:bg-ps-bg/50">
-                      <td className="px-4 py-3 text-xs font-mono text-blue-700">{row.section}</td>
+                      <td className="px-4 py-3 text-xs font-mono text-brand">{row.section}</td>
                       <td className="px-4 py-3 text-xs text-ps-label">{row.deductee_count}</td>
                       <td className="px-4 py-3 text-xs text-ps-ink">{formatPaise(row.tax_paise)}</td>
                       <td className="px-4 py-3 text-xs text-ps-label">{formatPaise(row.deposited_paise)}</td>
@@ -668,7 +668,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
           )}
 
           {state.sheet.totals.late_row_count > 0 && (
-            <p className="mx-5 my-3 text-xs text-amber-800 bg-state-attention-surface border border-amber-100 rounded-lg px-3 py-2">
+            <p className="mx-5 my-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
               {state.sheet.totals.late_row_count} deduction{state.sheet.totals.late_row_count === 1 ? " is" : "s are"} past
               the Rule 30(2) date. IT Act s.201(1A)(ii) charges 1.5% for every month or part of a month
               <strong> from the date of deduction</strong>, not from the due date — so a deposit one day late
@@ -683,7 +683,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
           <p className="mx-5 mb-4 text-2xs text-ps-hint">{state.sheet.covers}</p>
 
           {state.sheet.statutory_gaps.map(g => (
-            <p key={g.kind} className="mx-5 mb-3 text-xs text-amber-800 bg-state-attention-surface border border-amber-100 rounded-lg px-3 py-2">
+            <p key={g.kind} className="mx-5 mb-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
               {g.message}
               {g.deductees.length > 0 && <span className="block mt-1 text-2xs text-state-attention">{g.deductees.join(", ")}</span>}
             </p>
@@ -1238,7 +1238,7 @@ export default function TDSPage() {
       key: "section", header: "Section", accessor: (d) => d.section, sortable: true,
       render: (d) => (
         <>
-          <span className="text-xs font-mono font-medium text-blue-700 bg-blue-50 px-1.5 py-0.5 rounded">{d.section}</span>
+          <span className="text-xs font-mono font-medium text-brand bg-brand-surface px-1.5 py-0.5 rounded">{d.section}</span>
           <p className="text-3xs text-ps-hint mt-0.5">{choices.labels[d.section]}</p>
         </>
       ),
@@ -1368,14 +1368,14 @@ export default function TDSPage() {
       />
 
       {!selectedClientId && (
-        <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 text-sm text-blue-800">
+        <div className="bg-brand-surface border border-brand-light rounded-lg px-4 py-3 text-sm text-ps-body">
           Select a client to view and record their TDS deductions.
         </div>
       )}
 
       {tableError && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex items-start gap-2">
-          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
           <p className="text-sm text-state-attention">
             {/* A CA's words, not the table's name (POST-A-644). */}
             {loadErrorMessage ?? "The TDS deductions could not be read just now, so the list below may be incomplete. Try again in a moment."}
@@ -1423,7 +1423,7 @@ export default function TDSPage() {
           {
             // The server's total (everything deducted for the client, surcharge and cess included), so that this card and the next
             // count tax the same way.
-            icon: <IndianRupee className="w-4 h-4 text-blue-600" />, bg: "bg-blue-50", label: "Total TDS Deducted",
+            icon: <IndianRupee className="w-4 h-4 text-brand" />, bg: "bg-brand-surface", label: "Total TDS Deducted",
             value: !selectedClientId || !depositForClient ? "—" : formatPaise(depositForClient.totals.deducted_paise),
             sub: !selectedClientId ? "Choose a client" : depositStateError ? "Could not be read" : !depositForClient ? "Reading"
               : "Recorded here, with surcharge and cess (salary tax is in payroll)", note: null as string | null,
@@ -1431,7 +1431,7 @@ export default function TDSPage() {
           {
             // A figure only where the server could judge one: no read yet, a failed read, a position that could not be read and
             // tax that no recorded challan can be set against all show a dash and say why.
-            icon: <FileText className="w-4 h-4 text-amber-600" />, bg: "bg-state-attention-surface", label: "Tax not yet deposited",
+            icon: <FileText className="w-4 h-4 text-state-attention" />, bg: "bg-state-attention-surface", label: "Tax not yet deposited",
             value: !selectedClientId || !depositForClient?.position || !depositForClient.position.figure_known ? "—"
               : formatPaise(depositForClient.position.undeposited_paise),
             sub: !selectedClientId ? "Choose a client"
@@ -1442,12 +1442,12 @@ export default function TDSPage() {
             note: depositForClient?.position?.caveat ?? null,
           },
           {
-            icon: <Calendar className="w-4 h-4 text-red-600" />, bg: "bg-state-problem-surface", label: "Returns Due",
+            icon: <Calendar className="w-4 h-4 text-state-problem" />, bg: "bg-state-problem-surface", label: "Returns Due",
             value: !selectedClientId || !returnCounts ? "—" : String(returnCounts.not_filed),
             sub: !selectedClientId ? "Choose a client" : !returnCounts ? (loading ? "Reading" : "Could not be read") : "24Q/26Q/27Q", note: null as string | null,
           },
           {
-            icon: <Award className="w-4 h-4 text-purple-600" />, bg: "bg-purple-50", label: "Certificates Pending",
+            icon: <Award className="w-4 h-4 text-brand" />, bg: "bg-brand-surface", label: "Certificates Pending",
             value: !selectedClientId || !certificateCounts ? "—" : String(certificateCounts.pending),
             sub: !selectedClientId ? "Choose a client" : !certificateCounts ? (loading ? "Reading" : "Could not be read") : "Form 16/16A", note: null as string | null,
           },
@@ -1629,7 +1629,7 @@ export default function TDSPage() {
                       <td className="px-4 py-3 text-sm font-medium text-ps-ink">{formatPaise(c.total_paise)}</td>
                       <td className="px-4 py-3 text-xs text-ps-label">{QUARTER_LABEL[c.quarter] ?? c.quarter}</td>
                       <td className="px-4 py-3 text-xs text-ps-label">{c.financial_year}</td>
-                      <td className="px-4 py-3 text-xs font-mono text-blue-700">{c.section ?? "—"}</td>
+                      <td className="px-4 py-3 text-xs font-mono text-brand">{c.section ?? "—"}</td>
                       <td className="px-4 py-3 text-xs text-ps-label">{minorHeadLabel(c.minor_head)}</td>
                       <td className="px-4 py-3 text-xs">
                         {c.journal_entry_id
@@ -1666,9 +1666,9 @@ export default function TDSPage() {
       {/* Tab: Returns */}
       {activeTab === 2 && (
         <div className="space-y-4">
-          <div className="bg-state-attention-surface border border-amber-100 rounded-lg px-4 py-3 flex gap-2">
+          <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
-            <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+            <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
             <p className="text-sm text-state-attention">File 24Q/26Q returns manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (Form 16/16A, defaults, corrections). PracticeSync does not auto-submit to any government portal.</p>
           </div>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden">

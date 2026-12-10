@@ -292,8 +292,8 @@ export default function TDSReturnsPage() {
 
       {/* CA Review Banner */}
       <div className="flex items-start gap-3 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-        <AlertTriangle size={16} className="text-amber-600 mt-0.5 shrink-0" />
-        <p className="text-sm text-amber-800">
+        <AlertTriangle size={16} className="text-state-attention mt-0.5 shrink-0" />
+        <p className="text-sm text-state-attention">
           <strong>CA Review Required.</strong> Review all figures before filing. Do not upload without explicit CA approval. Returns are filed manually on the Income Tax e-filing portal (incometax.gov.in) under the deductor&apos;s TAN login — not on TRACES, which is post-filing only (Form 16/16A, defaults, corrections).
         </p>
       </div>
@@ -324,7 +324,7 @@ export default function TDSReturnsPage() {
                 and rebuilt it by hand from the deduction list.
                 27EQ (TCS) is deliberately absent: nothing builds it. */}
             <select aria-label="Return Type" value={returnType} onChange={e => setReturnType(e.target.value as TDSReturnType)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand">
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand">
               <option value="26Q">26Q — Non-salary, resident (194 series)</option>
               <option value="24Q">24Q — Salary (192)</option>
               <option value="27Q">27Q — Non-resident (195 and the like)</option>
@@ -337,7 +337,7 @@ export default function TDSReturnsPage() {
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Quarter</label>
             <select aria-label="Quarter" value={quarter} onChange={e => setQuarter(e.target.value as TDSQuarter)}
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand">
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand">
               {QUARTERS.map(q => <option key={q} value={q}>{QUARTER_LABELS[q]}</option>)}
             </select>
           </div>
@@ -381,7 +381,7 @@ export default function TDSReturnsPage() {
                 <AlertTriangle size={14} /> {result.validation_errors.length} Validation Error(s)
               </p>
               {result.validation_errors.map((e, i) => (
-                <p key={i} className="text-xs text-red-600 pl-5">• {e}</p>
+                <p key={i} className="text-xs text-state-problem pl-5">• {e}</p>
               ))}
             </div>
           )}
@@ -420,13 +420,13 @@ export default function TDSReturnsPage() {
                         {r(result.total_payment_paise ?? result.total_salary_paise ?? 0)}
                       </p>
                     </div>
-                    <div className="bg-blue-50 rounded-xl p-4 text-center">
-                      <p className="text-xs text-blue-600 mb-1">TDS Deducted</p>
-                      <p className="text-lg font-bold text-blue-900">{r(result.total_tds_deducted_paise)}</p>
+                    <div className="bg-brand-surface rounded-xl p-4 text-center">
+                      <p className="text-xs text-brand mb-1">TDS Deducted</p>
+                      <p className="text-lg font-bold text-brand">{r(result.total_tds_deducted_paise)}</p>
                     </div>
-                    <div className="bg-green-50 rounded-xl p-4 text-center">
-                      <p className="text-xs text-green-600 mb-1">TDS Deposited</p>
-                      <p className="text-lg font-bold text-green-900">{r(result.total_tds_deposited_paise)}</p>
+                    <div className="bg-state-ready-surface rounded-xl p-4 text-center">
+                      <p className="text-xs text-state-ready mb-1">TDS Deposited</p>
+                      <p className="text-lg font-bold text-state-ready">{r(result.total_tds_deposited_paise)}</p>
                     </div>
                     <div className="bg-ps-bg rounded-xl p-4 text-center">
                       <p className="text-xs text-ps-label mb-1">Deductees</p>
@@ -449,7 +449,7 @@ export default function TDSReturnsPage() {
                         {r(result.total_tds_deducted_paise - result.total_tds_deposited_paise)} deducted
                         and not yet matched to a challan
                       </p>
-                      <p className="text-xs text-red-600 mt-1">
+                      <p className="text-xs text-state-problem mt-1">
                         IT Act §201(1A) charges interest at 1.5% for every month or part of a
                         month from the date of deduction until the tax is paid. Deposit it, or
                         record the challan, before filing the quarter.
@@ -463,7 +463,7 @@ export default function TDSReturnsPage() {
                       with no challan is a 26AS entry that reads 'U'. */}
                   {(result.challan_gaps?.length ?? 0) > 0 && (
                     <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 space-y-1">
-                      <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">
+                      <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">
                         Challan matching — {result.challan_gaps!.length} unresolved
                       </p>
                       {result.challan_gaps!.map((g, i) => (
@@ -476,8 +476,8 @@ export default function TDSReturnsPage() {
                       Saying so, with the amount, is what stops a CA reading a
                       smaller total as a quiet drop. 27Q is in the dropdown. */}
                   {(result.excluded_non_resident?.bill_count ?? 0) > 0 && (
-                    <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3">
-                      <p className="text-xs text-blue-800">
+                    <div className="bg-brand-surface border border-brand-light rounded-xl px-4 py-3">
+                      <p className="text-xs text-ps-body">
                         <strong>{r(result.excluded_non_resident!.tds_paise)}</strong> across{" "}
                         {result.excluded_non_resident!.bill_count} document(s) is not on this
                         return. {result.excluded_non_resident!.reason}
@@ -500,7 +500,7 @@ export default function TDSReturnsPage() {
                     {result.reconciliation && (
                       <p>
                         Ledger tie-up:{" "}
-                        <strong className={result.reconciliation.matched ? "text-green-700" : "text-state-attention"}>
+                        <strong className={result.reconciliation.matched ? "text-state-ready" : "text-state-attention"}>
                           {!result.reconciliation.account_found
                             // The server's sentence when it has one: two accounts that could each be it is not "none was found".
                             ? (result.reconciliation.account_note || "the TDS Payable control account was not found")
@@ -553,7 +553,7 @@ export default function TDSReturnsPage() {
                           </td>
                           <td className="px-3 py-2 font-mono">{d.deductee_pan}</td>
                           <td className="px-3 py-2">
-                            <span className="bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded text-xs">{d.section}</span>
+                            <span className="bg-brand-surface text-brand px-1.5 py-0.5 rounded text-xs">{d.section}</span>
                           </td>
                           {asksForPaymentCode(result.deductees) && (
                             <td className="px-3 py-2"><PaymentCodeCell d={d} /></td>
@@ -561,7 +561,7 @@ export default function TDSReturnsPage() {
                           <td className="px-3 py-2 text-right">{r(d.payment_amount_paise)}</td>
                           <td className="px-3 py-2 text-right">{d.tds_rate_pct}%</td>
                           <td className="px-3 py-2 text-right font-semibold">{r(d.tds_deducted_paise)}</td>
-                          <td className="px-3 py-2 text-right text-green-700">{r(d.tds_deposited_paise)}</td>
+                          <td className="px-3 py-2 text-right text-state-ready">{r(d.tds_deposited_paise)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -570,8 +570,8 @@ export default function TDSReturnsPage() {
                         <td colSpan={asksForPaymentCode(result.deductees) ? 4 : 3} className="px-3 py-2">Total</td>
                         <td className="px-3 py-2 text-right">{r(result.total_payment_paise ?? result.total_salary_paise ?? 0)}</td>
                         <td />
-                        <td className="px-3 py-2 text-right text-blue-700">{r(result.total_tds_deducted_paise)}</td>
-                        <td className="px-3 py-2 text-right text-green-700">{r(result.total_tds_deposited_paise)}</td>
+                        <td className="px-3 py-2 text-right text-brand">{r(result.total_tds_deducted_paise)}</td>
+                        <td className="px-3 py-2 text-right text-state-ready">{r(result.total_tds_deposited_paise)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -714,7 +714,7 @@ export default function TDSReturnsPage() {
               )}
 
               {tab === "json" && (
-                <pre className="text-xs bg-gray-900 text-green-400 rounded-lg p-4 overflow-auto max-h-80 font-mono">
+                <pre className="text-xs bg-brand-dark text-brand-light rounded-lg p-4 overflow-auto max-h-80 font-mono">
                   {JSON.stringify(result, null, 2)}
                 </pre>
               )}
@@ -734,14 +734,14 @@ export default function TDSReturnsPage() {
             )}
             {(filingStatus === "prepared") && mayApprove && (
               <Button variant="plain" size="none" onClick={handleApprove} disabled={actionInFlight || result.validation_errors.length > 0}
-                className="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50">
+                className="flex items-center gap-2 bg-state-ready text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-state-ready/90 disabled:opacity-50">
                 <CheckCircle size={15} />
                 {approving ? "Approving…" : "CA Approve"}
               </Button>
             )}
             {(filingStatus === "ca_approved" || filingStatus === "filed") && (
               <button onClick={() => result && downloadTDSJSON(result)}
-                className="flex items-center gap-2 bg-white border border-gray-300 text-ps-body px-4 py-2 rounded-lg text-sm font-medium hover:bg-ps-bg">
+                className="flex items-center gap-2 bg-white border border-ps-border-strong text-ps-body px-4 py-2 rounded-lg text-sm font-medium hover:bg-ps-bg">
                 <Download size={15} />
                 Download the prepared figures (JSON)
               </button>
@@ -750,13 +750,13 @@ export default function TDSReturnsPage() {
                 the walk-through exists — the dead-control rule. */}
             {filingStatus === "ca_approved" && returnId && demoFlows.includes("tds") && (
               <button onClick={() => setShowDemo(true)}
-                className="flex items-center gap-2 bg-white border border-amber-300 text-amber-800 px-4 py-2 rounded-lg text-sm font-medium hover:bg-state-attention-hover">
+                className="flex items-center gap-2 bg-white border border-state-attention-border text-state-attention px-4 py-2 rounded-lg text-sm font-medium hover:bg-state-attention-hover">
                 File (demo)
               </button>
             )}
             {filingStatus === "ca_approved" && mayApprove && (
               <button onClick={openFiledModal}
-                className="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-emerald-700">
+                className="flex items-center gap-2 bg-state-ready text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-state-ready/90">
                 <FileText size={15} />
                 Mark as Filed
               </button>
@@ -773,11 +773,11 @@ export default function TDSReturnsPage() {
           note="Enter the details from the e-filing portal acknowledgement after successful upload on incometax.gov.in."
           footer={<>
             <button onClick={() => setShowFiledModal(false)} disabled={filing}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50">
+              className="flex-1 rounded-lg border border-ps-border-strong px-4 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50">
               Cancel
             </button>
             <Button variant="plain" size="none" onClick={handleMarkFiled} disabled={!prn || !filingDate || filing}
-              className="flex-1 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+              className="flex-1 rounded-lg bg-state-ready px-4 py-2 text-sm font-medium text-white hover:bg-state-ready/90 disabled:opacity-50">
               Confirm Filed
             </Button>
           </>}>
@@ -785,17 +785,17 @@ export default function TDSReturnsPage() {
               <label className="block text-xs font-medium text-ps-body mb-1">PRN (Provisional Receipt Number) *</label>
               <input aria-label="PRN (Provisional Receipt Number)" value={prn} onChange={e => setPrn(e.target.value.toUpperCase())}
                 placeholder="Token / PRN from the e-filing portal"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Acknowledgement Number</label>
               <input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}
                 placeholder="Optional acknowledgement number"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand" />
             </div>
             <div>
               <label htmlFor="tds-filing-date" className="block text-xs font-medium text-ps-body mb-1">Date filed on the portal *</label>
-              <DateInput id="tds-filing-date" className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+              <DateInput id="tds-filing-date" className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
                 value={filingDate} onChange={setFilingDate} notAfter={todayIstISO()} onStateChange={dates.watch("filingDate", "Date filed", { afterMax: true })} />
               <p className="mt-1 text-3xs text-ps-label">The date on the portal&apos;s receipt, not today&apos;s date unless that is the day you filed.</p>
             </div>

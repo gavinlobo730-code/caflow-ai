@@ -30,14 +30,14 @@ export function TypedDeductionsNote({ raw }: { raw: unknown }) {
   const { typed } = reading;
   const one = typed.count === 1;
   return (
-    <div className="bg-blue-50 border border-blue-200 rounded-xl px-4 py-3 space-y-2">
-      <p className="text-xs text-blue-800">
+    <div className="bg-brand-surface border border-brand-light rounded-xl px-4 py-3 space-y-2">
+      <p className="text-xs text-ps-body">
         <strong>{typed.count} deduction{one ? "" : "s"}</strong> typed on the TDS screen for this quarter, with{" "}
         <strong>{formatPaise(typed.tds_paise)}</strong> of tax withheld, {one ? "is" : "are"} not on this statement.{typed.reason ? ` ${typed.reason}` : ""}
       </p>
       {typed.rows && (
         <details>
-          <summary className="text-xs font-medium text-blue-800 cursor-pointer">
+          <summary className="text-xs font-medium text-ps-body cursor-pointer">
             {one ? "Show the deduction" : `Show the ${typed.count} deductions`}
           </summary>
           {/* The list scrolls sideways in its own box on a narrow screen, so the box can be reached from the keyboard and says what it holds. */}
@@ -57,7 +57,7 @@ export function TypedDeductionsNote({ raw }: { raw: unknown }) {
               </thead>
               <tbody>
                 {typed.rows.map((row, i) => (
-                  <tr key={row.id ?? i} className="border-t border-blue-100">
+                  <tr key={row.id ?? i} className="border-t border-brand-light">
                     <td className="pr-3 py-1 whitespace-nowrap">{formatDate(row.transaction_date)}</td>
                     <td className="pr-3 py-1">{row.deductee_name || "—"}</td>
                     <td className="pr-3 py-1 text-right whitespace-nowrap">{formatPaise(row.tds_paise)}</td>
