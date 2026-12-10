@@ -371,7 +371,7 @@ export default function Customers({
       render: (c) => <span className="font-mono text-ps-body">{fmt(c.opening_balance_paise ?? 0)}</span> },
     { key: "is_active", header: "Status", accessor: (c) => (c.is_active ? "active" : "inactive"),
       render: (c) => c.is_active ? (
-        <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-green-100 text-green-700">Active</span>
+        <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-state-ready-surface text-state-ready">Active</span>
       ) : (
         <span className="px-2 py-0.5 rounded-full text-3xs font-medium bg-ps-muted text-ps-label">Inactive</span>
       ) },
@@ -461,7 +461,7 @@ export default function Customers({
               <Button variant="plain" size="none"
                 onClick={confirmDeactivate}
                 disabled={actionInFlight}
-                className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-state-problem hover:bg-state-problem/90 disabled:opacity-50"
               >
                 {deactivating ? "Deactivating…" : "Deactivate"}
               </Button>
@@ -497,7 +497,7 @@ export default function Customers({
                   <Button variant="plain" size="none"
                     onClick={confirmDelete}
                     disabled={actionInFlight}
-                    className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50"
+                    className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-state-problem hover:bg-state-problem/90 disabled:opacity-50"
                   >
                     {deleteBusy ? "Deleting…" : "Delete permanently"}
                   </Button>
@@ -523,7 +523,7 @@ export default function Customers({
                       .filter(([k]) => (deleteDeps.dependencies?.[k] ?? 0) > 0)
                       .map(([k, label]) => (
                         <li key={k} className="flex items-center gap-2">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                          <span className="h-1.5 w-1.5 rounded-full bg-state-attention" />
                           {k === "opening_balance"
                             ? "Has an opening balance"
                             : `${label}: ${deleteDeps.dependencies[k]}`}
@@ -584,13 +584,13 @@ export default function Customers({
                 </button>
               ) : !c.is_active && mayEditParty ? (
                 <Button variant="plain" size="none" onClick={() => { setMenu(null); return reactivateCustomer(c); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-green-700">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-state-ready">
                   <RotateCcw size={13} /> Reactivate
                 </Button>
               ) : null}
               {mayRemoveParty && (
                 <button onClick={() => { setMenu(null); startDelete(c); }}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                  className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                   <Trash2 size={13} /> Delete
                 </button>
               )}

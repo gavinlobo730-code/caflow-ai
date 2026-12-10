@@ -252,7 +252,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                   Resume
                 </Button>
                 <Button variant="plain" size="none" onClick={() => bulkChangeStatus("archive")} disabled={bulkBusy}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-state-problem-border bg-white px-2.5 py-1.5 font-medium text-red-600 hover:bg-state-problem-hover disabled:cursor-not-allowed disabled:opacity-50">
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-state-problem-border bg-white px-2.5 py-1.5 font-medium text-state-problem hover:bg-state-problem-hover disabled:cursor-not-allowed disabled:opacity-50">
                   Archive
                 </Button>
                 <button onClick={() => setSelected(new Set())} disabled={bulkBusy} className="text-ps-label hover:text-brand disabled:opacity-50" aria-label="Clear selection">
@@ -324,13 +324,13 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                             <button onClick={() => setEditor(t)} className="text-ps-hint hover:text-link" title="Edit"><Pencil size={13} /></button>
                           )}
                           {t.status === "active" && (
-                            <Button variant="plain" size="none" onClick={() => changeStatus(t, "pause")} className="text-xs text-amber-600 hover:underline">Pause</Button>
+                            <Button variant="plain" size="none" onClick={() => changeStatus(t, "pause")} className="text-xs text-state-attention hover:underline">Pause</Button>
                           )}
                           {t.status === "paused" && (
-                            <Button variant="plain" size="none" onClick={() => changeStatus(t, "resume")} className="text-xs text-emerald-600 hover:underline">Resume</Button>
+                            <Button variant="plain" size="none" onClick={() => changeStatus(t, "resume")} className="text-xs text-state-ready hover:underline">Resume</Button>
                           )}
                           {t.status !== "archived" && (
-                            <Button variant="plain" size="none" spinner={false} onClick={() => changeStatus(t, "archive")} className="text-ps-disabled hover:text-red-600" title="Archive"><Trash2 size={13} /></Button>
+                            <Button variant="plain" size="none" spinner={false} onClick={() => changeStatus(t, "archive")} className="text-ps-disabled hover:text-state-problem" title="Archive"><Trash2 size={13} /></Button>
                           )}
                         </div>
                       </td>
@@ -559,7 +559,7 @@ function RecurringEditor({
                       className="col-span-2 px-1 py-1.5 border border-ps-border rounded text-xs focus:outline-none focus:ring-1 focus:ring-brand">
                       {[0, 5, 12, 18, 28].map((g) => <option key={g} value={g}>{g}%</option>)}
                     </select>
-                    <button type="button" onClick={() => removeLine(i)} className="col-span-1 text-ps-disabled hover:text-red-600 flex justify-center"><Trash2 size={13} /></button>
+                    <button type="button" onClick={() => removeLine(i)} className="col-span-1 text-ps-disabled hover:text-state-problem flex justify-center"><Trash2 size={13} /></button>
                   </div>
                 </div>
               ))}
@@ -697,7 +697,7 @@ function RecurringHistoryDrawer({
                       </div>
                       <div className="flex items-center gap-2">
                         {r.invoice?.total_paise != null && <span className="font-mono text-ps-body">{fmt(r.invoice.total_paise)}</span>}
-                        <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${r.status === "generated" ? "bg-green-50 text-green-700" : r.status === "failed" ? "bg-state-problem-surface text-state-problem" : "bg-ps-muted text-ps-label"}`}>
+                        <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${r.status === "generated" ? "bg-state-ready-surface text-state-ready" : r.status === "failed" ? "bg-state-problem-surface text-state-problem" : "bg-ps-muted text-ps-label"}`}>
                           {r.status}
                         </span>
                       </div>

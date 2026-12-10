@@ -271,13 +271,13 @@ export default function Statements({ clientId }: { clientId: string }) {
               <div>
                 <p className="text-3xs text-ps-hint">Closing Outstanding</p>
                 <p className={`text-sm font-mono font-semibold ${
-                  sideOf(stmt.closing_balance_paise) === "debit" ? "text-blue-700"
-                  : sideOf(stmt.closing_balance_paise) === "credit" ? "text-orange-700"
+                  sideOf(stmt.closing_balance_paise) === "debit" ? "text-ps-ink"
+                  : sideOf(stmt.closing_balance_paise) === "credit" ? "text-state-attention"
                   : "text-ps-body"}`}>{stmtBal(stmt.closing_balance_paise)}</p>
               </div>
               {!!credit && credit.balance_paise > 0 && (
                 <div className="flex items-center justify-end gap-1.5">
-                  <span className="text-3xs px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 font-mono">
+                  <span className="text-3xs px-1.5 py-0.5 rounded-full bg-state-ready-surface text-state-ready font-mono">
                     Credit: ₹{stmtRupees(credit.balance_paise)}
                   </span>
                   <button onClick={openApplyModal} className="text-3xs text-link hover:text-link-hover underline">Apply</button>

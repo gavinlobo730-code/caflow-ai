@@ -41,10 +41,10 @@ async function apiFetch<T>(path: string, init?: RequestInit): Promise<{ success:
 }
 
 const SEVERITY_ICONS: Record<InsightSeverity, React.ReactNode> = {
-  critical: <AlertTriangle size={14} className="text-state-problem" />,
-  high: <AlertTriangle size={14} className="text-orange-500" />,
-  medium: <Clock size={14} className="text-amber-500" />,
-  low: <Info size={14} className="text-blue-500" />,
+  critical: <AlertTriangle size={14} className="text-sev-critical" />,
+  high: <AlertTriangle size={14} className="text-sev-high" />,
+  medium: <Clock size={14} className="text-sev-medium" />,
+  low: <Info size={14} className="text-sev-low" />,
   info: <Info size={14} className="text-ps-hint" />,
 };
 
@@ -233,7 +233,7 @@ export default function NotificationsPage() {
       render: (n) =>
         n.is_read
           ? <span className="text-xs text-ps-hint">Read</span>
-          : <span className="text-xs font-medium text-blue-600">Unread</span>,
+          : <span className="text-xs font-medium text-state-working">Unread</span>,
     },
     {
       key: "created_at",
@@ -318,7 +318,7 @@ export default function NotificationsPage() {
             onClick={() => { setLimit(100); setTab(t.id); }}
             className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
               tab === t.id
-                ? "border-blue-500/20 text-blue-600"
+                ? "border-brand text-brand"
                 : "border-transparent text-ps-label hover:text-ps-body"
             }`}
           >
