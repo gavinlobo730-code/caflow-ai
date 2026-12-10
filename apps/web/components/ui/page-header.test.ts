@@ -117,8 +117,9 @@ test("the actions sit beside the title block, after it, and wrap rather than squ
   const out = html({ title: "Clients", actions: React.createElement("button", null, "Add Client") });
   assert.ok(out.indexOf("<h1") < out.indexOf("<button"), "actions follow the title in the DOM");
   assert.match(out, /^<div class="flex flex-wrap items-start justify-between/);
-  assert.match(out, /<div class="flex flex-wrap items-center gap-2"><button>Add Client<\/button><\/div>/);
-  assert.doesNotMatch(html({ title: "Clients" }), /gap-2"><\/div>/, "no empty actions slot");
+  // A screen often hands its buttons over as one row of its own; on a phone that row wraps too (POST-B-280).
+  assert.match(out, /<div class="flex flex-wrap items-center gap-2 max-md:\[&amp;&gt;div\]:flex-wrap"><button>Add Client<\/button><\/div>/);
+  assert.doesNotMatch(html({ title: "Clients" }), /flex-wrap"><\/div>/, "no empty actions slot");
 });
 
 test("icon and meta share the title's line; the icon is hidden from assistive tech", () => {

@@ -285,7 +285,7 @@ export default function EmployeePortalPage() {
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       <div>
-        <div className="flex gap-1 bg-white rounded-xl border border-ps-border p-1 mb-6">
+        <div className="ps-tabs flex gap-1 bg-white rounded-xl border border-ps-border p-1 mb-6">
           {TABS.map(tab => (
             <button
               key={tab.id}
@@ -324,7 +324,7 @@ export default function EmployeePortalPage() {
               </div>
             ) : (
               <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
-                <table className="w-full text-sm">
+                <table className="w-full text-sm ps-cards">
                   <thead>
                     <tr className="border-b border-ps-border text-xs text-ps-hint">
                       <th className="px-5 py-3 text-left font-semibold">Period</th>
@@ -336,16 +336,16 @@ export default function EmployeePortalPage() {
                   <tbody className="divide-y divide-ps-border">
                     {payslips.map(slip => (
                       <tr key={slip.id} className="hover:bg-ps-bg">
-                        <td className="px-5 py-3 font-medium text-ps-ink">
+                        <td data-card="title" className="px-5 py-3 font-medium text-ps-ink">
                           {formatMonthYear(`${slip.year}-${String(slip.month ?? 1).padStart(2, "0")}`)}
                         </td>
-                        <td className="px-4 py-3 text-right text-ps-label font-mono text-xs">
+                        <td data-label="Gross" className="px-4 py-3 text-right text-ps-label font-mono text-xs">
                           {formatPaise(slip.gross_salary_paise)}
                         </td>
-                        <td className="px-4 py-3 text-right text-state-ready font-semibold font-mono text-xs">
+                        <td data-label="Net Pay" className="px-4 py-3 text-right text-state-ready font-semibold font-mono text-xs">
                           {formatPaise(slip.net_salary_paise)}
                         </td>
-                        <td className="px-5 py-3">
+                        <td data-card="actions" className="px-5 py-3">
                           <button
                             onClick={() => downloadPayslip(slip)}
                             disabled={downloadingSlipId === slip.id}

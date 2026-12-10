@@ -500,9 +500,9 @@ function EmployeesTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
         <p className="text-sm font-semibold text-ps-ink">{employees.length} active employees</p>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-md:flex-wrap">
           <button onClick={() => setShowImport(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-ps-border text-ps-label text-xs font-medium rounded-lg hover:bg-ps-muted transition-colors">
             <Upload size={13} /> Import
           </button>

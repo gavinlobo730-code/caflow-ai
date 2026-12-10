@@ -1516,7 +1516,7 @@ export default function TDSPage() {
               <h2 className="text-sm font-semibold text-ps-ink">TDS Deductions</h2>
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 194 — deductions recorded</p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 max-md:flex-wrap">
               {/* Nothing to narrow until a client is open (a read with no client is refused), and the footer and the cut notice
                   describe the PREVIOUS choice until the new answer lands, so they come down at once. */}
               <YearPicker value={yearFilter} placeholder="All years" count={10} size="sm" className="w-auto" disabled={loading || !selectedClientId}

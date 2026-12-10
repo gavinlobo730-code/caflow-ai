@@ -25,12 +25,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LogOut } from "lucide-react";
 
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { cellMark } from "@/lib/ui/cardMarks";
 
 export function PortalShell({
   title,
@@ -139,8 +140,21 @@ export function PortalTable({
   head: string[];
   children: React.ReactNode;
 }) {
+  // On a phone each row is a card (`table.ps-cards` in globals.css, POST-B-280): `cellMark` says what each cell is,
+  // by its column. The pages hand over plain cells, so the marks are written here from `head` after each render; a
+  // laptop reads none of them.
+  const table = useRef<HTMLTableElement>(null);
+  useLayoutEffect(() => {
+    for (const row of Array.from(table.current?.tBodies[0]?.rows ?? [])) {
+      Array.from(row.cells).forEach((cell, i) => {
+        const { card, label } = cellMark(head, i, cell.colSpan);
+        if (card) cell.dataset.card = card;
+        if (label) cell.dataset.label = label;
+      });
+    }
+  });
   return (
-    <table className="w-full text-left text-sm">
+    <table ref={table} className="w-full text-left text-sm ps-cards">
       <thead>
         <tr className="text-2xs uppercase tracking-wide text-ps-hint">
           {head.map((h, i) => (
