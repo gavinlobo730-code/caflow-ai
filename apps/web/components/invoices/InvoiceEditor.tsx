@@ -999,7 +999,7 @@ export function InvoiceEditor({
   }
   // In locked mode the frozen fields aren't validated (see save()) — never
   // surface a create-time field error on a field the CA can't change here.
-  const fieldErr = (msg?: string) => (!isLocked && attempted && msg ? <p className="mt-1 text-3xs text-red-600">{msg}</p> : null);
+  const fieldErr = (msg?: string) => (!isLocked && attempted && msg ? <p className="mt-1 text-3xs text-state-problem">{msg}</p> : null);
 
   // ── Toolbar (workspace shell slot) ────────────────────────────────────────────
   // Locked (issued) edit: the only outcome is saving the soft-field changes —
@@ -1047,7 +1047,7 @@ export function InvoiceEditor({
         onClick={() => save("send")}
         disabled={busy || issueHeld}
         title={heldTitle}
-        className="text-xs px-3 py-1.5 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-50 disabled:opacity-50 inline-flex items-center gap-1.5"
+        className="text-xs px-3 py-1.5 border border-state-ready-border text-state-ready rounded-lg hover:bg-state-ready-hover disabled:opacity-50 inline-flex items-center gap-1.5"
       >
         Save &amp; Send
       </Button>
@@ -1097,7 +1097,7 @@ export function InvoiceEditor({
         </div>
       )}
       {docDiscount.trim() !== "" && (totals.discount_paise ?? 0) === 0 && (
-        <p className="text-3xs text-red-600">
+        <p className="text-3xs text-state-problem">
           {/* The preview refuses rather than capping: the server returns 422 on
               a discount larger than the bill, and a preview that quietly showed
               a capped figure would show a total that cannot be saved. */}
@@ -1149,7 +1149,7 @@ export function InvoiceEditor({
         Preview — GST, round-off and the exact total are confirmed by the server on save.
       </p>
       {!isLocked && attempted && !validation.ok && (
-        <div className="flex items-start gap-1.5 text-3xs text-red-600 bg-state-problem-surface rounded px-2 py-1.5">
+        <div className="flex items-start gap-1.5 text-3xs text-state-problem bg-state-problem-surface rounded px-2 py-1.5">
           <AlertCircle size={12} className="mt-px flex-shrink-0" />
           <span>{validation.errors.customer ?? validation.errors.invoiceNo ?? validation.errors.invoiceDate ?? validation.errors.lines ?? validation.errors.exchangeRate ?? validation.errors.supplyState ?? validation.errors.supplyType}</span>
         </div>
@@ -1174,7 +1174,7 @@ export function InvoiceEditor({
           {(existing?.status ?? "draft").replace("_", " ")}
         </span>
       }
-      dirtyHint={dirty ? <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-amber-400" /> Unsaved changes</span> : undefined}
+      dirtyHint={dirty ? <span className="inline-flex items-center gap-1"><span className="h-1.5 w-1.5 rounded-full bg-state-attention" /> Unsaved changes</span> : undefined}
       toolbar={toolbar}
       summary={summary}
     >
@@ -1220,7 +1220,7 @@ export function InvoiceEditor({
                 <p className="mt-1 text-3xs text-state-attention">{numberSeries.gap}</p>
               )}
               {!isLocked && !validation.errors.invoiceNo && numberSeries?.format_problem && (
-                <p className="mt-1 text-3xs text-red-600">{numberSeries.format_problem}</p>
+                <p className="mt-1 text-3xs text-state-problem">{numberSeries.format_problem}</p>
               )}
               {!isLocked && !numberSeries?.format_problem && numberSeries?.sequence_warning && (
                 <p className="mt-1 text-3xs text-state-attention">{numberSeries.sequence_warning}</p>
@@ -1687,7 +1687,7 @@ export function InvoiceEditor({
                       <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{lineTotal > 0 ? fmtAmt(lineTotal) : "—"}</span></td>
                       <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && !isLocked && (
-                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-red-600" aria-label="Remove line">
+                          <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
                           </button>
                         )}

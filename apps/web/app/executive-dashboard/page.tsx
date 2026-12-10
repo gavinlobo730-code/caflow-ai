@@ -118,7 +118,7 @@ function KPICard({ label, value, sub, icon, trend, color = BRAND }: {
         </div>
       </div>
       {trend && trend !== "neutral" && (
-        <div className={`flex items-center gap-1 mt-2 text-xs font-medium ${trend === "up" ? "text-green-600" : "text-red-600"}`}>
+        <div className={`flex items-center gap-1 mt-2 text-xs font-medium ${trend === "up" ? "text-state-ready" : "text-state-problem"}`}>
           {trend === "up" ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
           <span>{trend === "up" ? "Trending up" : "Needs attention"}</span>
         </div>
@@ -375,11 +375,11 @@ export default function ExecutiveDashboardPage() {
             <div className="grid grid-cols-2 gap-2">
               <div className="bg-state-attention-surface rounded-lg p-2.5 text-center">
                 <p className="text-lg font-bold text-state-attention">{health ? health.pending_approvals : NO_DATA}</p>
-                <p className="text-3xs text-amber-600">Pending Approvals</p>
+                <p className="text-3xs text-state-attention">Pending Approvals</p>
               </div>
               <div className="bg-state-problem-surface rounded-lg p-2.5 text-center">
                 <p className="text-lg font-bold text-state-problem">{health ? health.critical_actions : NO_DATA}</p>
-                <p className="text-3xs text-red-600">Critical Actions</p>
+                <p className="text-3xs text-state-problem">Critical Actions</p>
               </div>
             </div>
           </div>
@@ -410,7 +410,7 @@ export default function ExecutiveDashboardPage() {
                 )}
                 <div className="mt-4 pt-3 border-t border-ps-border">
                   <p className="text-xs text-ps-label">
-                    <span className="font-medium text-red-600">{risk.compliance_failures}</span> overdue compliance filings
+                    <span className="font-medium text-state-problem">{risk.compliance_failures}</span> overdue compliance filings
                   </p>
                 </div>
               </>
@@ -429,11 +429,11 @@ export default function ExecutiveDashboardPage() {
                 <div className="space-y-2 text-sm">
                   <div className="flex justify-between">
                     <span className="text-ps-label text-xs">Overdue tasks</span>
-                    <span className="font-semibold text-red-600 text-xs">{capacity.overdue_tasks}</span>
+                    <span className="font-semibold text-state-problem text-xs">{capacity.overdue_tasks}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-ps-label text-xs">…of which nobody owns</span>
-                    <span className="font-semibold text-amber-600 text-xs">{capacity.unassigned_overdue_tasks}</span>
+                    <span className="font-semibold text-state-attention text-xs">{capacity.unassigned_overdue_tasks}</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-ps-label text-xs">People holding the rest</span>
@@ -467,7 +467,7 @@ export default function ExecutiveDashboardPage() {
               <div className="space-y-3">
                 {churn_signals.map((sig: { client_name: string; signal: string; risk: string }, i: number) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-state-problem-surface border border-state-problem-border">
-                    <AlertTriangle size={14} className="text-red-400 mt-0.5 flex-shrink-0" />
+                    <AlertTriangle size={14} className="text-state-problem mt-0.5 flex-shrink-0" />
                     <div>
                       <p className="text-sm font-medium text-brand">{sig.client_name}</p>
                       <p className="text-xs text-ps-label mt-0.5">{sig.signal}</p>
@@ -488,7 +488,7 @@ export default function ExecutiveDashboardPage() {
               is worth. */}
           <div className="bg-white border border-ps-border rounded-xl p-5">
             <div className="flex items-center gap-2 mb-4">
-              <TrendingUp size={16} className="text-green-500" />
+              <TrendingUp size={16} className="text-state-ready" />
               <h3 className="font-semibold text-brand">Worth a Look</h3>
               <span className="ml-auto text-xs text-ps-hint">{growth_opportunities.length} flagged</span>
             </div>
@@ -498,9 +498,9 @@ export default function ExecutiveDashboardPage() {
               <div className="space-y-3">
                 {growth_opportunities.map((opp: { type: string; description: string; count?: number; basis?: string }, i: number) => (
                   <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-state-ready-surface border border-state-ready-border">
-                    <Star size={14} className="text-green-500 mt-0.5 flex-shrink-0" />
+                    <Star size={14} className="text-state-ready mt-0.5 flex-shrink-0" />
                     <div className="flex-1">
-                      <p className="text-xs font-semibold text-green-700 uppercase tracking-wide">{opp.type}</p>
+                      <p className="text-xs font-semibold text-state-ready uppercase tracking-wide">{opp.type}</p>
                       <p className="text-sm text-brand mt-0.5">{opp.description}</p>
                       {opp.basis && (
                         <p className="text-3xs text-ps-hint mt-1">{opp.basis}</p>

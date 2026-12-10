@@ -311,7 +311,7 @@ export default function WorkPage() {
                 <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
                   <AlertTriangle size={11} /> Overdue
                 </div>
-                <p className={`text-2xl font-bold ${(counts?.overdue ?? 0) > 0 ? "text-red-600" : "text-ps-ink"}`}>
+                <p className={`text-2xl font-bold ${(counts?.overdue ?? 0) > 0 ? "text-state-problem" : "text-ps-ink"}`}>
                   {counts?.overdue ?? 0}
                 </p>
                 <p className="text-2xs text-ps-hint">tasks</p>
@@ -322,7 +322,7 @@ export default function WorkPage() {
                 <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
                   <CheckCircle2 size={11} /> Done
                 </div>
-                <p className="text-2xl font-bold text-green-600">{counts?.completed_recent ?? 0}</p>
+                <p className="text-2xl font-bold text-state-ready">{counts?.completed_recent ?? 0}</p>
                 <p className="text-2xs text-ps-hint">last 7 days</p>
               </CardContent>
             </Card>
@@ -335,7 +335,7 @@ export default function WorkPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <Clock size={13} className="text-amber-500" /> Due Today
+                  <Clock size={13} className="text-state-attention" /> Due Today
                   {todayTasks.length > 0 && (
                     <Badge className="ml-1 text-3xs px-1.5 py-0 bg-state-attention-surface text-state-attention">{todayTasks.length}</Badge>
                   )}
@@ -352,7 +352,7 @@ export default function WorkPage() {
             </Card>
 
             {/* Overdue */}
-            <Card className={overdueTasks.length > 0 ? "border-red-100" : ""}>
+            <Card className={overdueTasks.length > 0 ? "border-state-problem-border" : ""}>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
                   <AlertTriangle size={13} className="text-state-problem" /> Overdue
@@ -375,9 +375,9 @@ export default function WorkPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <Calendar size={13} className="text-blue-600" /> Due This Week
+                  <Calendar size={13} className="text-brand" /> Due This Week
                   {thisWeekTasks.length > 0 && (
-                    <Badge className="ml-1 text-3xs px-1.5 py-0 bg-blue-50 text-blue-600">{thisWeekTasks.length}</Badge>
+                    <Badge className="ml-1 text-3xs px-1.5 py-0 bg-brand-surface text-brand">{thisWeekTasks.length}</Badge>
                   )}
                 </CardTitle>
               </CardHeader>
@@ -397,7 +397,7 @@ export default function WorkPage() {
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-green-500" /> Recently Completed (latest {RECENT_DONE_SHOWN})
+                  <CheckCircle2 size={13} className="text-state-ready" /> Recently Completed (latest {RECENT_DONE_SHOWN})
                 </CardTitle>
               </CardHeader>
               <CardContent className="px-2">
@@ -436,10 +436,10 @@ export default function WorkPage() {
                     <p className="text-xl font-bold text-ps-ink mt-0.5">{workload.total_active_tasks}</p>
                   </CardContent>
                 </Card>
-                <Card className={workload.overloaded_count > 0 ? "border-red-100" : ""}>
+                <Card className={workload.overloaded_count > 0 ? "border-state-problem-border" : ""}>
                   <CardContent className="py-3">
                     <p className="text-xs text-ps-label">Overloaded</p>
-                    <p className={`text-xl font-bold mt-0.5 ${workload.overloaded_count > 0 ? "text-red-600" : "text-ps-ink"}`}>
+                    <p className={`text-xl font-bold mt-0.5 ${workload.overloaded_count > 0 ? "text-state-problem" : "text-ps-ink"}`}>
                       {workload.overloaded_count}
                     </p>
                   </CardContent>

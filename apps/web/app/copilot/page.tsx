@@ -144,13 +144,13 @@ function MessageBubble({ msg, onRate, clients }: {
             <div className="flex gap-1 ml-auto">
               <button
                 onClick={() => onRate(msg.id, 5)}
-                className={`p-1 rounded hover:bg-green-50 transition-colors ${msg.feedback_rating === 5 ? "text-green-600" : "text-ps-disabled hover:text-green-500"}`}
+                className={`p-1 rounded hover:bg-state-ready-hover transition-colors ${msg.feedback_rating === 5 ? "text-state-ready" : "text-ps-disabled hover:text-state-ready"}`}
               >
                 <ThumbsUp size={11} />
               </button>
               <button
                 onClick={() => onRate(msg.id, 1)}
-                className={`p-1 rounded hover:bg-state-problem-hover transition-colors ${msg.feedback_rating === 1 ? "text-state-problem" : "text-ps-disabled hover:text-red-400"}`}
+                className={`p-1 rounded hover:bg-state-problem-hover transition-colors ${msg.feedback_rating === 1 ? "text-state-problem" : "text-ps-disabled hover:text-state-problem"}`}
               >
                 <ThumbsDown size={11} />
               </button>
@@ -389,7 +389,7 @@ export default function CopilotPage() {
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {conversationsError ? (
               <div className="text-center py-6 space-y-2">
-                <p className="text-xs text-red-600 font-medium px-2">{conversationsError}</p>
+                <p className="text-xs text-state-problem font-medium px-2">{conversationsError}</p>
                 <button onClick={loadConversations} className="text-2xs px-2.5 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
               </div>
             ) : conversations.length === 0 ? (
@@ -424,7 +424,7 @@ export default function CopilotPage() {
                   onClick={() => deleteConversation(conv)}
                   aria-label={`Delete the conversation "${conv.title}"`}
                   title="Delete this conversation"
-                  className="absolute right-1.5 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 hover:bg-red-50 [@media(pointer:coarse)]:opacity-100"
+                  className="absolute right-1.5 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-state-problem hover:bg-state-problem-hover [@media(pointer:coarse)]:opacity-100"
                 >
                   <Trash2 size={12} />
                 </Button>
@@ -513,7 +513,7 @@ export default function CopilotPage() {
                 {chatError && (
                   <div role="alert" className="max-w-3xl mx-auto mb-2 flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
                     <p className="text-xs text-state-problem">{chatError}</p>
-                    <button onClick={() => setChatError(null)} className="text-red-400 hover:text-red-600 shrink-0">✕</button>
+                    <button onClick={() => setChatError(null)} className="text-state-problem hover:text-ps-ink shrink-0">✕</button>
                   </div>
                 )}
                 <AiDisclosure surface="copilot" className="max-w-3xl mx-auto mb-2" />

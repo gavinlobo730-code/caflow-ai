@@ -354,9 +354,9 @@ export default function InventoryPage() {
       render: (i) => {
         const qty = i.stock_qty_units ?? 0;
         return (
-          <span className={`inline-flex items-center gap-1 font-mono font-semibold ${qty < 0 ? "text-red-600" : "text-ps-body"}`}>
+          <span className={`inline-flex items-center gap-1 font-mono font-semibold ${qty < 0 ? "text-state-problem" : "text-ps-body"}`}>
             {isUntrackedOversold(i) && (
-              <AlertTriangle size={12} className="text-amber-500 shrink-0"
+              <AlertTriangle size={12} className="text-state-attention shrink-0"
                 aria-label="Cost not established — sold before a purchase or opening balance was recorded" />
             )}
             {fmtQty(qty)}
@@ -378,7 +378,7 @@ export default function InventoryPage() {
       ) },
     { key: "is_active", header: "Status", accessor: (i) => (i.is_active ? "active" : "archived"),
       render: (i) => (
-        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${i.is_active ? "bg-green-50 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+        <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${i.is_active ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
           {i.is_active ? "Active" : "Archived"}
         </span>
       ) },
@@ -468,7 +468,7 @@ export default function InventoryPage() {
             </button>
           ) : null}
           {mayWriteBooks && <Button variant="plain" size="none" onClick={startCount} disabled={openingCount}
-                  className="px-3 py-[7px] text-xs border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-50 whitespace-nowrap disabled:opacity-50">
+                  className="px-3 py-[7px] text-xs border border-brand-light text-brand hover:bg-brand-surface rounded-lg whitespace-nowrap disabled:opacity-50">
             {openingCount ? "Opening…" : "Physical count"}
           </Button>}
           {/* The review measures each item on the stock held now, so it is offered only on the current register, as the row actions are. */}
@@ -729,7 +729,7 @@ function StockLedgerDrillDown({
             </p>
           ) : loadFailed ? (
             <div className="text-center py-10">
-              <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load the stock ledger — the request failed or timed out.</p>
+              <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the stock ledger — the request failed or timed out.</p>
               <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
             </div>
           ) : lines.length === 0 ? (
@@ -777,7 +777,7 @@ function StockLedgerDrillDown({
                         <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(l.movement_date)}</td>
                         <td className="px-3 py-2 text-ps-body">{MOVEMENT_LABELS[l.movement_type] ?? l.movement_type}</td>
                         <td className="px-3 py-2 font-mono text-ps-hint">{l.reference_no ?? "—"}</td>
-                        <td className={`px-3 py-2 text-right font-mono ${delta >= 0 ? "text-green-700" : "text-state-problem"}`}>
+                        <td className={`px-3 py-2 text-right font-mono ${delta >= 0 ? "text-state-ready" : "text-state-problem"}`}>
                           {delta >= 0 ? "+" : ""}{fmtQty(delta)}
                         </td>
                         <td className="px-3 py-2 text-right font-mono text-ps-label">{formatServicePrice(l.unit_cost_paise) || "—"}</td>

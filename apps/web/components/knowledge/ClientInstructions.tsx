@@ -119,33 +119,33 @@ export function ClientInstructions({
           </div>
           <div className="flex items-center gap-3">
             {canWrite && <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-brand text-white"><Plus size={12} /> Add</button>}
-            <button onClick={load} aria-label="Reload" title="Reload" className="text-gray-400 hover:text-brand"><RefreshCw size={13} aria-hidden="true" /></button>
+            <button onClick={load} aria-label="Reload" title="Reload" className="text-ps-hint hover:text-brand"><RefreshCw size={13} aria-hidden="true" /></button>
           </div>
         </div>
       )}
-      {error && <div className="text-xs text-red-600 mb-2">{error}</div>}
+      {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {showForm && canWrite && (
-        <form onSubmit={create} className="mb-3 bg-white border border-gray-200 rounded-lg p-3 space-y-2 text-sm">
+        <form onSubmit={create} className="mb-3 bg-white border border-ps-border rounded-lg p-3 space-y-2 text-sm">
           <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
           <textarea aria-label="Standing instruction" placeholder="Standing instruction…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={2} />
-          <label className="flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={form.is_pinned} onChange={(e) => setForm({ ...form, is_pinned: e.target.checked })} /> Pin to top</label>
+          <label className="flex items-center gap-2 text-xs text-ps-label"><input type="checkbox" checked={form.is_pinned} onChange={(e) => setForm({ ...form, is_pinned: e.target.checked })} /> Pin to top</label>
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs">Save</button>
         </form>
       )}
       <div className="space-y-2">
         {visible.map((i) => (
-          <div key={i.id} className="bg-white border border-gray-200 rounded-lg p-3">
+          <div key={i.id} className="bg-white border border-ps-border rounded-lg p-3">
             <div className="flex items-start justify-between gap-2">
               <div>
                 <p className="text-sm font-medium text-brand flex items-center gap-1.5">
-                  {i.is_pinned && <Pin size={11} className="text-amber-500" />}{i.title}
+                  {i.is_pinned && <Pin size={11} className="text-state-attention" />}{i.title}
                 </p>
-                {i.body && <p className="text-xs text-gray-600 mt-0.5 whitespace-pre-wrap">{i.body}</p>}
+                {i.body && <p className="text-xs text-ps-label mt-0.5 whitespace-pre-wrap">{i.body}</p>}
               </div>
               {!pinnedOnly && canWrite && (
                 <div className="flex items-center gap-2 shrink-0">
-                  <button disabled={rowBusy} onClick={() => togglePin(i)} title="Pin/unpin" className="text-gray-400 hover:text-amber-500"><Pin size={13} /></button>
-                  <button disabled={rowBusy} onClick={() => archive(i)} title="Archive" className="text-gray-400 hover:text-state-problem"><Archive size={13} /></button>
+                  <button disabled={rowBusy} onClick={() => togglePin(i)} title="Pin/unpin" className="text-ps-hint hover:text-state-attention"><Pin size={13} /></button>
+                  <button disabled={rowBusy} onClick={() => archive(i)} title="Archive" className="text-ps-hint hover:text-state-problem"><Archive size={13} /></button>
                 </div>
               )}
             </div>

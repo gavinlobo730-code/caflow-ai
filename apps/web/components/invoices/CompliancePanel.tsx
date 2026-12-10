@@ -198,7 +198,7 @@ export function CompliancePanel({
         <Row label="Recipient GSTIN" value={recipientGstin || "Unregistered (B2C)"} mono={!!recipientGstin} />
         <Row label="Place of supply" value={invoice.supply_state_code || "—"} />
         {posIssues.map((i, k) => (
-          <p key={k} className={`text-2xs flex items-start gap-1 ${i.severity === "error" ? "text-red-600" : "text-amber-600"}`}>
+          <p key={k} className={`text-2xs flex items-start gap-1 ${i.severity === "error" ? "text-state-problem" : "text-state-attention"}`}>
             <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {i.message}
           </p>
         ))}
@@ -221,7 +221,7 @@ export function CompliancePanel({
               </div>
             )}
             {mayRecord && (
-              <button onClick={() => setModal("cancelIrn")} className="text-2xs text-red-600 hover:underline inline-flex items-center gap-1"><XCircle size={11} /> Cancel IRN</button>
+              <button onClick={() => setModal("cancelIrn")} className="text-2xs text-state-problem hover:underline inline-flex items-center gap-1"><XCircle size={11} /> Cancel IRN</button>
             )}
           </div>
         ) : irn.state === "cancelled" ? (
@@ -236,7 +236,7 @@ export function CompliancePanel({
                 disagreement. */}
             {irn.record?.gst_treatment && invoice.gst_treatment
               && irn.record.gst_treatment !== invoice.gst_treatment && (
-              <p className="text-2xs text-amber-600 flex items-start gap-1">
+              <p className="text-2xs text-state-attention flex items-start gap-1">
                 <AlertTriangle size={11} className="mt-0.5 flex-shrink-0" />
                 This record says {treatmentLabel(irn.record.gst_treatment)}; the invoice reads{" "}
                 {treatmentLabel(invoice.gst_treatment)}. The invoice is what the GSTR-1 is
@@ -269,7 +269,7 @@ export function CompliancePanel({
             <Row label="EWB no." value={eway.ewbNumber ?? "—"} mono />
             {eway.validUpto && <Row label="Valid upto" value={eway.validUpto} />}
             {mayRecord && (
-              <button onClick={() => setModal("cancelEway")} className="text-2xs text-red-600 hover:underline inline-flex items-center gap-1"><XCircle size={11} /> Cancel E-Way Bill</button>
+              <button onClick={() => setModal("cancelEway")} className="text-2xs text-state-problem hover:underline inline-flex items-center gap-1"><XCircle size={11} /> Cancel E-Way Bill</button>
             )}
           </div>
         ) : eway.state === "cancelled" ? (
@@ -352,10 +352,10 @@ function EligibilityBlock({ elig, actionLabel, onAction, canAct, permissionsRead
   return (
     <div className="space-y-2">
       {elig.blockers.map((b, i) => (
-        <p key={`b${i}`} className="text-2xs text-red-600 flex items-start gap-1"><XCircle size={11} className="mt-0.5 flex-shrink-0" /> {b}</p>
+        <p key={`b${i}`} className="text-2xs text-state-problem flex items-start gap-1"><XCircle size={11} className="mt-0.5 flex-shrink-0" /> {b}</p>
       ))}
       {elig.warnings.map((w, i) => (
-        <p key={`w${i}`} className="text-2xs text-amber-600 flex items-start gap-1"><AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {w}</p>
+        <p key={`w${i}`} className="text-2xs text-state-attention flex items-start gap-1"><AlertTriangle size={11} className="mt-0.5 flex-shrink-0" /> {w}</p>
       ))}
       {canAct && (
         <PrimaryBtn disabled={!elig.eligible} onClick={onAction}>{actionLabel}</PrimaryBtn>
@@ -618,11 +618,11 @@ function IrpFindings({ findings, state }: {
   if (!findings.length || state === "generated" || state === "cancelled") return null;
   return (
     <div className="mt-2 rounded bg-state-attention-surface border border-state-attention-border p-2 space-y-1.5">
-      <p className="text-3xs font-semibold text-amber-800 flex items-center gap-1">
+      <p className="text-3xs font-semibold text-ps-ink flex items-center gap-1">
         <AlertTriangle size={11} /> The e-invoice portal will refuse this as it stands
       </p>
       {findings.map((f, i) => (
-        <p key={i} className="text-2xs text-amber-800">
+        <p key={i} className="text-2xs text-state-attention">
           <span className="font-mono text-3xs mr-1">{f.field}</span>
           {f.value && <span className="font-mono text-3xs mr-1">&ldquo;{f.value}&rdquo;</span>}
           {f.reason}

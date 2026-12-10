@@ -132,7 +132,7 @@ export function StockCountSheetPanel({
           {error && <Callout tone="problem">{error}</Callout>}
 
           {result && (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-900 space-y-1">
+            <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2 text-xs text-ps-ink space-y-1">
               <p className="font-semibold">
                 {result.posted_count} adjustment{result.posted_count !== 1 ? "s" : ""} posted
                 under {result.reference_no}.
@@ -140,7 +140,7 @@ export function StockCountSheetPanel({
               {/* NAMED, never swallowed: a line that could not post leaves the
                   books disagreeing with the count. */}
               {result.failed_count > 0 && (
-                <div className="text-red-800">
+                <div className="text-state-problem">
                   <p className="font-semibold">{result.failed_count} could not post:</p>
                   {result.failed.map((f, i) => <p key={i}>{f.item} — {f.why}</p>)}
                 </div>
@@ -162,7 +162,7 @@ export function StockCountSheetPanel({
           )}
 
           {sheet?.gaps?.map((g, i) => (
-            <p key={i} className="text-2xs text-amber-900 flex gap-1.5">
+            <p key={i} className="text-2xs text-state-attention flex gap-1.5">
               <AlertTriangle size={12} className="shrink-0 mt-0.5" />{g}
             </p>
           ))}
@@ -205,7 +205,7 @@ export function StockCountSheetPanel({
                     </td>
                     <td className={`px-3 py-2 text-right font-mono ${
                       l.direction === "decrease" ? "text-state-problem"
-                        : l.direction === "increase" ? "text-emerald-700" : "text-ps-hint"}`}>
+                        : l.direction === "increase" ? "text-state-ready" : "text-ps-hint"}`}>
                       {l.variance_qty_units ?? "—"}
                     </td>
                     <td className="px-3 py-2">
@@ -235,12 +235,12 @@ export function StockCountSheetPanel({
                     </td>
                     <td className="px-3 py-2">
                       {l.will_post ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700">
+                        <span className="inline-flex items-center gap-1 text-state-ready">
                           <Check size={11} /> will post
                         </span>
                       ) : l.gaps.length ? (
                         l.gaps.map((g, i) => (
-                          <p key={i} className="text-amber-900 flex gap-1">
+                          <p key={i} className="text-state-attention flex gap-1">
                             <AlertTriangle size={11} className="shrink-0 mt-0.5" />{g}
                           </p>
                         ))
@@ -272,7 +272,7 @@ export function StockCountSheetPanel({
                   {busy ? "Saving…" : "Save counts"}
                 </Button>
                 <Button variant="plain" size="none" onClick={post} disabled={busy || !sheet?.postable_count}
-                        className="px-3 py-1.5 text-xs bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-40">
+                        className="px-3 py-1.5 text-xs bg-state-ready text-white rounded-lg hover:bg-state-ready/90 disabled:opacity-40">
                   Post {sheet?.postable_count ?? 0} adjustment{sheet?.postable_count === 1 ? "" : "s"}
                 </Button>
               </div>
