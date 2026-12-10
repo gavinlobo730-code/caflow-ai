@@ -470,22 +470,22 @@ export default function EntityDetailPage() {
   if (loading) {
     return (
       <LoadingRegion label="Loading the entity" className="p-6 space-y-5">
-        <Skeleton className="h-3 w-32 bg-gray-700" />
+        <Skeleton className="h-3 w-32 bg-ps-muted" />
         <div className="space-y-2">
-          <Skeleton className="h-5 w-56 bg-gray-700" />
-          <Skeleton className="h-3 w-24 bg-gray-700" />
+          <Skeleton className="h-5 w-56 bg-ps-muted" />
+          <Skeleton className="h-3 w-24 bg-ps-muted" />
         </div>
-        <div className="flex gap-4 border-b border-gray-700 pb-2">
+        <div className="flex gap-4 border-b border-ps-border pb-2">
           {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-3 w-20 bg-gray-700" />
+            <Skeleton key={i} className="h-3 w-20 bg-ps-muted" />
           ))}
         </div>
-        <div className="rounded-lg border border-gray-700 bg-gray-800 p-5">
+        <div className="rounded-lg border border-ps-border bg-white p-5">
           <div className="grid grid-cols-2 gap-4">
             {Array.from({ length: 7 }).map((_, i) => (
               <div key={i} className="space-y-1.5">
-                <Skeleton className="h-2.5 w-16 bg-gray-700" />
-                <Skeleton className="h-3 w-28 bg-gray-700" />
+                <Skeleton className="h-2.5 w-16 bg-ps-muted" />
+                <Skeleton className="h-3 w-28 bg-ps-muted" />
               </div>
             ))}
           </div>
@@ -531,20 +531,20 @@ export default function EntityDetailPage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-700 ps-tabs">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors ${
               activeTab === tab.id
-                ? "border-cyan-500 text-cyan-400"
-                : "border-transparent text-slate-500 hover:text-slate-300"
+                ? "border-brand text-brand"
+                : "border-transparent text-ps-label hover:text-ps-body"
             }`}
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span className="ml-1 text-slate-600">({tab.count})</span>
+              <span className="ml-1 text-ps-hint">({tab.count})</span>
             )}
           </button>
         ))}
@@ -574,7 +574,7 @@ export default function EntityDetailPage() {
               {statusSaving ? "Saving…" : isInactive ? "Reactivate" : "Deactivate"}
             </Button>
           </div>
-          <Card className="bg-gray-800 border-gray-700">
+          <Card className="bg-white border-ps-border">
             <CardContent className="p-5">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 {[
@@ -587,8 +587,8 @@ export default function EntityDetailPage() {
                   { label: "Created", value: formatDate(entity.created_at) },
                 ].map(({ label, value, mono }) => (
                   <div key={label} className="space-y-0.5">
-                    <p className="text-xs text-slate-500">{label}</p>
-                    <p className={`text-white ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
+                    <p className="text-xs text-ps-label">{label}</p>
+                    <p className={`text-ps-ink ${mono ? "font-mono" : ""}`}>{value || "—"}</p>
                   </div>
                 ))}
               </div>
@@ -599,16 +599,16 @@ export default function EntityDetailPage() {
 
       {/* Roles tab */}
       {activeTab === "roles" && (
-        <Card className="bg-gray-800 border-gray-700">
-          <CardContent className="p-0">
+        <Card className="bg-white border-ps-border">
+          <CardContent className="p-0 overflow-x-auto">
             {roles.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-sm text-slate-500">No roles found</p>
+                <p className="text-sm text-ps-label">No roles found</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-500 border-b border-gray-700">
+                  <tr className="text-xs text-ps-label border-b border-ps-border">
                     <th className="px-5 py-3 text-left font-medium">Client</th>
                     <th className="px-3 py-3 text-left font-medium">Role Type</th>
                     <th className="px-3 py-3 text-left font-medium">Ownership %</th>
@@ -616,18 +616,18 @@ export default function EntityDetailPage() {
                     <th className="px-3 py-3 text-left font-medium">Effective To</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-700/50">
+                <tbody className="divide-y divide-ps-border">
                   {roles.map((role) => (
-                    <tr key={role.id} className="hover:bg-gray-700/30">
-                      <td className="px-5 py-3 text-white font-medium">{role.client_name}</td>
+                    <tr key={role.id} className="hover:bg-ps-bg">
+                      <td className="px-5 py-3 text-ps-ink font-medium">{role.client_name}</td>
                       <td className="px-3 py-3">
-                        <Badge className="bg-cyan-800 text-cyan-300 text-2xs">{role.role_type}</Badge>
+                        <Badge className="bg-ps-muted text-ps-body text-2xs">{role.role_type}</Badge>
                       </td>
-                      <td className="px-3 py-3 text-slate-300">
+                      <td className="px-3 py-3 text-ps-body">
                         {role.ownership_pct !== null ? `${role.ownership_pct}%` : "—"}
                       </td>
-                      <td className="px-3 py-3 text-slate-400 text-xs">{formatDate(role.effective_from)}</td>
-                      <td className="px-3 py-3 text-slate-400 text-xs">{formatDate(role.effective_to)}</td>
+                      <td className="px-3 py-3 text-ps-label text-xs">{formatDate(role.effective_from)}</td>
+                      <td className="px-3 py-3 text-ps-label text-xs">{formatDate(role.effective_to)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -639,34 +639,34 @@ export default function EntityDetailPage() {
 
       {/* Relationships tab */}
       {activeTab === "relationships" && (
-        <Card className="bg-gray-800 border-gray-700">
-          <CardContent className="p-0">
+        <Card className="bg-white border-ps-border">
+          <CardContent className="p-0 overflow-x-auto">
             {relationships.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-sm text-slate-500">No linked entities found</p>
+                <p className="text-sm text-ps-label">No linked entities found</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-500 border-b border-gray-700">
+                  <tr className="text-xs text-ps-label border-b border-ps-border">
                     <th className="px-5 py-3 text-left font-medium">Related Entity</th>
                     <th className="px-3 py-3 text-left font-medium">Relationship</th>
                     <th className="px-3 py-3 text-left font-medium">Notes</th>
                     <th className="px-5 py-3 text-right font-medium">View</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-700/50">
+                <tbody className="divide-y divide-ps-border">
                   {relationships.map((rel) => (
-                    <tr key={rel.id} className="hover:bg-gray-700/30">
-                      <td className="px-5 py-3 text-white font-medium">{rel.related_entity_name}</td>
+                    <tr key={rel.id} className="hover:bg-ps-bg">
+                      <td className="px-5 py-3 text-ps-ink font-medium">{rel.related_entity_name}</td>
                       <td className="px-3 py-3">
-                        <Badge className="bg-slate-700 text-slate-300 text-2xs">{rel.relationship_type}</Badge>
+                        <Badge className="bg-ps-muted text-ps-body text-2xs">{rel.relationship_type}</Badge>
                       </td>
-                      <td className="px-3 py-3 text-slate-400 text-xs">{rel.notes || "—"}</td>
+                      <td className="px-3 py-3 text-ps-label text-xs">{rel.notes || "—"}</td>
                       <td className="px-5 py-3 text-right">
                         <Link
                           href={`/relationships/${rel.related_entity_id}`}
-                          className="text-xs text-cyan-400 hover:text-cyan-300"
+                          className="text-xs text-link hover:text-link-hover"
                         >
                           View →
                         </Link>
@@ -682,31 +682,31 @@ export default function EntityDetailPage() {
 
       {/* Cross-Client Matches tab */}
       {activeTab === "matches" && (
-        <Card className="bg-gray-800 border-gray-700">
-          <CardContent className="p-0">
+        <Card className="bg-white border-ps-border">
+          <CardContent className="p-0 overflow-x-auto">
             {matchActionError && (
-              <div className="px-5 py-2.5 border-b border-gray-700 text-xs text-red-400">{matchActionError}</div>
+              <div className="px-5 py-2.5 border-b border-ps-border text-xs text-state-problem">{matchActionError}</div>
             )}
             {matchesLoading ? (
               <LoadingRegion label="Loading cross-client matches" className="py-12" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
             ) : matchesError ? (
               <div className="text-center py-12 space-y-2">
-                <p className="text-sm text-red-400 font-medium">{matchesError}</p>
+                <p className="text-sm text-state-problem font-medium">{matchesError}</p>
                 <button
                   onClick={loadMatches}
-                  className="text-xs px-3 py-1 border border-gray-600 rounded hover:bg-gray-700 text-gray-300"
+                  className="text-xs px-3 py-1 border border-ps-border-strong rounded hover:bg-ps-hover text-ps-body"
                 >
                   Retry
                 </button>
               </div>
             ) : matches.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-sm text-slate-500">No cross-client matches detected</p>
+                <p className="text-sm text-ps-label">No cross-client matches detected</p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-slate-500 border-b border-gray-700">
+                  <tr className="text-xs text-ps-label border-b border-ps-border">
                     <th className="px-5 py-3 text-left font-medium">Match Type</th>
                     <th className="px-3 py-3 text-left font-medium">Field / Value</th>
                     <th className="px-3 py-3 text-left font-medium">Clients</th>
@@ -715,38 +715,38 @@ export default function EntityDetailPage() {
                     <th className="px-5 py-3 text-right font-medium">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-700/50">
+                <tbody className="divide-y divide-ps-border">
                   {matches.map((match) => (
-                    <tr key={match.id} className="hover:bg-gray-700/30">
+                    <tr key={match.id} className="hover:bg-ps-bg">
                       <td className="px-5 py-3">
-                        <Badge className="bg-violet-800 text-violet-300 text-2xs">{match.match_type}</Badge>
+                        <Badge className="bg-ps-muted text-ps-body text-2xs">{match.match_type}</Badge>
                       </td>
                       <td className="px-3 py-3">
-                        <p className="text-slate-400 text-xs">{match.match_field}</p>
-                        <p className="text-white text-xs font-mono">{match.match_value}</p>
+                        <p className="text-ps-label text-xs">{match.match_field}</p>
+                        <p className="text-ps-ink text-xs font-mono">{match.match_value}</p>
                       </td>
-                      <td className="px-3 py-3 text-slate-400 text-xs">
+                      <td className="px-3 py-3 text-ps-label text-xs">
                         {match.client_a_name} ↔ {match.client_b_name}
                       </td>
                       <td className="px-3 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="flex-1 h-1.5 bg-gray-700 rounded-full max-w-[60px]">
+                          <div className="flex-1 h-1.5 bg-ps-muted rounded-full max-w-[60px]">
                             <div
-                              className="h-full bg-violet-500 rounded-full"
+                              className="h-full bg-brand rounded-full"
                               style={{ width: `${match.confidence_score}%` }}
                             />
                           </div>
-                          <span className="text-xs text-slate-400">{match.confidence_score}%</span>
+                          <span className="text-xs text-ps-label">{match.confidence_score}%</span>
                         </div>
                       </td>
                       <td className="px-3 py-3">
                         <Badge
                           className={`text-2xs ${
                             match.status === "confirmed"
-                              ? "bg-green-800 text-green-300"
+                              ? "bg-state-ready-surface text-state-ready"
                               : match.status === "dismissed"
-                              ? "bg-gray-700 text-gray-400"
-                              : "bg-yellow-800 text-yellow-300"
+                              ? "bg-ps-muted text-ps-label"
+                              : "bg-state-attention-surface text-state-attention"
                           }`}
                         >
                           {match.status}
@@ -758,7 +758,7 @@ export default function EntityDetailPage() {
                             <Button variant="plain" size="none" spinner={false}
                               onClick={() => handleMatchAction(match.id, "confirm")}
                               disabled={processingMatchId === match.id}
-                              className="flex items-center gap-1 text-xs text-green-400 hover:text-green-300 disabled:opacity-50"
+                              className="flex items-center gap-1 text-xs text-state-ready hover:underline disabled:opacity-50"
                               title="Confirm"
                             >
                               <CheckCircle size={14} />
@@ -766,7 +766,7 @@ export default function EntityDetailPage() {
                             <Button variant="plain" size="none" spinner={false}
                               onClick={() => handleMatchAction(match.id, "dismiss")}
                               disabled={processingMatchId === match.id}
-                              className="flex items-center gap-1 text-xs text-red-400 hover:text-red-300 disabled:opacity-50"
+                              className="flex items-center gap-1 text-xs text-state-problem hover:underline disabled:opacity-50"
                               title="Dismiss"
                             >
                               <XCircle size={14} />

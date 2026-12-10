@@ -118,9 +118,9 @@ export default function CrossClientMatchesPage() {
 
   const statusBadge = (m: CrossClientMatch) => {
     if (m.is_confirmed === null)
-      return <Badge className="bg-yellow-100 text-yellow-700">Pending</Badge>;
+      return <Badge className="bg-state-attention-surface text-state-attention">Pending</Badge>;
     if (m.is_confirmed)
-      return <Badge className="bg-emerald-100 text-emerald-700">Confirmed</Badge>;
+      return <Badge className="bg-state-ready-surface text-state-ready">Confirmed</Badge>;
     return <Badge className="bg-state-problem-surface text-state-problem">Rejected</Badge>;
   };
 
@@ -136,7 +136,7 @@ export default function CrossClientMatchesPage() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ps-hint" />
           <input aria-label="Search entity name"
-            className="w-full bg-white border border-gray-300 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-900 placeholder:text-ps-hint focus:outline-none focus:border-brand"
+            className="w-full bg-white border border-ps-border-strong rounded-lg pl-9 pr-4 py-2 text-sm text-ps-ink placeholder:text-ps-hint focus:outline-none focus:border-brand"
             placeholder="Search entity name…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -150,7 +150,7 @@ export default function CrossClientMatchesPage() {
               className={`px-3 py-2 rounded-lg text-xs font-medium capitalize transition-colors ${
                 filter === f
                   ? "bg-brand text-white"
-                  : "bg-white border border-gray-200 text-gray-500 hover:text-brand"
+                  : "bg-white border border-ps-border text-ps-hint hover:text-brand"
               }`}
             >
               {f}
@@ -178,16 +178,16 @@ export default function CrossClientMatchesPage() {
       {!loading && !error && filtered.length > 0 && (
         <div className="space-y-3">
           {filtered.map((m) => (
-            <Card key={m.id} className="bg-white border-gray-200 shadow-sm">
+            <Card key={m.id} className="bg-white border-ps-border shadow-sm">
               <CardContent className="p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-gray-800 font-medium truncate">
+                      <span className="text-ps-ink font-medium truncate">
                         {m.entity?.full_name ?? m.entity_id}
                       </span>
                       {statusBadge(m)}
-                      <Badge className="bg-gray-100 text-gray-600 capitalize">
+                      <Badge className="bg-ps-muted text-ps-label capitalize">
                         {m.match_type?.replace(/_/g, " ")}
                       </Badge>
                     </div>
@@ -195,10 +195,10 @@ export default function CrossClientMatchesPage() {
                       Confidence: {Math.round((m.confidence_score ?? 0) * 100)}%
                     </p>
                     {m.notes && (
-                      <p className="text-xs text-gray-500 mt-1">{m.notes}</p>
+                      <p className="text-xs text-ps-hint mt-1">{m.notes}</p>
                     )}
                     {actionError?.id === m.id && (
-                      <p className="text-xs text-red-600 mt-1">{actionError.message}</p>
+                      <p className="text-xs text-state-problem mt-1">{actionError.message}</p>
                     )}
                   </div>
 
@@ -207,7 +207,7 @@ export default function CrossClientMatchesPage() {
                       <Button variant="plain" size="none" spinner={false}
                         disabled={updating === m.id}
                         onClick={() => handleReview(m.id, true)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-medium transition-colors disabled:opacity-50 border border-emerald-200"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-state-ready-surface text-state-ready hover:bg-state-ready-hover text-xs font-medium transition-colors disabled:opacity-50 border border-state-ready-border"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
                         Confirm
@@ -215,7 +215,7 @@ export default function CrossClientMatchesPage() {
                       <Button variant="plain" size="none" spinner={false}
                         disabled={updating === m.id}
                         onClick={() => handleReview(m.id, false)}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-state-problem-surface text-red-600 hover:bg-red-100 text-xs font-medium transition-colors disabled:opacity-50 border border-state-problem-border"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-state-problem-surface text-state-problem hover:bg-state-problem-hover text-xs font-medium transition-colors disabled:opacity-50 border border-state-problem-border"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject

@@ -104,18 +104,9 @@ const ENTITY_TYPES: EntityType[] = [
   "Other",
 ];
 
-const ENTITY_TYPE_COLORS: Record<EntityType, string> = {
-  Individual:       "bg-gray-100 text-gray-600",
-  Proprietorship:   "bg-blue-100 text-blue-700",
-  Partnership:      "bg-violet-100 text-violet-700",
-  LLP:              "bg-purple-100 text-purple-700",
-  "Private Limited":"bg-cyan-100 text-cyan-700",
-  "Public Limited": "bg-teal-100 text-teal-700",
-  Trust:            "bg-emerald-100 text-emerald-700",
-  Society:          "bg-green-100 text-green-700",
-  HUF:              "bg-yellow-100 text-yellow-700",
-  Other:            "bg-gray-100 text-gray-600",
-};
+// An entity's type is a category, not a state, so every type wears the one
+// neutral chip and the word says which type it is (POST-A-143: map by role).
+const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 
 const EMPTY_FORM: EntityFormValues = {
   full_name: "",
@@ -165,7 +156,7 @@ function EntityFormModal({
       footer={<>
         <button disabled={saving}
           onClick={onCancel}
-          className="flex-1 text-sm text-gray-600 border border-gray-300 py-2 rounded-md hover:bg-gray-50 disabled:opacity-50"
+          className="flex-1 text-sm text-ps-body border border-ps-border-strong py-2 rounded-md hover:bg-ps-hover disabled:opacity-50"
         >
           Cancel
         </button>
@@ -179,20 +170,20 @@ function EntityFormModal({
       </>}>
     <div className="space-y-3">
       <div>
-        <label className="text-xs text-gray-600 font-medium">Full Name *</label>
+        <label className="text-xs text-ps-label font-medium">Full Name *</label>
         <input aria-label="Full Name"
           value={form.full_name}
           onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
-          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
           placeholder="Individual or entity name"
         />
       </div>
       <div>
-        <label className="text-xs text-gray-600 font-medium">Entity Type</label>
+        <label className="text-xs text-ps-label font-medium">Entity Type</label>
         <select aria-label="Entity Type"
           value={form.entity_type}
           onChange={(e) => setForm((f) => ({ ...f, entity_type: e.target.value as EntityType }))}
-          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+          className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
         >
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
@@ -203,21 +194,21 @@ function EntityFormModal({
       </div>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
-          <label className="text-xs text-gray-600 font-medium">PAN</label>
+          <label className="text-xs text-ps-label font-medium">PAN</label>
           <input aria-label="PAN"
             value={form.pan}
             onChange={(e) => setForm((f) => ({ ...f, pan: e.target.value.toUpperCase() }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
             placeholder="AAAAA9999A"
             maxLength={10}
           />
         </div>
         <div>
-          <label className="text-xs text-gray-600 font-medium">GSTIN</label>
+          <label className="text-xs text-ps-label font-medium">GSTIN</label>
           <input aria-label="GSTIN"
             value={form.gstin}
             onChange={(e) => setForm((f) => ({ ...f, gstin: e.target.value.toUpperCase() }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint font-mono focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
             placeholder="22AAAAA0000A1ZC"
             maxLength={15}
           />
@@ -225,22 +216,22 @@ function EntityFormModal({
       </div>
       <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
         <div>
-          <label className="text-xs text-gray-600 font-medium">Email</label>
+          <label className="text-xs text-ps-label font-medium">Email</label>
           <input aria-label="Email"
             type="email"
             value={form.email}
             onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
             placeholder="contact@example.com"
           />
         </div>
         <div>
-          <label className="text-xs text-gray-600 font-medium">Phone</label>
+          <label className="text-xs text-ps-label font-medium">Phone</label>
           <input aria-label="Phone"
             type="tel"
             value={form.phone}
             onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+            className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
             placeholder="+91 98765 43210"
           />
         </div>
@@ -365,7 +356,7 @@ export default function RelationshipsPage() {
     { key: "full_name", header: "Name", accessor: (e) => e.full_name, searchable: true, sortable: true, sticky: true, hideable: false,
       render: (e) => <span className="font-medium text-ps-ink">{e.full_name}</span> },
     { key: "entity_type", header: "Type", accessor: (e) => e.entity_type, sortable: true,
-      render: (e) => <Badge className={`text-2xs ${ENTITY_TYPE_COLORS[e.entity_type]}`}>{e.entity_type}</Badge> },
+      render: (e) => <Badge className={`text-2xs ${ENTITY_TYPE_CHIP}`}>{e.entity_type}</Badge> },
     { key: "pan", header: "PAN", accessor: (e) => e.pan ?? "", searchable: true,
       render: (e) => <span className="font-mono text-xs text-ps-label">{e.pan || "—"}</span> },
     { key: "gstin", header: "GSTIN", accessor: (e) => e.gstin ?? "", searchable: true, defaultHidden: true,
@@ -387,7 +378,7 @@ export default function RelationshipsPage() {
     <div className="p-6 space-y-5 bg-ps-bg min-h-full">
       {/* Toast */}
       {detectToast && (
-        <div className="fixed top-4 right-4 z-50 bg-white border border-gray-200 text-gray-800 text-sm px-4 py-3 rounded-lg shadow-xl max-w-sm">
+        <div className="fixed top-4 right-4 z-50 bg-white border border-ps-border text-ps-ink text-sm px-4 py-3 rounded-lg shadow-xl max-w-sm">
           {detectToast}
         </div>
       )}

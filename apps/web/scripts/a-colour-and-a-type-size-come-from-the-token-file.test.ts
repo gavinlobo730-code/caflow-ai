@@ -235,7 +235,12 @@ const HEX_BUDGET = 0;
 // critical, the oldest bucket critical with its border); a budget's favourable variance is `ready` and an adverse one `attention`;
 // actual revenue and expenses and a profit or loss are money; Lock Year is the brand primary, not a red button, because locking a
 // year is a deliberate close and not a failure; a category chip (loan type, the budget's account group) is the quiet grey.
-const NAMED_COLOUR_BUDGET = 2864;
+// 2,864 → 2,592 ON 10-12-2026, the Relationships screens (272 sites, POST-A-143). The entity page still drew the dark theme the
+// rest of the product left (gray-800 cards, white text) on the light page and now wears the light palette; an entity, property
+// or role type is a category written in words and is one quiet chip (nine hues for nine types said nothing a word does not); a
+// pending match is `attention`, a confirmed one `ready` and a rejected one `problem`; the Section 185 and 186 flags and the
+// count of matches to review ask a person and are `attention`, not the red of a failure.
+const NAMED_COLOUR_BUDGET = 2592;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
@@ -1024,11 +1029,6 @@ const NOT_A_PRIMARY: Record<string, string> = {
     "a map keyed by COMPLIANCE AREA — GST, Income Tax, TDS, MCA — which is a " +
     "category and not an action; painting one of them the brand would say " +
     "this area is the primary one.",
-  "app/relationships/[entity_id]/EntityDetailClient.tsx":
-    "a DARK-ground screen: two category badges (`bg-cyan-800`, " +
-    "`bg-violet-800`) and a confidence meter. Navy on near-black is " +
-    "invisible, so the brand is the wrong answer here rather than the " +
-    "unconverted one.",
 };
 
 test("a primary action and a focus ring come from the brand", () => {
