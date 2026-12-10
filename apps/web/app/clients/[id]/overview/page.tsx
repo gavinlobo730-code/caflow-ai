@@ -10,6 +10,7 @@ import { getOrCalculateClientHealth, deriveHealthAlerts, DIMENSION_LABELS, type 
 import { ClientTimeline } from "@/components/ClientTimeline";
 import { ClientInstructions } from "@/components/knowledge/ClientInstructions";
 import { HealthBadge } from "@/components/HealthBadge";
+import { scoreBarClass } from "@/lib/health/vocabulary";
 import type { Client } from "@/lib/types";
 import type { ComplianceEntry } from "@/lib/data/compliance";
 import { formatDate, ENTITY_TYPE_LABELS } from "@/lib/services/formatting";
@@ -158,19 +159,19 @@ export default function OverviewPage() {
             {/* Stat strip */}
             <div className="grid grid-cols-3 gap-3">
               <StatCard
-                icon={<CheckSquare size={14} className="text-blue-600" />}
+                icon={<CheckSquare size={14} className="text-brand" />}
                 label="Open Tasks"
                 value={openTaskCount}
-                accent={(openTaskCount ?? 0) > 0 ? "indigo" : "neutral"}
+                accent={(openTaskCount ?? 0) > 0 ? "brand" : "neutral"}
               />
               <StatCard
-                icon={<Shield size={14} className="text-amber-600" />}
+                icon={<Shield size={14} className={overdueFiling.length > 0 ? "text-state-problem" : "text-ps-hint"} />}
                 label="Overdue Filings"
                 value={overdueFiling.length}
-                accent={overdueFiling.length > 0 ? "amber" : "neutral"}
+                accent={overdueFiling.length > 0 ? "problem" : "neutral"}
               />
               <StatCard
-                icon={<TrendingUp size={14} className="text-emerald-600" />}
+                icon={<TrendingUp size={14} className="text-state-ready" />}
                 label="Filed This FY"
                 value={filedCount}
                 accent="neutral"
@@ -218,10 +219,10 @@ export default function OverviewPage() {
               const Icon = alert.severity === "critical" ? AlertCircle
                 : alert.severity === "warning" ? AlertTriangle : Info;
               const colors = alert.severity === "critical"
-                ? "bg-state-problem-surface border-state-problem-border text-red-600"
+                ? "bg-state-problem-surface border-state-problem-border text-state-problem"
                 : alert.severity === "warning"
-                ? "bg-state-attention-surface border-state-attention-border text-amber-600"
-                : "bg-blue-50 border-blue-200 text-blue-600";
+                ? "bg-state-attention-surface border-state-attention-border text-state-attention"
+                : "bg-brand-surface border-brand-light text-brand";
               return (
                 <div key={i} className={`rounded-lg border px-2.5 py-2 flex items-start gap-2 ${colors}`}>
                   <Icon size={11} className="shrink-0 mt-0.5" />
@@ -310,7 +311,7 @@ export default function OverviewPage() {
                   <div key={c.id} className="flex items-center justify-between gap-2">
                     <p className="text-2xs text-ps-label truncate">{obligationName(names, c.compliance_type)}</p>
                     <p className={`text-3xs font-mono shrink-0 ${
-                      daysUntil(c.due_date) <= 7 ? "text-amber-600" : "text-ps-label"
+                      daysUntil(c.due_date) <= 7 ? "text-state-attention" : "text-ps-label"
                     }`}>
                       {formatDate(c.due_date)}
                     </p>
@@ -340,11 +341,11 @@ function StatCard({
   label: string;
   /** null = not read; shown as a dash, never as zero. */
   value: number | null;
-  accent: "indigo" | "amber" | "neutral";
+  accent: "brand" | "problem" | "neutral";
 }) {
   const known = value ?? 0;
-  const bg = accent === "indigo" && known > 0 ? "bg-blue-50 border-blue-500/20/15"
-    : accent === "amber" && known > 0 ? "bg-state-attention-surface border-amber-500/15"
+  const bg = accent === "brand" && known > 0 ? "bg-brand-surface border-brand-light"
+    : accent === "problem" && known > 0 ? "bg-state-problem-surface border-state-problem-border"
     : "bg-ps-bg border-ps-border";
   return (
     <div className={`rounded-xl border p-3 space-y-1 ${bg}`}>
@@ -359,7 +360,9 @@ function StatCard({
 
 function ScoreRow({ label, value }: { label: string; value: number }) {
   const pct = Math.min(100, value);
-  const color = value >= 80 ? "bg-emerald-500" : value >= 60 ? "bg-yellow-500" : value >= 40 ? "bg-orange-500" : "bg-red-500";
+  // The colour of the score's own grade, as the health page draws the same dimension: this row used to keep a ladder of its own
+  // (green from 80, yellow from 60, orange from 40), so a 78 was yellow here and "Good" blue on the health page.
+  const color = scoreBarClass(value);
   return (
     <div className="space-y-0.5">
       <div className="flex items-center justify-between">

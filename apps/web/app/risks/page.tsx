@@ -127,12 +127,12 @@ function riskColor(level: string) {
 
 function OverallScoreCard({ total }: { total: number }) {
   const items = total === 0
-    ? { label: "All Clear", color: "text-state-ready bg-state-ready-surface border-state-ready-border", Icon: CheckCircle }
+    ? { label: "All Clear", color: "text-sev-ok bg-sev-ok-surface border-sev-ok-border", Icon: CheckCircle }
     : total <= 3
-    ? { label: "Low Risk", color: "text-yellow-800 bg-yellow-50 border-yellow-200", Icon: Info }
+    ? { label: "Low Risk", color: "text-sev-low bg-sev-low-surface border-sev-low-border", Icon: Info }
     : total <= 8
-    ? { label: "Medium Risk", color: "text-orange-700 bg-orange-50 border-orange-200", Icon: AlertTriangle }
-    : { label: "High Risk", color: "text-state-problem bg-state-problem-surface border-state-problem-border", Icon: AlertCircle };
+    ? { label: "Medium Risk", color: "text-sev-medium bg-sev-medium-surface border-sev-medium-border", Icon: AlertTriangle }
+    : { label: "High Risk", color: "text-sev-high bg-sev-high-surface border-sev-high-border", Icon: AlertCircle };
   const { label, color, Icon } = items;
   return (
     <div className={`rounded-xl border p-5 flex items-center gap-4 ${color}`}>
@@ -369,7 +369,7 @@ export default function RisksPage() {
         }
         actions={
           <div className="flex items-center gap-2">
-            <button onClick={loadData} disabled={loading} className="flex items-center gap-2 rounded-lg border border-gray-300 px-3 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50">
+            <button onClick={loadData} disabled={loading} className="flex items-center gap-2 rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50">
               <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
               Refresh
             </button>
@@ -387,7 +387,7 @@ export default function RisksPage() {
         <SectionPlaceholder label="Loading risks" shape="dashboard" rows={6} cols={6} />
       ) : pageError ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <AlertCircle className="h-10 w-10 text-red-600 mb-3" />
+          <AlertCircle className="h-10 w-10 text-state-problem mb-3" />
           <p className="text-sm font-medium text-state-problem">{pageError}</p>
           <button onClick={loadData} className="mt-3 text-xs text-link hover:underline">Retry</button>
         </div>
@@ -395,9 +395,9 @@ export default function RisksPage() {
         <>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="sm:col-span-2 lg:col-span-1"><OverallScoreCard total={total} /></div>
-            <MiniCard label="High / Critical" count={(counts.high ?? 0) + (counts.critical ?? 0)} color="text-state-problem bg-state-problem-surface border-state-problem-border border" icon={AlertCircle} />
-            <MiniCard label="Medium Risk" count={counts.medium ?? 0} color="text-orange-700 bg-orange-50 border-orange-200 border" icon={AlertTriangle} />
-            <MiniCard label="Low Risk" count={counts.low ?? 0} color="text-yellow-800 bg-yellow-50 border-yellow-200 border" icon={Info} />
+            <MiniCard label="High / Critical" count={(counts.high ?? 0) + (counts.critical ?? 0)} color="text-sev-critical bg-sev-critical-surface border-sev-critical-border border" icon={AlertCircle} />
+            <MiniCard label="Medium Risk" count={counts.medium ?? 0} color="text-sev-medium bg-sev-medium-surface border-sev-medium-border border" icon={AlertTriangle} />
+            <MiniCard label="Low Risk" count={counts.low ?? 0} color="text-sev-low bg-sev-low-surface border-sev-low-border border" icon={Info} />
           </div>
 
           {/* What the engine could not establish, and the conventions it applied.
@@ -406,7 +406,7 @@ export default function RisksPage() {
             <Card>
               <CardContent className="py-4 space-y-1.5">
                 {register?.gaps?.map((g) => (
-                  <p key={g} className="text-xs text-orange-700 flex gap-2">
+                  <p key={g} className="text-xs text-state-attention flex gap-2">
                     <AlertTriangle size={13} className="shrink-0 mt-0.5" />{g}
                   </p>
                 ))}
@@ -422,7 +422,7 @@ export default function RisksPage() {
           {total === 0 ? (
             <Card>
               <CardContent className="py-16 text-center">
-                <CheckCircle className="h-10 w-10 text-green-600 mx-auto mb-3" />
+                <CheckCircle className="h-10 w-10 text-state-ready mx-auto mb-3" />
                 <p className="text-sm font-medium text-ps-ink">Nothing outstanding</p>
                 <p className="text-xs text-ps-label mt-1">
                   No overdue filing, TDS default, invalid GSTIN, missed instalment,

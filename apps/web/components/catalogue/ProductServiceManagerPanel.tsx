@@ -287,7 +287,7 @@ export function ProductServiceManagerPanel({
         if (s.kind !== "good") return <span className="text-ps-disabled">—</span>;
         const qty = s.stock_qty_units ?? 0;
         const label = Number.isInteger(qty) ? String(qty) : qty.toFixed(3).replace(/\.?0+$/, "");
-        return <span className={`font-mono ${qty < 0 ? "text-red-600" : "text-ps-body"}`}>{label}</span>;
+        return <span className={`font-mono ${qty < 0 ? "text-state-problem" : "text-ps-body"}`}>{label}</span>;
       } },
     { key: "gst_rate_bps", header: "GST", accessor: (s) => s.gst_rate_bps ?? 0, sortable: true, align: "right",
       render: (s) => <span className="text-ps-body">{formatServiceRate(s.gst_rate_bps) || "—"}</span> },
@@ -305,13 +305,13 @@ export function ProductServiceManagerPanel({
   const body = (
     <div className="space-y-5">
       {toast && (
-        <div className={`fixed top-4 right-4 z-[70] max-w-sm px-4 py-2 rounded-lg text-sm shadow-lg ${toast.kind === "success" ? "bg-emerald-600 text-white" : toast.kind === "warning" ? "bg-state-attention-surface border border-state-attention-border text-amber-800" : "bg-red-600 text-white"}`}>
+        <div className={`fixed top-4 right-4 z-[70] max-w-sm px-4 py-2 rounded-lg text-sm shadow-lg ${toast.kind === "success" ? "bg-state-ready text-white" : toast.kind === "warning" ? "bg-state-attention-surface border border-state-attention-border text-state-attention" : "bg-state-problem text-white"}`}>
           {toast.msg}
         </div>
       )}
 
       <PageHeader
-        icon={<BookMarked size={18} className="text-emerald-600" />}
+        icon={<BookMarked size={18} className="text-brand" />}
         title="Products &amp; Services"
         subtitle={onPick
               ? "Search, pick, or manage this client's billing presets without leaving the invoice."
@@ -328,7 +328,7 @@ export function ProductServiceManagerPanel({
             <button
               type="button"
               onClick={() => setEditing("new")}
-              className="flex items-center gap-1.5 text-sm bg-emerald-600 text-white px-3.5 py-2 rounded-lg hover:bg-emerald-700 whitespace-nowrap"
+              className="flex items-center gap-1.5 text-sm bg-brand text-white px-3.5 py-2 rounded-lg hover:bg-brand-dark whitespace-nowrap"
             >
               <Plus size={15} /> New Product/Service
             </button>
@@ -339,7 +339,7 @@ export function ProductServiceManagerPanel({
       {/* The ceiling was reached: the table below is a PREFIX of the catalogue
           and its "of N" is the cap, not the count. */}
       {capped && (
-        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2 text-xs text-state-attention">
           Showing the first {CATALOGUE_FETCH_LIMIT} items — there may be more.
           Search to narrow the list.
         </div>
@@ -395,17 +395,17 @@ export function ProductServiceManagerPanel({
         rowActions={(s) => (
           <div className="flex items-center justify-end gap-1">
             {onPick && (
-              <button type="button" onClick={(e) => { e.stopPropagation(); handlePick(s); }} className="px-2 py-1 text-2xs font-medium text-emerald-700 hover:bg-emerald-50 rounded" aria-label={`Select ${s.name}`}>
+              <button type="button" onClick={(e) => { e.stopPropagation(); handlePick(s); }} className="px-2 py-1 text-2xs font-medium text-brand hover:bg-brand-surface rounded" aria-label={`Select ${s.name}`}>
                 Select
               </button>
             )}
-            <button type="button" onClick={() => setEditing(s)} className="p-1.5 text-ps-label hover:text-emerald-600 hover:bg-emerald-50 rounded" aria-label="Edit"><Pencil size={14} /></button>
+            <button type="button" onClick={() => setEditing(s)} className="p-1.5 text-ps-label hover:text-brand hover:bg-brand-surface rounded" aria-label="Edit"><Pencil size={14} /></button>
             {s.is_active ? (
-              <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => setActive(s, false)} className="p-1.5 text-ps-label hover:text-amber-600 hover:bg-state-attention-hover rounded" aria-label="Archive"><Archive size={14} /></Button>
+              <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => setActive(s, false)} className="p-1.5 text-ps-label hover:text-state-attention hover:bg-state-attention-hover rounded" aria-label="Archive"><Archive size={14} /></Button>
             ) : (
-              <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => setActive(s, true)} className="p-1.5 text-ps-label hover:text-emerald-600 hover:bg-emerald-50 rounded" aria-label="Restore"><RotateCcw size={14} /></Button>
+              <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => setActive(s, true)} className="p-1.5 text-ps-label hover:text-state-ready hover:bg-state-ready-surface rounded" aria-label="Restore"><RotateCcw size={14} /></Button>
             )}
-            <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => deleteItem(s)} className="p-1.5 text-ps-label hover:text-red-600 hover:bg-state-problem-hover rounded" aria-label="Delete"><Trash2 size={14} /></Button>
+            <Button variant="plain" size="none" spinner={false} type="button" disabled={rowBusy} onClick={() => deleteItem(s)} className="p-1.5 text-ps-label hover:text-state-problem hover:bg-state-problem-hover rounded" aria-label="Delete"><Trash2 size={14} /></Button>
           </div>
         )}
       />
@@ -442,7 +442,7 @@ export function ProductServiceManagerPanel({
               value={openingBalanceDate}
               onChange={setOpeningBalanceDate}
               onStateChange={openingDates.watch("opening", "Opening balance as of")}
-              className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </label>
           <p className="text-xs text-ps-hint">No opening stock in this file? Leave this blank and continue — it&apos;s ignored for rows with no opening quantity/value.</p>
@@ -455,7 +455,7 @@ export function ProductServiceManagerPanel({
                 openingRefusal.clear();
                 setImportStep("csv");
               }}
-              className="text-sm px-4 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700">Continue</button>
+              className="text-sm px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark">Continue</button>
           </div>
         </Modal>
       )}

@@ -179,6 +179,9 @@ _SCORE_PAGES = {
     "critical list": _WEB / "app" / "health" / "critical" / "page.tsx",
     "firm-level detail": _WEB / "app" / "health" / "[client_id]" / "HealthDetailClient.tsx",
     "client Health tab": _WEB / "app" / "clients" / "[id]" / "health" / "page.tsx",
+    # The Overview tab draws a bar for each dimension score beside the badge, and kept a ladder of its own (green from 80, yellow
+    # from 60, orange from 40) until 10-12-2026, so a 78 was yellow there and "Good" blue on the health page (POST-A-143).
+    "client Overview tab": _WEB / "app" / "clients" / "[id]" / "overview" / "page.tsx",
 }
 _GRADES = [band for _, band in scoring.GRADE_BANDS]
 
@@ -220,6 +223,10 @@ def test_no_score_page_keeps_a_colour_ladder_or_a_badge_table_of_its_own(name):
     for private in ("function scoreColor", "function scoreBg", "function scoreBarColor", "function gradeBadge",
                     "function gradeBadgeColor", 'type Grade = "A"', '"bg-sev-ok-surface'):
         assert private not in code, f"the {name} defines its own: {private}"
+    # A ladder needs no named function: the Overview tab's was one line inside `ScoreRow`. So the rule is the SHAPE, a class chosen
+    # by a threshold the page wrote itself (`value >= 80 ? "bg-…"`), whatever the function around it is called.
+    ladder = re.search(r'>=\s*\d+\s*\?\s*["\'`](?:bg|text|border)-', code)
+    assert ladder is None, f"the {name} colours a score by a threshold of its own: {ladder.group(0)!r}"
 
 
 def test_the_two_list_pages_ask_for_the_engines_word_whatever_the_stored_grade_is():

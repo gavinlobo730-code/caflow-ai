@@ -349,7 +349,17 @@ const HEX_BUDGET = 0;
 // gradient banner is the brand surface, its label the brand at 9.6:1 where blue-500 on blue-50 was about 3.4:1. The
 // calendar's six return-type colours stay raw: a return type is no state and no rank, and the palette holds no set of
 // category colours yet.
-const NAMED_COLOUR_BUDGET = 518;
+// 518 → 383 ON 10-12-2026, the firm's setup wizard (25 sites), the migration screen (22), the firm's documents (20), the catalogue
+// panel (19), time (17), risks (16) and a client's Overview tab (16), POST-A-143. An input in error takes the `problem` edge; the
+// wizard's current step, its section icons and its HSN cards are the brand where violet was a colour of its own; the catalogue's
+// main and Continue buttons are the brand where emerald was its own accent, a saved toast `ready` and a failed one `problem`; a
+// live import and its "Proceed" are the `problem` fill; the timer's Start and its running card are `ready`; "Billable" is a brand
+// chip, as a flag and not a state; a document's type is one quiet chip, where eight colours made a capital-gains statement red.
+// The risks page's cards are the sev ladder its rows already used (all clear `ok`, low `low`, medium `medium`, high `high`, high
+// and critical together `critical`); a register gap is `attention`. The Overview tab's overdue-filings card is `problem` once
+// a filing is overdue, as overdue is everywhere else, and its dimension bars take their grade's colour from the health vocabulary, where a ladder of its
+// own (80, 60, 40) drew a 78 yellow that the health page calls "Good"; the Python health guard now names that page and refuses the shape.
+const NAMED_COLOUR_BUDGET = 383;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
