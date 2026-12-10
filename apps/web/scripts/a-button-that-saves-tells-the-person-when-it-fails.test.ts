@@ -219,7 +219,7 @@ test("restoring a knowledge-base version says a refusal and asks for the version
 });
 
 test("the recurring-journal history says when it could not be read, and an empty one is only the empty one", () => {
-  const src = read("app/accounting/recurring/page.tsx");
+  const src = read("components/accounting/RecurringJournals.tsx");
   assert.match(src, /else setHistoryError\(res\.error \?\? "Couldn't read this template's history\."\);/);
   assert.match(src, /setHistoryError\(e instanceof Error \? e\.message : "Couldn't read this template's history\."\);/);
   assert.ok((src.match(/[hH]istoryError/g) ?? []).length >= 6, "the state is declared, cleared, set twice and shown");

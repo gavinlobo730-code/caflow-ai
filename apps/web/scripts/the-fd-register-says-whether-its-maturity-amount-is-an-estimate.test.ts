@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const PAGE = path.join(import.meta.dirname, "..", "app/accounting/loans/page.tsx");
+const PAGE = path.join(import.meta.dirname, "..", "components/accounting/LoansAndDeposits.tsx");
 const src = fs.readFileSync(PAGE, "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/^\s*\/\/.*$/gm, "");

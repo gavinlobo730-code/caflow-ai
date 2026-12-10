@@ -268,15 +268,6 @@
   ]
  },
  {
-  "id": "firm:/accounting/budget",
-  "name": "Budgets",
-  "section": "Accounting",
-  "words": [
-   "budget vs actual",
-   "variance"
-  ]
- },
- {
   "id": "firm:/accounting/coa-export",
   "name": "Export chart of accounts",
   "section": "Accounting",
@@ -1171,7 +1162,9 @@
    "ledger",
    "journal",
    "gl",
-   "books"
+   "books",
+   "budget vs actual",
+   "variance"
   ]
  },
  {

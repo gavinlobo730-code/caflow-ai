@@ -98,7 +98,6 @@ export const SCREENS: Screen[] = [
   // ── Accounting ────────────────────────────────────────────────────────────
   firm("/accounting", "Accounting", "Accounting", ["books", "ledger", "gl", "general ledger"]),
   firm("/accounting/account-groups", "Account groups", "Accounting", ["groups", "chart grouping"]),
-  firm("/accounting/budget", "Budgets", "Accounting", ["budget vs actual", "variance"]),
   firm("/accounting/coa-export", "Export chart of accounts", "Accounting", ["coa export", "download coa"]),
   firm("/accounting/coa-import", "Import chart of accounts", "Accounting", ["coa import", "upload coa"]),
   firm("/accounting/loans", "Loans", "Accounting", ["borrowings", "related party loans"]),
@@ -243,7 +242,8 @@ export const SCREENS: Screen[] = [
 
   // ── Client workspace ──────────────────────────────────────────────────────
   client("overview", "Overview", "Client", ["summary", "home"]),
-  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books"]),
+  // Budget vs Actuals is a tab here since POST-A-678, so the words a CA types for it find the client's Accounting.
+  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books", "budget vs actual", "variance"]),
   client("bank", "Bank", "Client", ["statement", "reconciliation", "brs", "pass book"]),
   client("sales", "Sales", "Client", ["invoices", "customers", "receipts"]),
   client("purchases", "Purchases", "Client", ["bills", "vendors", "payments"]),
@@ -324,6 +324,9 @@ export const UNLISTED: Record<string, string> = {
   "/clients/[id]/purchases/credit-notes/[pcnId]/edit": "a RECORD",
   "/clients/[id]/purchases/debit-notes/[dnId]/edit": "a RECORD",
   "/clients/[id]/year-end/[engagementId]": "a RECORD",
+  "/accounting/budget":
+    "it only says where Budget vs Actuals went (a tab of the client's Accounting since POST-A-678), for an old link; " +
+    "the words a CA types for it are on the client's Accounting above",
 };
 
 /** Where a screen goes. A client screen needs an open client; without one the

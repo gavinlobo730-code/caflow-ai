@@ -393,7 +393,8 @@ def test_the_entry_stays_manual_so_the_CA_can_still_amend_it():
 # ── the browser no longer owns any of this ──────────────────────────────────
 
 def test_the_recurring_screen_keeps_nothing_in_the_browser():
-    page = WEB_ROOT / "app" / "accounting" / "recurring" / "page.tsx"
+    # The screen is one component since POST-A-678: the firm page and the client's Accounting tab both draw it.
+    page = WEB_ROOT / "components" / "accounting" / "RecurringJournals.tsx"
     src = re.sub(r"/\*[\s\S]*?\*/", " ", page.read_text())
     src = re.sub(r"^\s*//.*$", " ", src, flags=re.M)
     assert not re.search(r"localStorage\.(getItem|setItem)", src), (

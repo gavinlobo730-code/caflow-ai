@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { RefreshCw, Target, FileText, ClipboardCheck, IndianRupee, Scale, Lock, Landmark, Users, Building2, ArrowRight } from "lucide-react";
+import { RefreshCw, FileText, ClipboardCheck, IndianRupee, Scale, Lock, Landmark, Users, Building2, ArrowRight } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { api } from "@/lib/api";
 import { NAV_GROUPS } from "@/components/panels/AccountingPanel";
@@ -33,7 +33,7 @@ const ADMIN_CARDS: {
   // admit the same thing has the vocabulary — but a card carrying it now
   // would be a warning that is no longer true.
   { label: "Recurring Journals", description: "Templates that generate a draft journal each period", href: "/accounting/recurring", icon: RefreshCw },
-  { label: "Budget vs Actuals", description: "Compare budgeted amounts with posted entries", href: "/accounting/budget", icon: Target },
+  // "Budget vs Actuals" left on 11-12-2026 (POST-A-678): a budget is one client's, so it is a tab of the client's Accounting.
   { label: "Retainer Tracker", description: "Fixed-fee arrangements, and a draft invoice per period", href: "/accounting/retainer", icon: IndianRupee },
   { label: "MSME 43B(h) Tracker", description: "Track MSME vendor payments to avoid IT Act §43B(h) disallowance", href: "/accounting/msme-tracker", icon: FileText },
   { label: "Schedule III Statements", description: "Balance Sheet & P&L in Companies Act 2013 Schedule III format for MCA/ROC", href: "/accounting/schedule-iii", icon: ClipboardCheck },

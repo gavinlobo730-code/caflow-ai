@@ -62,7 +62,7 @@ test("an Executive and a Reviewer are offered Deadlines, the tax desks and Work,
     for (const yes of ["firm:/", "firm:/clients", "firm:/knowledge", "firm:/ai-assistant", "firm:/deadlines", "firm:/gst", "firm:/tds", "firm:/tasks", "firm:/work"]) assert.ok(e.has(yes), `${role} is not offered ${yes}`);
   }
   // Where the two differ: the books, and the three screens whose read needs the right to compute.
-  for (const id of ["firm:/accounting", "firm:/accounting/budget", "firm:/income-tax/book-to-tax", "firm:/income-tax/section-32"]) {
+  for (const id of ["firm:/accounting", "firm:/accounting/loans", "firm:/income-tax/book-to-tax", "firm:/income-tax/section-32"]) {
     assert.ok(ids(who("Executive")).has(id), `an Executive is not offered ${id}`);
     assert.ok(!ids(who("Reviewer")).has(id), `a Reviewer is offered ${id}, which the server refuses them`);
   }

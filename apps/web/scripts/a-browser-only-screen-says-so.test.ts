@@ -85,7 +85,7 @@ const CONVENIENCE_ONLY: Record<string, string> = {
 // and none may keep a warning that is no longer true — a CA who reads a false
 // warning stops believing the next one.
 const MOVED_TO_THE_DATABASE: Record<string, string> = {
-  "app/accounting/budget/page.tsx":
+  "components/accounting/BudgetVsActuals.tsx":
     "ACC-06. `account_budgets` (migration 376) holds the figures and " +
     "GET /api/accounting/budgets serves them with the actuals read once from " +
     "account_period_balances. The old screen ALSO computed those actuals in " +
@@ -103,7 +103,7 @@ const MOVED_TO_THE_DATABASE: Record<string, string> = {
     "browser-local counter (so two devices collide and Rule 46(b) cannot " +
     "hold) and taxed at a hardcoded CGST 9% + SGST 9% (so wrong for every " +
     "inter-state client), with a Print button — and saved it to localStorage.",
-  "app/accounting/recurring/page.tsx":
+  "components/accounting/RecurringJournals.tsx":
     "ACC-06, the last of the three and the only genuine build. " +
     "`recurring_journal_templates` (migration 377), " +
     "services/recurring_journal_service.py and the daily sweep replace a " +
@@ -244,7 +244,7 @@ test("the retainer screen raises a real draft, not a rendered one", () => {
 });
 
 test("the recurring screen generates a draft and computes no dates", () => {
-  const src = code(read("app/accounting/recurring/page.tsx"));
+  const src = code(read("components/accounting/RecurringJournals.tsx"));
   // The old "Post Now" wrote status: "posted" straight to the ledger, dated
   // TODAY rather than the occurrence — a rent journal due on the 1st and
   // remembered on the 7th landed on the 7th.

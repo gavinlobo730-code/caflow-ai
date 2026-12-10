@@ -116,10 +116,10 @@ const WRITES = /downloadCsv\(|XLSX\.writeFile\(|exportFilename=/;
 
 /** Components whose read-error state is ALSO set by a write that leaves the read's rows true; each with text that must stay. */
 const ALLOWED: Record<string, { why: string; holds: RegExp }> = {
-  "app/accounting/budget/page.tsx::BudgetPage::error": {
+  "components/accounting/BudgetVsActuals.tsx::BudgetVsActuals::error": {
     why: "a failed SAVE of one budget figure leaves the read true; the load clears the read on failure",
     holds: /catch \(e\) \{\s*setData\(null\);\s*setError/ },
-  "app/accounting/recurring/page.tsx::RecurringPage::error": {
+  "components/accounting/RecurringJournals.tsx::RecurringJournals::error": {
     why: "a failed update, delete, generate or run leaves the list as read; the load clears it on failure",
     holds: /setTemplates\(\[\]\);\s*setError\(e instanceof Error \? e\.message : "Failed to load"\)/ },
   "app/income-tax/ais/page.tsx::AISPage::error": {
@@ -197,7 +197,7 @@ const FIXED: [string, string][] = [
   ["app/risks/page.tsx", "RisksPage"],
   ["app/clients/[id]/compliance/page.tsx", "CompliancePage"],
   ["app/clients/[id]/compliance/gst/page.tsx", "GSTR3BDetailDrawer"],
-  ["app/accounting/recurring/page.tsx", "RecurringPage"],
+  ["components/accounting/RecurringJournals.tsx", "RecurringJournals"],
   ["app/accounting/schedule-iii/page.tsx", "ScheduleIIIPage"],
 ];
 for (const [file, name] of FIXED) {

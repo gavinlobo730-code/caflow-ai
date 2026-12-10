@@ -299,7 +299,7 @@ test("an end-before-start sentence is taken back once the window is in order, an
 test("the journal and bill templates take their end-before-start sentence back", () => {
   for (const [rel, setter, cond] of [
     ["components/purchases/RecurringBills.tsx", "setErr", "!!endDate && endDate < startDate"],
-    ["app/accounting/recurring/page.tsx", "setFormError", "!!form.end_date && form.end_date < form.start_date"],
+    ["components/accounting/RecurringJournals.tsx", "setFormError", "!!form.end_date && form.end_date < form.start_date"],
   ] as const) {
     const src = read(rel);
     assert.ok(src.includes(`useTakenBackWhenFixed(${setter}, END_BEFORE_START, ${cond});`), `${rel}: the order sentence is not taken back when the window is put in order`);

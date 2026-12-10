@@ -302,16 +302,19 @@ def test_the_budget_screen_no_longer_reads_journal_lines():
 
 def test_the_budget_screen_asks_for_a_client():
     """It was firm-wide, so one grid mixed every client's Revenue and Expense
-    accounts against firm-wide actuals."""
-    page = WEB_ROOT / "app" / "accounting" / "budget" / "page.tsx"
-    src = _code(page.read_text())
-    assert "ClientLookup" in src
+    accounts against firm-wide actuals. It then asked for a client with a
+    picker; since POST-A-678 it is a tab of the client's Accounting, drawn for
+    the client whose workspace is open."""
+    src = _code((WEB_ROOT / "components" / "accounting" / "BudgetVsActuals.tsx").read_text())
+    assert re.search(r"export default function BudgetVsActuals\(\{ clientId,", src)
     assert "api.accounting.budgets(" in src
+    tab = _code((WEB_ROOT / "app" / "clients" / "[id]" / "accounting" / "page.tsx").read_text())
+    assert "<BudgetVsActuals clientId={clientId}" in tab
 
 
 def test_the_screen_no_longer_carries_the_browser_only_notice():
     """The notice was the honest interim while the figures were local. Leaving
     it on a screen that now writes to the database would be a false warning,
     which is its own kind of wrong."""
-    page = WEB_ROOT / "app" / "accounting" / "budget" / "page.tsx"
+    page = WEB_ROOT / "components" / "accounting" / "BudgetVsActuals.tsx"
     assert "BrowserOnlyNotice" not in page.read_text()

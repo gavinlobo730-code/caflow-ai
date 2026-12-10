@@ -13,7 +13,6 @@ import {
   Users,
   Landmark,
   FileText,
-  Target,
   IndianRupee,
   RefreshCw,
   ClipboardCheck,
@@ -125,9 +124,7 @@ export const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
       // income_tax.py msme_section_43bh → rbac("income_tax", "compute").
       { label: "MSME §43B(h)", href: "/accounting/msme-tracker", icon: FileText,
         requires: ["income_tax", "compute"] },
-      // accounting.py get_budgets → rbac("accounting", "read").
-      { label: "Budget vs Actuals", href: "/accounting/budget", icon: Target,
-        requires: ["accounting", "read"] },
+      // "Budget vs Actuals" left on 11-12-2026 (POST-A-678): it is a tab of the client's Accounting, where its one client is.
       // billing.py is Partner-only throughout ("exposes fee economics"); the
       // retainer screen's first call is api.billing.listSchedules.
       { label: "Retainers", href: "/accounting/retainer", icon: IndianRupee,

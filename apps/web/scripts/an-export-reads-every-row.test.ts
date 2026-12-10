@@ -159,7 +159,7 @@ const EXPORT_SCREENS: Record<string, string[]> = {
 /** Paged for the same reason, but the read feeds a control rather than a file.
  *  Kept separate so neither claim has to be softened to cover both. */
 const PAGED_NOT_EXPORTS: Record<string, string[]> = {
-  "app/accounting/recurring/page.tsx": ["chart_of_accounts"],
+  "components/accounting/RecurringJournals.tsx": ["chart_of_accounts"],
 };
 
 const ALL_PAGED = { ...EXPORT_SCREENS, ...PAGED_NOT_EXPORTS };

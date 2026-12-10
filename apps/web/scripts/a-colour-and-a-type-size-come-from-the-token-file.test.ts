@@ -896,6 +896,8 @@ test("money direction is used where money has a direction", () => {
     // profit or a net loss, and the cash flow statement, whose whole point is the direction of each line.
     "app/clients/[id]/accounting/page.tsx",
     "components/accounting/CashFlowSectionBlock.tsx",
+    // The cash flow statement's matrix, moved out of that page unchanged by POST-A-678: an inflow and an outflow per line.
+    "components/accounting/CashFlowMatrixTable.tsx",
     // An exchange revaluation's gain or loss on a foreign-currency balance: a movement of value, never a state.
     "components/accounting/FxRevaluationPanel.tsx",
     // The same client's foreign-currency reports (realised and unrealised gain or loss), moved from the Accounting
@@ -903,7 +905,7 @@ test("money direction is used where money has a direction", () => {
     "components/reports/ClientFxReports.tsx",
     // The firm's budget against actuals (actual revenue, actual expenses, a budgeted or actual profit or loss) and the Schedule III
     // statement's profit before tax.
-    "app/accounting/budget/page.tsx",
+    "components/accounting/BudgetVsActuals.tsx",
     "app/accounting/schedule-iii/page.tsx",
     // A payroll register (10-12-2026, POST-A-143): what is deducted leaves the employee's gross pay and the net is what reaches
     // them, the two directions of one salary, on the firm's registers and statutory summary and on a client's Payroll tab.
