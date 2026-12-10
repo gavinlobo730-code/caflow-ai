@@ -112,30 +112,29 @@ left without a tile), and which client sections are NOT offered for the practice
 its reason (`NOT_FOR_THE_PRACTICE`: the client portal, lifecycle, health because of G2, and a
 client's knowledge and instructions).
 
-- **The bar has two faces and is one component** (`apps/web/components/shell/ClientTopBar.tsx`).
-  Inside `/clients/<id>/...` the open client's own row says it is the practice (`is_internal`,
-  which only a Partner can read at all, G1); on a fixed `/practice/...` address the shell is
-  told by the address. Either way the bar reads "My practice", leads out to the dashboard and
-  not to the client list, and offers no client switcher and no health badge (the practice is
-  in neither population, G2). It is not a second bar because the menu's backdrop is a
-  hand-built full-window layer, and the overlay guard refuses a second copy of one.
-- **The grid is three groups** (`apps/web/components/client/PracticeModuleGrid.tsx`): "Your
-  firm's books", the client workspace's sections opened on the practice's own client;
-  "Running the practice", the fixed screens; and "People". On a fixed address the practice's
+- **The side menu has two faces and is one component** (`apps/web/components/shell/ClientMenu.tsx`;
+  until 10-12-2026, POST-A-679, it was a white bar across the top). Inside `/clients/<id>/...`
+  the open client's own row says it is the practice (`is_internal`, which only a Partner can
+  read at all, G1); on a fixed `/practice/...` address the shell is told by the address.
+  Either way the menu's card reads "My practice", the way out leads to the dashboard and not
+  to the client list, and there is no client switcher and no health badge (the practice is in
+  neither population, G2).
+- **The list is two groups** (`apps/web/components/client/PracticeModuleGrid.tsx`): "Your
+  firm's books", the client workspace's sections opened on the practice's own client; and
+  "Running the practice", the fixed screens. On a fixed address the practice's
   client id is the server's to give (`GET /api/practice`, read by
   `apps/web/lib/workspace/usePracticeClient.ts`), and four answers are kept apart: ready, not
   set up (only the server's own "not provisioned"), unavailable (a read that failed or was
   refused) and still reading. A practice that is not set up is pointed at Practice home; a
   failed read says so; neither draws a tile that leads nowhere.
-- **People is one list of screens with two doors** (the owner's decision of 21-11-2026;
-  `apps/web/lib/workspace/practiceWorkspace.ts`). Team, Assignments, Approvals, Workload and
-  Login History keep their addresses. Somebody who may open My practice (a Partner) finds
-  them in its People group and is drawn them in the My practice frame, and has no separate
-  Team entry on the firm menu (`apps/web/lib/workspace/outerMenu.ts`); a Manager, who runs
-  the team day to day and has no My practice, reaches the same screens from the firm menu's
-  Team entry, in the firm's frame. The first build pointed a Partner out to the firm's menus
-  instead, which the owner met as being thrown out of My practice. Time Tracking is in Work,
-  where every member of staff records hours, and is not listed here.
+- **People is the Team area's, with one door** (the owner's choice of the new look,
+  10-12-2026, POST-A-679, which replaced the decision of 21-11-2026 that gave a Partner a
+  second door inside My practice). Team, Assignments, Approvals, Workload, Login History and
+  Performance keep their addresses and are reached from Team on the firm's bar, which is one
+  of the five areas always in view (`apps/web/lib/workspace/outerMenu.ts`), for a Partner and
+  a Manager alike, in the firm's frame. My practice lists none of them, so no screen has two
+  homes. Time Tracking is in Work, where every member of staff records hours, and is not
+  listed here.
 - **The firm menu says "My practice"** where it said "Practice" (same entry, same route, a
   Partner alone), and its panel opens with "Your firm's books".
 - **Driven in a browser** (`apps/web/scripts/drive/weekly/myPractice.mjs`, four scenarios in

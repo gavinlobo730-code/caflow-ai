@@ -122,7 +122,7 @@ export function refusalAddress(clientId: string, pathname: string): string {
 /**
  * The module segment of a client route, or "" on the front door.
  *
- * Position 3, the way `ClientTopBar` reads it, and deliberately NOT
+ * Position 3, the way `ClientMenu` reads it, and deliberately NOT
  * `getSectionForPathname`, which defaults to "overview": on the front door
  * there is no module, and naming one there would describe a screen the visitor
  * is not standing on. Under the rewrite the ID segment is the placeholder and

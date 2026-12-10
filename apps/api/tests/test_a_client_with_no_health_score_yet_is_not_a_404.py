@@ -1,8 +1,9 @@
 """
 sweep-accounting-hub-1-03 / sweep-tds-mca-11 — GET /api/health/clients/{id}
 404'd on every single client-workspace page load for a client that has never
-been calculated: ClientTopBar (apps/web/components/shell/ClientTopBar.tsx)
-calls getLatestHealthScore on mount for EVERY client route, and
+been calculated: the client's bar (since 10-12-2026 the side menu's card,
+apps/web/components/shell/ClientMenu.tsx) calls getLatestHealthScore on mount
+for EVERY client route, and
 get_client_health raised 404 "Health score not found — run /calculate first"
 whenever there was no health_scores row yet — which is every brand-new
 client, and permanently true of the internal practice client, which

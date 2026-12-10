@@ -1,6 +1,6 @@
 /**
- * sweep-accounting-hub-1-03 / sweep-tds-mca-11 — ClientTopBar
- * (components/shell/ClientTopBar.tsx) calls getLatestHealthScore on mount for
+ * sweep-accounting-hub-1-03 / sweep-tds-mca-11 — the client's card (since
+ * 10-12-2026 in the side menu, components/shell/ClientMenu.tsx) calls getLatestHealthScore on mount for
  * EVERY client-workspace page, and GET /api/health/clients/{id} used to 404
  * whenever the client had never been calculated — every brand-new client,
  * and permanently the internal practice client. The browser caught the

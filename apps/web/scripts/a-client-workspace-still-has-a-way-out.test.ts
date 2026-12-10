@@ -15,7 +15,8 @@
 //
 // 29-09: the firm branch changed from `NavShell` (a 64px rail + 220px panel)
 // to `WorkspaceShell` (one top bar, matching `ClientShell`'s own shape) — see
-// WorkspaceTopBar.tsx's header. The STRUCTURE this file asserts did not move:
+// WorkspaceTopBar.tsx's header (deleted on 10-12-2026, when both shells took the one
+// navy `TopBar`, POST-A-679). The STRUCTURE this file asserts did not move:
 // exactly two shells, both reachable to UtilityCluster, never bare children.
 //
 // SO THE MITIGATION IS STRUCTURAL AND THIS ASSERTS THE STRUCTURE. There are

@@ -94,7 +94,7 @@ const NOT_A_READ_WAIT: Record<string, { marks: string[]; why: string }> = {
   "components/banking/EntriesTab.tsx": { marks: ["EntriesTab:spinner"], why: "the progress of a bulk action on bank lines, which is a change" },
   "components/banking/RulesTab.tsx": { marks: ["RulesTab:words"], why: "the rules' count line says \"Loading…\" while the table below draws a TableSkeleton, which speaks for the same read (the same `loading` flag)" },
   "components/invoices/InvoiceEditorSkeleton.tsx": { marks: Array(4).fill("InvoiceToolbarSkeleton:Skeleton"), why: "the toolbar's stand-in buttons, drawn beside the editor's own region, which speaks for the same read" },
-  "components/shell/ClientTopBar.tsx": { marks: ["ClientTopBar:words"], why: "the client's name in the workspace header while the client is resolved; the screen below renders at the same time and its own placeholder speaks for the server it waits on, as the year-end header chips do" },
+  "components/shell/ClientMenu.tsx": { marks: ["ClientMenu:words"], why: "the client's name on the side menu's card while the client is resolved; the screen beside it renders at the same time and its own placeholder speaks for the server it waits on, as the year-end header chips do" },
   "components/ui/combobox.tsx": { marks: [...Array(2).fill("ComboboxInner:spinner"), "ComboboxInner:words"], why: "a busy mark, and its \"Loading…\", inside the field while its options load; the field is the control" },
 };
 

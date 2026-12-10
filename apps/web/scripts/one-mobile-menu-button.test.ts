@@ -44,6 +44,12 @@
 // ZERO, not to a second one — the collision this guard exists to prevent is
 // still exactly as prevented, on a lower number.
 //
+// ⚠️ 10-12-2026: ONE AGAIN, BY THE OWNER'S CHOICE OF THE NEW LOOK (POST-A-679). The firm's areas moved onto a navy bar and
+// the open area's list or the client's sections into a side menu, and neither fits a phone, so below `lg` the bar holds ONE
+// menu button (`TopBar`, which both shells draw — one component, so a phone can never show two) and it opens ONE drawer
+// (`MenuDrawer`), which is the shared `Drawer` every side sheet is, not hand-built fixed chrome. The count is one, the rule
+// below is unchanged, and the assertions now hold one rather than zero.
+//
 // THE RULE, STATED SO IT SURVIVES THE NEXT RESTRUCTURING: however many shells,
 // layouts or panels exist, a phone shows at most one navigation trigger and
 // opens at most one drawer — never two rendered on top of each other. That is
@@ -91,87 +97,47 @@ function sitesOf(re: RegExp): string[] {
 }
 
 test("the walk sees the product, so the counts below are not vacuous", () => {
-  // Four guards in this repository's history went inert by finding nothing.
   assert.ok(FILES.length > 200, `only ${FILES.length} source files walked`);
   assert.ok(
-    FILES.some((f) => f.rel === "components/shell/WorkspaceTopBar.tsx"),
-    "components/shell/WorkspaceTopBar.tsx was not walked — the shell has " +
-      "moved and this guard needs restating, not deleting",
+    FILES.some((f) => f.rel === "components/shell/TopBar.tsx"),
+    "components/shell/TopBar.tsx was not walked — the shell has moved and this guard needs restating, not deleting",
   );
 });
 
-test("no mobile navigation trigger exists anywhere in the product", () => {
-  // Both shells are now an always-visible top bar at every viewport width
-  // (WorkspaceTopBar since 29-09, ClientTopBar since 25-09) — neither needs a
-  // dedicated hamburger, so the product-wide count is zero. Two would still be
-  // the 2.6 collision; this asserts the stronger "not even one exists to
-  // collide," so a hamburger reintroduced ANYWHERE fails here immediately
-  // rather than only once a second one appears beside it.
-  const triggers = sitesOf(/aria-label="Open navigation"/g);
-  assert.deepEqual(
-    triggers,
-    [],
-    "A hamburger exists where none should: both shells' navigation is an " +
-      "always-visible bar, so a mobile trigger anywhere is either dead code " +
-      "or the start of the 2.6 collision in a new place.\n  found in: " +
-      triggers.join(", "),
-  );
+test("there is one menu button in the product, on the one bar both shells draw", () => {
+  const buttons = sitesOf(/\bdata-menu-button\b/g);
+  assert.deepEqual(buttons, ["components/shell/TopBar.tsx"], "a second menu button: a phone could show two");
+  // The old hamburger's label is not back anywhere.
+  assert.deepEqual(sitesOf(/aria-label="Open navigation"/g), []);
+  for (const shell of ["components/shell/WorkspaceShell.tsx", "components/shell/ClientShell.tsx"]) {
+    const f = FILES.find((file) => file.rel === shell);
+    assert.ok(f, `${shell} not found`);
+    assert.equal((f!.src.match(/<TopBar\b/g) ?? []).length, 1, `${shell} must draw the one bar once`);
+    assert.equal((f!.src.match(/<MenuDrawer\b/g) ?? []).length, 1, `${shell} must draw the one drawer once`);
+  }
+  const bar = FILES.find((f) => f.rel === "components/shell/TopBar.tsx")!;
+  assert.match(bar.src, /aria-controls="menu-drawer"/, "the button does not name the drawer it opens");
+  assert.match(bar.src, /lg:hidden/, "the button shows on a laptop too, where the side menu is already drawn");
 });
 
-test("no mobile-only fixed drawer chrome exists anywhere in the product", () => {
-  // `md:hidden fixed` is how this product spells "mobile-only chrome pinned to
-  // the viewport" — a drawer, a backdrop, a bottom bar, a floating button. It
-  // counts the CLASS rather than the element, so the next thing added collides
-  // the same way and would pass a guard that only knew about <Menu>. With
-  // NavShell gone (the only source of any) the count is zero.
-  const fixedMobile = sitesOf(/md:hidden fixed/g);
-  assert.deepEqual(
-    fixedMobile,
-    [],
-    "Mobile-only fixed chrome exists where neither shell has one any more:\n  " +
-      fixedMobile.join("\n  "),
-  );
-});
-
-test("neither shell declares a mobile trigger of its own", () => {
-  // THE `pl-12` ASSERTION THAT USED TO BE HERE WAS A SPELLING, AND THE
-  // REDESIGN SHOWED IT. It required `ClientHeader` to reserve 48px on the left
-  // for `NavShell`'s fixed trigger to sit in. Both shells' navigation is an
-  // always-visible bar now, so there is nothing to open and nothing to
-  // reserve room for, at either scope. Asserted as the absence of the trigger
-  // rather than as padding that dodged it.
-  const files = [
-    "components/shell/ClientTopBar.tsx",
-    "components/shell/ClientShell.tsx",
-    "components/shell/WorkspaceTopBar.tsx",
-    "components/shell/WorkspaceShell.tsx",
-  ].map((rel) => {
-    const f = FILES.find((file) => file.rel === rel);
-    assert.ok(f, `${rel} not found`);
-    return f!;
-  });
-  for (const f of files) {
-    assert.ok(
-      !/md:hidden[^"]*fixed/.test(f.src),
-      `${f.rel} declares fixed mobile chrome — every shell's navigation is ` +
-        "its always-visible bar, so a trigger there is the 2.8 collision in " +
-        "a new place",
-    );
+test("the one drawer is the shared Drawer, and no hand-built mobile-only fixed chrome exists anywhere", () => {
+  const side = FILES.find((f) => f.rel === "components/shell/SideMenu.tsx");
+  assert.ok(side, "components/shell/SideMenu.tsx not found");
+  assert.match(side!.src, /<Drawer\b[^>]*id="menu-drawer"/, "the phone's menu is not the shared Drawer");
+  assert.deepEqual(sitesOf(/(?:md|lg):hidden fixed/g), [], "mobile-only fixed chrome built by hand");
+  for (const rel of ["components/shell/TopBar.tsx", "components/shell/SideMenu.tsx", "components/shell/ClientShell.tsx", "components/shell/WorkspaceShell.tsx"]) {
+    const f = FILES.find((file) => file.rel === rel)!;
+    assert.ok(!/(?:md|lg):hidden[^"]*fixed/.test(f.src), `${rel} declares fixed mobile chrome of its own`);
   }
 });
 
 test("the client workspace still carries a way back to the client list", () => {
-  // The other half, and the one control the owner asked for by name when the
-  // rail came out: "we will give the exit the client workspace button". Before
-  // 2.6 it lived in ClientContextPanel's drawer header, then in the section
-  // list; it is on the top bar now. `a-client-workspace-still-has-a-way-out`
-  // holds the stronger form — that the shell AppShell picks always has one.
-  const bar = FILES.find((f) => f.rel === "components/shell/ClientTopBar.tsx");
-  assert.ok(bar, "components/shell/ClientTopBar.tsx not found");
-  assert.ok(
-    bar!.src.includes('href="/clients"'),
-    "the client top bar no longer carries a way back to the client list",
-  );
+  const menu = FILES.find((f) => f.rel === "components/shell/ClientMenu.tsx");
+  assert.ok(menu, "components/shell/ClientMenu.tsx not found");
+  assert.ok(menu!.src.includes('href="/clients"'), "the client's side menu no longer carries a way back to the client list");
+  // It is drawn in both places a client's menu is: the laptop's column and the phone's drawer.
+  const shell = FILES.find((f) => f.rel === "components/shell/ClientShell.tsx")!;
+  assert.equal((shell.src.match(/<ClientMenu\b/g) ?? []).length, 2, "the way out is in one of the two menus only");
 });
 
 test("the retired shell components are gone, not merely unused", () => {
@@ -190,7 +156,24 @@ test("the retired shell components are gone, not merely unused", () => {
     "components/shell/ClientSections.tsx",
     "components/shell/NavShell.tsx",
     "components/shell/WorkspaceRail.tsx",
+    "components/shell/WorkspaceTopBar.tsx",
+    "components/shell/WorkspaceMegaMenu.tsx",
+    "components/shell/ClientTopBar.tsx",
+    "lib/workspace/practiceAccessMemory.ts",
   ]) {
     assert.ok(!fs.existsSync(path.join(WEB, gone)), `${gone} is back`);
   }
+});
+
+test("on a phone the open client is named under the bar without opening anything, and the laptop does not draw it", () => {
+  // The side menu that carries the client's name is folded into the drawer below `lg`, so a phone must still say whose books
+  // are open: a CA entering an invoice sees the client before the drawer is ever opened (POST-A-679, 10-12-2026).
+  const menu = FILES.find((f) => f.rel === "components/shell/ClientMenu.tsx")!;
+  const line = menu.src.slice(menu.src.indexOf("export function ClientNameLine"));
+  assert.ok(line.length > 0 && line.startsWith("export function ClientNameLine"), "ClientNameLine is gone");
+  assert.match(line, /lg:hidden/, "the line is drawn on a laptop too, beside the side menu that already names the client");
+  assert.match(line, /client\?\.client_name/);
+  assert.doesNotMatch(line, /<button\b|onClick/, "the line must be words, not a second way to open the menu");
+  const shell = FILES.find((f) => f.rel === "components/shell/ClientShell.tsx")!;
+  assert.equal((shell.src.match(/<ClientNameLine\b/g) ?? []).length, 1);
 });

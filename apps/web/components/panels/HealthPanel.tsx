@@ -28,15 +28,15 @@ export function HealthPanel() {
   const items = NAV_ITEMS.filter((i) => offered(i.href));
 
   return (
-    <div className="flex flex-col h-full text-brand">
+    <div className="flex flex-col h-full text-white">
       {/* Header */}
-      <div className="flex items-center gap-2 px-4 py-4 border-b border-gray-200 shrink-0">
-        <div className="w-6 h-6 rounded-md bg-emerald-600/20 flex items-center justify-center">
-          <Activity size={12} className="text-emerald-600" />
+      <div className="flex items-center gap-2 px-4 py-4 border-b border-white/10 shrink-0">
+        <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center">
+          <Activity size={12} className="text-white" />
         </div>
         <div>
-          <p className="text-xs font-semibold text-brand leading-none">Health</p>
-          <p className="text-3xs text-gray-500 mt-0.5 leading-none">Client health monitor</p>
+          <p className="text-xs font-semibold text-white leading-none">Health</p>
+          <p className="text-3xs text-white/70 mt-0.5 leading-none">Client health monitor</p>
         </div>
       </div>
 
@@ -54,8 +54,8 @@ export function HealthPanel() {
               className={cn(
                 "flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium transition-colors mb-0.5",
                 isActive
-                  ? "bg-brand text-white"
-                  : "text-gray-600 hover:text-brand hover:bg-ps-bg"
+                  ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                  : "text-white/80 hover:text-white hover:bg-white/10"
               )}
             >
               <Icon size={13} className="shrink-0" />

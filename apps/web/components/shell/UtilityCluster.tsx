@@ -32,7 +32,7 @@ import { hasEmployeePortalAccess } from "@/lib/portal/employeeAccess";
  * them is the ink, the hover and the popover's own chrome; what does not
  * differ is WHICH three controls exist, which is the part the guard asserts.
  *
- * A THIRD ORIENTATION, "bar-dark", is WorkspaceTopBar's: horizontal like
+ * A THIRD ORIENTATION, "bar-dark", is `TopBar`'s (both shells' since 10-12-2026): horizontal like
  * "bar" (it is a top bar, not a vertical rail), navy-palette like "rail" (the
  * bar it sits on is `bg-brand`, so "bar"'s light-surface hover/popover colours
  * would be invisible on it). LAYOUT and PALETTE were the same axis before this
@@ -99,8 +99,9 @@ export function UtilityCluster({
           : "flex items-center gap-1 shrink-0"
       )}
     >
-      {/* "Where is…?" comes first and carries its words on a wide bar: it is what a new CA is told to use in place of the
-          guided tips, so it must be findable without knowing what the icon means (POST-A-538). */}
+      {/* "Where is…?" comes first and carries its words on every width, a phone's included: it is what a new CA is told to
+          use in place of the guided tips, so it must be findable without knowing what the icon means (POST-A-538; on a phone
+          since the new look, POST-A-679, whose bar has room for it once the areas are in the menu button). */}
       <button
         onClick={onOpenGuide}
         title="Where is…? Ask where to find something"
@@ -109,7 +110,7 @@ export function UtilityCluster({
         className={cn(button, !isRail && "w-auto gap-1.5 px-2")}
       >
         <Compass size={15} className="shrink-0" />
-        {!isRail && <span className="hidden text-xs font-medium lg:inline">Where is…?</span>}
+        {!isRail && <span className="text-xs font-medium">Where is…?</span>}
       </button>
 
       <button onClick={onOpenSearch} title="Search (⌘K)" aria-label="Search" className={button}>

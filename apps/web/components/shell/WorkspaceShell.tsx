@@ -1,13 +1,16 @@
 "use client";
 
-import { WorkspaceTopBar } from "@/components/shell/WorkspaceTopBar";
+import { useState } from "react";
+import { TopBar } from "@/components/shell/TopBar";
+import { MenuDrawer, SideMenu } from "@/components/shell/SideMenu";
+import { ContextPanel } from "@/components/ContextPanel";
 import { MAIN_CONTENT_ID } from "@/components/shell/SkipToContent";
 
 /**
- * The firm-level shell: a bar across the top, and the page below it at full
- * width. Mirrors `ClientShell` exactly — same layout, same contract — because
- * the whole point of this redesign is that the two are now one idiom rather
- * than two (see WorkspaceTopBar's own header).
+ * The firm-level shell: the navy bar across the top, the navy side menu down the left holding the open area's own list
+ * (`ContextPanel`), and the page beside it (POST-A-679, the owner's design L1 in E1d's colours, 10-12-2026). It mirrors
+ * `ClientShell`, which differs only in what its side menu holds. On a phone and a tablet the side menu is not drawn and the
+ * bar's menu button opens the same content in `MenuDrawer`.
  *
  * ⚠️ THE SAFETY PROPERTY IS THAT THIS IS ONE OF EXACTLY TWO, NEVER NEITHER.
  * `AppShell` reads the path to decide which shell a screen gets; a wrong
@@ -30,18 +33,21 @@ export function WorkspaceShell({
   onOpenGuide: () => void;
   children: React.ReactNode;
 }) {
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-ps-bg print:block print:h-auto print:overflow-visible">
-      <WorkspaceTopBar onOpenSearch={onOpenSearch} onOpenGuide={onOpenGuide} />
-      {/* The skip link's target. `tabIndex={-1}` so a jump to it moves focus
-          here, `outline-none` because it is a landmark and not a control —
-          both explained at SkipToContent. */}
-      {/* `relative` (PRE-A-024): an absolutely positioned descendant with no positioned ancestor of its own (a
-          screen-reader-only table caption is one) is otherwise placed against the WINDOW, escapes this scrolling
-          area, and makes the window itself as tall as the content: on a long page the window then scrolled past
-          the end, the top bar went out of view and a screen of blank space showed below. Positioned here, every
-          such descendant is laid out and clipped inside the area that scrolls. */}
-      <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-0 flex-1 overflow-y-auto outline-none print:overflow-visible">{children}</main>
+      <TopBar onOpenSearch={onOpenSearch} onOpenGuide={onOpenGuide} onOpenMenu={() => setMenuOpen(true)} menuOpen={menuOpen} />
+      <div className="flex min-h-0 flex-1 print:block">
+        <SideMenu label="Area menu"><ContextPanel onOpenSearch={onOpenSearch} /></SideMenu>
+        {/* The skip link's target — see SkipToContent. `relative` (PRE-A-024) keeps an absolutely positioned descendant inside
+            the area that scrolls; ClientShell has the account. */}
+        <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-none print:overflow-visible">
+          {children}
+        </main>
+      </div>
+      <MenuDrawer open={menuOpen} onClose={() => setMenuOpen(false)}>
+        <ContextPanel onOpenSearch={() => { setMenuOpen(false); onOpenSearch(); }} />
+      </MenuDrawer>
     </div>
   );
 }

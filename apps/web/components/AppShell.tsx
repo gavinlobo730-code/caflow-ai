@@ -11,10 +11,7 @@ import { SecureAccountBanner } from "@/components/shell/SecureAccountBanner";
 import { SkipToContent } from "@/components/shell/SkipToContent";
 import { NewVersionNotice } from "@/components/shell/NewVersionNotice";
 import { isClientWorkspacePath } from "@/lib/workspace/clientPath";
-import { wearsThePracticeFrame } from "@/lib/workspace/practiceWorkspace";
-import { rememberPracticeAccess, rememberedPracticeAccess } from "@/lib/workspace/practiceAccessMemory";
-import { useAuth } from "@/lib/auth/AuthContext";
-import { isPartnerOnlyAllowed } from "@/lib/auth/permissions";
+import { isPracticePath } from "@/lib/workspace/practiceWorkspace";
 import ScreenAccessGate from "@/components/auth/ScreenAccessGate";
 import { WhereIsGuide } from "@/components/guide/WhereIsGuide";
 
@@ -35,7 +32,8 @@ import { WhereIsGuide } from "@/components/guide/WhereIsGuide";
 // client's own things. (`WorkspaceShell` replaced the firm-level rail + 220px
 // panel with a bar of its own on 29-09, so the product speaks one navigation
 // idiom throughout rather than a sidebar outside a client and a bar inside
-// one — see WorkspaceTopBar's own header.)
+// one. On 10-12-2026 (POST-A-679) both shells took the one navy `TopBar` and
+// a navy side menu, so the firm's areas show inside a client too.)
 //
 // So a wrong answer is expensive again, and the mitigation is structural
 // rather than careful: the branch returns a shell EITHER WAY and never bare
@@ -107,18 +105,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // My practice (POST-A-532): the firm's own screens at fixed addresses wear the client workspace's shell, because the
   // practice IS a client of itself and its books are that workspace. A wrong answer here still draws a shell with search,
   // Settings and sign-out, as the comment above getRealPathname requires.
-  //
-  // THE PEOPLE SCREENS FOLLOW THE PERSON (21-11-2026). Team, Assignments, Approvals, Workload and Login History are part of
-  // My practice for somebody who may open it and firm screens for everybody else (`practiceWorkspace.ts` has the account), so
-  // which shell they wear is asked of the role. Until the role has been read, the last answer this browser saw stands in
-  // (`practiceAccessMemory.ts`), so a Partner's reload of the Team screen does not start in one frame and change to the other.
-  const { userRole, roleLoading } = useAuth();
-  const [remembered] = useState<boolean>(() => rememberedPracticeAccess());
-  const mayOpenPractice = roleLoading ? remembered : isPartnerOnlyAllowed(userRole);
-  useEffect(() => {
-    if (!roleLoading) rememberPracticeAccess(isPartnerOnlyAllowed(userRole));
-  }, [roleLoading, userRole]);
-  const isPractice = wearsThePracticeFrame(realPathname, mayOpenPractice);
+  // The People screens are the Team area's for everybody since 10-12-2026, so the frame no longer asks who is looking.
+  const isPractice = isPracticePath(realPathname);
 
   // Global ⌘K / Ctrl+K listener — opens the command palette from anywhere
   useEffect(() => {
@@ -138,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   // ClientNavProvider is HOISTED here, above the client layout that used to own
-  // it, so the shell itself can read the client id — `ClientTopBar` needs it
+  // it, so the shell itself can read the client id — `ClientMenu` needs it
   // for the name, the switcher, the health badge and the grid. It derives the
   // id from window.location and answers "" off a client route, so it is inert
   // everywhere else, which is what makes hoisting it safe rather than a

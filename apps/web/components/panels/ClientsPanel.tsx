@@ -52,20 +52,20 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="px-4 py-3 border-b border-gray-200 shrink-0">
-        <p className="text-sm font-semibold text-brand">Clients</p>
-        <p className="text-2xs text-gray-500 mt-0.5">Client management</p>
+      <div className="px-4 py-3 border-b border-white/10 shrink-0">
+        <p className="text-sm font-semibold text-white">Clients</p>
+        <p className="text-2xs text-white/70 mt-0.5">Client management</p>
       </div>
 
       {/* Search shortcut */}
-      <div className="px-2 py-2 border-b border-gray-200 shrink-0">
+      <div className="px-2 py-2 border-b border-white/10 shrink-0">
         <button
           onClick={onOpenSearch}
-          className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[7px] bg-ps-bg border border-gray-200 text-xs text-gray-500 hover:text-brand hover:bg-gray-100 transition-all duration-75"
+          className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-[7px] bg-white/10 text-xs text-white/70 hover:text-white hover:bg-white/15 transition-all duration-75"
         >
           <Search size={12} className="shrink-0" />
           <span className="flex-1 text-left">Search clients...</span>
-          <kbd className="text-3xs text-ps-disabled font-mono">⌘K</kbd>
+          <kbd className="text-3xs text-white/50 font-mono">⌘K</kbd>
         </button>
       </div>
 
@@ -73,7 +73,7 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
         <div className="px-2 pt-2 shrink-0">
           <Link
             href={ADD_CLIENT_HREF}
-            className="flex items-center justify-center gap-2 w-full px-2.5 py-1.5 rounded-[7px] bg-brand text-xs font-medium text-white hover:bg-brand-dark transition-colors"
+            className="flex items-center justify-center gap-2 w-full px-2.5 py-1.5 rounded-[7px] bg-gold text-xs font-semibold text-brand-dark hover:bg-gold-surface transition-colors"
           >
             <Plus size={13} className="shrink-0" />
             <span>{ADD_CLIENT_LABEL}</span>
@@ -83,7 +83,7 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
 
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-2 px-2">
-        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-ps-hint px-2 mb-1.5 mt-1">
+        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-white/60 px-2 mb-1.5 mt-1">
           Navigate
         </p>
         <div className="space-y-0.5">
@@ -99,15 +99,15 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
                 className={cn(
                   "flex items-center gap-2.5 px-2.5 py-2 rounded-[7px] text-xs font-medium transition-all duration-75",
                   active
-                    ? "bg-brand text-white"
-                    : "text-gray-600 hover:bg-ps-bg hover:text-brand"
+                    ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
                 )}
               >
                 <Icon
                   size={15}
                   className={cn(
                     "shrink-0",
-                    active ? "text-white" : "text-gray-500"
+                    active ? "text-brand" : "text-white/60"
                   )}
                 />
                 <span className="truncate">{label}</span>
@@ -116,10 +116,10 @@ export function ClientsPanel({ onOpenSearch }: ClientsPanelProps) {
           })}
         </div>
 
-        <div className="mt-4 mx-2 p-2.5 rounded-[7px] bg-ps-bg border border-gray-200">
-          <p className="text-2xs text-gray-500 leading-relaxed">
+        <div className="mt-4 mx-2 p-2.5 rounded-[7px] bg-white/10">
+          <p className="text-2xs text-white/80 leading-relaxed">
             Select a client from{" "}
-            <Link href="/clients" className="text-blue-600 hover:underline">
+            <Link href="/clients" className="font-medium text-white underline underline-offset-2">
               All Clients
             </Link>{" "}
             to view their GST, TDS, Income Tax and more.

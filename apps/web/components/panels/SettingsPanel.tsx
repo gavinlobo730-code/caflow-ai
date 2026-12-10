@@ -56,8 +56,8 @@ export function SettingsPanel() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 pt-4 pb-3 border-b border-ps-border shrink-0">
-        <p className="text-2xs font-semibold text-ps-hint uppercase tracking-wider">
+      <div className="px-4 pt-4 pb-3 border-b border-white/10 shrink-0">
+        <p className="text-2xs font-semibold text-white/60 uppercase tracking-wider">
           Settings
         </p>
       </div>
@@ -66,7 +66,7 @@ export function SettingsPanel() {
           <div key={id} className="mt-3 first:mt-0">
             <Link
               href={tabHref}
-              className="block px-3 pb-1 text-3xs font-semibold uppercase tracking-wider text-ps-hint hover:text-ps-ink"
+              className="block px-3 pb-1 text-3xs font-semibold uppercase tracking-wider text-white/60 hover:text-white"
             >
               {heading}
             </Link>
@@ -80,8 +80,8 @@ export function SettingsPanel() {
                     className={cn(
                       "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors",
                       isActive
-                        ? "bg-brand text-white font-medium"
-                        : "text-ps-label hover:bg-ps-bg"
+                        ? "bg-white text-brand font-medium"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
                     )}
                   >
                     {label}

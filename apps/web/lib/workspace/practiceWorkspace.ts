@@ -63,20 +63,14 @@ export interface PeopleSection extends PracticeSection {
 }
 
 /**
- * THE PEOPLE OF THE FIRM: ONE LIST OF SCREENS, TWO DOORS (the owner's decision of 21-11-2026).
+ * THE PEOPLE OF THE FIRM: ONE LIST OF SCREENS, ONE DOOR, AND IT IS THE TEAM AREA (the owner's decision of 10-12-2026).
  *
- * Who works here, who handles which client, what is waiting for approval, who signed in and how loaded each person is. To a
- * Partner these are part of "my practice", and the first build of My practice sent them back out to the firm's own menu with a
- * line of small print, which the owner met on the live Test Firm as being thrown out of the room he was in. A Manager has no
- * key to My practice (guardrail G1: the firm's money is the Partner's) and runs the team day to day, because work is delegated
- * from the Partner to the Manager and from the Manager to the team.
- *
- * So the screens keep their addresses and are reached through two doors. Somebody who may open My practice is drawn them in
- * the My practice frame (`wearsThePracticeFrame`) and finds them in its People group, and has no separate Team entry on the
- * outer menu (`lib/workspace/outerMenu.ts`). Everybody else who may see them reaches them from the firm menu's Team entry, in
- * the firm's frame, as before. The frame follows the PERSON and not a marker on the address, so a bookmark, a link in a
- * notification and the command palette all land in the right frame. `TeamPanel` (the Manager's door) lists the same screens
- * in the same words, and `practiceWorkspace.test.ts` holds the two lists to each other.
+ * Who works here, who handles which client, what is waiting for approval, who signed in and how loaded each person is. From
+ * 21-11-2026 to 10-12-2026 these were a People group inside My practice for whoever may open it, drawn in that frame, with no
+ * Team entry on the outer menu for them. The new look puts five areas on the bar at the top, Team among them for everybody who
+ * may see it, so these screens are the Team area's for everybody and are drawn in the firm's frame: one door again, and the
+ * frame no longer depends on who is looking. `TeamPanel` lists them in the same words, and `practiceWorkspace.test.ts` holds
+ * the two lists to each other; this list still carries the rbac pair each screen's reads need.
  *
  * Time Tracking is not here: every member of staff records hours, so it lives in Work, where everybody finds it.
  */
@@ -107,25 +101,10 @@ export function peopleSectionAt(pathname: string): PeopleSection | null {
 /** The address prefixes of the People screens: each address and everything under it. */
 export const PEOPLE_PREFIXES: readonly string[] = ["/team", "/approvals"];
 
-/** Whether an address is one of the People screens. Which frame it is drawn in depends on who is looking. */
+/** Whether an address is one of the People screens. */
 export function isPeoplePath(pathname: string): boolean {
   const path = withoutTrailingSlash((pathname || "").split(/[?#]/)[0]);
   return PEOPLE_PREFIXES.some((prefix) => path === prefix || path.startsWith(prefix + "/"));
-}
-
-/**
- * Whether a fixed address is drawn in the My practice frame for this person. The practice's own screens always are (the
- * server refuses their reads to anybody else, and the page's own guard sends them away). A People screen is only for
- * somebody who may open My practice; for everybody else it is a firm screen.
- */
-export function wearsThePracticeFrame(pathname: string, mayOpenPractice: boolean): boolean {
-  return isPracticePath(pathname) || (mayOpenPractice && isPeoplePath(pathname));
-}
-
-/** The People screens offered to this person: every one whose reads they are allowed. Nothing is withheld while the
- *  permission map is still being read, so an entry does not appear a moment after the others. */
-export function peopleSectionsOffered(can: (resource: string, action: string) => boolean, resolved: boolean): PeopleSection[] {
-  return PRACTICE_PEOPLE_SECTIONS.filter((s) => !resolved || can(s.requires[0], s.requires[1]));
 }
 
 /**
@@ -147,13 +126,13 @@ export function booksSectionsFor<T extends { id: string }>(sections: readonly T[
   return sections.filter((s) => !(s.id in NOT_FOR_THE_PRACTICE));
 }
 
-/** The practice or People screen an address is, or null (the practice's books, or not My practice at all). The home screen
+/** The practice screen an address is, or null (the practice's books, or not My practice at all). The home screen
  *  is matched exactly, so it is not "active" on every screen under it; of two screens that both match, the longer address
- *  wins, so `/team/assignments/` is Assignments and not Team. */
+ *  wins. */
 export function practiceSectionAt(pathname: string): PracticeSection | null {
   const path = withoutTrailingSlash((pathname || "").split(/[?#]/)[0]);
   let best: PracticeSection | null = null;
-  for (const s of [...PRACTICE_SECTIONS, ...PRACTICE_PEOPLE_SECTIONS]) {
+  for (const s of PRACTICE_SECTIONS) {
     const href = withoutTrailingSlash(s.href);
     const hit = s.id === "home" ? path === href : path === href || path.startsWith(href + "/");
     if (hit && (!best || href.length > withoutTrailingSlash(best.href).length)) best = s;
