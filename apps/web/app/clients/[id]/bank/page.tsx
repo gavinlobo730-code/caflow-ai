@@ -107,13 +107,24 @@ export default function BankPage() {
 
   useEffect(() => { loadAccounts(); }, [loadAccounts]);
 
+  // An entry's address (`?entry=<id>`, POST-A-588) belongs to the Entries tab, so a tab change takes it out of the address.
+  function selectTab(target: BankTab) {
+    const p = new URLSearchParams(window.location.search);
+    if (p.has("entry")) {
+      p.delete("entry");
+      const qs = p.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    }
+    setTab(target);
+  }
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit" role="tablist" aria-label="Bank">
           {TABS.map((t) => (
             <button key={t.id} data-active={tab === t.id} role="tab" aria-selected={tab === t.id} title={t.title}
-              onClick={() => setTab(t.id)}
+              onClick={() => selectTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"}`}>
               {t.label}

@@ -16,9 +16,11 @@
 //     and the list only shrinks: a control that must be DISABLED while a sign-in is in flight cannot be a link, because a link
 //     has no disabled state.
 //
-// WHAT IS LEFT OF POST-A-588 (not this guard's)
-//     A list row that opens a panel inside the page has no address of its own yet (only five pages take `?doc=`), so a new tab
-//     has nothing to open; and a named handler that only navigates (`onClick={openRow}`) is not read here.
+// A NAMED HANDLER (fourth slice, 11-12-2026, IST)
+//     A function whose whole body is one navigation (`function openFirmTool(path) { router.push(...) }`) wired to a click is the
+//     same pattern under a name, and is read too: the Income Tax tab's tool cards and the Engagements tabs were the two, and are
+//     links now. A list row that opens a panel inside its page carries that panel's address (`?task=`, `?item=`, `?note=`,
+//     `?entry=`, `?invoice=`, `?bill=`), held by the tests below.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -61,6 +63,18 @@ export function navigationOnlyHandlers(source: string): string[] {
   return found;
 }
 
+/** Every NAMED handler whose whole body is one navigation and that a click calls, as `line: name`. */
+export function namedNavigationOnlyHandlers(source: string): string[] {
+  const found: string[] = [];
+  const def = /(?:const|function)\s+(\w+)\s*(?:=\s*(?:useCallback\()?\s*\(([^)]*)\)\s*=>\s*\{?|\(([^)]*)\)\s*\{)\s*(?:router\.(?:push|replace)\([^;\n]*\)|window\.location\.(?:href\s*=|assign\()[^;\n]*);?\s*\}/g;
+  for (const m of source.matchAll(def)) {
+    const name = m[1];
+    const wired = new RegExp(`on(?:Click|Select)=\\{\\s*(?:\\(\\w*\\)\\s*=>\\s*)?${name}\\b`);
+    if (wired.test(source)) found.push(`${source.slice(0, m.index).split("\n").length}: ${name}`);
+  }
+  return found;
+}
+
 test("the reader finds each spelling of the pattern", () => {
   assert.equal(navigationOnlyHandlers("<button onClick={() => router.push(`/a`)}>x</button>").length, 1);
   assert.equal(navigationOnlyHandlers("<div onClick={() => { router.push(href); }}>x</div>").length, 1);
@@ -69,6 +83,28 @@ test("the reader finds each spelling of the pattern", () => {
   // a handler that does something and then moves on is not this pattern
   assert.equal(navigationOnlyHandlers("<button onClick={() => { save(); router.push(`/a`); }}>x</button>").length, 0);
   assert.equal(navigationOnlyHandlers('<Link href="/a">x</Link>').length, 0);
+});
+
+test("the reader finds a named handler that only navigates, and leaves one that does something", () => {
+  assert.deepEqual(namedNavigationOnlyHandlers(
+    "function openTool(path: string) {\n  router.push(`${path}?x=1`);\n}\n<button onClick={() => openTool(t.path)}>x</button>"),
+  ["1: openTool"]);
+  assert.equal(namedNavigationOnlyHandlers(
+    "const go = useCallback(\n (tab: T) => {\n router.push(`/e?tab=${tab}`);\n }, [router]);\n<button onClick={() => go(t.id)}>x</button>").length, 1);
+  assert.equal(namedNavigationOnlyHandlers(
+    "function save() { persist(); router.push(`/a`); }\n<button onClick={save}>x</button>").length, 0);
+  assert.equal(namedNavigationOnlyHandlers("function go() { router.push(`/a`); }\n// not wired to a click").length, 0);
+});
+
+test("no named handler in app/ or components/ only navigates on click", () => {
+  const offenders: string[] = [];
+  for (const dir of ["app", "components"]) {
+    for (const file of tsxFiles(join(WEB, dir))) {
+      const rel = relative(WEB, file).split("\\").join("/");
+      for (const hit of namedNavigationOnlyHandlers(readFileSync(file, "utf8"))) offenders.push(`${rel}:${hit}`);
+    }
+  }
+  assert.deepEqual(offenders, [], "make the control a <Link href={...}>, styled as it was");
 });
 
 test("no control in app/ or components/ only navigates on click", () => {
@@ -154,4 +190,35 @@ test("a list whose row opens a panel inside the page keeps the open row in its a
   assert.match(stock, /usePanelAddress\("item", \{\s*\n\s*ready: loadedOnce && !loading && !loadFailed, rows: items, openId: drillDown\?\.id \?\? null, open: setDrillDown/);
   assert.match(stock, /onRowClick=\{\(item\) => setDrillDown\(item\)\}\s*\n\s*\/\/[^\n]*\n\s*rowHref=\{\(item\) => stockItemHref\(clientId, item\.id\)\}/);
   assert.match(stock, /\{itemAddressMiss && <Callout tone="attention">\{itemAddressMiss\}<\/Callout>\}/);
+});
+
+test("the credit and debit note lists and the bank entries give each row its own address and open the one the address names (fourth slice)", () => {
+  const hook = readFileSync(join(WEB, "lib/navigation/panelAddress.ts"), "utf8");
+  assert.match(hook, /return `\/clients\/\$\{clientId\}\/\$\{side\}\?tab=\$\{tab\}&note=\$\{encodeURIComponent\(noteId\)\}`;/);
+  assert.match(hook, /return `\/clients\/\$\{clientId\}\/bank\?tab=entries&entry=\$\{encodeURIComponent\(entryId\)\}`;/);
+  assert.match(hook, /export function usePanelAddressById\(/, "a panel that reads its own record opens by id");
+  const lists: [string, string, string, string][] = [
+    ["components/sales/SalesCreditNotes.tsx", "cn", "sales", "credit-notes"],
+    ["components/sales/SalesDebitNotesTab.tsx", "dn", "sales", "debit-notes"],
+    ["components/purchases/PurchaseDebitNotesTab.tsx", "d", "purchases", "debit-notes"],
+    ["components/purchases/PurchaseCreditNotesTab.tsx", "d", "purchases", "credit-notes"],
+  ];
+  for (const [file, v, side, tab] of lists) {
+    const src = readFileSync(join(WEB, file), "utf8");
+    assert.ok(src.includes(`onRowClick={(${v}) => setDetailId(${v}.id)}`), `${file}: a row opens its note`);
+    assert.ok(src.includes(`rowHref={(${v}) => noteHref(clientId, "${side}", "${tab}", ${v}.id)}`), `${file}: and carries its address`);
+    assert.match(src, /usePanelAddress\("note", \{\s*\n\s*ready: !loading && !loadFailed, rows: \w+, openId: detailId,/, `${file}: opens the note the address names`);
+    assert.match(src, /\{noteAddressMiss && <Callout tone="attention">\{noteAddressMiss\}<\/Callout>\}/, `${file}: and says when it is not there`);
+  }
+  // a note's address belongs to the tab that opened it
+  const sales = readFileSync(join(WEB, "app/clients/[id]/sales/page.tsx"), "utf8");
+  assert.equal((sales.match(/p\.delete\("note"\);/g) ?? []).length, 2, "both of the Sales page's tab changes drop ?note=");
+  const purchases = readFileSync(join(WEB, "app/clients/[id]/purchases/page.tsx"), "utf8");
+  assert.match(purchases, /onClick=\{\(\) => selectTab\(t\.id\)\}/);
+  assert.match(purchases, /if \(p\.has\("note"\)\) \{\s*\n\s*p\.delete\("note"\);/);
+  const entries = readFileSync(join(WEB, "components/banking/EntriesTab.tsx"), "utf8");
+  assert.match(entries, /onRowClick=\{\(t\) => setDetailId\(t\.id\)\}\s*\n\s*rowHref=\{\(t\) => bankEntryHref\(clientId, t\.id\)\}/);
+  assert.match(entries, /usePanelAddressById\("entry", \{ ready: firstReadDone, openId: detailId, open: setDetailId \}\);/);
+  const bank = readFileSync(join(WEB, "app/clients/[id]/bank/page.tsx"), "utf8");
+  assert.match(bank, /if \(p\.has\("entry"\)\) \{\s*\n\s*p\.delete\("entry"\);/);
 });

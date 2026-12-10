@@ -184,6 +184,18 @@ export default function PurchasesPage() {
     );
   }
 
+  // A note's address (`?note=<id>`, POST-A-588) belongs to the list that opened it, so a tab change takes it out of the address and
+  // the next tab's list does not read it.
+  function selectTab(target: PurchaseTab) {
+    const p = new URLSearchParams(window.location.search);
+    if (p.has("note")) {
+      p.delete("note");
+      const qs = p.toString();
+      window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
+    }
+    setTab(target);
+  }
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
@@ -191,7 +203,7 @@ export default function PurchasesPage() {
           {TABS.map((t) => (
             <button
               key={t.id} data-active={tab === t.id}
-              onClick={() => setTab(t.id)}
+              onClick={() => selectTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"
               }`}

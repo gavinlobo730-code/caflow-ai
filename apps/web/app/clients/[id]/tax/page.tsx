@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import {
   Calculator, FileText, RefreshCw, ArrowRight, AlertTriangle,
   Landmark, TrendingUp, Percent, Layers, ArrowLeftRight, ShieldCheck,
@@ -127,11 +126,6 @@ export default function TaxPage() {
   // pushed to /clients/_placeholder/tax/... , a dead route. useClientNav reads
   // the real UUID out of window.location.
   const { clientId } = useClientNav();
-  const router = useRouter();
-
-  function openFirmTool(path: string) {
-    router.push(`${path}?client_id=${encodeURIComponent(clientId)}`);
-  }
 
   return (
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
@@ -186,9 +180,9 @@ export default function TaxPage() {
         {FIRM_TOOLS.map((tool) => {
           const Icon = tool.icon;
           return (
-            <button
+            <Link
               key={tool.id}
-              onClick={() => openFirmTool(tool.path)}
+              href={`${tool.path}?client_id=${encodeURIComponent(clientId)}`}
               className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group"
             >
               <div className="w-9 h-9 rounded-lg border border-ps-border bg-ps-muted flex items-center justify-center flex-shrink-0">
@@ -204,7 +198,7 @@ export default function TaxPage() {
                 <p className="text-2xs text-ps-label mt-0.5">{tool.desc}</p>
               </div>
               <ArrowRight size={13} className="text-ps-disabled flex-shrink-0 group-hover:text-ps-hint" />
-            </button>
+            </Link>
           );
         })}
       </div>

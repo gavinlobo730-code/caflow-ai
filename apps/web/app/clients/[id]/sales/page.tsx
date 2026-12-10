@@ -199,6 +199,7 @@ export default function SalesPage() {
     if (custId) p.set("cust", custId);
     if (target === "invoices") p.delete("tab"); else p.set("tab", target);
     p.delete("doc");
+    p.delete("note"); // a note's address belongs to the list that opened it (POST-A-588)
     const qs = p.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
     setTab(target);
@@ -219,6 +220,7 @@ export default function SalesPage() {
     if (target === "invoices") p.delete("tab");
     else p.set("tab", target);
     p.delete("doc");
+    p.delete("note"); // a note's address belongs to the list that opened it (POST-A-588)
     const qs = p.toString();
     window.history.replaceState(null, "", `${window.location.pathname}${qs ? `?${qs}` : ""}`);
     setTab(target);
