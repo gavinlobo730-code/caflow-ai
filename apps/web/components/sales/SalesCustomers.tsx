@@ -402,7 +402,7 @@ export default function Customers({
             </button>
             <button
               onClick={() => { setEditCustomer(null); setShowForm(true); }}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
             >
               <Plus size={12} /> Add Customer
             </button>
@@ -545,7 +545,7 @@ export default function Customers({
                   {deleteTarget.is_active && (
                     <button
                       onClick={() => { const t = deleteTarget; setDeleteTarget(null); setDeleteDeps(null); setDeactivateTarget(t); }}
-                      className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-brand hover:bg-brand-dark"
+                      className="px-4 py-2 text-sm font-medium text-brand-dark rounded-lg bg-gold hover:bg-gold-hover"
                     >
                       Deactivate instead
                     </button>

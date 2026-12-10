@@ -702,7 +702,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
 
           <div className="flex gap-3 justify-end">
             <button onClick={() => closePaymentForm()} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">{saving ? "Saving…" : "Record Payment"}</Button>
+            <Button variant="plain" size="none" onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">{saving ? "Saving…" : "Record Payment"}</Button>
           </div>
         </div>
       )}
@@ -734,7 +734,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           <>
             <FinancialYearPicker value={financialYear} onChange={onFinancialYearChange} />
             {mayWriteBooks && (
-              <button onClick={() => (showForm ? closePaymentForm() : openPaymentForm())} className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"><Plus size={12} /> Record Payment</button>
+              <button onClick={() => (showForm ? closePaymentForm() : openPaymentForm())} className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"><Plus size={12} /> Record Payment</button>
             )}
           </>
         }

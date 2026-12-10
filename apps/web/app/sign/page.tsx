@@ -239,7 +239,7 @@ export default function SignPage() {
                       <Button variant="plain" size="none" spinner={false}
                         disabled={submitting || !name.trim() || !consent}
                         onClick={() => post("/sign", { signer_name: name.trim(), consent })}
-                        className="flex items-center gap-1.5 rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-gold px-5 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                       >
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} />}
                         Accept &amp; Sign

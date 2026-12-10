@@ -378,7 +378,7 @@ function AuditModal({ clients, editAudit, presetClientId, onClose, onSaved }: {
     <Modal title={target ? "Edit Tax Audit" : "Add Tax Audit"} maxWidthClass="max-w-lg" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button disabled={saving} onClick={onClose} className="px-4 py-2 text-sm text-ps-body bg-ps-muted rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" onClick={handleSave} disabled={saving || lockedForYou} className="px-4 py-2 text-sm text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-60">
+        <Button variant="plain" size="none" onClick={handleSave} disabled={saving || lockedForYou} className="px-4 py-2 text-sm text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-60">
           {saving ? "Saving…" : target ? "Update" : "Add Audit"}
         </Button>
       </>}>

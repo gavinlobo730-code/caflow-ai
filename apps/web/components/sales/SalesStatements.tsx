@@ -247,7 +247,7 @@ export default function Statements({ clientId }: { clientId: string }) {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={generate} disabled={actionInFlight || !customerId}
-            className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {loading ? "Generating…" : "Generate"}
           </button>
           {stmt && (
@@ -335,7 +335,7 @@ export default function Statements({ clientId }: { clientId: string }) {
             {emailMsg && <Callout tone="problem">{emailMsg}</Callout>}
             <div className="flex justify-end gap-2">
               <button disabled={emailing} onClick={() => setEmailModal(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Cancel</button>
-              <Button variant="plain" size="none" onClick={sendEmail} disabled={actionInFlight || !emailTo} className="text-xs px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">{emailing ? "Sending…" : "Send"}</Button>
+              <Button variant="plain" size="none" onClick={sendEmail} disabled={actionInFlight || !emailTo} className="text-xs px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">{emailing ? "Sending…" : "Send"}</Button>
             </div>
         </Modal>
       )}
@@ -367,7 +367,7 @@ export default function Statements({ clientId }: { clientId: string }) {
             <div className="flex justify-end gap-2">
               <button disabled={applying} onClick={() => setApplyModal(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Cancel</button>
               <Button variant="plain" size="none" onClick={applyCredit} disabled={actionInFlight || !applyInvoiceId || !applyAmount}
-                className="text-xs px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                className="text-xs px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
                 {applying ? "Applying…" : "Apply"}
               </Button>
             </div>

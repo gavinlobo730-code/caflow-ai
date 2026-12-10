@@ -343,7 +343,7 @@ export default function PostDatedChequesPanel({
           <button
             type="button"
             onClick={openNew}
-            className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark"
+            className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover"
           >
             <Plus size={12} /> Record a cheque
           </button>
@@ -511,7 +511,7 @@ export default function PostDatedChequesPanel({
               type="button"
               onClick={() => submit()}
               disabled={busy !== null}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50"
             >
               {busy === "save" && <Loader2 size={12} className="animate-spin" />}
               {editing ? "Save changes" : "Record cheque"}

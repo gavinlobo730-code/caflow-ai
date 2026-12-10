@@ -240,7 +240,7 @@ export default function PriceListsPanel({
               type="button"
               onClick={() => void createList()}
               disabled={busy !== null || !newName.trim()}
-              className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50"
             >
               {busy === "create" ? <Loader2 size={12} className="animate-spin" /> : <Plus size={12} />}
               Create
@@ -309,7 +309,7 @@ export default function PriceListsPanel({
                   />
                 </label>
                 <button type="button" onClick={() => void addItem()} disabled={busy !== null || !pick}
-                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+                  className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
                   {busy === "add" && <Loader2 size={12} className="animate-spin" />}
                   Set price
                 </button>

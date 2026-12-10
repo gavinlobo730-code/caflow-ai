@@ -310,7 +310,7 @@ export default function ClientLifecyclePage() {
           <Button variant="plain" size="none" spinner={false}
             onClick={handleCreateWorkflow}
             disabled={actionInFlight}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-md hover:bg-brand-dark disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-md hover:bg-gold-hover disabled:opacity-50"
           >
             <Plus size={12} /> New Onboarding
           </Button>
@@ -474,7 +474,7 @@ export default function ClientLifecyclePage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleSaveRenewal}
               disabled={actionInFlight || !renewalForm.service_type || !renewalForm.financial_year}
-              className="flex-1 text-sm bg-brand text-white py-2 rounded-md hover:bg-brand-dark disabled:opacity-50"
+              className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
             >
               {savingRenewal ? "Saving…" : "Save"}
             </Button>

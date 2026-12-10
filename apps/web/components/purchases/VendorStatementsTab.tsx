@@ -215,7 +215,7 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
             <button
               onClick={generate}
               disabled={actionInFlight || !vendorId}
-              className="flex items-center gap-1.5 text-sm bg-brand text-white px-3.5 py-2 rounded-md hover:bg-brand-dark disabled:opacity-50"
+              className="flex items-center gap-1.5 text-sm bg-gold text-brand-dark px-3.5 py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
             >
               <FileText size={13} /> {loading ? "Generating…" : "Generate"}
             </button>

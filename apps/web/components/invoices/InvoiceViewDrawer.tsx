@@ -478,7 +478,7 @@ function Badge({ children, tone, title }: { children: React.ReactNode; tone: "gr
 function Action({ children, onClick, icon, primary, danger }: {
   children: React.ReactNode; onClick: () => unknown; icon: React.ReactNode; primary?: boolean; danger?: boolean;
 }) {
-  const cls = primary ? "bg-brand text-white hover:bg-brand-dark border-brand"
+  const cls = primary ? "bg-gold text-brand-dark hover:bg-gold-hover border-gold"
     : danger ? "border-ps-border text-state-problem hover:bg-state-problem-hover"
     : "border-ps-border text-ps-label hover:bg-ps-bg";
   return (
@@ -713,7 +713,7 @@ function ModalActions({ onClose, onSubmit, saving, label }: { onClose: () => voi
   return (
     <div className="flex justify-end gap-2 pt-1">
       <button onClick={onClose} disabled={saving} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-      <Button variant="plain" size="none" spinner={false} onClick={onSubmit} disabled={saving} className="text-xs px-3.5 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
+      <Button variant="plain" size="none" spinner={false} onClick={onSubmit} disabled={saving} className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
         {saving && <Loader2 size={12} className="animate-spin" />} {label}
       </Button>
     </div>

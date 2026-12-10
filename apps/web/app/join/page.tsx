@@ -306,7 +306,7 @@ export default function JoinPage() {
               size="none"
               onClick={() => joinNow()}
               disabled={busy}
-              className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
             >
               {busy ? "Signing you in…" : "Accept the invitation"}
             </Button>
@@ -325,7 +325,7 @@ export default function JoinPage() {
               size="none"
               onClick={() => switchAndJoin()}
               disabled={busy}
-              className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
             >
               {busy ? "Signing you in…" : `Sign out and join as ${invitedAs}`}
             </Button>
@@ -384,7 +384,7 @@ export default function JoinPage() {
                 {pwError && <p role="alert" className="text-xs text-state-problem">{pwError}</p>}
                 <Button
                   variant="plain" size="none" onClick={() => void savePassword()} disabled={pwSaving || !pw || !pw2}
-                  className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                  className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
                 >
                   {pwSaving ? "Saving…" : "Save password"}
                 </Button>
@@ -405,7 +405,7 @@ export default function JoinPage() {
                   variant="plain"
                   size="none"
                   onClick={() => goToDashboard()}
-                  className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors"
+                  className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors"
                 >
                   Go to Dashboard →
                 </Button>

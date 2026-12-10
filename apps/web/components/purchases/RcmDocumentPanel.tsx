@@ -241,7 +241,7 @@ export function RcmDocumentPanel({
             </button>
             <Button variant="plain" size="none" onClick={issue}
               disabled={!preview?.due || !!issued || issuing || busy}
-              className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+              className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
               {issuing ? "Issuing…" : "Issue"}
             </Button>
           </div>

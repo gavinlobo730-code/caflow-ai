@@ -786,7 +786,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                 Compute from Books
               </button>
               <button onClick={() => setShowNew(true)}
-                className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+                className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
                 + New GSTR-1
               </button>
             </>
@@ -820,7 +820,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           {computeError && <p role="alert" className="text-state-problem text-sm">{computeError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={computeFromBooks} disabled={actionInFlight || !computePeriod}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {computing ? "Computing…" : "Compute"}
             </Button>
             <button onClick={() => { setShowCompute(false); setComputeResult(null); setComputeError(null); setSaveComputedError(null); }} disabled={savingComputed}
@@ -916,7 +916,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={actionInFlight || !period || !reg.choice.gstin}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {saving ? "Saving…" : "Save Draft"}
             </Button>
             <button onClick={() => { setShowNew(false); setNewError(null); }} disabled={saving}
@@ -1389,7 +1389,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                 Compute from Books
               </button>
               <button onClick={() => setShowNew(true)}
-                className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+                className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
                 + New GSTR-3B
               </button>
             </>
@@ -1423,7 +1423,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           {computeError && <p role="alert" className="text-state-problem text-sm">{computeError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={computeFromBooks} disabled={actionInFlight || !computePeriod}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {computing ? "Computing…" : "Compute"}
             </Button>
             <button onClick={() => { setShowCompute(false); setComputeResult(null); setComputeError(null); setSaveComputedError(null); setFiledOn(""); }} disabled={savingComputed}
@@ -1663,7 +1663,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={actionInFlight || !period || !reg.choice.gstin}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {saving ? "Saving…" : "Save Draft"}
             </Button>
             <button onClick={() => { setShowNew(false); setNewError(null); }} disabled={saving}
@@ -2125,7 +2125,7 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
         {error && <p role="alert" className="text-state-problem text-sm">{error}</p>}
         {mayCompute && (
           <Button variant="plain" size="none" onClick={upload} disabled={loading || reading || !raw || !inspection?.ok}
-            className="px-4 py-2 bg-brand text-white rounded text-sm disabled:opacity-50">
+            className="px-4 py-2 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
             {loading ? "Reconciling…" : "Upload & Reconcile"}
           </Button>
         )}

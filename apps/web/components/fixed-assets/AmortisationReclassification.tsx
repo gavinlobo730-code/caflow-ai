@@ -349,7 +349,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
           )}
           {canPost && preview.ready && (
             <Button variant="plain" size="none" onClick={() => post()} disabled={preparing}
-                    className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark disabled:opacity-60">
+                    className="text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover disabled:opacity-60">
               Post the reclassification
             </Button>
           )}

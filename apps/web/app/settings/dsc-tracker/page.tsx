@@ -163,7 +163,7 @@ function RenewDSCModal({ record, onClose, onRenewed }: {
           Cancel
         </button>
         <Button variant="plain" size="none" spinner={false} onClick={submit} disabled={saving}
-          className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+          className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
           {saving ? "Saving…" : "Record the renewal"}
         </Button>
       </>}>
@@ -368,7 +368,7 @@ function AddDSCModal({ onClose, onAdded }: {
     <Modal title="Add DSC Record" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button disabled={saving} onClick={onClose} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" spinner={false} onClick={handleSubmit} disabled={saving} className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+        <Button variant="plain" size="none" spinner={false} onClick={handleSubmit} disabled={saving} className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
           {saving ? "Saving…" : "Add DSC"}
         </Button>
       </>}>
@@ -455,7 +455,7 @@ export default function DSCTrackerPage() {
         actions={
           // POST /api/dsc asks `dsc` `write`, Manager and above: the button was offered to everyone who could open the page.
           <Can resource="dsc" action="write">
-            <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 bg-brand text-white text-sm px-3 py-2 rounded-lg hover:bg-brand-dark">
+            <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 bg-gold text-brand-dark text-sm px-3 py-2 rounded-lg hover:bg-gold-hover">
               <Plus className="w-4 h-4" /> Add DSC
             </button>
           </Can>

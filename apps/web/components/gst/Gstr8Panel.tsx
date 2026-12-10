@@ -470,7 +470,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           </div>
           {supplyFormError && <Callout tone="problem">{supplyFormError}</Callout>}
           <Button variant="plain" size="none" spinner={false} onClick={addSupply} disabled={savingSupply}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {savingSupply ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add seller
           </Button>
@@ -533,7 +533,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           </div>
           {unregFormError && <Callout tone="problem">{unregFormError}</Callout>}
           <Button variant="plain" size="none" spinner={false} onClick={addUnregistered} disabled={savingUnreg}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {savingUnreg ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add seller
           </Button>
@@ -646,7 +646,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           </div>
           {amendFormError && <Callout tone="problem">{amendFormError}</Callout>}
           <Button variant="plain" size="none" spinner={false} onClick={addAmendment} disabled={savingAmend}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {savingAmend ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add amendment
           </Button>
@@ -735,7 +735,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
           </div>
           {unregAmendFormError && <Callout tone="problem">{unregAmendFormError}</Callout>}
           <Button variant="plain" size="none" spinner={false} onClick={addUnregisteredAmendment} disabled={savingUnregAmend}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {savingUnregAmend ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add amendment
           </Button>
@@ -745,7 +745,7 @@ export function Gstr8Panel({ clientId, gstin }: { clientId: string; gstin: strin
       {/* ── Compute ──────────────────────────────────────────────────────── */}
       <div className="pt-2 border-t border-ps-border space-y-2">
         <button onClick={compute} disabled={computing || !validPeriod}
-          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {computing && <Loader2 size={11} className="animate-spin" />}
           Compute GSTR-8
         </button>

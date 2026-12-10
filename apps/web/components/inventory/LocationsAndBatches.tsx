@@ -221,7 +221,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAdding(true)}
-              className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white flex items-center gap-1">
+              className="text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark flex items-center gap-1">
               <Plus size={12} /> Add godown
             </button>
           )}
@@ -358,7 +358,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAddingBatch(true)}
-              className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white flex items-center gap-1">
+              className="text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark flex items-center gap-1">
               <Plus size={12} /> Add lot
             </button>
           )}
@@ -617,7 +617,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
 
         <div className="flex justify-end">
           <Button variant="plain" size="none" onClick={move} disabled={saving || !item || !quantity || from === to}
-            className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+            className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
             Move stock
           </Button>
         </div>
@@ -665,7 +665,7 @@ function GodownModal({ clientId, onClose, onSaved }: {
           Cancel
         </button>
         <Button variant="plain" size="none" onClick={save} disabled={saving || !name.trim()}
-          className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+          className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
           Create
         </Button>
       </>}>
@@ -764,7 +764,7 @@ function BatchModal({ clientId, items, onClose, onSaved }: {
           Cancel
         </button>
         <Button variant="plain" size="none" onClick={save} disabled={saving || !item || !batchNo.trim()}
-          className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+          className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
           Create
         </Button>
       </>}>

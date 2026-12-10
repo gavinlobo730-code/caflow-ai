@@ -254,7 +254,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
             <Upload size={13} /> Import from CSV / Excel
           </button>
           <button onClick={openForm} disabled={busy}
-            className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1.5">
+            className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5">
             <Plus size={13} /> Add a document
           </button>
         </div>
@@ -481,7 +481,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
                   Cancel
                 </button>
                 <Button variant="plain" size="none" onClick={handleSave} disabled={saving}
-                  className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                  className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
                   {saving ? "Saving…" : "Record"}
                 </Button>
               </div>

@@ -76,7 +76,7 @@ export default function SecuritySettingsPage() {
             <p className="text-sm">Your account has what it needs. Carry on to your workspace.</p>
             <Link
               href={SETUP_CONTINUE_HREF}
-              className="inline-flex items-center rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark"
+              className="inline-flex items-center rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover"
             >
               Continue to your workspace
             </Link>
@@ -233,7 +233,7 @@ function ChangePasswordCard() {
               <button
                 onClick={verifyReauth}
                 disabled={busy || reauthOtp.length < 6}
-                className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50"
+                className="px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50"
               >
                 {busy ? "Verifying…" : "Verify & update"}
               </button>
@@ -275,7 +275,7 @@ function ChangePasswordCard() {
             <button
               onClick={submit}
               disabled={busy || !current || !next || !confirm}
-              className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50"
+              className="px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50"
             >
               {busy ? "Updating…" : "Update password"}
             </button>
@@ -441,7 +441,7 @@ function MfaCard() {
                   <button
                     onClick={verifyEnroll}
                     disabled={busy || code.length < 6}
-                    className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50"
+                    className="px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50"
                   >
                     {busy ? "Verifying…" : "Verify & enable"}
                   </button>
@@ -490,7 +490,7 @@ function MfaCard() {
               <button
                 onClick={startEnroll}
                 disabled={busy}
-                className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50"
+                className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50"
               >
                 <Smartphone size={15} /> {busy ? "Starting…" : "Set up authenticator app"}
               </button>

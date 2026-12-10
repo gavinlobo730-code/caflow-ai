@@ -127,7 +127,7 @@ function PinModal({
           Cancel
         </button>
         <button onClick={submit}
-          className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark">
+          className="flex-1 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover">
           {isSettingPin ? "Set PIN & Lock" : "Confirm"}
         </button>
       </>}>
@@ -336,7 +336,7 @@ function LockYearContent() {
                     className={`text-xs px-4 py-1.5 rounded-lg font-medium transition-colors disabled:opacity-50 ${
                       isLocked
                         ? "bg-ps-muted text-ps-body hover:bg-ps-hover"
-                        : "bg-brand text-white hover:bg-brand-dark"
+                        : "bg-gold text-brand-dark hover:bg-gold-hover"
                     }`}
                   >
                     {isSaving ? "…" : isLocked ? "Unlock" : "Lock Year"}

@@ -567,7 +567,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                         <Button variant="plain" size="none" spinner={false}
                                 type="button" disabled={saving}
                                 onClick={() => record(l, b.challan_id)}
-                                className="rounded bg-brand px-3 py-1.5 text-white disabled:opacity-50">
+                                className="rounded bg-gold px-3 py-1.5 text-brand-dark disabled:opacity-50">
                           {saving ? "Recording…" : "Record this lot"}
                         </Button>
                         <p className="text-ps-hint">

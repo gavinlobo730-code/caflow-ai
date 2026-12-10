@@ -565,7 +565,7 @@ export default function ClientsPage() {
             {canAdd && (
               <button
                 onClick={openCreate}
-                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark transition-colors"
+                className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover transition-colors"
               >
                 <Plus size={15} />
                 Add Client
@@ -654,7 +654,7 @@ export default function ClientsPage() {
           {filter === "active" && canAdd && (
             <button
               onClick={openCreate}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
+              className="inline-flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover"
             >
               <Plus size={15} /> Add Client
             </button>

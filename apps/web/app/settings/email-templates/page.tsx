@@ -248,7 +248,7 @@ function TemplateEditor({
         <button
           onClick={handleSave}
           disabled={saving}
-          className="flex items-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors"
+          className="flex items-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50 transition-colors"
         >
           <Save size={14} />
           {saving ? "Saving…" : "Save Template"}

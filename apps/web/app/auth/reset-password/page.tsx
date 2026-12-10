@@ -258,7 +258,7 @@ export default function ResetPasswordPage() {
 
             <button
               type="submit" disabled={saving}
-              className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-4 py-3 rounded-lg transition-colors shadow-sm"
+              className="w-full flex items-center justify-center gap-2 bg-gold hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed text-brand-dark text-sm font-semibold px-4 py-3 rounded-lg transition-colors shadow-sm"
             >
               {saving ? (
                 <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Updating…</>
@@ -299,7 +299,7 @@ export default function ResetPasswordPage() {
             )}
             <button
               type="submit" disabled={saving || reauthOtp.length < 6}
-              className="w-full flex items-center justify-center gap-2 bg-brand hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold px-4 py-3 rounded-lg transition-colors shadow-sm"
+              className="w-full flex items-center justify-center gap-2 bg-gold hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed text-brand-dark text-sm font-semibold px-4 py-3 rounded-lg transition-colors shadow-sm"
             >
               {saving ? (
                 <><span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />Verifying…</>

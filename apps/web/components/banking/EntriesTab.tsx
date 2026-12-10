@@ -676,7 +676,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
     if (canPass) {
       return <Button variant="plain" size="none" onClick={(e) => { stop(e); return passOne(t); }}
         title={t.entry_state === "proposed" ? "Accept the proposal and pass it" : "Pass this entry into the books"}
-        className={`text-2xs px-2.5 py-1 rounded-md font-medium text-white ${t.entry_state === "ready" ? "bg-state-ready hover:bg-state-ready/90" : "bg-brand hover:bg-brand-dark"}`}>Pass</Button>;
+        className={`text-2xs px-2.5 py-1 rounded-md font-medium ${t.entry_state === "ready" ? "bg-state-ready text-white hover:bg-state-ready/90" : "bg-gold text-brand-dark hover:bg-gold-hover"}`}>Pass</Button>;
     }
     return <button onClick={(e) => { stop(e); setDetailId(t.id); }}
       className="text-2xs px-2.5 py-1 rounded-md font-medium text-state-attention bg-state-attention-surface border border-state-attention-border hover:bg-state-attention-hover">Answer</button>;
@@ -939,7 +939,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             <input aria-label="Text the rule looks for in the narration" value={rulePrompt.pattern} disabled={ruleSaving}
               onChange={(e) => setRulePrompt((r) => (r ? { ...r, pattern: e.target.value } : r))}
               className="px-2 py-1 text-xs font-mono border border-brand-light rounded bg-white min-w-[16rem] flex-1" />
-            <Button variant="plain" size="none" onClick={createRuleFromPrompt} disabled={actionInFlight} className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40">{ruleSaving ? "Saving…" : "Create rule"}</Button>
+            <Button variant="plain" size="none" onClick={createRuleFromPrompt} disabled={actionInFlight} className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40">{ruleSaving ? "Saving…" : "Create rule"}</Button>
             <button onClick={() => setRulePrompt(null)} disabled={ruleSaving} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-white">Not now</button>
           </div>
         </div>
@@ -990,7 +990,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
           <p className="text-3xs text-ps-hint">The lines become Ready with this ledger; nothing is passed until you pass it. Where a line can carry GST, passing asks what GST is inside it, once for the lines you pass together.</p>
           <div className="flex justify-end gap-2">
             <button onClick={() => setBookUnder(null)} disabled={bookBusy} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Cancel</button>
-            <Button variant="plain" size="none" onClick={applyBookUnder} disabled={actionInFlight || !bookAccountId} className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40">{bookBusy ? "Booking…" : "Book under"}</Button>
+            <Button variant="plain" size="none" onClick={applyBookUnder} disabled={actionInFlight || !bookAccountId} className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40">{bookBusy ? "Booking…" : "Book under"}</Button>
           </div>
         </Modal>
       )}
@@ -1038,7 +1038,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
             <div className="flex justify-end gap-2">
               <button onClick={() => setGstAsk(null)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg text-ps-label hover:bg-ps-bg">Not now — I&apos;ll open each</button>
               <Button variant="plain" size="none" onClick={passWithGstAnswers} disabled={!anyAnswered || progress !== null}
-                className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40">
+                className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40">
                 {progress ? "Passing…" : "Pass the kinds I have answered"}
               </Button>
             </div>

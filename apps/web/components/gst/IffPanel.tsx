@@ -135,7 +135,7 @@ export function IffPanel({ clientId, months: windowMonths, isQuarter, gstin }: I
           </button>
         ))}
         <button onClick={load} disabled={loading || !month}
-          className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {loading && <Loader2 size={12} className="animate-spin" />}
           Prepare {monthLabel(month)}
         </button>

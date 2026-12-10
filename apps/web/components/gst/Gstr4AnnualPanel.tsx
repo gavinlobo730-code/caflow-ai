@@ -439,7 +439,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
             ))}
           </div>
           <Button variant="plain" size="none" onClick={addUrp} disabled={saving}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add supply
           </Button>
@@ -513,7 +513,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
             </label>
           </div>
           <Button variant="plain" size="none" onClick={addImps} disabled={saving}
-            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
             {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
             Add import
           </Button>
@@ -523,7 +523,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
       {/* ── Compute ──────────────────────────────────────────────────────── */}
       <div className="pt-2 border-t border-ps-border space-y-2">
         <button onClick={compute} disabled={computing || !validFY}
-          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {computing && <Loader2 size={11} className="animate-spin" />}
           Compute GSTR-4 Annual
         </button>
@@ -682,7 +682,7 @@ function B2BForm({ form, setForm, onAdd, saving }: {
         ))}
       </div>
       <Button variant="plain" size="none" spinner={false} onClick={onAdd} disabled={saving}
-        className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+        className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
         {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
         Add supply
       </Button>

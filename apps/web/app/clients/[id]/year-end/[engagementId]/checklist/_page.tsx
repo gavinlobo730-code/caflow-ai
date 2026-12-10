@@ -325,7 +325,7 @@ export default function ChecklistPage() {
         <Button variant="plain" size="none"
           onClick={handleSubmitForReview}
           disabled={!allDone || submitting}
-          className="flex items-center gap-1.5 text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40"
+          className="flex items-center gap-1.5 text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40"
         >
           {submitting && <Loader2 size={12} className="animate-spin" />}
           Submit for Review <ChevronRight size={12} />

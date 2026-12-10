@@ -197,7 +197,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
           <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
           <span>{inviteEmailNotSentMessage(name, email, emailProblem)}</span>
         </div>
-        <button onClick={onClose} autoFocus className="w-full bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark">
+        <button onClick={onClose} autoFocus className="w-full bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover">
           Close
         </button>
         {payrollOffer}
@@ -217,7 +217,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
             {expiresAt ? ` until ${formatDateTime(expiresAt)}` : ""}. They will be added as {role} once they accept.
             If it does not arrive, use Resend invite on their row.
           </p>
-          <button onClick={onClose} autoFocus className="w-full bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark">
+          <button onClick={onClose} autoFocus className="w-full bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover">
             Done
           </button>
           {payrollOffer}
@@ -274,7 +274,7 @@ function InviteModal({ onClose, onInvite, onAddToPayroll }: InviteModalProps) {
           <button
             type="submit"
             disabled={saving || !name.trim() || !email.trim()}
-            className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+            className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
             {saving ? "Saving…" : "Send Invitation"}
           </button>
@@ -335,7 +335,7 @@ function EditRoleModal({ member, onClose, onSave }: EditRoleModalProps) {
         <button
           disabled={saving || role === member.role}
           onClick={handleSave}
-          className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+          className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save"}
         </button>
@@ -1007,7 +1007,7 @@ export default function TeamPage() {
         actions={canInvite ? (
           <button
             onClick={() => setShowInvite(true)}
-            className="flex items-center gap-1.5 bg-brand text-white text-sm px-3 py-2 rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 bg-gold text-brand-dark text-sm px-3 py-2 rounded-lg hover:bg-gold-hover"
           >
             <UserPlus className="w-4 h-4" />
             Invite Member

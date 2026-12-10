@@ -161,7 +161,7 @@ export function VoucherImportButton({ clientId, onImported, onSummary }: {
                 Cancel
               </button>
               <button type="button" disabled={status === null} onClick={() => setStep("import")}
-                      className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+                      className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
                 Choose the file…
               </button>
             </div>

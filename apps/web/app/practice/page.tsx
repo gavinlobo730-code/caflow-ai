@@ -173,7 +173,7 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
           {error && <p className="text-2xs text-state-problem">{error}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" spinner={false} onClick={save} disabled={saving}
-              className="text-2xs px-3 py-1 rounded-md bg-brand text-white font-medium disabled:opacity-50 inline-flex items-center gap-1">
+              className="text-2xs px-3 py-1 rounded-md bg-gold text-brand-dark font-medium disabled:opacity-50 inline-flex items-center gap-1">
               {saving && <Loader2 size={11} className="animate-spin" />}Save
             </Button>
             <button onClick={() => { setOpen(false); setError(null); }}
@@ -309,7 +309,7 @@ function PracticeOverview() {
         <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
           <Button variant="plain" size="none" onClick={() => provision()}
             disabled={canProvision === false}
-            className="px-4 py-2 rounded-lg bg-brand text-white text-sm font-medium disabled:opacity-50">
+            className="px-4 py-2 rounded-lg bg-gold text-brand-dark text-sm font-medium disabled:opacity-50">
             {provisioning ? "Setting up…" : "Set up Practice"}
           </Button>
           {(canProvision === false || provisionRefused) && (

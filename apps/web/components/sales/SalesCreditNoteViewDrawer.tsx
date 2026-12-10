@@ -51,7 +51,7 @@ function DetailRow({ label, value, mono }: { label: string; value: string; mono?
 function Action({ children, onClick, icon, primary, danger }: {
   children: React.ReactNode; onClick: () => unknown; icon: React.ReactNode; primary?: boolean; danger?: boolean;
 }) {
-  const cls = primary ? "bg-brand text-white hover:bg-brand-dark border-brand"
+  const cls = primary ? "bg-gold text-brand-dark hover:bg-gold-hover border-gold"
     : danger ? "border-ps-border text-state-problem hover:bg-state-problem-hover"
     : "border-ps-border text-ps-label hover:bg-ps-bg";
   return (

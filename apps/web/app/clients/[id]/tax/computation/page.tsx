@@ -2120,7 +2120,7 @@ export default function TaxComputationPage() {
               // can compute. Posting fy:"" would take the engine's own default
               // and put a figure on screen for a year nobody chose.
               disabled={actionInFlight || !fy || assesseeRefusal !== null}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-4 py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-4 py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
             >
               {computing && <Loader2 size={12} className="animate-spin" />}
               <Save size={12} />
@@ -2546,7 +2546,7 @@ export default function TaxComputationPage() {
                   <Button variant="plain" size="none" spinner={false}
                     onClick={handleSaveDisallowance}
                     disabled={actionInFlight || !disallDesc || !disallAmount}
-                    className="text-xs px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50 flex items-center gap-1"
+                    className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50 flex items-center gap-1"
                   >
                     {savingDisall && <Loader2 size={10} className="animate-spin" />}
                     Save

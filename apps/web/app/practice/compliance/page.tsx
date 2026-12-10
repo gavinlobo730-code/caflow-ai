@@ -176,7 +176,7 @@ function ComplianceDashboard() {
             <button onClick={() => act(() => api.complianceOps.runEscalations(), (r) => {
               const d = (r as ApiResp<{ escalated: number }>).data; return `${d?.escalated ?? 0} escalation(s) sent (internal).`;
             })} disabled={busy}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-brand text-white disabled:opacity-50">
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark disabled:opacity-50">
               <Bell size={13} /> Run escalations
             </button>
             <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">

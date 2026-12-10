@@ -658,7 +658,7 @@ export default function ITRFilingPage() {
         {mayCompute && (
           <button
             onClick={openCreate}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
           >
             <Plus size={12} /> New Filing
           </button>
@@ -810,7 +810,7 @@ export default function ITRFilingPage() {
           <div className="flex gap-2 justify-end">
             <button onClick={closeCreate} className="text-xs px-3 py-1.5 border border-ps-border rounded">Cancel</button>
             <Button variant="plain" size="none" spinner={false} onClick={handleCreate} disabled={actionInFlight}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50 flex items-center gap-1">
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50 flex items-center gap-1">
               {creating && <Loader2 size={10} className="animate-spin" />} Create
             </Button>
           </div>
@@ -977,7 +977,7 @@ export default function ITRFilingPage() {
               <Button variant="plain" size="none" spinner={false}
                 onClick={() => handleTransition(selectedFiling, nextStatus(selectedFiling.status)!)}
                 disabled={actionInFlight}
-                className="text-xs px-4 py-2 bg-brand text-white rounded-lg disabled:opacity-50 flex items-center gap-1 hover:bg-brand-dark"
+                className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1 hover:bg-gold-hover"
               >
                 {transitioning && <Loader2 size={10} className="animate-spin" />}
                 Move to {STATUS_LABEL[nextStatus(selectedFiling.status)!]}

@@ -141,7 +141,7 @@ function Billing() {
         title="Billing Schedules"
         actions={
           <div className="flex items-center gap-3">
-            <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-brand text-white">
+            <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark">
               <Plus size={13} /> New schedule
             </button>
             {practiceInvoicesHref && (
@@ -201,7 +201,7 @@ function Billing() {
           )}
           <input aria-label="Fee (₹)" required type="number" step="0.01" placeholder="Fee (₹)" value={form.amount_rupees} onChange={(e) => setForm({ ...form, amount_rupees: e.target.value })} className="border rounded-lg px-2 py-1.5" />
           <input aria-label="GST rate (%)" type="number" step="0.01" placeholder="GST %" value={form.gst_rate} onChange={(e) => setForm({ ...form, gst_rate: e.target.value })} className="border rounded-lg px-2 py-1.5" />
-          <button type="submit" className="px-3 py-1.5 rounded-lg bg-brand text-white">Create</button>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark">Create</button>
         </form>
       )}
 

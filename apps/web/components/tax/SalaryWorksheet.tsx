@@ -344,7 +344,7 @@ export function SalaryWorksheet({
           <Plus size={12} /> Add an employer
         </button>
         <Button variant="plain" size="none" type="button" onClick={workOut} disabled={busy}
-          className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg disabled:opacity-40 inline-flex items-center gap-1">
+          className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg disabled:opacity-40 inline-flex items-center gap-1">
           {busy && <Loader2 size={12} className="animate-spin" />}
           Save and work out
         </Button>

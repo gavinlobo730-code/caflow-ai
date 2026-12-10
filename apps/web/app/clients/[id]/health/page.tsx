@@ -617,7 +617,7 @@ export default function ClientHealthPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleAddOverride}
               disabled={actionInFlight || !overrideForm.reason.trim() || !overrideForm.override_score}
-              className="flex-1 text-sm bg-brand text-white py-2 rounded-md hover:bg-brand-dark disabled:opacity-50"
+              className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
             >
               {savingOverride ? "Saving…" : "Add Override"}
             </Button>

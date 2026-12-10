@@ -197,7 +197,7 @@ export default function YearEndPage() {
           )}
           <button
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
           >
             <Plus size={12} /> New Engagement
           </button>
@@ -219,7 +219,7 @@ export default function YearEndPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleCreate}
               disabled={creating}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1"
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1"
             >
               {creating && <Loader2 size={10} className="animate-spin" />}
               Create

@@ -834,7 +834,7 @@ function ReportViewer({ reportId, onClose }: ReportViewerProps) {
           <button
             onClick={generate}
             disabled={loading}
-            className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {loading ? <Loader2 size={14} className="animate-spin" /> : null}
             {loading ? "Generating…" : "Generate Report"}

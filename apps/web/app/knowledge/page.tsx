@@ -141,7 +141,7 @@ function KnowledgeInner() {
         meta={!loading && !error ? <span className="text-xs text-ps-hint">{articles.length} article{articles.length === 1 ? "" : "s"}</span> : undefined}
         actions={
           <>
-            {canAuthor && <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-brand text-white"><Plus size={13} /> New article</button>}
+            {canAuthor && <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark"><Plus size={13} /> New article</button>}
             <button aria-label="Refresh" onClick={() => { void load(query); }} className="text-ps-hint hover:text-brand"><RefreshCw size={14} /></button>
           </>
         }
@@ -170,7 +170,7 @@ function KnowledgeInner() {
           <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
           <textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={4} />
           <input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
-          <button type="submit" className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs">Create</button>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs">Create</button>
         </form>
       )}
 

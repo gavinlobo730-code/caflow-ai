@@ -165,7 +165,7 @@ export function FxRatesPanel() {
             className="w-32 text-xs px-2 py-1.5 border border-ps-border rounded-lg font-mono text-right" />
         </div>
         <Button variant="plain" size="none" onClick={save} disabled={saving || !mayRecord}
-          className="text-xs px-4 py-2 bg-brand text-white rounded-lg disabled:opacity-50">
+          className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50">
           {saving ? "Saving…" : "Record rate"}
         </Button>
       </div>

@@ -142,7 +142,7 @@ export default function ClientKnowledgePage() {
         actions={
           <div className="flex items-center gap-3">
             {canAuthor && (
-              <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-brand text-white">
+              <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark">
                 <Plus size={13} /> New article
               </button>
             )}
@@ -164,7 +164,7 @@ export default function ClientKnowledgePage() {
           <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
           <textarea aria-label="Content" placeholder="Content…" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={4} />
           <input aria-label="Tags, comma-separated" placeholder="Tags (comma-separated)" value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
-          <button type="submit" disabled={saving} className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-50">Create</button>
+          <button type="submit" disabled={saving} className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-50">Create</button>
         </form>
       )}
       {loading ? <SectionPlaceholder label="Loading this client's knowledge" shape="list" rows={4} onRetry={() => { void load(query); }} /> : (

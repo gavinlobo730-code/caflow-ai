@@ -307,7 +307,7 @@ function BulkMarkFiledModal({
         <Button variant="plain" size="none"
           onClick={handleSubmit}
           disabled={submitDisabled}
-          className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors"
+          className="px-4 py-2 text-sm font-medium text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-50 transition-colors"
         >
           {loading ? "Saving…" : `Confirm Filing (${remaining.length})`}
         </Button>
@@ -846,7 +846,7 @@ export default function IncomeTaxPage() {
           can("compliance_record", "write") ? (
             <button
               onClick={openAddModal}
-              className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
             >
               <Plus className="w-4 h-4" />
               Add ITR Deadline
@@ -1167,7 +1167,7 @@ export default function IncomeTaxPage() {
             </div>
             <Link
               href="/income-tax/advance-tax"
-              className="shrink-0 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+              className="shrink-0 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
             >
               Open Calculator →
             </Link>
@@ -1190,7 +1190,7 @@ export default function IncomeTaxPage() {
           </div>
           <Link
             href="/income-tax/ais"
-            className="shrink-0 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+            className="shrink-0 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
           >
             Open AIS Tool →
           </Link>
@@ -1206,7 +1206,7 @@ export default function IncomeTaxPage() {
           </div>
           <Link
             href="/income-tax/notices"
-            className="shrink-0 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+            className="shrink-0 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
           >
             Open Tracker →
           </Link>
@@ -1231,7 +1231,7 @@ export default function IncomeTaxPage() {
             <Button variant="plain" size="none"
               onClick={handleAddSubmit}
               disabled={actionInFlight || dueDateLoading}
-              className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-50 transition-colors"
             >
               {addLoading ? "Adding…" : "Add Deadline"}
             </Button>
@@ -1357,7 +1357,7 @@ export default function IncomeTaxPage() {
             <Button variant="plain" size="none"
               onClick={handleMarkFiled}
               disabled={actionInFlight}
-              className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-50 transition-colors"
             >
               {filedLoading ? "Saving…" : "Confirm Filing"}
             </Button>

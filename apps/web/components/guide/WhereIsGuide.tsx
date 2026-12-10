@@ -139,7 +139,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
                   <Link
                     href={a.href}
                     onClick={onClose}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
                   >
                     Open <span className="sr-only">{a.name}</span> <ArrowRight size={12} />
                   </Link>

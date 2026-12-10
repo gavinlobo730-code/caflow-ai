@@ -208,7 +208,7 @@ export function SplitAcrossLedgersModal({
               onClick={save}
               disabled={!editable || saving || Boolean(blocked)}
               title={blocked ?? "Save this allocation"}
-              className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed">
+              className="text-xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 disabled:cursor-not-allowed">
               {saving ? "Saving…" : "Save the split"}
             </Button>
           </div>

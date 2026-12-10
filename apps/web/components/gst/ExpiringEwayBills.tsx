@@ -117,7 +117,7 @@ function RecordExtension({ bill, onDone }: { bill: ExpiringEwayBill; onDone: () 
       {error && <p className="text-xs text-state-problem">{error}</p>}
       <div className="flex gap-1.5">
         <Button variant="plain" size="none" onClick={submit} disabled={saving || !reason.trim()}
-          className="text-xs px-2 py-1 rounded-md font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1">
+          className="text-xs px-2 py-1 rounded-md font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1">
           {saving && <Loader2 size={11} className="animate-spin" />}Save
         </Button>
         <button onClick={() => { setOpen(false); setError(null); }}

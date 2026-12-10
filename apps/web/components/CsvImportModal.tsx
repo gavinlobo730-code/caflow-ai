@@ -331,7 +331,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
         {step === "resolve" && (
           <button
             onClick={() => setStep("preview")}
-            className="px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark"
+            className="px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover"
           >
             Continue to preview
           </button>
@@ -344,7 +344,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             size="none"
             flight={flight}
             onClick={handleImport}
-            className="px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark"
+            className="px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover"
           >
             Import {validCount} row{validCount !== 1 ? "s" : ""}
           </Button>
@@ -364,7 +364,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       onClick={downloadTemplate}
-                      className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark font-medium"
+                      className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover font-medium"
                     >
                       Download Excel (.xlsx)
                     </button>

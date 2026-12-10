@@ -132,8 +132,9 @@ const action = (props: Props) => h(EmptyStateAction, { label: "New Invoice", onC
 test("an action the caller is permitted to perform is a button with its label", () => {
   grant("accounting:write");
   const out = html(action({ requires: ["accounting", "write"] }));
-  // The Button primitive writes `type` after `class`; the attributes are the action's own as before.
-  assert.match(out, /^<button class="[^"]*bg-brand[^"]*" type="button">New Invoice<\/button>$/);
+  // The Button primitive writes `type` after `class`; the attributes are the action's own as before. A main action is gold
+  // with dark navy ink since POST-A-679 (design E1d), so the primary style is asked for by those two classes.
+  assert.match(out, /^<button class="[^"]*\bbg-gold\b[^"]*\btext-brand-dark\b[^"]*" type="button">New Invoice<\/button>$/);
 });
 
 test("an action the caller may NOT perform renders nothing at all", () => {

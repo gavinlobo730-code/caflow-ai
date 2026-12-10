@@ -260,7 +260,7 @@ export default function EmployeeActivatePage() {
         </div>
         {/* `replace`, as the router call it replaced: Back does not return to the one-time activation page. */}
         <Link href="/portal/employee" replace
-          className="block w-full text-center bg-brand-dark text-white rounded-lg py-2.5 text-sm font-medium hover:bg-brand">
+          className="block w-full text-center bg-gold text-brand-dark rounded-lg py-2.5 text-sm font-medium hover:bg-gold-hover">
           View my payslips
         </Link>
       </div>

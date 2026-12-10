@@ -393,7 +393,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
         <h3 className="font-medium">TDS Challans</h3>
         {mayCompute && (
           <button onClick={openForm}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + New Challan
           </button>
         )}
@@ -450,7 +450,7 @@ function ChallansTab({ clientId }: { clientId: string }) {
           {(saveError || refusal.shown) && <p role="alert" className="text-xs text-state-problem">{saveError || refusal.shown}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={saving}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
             {/* Held while a request is out, so a late answer cannot act on a form opened for another challan. */}
             <button onClick={closeForm} disabled={saving} className="px-3 py-1 border rounded text-sm disabled:opacity-50">Cancel</button>
           </div>
@@ -768,7 +768,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
               Compute from Books
             </button>
             <button onClick={() => setShowNew(true)}
-              className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+              className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
               + New Return
             </button>
           </div>
@@ -827,7 +827,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={computeFromBooks}
               disabled={actionInFlight || !computeForm.financial_year || !computeForm.tan || !computeForm.deductor_name || !computeForm.deductor_pan}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {computing ? "Computing…" : "Compute"}
             </Button>
             <button onClick={() => { setShowCompute(false); setComputeResult(null); setComputeError(null); setSaveComputedError(null); }} disabled={savingComputed}
@@ -964,7 +964,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
           </div>
           {newError && <p role="alert" className="text-xs text-state-problem">{newError}</p>}
           <div className="flex gap-2">
-            <Button variant="plain" size="none" onClick={saveNew} disabled={creating} className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">{creating ? "Saving…" : "Save"}</Button>
+            <Button variant="plain" size="none" onClick={saveNew} disabled={creating} className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">{creating ? "Saving…" : "Save"}</Button>
             <button onClick={() => { setShowNew(false); setNewError(null); }} disabled={creating} className="px-3 py-1 border rounded text-sm disabled:opacity-50">Cancel</button>
           </div>
         </div>
@@ -1159,7 +1159,7 @@ function Form26ASTab({ clientId }: { clientId: string }) {
         {error && <p className="text-state-problem text-sm">{error}</p>}
         {mayCompute && (
           <Button variant="plain" size="none" onClick={upload} disabled={loading || !fy || !jsonText}
-            className="px-4 py-2 bg-brand text-white rounded text-sm disabled:opacity-50">
+            className="px-4 py-2 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
             {loading ? "Reconciling…" : "Reconcile"}
           </Button>
         )}
@@ -1264,7 +1264,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
         <h3 className="font-medium">TDS certificate register (Form 16/16A)</h3>
         {mayCompute && (
           <button onClick={() => setShowNew(true)}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + Record certificate
           </button>
         )}
@@ -1317,7 +1317,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
           </div>
           {saveError && <p className="text-sm text-state-problem">{saveError}</p>}
           <div className="flex gap-2">
-            <Button variant="plain" size="none" onClick={saveNew} className="px-3 py-1 bg-brand text-white rounded text-sm">Record certificate</Button>
+            <Button variant="plain" size="none" onClick={saveNew} className="px-3 py-1 bg-gold text-brand-dark rounded text-sm">Record certificate</Button>
             <button onClick={() => setShowNew(false)} className="px-3 py-1 border rounded text-sm">Cancel</button>
           </div>
         </div>
@@ -1602,7 +1602,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
         </div>
         {mayCompute && (
           <button onClick={() => { setShowNew((s) => !s); setSaveError(null); }}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark whitespace-nowrap">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover whitespace-nowrap">
             + Record Certificate
           </button>
         )}

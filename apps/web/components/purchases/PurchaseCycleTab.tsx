@@ -372,7 +372,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         </span>
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="ml-auto flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm text-white"
+          className="ml-auto flex items-center gap-1.5 rounded-md bg-gold px-3 py-1.5 text-sm text-brand-dark"
         >
           <Plus size={14} /> New
         </button>
@@ -574,7 +574,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
             <Button variant="plain" size="none"
               disabled={saving}
               onClick={() => save()}
-              className="rounded bg-brand px-4 py-1.5 text-sm text-white disabled:opacity-50"
+              className="rounded bg-gold px-4 py-1.5 text-sm text-brand-dark disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </Button>
@@ -665,7 +665,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
           </div>
           <button
             onClick={() => void runMatch()}
-            className="rounded bg-brand px-3 py-1.5 text-sm text-white"
+            className="rounded bg-gold px-3 py-1.5 text-sm text-brand-dark"
           >
             Match
           </button>

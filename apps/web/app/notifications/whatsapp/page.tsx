@@ -782,7 +782,7 @@ export default function WhatsAppPage() {
               <button
                 onClick={generateBulkMessages}
                 disabled={selectedClientIds.size === 0}
-                className="w-full mt-3 flex items-center justify-center gap-2 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full mt-3 flex items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Plus size={15} />
                 Generate Messages ({selectedClientIds.size})

@@ -135,7 +135,7 @@ function EntityFormModal({
         <button
           onClick={onSave}
           disabled={saving || !!saveDisabled || !form.full_name.trim()}
-          className="flex-1 text-sm bg-brand text-white py-2 rounded-md hover:bg-brand-dark disabled:opacity-50"
+          className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? savingLabel : saveLabel}
         </button>

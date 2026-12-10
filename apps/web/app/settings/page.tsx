@@ -468,7 +468,7 @@ function SettingsHome() {
               <Button variant="plain" size="none" spinner={false}
                 onClick={savePersonalProfile}
                 disabled={actionInFlight}
-                className="px-4 py-1.5 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingPersonal ? "Saving…" : "Save Profile"}
               </Button>
@@ -591,7 +591,7 @@ function SettingsHome() {
               <Button variant="plain" size="none" spinner={false}
                 onClick={handleSave}
                 disabled={actionInFlight || loading}
-                className="px-4 py-1.5 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? "Saving…" : "Save Changes"}
               </Button>

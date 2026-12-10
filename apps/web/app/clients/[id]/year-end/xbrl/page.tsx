@@ -231,7 +231,7 @@ export default function XBRLPage() {
           <p className="text-xs text-ps-hint mt-0.5">Companies Act 2013, Schedule III — MCA_2023 taxonomy (not yet checked against the published MCA taxonomy)</p>
         </div>
         <button onClick={() => setShowCreate(true)}
-          className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+          className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
           <Plus size={12} /> New Package
         </button>
       </div>
@@ -253,7 +253,7 @@ export default function XBRLPage() {
           <div className="flex gap-2 justify-end">
             <button onClick={() => setShowCreate(false)} className="text-xs px-3 py-1.5 border border-ps-border rounded">Cancel</button>
             <Button variant="plain" size="none" spinner={false} onClick={handleCreate} disabled={actionInFlight}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50 flex items-center gap-1">
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50 flex items-center gap-1">
               {creating && <Loader2 size={10} className="animate-spin" />} Create
             </Button>
           </div>
@@ -352,7 +352,7 @@ export default function XBRLPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={() => handleValidate(selected)}
               disabled={actionInFlight}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg disabled:opacity-50 flex items-center gap-1 hover:bg-brand-dark"
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1 hover:bg-gold-hover"
             >
               {validating && <Loader2 size={10} className="animate-spin" />}
               Run PracticeSync check

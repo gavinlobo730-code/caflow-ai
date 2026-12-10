@@ -108,7 +108,7 @@ function LedgerDialog({ account, onClose, onSaved }:
       footer={<>
         <button disabled={saving} onClick={onClose} className="flex-1 text-xs border border-ps-border rounded-lg py-2 text-ps-body hover:bg-ps-bg disabled:opacity-50">Cancel</button>
         <Button variant="plain" size="none" spinner={false} onClick={save} disabled={saving}
-                className="flex-1 text-xs bg-brand text-white rounded-lg py-2 hover:bg-brand-dark disabled:opacity-50">
+                className="flex-1 text-xs bg-gold text-brand-dark rounded-lg py-2 hover:bg-gold-hover disabled:opacity-50">
           {saving ? "Saving…" : account ? "Save changes" : "Add ledger"}
         </Button>
       </>}>
@@ -278,7 +278,7 @@ export default function AccountGroupsPage() {
           // `write`. Both buttons were offered to everyone who could read the chart (POST-A-447).
           <Can resource="accounting" action="write">
             <button onClick={() => setAdding(true)}
-                    className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+                    className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               <Plus size={12} /> Add ledger
             </button>
           </Can>

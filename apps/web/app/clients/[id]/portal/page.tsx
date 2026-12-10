@@ -208,7 +208,7 @@ export default function PortalPage() {
             <button
               onClick={handleOpenInvite}
               disabled={loading}
-              className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+              className="text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover disabled:opacity-50"
             >
               {enabled ? "Invite Another Contact" : "Invite to Portal"}
             </button>
@@ -286,7 +286,7 @@ export default function PortalPage() {
               <Button variant="plain" size="none" spinner={false}
                 onClick={handleSendInvite}
                 disabled={loading || !inviteEmail.trim()}
-                className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40"
+                className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40"
               >
                 {loading ? "Sending…" : "Send Invite"}
               </Button>

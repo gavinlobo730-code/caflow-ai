@@ -230,7 +230,7 @@ export default function DocumentsPage() {
         </h2>
         <button
           onClick={() => { setShowUploadModal(true); setUploadError(null); }}
-          className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+          className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
         >
           <Upload size={13} /> Upload Document
         </button>
@@ -351,7 +351,7 @@ export default function DocumentsPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={() => handleUploadDocument()}
               disabled={actionInFlight || !uploadFile || !uploadLabel.trim()}
-              className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40"
+              className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40"
             >
               {uploading ? "Uploading…" : "Upload"}
             </Button>
@@ -405,7 +405,7 @@ export default function DocumentsPage() {
             </Button>
             <Button variant="plain" size="none" spinner={false}
               onClick={() => { const doc = versionPromptDoc; setVersionPromptDoc(null); return handleUploadDocument(true, doc); }}
-              className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark"
+              className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover"
             >
               New Version
             </Button>

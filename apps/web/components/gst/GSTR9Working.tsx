@@ -72,7 +72,7 @@ export default function GSTR9Working({
           </p>
         </div>
         <button onClick={compute} disabled={busy}
-          className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1.5">
+          className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5">
           <Calculator size={13} /> {busy ? "Consolidating…" : "Compute from filed returns"}
         </button>
       </div>

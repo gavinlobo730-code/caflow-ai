@@ -559,7 +559,7 @@ export default function PortalDashboardPage() {
                     the empty state has already said it. */}
                 <button disabled={busy || statement === null || statement.available === false}
                   onClick={downloadStatement}
-                  className="inline-flex items-center gap-1 rounded-lg bg-brand px-3 py-1 text-xs text-white disabled:opacity-40">
+                  className="inline-flex items-center gap-1 rounded-lg bg-gold px-3 py-1 text-xs text-brand-dark disabled:opacity-40">
                   <Download size={13} /> Download PDF
                 </button>
                 <span className="text-2xs text-ps-hint">Defaults to the current financial year.</span>

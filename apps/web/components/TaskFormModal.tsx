@@ -215,7 +215,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
             </button>
             <button
               type="submit" disabled={saving}
-              className="flex-1 rounded-lg bg-brand px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60"
+              className="flex-1 rounded-lg bg-gold px-4 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-60"
             >
               {saving ? "Creating…" : "Create Task"}
             </button>

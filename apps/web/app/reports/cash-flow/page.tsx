@@ -142,7 +142,7 @@ export default function CashFlowForecastPage() {
         <button
           onClick={handleGenerate}
           disabled={loading || !clientId}
-          className="px-4 py-2 text-sm font-medium bg-brand text-white rounded-md hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-2"
+          className="px-4 py-2 text-sm font-medium bg-gold text-brand-dark rounded-md hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-2"
         >
           {loading && <Loader2 size={14} className="animate-spin" />}
           {loading ? "Building…" : "Build forecast"}

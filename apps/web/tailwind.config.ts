@@ -94,7 +94,12 @@ const config: Config = {
           hover:   "#1E40AF",
         },
         gold: {
+          /* THE MAIN ACTION (POST-A-679, design E1d, chosen by the owner on 10-12-2026, IST): every main button is gold with
+             `brand-dark` ink, 6.15 to 1, and darkens to `hover` on hover, 5.01 to 1. White on gold is 2.89 to 1 and fails, so a
+             gold fill never carries white text. Gold also marks the open item in the menus. A SELECTION (the chosen tab, filter
+             or month) stays navy: gold says "do this", navy says "this one is chosen". */
           DEFAULT: "#B9915E",
+          hover:   "#A6824F",
           surface: "#FEFAEF",
         },
         /* ── PracticeSync surfaces, ink and state ────────────────────────────

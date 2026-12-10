@@ -282,7 +282,7 @@ export function CustomerFormModal({
             Back to the form
           </button>
           <button onClick={() => onSaved(duplicateOf.customer)}
-            className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark">
+            className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">
             Use the existing customer
           </button>
         </div>
@@ -296,7 +296,7 @@ export function CustomerFormModal({
         <PossibleDuplicatesNotice duplicates={resemblances} noun="customer" />
         <div className="flex justify-end">
           <button onClick={() => onSaved(saved)}
-            className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark">
+            className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">
             Got it
           </button>
         </div>
@@ -403,7 +403,7 @@ export function CustomerFormModal({
       {localError && !onError && <p className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{localError}</p>}
       <div className="flex gap-3 justify-end">
         <button onClick={onClose} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" spinner={false} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
+        <Button variant="plain" size="none" spinner={false} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
           {saving && <Loader2 size={13} className="animate-spin" />} {saving ? "Saving…" : existing ? "Update Customer" : "Add Customer"}
         </Button>
       </div>

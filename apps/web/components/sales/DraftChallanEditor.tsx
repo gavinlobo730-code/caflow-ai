@@ -114,7 +114,7 @@ export function DraftChallanEditor({ detail, clientId, goodsKinds, onSaved, onCl
       footer={
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="plain" size="none" onClick={close} className="rounded border border-ps-border px-3 py-1 text-xs">Close</Button>
-          <Button variant="plain" size="none" onClick={save} className="rounded bg-brand px-3 py-1 text-xs text-white disabled:opacity-50">Save the correction</Button>
+          <Button variant="plain" size="none" onClick={save} className="rounded bg-gold px-3 py-1 text-xs text-brand-dark disabled:opacity-50">Save the correction</Button>
         </div>
       }
     >

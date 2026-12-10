@@ -572,7 +572,7 @@ export default function ClientPortalPage() {
             {selectedClient && (
               <button
                 onClick={handleCopyPortalLink}
-                className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
               >
                 {copied ? (
                   <>
@@ -739,7 +739,7 @@ export default function ClientPortalPage() {
                     {mayWritePortal && (
                     <button
                       onClick={() => setShowNewRequestModal(true)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-xs font-medium rounded-lg hover:bg-brand-dark transition-colors"
+                      className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover transition-colors"
                     >
                       <Plus size={13} /> New Request
                     </button>
@@ -840,7 +840,7 @@ export default function ClientPortalPage() {
                       <button
                         onClick={() => sharedUploadRef.current?.click()}
                         disabled={uploadingDoc}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-xs font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-60"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-60"
                       >
                         <Upload size={13} />
                         {uploadingDoc ? "Uploading…" : "Upload"}
@@ -1169,7 +1169,7 @@ export default function ClientPortalPage() {
                         <Button variant="plain" size="none" spinner={false}
                           onClick={handleSendMessage}
                           disabled={actionInFlight || !newMessageText.trim()}
-                          className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-xs font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                          className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50 transition-colors"
                         >
                           <MessageSquare size={12} />
                           {sendingMessage ? "Sending…" : "Send Message"}
@@ -1203,7 +1203,7 @@ export default function ClientPortalPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleCreateRequest}
               disabled={actionInFlight || !newRequest.title.trim()}
-              className="px-4 py-2 text-sm bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 font-medium"
+              className="px-4 py-2 text-sm bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 font-medium"
             >
               {savingRequest ? "Creating…" : "Create Request"}
             </Button>

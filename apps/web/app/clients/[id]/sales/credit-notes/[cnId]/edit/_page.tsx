@@ -82,7 +82,7 @@ export default function SalesCreditNotePageClient() {
           title="No customers yet"
           description="Add a customer before creating a credit note."
           action={
-            <Link href={`/clients/${clientId}/sales?tab=customers`}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={`/clients/${clientId}/sales?tab=customers`}  className="text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               Back to Sales
             </Link>
           }

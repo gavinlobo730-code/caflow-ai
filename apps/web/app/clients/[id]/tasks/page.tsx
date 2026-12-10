@@ -111,7 +111,7 @@ export default function TasksPage() {
           </CardTitle>
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 text-xs px-2.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover"
           >
             <Plus size={13} /> New task
           </button>

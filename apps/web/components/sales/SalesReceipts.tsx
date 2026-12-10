@@ -253,7 +253,7 @@ export default function Receipts({
           </button>
           <button
             onClick={() => setShowForm(true)}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
           >
             <Plus size={12} /> Record Receipt
           </button>
@@ -898,7 +898,7 @@ function ReceiptForm({
         <Button variant="plain" size="none"
           onClick={handleSave}
           disabled={saving}
-          className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50"
+          className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Record Receipt"}
         </Button>

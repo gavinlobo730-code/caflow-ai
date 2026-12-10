@@ -136,7 +136,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
                 Cancel
               </button>
               <button type="button" disabled={!asAt} onClick={() => setStep("import")}
-                      className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+                      className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
                 Choose the file…
               </button>
             </div>
@@ -206,7 +206,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
 
             <div className="flex justify-end">
               <button type="button" onClick={() => setStep("closed")}
-                      className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark">
+                      className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">
                 Done
               </button>
             </div>

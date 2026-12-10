@@ -439,7 +439,7 @@ export default function ScheduleIIIPage() {
         </div>
         <button
           onClick={() => window.print()}
-          className="flex items-center gap-2 px-4 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark transition-colors"
+          className="flex items-center gap-2 px-4 py-1.5 text-sm bg-gold text-brand-dark rounded-md hover:bg-gold-hover transition-colors"
         >
           <Printer size={15} /> Print
         </button>

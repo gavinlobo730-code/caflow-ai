@@ -1005,7 +1005,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
               <Upload size={12} /> Import
             </button>
             <Link href={`/clients/${clientId}/purchases/bills/new/edit`}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               <Plus size={12} /> New Bill
             </Link>
           </>

@@ -284,7 +284,7 @@ export default function FirmHsnLibraryPage() {
               </button>
               {mayChange && <button
                 onClick={() => setAdding(true)}
-                className="flex items-center gap-1.5 text-sm bg-brand text-white px-3.5 py-2 rounded-lg hover:bg-brand-dark whitespace-nowrap"
+                className="flex items-center gap-1.5 text-sm bg-gold text-brand-dark px-3.5 py-2 rounded-lg hover:bg-gold-hover whitespace-nowrap"
               >
                 <Plus size={15} /> Add Code
               </button>}
@@ -373,7 +373,7 @@ export default function FirmHsnLibraryPage() {
                 {q ? "No codes match your search" : filter === "archived" ? "No retired codes" : "Your library is empty"}
               </p>
               {!q && filter === "active" && mayChange && (
-                <button onClick={() => setAdding(true)} className="mt-3 text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark">
+                <button onClick={() => setAdding(true)} className="mt-3 text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">
                   Add your first code
                 </button>
               )}
@@ -504,7 +504,7 @@ function EditCodeModal({ row, onClose, onSaved, onError }: {
     <Modal title={`Edit ${row.hsn_code}`} maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button onClick={onClose} disabled={saving} className="text-sm px-3.5 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-        <Button variant="plain" size="none" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+        <Button variant="plain" size="none" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
           Save changes
         </Button>
       </>}>

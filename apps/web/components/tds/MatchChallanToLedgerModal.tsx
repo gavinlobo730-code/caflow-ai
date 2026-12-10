@@ -114,7 +114,7 @@ export function MatchChallanToLedgerModal({
                       onClick={() => onLink(c.journal_entry_id)}
                       disabled={busy}
                       aria-label={`Tie the challan to the entry of ${formatDate(c.entry_date)}${c.reference_no ? ` ${c.reference_no}` : ""}`}
-                      className="shrink-0 text-xs px-3 py-1.5 bg-brand text-white rounded-md hover:bg-brand-dark disabled:opacity-50"
+                      className="shrink-0 text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-md hover:bg-gold-hover disabled:opacity-50"
                     >
                       {busy ? "Working…" : "Tie to this entry"}
                     </Button>

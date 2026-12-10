@@ -253,7 +253,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
           </p>
         </div>
         <button onClick={() => { setForm(BLANK); regRefusal.clear(); setShowForm(true); }} disabled={busy}
-          className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1.5">
+          className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5">
           <Plus size={13} /> Add a registration
         </button>
       </div>
@@ -351,7 +351,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
               className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg" />
           </label>
           <Button variant="plain" size="none" spinner={false} onClick={saveTurnover} disabled={busy || !tvForm.fy || !tvForm.amount.trim()}
-            className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {tvSaving ? "Saving…" : "Record"}
           </Button>
         </div>
@@ -457,7 +457,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                               className="px-1.5 py-1 text-2xs border border-ps-border rounded" />
                             <Button variant="plain" size="none" spinner={false} onClick={() => handleClose(r, closing.on)}
                               disabled={busy}
-                              className="px-2 py-1 text-2xs bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-40">
+                              className="px-2 py-1 text-2xs bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-40">
                               Record
                             </Button>
                             <button onClick={() => setClosing(null)} disabled={busy}
@@ -629,7 +629,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                 Cancel
               </button>
               <Button variant="plain" size="none" spinner={false} onClick={handleSave} disabled={busy || !form.gstin.trim()}
-                className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
                 {saving ? "Adding…" : "Add"}
               </Button>
             </div>

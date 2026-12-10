@@ -98,7 +98,7 @@ export default function PurchaseBillPageClient() {
           title="No vendors yet"
           description="Add a vendor before creating a purchase bill."
           action={
-            <Link href={`/clients/${clientId}/purchases?tab=vendors`}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={`/clients/${clientId}/purchases?tab=vendors`}  className="text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               Back to Purchases
             </Link>
           }

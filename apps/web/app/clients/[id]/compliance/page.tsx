@@ -208,7 +208,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
         <div className="flex justify-between items-center">
           <CardTitle className="text-sm">Government Notices ({notices.length})</CardTitle>
           <button onClick={() => setShowExtract(!showExtract)}
-            className="text-xs px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-xs px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + Extract Notice
           </button>
         </div>
@@ -226,7 +226,7 @@ function NoticesSection({ clientId }: { clientId: string }) {
             )}
             <div className="flex gap-2">
               <Button variant="plain" size="none" spinner={false} onClick={extract} disabled={extracting || !noticeText}
-                className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+                className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
                 {extracting ? "Extracting…" : "Extract"}
               </Button>
               <button onClick={() => { setShowExtract(false); setExtractError(null); }} className="px-3 py-1 border rounded text-sm">Cancel</button>

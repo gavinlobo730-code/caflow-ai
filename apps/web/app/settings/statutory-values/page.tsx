@@ -260,7 +260,7 @@ export default function StatutoryValuesPage() {
           actions={mayChange ? (
             <button
               onClick={() => { if (showForm) return; reset(); refusal.clear(); setShowForm(true); }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover"
             >
               <Plus size={15} />Record a notification
             </button>
@@ -400,7 +400,7 @@ export default function StatutoryValuesPage() {
               <button onClick={() => setShowForm(false)} disabled={saving}
                 className="px-4 py-1.5 text-sm text-ps-label hover:bg-ps-bg rounded-lg disabled:opacity-50">Cancel</button>
               <Button variant="plain" size="none" spinner={false} onClick={save} disabled={actionInFlight}
-                className="px-4 py-1.5 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                className="px-4 py-1.5 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50">
                 {saving ? "Saving…" : "Record"}
               </Button>
             </>}>

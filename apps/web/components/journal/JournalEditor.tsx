@@ -723,7 +723,7 @@ export function JournalEditor({
             {isPosted ? (
               <Button variant="plain" size="none" flight={flight}
                       onClick={() => handleSave("correct")} disabled={saving || !isBalanced}
-                      className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 max-sm:px-3">
+                      className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40 max-sm:px-3">
                 {saving ? "Saving…" : "Save Correction"}
               </Button>
             ) : (
@@ -736,7 +736,7 @@ export function JournalEditor({
                 {mayPost ? (
                   <Button variant="plain" size="none" flight={flight}
                           onClick={() => handleSave("post")} disabled={saving || !isBalanced}
-                          className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 max-sm:px-3">
+                          className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40 max-sm:px-3">
                     {saving ? "Saving…" : "Post Entry"}
                   </Button>
                 ) : (

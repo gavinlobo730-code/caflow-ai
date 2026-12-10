@@ -806,7 +806,7 @@ export default function OnboardingPage() {
             <div className="mb-3 space-y-2">
               <Button
                 variant="plain" size="none" onClick={() => emailNewLink()} disabled={linkSending || linkWait > 0}
-                className="w-full bg-brand text-white text-sm font-medium py-2 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                className="w-full bg-gold text-brand-dark text-sm font-medium py-2 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
               >
                 {linkSending ? "Sending…" : linkWait > 0 ? `Email me a new link (wait ${linkWait}s)` : "Email me a new link"}
               </Button>
@@ -820,7 +820,7 @@ export default function OnboardingPage() {
           <div className="flex flex-col gap-2">
             <Link
               href="/signup"
-              className="flex items-center justify-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+              className="flex items-center justify-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
             >
               Start a new sign-up
             </Link>
@@ -856,7 +856,7 @@ export default function OnboardingPage() {
             <Button
               variant="plain" size="none"
               onClick={() => { clearSignupStash(browserStorage()); router.replace("/"); }}
-              className="flex items-center justify-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+              className="flex items-center justify-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
             >
               {existingFirmName ? `Continue to ${existingFirmName}` : "Continue to my practice"}
             </Button>
@@ -975,7 +975,7 @@ export default function OnboardingPage() {
                     <button
                       onClick={verifyAndSetPassword}
                       disabled={reauthSending || reauthOtp.length < 8}
-                      className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                      className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
                     >
                       {reauthSending ? "Verifying…" : "Verify & Set Password"}
                       {!reauthSending && <ChevronRight size={14} />}
@@ -1002,7 +1002,7 @@ export default function OnboardingPage() {
                   <button
                     onClick={carryOn ? continueWithSetPassword : savePassword}
                     disabled={!passwordStepButtonEnabled({ passwordSet: pwSet, pw, pw2, saving, needsReauth })}
-                    className="flex items-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                    className="flex items-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
                   >
                     {saving ? "Saving…" : carryOn ? "Continue" : "Set Password & Continue"}
                     {!saving && <ChevronRight size={16} />}
@@ -1126,7 +1126,7 @@ export default function OnboardingPage() {
               <Button variant="plain" size="none"
                 onClick={saveFirmProfile}
                 disabled={actionInFlight}
-                className="flex items-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                className="flex items-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
               >
                 {saving ? "Setting up your workspace…" : "Continue"}
                 {!saving && <ChevronRight size={16} />}
@@ -1203,7 +1203,7 @@ export default function OnboardingPage() {
                 </Button>
                 <Button variant="plain" size="none"
                   onClick={finish}
-                  className="flex items-center gap-2 px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+                  className="flex items-center gap-2 px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
                 >
                   {hsnAddedCount > 0 ? "Finish setup" : "Continue"}
                   <ChevronRight size={16} />

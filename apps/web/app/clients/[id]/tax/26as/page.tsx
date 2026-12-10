@@ -439,7 +439,7 @@ export default function Form26ASPage() {
           <Button variant="plain" size="none" spinner={false}
             onClick={handleReconcile}
             disabled={actionInFlight}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
             {reconciling ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />}
             Run Reconciliation
@@ -498,7 +498,7 @@ export default function Form26ASPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleUploadAndParse}
               disabled={actionInFlight || !rawText.trim()}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50 flex items-center gap-1"
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50 flex items-center gap-1"
             >
               {uploading && <Loader2 size={10} className="animate-spin" />}
               Upload &amp; Parse
