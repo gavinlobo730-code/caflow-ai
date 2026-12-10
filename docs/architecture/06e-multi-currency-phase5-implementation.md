@@ -70,8 +70,8 @@ reports reconcile with the General Ledger.
 
 ## Dashboard & UX (Task 4)
 
-`apps/web` — an **FX Reports** card in the client accounting workspace's Reports hub
-(`app/clients/[id]/accounting/page.tsx`, Reports tab → Foreign Currency) with five views
+`apps/web` — a **Foreign currency** report on the client's Reports page (`components/reports/ClientFxReports.tsx`,
+opened at `/clients/<id>/reports?view=fx`; it was the Accounting tab's Reports part until POST-A-680) with five views
 (Exposure, Realized, Unrealized, Open Balances, Rate Audit), a currency filter, currency badges,
 exchange-rate display, coloured gain/loss (FX adjustment) indicators, foreign balance indicators
 and revaluation history. The card is shown **only when `GET /api/currencies/policy` reports
@@ -120,7 +120,7 @@ bank revaluation) + a supporting index. No existing column removed/altered. Appl
 - **Admin (enable MC):** set env `MULTI_CURRENCY_ENABLED`; mark the firm entitled; enable the client
   (functional currency INR). Seed the required `currencies` and `fx_rates`.
 - **User (transact & report):** create foreign documents (Phase 3), settle them (Phase 4 realized
-  FX), run period-end revaluation (Phase 4/5). Open Accounting → Reports → FX Reports for exposure, realized /
+  FX), run period-end revaluation (Phase 4/5). Open the client's Reports, then Analysis, then Foreign currency for exposure, realized /
   unrealized FX, rate audit and open foreign balances; statements and aging show foreign + base
   outstanding. Foreign bank accounts are created from Banks with a currency and revalue at period end.
 

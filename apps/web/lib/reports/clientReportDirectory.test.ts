@@ -1,0 +1,99 @@
+/**
+ * The client's Reports page is the one place a client's reports are listed (POST-A-680). These tests hold the list to
+ * three things: it finds a report by the words a CA uses, a star keeps a report at the top in a stable order, and every
+ * entry opens a screen and a tab that exist today, so nothing on the page is a link to something planned.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  REPORT_GROUPS, groupsFor, searchGroups, favouriteReports, toggleFavourite, readFavourites, favouritesKey,
+} from "./clientReportDirectory.ts";
+
+const WEB = path.join(import.meta.dirname, "..", "..");
+const CLIENT_APP = path.join(WEB, "app", "clients", "[id]");
+const ids = (gs: { reports: { id: string }[] }[]) => gs.flatMap((g) => g.reports.map((r) => r.id));
+
+test("the groups carry the owner's ten headings, in his order, with the two the old page also needed", () => {
+  const titles = REPORT_GROUPS.map((g) => g.title);
+  const owners = ["Financial statements", "Who owes you", "What you owe", "GST", "TDS", "Payroll", "Inventory",
+    "Fixed assets", "Analysis", "Export and share"];
+  assert.deepEqual(titles.filter((t) => owners.includes(t)), owners);
+  assert.deepEqual(titles.filter((t) => !owners.includes(t)), ["Books and ledgers", "Income tax"]);
+});
+
+test("every report has its own id", () => {
+  const all = ids(REPORT_GROUPS);
+  assert.equal(new Set(all).size, all.length);
+});
+
+test("an empty search is every group, and a search keeps only the reports with every word", () => {
+  assert.deepEqual(searchGroups(REPORT_GROUPS, "   "), REPORT_GROUPS);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "gstr-3b")), ["gstr3b"]);
+  // A description counts as well as a name: the analysis and the export both work from the balance sheet.
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "BALANCE sheet")), ["bs", "statement-analysis", "export-share"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "debtors")), ["ar-ageing", "customer-statements"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "pdc")), ["pdc-received", "pdc-issued"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "ageing payables")), ["ap-ageing"]);
+  assert.deepEqual(searchGroups(REPORT_GROUPS, "nothing is called this"), []);
+});
+
+test("a group's heading finds its reports, and a statute finds the report it governs", () => {
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "who owes")), ["ar-ageing", "customer-statements", "overdue-interest", "pdc-received"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "§44")), ["gstr9"]);
+});
+
+test("the foreign-currency report is listed only for a client with those books switched on", () => {
+  assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("fx"));
+  assert.ok(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true })).includes("fx"));
+  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).length, ids(REPORT_GROUPS).length - 1);
+});
+
+test("the starred reports come back in the directory's order, and a star toggles", () => {
+  assert.deepEqual(favouriteReports(REPORT_GROUPS, ["gstr3b", "pl", "gone-report"]).map((r) => r.id), ["pl", "gstr3b"]);
+  assert.deepEqual(toggleFavourite(["pl"], "gstr3b"), ["pl", "gstr3b"]);
+  assert.deepEqual(toggleFavourite(["pl", "gstr3b"], "pl"), ["gstr3b"]);
+});
+
+test("what the browser stored is read back as a list of ids or nothing", () => {
+  assert.deepEqual(readFavourites(null), []);
+  assert.deepEqual(readFavourites("not json"), []);
+  assert.deepEqual(readFavourites('{"pl":true}'), []);
+  assert.deepEqual(readFavourites('["pl", 3, "pl", "bs"]'), ["pl", "bs"]);
+  assert.equal(favouritesKey("u1"), "practicesync.reportFavourites.u1");
+  assert.notEqual(favouritesKey("u1"), favouritesKey("u2"));
+});
+
+/** The page a client-relative address opens, and the tab or view it names. */
+function target(href: string): { page: string; key: "tab" | "view" | null; value: string | null } {
+  const [p, q] = href.split("?");
+  const params = new URLSearchParams(q ?? "");
+  const key = params.has("tab") ? "tab" : params.has("view") ? "view" : null;
+  return { page: path.join(CLIENT_APP, p, "page.tsx"), key, value: key ? params.get(key) : null };
+}
+
+test("every entry opens a screen that exists, and a tab or view that screen has", () => {
+  for (const g of REPORT_GROUPS) {
+    for (const r of g.reports) {
+      assert.ok(!r.href.startsWith("/"), `${r.id}: an address relative to the client`);
+      const t = target(r.href);
+      assert.ok(fs.existsSync(t.page), `${r.id}: ${r.href} names no page`);
+      if (t.key === "tab") {
+        const src = fs.readFileSync(t.page, "utf8");
+        assert.match(src, new RegExp(`id: "${t.value}"`), `${r.id}: ${path.relative(WEB, t.page)} has no "${t.value}" tab`);
+      }
+      if (t.key === "view") {
+        const src = fs.readFileSync(t.page, "utf8");
+        assert.match(src, new RegExp(`view === "${t.value}"`), `${r.id}: the Reports page has no "${t.value}" view`);
+      }
+    }
+  }
+});
+
+test("the Accounting tab has no Reports tab of its own and sends its old address to the Reports page", () => {
+  const src = fs.readFileSync(path.join(CLIENT_APP, "accounting", "page.tsx"), "utf8");
+  assert.doesNotMatch(src, /id: "reports"/);
+  assert.doesNotMatch(src, /function (FinancialReports|FXReports)\b/);
+  assert.match(src, /urlTab === "reports"[^\n]*replace\(`\/clients\/\$\{clientId\}\/reports\?view=export`\)/);
+});

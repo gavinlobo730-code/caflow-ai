@@ -53,7 +53,8 @@ const BANKING = path.join(__dirname, "..", "components", "banking");
 const TAB = path.join(BANKING, "EntriesTab.tsx");
 const MODAL = path.join(BANKING, "EntryDetailModal.tsx");
 const SHELL = path.join(__dirname, "..", "app", "clients", "[id]", "bank", "page.tsx");
-const REPORTS_INDEX = path.join(__dirname, "..", "app", "clients", "[id]", "reports", "page.tsx");
+// The client's Reports page lists its reports from one module since POST-A-680.
+const REPORTS_INDEX = path.join(__dirname, "..", "lib", "reports", "clientReportDirectory.ts");
 const BANK_BOOK_REPORT = path.join(__dirname, "..", "app", "clients", "[id]", "reports", "bank-book", "page.tsx");
 
 const tab = () => fs.readFileSync(TAB, "utf8");

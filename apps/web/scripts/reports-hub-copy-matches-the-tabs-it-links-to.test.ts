@@ -13,7 +13,8 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const HUB = fs.readFileSync(path.join(WEB, "app/clients/[id]/reports/page.tsx"), "utf8");
+// The hub's cards are listed in one module since POST-A-680; the page draws them.
+const HUB = fs.readFileSync(path.join(WEB, "lib/reports/clientReportDirectory.ts"), "utf8");
 const ACCOUNTING = fs.readFileSync(path.join(WEB, "app/clients/[id]/accounting/page.tsx"), "utf8");
 
 test("the Accounts tab really does render no balance column, which is the premise of the next test", () => {

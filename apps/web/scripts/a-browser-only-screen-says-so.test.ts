@@ -62,6 +62,11 @@ const CONVENIENCE_ONLY: Record<string, string> = {
     "A chat transcript with a TTL, purged on expiry. Nothing depends on it and " +
     "every answer is reproducible by asking again — losing it costs a scroll, " +
     "not a record.",
+  "app/clients/[id]/reports/page.tsx":
+    "Which reports a person starred, so they sit at the top of a client's " +
+    "Reports page (POST-A-680). A preference about the screen, one list per " +
+    "signed-in person, and the page says the stars are kept in this browser. " +
+    "Losing it costs re-starring, never a figure or a record.",
   "app/notifications/whatsapp/page.tsx":
     "The last 20 messages SENT FROM THIS BROWSER, as a convenience for reusing " +
     "one. It is not the delivery record and nothing reads it back: the send " +

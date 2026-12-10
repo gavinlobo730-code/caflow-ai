@@ -24,7 +24,8 @@ import { join } from "node:path";
 // under the real runner — the sibling guards all use this form.
 const ROOT = join(import.meta.dirname, "..");
 const PANEL = readFileSync(join(ROOT, "components/accounting/FxRevaluationPanel.tsx"), "utf8");
-const PAGE = readFileSync(join(ROOT, "app/clients/[id]/accounting/page.tsx"), "utf8");
+// The FX reports moved from the Accounting screen to the client's Reports page (POST-A-680).
+const PAGE = readFileSync(join(ROOT, "components/reports/ClientFxReports.tsx"), "utf8");
 const API = readFileSync(join(ROOT, "lib/api/index.ts"), "utf8");
 
 test("the panel asks the server for the plan and never builds one", () => {

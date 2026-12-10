@@ -118,7 +118,8 @@ test("the payroll Outputs tab says a failed read of the runs and does not call i
 });
 
 test("the Shared Reports list reads its error and says it", () => {
-  const src = read("app/clients/[id]/accounting/page.tsx");
+  // Moved from the Accounting screen to the client's Reports page (POST-A-680).
+  const src = read("components/reports/ExportAndShare.tsx");
   assert.match(src, /const \{ data, error \} = await supabase\.from\("shared_reports"\)/);
   assert.match(src, /sharedFailed \? \(\s*<ErrorState/);
 });

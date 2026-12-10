@@ -82,7 +82,8 @@ test("the editors and pages take the exponent from the master they already load"
 });
 
 test("the FX report rows carry the server's exponent into the formatting", () => {
-  const s = fs.readFileSync(path.join(ROOT, "app/clients/[id]/accounting/page.tsx"), "utf8");
+  // The FX reports moved out of the Accounting tab to the client's Reports page (POST-A-680).
+  const s = fs.readFileSync(path.join(ROOT, "components/reports/ClientFxReports.tsx"), "utf8");
   for (const field of ["receivable_foreign_minor", "payable_foreign_minor", "bank_foreign_minor", "net_foreign_minor"]) {
     assert.match(s, new RegExp(`formatMoney\\(r\\.${field}, r\\.currency, r\\.minor_unit\\)`), field);
   }
