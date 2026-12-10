@@ -63,33 +63,33 @@ function Collections() {
         icon={<Wallet size={18} className="text-brand" />}
         title="Collections"
         actions={
-          <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+          <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
             <RefreshCw size={13} /> Refresh
           </button>
         }
         className="mb-5"
       />
 
-      {msg && <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-blue-50 text-blue-700">{msg}</div>}
+      {msg && <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-brand-surface text-brand">{msg}</div>}
 
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <p className="text-2xs text-gray-500 uppercase">Overdue</p>
-          <p className="text-lg font-semibold text-red-600 tabular-nums mt-1">{formatPaise(dash?.overdue_paise ?? 0)}</p>
+      <div className="grid grid-cols-3 max-sm:grid-cols-1 gap-3 mb-5">
+        <div className="bg-white rounded-xl border border-ps-border p-4">
+          <p className="text-2xs text-ps-hint uppercase">Overdue</p>
+          <p className="text-lg font-semibold text-state-problem tabular-nums mt-1">{formatPaise(dash?.overdue_paise ?? 0)}</p>
           <p className="text-2xs text-ps-hint">{dash?.overdue_count ?? 0} invoice(s)</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <p className="text-2xs text-gray-500 uppercase">Total receivable</p>
+        <div className="bg-white rounded-xl border border-ps-border p-4">
+          <p className="text-2xs text-ps-hint uppercase">Total receivable</p>
           <p className="text-lg font-semibold text-brand tabular-nums mt-1">{formatPaise(dash?.total_receivable_paise ?? 0)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-gray-200 p-4">
-          <p className="text-2xs text-gray-500 uppercase">Collected (cash)</p>
+        <div className="bg-white rounded-xl border border-ps-border p-4">
+          <p className="text-2xs text-ps-hint uppercase">Collected (cash)</p>
           <p className="text-lg font-semibold text-state-ready tabular-nums mt-1">{formatPaise(dash?.collected_cash_paise ?? 0)}</p>
         </div>
       </div>
 
       {/* POST-A-099: the figures above are totals; the invoices behind them are listed, most overdue first, on AR Aging. */}
-      <p className="text-xs text-gray-500 mb-4">
+      <p className="text-xs text-ps-hint mb-4">
         The invoices behind the overdue and receivable figures are listed, most overdue first, on{" "}
         <Link href="/practice/ar" className="underline hover:text-brand">AR Aging</Link>. Each opens in the practice&apos;s
         own books, where a receipt against it is recorded.
@@ -97,7 +97,7 @@ function Collections() {
 
       <div className="flex gap-3">
         <Button variant="plain" size="none" onClick={() => run("sweep")} disabled={busy}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-brand hover:bg-ps-bg disabled:opacity-50">
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-ps-border text-sm text-brand hover:bg-ps-bg disabled:opacity-50">
           <Activity size={14} /> Run overdue sweep
         </Button>
         <Button variant="plain" size="none" onClick={() => run("followups")} disabled={busy}

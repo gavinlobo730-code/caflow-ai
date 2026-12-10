@@ -264,7 +264,12 @@ const HEX_BUDGET = 0;
 // Soon"; an invoice template's style is a category written in words and is one quiet chip; the audit log's action chips say
 // added (`ready`), changed (`working`), removed (`problem`), approved (`brand`) and suspended (`attention`); a page's icon is
 // the brand's.
-const NAMED_COLOUR_BUDGET = 1839;
+// 1,839 → 1,742 ON 10-12-2026, the My practice screens, the practice's overview, compliance, collections, billing, receivables,
+// revenue and instructions pages and the Partner-only guard (97 sites, POST-A-143). Nearly all of it was Tailwind's greys,
+// mapped by role (a label `ps-label`, a hint `ps-hint`, a rule `ps-border`); a "—" and "0 overdue" drawn in gray-300 (1.5:1 on
+// white) are `ps-hint` and readable now; an overdue figure is `problem`, the "due this month" count `working`, and a notice
+// band is the brand surface.
+const NAMED_COLOUR_BUDGET = 1742;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

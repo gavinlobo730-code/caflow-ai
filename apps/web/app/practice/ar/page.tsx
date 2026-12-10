@@ -86,16 +86,16 @@ function ARDashboard() {
         icon={<ClipboardList size={18} className="text-brand" />}
         title="AR Aging"
         actions={
-          <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+          <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
             <RefreshCw size={13} /> Refresh
           </button>
         }
         className="mb-5"
       />
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-2xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
+            <tr className="text-left text-2xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
               <th className="px-4 py-2.5 font-medium">Bucket</th>
               <th className="px-4 py-2.5 font-medium text-right">Outstanding</th>
               <th className="px-4 py-2.5 font-medium text-right">Invoices</th>
@@ -120,7 +120,7 @@ function ARDashboard() {
                       ) : label}
                     </td>
                     <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(buckets[key]?.paise ?? 0)}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-gray-500">{count}</td>
+                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-hint">{count}</td>
                   </tr>
                   {isOpen && listed && (
                     <tr id={`ar-bucket-${key}`} className="border-b border-ps-border bg-ps-bg">
@@ -143,11 +143,11 @@ function ARDashboard() {
           </tfoot>
         </table>
       </div>
-      <p className="text-xs text-gray-500 mt-3">
-        Overdue: <span className="font-medium text-red-600">{formatPaise(aging?.overdue_paise ?? 0)}</span>
+      <p className="text-xs text-ps-hint mt-3">
+        Overdue: <span className="font-medium text-state-problem">{formatPaise(aging?.overdue_paise ?? 0)}</span>
         {" "}across {aging?.overdue_count ?? 0} invoice(s). Aging is due-date based, computed server-side.
       </p>
-      <div className="text-xs text-gray-500 mt-3">
+      <div className="text-xs text-ps-hint mt-3">
         {practiceInvoicesHref && practiceReceiptsHref ? (
           <p>
             The invoices behind these figures are worked in the practice&apos;s own books:{" "}
@@ -177,7 +177,7 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
       <div className="ps-table-scroll">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-left text-gray-500">
+            <tr className="text-left text-ps-hint">
               <th className="py-1 font-medium">Invoice</th>
               <th className="py-1 font-medium">Customer</th>
               <th className="py-1 font-medium">Ageing from</th>
@@ -205,11 +205,11 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
         </table>
       </div>
       {truncated && (
-        <p className="text-gray-500">
+        <p className="text-ps-hint">
           Showing the {invoices.length} {bucketKey === "not_due" ? "soonest due" : "most overdue"} of the {count} invoices in this bucket.
         </p>
       )}
-      {!namesRead && <p className="text-gray-500">The customers&apos; names could not be read this time. Refresh to try again.</p>}
+      {!namesRead && <p className="text-ps-hint">The customers&apos; names could not be read this time. Refresh to try again.</p>}
     </div>
   );
 }
