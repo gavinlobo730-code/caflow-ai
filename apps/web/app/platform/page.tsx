@@ -385,7 +385,7 @@ export default function PlatformAdminPage() {
           emptyTitle="No firms yet"
           rowActions={(f) => (
             <div className="flex items-center justify-end gap-3 flex-wrap text-xs">
-              <button disabled={actionInFlight} onClick={() => view(f)} className="text-blue-600 hover:underline">View</button>
+              <button disabled={actionInFlight} onClick={() => view(f)} className="text-link hover:underline">View</button>
               {f.status === "active" && <Button variant="plain" size="none" onClick={() => suspend(f)} disabled={busy} className="text-state-attention hover:underline flex items-center gap-1"><Ban size={11} /> Suspend</Button>}
               {f.status === "suspended" && <Button variant="plain" size="none" onClick={() => unsuspend(f)} disabled={busy} className="text-green-700 hover:underline flex items-center gap-1"><RotateCcw size={11} /> Unsuspend</Button>}
               {f.status !== "deleted" && <Button variant="plain" size="none" onClick={() => softDelete(f)} disabled={busy} className="text-red-600 hover:underline flex items-center gap-1"><Trash2 size={11} /> Delete</Button>}

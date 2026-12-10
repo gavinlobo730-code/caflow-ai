@@ -376,7 +376,7 @@ function DeadlinesContent() {
       key: "client", header: "Client", sticky: true, hideable: false, sortable: true, searchable: true,
       accessor: (r) => clientMap[r.client_id] ?? r.client_id.slice(0, 8),
       render: (r) => (
-        <Link href={`/clients/${r.client_id}`} className="font-medium text-blue-600 hover:underline">
+        <Link href={`/clients/${r.client_id}`} className="font-medium text-link hover:underline">
           {clientMap[r.client_id] ?? r.client_id.slice(0, 8)}
         </Link>
       ),
@@ -650,7 +650,7 @@ function DeadlinesContent() {
             {r.filing_status !== "filed" && r.filing_status !== "na" && (
               <button
                 onClick={() => { setFilingError(null); setMarkFiled({ id: r.id, arn: r.arn_number ?? "", label: obligationLabel(r, clientMap) }); }}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                className="text-xs text-link hover:underline flex items-center gap-1"
               >
                 <CheckCircle size={12} /> Mark Filed
               </button>
@@ -663,7 +663,7 @@ function DeadlinesContent() {
             {r.filing_status === "filed" && canReopen && reopenRule.types.includes(r.compliance_type) && (
               <button
                 onClick={() => { setReopenError(null); setReopen({ id: r.id, label: obligationLabel(r, clientMap) }); }}
-                className="text-xs text-blue-600 hover:underline"
+                className="text-xs text-link hover:underline"
               >
                 Reopen
               </button>
@@ -675,7 +675,7 @@ function DeadlinesContent() {
                   setRequiredForm({ id: r.id, label: obligationLabel(r, clientMap), required: r.filing_status === "na",
                     obligationType: r.compliance_type });
                 }}
-                className="text-xs text-blue-600 hover:underline"
+                className="text-xs text-link hover:underline"
               >
                 {r.filing_status === "na" ? "Required again"
                   : NO_TAX_DEDUCTED_TYPES.includes(r.compliance_type) ? "No tax deducted" : "Not required"}
@@ -683,7 +683,7 @@ function DeadlinesContent() {
             )}
             <Link
               href={`/clients/${r.client_id}`}
-              className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+              className="text-xs text-link hover:underline flex items-center gap-1"
             >
               <ExternalLink size={11} /> Open Client
             </Link>

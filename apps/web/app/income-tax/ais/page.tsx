@@ -558,7 +558,7 @@ export default function AISPage() {
                             <Button variant="plain" size="none"
                               onClick={() => { return saveWorking(line, "explained"); }}
                               disabled={busy}
-                              className="ml-2 text-3xs text-blue-600 hover:underline disabled:opacity-40"
+                              className="ml-2 text-3xs text-link hover:underline disabled:opacity-40"
                             >
                               Explained
                             </Button>

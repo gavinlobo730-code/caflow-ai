@@ -246,7 +246,7 @@ export default function StatutoryValuesPage() {
       <div className="p-6 max-w-ps-data mx-auto">
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
-          icon={<Scale size={18} className="text-indigo-500" />}
+          icon={<Scale size={18} className="text-brand" />}
           title="Statutory values"
           subtitle={
             <>
@@ -314,7 +314,7 @@ export default function StatutoryValuesPage() {
                           <p className="text-sm font-semibold text-ps-ink">
                             {first.state} — effective {first.effective_from}
                             {first.basis === "half_yearly" && (
-                              <span className="ml-2 text-3xs font-medium text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded">
+                              <span className="ml-2 text-3xs font-medium text-brand bg-brand-surface px-1.5 py-0.5 rounded">
                                 half-yearly
                               </span>
                             )}
@@ -458,7 +458,7 @@ export default function StatutoryValuesPage() {
                       Bands — must start at ₹0, meet end to start, and leave the last &quot;To&quot; blank
                     </label>
                     <button type="button" onClick={() => setBands(b => [...b, { ...EMPTY_BAND }])}
-                      className="text-2xs text-indigo-600 hover:underline">+ band</button>
+                      className="text-2xs text-link hover:underline">+ band</button>
                   </div>
                   {/* A phone puts each band on two lines (from and to, then the tax and its remove button): three amount boxes in a
                       row do not fit a dialog 328 pixels wide, and the dialog scrolled sideways (POST-B-280). On any touch screen

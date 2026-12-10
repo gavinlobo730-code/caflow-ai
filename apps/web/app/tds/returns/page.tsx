@@ -403,7 +403,7 @@ export default function TDSReturnsPage() {
               {(["summary", "deductees", "challans", "keying", "json"] as const).map(t => (
                 <button key={t} onClick={() => setTab(t)}
                   className={`px-4 py-3 text-sm font-medium capitalize transition-colors ${
-                    tab === t ? "border-b-2 border-brand text-blue-600" : "text-ps-label hover:text-ps-body"
+                    tab === t ? "border-b-2 border-brand text-brand" : "text-ps-label hover:text-ps-body"
                   }`}>
                   {t === "keying" ? "Keying sheet" : t}
                 </button>

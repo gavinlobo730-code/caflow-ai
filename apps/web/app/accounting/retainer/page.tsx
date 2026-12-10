@@ -471,7 +471,7 @@ export default function RetainerPage() {
                             booleans kept in one browser. */}
                         <Link
                           href={`/clients/${client.id}/compliance`}
-                          className="text-xs text-blue-600 hover:text-blue-800 inline-flex items-center gap-1"
+                          className="text-xs text-link hover:text-link-hover inline-flex items-center gap-1"
                         >
                           View <ExternalLink size={11} />
                         </Link>
@@ -480,7 +480,7 @@ export default function RetainerPage() {
                         <div className="flex items-center gap-3">
                           <button
                             onClick={() => setModalClient(client)}
-                            className="text-xs text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap flex items-center gap-1"
+                            className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap flex items-center gap-1"
                           >
                             {sched ? <Pencil className="w-3 h-3" /> : <Plus className="w-3 h-3" />}
                             {sched ? "Edit" : "Set"} retainer

@@ -165,7 +165,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
               It is a draft: give it its invoice number, check it and issue it from your practice&apos;s invoices. Deleting the
               draft puts this time back on the unbilled list.
             </p>
-            {draftHref && <p className="mt-3"><Link href={draftHref} className="text-sm text-blue-700 hover:underline">Open the draft invoice</Link></p>}
+            {draftHref && <p className="mt-3"><Link href={draftHref} className="text-sm text-link hover:underline">Open the draft invoice</Link></p>}
           </div>
         ) : entries.length === 0 ? (
           <p className="text-sm text-ps-hint">This client has no unbilled billable time.</p>

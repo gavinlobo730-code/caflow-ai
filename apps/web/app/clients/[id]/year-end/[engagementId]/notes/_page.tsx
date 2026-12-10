@@ -285,7 +285,7 @@ export default function NotesPage() {
                           {!isEditing && (
                             <button
                               onClick={() => setEditContent((prev) => ({ ...prev, [note.id]: note.content ?? "" }))}
-                              className="text-xs text-blue-600 hover:underline"
+                              className="text-xs text-link hover:underline"
                             >
                               Edit
                             </button>

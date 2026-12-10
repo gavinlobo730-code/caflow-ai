@@ -349,7 +349,7 @@ function MappedIpCheck({ runId }: { runId: string }) {
     <div className="border-t border-ps-border pt-3">
       {!open ? (
         <button onClick={() => setOpen(true)}
-          className="text-2xs text-blue-700 hover:underline">
+          className="text-2xs text-link hover:underline">
           Check against ESIC&rsquo;s mapped list first →
         </button>
       ) : (

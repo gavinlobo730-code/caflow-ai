@@ -1145,7 +1145,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                                 onClick={() => downloadSlipPdf(s.id)}
                                 disabled={slipPdfBusy === s.id}
                                 title="Download this employee's payslip as a PDF"
-                                className="flex items-center gap-1 text-2xs text-blue-600 hover:text-blue-800 disabled:opacity-50"
+                                className="flex items-center gap-1 text-2xs text-link hover:text-link-hover disabled:opacity-50"
                               >
                                 <Download size={11} /> {slipPdfBusy === s.id ? "…" : "PDF"}
                               </button>

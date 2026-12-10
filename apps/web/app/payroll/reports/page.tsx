@@ -824,7 +824,7 @@ function CtcTab({ runs, employees }: { runs: PayrollRun[]; employees: Employee[]
                   <td className="py-3 px-4 text-right font-mono text-blue-700">+ {formatPaise(totals.employerEsi)}</td>
                   <td className="py-3 px-4 text-right font-mono text-blue-700">+ {formatPaise(totals.edli)}</td>
                   <td className="py-3 px-4 text-right font-mono text-blue-700">+ {formatPaise(totals.admin)}</td>
-                  <td className="py-3 px-4 text-right font-mono text-indigo-800 bg-blue-500/[0.08]">{formatPaise(totals.totalCtc)}</td>
+                  <td className="py-3 px-4 text-right font-mono text-brand bg-blue-500/[0.08]">{formatPaise(totals.totalCtc)}</td>
                 </tr>
               </tbody>
             </table>

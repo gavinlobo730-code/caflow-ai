@@ -70,7 +70,7 @@ const CATEGORY_COLORS: Record<string, string> = {
   compliance:   "bg-orange-100 text-orange-700",
   health:       "bg-pink-100 text-pink-700",
   relationship: "bg-cyan-100 text-cyan-700",
-  lifecycle:    "bg-indigo-100 text-indigo-700",
+  lifecycle:    "bg-brand-surface text-brand",
   income_tax:   "bg-yellow-100 text-yellow-700",
   payroll:      "bg-teal-100 text-teal-700",
   mca:          "bg-rose-100 text-rose-700",

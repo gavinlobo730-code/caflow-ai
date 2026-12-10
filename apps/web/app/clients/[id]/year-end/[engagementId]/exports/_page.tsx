@@ -337,7 +337,7 @@ export default function ExportsPage() {
                       <button
                         onClick={() => handleDownload(exp)}
                         disabled={downloadingId === exp.id}
-                        className="flex items-center gap-1 text-xs text-blue-600 hover:underline disabled:opacity-50"
+                        className="flex items-center gap-1 text-xs text-link hover:underline disabled:opacity-50"
                       >
                         {downloadingId === exp.id ? <Loader2 size={11} className="animate-spin" /> : <Download size={11} />} Download
                       </button>

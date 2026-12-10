@@ -1038,7 +1038,7 @@ export default function GSTPage() {
             ) : f.status !== "Filed" ? (
               <button
                 onClick={() => openMarkFiledModal(f)}
-                className="text-xs text-blue-600 hover:text-blue-800 font-medium whitespace-nowrap"
+                className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap"
               >
                 Mark as Filed
               </button>

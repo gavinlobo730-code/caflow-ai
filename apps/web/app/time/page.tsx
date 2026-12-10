@@ -336,7 +336,7 @@ export default function TimeTrackingPage() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={`px-4 py-2 text-sm font-medium border-b-2 -mb-px ${
-                tab === id ? "border-brand text-blue-600" : "border-transparent text-ps-label hover:text-ps-body"
+                tab === id ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"
               }`}
             >
               {label}

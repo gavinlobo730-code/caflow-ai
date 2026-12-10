@@ -500,7 +500,7 @@ export default function DebitNotes({ clientId, financialYear, onFinancialYearCha
               <Button variant="plain" size="none" spinner={false}
                 onClick={() => issueDebitNote(d.id)}
                 disabled={issuingId === d.id}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
+                className="text-xs text-link hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
               >
                 {issuingId === d.id ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle size={11} />} Issue
               </Button>

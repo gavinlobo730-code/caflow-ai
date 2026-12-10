@@ -1619,7 +1619,7 @@ export default function TaxComputationPage() {
                         </p>
                         <button type="button"
                           onClick={() => setPresVehicles(v => [...v, { weight: "", months: "12" }])}
-                          className="text-2xs text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                          className="text-2xs text-link hover:text-link-hover flex items-center gap-1">
                           <Plus className="w-3 h-3" /> Add carriage
                         </button>
                       </div>
@@ -2002,7 +2002,7 @@ export default function TaxComputationPage() {
                         description: "", amount: "", pct: 50,
                         subjectToLimit: true, paidInCash: "",
                       }])}
-                      className="text-2xs text-blue-600 hover:text-blue-700 flex items-center gap-1">
+                      className="text-2xs text-link hover:text-link-hover flex items-center gap-1">
                       <Plus className="w-3 h-3" /> Add donation
                     </button>
                   </div>
@@ -2516,7 +2516,7 @@ export default function TaxComputationPage() {
             {!showDisallForm ? (
               <button
                 onClick={() => setShowDisallForm(true)}
-                className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                className="flex items-center gap-1 text-xs text-link hover:underline"
               >
                 <Plus size={12} /> Add Disallowance
               </button>

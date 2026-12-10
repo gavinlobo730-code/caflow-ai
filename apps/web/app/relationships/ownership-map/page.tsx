@@ -241,7 +241,7 @@ export default function OwnershipMapPage() {
                               <span className="text-sm text-gray-700">
                                 {r.client_name ?? r.client_id}
                               </span>
-                              <Badge className="bg-indigo-100 text-indigo-700 text-xs">
+                              <Badge className="bg-brand-surface text-brand text-xs">
                                 {r.role_type}
                               </Badge>
                             </div>

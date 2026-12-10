@@ -239,7 +239,7 @@ function Billing() {
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(s.amount_paise)}</td>
                 <td className="px-4 py-2.5 text-gray-600">{formatDate(s.next_run_date)}</td>
                 <td className="px-4 py-2.5 text-right">
-                  <Button variant="plain" size="none" disabled={rowBusy} onClick={() => generate(s.id)} className="text-xs text-blue-600 hover:underline">Generate draft</Button>
+                  <Button variant="plain" size="none" disabled={rowBusy} onClick={() => generate(s.id)} className="text-xs text-link hover:underline">Generate draft</Button>
                 </td>
               </tr>
             ))}

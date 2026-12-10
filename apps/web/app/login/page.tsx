@@ -266,7 +266,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => setAskingForReset(true)}
-                    className="w-full text-center text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
+                    className="w-full text-center text-xs text-link hover:text-link-hover font-medium transition-colors"
                   >
                     Lost your authenticator app?
                   </button>
@@ -290,7 +290,7 @@ export default function LoginPage() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label htmlFor="login-password" className="block text-sm font-semibold text-ps-ink">Password</label>
-                  <Link href="/login/forgot-password" className="text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors">
+                  <Link href="/login/forgot-password" className="text-xs text-link hover:text-link-hover font-medium transition-colors">
                     Forgot password?
                   </Link>
                 </div>
@@ -338,7 +338,7 @@ export default function LoginPage() {
 
             <p className="text-center text-sm text-ps-hint mt-6">
               New to PracticeSync?{" "}
-              <Link href="/signup" className="text-blue-600 hover:text-blue-700 font-medium transition-colors">
+              <Link href="/signup" className="text-link hover:text-link-hover font-medium transition-colors">
                 Create your account →
               </Link>
             </p>

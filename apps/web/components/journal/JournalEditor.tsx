@@ -537,7 +537,7 @@ export function JournalEditor({
                   {/* rel="noreferrer" because the link is somebody else's host
                       and window.opener would hand it this app's tab. */}
                   <a href={a.url} target="_blank" rel="noreferrer"
-                     className="text-blue-700 hover:underline truncate">{a.name}</a>
+                     className="text-link hover:underline truncate">{a.name}</a>
                   <span className="text-ps-hint truncate flex-1">{a.url}</span>
                   {!attachmentsReadOnly && (
                     <button type="button" aria-label={`Remove ${a.name}`}
@@ -685,7 +685,7 @@ export function JournalEditor({
         {!readOnly && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <button type="button" onClick={addLine}
-                    className="text-xs text-blue-600 hover:underline flex items-center gap-1">
+                    className="text-xs text-link hover:underline flex items-center gap-1">
               <Plus size={12} /> Add line
             </button>
             <span className="text-3xs text-ps-hint print:hidden">Ctrl+D (⌘D on a Mac) copies the line you are on.</span>

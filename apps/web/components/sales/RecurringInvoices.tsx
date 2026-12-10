@@ -315,13 +315,13 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
                       <td className="px-4 py-2.5">
                         <div className="flex items-center justify-end gap-2.5">
                           {t.status === "active" && (
-                            <Button variant="plain" size="none" onClick={() => runNow(t)} className="text-xs text-blue-600 hover:underline">Run now</Button>
+                            <Button variant="plain" size="none" onClick={() => runNow(t)} className="text-xs text-link hover:underline">Run now</Button>
                           )}
                           <button onClick={() => setHistoryFor(t)} className="text-ps-hint hover:text-ps-body" title="History & upcoming">
                             <Clock size={13} />
                           </button>
                           {t.status !== "archived" && (
-                            <button onClick={() => setEditor(t)} className="text-ps-hint hover:text-blue-600" title="Edit"><Pencil size={13} /></button>
+                            <button onClick={() => setEditor(t)} className="text-ps-hint hover:text-link" title="Edit"><Pencil size={13} /></button>
                           )}
                           {t.status === "active" && (
                             <Button variant="plain" size="none" onClick={() => changeStatus(t, "pause")} className="text-xs text-amber-600 hover:underline">Pause</Button>
@@ -533,7 +533,7 @@ function RecurringEditor({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-ps-label">Line items</label>
-              <button type="button" onClick={addLine} className="text-2xs text-blue-600 hover:underline flex items-center gap-1"><Plus size={11} /> Add line</button>
+              <button type="button" onClick={addLine} className="text-2xs text-link hover:underline flex items-center gap-1"><Plus size={11} /> Add line</button>
             </div>
             <div className="space-y-2">
               {lines.map((l, i) => (

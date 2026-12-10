@@ -132,10 +132,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-gradient-to-br from-indigo-950 via-indigo-900 to-violet-900">
+      <div className="flex h-screen items-center justify-center bg-brand">
         <div className="flex flex-col items-center space-y-4">
           <LogoIcon size="xl" spin />
-          <p className="text-indigo-300 text-sm font-medium">PracticeSync AI</p>
+          <p className="text-white/70 text-sm font-medium">PracticeSync AI</p>
         </div>
       </div>
     );

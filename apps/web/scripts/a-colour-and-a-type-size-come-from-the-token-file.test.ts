@@ -216,7 +216,13 @@ const HEX_BUDGET = 0;
 // /clients/[id]/**" in HealthDetailClient and EntityDetailClient), which hid 200 lines of each from this ratchet: 5 and 13 named
 // palette colours that were always there. The comments were reworded (`no-comment-or-string-hides-code-from-a-guard-by-opening-a-block`
 // holds that now) and the count is the true one. It may only come down from here.
-const NAMED_COLOUR_BUDGET = 3603;
+// 3,603 → 3,116 ON 10-12-2026, TWO MOVEMENTS MEASURED APART. The new menu frame (POST-A-679, pull request 1492) took 248 out
+// (3,603 → 3,355: the fourteen area lists drew grey and blue on white and now draw white on the navy, which is no named step)
+// and did not lower this number; the leftover indigo folded into the navy and the link colour took 239 more (3,355 → 3,116):
+// 48 indigo and violet sites (POST-B-283) and 191 blue ones that were a link or a button written as one, now `text-link` or,
+// for an open tab, `text-brand` (POST-B-285).
+// The blue that is not a link (265 `text-blue-*`: chips, panels, icons) is still counted here and is the named-palette pass's.
+const NAMED_COLOUR_BUDGET = 3116;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

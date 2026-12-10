@@ -470,7 +470,7 @@ export default function GSTR1Page() {
                   onClick={() => setActiveTab(tab.key)}
                   className={`flex items-center gap-1.5 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors border-b-2 ${
                     activeTab === tab.key
-                      ? "border-brand text-blue-600"
+                      ? "border-brand text-brand"
                       : "border-transparent text-ps-label hover:text-ps-body"
                   }`}
                 >

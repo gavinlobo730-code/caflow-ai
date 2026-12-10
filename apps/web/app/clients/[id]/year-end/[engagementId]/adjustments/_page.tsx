@@ -355,7 +355,7 @@ function AdjActions({
   const mayApprove = can("year_end", "approve");
   if (adj.status === "draft") {
     return (
-      <button onClick={() => onAction("submit")} className="text-xs text-blue-600 hover:underline">
+      <button onClick={() => onAction("submit")} className="text-xs text-link hover:underline">
         Submit
       </button>
     );
@@ -372,7 +372,7 @@ function AdjActions({
   }
   if (adj.status === "approved") {
     return (
-      <button onClick={() => onAction("post")} className="text-xs text-blue-600 hover:underline">
+      <button onClick={() => onAction("post")} className="text-xs text-link hover:underline">
         Post to Journal
       </button>
     );

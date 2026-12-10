@@ -342,7 +342,7 @@ export default function ReceivablesAgingPage() {
                     </td>
                     <td className="px-4 py-3">
                       {r.bucket !== "current" && (
-                        <button onClick={() => sendReminder(r.invoice.invoice_no)} className="flex items-center gap-1 text-xs text-blue-600 hover:underline whitespace-nowrap">
+                        <button onClick={() => sendReminder(r.invoice.invoice_no)} className="flex items-center gap-1 text-xs text-link hover:underline whitespace-nowrap">
                           <Bell className="w-3 h-3" /> Remind
                         </button>
                       )}

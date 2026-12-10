@@ -784,7 +784,7 @@ export default function TasksPage() {
           <div className="flex items-center justify-end gap-1">
             <button
               onClick={() => setDetailTask(t)}
-              className="p-1 rounded text-ps-hint hover:text-blue-500"
+              className="p-1 rounded text-ps-hint hover:text-link"
               title="View details"
             >
               <ChevronRight size={14} />

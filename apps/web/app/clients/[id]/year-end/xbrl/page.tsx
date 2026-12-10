@@ -214,7 +214,7 @@ export default function XBRLPage() {
           </p>
           <Link
             href={`/clients/${clientId}/year-end/`}
-            className="inline-block text-xs font-medium text-blue-600 hover:underline"
+            className="inline-block text-xs font-medium text-link hover:underline"
           >
             Back to Year End
           </Link>

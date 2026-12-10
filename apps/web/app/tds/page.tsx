@@ -1488,7 +1488,7 @@ export default function TDSPage() {
       <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((tab, i) => (
           <button key={tab} onClick={() => setActiveTab(i)}
-            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === i ? "border-brand text-blue-700" : "border-transparent text-ps-label hover:text-ps-body"}`}>
+            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === i ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"}`}>
             {tab}
           </button>
         ))}
@@ -1698,7 +1698,7 @@ export default function TDSPage() {
             </div>
             <p className="px-5 pb-4 text-xs text-ps-hint">
               Generate, review, and mark a specific quarter&apos;s return as filed in{" "}
-              <Link href="/tds/returns" className="text-blue-600 hover:underline">Prepare a Return</Link>.
+              <Link href="/tds/returns" className="text-link hover:underline">Prepare a Return</Link>.
             </p>
           </div>
         </div>

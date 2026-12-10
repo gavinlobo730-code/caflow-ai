@@ -476,7 +476,7 @@ function MfaCard() {
               <button
                 onClick={startEnroll}
                 disabled={busy}
-                className="text-xs text-blue-600 hover:underline disabled:opacity-50"
+                className="text-xs text-link hover:underline disabled:opacity-50"
               >
                 + Add another authenticator
               </button>

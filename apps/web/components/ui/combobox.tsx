@@ -609,7 +609,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => void doCreate()}
-                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700"
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover"
                   >
                     <Plus size={13} className="flex-shrink-0" />
                     {emptyCreateLabel ?? (createLabel ?? defaultCreateLabel)(query.trim())}

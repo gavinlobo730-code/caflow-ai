@@ -821,7 +821,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
             <p className="text-xs font-medium text-ps-hint uppercase tracking-wider">Timeline</p>
             <div className="space-y-1">
               <p className="text-xs text-ps-label">Created: {formatDate(letter.created_at)}</p>
-              {letter.sent_at && <p className="text-xs text-indigo-600">Sent: {formatDate(letter.sent_at)}</p>}
+              {letter.sent_at && <p className="text-xs text-state-working">Sent: {formatDate(letter.sent_at)}</p>}
               {letter.signed_at && <p className="text-xs text-green-600">Signed: {formatDate(letter.signed_at)}</p>}
               {letter.rejected_at && (
                 <p className="text-xs text-red-600">
@@ -1291,7 +1291,7 @@ function EngagementsPageInner() {
       render: (l) => (
         <button
           onClick={() => setDetailLetter(l)}
-          className="font-mono text-xs text-blue-600 hover:text-blue-800 hover:underline font-medium"
+          className="font-mono text-xs text-link hover:text-link-hover hover:underline font-medium"
         >
           {l.engagement_number}
         </button>
@@ -1307,7 +1307,7 @@ function EngagementsPageInner() {
       render: (l) => (
         <button
           onClick={() => setDetailLetter(l)}
-          className="text-ps-ink font-medium hover:text-blue-600 text-left max-w-[200px] truncate block"
+          className="text-ps-ink font-medium hover:text-link text-left max-w-[200px] truncate block"
         >
           {l.title}
         </button>
@@ -1363,7 +1363,7 @@ function EngagementsPageInner() {
       {letter.status === "Generated" && (
         <button
           onClick={() => handleLetterAction("send", letter)}
-          className="flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
+          className="flex items-center gap-1 rounded-md bg-brand-surface px-2 py-1 text-xs font-medium text-brand hover:bg-brand-light transition-colors"
         >
           <Send size={11} />
           Send
@@ -1505,7 +1505,7 @@ function EngagementsPageInner() {
       {/* Summary bar */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Draft" value={draftCount} color="text-ps-ink" />
-        <StatCard label="Awaiting Signature" value={awaitingCount} color="text-indigo-700" />
+        <StatCard label="Awaiting Signature" value={awaitingCount} color="text-state-working" />
         <StatCard label="Signed This Month" value={signedThisMonth} color="text-green-700" />
         <StatCard label="Expiring (7 days)" value={expiringCount} color="text-orange-600" />
       </div>
@@ -1532,7 +1532,7 @@ function EngagementsPageInner() {
               onClick={() => setActiveTab(tab.id)}
               className={`pb-3 text-sm font-medium transition-colors whitespace-nowrap ${
                 activeTab === tab.id
-                  ? "border-b-2 border-brand text-blue-600"
+                  ? "border-b-2 border-brand text-brand"
                   : "text-ps-label hover:text-ps-body"
               }`}
             >

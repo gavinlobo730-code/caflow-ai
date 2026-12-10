@@ -40,7 +40,7 @@ interface InvoiceTemplate {
 const TEMPLATE_DESCRIPTIONS: Record<InvoiceTemplate["template_type"], { label: string; accent: string }> = {
   classic: { label: "Classic", accent: "bg-slate-100 text-slate-700" },
   modern: { label: "Modern", accent: "bg-blue-50 text-blue-700" },
-  professional_ca: { label: "Professional CA", accent: "bg-indigo-50 text-indigo-700" },
+  professional_ca: { label: "Professional CA", accent: "bg-brand-surface text-brand" },
   corporate: { label: "Corporate", accent: "bg-gray-100 text-gray-700" },
   minimal: { label: "Minimal", accent: "bg-green-50 text-green-700" },
 };

@@ -911,10 +911,10 @@ export default function ReportsPage() {
               className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-blue-200 hover:shadow-sm transition-all text-left w-full"
             >
               <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-blue-50 transition-colors shrink-0">
-                <TrendingUp size={18} className="text-ps-label group-hover:text-blue-600 transition-colors" />
+                <TrendingUp size={18} className="text-ps-label group-hover:text-link transition-colors" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-ps-ink group-hover:text-blue-700 transition-colors">
+                <p className="text-sm font-semibold text-ps-ink group-hover:text-link transition-colors">
                   Cash Flow Forecast
                 </p>
                 <p className="text-xs text-ps-hint mt-0.5 leading-relaxed">
@@ -923,7 +923,7 @@ export default function ReportsPage() {
               </div>
               <ChevronDown
                 size={14}
-                className="text-ps-disabled group-hover:text-blue-600 transition-colors mt-1 shrink-0 -rotate-90"
+                className="text-ps-disabled group-hover:text-link transition-colors mt-1 shrink-0 -rotate-90"
               />
             </Link>
           </div>
@@ -941,10 +941,10 @@ export default function ReportsPage() {
                   className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-blue-200 hover:shadow-sm transition-all text-left"
                 >
                   <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-blue-50 transition-colors shrink-0">
-                    <Icon size={18} className="text-ps-label group-hover:text-blue-600 transition-colors" />
+                    <Icon size={18} className="text-ps-label group-hover:text-link transition-colors" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-ps-ink group-hover:text-blue-700 transition-colors">
+                    <p className="text-sm font-semibold text-ps-ink group-hover:text-link transition-colors">
                       {report.name}
                     </p>
                     <p className="text-xs text-ps-hint mt-0.5 leading-relaxed">
@@ -953,7 +953,7 @@ export default function ReportsPage() {
                   </div>
                   <ChevronDown
                     size={14}
-                    className="text-ps-disabled group-hover:text-blue-600 transition-colors mt-1 shrink-0"
+                    className="text-ps-disabled group-hover:text-link transition-colors mt-1 shrink-0"
                   />
                 </button>
               );

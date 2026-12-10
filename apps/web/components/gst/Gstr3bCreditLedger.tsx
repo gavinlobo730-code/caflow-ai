@@ -155,7 +155,7 @@ export function Gstr3bCreditLedger({
         </div>
         {!editing && (
           <button type="button" onClick={openForm}
-                  className="shrink-0 text-xs text-blue-700 hover:underline">
+                  className="shrink-0 text-xs text-link hover:underline">
             {opening.source === "recorded" ? "Change the recorded balance" : "Record the portal's balance"}
           </button>
         )}

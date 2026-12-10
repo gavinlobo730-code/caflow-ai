@@ -220,7 +220,7 @@ function KnowledgeInner() {
                       <li key={v.version} className="flex items-center justify-between text-xs text-gray-600">
                         <span>v{v.version}{v.changed_at ? ` · ${formatDate(v.changed_at)}` : ""}</span>
                         {canAuthor && v.version !== a.current_version && (
-                          <Button variant="plain" size="none" spinner={false} disabled={rowBusy} onClick={() => restore(a.id, v.version)} className="flex items-center gap-1 text-blue-600 hover:underline"><RotateCcw size={11} /> Restore</Button>
+                          <Button variant="plain" size="none" spinner={false} disabled={rowBusy} onClick={() => restore(a.id, v.version)} className="flex items-center gap-1 text-link hover:underline"><RotateCcw size={11} /> Restore</Button>
                         )}
                       </li>
                     ))}

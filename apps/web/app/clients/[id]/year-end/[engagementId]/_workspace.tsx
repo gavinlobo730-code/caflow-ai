@@ -180,7 +180,7 @@ function YearEndWorkspaceInner() {
               title={label}
               className={`w-full flex flex-col items-center py-2.5 px-1 gap-1 text-3xs font-medium transition-colors rounded-none
                 ${isActive
-                  ? "bg-indigo-50 text-indigo-700 border-r-2 border-brand"
+                  ? "bg-brand-surface text-brand border-r-2 border-brand"
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
                 }`}
             >
@@ -205,7 +205,7 @@ function YearEndWorkspaceInner() {
               </span>
               <StatusBadge status={engagement.status} />
               {engagement.version > 1 && (
-                <span className="text-xs bg-indigo-50 text-indigo-600 px-2 py-0.5 rounded font-medium">
+                <span className="text-xs bg-brand-surface text-brand px-2 py-0.5 rounded font-medium">
                   Version {engagement.version}
                 </span>
               )}

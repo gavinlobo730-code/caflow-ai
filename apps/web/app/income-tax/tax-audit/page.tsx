@@ -722,7 +722,7 @@ export default function TaxAuditPage() {
                       <td className="px-3 py-3 text-xs font-mono text-ps-label max-w-[120px] truncate" title={a.udin ?? undefined}>{a.udin ?? "—"}</td>
                       <td className="px-5 py-3">
                         <button onClick={() => setEditAudit(a)}
-                          className="flex items-center gap-1 text-xs text-blue-600 hover:underline">
+                          className="flex items-center gap-1 text-xs text-link hover:underline">
                           <Pencil size={11} /> Edit
                         </button>
                       </td>

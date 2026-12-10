@@ -246,7 +246,7 @@ export default function StatutoryPage() {
         {!loading && !loadFailed && showChallan && rows.length > 0 && (
           <Card className="mb-4 border-blue-500/20 bg-blue-500/[0.08]">
             <CardHeader>
-              <CardTitle className="text-base text-indigo-900">
+              <CardTitle className="text-base text-ps-ink">
                 Challan Summary — {MONTHS[selMonth - 1]} {selYear}
               </CardTitle>
             </CardHeader>

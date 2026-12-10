@@ -87,7 +87,7 @@ export function UnlinkedChallansView({ data, onOpenClient }: { data: UnlinkedCha
                 <td className="py-1 text-right">
                   <button type="button" onClick={() => onOpenClient(c.client_id)}
                     aria-label={`Open ${c.client_name ?? "the client"}'s challans, ${c.challan_no ?? "challan"}`}
-                    className="text-xs font-medium text-blue-700 underline">
+                    className="text-xs font-medium text-link underline">
                     Open
                   </button>
                 </td>
