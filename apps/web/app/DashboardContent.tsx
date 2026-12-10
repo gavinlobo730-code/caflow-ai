@@ -64,25 +64,27 @@ function Skeleton({ className }: { className?: string }) {
   return <div className={cn("skeleton-shimmer rounded-md", className)} />;
 }
 
-// The ink on each surface is the state token's own, which clears WCAG 1.4.3 (problem 5.30:1, attention 4.51:1,
-// ready on its surface above 4.5:1). The 600-weight Tailwind inks this used — emerald-600 on emerald-50 is
-// 3.57:1, red-600 on red-50 4.41:1, amber-600 on amber-50 about 3:1 — did not, which the accessibility scan
-// of the walk (frontend_ux-03) found on the dashboard, a screen that fails outright.
+// Days left is a RANKED ladder (today, three days, a week, a fortnight, later), so every step is a step of the
+// severity ladder and none is a state: a fortnight away is not "needs attention", it is less urgent than a week.
+// Each ink clears WCAG 1.4.3 on its own surface (critical 5.91:1, high 4.88:1, medium 4.76:1, ok 5.21:1). The
+// 600-weight Tailwind inks this once used — emerald-600 on emerald-50 is 3.57:1, red-600 on red-50 4.41:1,
+// amber-600 on amber-50 about 3:1 — did not, which the accessibility scan of the walk (frontend_ux-03) found on
+// the dashboard, a screen that fails outright. The dots beside the upcoming deadlines are the same ladder.
 function DeadlineBadge({ daysLeft }: { daysLeft: number }) {
   if (daysLeft === 0) return (
-    <span className="text-2xs px-2 py-0.5 rounded-full bg-state-problem-surface text-state-problem font-bold ring-1 ring-state-problem-border">Today</span>
+    <span className="text-2xs px-2 py-0.5 rounded-full bg-sev-critical-surface text-sev-critical font-bold ring-1 ring-sev-critical-border">Today</span>
   );
   if (daysLeft <= 3) return (
-    <span className="text-2xs px-2 py-0.5 rounded-full bg-state-problem-surface text-state-problem font-semibold">{daysLeft}d</span>
+    <span className="text-2xs px-2 py-0.5 rounded-full bg-sev-critical-surface text-sev-critical font-semibold">{daysLeft}d</span>
   );
   if (daysLeft <= 7) return (
-    <span className="text-2xs px-2 py-0.5 rounded-full bg-state-attention-surface text-state-attention font-semibold">{daysLeft}d</span>
+    <span className="text-2xs px-2 py-0.5 rounded-full bg-sev-high-surface text-sev-high font-semibold">{daysLeft}d</span>
   );
   if (daysLeft <= 14) return (
-    <span className="text-2xs px-2 py-0.5 rounded-full bg-yellow-50 text-yellow-700 font-medium">{daysLeft}d</span>
+    <span className="text-2xs px-2 py-0.5 rounded-full bg-sev-medium-surface text-sev-medium font-medium">{daysLeft}d</span>
   );
   return (
-    <span className="text-2xs px-2 py-0.5 rounded-full bg-state-ready-surface text-state-ready font-medium">{daysLeft}d</span>
+    <span className="text-2xs px-2 py-0.5 rounded-full bg-sev-ok-surface text-sev-ok font-medium">{daysLeft}d</span>
   );
 }
 
@@ -253,7 +255,7 @@ export default function DashboardContent() {
           <button
             onClick={() => setLoadFailed(false)}
             aria-label="Dismiss"
-            className="text-red-400 hover:text-red-600 shrink-0"
+            className="text-state-problem hover:text-ps-ink shrink-0"
           >
             <X size={14} />
           </button>
@@ -298,8 +300,8 @@ export default function DashboardContent() {
       {/* ── Stats Strip ─────────────────────────────────────────────────── */}
       <div className="flex items-center gap-6 py-3 px-5 bg-white rounded-xl border border-ps-border flex-wrap">
         <Link href="/clients" className="flex items-center gap-2.5 group">
-          <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center">
-            <Users size={13} className="text-blue-600" />
+          <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
+            <Users size={13} className="text-brand" />
           </div>
           {loading ? <Skeleton className="h-5 w-10" /> : (
             <div>
@@ -311,23 +313,23 @@ export default function DashboardContent() {
         <div className="w-px h-8 bg-ps-muted" />
         <Link href="/work" className="flex items-center gap-2.5 group">
           <div className="w-7 h-7 rounded-lg bg-state-attention-surface flex items-center justify-center">
-            <Clock size={13} className="text-amber-600" />
+            <Clock size={13} className="text-state-attention" />
           </div>
           {loading ? <Skeleton className="h-5 w-10" /> : (
             <div>
-              <span className="text-xl font-bold text-ps-ink group-hover:text-amber-600 transition-colors">{kpis?.pendingTasks ?? 0}</span>
+              <span className="text-xl font-bold text-ps-ink group-hover:text-state-attention transition-colors">{kpis?.pendingTasks ?? 0}</span>
               <span className="text-xs text-ps-hint ml-1.5">Pending Tasks</span>
             </div>
           )}
         </Link>
         <div className="w-px h-8 bg-ps-muted" />
         <Link href="/deadlines" className="flex items-center gap-2.5 group">
-          <div className="w-7 h-7 rounded-lg bg-violet-50 flex items-center justify-center">
-            <FileCheck size={13} className="text-violet-600" />
+          <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
+            <FileCheck size={13} className="text-brand" />
           </div>
           {loading ? <Skeleton className="h-5 w-10" /> : (
             <div>
-              <span className="text-xl font-bold text-ps-ink group-hover:text-violet-600 transition-colors">{kpis?.filingsDueThisMonth ?? 0}</span>
+              <span className="text-xl font-bold text-ps-ink group-hover:text-link transition-colors">{kpis?.filingsDueThisMonth ?? 0}</span>
               <span className="text-xs text-ps-hint ml-1.5">Filings This Month</span>
             </div>
           )}
@@ -335,11 +337,11 @@ export default function DashboardContent() {
         <div className="w-px h-8 bg-ps-muted" />
         <Link href="/deadlines" className="flex items-center gap-2.5 group">
           <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center", (kpis?.overdueFilings ?? 0) > 0 ? "bg-state-problem-surface" : "bg-ps-bg")}>
-            <AlertTriangle size={13} className={(kpis?.overdueFilings ?? 0) > 0 ? "text-red-600" : "text-ps-disabled"} />
+            <AlertTriangle size={13} className={(kpis?.overdueFilings ?? 0) > 0 ? "text-state-problem" : "text-ps-disabled"} />
           </div>
           {loading ? <Skeleton className="h-5 w-10" /> : (
             <div>
-              <span className={cn("text-xl font-bold transition-colors", (kpis?.overdueFilings ?? 0) > 0 ? "text-red-600" : "text-ps-ink")}>{kpis?.overdueFilings ?? 0}</span>
+              <span className={cn("text-xl font-bold transition-colors", (kpis?.overdueFilings ?? 0) > 0 ? "text-state-problem" : "text-ps-ink")}>{kpis?.overdueFilings ?? 0}</span>
               <span className="text-xs text-ps-hint ml-1.5">Overdue</span>
             </div>
           )}
@@ -357,7 +359,7 @@ export default function DashboardContent() {
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-state-attention-surface flex items-center justify-center">
-                <Calendar size={14} className="text-amber-600" />
+                <Calendar size={14} className="text-state-attention" />
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Upcoming Deadlines</h2>
             </div>
@@ -390,9 +392,9 @@ export default function DashboardContent() {
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={cn(
                       "w-1.5 h-1.5 rounded-full shrink-0",
-                      d.days_left <= 3 ? "bg-red-400" :
-                      d.days_left <= 7 ? "bg-amber-400" :
-                      "bg-emerald-400"
+                      d.days_left <= 3 ? "bg-sev-critical" :
+                      d.days_left <= 7 ? "bg-sev-high" :
+                      "bg-sev-ok"
                     )} />
                     <div className="min-w-0">
                       <p className="text-sm text-ps-ink font-medium truncate">{d.name}</p>
@@ -419,8 +421,8 @@ export default function DashboardContent() {
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-blue-50 flex items-center justify-center">
-                <Users size={14} className="text-blue-600" />
+              <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
+                <Users size={14} className="text-brand" />
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Recent Clients</h2>
             </div>
@@ -447,7 +449,7 @@ export default function DashboardContent() {
               recentClients.map((c) => (
                 <Link key={c.id} href={`/clients/${c.id}`}>
                   <div className="flex items-center gap-3 px-5 py-3.5 hover:bg-ps-bg transition-colors">
-                    <div className="w-8 h-8 rounded-full bg-blue-50 border border-blue-500/20 flex items-center justify-center text-blue-600 text-2xs font-bold shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-brand-surface border border-brand-light flex items-center justify-center text-brand text-2xs font-bold shrink-0">
                       {c.client_name.slice(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -483,7 +485,7 @@ export default function DashboardContent() {
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-state-attention-surface flex items-center justify-center">
-                <Clock size={14} className="text-amber-600" />
+                <Clock size={14} className="text-state-attention" />
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Pending Tasks</h2>
             </div>
@@ -512,10 +514,10 @@ export default function DashboardContent() {
                 <div key={t.id} className="flex items-center gap-3 px-5 py-3.5 hover:bg-ps-bg transition-colors">
                   <div className={cn(
                     "w-1.5 h-1.5 rounded-full shrink-0 mt-0.5",
-                    t.status === "in_progress" ? "bg-blue-400" :
-                    t.status === "review_required" ? "bg-amber-400" :
+                    t.status === "in_progress" ? "bg-state-working" :
+                    t.status === "review_required" ? "bg-state-attention" :
                     t.status === "waiting_client" ? "bg-state-waiting" :
-                    "bg-gray-300"
+                    "bg-ps-border-strong"
                   )} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ps-ink truncate">{t.title}</p>
@@ -533,7 +535,7 @@ export default function DashboardContent() {
               ))
             ) : (
               <div className="px-5 py-10 text-center">
-                <CheckCircle2 size={24} className="text-gray-300 mx-auto mb-2" />
+                <CheckCircle2 size={24} className="text-ps-border-strong mx-auto mb-2" />
                 <p className="text-sm text-ps-hint">All caught up</p>
                 <Link href="/work" className="text-xs text-link font-medium mt-1 inline-block">View work queue →</Link>
               </div>

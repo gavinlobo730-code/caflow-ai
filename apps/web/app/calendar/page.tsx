@@ -304,7 +304,7 @@ export default function CalendarPage() {
           payroll run names its statutory gaps. */}
       {mcaUnread && (
         <div role="status" className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-amber-800">
+          <p className="text-xs font-medium text-state-attention">
             The MCA filing dates could not be read, so none are shown
           </p>
           <p className="text-xs text-state-attention mt-0.5">
@@ -314,7 +314,7 @@ export default function CalendarPage() {
       )}
       {agmGaps.length > 0 && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-amber-800">
+          <p className="text-xs font-medium text-state-attention">
             {agmGaps.length} compan{agmGaps.length === 1 ? "y has" : "ies have"} no AGM date
             recorded, so their AOC-4 and MGT-7 are not shown
           </p>
@@ -420,7 +420,7 @@ export default function CalendarPage() {
                   key={iso}
                   onClick={() => setSelectedDay(isSelected ? null : iso)}
                   className={`min-h-[90px] border-b border-r border-ps-border p-1.5 cursor-pointer transition-colors
-                    ${isSelected ? "bg-blue-50" : "hover:bg-ps-bg/60"}`}
+                    ${isSelected ? "bg-brand-surface" : "hover:bg-ps-bg/60"}`}
                 >
                   <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-medium mb-1
                     ${iso === todayISO ? "bg-brand text-white" : "text-ps-body"}`}>
@@ -456,7 +456,7 @@ export default function CalendarPage() {
           {selectedDay && (
             <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
               <div className="px-4 py-3 border-b border-ps-border flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-blue-600" />
+                <Calendar className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ps-ink">{formatDate(selectedDay)}</h2>
               </div>
               {selectedGroups.length === 0 ? (
@@ -484,7 +484,7 @@ export default function CalendarPage() {
                           return (
                             <li key={e.id} className="flex items-center gap-2 text-xs">
                               {done ? (
-                                <CheckCircle className="w-4 h-4 text-green-500 shrink-0" aria-label="Filed" />
+                                <CheckCircle className="w-4 h-4 text-state-ready shrink-0" aria-label="Filed" />
                               ) : na ? (
                                 <span className="w-4 h-4 shrink-0 text-center text-ps-hint" aria-label="Not applicable">–</span>
                               ) : (
@@ -562,7 +562,7 @@ export default function CalendarPage() {
               <div className="divide-y divide-ps-border">
                 {upcoming.map((g) => {
                   const away = daysBetweenLocalISO(todayISO, g.due_date) ?? 0;
-                  const urgent = away <= 3 ? "text-red-600 font-semibold" : away <= 7 ? "text-amber-600" : "text-ps-hint";
+                  const urgent = away <= 3 ? "text-state-problem font-semibold" : away <= 7 ? "text-state-attention" : "text-ps-hint";
                   return (
                     <div key={g.key} className="px-4 py-2.5 flex items-center gap-3">
                       <span className={`w-2 h-2 rounded-full shrink-0 ${CATEGORY_STYLES[g.category].badge}`} />

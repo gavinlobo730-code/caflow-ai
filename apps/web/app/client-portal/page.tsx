@@ -646,7 +646,7 @@ export default function ClientPortalPage() {
             </div>
           </div>
           {clientsFailed && (
-            <p className="text-xs text-red-600 mt-2">
+            <p className="text-xs text-state-problem mt-2">
               Couldn&apos;t load your client list.{" "}
               <button onClick={() => window.location.reload()} className="underline hover:no-underline">Retry</button>
             </p>
@@ -669,9 +669,9 @@ export default function ClientPortalPage() {
       {selectedClient && (
         <div className="space-y-5">
           {/* Client info banner */}
-          <div className="rounded-xl border border-blue-100 bg-gradient-to-br from-blue-50 to-blue-500 p-5">
+          <div className="rounded-xl border border-brand-light bg-brand-surface p-5">
             <div>
-              <p className="text-xs font-semibold text-blue-500 uppercase tracking-widest mb-1">
+              <p className="text-xs font-semibold text-brand uppercase tracking-widest mb-1">
                 Portal Management
               </p>
               <h2 className="text-xl font-bold text-ps-ink">{selectedClient.client_name}</h2>
@@ -750,7 +750,7 @@ export default function ClientPortalPage() {
                       <ListSkeleton rows={3} />
                     ) : requestsFailed ? (
                       <div className="text-center py-10 space-y-2">
-                        <p className="text-sm text-red-600 font-medium">Couldn&apos;t load document requests.</p>
+                        <p className="text-sm text-state-problem font-medium">Couldn&apos;t load document requests.</p>
                         <button onClick={() => loadDocRequests(selectedClientId)} disabled={requestsLoading} className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body disabled:opacity-50">Retry</button>
                       </div>
                     ) : docRequests.length === 0 ? (
@@ -767,7 +767,7 @@ export default function ClientPortalPage() {
                             key={req.id}
                             className="flex items-start gap-3 p-3 rounded-lg border border-ps-border hover:bg-ps-bg"
                           >
-                            <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                            <div className="w-8 h-8 rounded-full bg-brand-surface text-brand flex items-center justify-center shrink-0 mt-0.5">
                               <FileText size={14} />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -789,7 +789,7 @@ export default function ClientPortalPage() {
                               <Badge
                                 className={`text-xs ${
                                   req.status === "fulfilled"
-                                    ? "bg-green-100 text-green-700"
+                                    ? "bg-state-ready-surface text-state-ready"
                                     : "bg-ps-muted text-ps-label"
                                 }`}
                               >
@@ -854,7 +854,7 @@ export default function ClientPortalPage() {
                       <ListSkeleton rows={3} />
                     ) : sharedFailed ? (
                       <div className="text-center py-10 space-y-2">
-                        <p className="text-sm text-red-600 font-medium">Couldn&apos;t load shared documents.</p>
+                        <p className="text-sm text-state-problem font-medium">Couldn&apos;t load shared documents.</p>
                         <button onClick={() => loadSharedDocs(selectedClientId)} disabled={sharedLoading} className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body disabled:opacity-50">Retry</button>
                       </div>
                     ) : sharedDocs.length === 0 ? (
@@ -871,7 +871,7 @@ export default function ClientPortalPage() {
                             key={doc.id}
                             className="flex items-center gap-3 p-3 rounded-lg border border-ps-border hover:bg-ps-bg"
                           >
-                            <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+                            <div className="w-8 h-8 rounded-full bg-brand-surface text-brand flex items-center justify-center shrink-0">
                               <FolderOpen size={14} />
                             </div>
                             <div className="flex-1 min-w-0">
@@ -888,7 +888,7 @@ export default function ClientPortalPage() {
                               <button
                                 onClick={() => handleDownloadSharedDoc(doc)}
                                 disabled={actionInFlight}
-                                className="p-1.5 text-ps-hint hover:text-blue-600 hover:bg-blue-50 rounded transition-colors disabled:opacity-50"
+                                className="p-1.5 text-ps-hint hover:text-brand hover:bg-brand-surface rounded transition-colors disabled:opacity-50"
                                 title="Download"
                               >
                                 <Download size={13} />
@@ -917,7 +917,7 @@ export default function ClientPortalPage() {
                 <Card>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm flex items-center gap-2">
-                      <BarChart3 size={14} className="text-blue-600" />
+                      <BarChart3 size={14} className="text-brand" />
                       Reports Shared with Client
                     </CardTitle>
                   </CardHeader>
@@ -957,7 +957,7 @@ export default function ClientPortalPage() {
                                     setDocBusy(false);
                                   }
                                 }}
-                                className="flex items-center gap-1.5 text-xs bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg hover:bg-blue-100"
+                                className="flex items-center gap-1.5 text-xs bg-brand-surface text-brand px-3 py-1.5 rounded-lg hover:bg-brand-light"
                               >
                                 <Download size={12} /> Download
                               </button>
@@ -973,7 +973,7 @@ export default function ClientPortalPage() {
                                   if (!out.deleted) { toast({ title: out.message, variant: "destructive" }); return; }
                                   setSharedReports((prev) => prev.filter((x) => x.id !== r.id));
                                 }}
-                                className="flex items-center gap-1 text-xs text-red-600 hover:text-state-problem px-2 py-1.5 rounded-lg hover:bg-state-problem-hover"
+                                className="flex items-center gap-1 text-xs text-state-problem hover:text-state-problem/80 px-2 py-1.5 rounded-lg hover:bg-state-problem-hover"
                               >
                                 <Trash2 size={12} />
                               </Button>
@@ -1061,7 +1061,7 @@ export default function ClientPortalPage() {
                         if (duesUnavailable !== null) {
                           return (
                             <div className="text-center py-10 space-y-2">
-                              <Receipt size={32} className="text-gray-200 mx-auto" />
+                              <Receipt size={32} className="text-ps-border-strong mx-auto" />
                               <p className="text-sm text-ps-label">{duesUnavailable}</p>
                             </div>
                           );
@@ -1069,7 +1069,7 @@ export default function ClientPortalPage() {
                         if (duesFailed) {
                           return (
                             <div className="text-center py-10 space-y-3">
-                              <p className="text-sm text-red-600 font-medium">Couldn&apos;t load outstanding dues — the request failed or timed out.</p>
+                              <p className="text-sm text-state-problem font-medium">Couldn&apos;t load outstanding dues — the request failed or timed out.</p>
                               <button disabled={duesLoading}
                                 onClick={() => loadDues(selectedClientId)}
                                 className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body"
@@ -1081,7 +1081,7 @@ export default function ClientPortalPage() {
                         }
                         return (
                           <div className="text-center py-10 space-y-2">
-                            <Receipt size={32} className="text-gray-200 mx-auto" />
+                            <Receipt size={32} className="text-ps-border-strong mx-auto" />
                             <p className="text-sm text-ps-hint">No outstanding dues for this client</p>
                           </div>
                         );
@@ -1130,7 +1130,7 @@ export default function ClientPortalPage() {
                       <ListSkeleton rows={3} />
                     ) : messagesFailed ? (
                       <div className="text-center py-10 space-y-2">
-                        <p className="text-sm text-red-600 font-medium">Couldn&apos;t load messages.</p>
+                        <p className="text-sm text-state-problem font-medium">Couldn&apos;t load messages.</p>
                         <button disabled={messagesLoading} onClick={() => loadPortalMessages(selectedClientId)} className="disabled:opacity-40 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
                       </div>
                     ) : portalMessages.length === 0 ? (
@@ -1245,10 +1245,10 @@ export default function ClientPortalPage() {
               type="checkbox"
               checked={newRequest.is_urgent}
               onChange={(e) => setNewRequest((p) => ({ ...p, is_urgent: e.target.checked }))}
-              className="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-brand"
+              className="w-4 h-4 rounded border-ps-border-strong text-brand focus:ring-brand"
             />
             <span className="text-sm text-ps-body">Mark as Urgent</span>
-            <AlertTriangle size={14} className="text-amber-500" />
+            <AlertTriangle size={14} className="text-state-attention" />
           </label>
         </div>
         </Modal>

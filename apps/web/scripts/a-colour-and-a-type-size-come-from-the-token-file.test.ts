@@ -336,7 +336,20 @@ const HEX_BUDGET = 0;
 // and `problem`. The walk-through's DEMO and SPECIMEN badges are the `attention` fill with white, its banner keeps the amber
 // it always had through `attention-hover` (the same #FEF3C7) with a solid `attention` rule beneath and its words in ink, and
 // "Filing successful" sits on the `ready` surface with the "nothing was sent" lines in `attention`.
-const NAMED_COLOUR_BUDGET = 639;
+// 639 → 518 ON 10-12-2026, a client's Sales tab (29 sites), the firm's Reports page (29), the Home dashboard (27), the
+// portal-management screen with the portal's activation page (29) and the calendar (7), POST-A-143. An overdue date is
+// `problem`; a sent message `ready`; Send Invoice is the `ready` fill, Send Reminder the `attention` fill and a delete the
+// `problem` fill, each with white at 4.5:1 or more; the quiet "Email" and "Resend Invoice" are the brand; the Sales tab's
+// cards are outstanding `attention`, issued the `working` ink on the brand surface (the `working` surface, #DBEAFE, is a
+// step heavier than its two neighbours and made one total shout) and paid `ready`. A report's totals rows are ink on the quiet grey,
+// because revenue and expenses are not states, while net profit is `ready`, net loss `problem` and cash still payable
+// `problem`; the compliance legend's dots are the states its badges show. Home's days-left badge and the dots beside the
+// upcoming deadlines are a RANKED ladder, so they are the sev ladder from today to later, which moves the one-week step
+// from amber to the ladder's orange; the counts' icons are the brand; a task's dot is its state. The portal screen's
+// gradient banner is the brand surface, its label the brand at 9.6:1 where blue-500 on blue-50 was about 3.4:1. The
+// calendar's six return-type colours stay raw: a return type is no state and no rank, and the palette holds no set of
+// category colours yet.
+const NAMED_COLOUR_BUDGET = 518;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
