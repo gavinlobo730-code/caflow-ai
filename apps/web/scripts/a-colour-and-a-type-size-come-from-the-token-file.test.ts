@@ -313,7 +313,14 @@ const HEX_BUDGET = 0;
 // and a balance that differs from the statement ("≠") are `attention`; a matched line waiting to post is `working`; an
 // account's delete and an asset's delete or disposal are the `problem` fill; a fixed asset's additions are `ready`, the
 // reports' rule for a movement that is good for the business.
-const NAMED_COLOUR_BUDGET = 1010;
+// 1,010 → 896 ON 10-12-2026, the clients list (33 sites), client onboarding (35), the firm's client documents (10), the task
+// list (26) and task templates (10), POST-A-143. A client's avatar is the brand surface and an archived one the quiet grey;
+// "active" is `ready` and "archived" the quiet grey; this month's payroll paid or finalised is `ready` and a draft run
+// `working`; Archive is the `attention` fill, Restore the `ready` fill and a permanent delete the `problem` fill; an
+// onboarding step and a workflow go `working` while in progress and `ready` when done, and "Stalled" is `attention`, its
+// progress bar included; the task counts are grey, `working` and `ready`; a system template's chip is the brand, as the
+// product's own; the quiet "Start", "Add" and "Create from template" actions are the brand outline.
+const NAMED_COLOUR_BUDGET = 896;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

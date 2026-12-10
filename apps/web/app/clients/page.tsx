@@ -81,14 +81,14 @@ function payrollBadge(p: PayrollState | undefined):
   if (status === "paid" || status === "finalized") {
     return {
       label: status === "paid" ? "Payroll paid" : "Payroll finalised",
-      className: "bg-green-100 text-green-700",
+      className: "bg-state-ready-surface text-state-ready",
       title: `This month's payroll is ${status}.`,
     };
   }
   if (status) {
     return {
       label: "Payroll draft",
-      className: "bg-blue-100 text-blue-700",
+      className: "bg-state-working-surface text-state-working",
       title: "This month's payroll run exists and has not been released.",
     };
   }
@@ -642,8 +642,8 @@ export default function ClientsPage() {
       {/* Empty state */}
       {!loading && !error && clients.length === 0 && (
         <div className="text-center py-16">
-          <div className="w-14 h-14 rounded-2xl bg-blue-50 flex items-center justify-center mx-auto mb-4">
-            {filter === "archived" ? <Archive size={24} className="text-gray-400" /> : <Plus size={24} className="text-blue-500" />}
+          <div className="w-14 h-14 rounded-2xl bg-brand-surface flex items-center justify-center mx-auto mb-4">
+            {filter === "archived" ? <Archive size={24} className="text-ps-hint" /> : <Plus size={24} className="text-brand" />}
           </div>
           <h3 className="text-base font-semibold text-ps-ink mb-1">
             {filter === "archived" ? "No archived clients" : "No clients yet"}
@@ -714,7 +714,7 @@ export default function ClientsPage() {
           </div>
         </div>
       )}
-      {!loading && canArchive && bulkError && <p className="text-xs text-red-600 px-1">{bulkError}</p>}
+      {!loading && canArchive && bulkError && <p className="text-xs text-state-problem px-1">{bulkError}</p>}
       {!loading && canArchive && bulkMessage && <p className="text-xs text-ps-label px-1">{bulkMessage}</p>}
 
       {/* Client list */}
@@ -748,7 +748,7 @@ export default function ClientsPage() {
 
                   {/* Avatar */}
                   <div className={`w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                    isArchived ? "bg-gray-100 text-gray-400" : "bg-blue-100 text-blue-700"
+                    isArchived ? "bg-ps-muted text-ps-hint" : "bg-brand-surface text-brand"
                   }`}>
                     {c.client_name[0]}
                   </div>
@@ -782,7 +782,7 @@ export default function ClientsPage() {
 
                   <Badge
                     variant="secondary"
-                    className={`text-xs ${isArchived ? "bg-gray-100 text-gray-500" : "bg-green-100 text-green-700"}`}
+                    className={`text-xs ${isArchived ? "bg-ps-muted text-ps-label" : "bg-state-ready-surface text-state-ready"}`}
                   >
                     {c.status}
                   </Badge>
@@ -851,7 +851,7 @@ export default function ClientsPage() {
                                   setDeleteBlockers(null);
                                   setActionError(null);
                                 }}
-                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-state-problem-hover"
+                                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-state-problem hover:bg-state-problem-hover"
                               >
                                 <Trash2 size={13} /> Permanent Delete
                               </button>
@@ -879,7 +879,7 @@ export default function ClientsPage() {
             <p className="text-sm text-ps-label mb-4">
               This client will be hidden from the active list. All data and history are preserved and can be restored at any time.
             </p>
-            {actionError && <p className="text-sm text-red-600 mb-3">{actionError}</p>}
+            {actionError && <p className="text-sm text-state-problem mb-3">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => { setArchiveTarget(null); setActionError(null); }}
@@ -891,7 +891,7 @@ export default function ClientsPage() {
               <Button variant="plain" size="none"
                 onClick={handleArchive}
                 disabled={actionInFlight}
-                className="px-4 py-2 text-sm rounded-lg bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
+                className="px-4 py-2 text-sm rounded-lg bg-state-attention text-white hover:bg-state-attention/90 disabled:opacity-50"
               >
                 {actionBusy ? "Archiving…" : "Archive"}
               </Button>
@@ -905,7 +905,7 @@ export default function ClientsPage() {
             <p className="text-sm text-ps-label mb-4">
               Restore <span className="font-semibold">{restoreTarget.client_name}</span> to the active client list?
             </p>
-            {actionError && <p className="text-sm text-red-600 mb-3">{actionError}</p>}
+            {actionError && <p className="text-sm text-state-problem mb-3">{actionError}</p>}
             <div className="flex justify-end gap-2">
               <button
                 onClick={() => { setRestoreTarget(null); setActionError(null); }}
@@ -917,7 +917,7 @@ export default function ClientsPage() {
               <Button variant="plain" size="none"
                 onClick={handleRestore}
                 disabled={actionInFlight}
-                className="px-4 py-2 text-sm rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                className="px-4 py-2 text-sm rounded-lg bg-state-ready text-white hover:bg-state-ready/90 disabled:opacity-50"
               >
                 {actionBusy ? "Restoring…" : "Restore"}
               </Button>
@@ -927,7 +927,7 @@ export default function ClientsPage() {
 
       {/* ── Delete modal ──────────────────────────────────────────────────── */}
       {deleteTarget && (
-        <Modal title="Permanently Delete" note={<span className="font-medium text-red-600">This cannot be undone</span>}
+        <Modal title="Permanently Delete" note={<span className="font-medium text-state-problem">This cannot be undone</span>}
           onClose={() => { if (!actionBusy) { setDeleteTarget(null); setDeleteConfirmName(""); setDeleteBlockers(null); setActionError(null); } }}>
             {!deleteBlockers && (
               <>
@@ -941,19 +941,19 @@ export default function ClientsPage() {
                   value={deleteConfirmName}
                   onChange={e => setDeleteConfirmName(e.target.value)}
                   placeholder={deleteTarget.client_name}
-                  className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100 mb-4"
+                  className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border mb-4"
                 />
-                {actionError && <p className="text-sm text-red-600 mb-3">{actionError}</p>}
+                {actionError && <p className="text-sm text-state-problem mb-3">{actionError}</p>}
               </>
             )}
 
             {deleteBlockers && (
               <div className="mb-4 bg-state-attention-surface border border-state-attention-border rounded-lg p-3">
-                <p className="text-xs font-semibold text-amber-800 mb-1">Cannot delete — linked records exist:</p>
+                <p className="text-xs font-semibold text-state-attention mb-1">Cannot delete — linked records exist:</p>
                 <ul className="text-xs text-state-attention list-disc list-inside space-y-0.5">
                   {deleteBlockers.map((b, i) => <li key={i}>{b}</li>)}
                 </ul>
-                <p className="text-xs font-medium text-amber-800 mt-2">Archive this client instead to preserve all history.</p>
+                <p className="text-xs font-medium text-state-attention mt-2">Archive this client instead to preserve all history.</p>
               </div>
             )}
 
@@ -981,7 +981,7 @@ export default function ClientsPage() {
                     setActionError(null);
                     setArchiveTarget(target);
                   }}
-                  className="px-4 py-2 text-sm rounded-lg bg-amber-600 text-white hover:bg-amber-700"
+                  className="px-4 py-2 text-sm rounded-lg bg-state-attention text-white hover:bg-state-attention/90"
                 >
                   Archive Instead
                 </button>
@@ -991,7 +991,7 @@ export default function ClientsPage() {
                 <Button variant="plain" size="none"
                   onClick={handleDelete}
                   disabled={actionInFlight || deleteConfirmName !== deleteTarget.client_name}
-                  className="px-4 py-2 text-sm rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-40"
+                  className="px-4 py-2 text-sm rounded-lg bg-state-problem text-white hover:bg-state-problem/90 disabled:opacity-40"
                 >
                   {actionBusy ? "Deleting…" : "Delete Permanently"}
                 </Button>

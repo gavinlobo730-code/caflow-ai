@@ -150,7 +150,7 @@ function DependenciesSection({ taskId, allTasks }: { taskId: string; allTasks: T
   return (
     <div className="space-y-2">
       <h5 className="text-xs font-semibold text-ps-label uppercase tracking-wide">Blocked By</h5>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-xs text-state-problem">{error}</p>}
       {loading ? (
         <LoadingRegion label="Loading dependencies"><SkeletonText lines={2} /></LoadingRegion>
       ) : deps.length === 0 ? (
@@ -190,7 +190,7 @@ function DependenciesSection({ taskId, allTasks }: { taskId: string; allTasks: T
         <Button variant="plain" size="none" spinner={false}
           onClick={handleAdd}
           disabled={!addId || busy}
-          className="px-3 py-1.5 text-xs bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 font-medium disabled:opacity-50"
+          className="px-3 py-1.5 text-xs border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg font-medium disabled:opacity-50"
         >
           Add
         </Button>
@@ -282,7 +282,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
           <div className="flex justify-end px-5 pt-3">
             <button ref={editRef}
               onClick={() => setEditing(true)}
-              className="px-3 py-1.5 text-xs bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 font-medium"
+              className="px-3 py-1.5 text-xs border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg font-medium"
             >
               Edit
             </button>
@@ -298,7 +298,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                 <input aria-label="Title" ref={titleRef}
                   value={form.title ?? ""}
                   onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                 />
               </div>
               <div>
@@ -329,7 +329,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   <select aria-label="Priority"
                     value={form.priority ?? "medium"}
                     onChange={e => setForm(f => ({ ...f, priority: e.target.value as TaskPriority }))}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                    className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                   >
                     {(["low","medium","high","critical"] as TaskPriority[]).map(p => (
                       <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
@@ -341,7 +341,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   <select aria-label="Status"
                     value={form.status ?? "todo"}
                     onChange={e => setForm(f => ({ ...f, status: e.target.value as TaskStatus }))}
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                    className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                   >
                     {statusChoices.map(s => (
                       <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -356,7 +356,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   value={form.due_date ?? ""}
                   onChange={v => setForm(f => ({ ...f, due_date: v }))}
                   onStateChange={dates.watch("due", "Due date")}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
+                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand"
                 />
               </div>
               <div>
@@ -365,14 +365,14 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   rows={3}
                   value={form.description ?? ""}
                   onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+                  className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm outline-none focus:border-brand resize-none"
                 />
               </div>
               {saveError && <Callout tone="problem">{saveError}</Callout>}
               <div className="flex gap-2 pt-1">
                 <button disabled={saving}
                   onClick={() => { setForm(task); setSaveError(null); setEditing(false); }}
-                  className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm text-ps-body hover:bg-ps-bg"
+                  className="flex-1 border border-ps-border-strong rounded-lg px-3 py-2 text-sm text-ps-body hover:bg-ps-bg"
                 >
                   Cancel
                 </button>
@@ -428,7 +428,7 @@ function Row({ label, value, highlight }: { label: string; value: string; highli
   return (
     <div className="flex items-start justify-between gap-4">
       <span className="text-xs text-ps-label shrink-0 pt-0.5">{label}</span>
-      <span className={`text-sm font-medium text-right ${highlight ? "text-red-600" : "text-gray-800"}`}>{value}</span>
+      <span className={`text-sm font-medium text-right ${highlight ? "text-state-problem" : "text-ps-ink"}`}>{value}</span>
     </div>
   );
 }
@@ -650,7 +650,7 @@ export default function TasksPage() {
       render: (t) => {
         const overdue = isOverdue(t.due_date, t.status);
         return t.due_date ? (
-          <span className={`flex items-center gap-1 whitespace-nowrap text-xs ${overdue ? "text-red-600 font-medium" : "text-ps-label"}`}>
+          <span className={`flex items-center gap-1 whitespace-nowrap text-xs ${overdue ? "text-state-problem font-medium" : "text-ps-label"}`}>
             {overdue ? <AlertTriangle size={11} /> : <Clock size={11} />}
             {fmt(t.due_date)}
           </span>
@@ -734,9 +734,9 @@ export default function TasksPage() {
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
         <SummaryCard label="Total" value={stats.total} color="bg-ps-bg border-ps-border text-ps-body" />
-        <SummaryCard label="Pending" value={stats.pending} color="bg-slate-50 border-slate-200 text-slate-700" />
-        <SummaryCard label="In Progress" value={stats.in_progress} color="bg-blue-50 border-blue-200 text-blue-700" />
-        <SummaryCard label="Completed" value={stats.completed} color="bg-green-50 border-green-200 text-green-700" />
+        <SummaryCard label="Pending" value={stats.pending} color="bg-ps-bg border-ps-border text-ps-body" />
+        <SummaryCard label="In Progress" value={stats.in_progress} color="bg-state-working-surface border-state-working-border text-state-working" />
+        <SummaryCard label="Completed" value={stats.completed} color="bg-state-ready-surface border-state-ready-border text-state-ready" />
         <SummaryCard label="Overdue" value={stats.overdue} color="bg-state-problem-surface border-state-problem-border text-state-problem" />
       </div>
 
@@ -744,7 +744,7 @@ export default function TasksPage() {
           and its "of N" is the cap. Said out loud rather than left for someone
           to discover by missing a task. */}
       {tasksCapped && (
-        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2 text-xs text-amber-800">
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2 text-xs text-state-attention">
           Showing the first {TASK_FETCH_LIMIT.toLocaleString("en-IN")} tasks. More
           exist that are not shown here, and the counts above cover these only.
           Narrow by client, status or assignee to see the rest.
