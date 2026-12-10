@@ -61,7 +61,10 @@ test("it WARNS and never blocks", () => {
   const block = PANEL.slice(PANEL.indexOf("function IrpFindings"));
   assert.doesNotMatch(block, /disabled/);
   assert.doesNotMatch(block, /PrimaryBtn/);
-  assert.match(block, /amber/, "a warning, not an error");
+  // The rule, not a spelling of it: a warning is drawn in the palette's `attention` colour and never in `problem` (it said
+  // /amber/, Tailwind's own name, until the panel moved onto the palette on 10-12-2026, POST-A-143).
+  assert.match(block, /state-attention/, "a warning, not an error");
+  assert.doesNotMatch(block, /state-problem|\b(?:text|bg|border)-red-\d/, "a warning is never drawn as an error");
 });
 
 test("nothing is shown once the portal has actually answered", () => {

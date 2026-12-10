@@ -175,7 +175,7 @@ export default function PortalPage() {
   const enabled = active.length > 0 || invited.length > 0;
   const badge = portalStatusBadge(active.length, invited.length);
   const badgeClass =
-    badge.tone === "active" ? "bg-green-100 text-green-700"
+    badge.tone === "active" ? "bg-state-ready-surface text-state-ready"
       : badge.tone === "invited" ? "bg-state-attention-surface text-state-attention"
       : "bg-ps-muted text-ps-label";
   const mostRecentInvite = [...contacts].sort(
@@ -191,7 +191,7 @@ export default function PortalPage() {
       )}
       <div className="bg-white rounded-xl border border-ps-border p-6">
         <div className="flex items-start gap-3">
-          <Globe className="w-5 h-5 text-blue-600 mt-0.5 shrink-0" />
+          <Globe className="w-5 h-5 text-brand mt-0.5 shrink-0" />
           <div className="flex-1">
             <h2 className="text-sm font-semibold text-ps-ink">Client Portal</h2>
             <p className="text-xs text-ps-label mt-0.5">
@@ -226,7 +226,7 @@ export default function PortalPage() {
                 </div>
                 <span
                   className={`shrink-0 text-2xs px-2 py-0.5 rounded-full font-medium ${
-                    c.status === "active" ? "bg-green-100 text-green-700"
+                    c.status === "active" ? "bg-state-ready-surface text-state-ready"
                       : c.status === "invited" ? "bg-state-attention-surface text-state-attention"
                       : "bg-ps-muted text-ps-label"
                   }`}
@@ -256,9 +256,9 @@ export default function PortalPage() {
         // Cancel are held while its own request is out.
         <Modal title="Invite to Portal" maxWidthClass="max-w-md" onClose={() => { if (!loading) setShowInviteModal(false); }}>
         {inviteSent ? (
-          <div className="bg-green-50 border border-green-100 rounded-lg px-4 py-3">
-            <p className="text-sm text-green-700 font-medium">Invite sent!</p>
-            <p className="text-xs text-green-600 mt-0.5">
+          <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3">
+            <p className="text-sm text-state-ready font-medium">Invite sent!</p>
+            <p className="text-xs text-ps-body mt-0.5">
               An invite has been sent to {inviteEmail}. They&apos;ll set a password and can sign in
               any time afterward.
             </p>

@@ -367,7 +367,14 @@ const HEX_BUDGET = 0;
 // late; a project being built is `working` and a capitalised one `ready`; a posted journal is a `ready` chip and a line in error
 // takes the `problem` edge; the deadlines counts are their states, with "Pending" the quiet grey because it is no state of its
 // own; the AI assistant's mark and its suggestion hover are the brand; the information panels are the brand surface with ink.
-const NAMED_COLOUR_BUDGET = 263;
+// 263 → 158 ON 10-12-2026, the executive dashboard (11 sites), the client instructions (10), the stock count sheet (10), godowns
+// and batches (10), the Work page (10), and nine each in the invoice editor, its compliance panel, the client timeline, the
+// copilot and a client's Portal and Inventory tabs, POST-A-143. Posting a stock count is the `ready` fill and its result the
+// `ready` surface with ink, a line that could not post `problem`; "Save & Send" is the `ready` outline; "Physical count" is the
+// quiet brand action, because counting is no state; an unsaved change is an `attention` dot; a timeline's severity dots are the
+// states (success `ready-solid`, warning `attention`, critical `problem`); an active portal contact or item is a `ready` chip; a
+// godown's "default" is a brand chip, a flag and not a state; the section icons are the brand; a pinned note is `attention`.
+const NAMED_COLOUR_BUDGET = 158;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

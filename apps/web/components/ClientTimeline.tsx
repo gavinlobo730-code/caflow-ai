@@ -37,9 +37,9 @@ const SEVERITY_STYLES = {
 
 const SEVERITY_DOT = {
   info:     "bg-ps-border-strong",
-  success:  "bg-emerald-400",
-  warning:  "bg-amber-400",
-  critical: "bg-red-400",
+  success:  "bg-state-ready-solid",
+  warning:  "bg-state-attention",
+  critical: "bg-state-problem",
 };
 
 const CATEGORY_OPTIONS: { value: EventCategory | "all"; label: string }[] = [
@@ -276,12 +276,12 @@ export function ClientTimeline({ clientId, financialYear }: ClientTimelineProps)
       {loadError && (
         <div className="flex flex-col items-center justify-center py-10 text-center space-y-2">
           <div className="w-10 h-10 rounded-full bg-state-problem-surface flex items-center justify-center">
-            <Shield size={18} className="text-red-400" />
+            <Shield size={18} className="text-state-problem" />
           </div>
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button
             onClick={() => load(false)}
-            className="text-2xs text-ps-label px-3 py-1 rounded border border-ps-border hover:border-blue-300"
+            className="text-2xs text-ps-label px-3 py-1 rounded border border-ps-border hover:border-brand-light"
           >
             Retry
           </button>
@@ -331,11 +331,11 @@ export function ClientTimeline({ clientId, financialYear }: ClientTimelineProps)
           <button
             onClick={loadMore}
             disabled={loadingMore || refreshing}
-            className="text-2xs text-ps-hint hover:text-ps-label px-3 py-1 rounded border border-ps-border hover:border-blue-300 disabled:opacity-50"
+            className="text-2xs text-ps-hint hover:text-ps-label px-3 py-1 rounded border border-ps-border hover:border-brand-light disabled:opacity-50"
           >
             {loadingMore ? "Loading…" : "Load more →"}
           </button>
-          {moreError && <p className="text-2xs text-red-600">{moreError}</p>}
+          {moreError && <p className="text-2xs text-state-problem">{moreError}</p>}
         </div>
       )}
     </div>
@@ -390,7 +390,7 @@ function TimelineEventRow({
             disabled={pinning}
             className={cn(
               "mt-0.5 transition-colors",
-              event.is_pinned ? "text-amber-500" : "text-ps-disabled hover:text-ps-label"
+              event.is_pinned ? "text-state-attention" : "text-ps-disabled hover:text-ps-label"
             )}
             title={event.is_pinned ? "Unpin" : "Pin to top"}
           >

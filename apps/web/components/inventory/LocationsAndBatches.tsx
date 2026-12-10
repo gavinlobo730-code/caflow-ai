@@ -217,7 +217,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
-            <Warehouse size={15} className="text-blue-600" /> Godowns
+            <Warehouse size={15} className="text-brand" /> Godowns
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAdding(true)}
@@ -257,7 +257,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                     <td className="px-5 py-2 text-ps-ink">
                       {g.name}
                       {g.is_default && (
-                        <span className="ml-1.5 text-3xs px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">
+                        <span className="ml-1.5 text-3xs px-1.5 py-0.5 rounded bg-brand-surface text-brand">
                           default
                         </span>
                       )}
@@ -286,7 +286,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                     <td className="px-5 py-2 text-right">
                       {mayWriteBooks && g.is_active ? (
                         <Button variant="plain" size="none" spinner={false} onClick={() => closeGodown(g)} aria-label={`Close ${g.name}`}
-                          className="p-1 rounded hover:bg-state-problem-hover text-red-600">
+                          className="p-1 rounded hover:bg-state-problem-hover text-state-problem">
                           <Trash2 size={12} />
                         </Button>
                       ) : mayWriteBooks ? (
@@ -354,7 +354,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
-            <Boxes size={15} className="text-blue-600" /> Lots
+            <Boxes size={15} className="text-brand" /> Lots
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAddingBatch(true)}
@@ -457,7 +457,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
                           r.bucket === "expired" ? "bg-state-problem-surface text-state-problem"
                           : r.bucket === "within_30_days" ? "bg-state-attention-surface text-state-attention"
                           : r.bucket === "no_expiry_recorded" ? "bg-ps-muted text-ps-label"
-                          : "bg-emerald-50 text-emerald-700"}`}>
+                          : "bg-state-ready-surface text-state-ready"}`}>
                           {expiry.bucket_labels[r.bucket]}
                         </span>
                         {r.expiry_date && (
@@ -568,7 +568,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
       <div className="px-5 py-3 border-b border-ps-border">
         <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
-          <ArrowRightLeft size={15} className="text-blue-600" /> Move stock between godowns
+          <ArrowRightLeft size={15} className="text-brand" /> Move stock between godowns
         </h3>
       </div>
       <div className="px-5 py-4 space-y-3">
@@ -607,9 +607,9 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
         {/* THE ANSWER THE CA HAS TO SEE BEFORE MOVING ANYTHING. */}
         {decision && (
           <div className={`rounded-lg px-3 py-2 text-xs flex gap-2 ${
-            decision.is_supply === true ? "bg-state-attention-surface border border-state-attention-border text-amber-900"
+            decision.is_supply === true ? "bg-state-attention-surface border border-state-attention-border text-state-attention"
             : decision.is_supply === false ? "bg-ps-bg border border-ps-border text-ps-body"
-            : "bg-state-attention-surface border border-state-attention-border text-amber-900"}`}>
+            : "bg-state-attention-surface border border-state-attention-border text-state-attention"}`}>
             <Info size={13} className="shrink-0 mt-0.5" />
             <span>{decision.reason}</span>
           </div>
