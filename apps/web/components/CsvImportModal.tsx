@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile } from "@/components/ui/figure-tile";
 
 /**
  * Generic CSV import modal with:
@@ -550,18 +551,9 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
 
               {/* Summary breakdown — New / Existing (skipped) / Failed */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-state-ready-border bg-state-ready-surface px-3 py-2.5 text-center">
-                  <p className="text-lg font-semibold text-state-ready tabular-nums">{result.imported}</p>
-                  <p className="text-2xs text-state-ready">New</p>
-                </div>
-                <div className="rounded-xl border border-state-attention-border bg-state-attention-surface px-3 py-2.5 text-center">
-                  <p className="text-lg font-semibold text-state-attention tabular-nums">{result.skipped ?? 0}</p>
-                  <p className="text-2xs text-state-attention">Already existed</p>
-                </div>
-                <div className="rounded-xl border border-state-problem-border bg-state-problem-surface px-3 py-2.5 text-center">
-                  <p className="text-lg font-semibold text-state-problem tabular-nums">{result.errors.length}</p>
-                  <p className="text-2xs text-state-problem">Failed</p>
-                </div>
+                <FigureTile label="New" value={result.imported} tone="ready" className="p-3" />
+                <FigureTile label="Already existed" value={result.skipped ?? 0} tone="attention" className="p-3" />
+                <FigureTile label="Failed" value={result.errors.length} tone="problem" className="p-3" />
               </div>
 
               {(() => {

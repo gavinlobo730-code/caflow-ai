@@ -9,6 +9,9 @@
 //      tone has no bar.
 //   2. The sales and purchase screens' figure tiles are that tile: the sales SummaryCard renders it, the purchase strip names it
 //      three times, and neither file still draws a tile's label at 10 pixels.
+//   2b. The other screens that tinted a figure card or coloured its figure (tasks, engagements, a client's overview, the import
+//      summary, approvals, Work, Health's three grades, unbilled time) draw the shared tile too, and nowhere else is a large
+//      figure (text-xl and up, bold) coloured by a state, but the running timer, which is a clock and not a figure.
 //   3. A segmented tab strip's track is `bg-ps-muted`. It used to be `bg-ps-bg`, the page's own colour, so on eight client
 //      screens the track the design draws was invisible and the chosen tab floated on nothing.
 import { test, before, after } from "node:test";
@@ -90,4 +93,33 @@ test("a segmented tab strip's track is the muted grey, never the page's own colo
   assert.deepEqual(offenders, [], `A tab track takes bg-ps-muted; bg-ps-bg is the page and hides it:\n  ${offenders.join("\n  ")}`);
   const sales = read("app/clients/[id]/sales/page.tsx");
   assert.match(sales, /className="flex gap-0\.5 bg-ps-muted rounded-lg p-1 w-fit"/);
+});
+
+test("the other figure cards are the shared tile, and no large figure is coloured by its state", () => {
+  const uses: Array<[string, number]> = [
+    ["app/tasks/page.tsx", 1], ["app/engagements/page.tsx", 1], ["app/clients/[id]/overview/page.tsx", 1],
+    ["components/CsvImportModal.tsx", 3], ["app/workflows/approvals/page.tsx", 3], ["app/work/page.tsx", 4],
+    ["app/health/page.tsx", 3], ["components/time/UnbilledWorkPanel.tsx", 3],
+  ];
+  for (const [rel, n] of uses) {
+    const src = stripComments(read(rel));
+    assert.equal((src.match(/<FigureTile\b/g) ?? []).length, n, `${rel} draws ${n} shared tile(s)`);
+  }
+  const ALLOW = new Set(["app/time/page.tsx"]); // the running timer is a clock in the ready green, not a figure tile
+  const coloured: string[] = [];
+  const walk = (d: string) => {
+    for (const e of fs.readdirSync(path.join(WEB, d), { withFileTypes: true })) {
+      const rel = path.join(d, e.name);
+      if (e.isDirectory()) { if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(rel); continue; }
+      if (!/\.tsx$/.test(e.name) || /\.test\./.test(e.name) || ALLOW.has(rel)) continue;
+      for (const m of stripComments(read(rel)).matchAll(/className="([^"]*)"/g)) {
+        const c = m[1].split(/\s+/);
+        if (c.some((x) => /^text-(xl|2xl|3xl)$/.test(x)) && c.some((x) => /^font-(bold|semibold)$/.test(x)) && c.some((x) => /^text-state-[a-z]+$/.test(x))) {
+          coloured.push(`${rel}: ${m[1]}`);
+        }
+      }
+    }
+  };
+  for (const root of ["app", "components"]) walk(root);
+  assert.deepEqual(coloured, [], `A large figure stays in ink and its state goes on a FigureTile's bar:\n  ${coloured.join("\n  ")}`);
 });

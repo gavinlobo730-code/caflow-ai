@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile } from "@/components/ui/figure-tile";
 
 import { Button } from "@/components/ui/button";
 import { useState, useEffect, useMemo } from "react";
@@ -334,24 +335,9 @@ export default function HealthPage() {
             <p className="text-xs text-ps-hint mt-1">Avg Score</p>
           </CardContent>
         </Card>
-        <Card className="bg-state-problem-surface border-state-problem-border shadow-sm">
-          <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-state-problem">{criticalCount}</p>
-            <p className="text-xs text-state-problem mt-1">Critical ({gradeRangeLabel("Critical")})</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-state-attention-surface border-state-attention-border shadow-sm">
-          <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-state-attention">{atRiskCount}</p>
-            <p className="text-xs text-state-attention mt-1">At Risk ({gradeRangeLabel("At Risk")})</p>
-          </CardContent>
-        </Card>
-        <Card className="bg-state-ready-surface border-state-ready-border shadow-sm">
-          <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-state-ready">{healthyCount}</p>
-            <p className="text-xs text-state-ready mt-1">Healthy ({gradeRangeLabel("Healthy")})</p>
-          </CardContent>
-        </Card>
+        <FigureTile label={<>Critical ({gradeRangeLabel("Critical")})</>} value={criticalCount} tone="problem" />
+        <FigureTile label={<>At Risk ({gradeRangeLabel("At Risk")})</>} value={atRiskCount} tone="attention" />
+        <FigureTile label={<>Healthy ({gradeRangeLabel("Healthy")})</>} value={healthyCount} tone="ready" />
       </div>
 
       {/* Score distribution bar chart */}

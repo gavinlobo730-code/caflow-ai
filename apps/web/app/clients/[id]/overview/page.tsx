@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { useEffect, useState } from "react";
 import { Mail, Phone, MapPin, Calendar, TrendingUp, CheckSquare, Shield, AlertTriangle, AlertCircle, Info } from "lucide-react";
@@ -344,18 +345,9 @@ function StatCard({
   accent: "brand" | "problem" | "neutral";
 }) {
   const known = value ?? 0;
-  const bg = accent === "brand" && known > 0 ? "bg-brand-surface border-brand-light"
-    : accent === "problem" && known > 0 ? "bg-state-problem-surface border-state-problem-border"
-    : "bg-ps-bg border-ps-border";
-  return (
-    <div className={`rounded-xl border p-3 space-y-1 ${bg}`}>
-      <div className="flex items-center gap-1.5">
-        {icon}
-        <p className="text-3xs text-ps-hint">{label}</p>
-      </div>
-      <p className="text-2xl font-bold text-ps-ink tabular-nums">{value ?? "—"}</p>
-    </div>
-  );
+  // The bar says what the card used to say by its tint: navy for open work, red for a filing overdue, nothing for a nil.
+  const tone: FigureTone | undefined = accent === "brand" && known > 0 ? "brand" : accent === "problem" && known > 0 ? "problem" : undefined;
+  return <FigureTile icon={icon} label={label} value={value ?? "—"} tone={tone} className="p-3" />;
 }
 
 function ScoreRow({ label, value }: { label: string; value: number }) {
