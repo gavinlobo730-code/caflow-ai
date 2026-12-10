@@ -19,29 +19,21 @@ import { EngagementsPanel } from "@/components/panels/EngagementsPanel";
 
 interface ContextPanelProps {
   onOpenSearch: () => void;
-  /**
-   * Preview a DIFFERENT workspace's panel than the one the URL is currently
-   * on — used by WorkspaceMegaMenu, which lets a CA hover "Payroll" while
-   * standing on a Clients page and see Payroll's own list without navigating
-   * first. `undefined`/omitted keeps the ordinary path-derived behaviour;
-   * every other caller of this component leaves it out.
-   */
-  workspaceOverride?: string | null;
 }
 
-export function ContextPanel({ onOpenSearch, workspaceOverride }: ContextPanelProps) {
+export function ContextPanel({ onOpenSearch }: ContextPanelProps) {
   const { activeWorkspace } = useWorkspace();
   const pathname = usePathname();
-  const isSettings = workspaceOverride === undefined && pathname.startsWith("/settings");
+  const isSettings = pathname.startsWith("/settings");
   // Home is the CONTENT fallback for routes no workspace owns (e.g.
   // /platform, /search) so this panel is never left blank — a deliberate,
   // separate decision from the rail's highlight, which must stay null
   // there instead of falsely lighting Home (see WorkspaceContext).
-  const panelWorkspace = workspaceOverride ?? activeWorkspace ?? "home";
+  const panelWorkspace = activeWorkspace ?? "home";
 
-  // NO BOX OF ITS OWN. `NavShell` owns the 220px, the white, the border and
-  // the collapse; this component is the CONTENT — which panel, for which
-  // workspace. It used to carry its own `w-[220px] bg-white border-r`, and a
+  // NO BOX OF ITS OWN. `SideMenu` owns the width, the navy and the fold (and
+  // `MenuDrawer` the phone's panel); this component is the CONTENT — which
+  // panel, for which workspace. It used to carry its own `w-[220px] bg-white border-r`, and a
   // second box inside the shell's is how a width comes to be set in two places
   // and drift.
   return (

@@ -109,9 +109,9 @@ function DeadlinesPanelInner() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-4 py-3 border-b border-gray-200 shrink-0">
-        <p className="text-sm font-semibold text-brand">Deadlines</p>
-        <p className="text-2xs text-gray-500 mt-0.5">Cross-client monitoring</p>
+      <div className="px-4 py-3 border-b border-white/10 shrink-0">
+        <p className="text-sm font-semibold text-white">Deadlines</p>
+        <p className="text-2xs text-white/70 mt-0.5">Cross-client monitoring</p>
       </div>
 
       <div className="mx-2 mt-2 shrink-0">
@@ -131,7 +131,7 @@ function DeadlinesPanelInner() {
       </div>
 
       <nav className="flex-1 overflow-y-auto py-2 px-2">
-        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-ps-hint px-2 mb-1.5 mt-2">
+        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-white/60 px-2 mb-1.5 mt-2">
           By Type
         </p>
         <div className="space-y-0.5">
@@ -147,13 +147,13 @@ function DeadlinesPanelInner() {
                 className={cn(
                   "flex items-center gap-2.5 px-2.5 py-2 rounded-[7px] text-xs font-medium transition-all duration-75",
                   active
-                    ? "bg-brand text-white"
-                    : "text-gray-600 hover:bg-ps-bg hover:text-brand"
+                    ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                    : "text-white/80 hover:bg-white/10 hover:text-white"
                 )}
               >
                 <Icon
                   size={15}
-                  className={cn("shrink-0", active ? "text-white" : "text-gray-500")}
+                  className={cn("shrink-0", active ? "text-brand" : "text-white/60")}
                 />
                 <span className="truncate">{label}</span>
               </Link>
@@ -162,7 +162,7 @@ function DeadlinesPanelInner() {
         </div>
 
         <div className="mt-4">
-          <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-ps-hint px-2 mb-1.5">
+          <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-white/60 px-2 mb-1.5">
             Filing Workspaces
           </p>
           <div className="space-y-0.5">
@@ -176,18 +176,18 @@ function DeadlinesPanelInner() {
                     className={cn(
                       "flex items-center gap-2.5 px-2.5 py-2 rounded-[7px] text-xs font-medium transition-all duration-75",
                       active
-                        ? "bg-brand text-white"
-                        : "text-gray-600 hover:bg-ps-bg hover:text-brand"
+                        ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                        : "text-white/80 hover:bg-white/10 hover:text-white"
                     )}
                   >
                     <Icon
                       size={15}
-                      className={cn("shrink-0", active ? "text-white" : "text-gray-500")}
+                      className={cn("shrink-0", active ? "text-brand" : "text-white/60")}
                     />
                     <span className="truncate">{label}</span>
                   </Link>
                   {inside && children && (
-                    <div className="ml-3 pl-2 border-l border-gray-200 mt-0.5 space-y-0.5">
+                    <div className="ml-3 pl-2 border-l border-white/15 mt-0.5 space-y-0.5">
                       {children.map((c) => {
                         const on = pathname === c.href || pathname.startsWith(`${c.href}/`);
                         return (
@@ -197,13 +197,13 @@ function DeadlinesPanelInner() {
                             className={cn(
                               "flex items-center gap-2 px-2.5 py-1.5 rounded-[7px] text-2xs font-medium transition-all duration-75",
                               on
-                                ? "bg-brand text-white"
-                                : "text-gray-600 hover:bg-ps-bg hover:text-brand"
+                                ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                                : "text-white/80 hover:bg-white/10 hover:text-white"
                             )}
                           >
                             <c.icon
                               size={13}
-                              className={cn("shrink-0", on ? "text-white" : "text-gray-500")}
+                              className={cn("shrink-0", on ? "text-brand" : "text-white/60")}
                             />
                             <span className="truncate">{c.label}</span>
                           </Link>
@@ -218,7 +218,7 @@ function DeadlinesPanelInner() {
         </div>
 
         <div className="mt-4">
-          <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-ps-hint px-2 mb-1.5">
+          <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-white/60 px-2 mb-1.5">
             Critical Tools
           </p>
           <Link
@@ -226,15 +226,15 @@ function DeadlinesPanelInner() {
             className={cn(
               "flex items-center gap-2.5 px-2.5 py-2 rounded-[7px] text-xs font-medium transition-all duration-75",
               pathname.startsWith("/settings/dsc-tracker")
-                ? "bg-brand text-white"
-                : "text-gray-600 hover:bg-ps-bg hover:text-brand"
+                ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+                : "text-white/80 hover:bg-white/10 hover:text-white"
             )}
           >
             <KeyRound
               size={15}
               className={cn(
                 "shrink-0",
-                pathname.startsWith("/settings/dsc-tracker") ? "text-white" : "text-gray-500"
+                pathname.startsWith("/settings/dsc-tracker") ? "text-brand" : "text-white/60"
               )}
             />
             <span className="truncate">DSC Tracker</span>

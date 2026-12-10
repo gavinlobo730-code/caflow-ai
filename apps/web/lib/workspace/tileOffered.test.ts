@@ -73,7 +73,8 @@ test("nothing is withheld while the permissions are still being read", () => {
 });
 
 test("the menu asks the one table, not a hand-written copy of a rule", () => {
-  const menu = readFileSync(join(WEB, "components", "shell", "WorkspaceMegaMenu.tsx"), "utf8");
+  // The bar, the phone's menu and Home's list all read the areas through this one hook (POST-A-679).
+  const menu = readFileSync(join(WEB, "components", "shell", "firmAreas.tsx"), "utf8");
   assert.match(menu, /WORKSPACE_CONFIGS\.filter\(\(ws\) => areaOn\(ws\.id\)\)/);
   assert.doesNotMatch(menu, /ws\.requires\[0\]|userRole ===/, "the menu decides an area by hand again");
 });

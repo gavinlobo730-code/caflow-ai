@@ -11,7 +11,9 @@ import { sectionsOffered } from "@/lib/workspace/ClientNavContext";
 import { usePermissions } from "@/lib/auth/AuthContext";
 
 /**
- * The client workspace's front door AND its switcher — one grid, used twice.
+ * The client workspace's front door AND its side menu — one list of sections, drawn twice (the grid at `/clients/{id}`,
+ * and the navy list `ClientMenu` puts in the side menu since the new look, POST-A-679; it was a drop-down from the white
+ * bar's module button before). One component, so the door and the menu cannot offer different sections.
  *
  * WHAT IT REPLACED. `components/shell/ClientSections.tsx`: a 272px column of
  * twenty-one identical text links, present on every screen of every client.
@@ -66,7 +68,17 @@ export const SECTION_ICONS: Record<string, React.ElementType> = {
   instructions:    ClipboardList,
 };
 
-export type GridVariant = "page" | "overlay";
+export type GridVariant = "page" | "menu";
+
+/** One row of the navy side menu's section list: a white pill with a gold dot when it is the open one. */
+export function menuRowClass(active: boolean): string {
+  return cn(
+    "flex items-center gap-2.5 rounded-[7px] px-2.5 py-2 text-xs font-medium transition-colors",
+    active
+      ? "bg-white text-brand after:ml-auto after:h-1.5 after:w-1.5 after:shrink-0 after:rounded-full after:bg-gold"
+      : "text-white/80 hover:bg-white/10 hover:text-white",
+  );
+}
 
 export function ClientModuleGrid({
   clientId,
@@ -79,20 +91,41 @@ export function ClientModuleGrid({
   activeSection?: string | null;
   onNavigate?: () => void;
 }) {
-  const compact = variant === "overlay";
-  // Only the sections whose first read admits the person (POST-A-454): a Reviewer was offered Accounting, Bank, Inventory, Fixed
-  // Assets, Year End and Reports, each of which refused them on arrival.
   const { can, resolved } = usePermissions();
   const sections = sectionsOffered(can, resolved);
+
+  if (variant === "menu") {
+    return (
+      <nav aria-label="Client sections" className="px-2 py-2" data-client-sections>
+        <p className="text-3xs font-semibold uppercase tracking-[0.08em] text-white/60 px-2 mb-1.5 mt-1">Sections</p>
+        <div className="space-y-0.5">
+          {sections.map((section) => {
+            const Icon = SECTION_ICONS[section.id] ?? FileText;
+            const active = section.id === activeSection;
+            return (
+              <Link
+                key={section.id}
+                href={section.href(clientId)}
+                prefetch={false}
+                onClick={onNavigate}
+                aria-current={active ? "page" : undefined}
+                className={menuRowClass(active)}
+              >
+                <Icon size={15} className={cn("shrink-0", active ? "text-brand" : "text-white/60")} />
+                <span className="truncate">{section.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    );
+  }
 
   return (
     <div
       className={cn(
-        "grid gap-2.5",
-        compact ? "p-4" : "px-4 py-6 md:px-8 md:py-8",
-        compact
-          ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
-          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        "grid gap-2.5 px-4 py-6 md:px-8 md:py-8",
+        "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
       )}
     >
       {sections.map((section) => {

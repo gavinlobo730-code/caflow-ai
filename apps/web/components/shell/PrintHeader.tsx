@@ -8,8 +8,8 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 /**
  * WHOSE BOOKS THIS PAGE IS, ON PAPER (PRE-A-016).
  *
- * The client's name lives in `ClientTopBar`, and a printed page carries no top
- * bar (see the print paragraph on `ClientShell`), so a statement printed from a
+ * The client's name lives in the side menu's card (`ClientMenu`), and a printed
+ * page carries no side menu and no top bar (see the print paragraph on `ClientShell`), so a statement printed from a
  * client's workspace and carried to an auditor or a banker named nobody. This
  * is the one line that does, drawn ONLY when printing (`hidden print:block`),
  * so no screen changes.

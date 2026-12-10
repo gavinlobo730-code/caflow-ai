@@ -233,13 +233,19 @@ const NOT_CHROME: Record<string, string> = {
   WhereIsGuide: "a dialog the person opens (POST-A-538): it draws nothing while closed, and open it is the shared Modal every dialog is",
   SearchModal: "a dialog the person opens (POST-A-130): it draws nothing while closed, and open it is the shared Modal every dialog is",
   ScreenAccessGate: "the page itself or, for somebody who holds no tick for it, the sentence that stands in the page's place (POST-A-543): content, so it prints",
+  MenuDrawer: "the phone's menu (POST-A-679): it draws nothing while closed, and open it is the shared Drawer every side sheet is",
+  ContextPanel: "the open area's list, drawn only inside SideMenu (chrome, below) and MenuDrawer, so it prints wherever they do: nowhere",
+  ClientMenu: "the client's card and sections, drawn only inside SideMenu (chrome, below) and MenuDrawer, so it prints wherever they do: nowhere",
 };
 
 /** Chrome, and where its root class list is, with a token that identifies that list. The proof is that the
  *  list carrying the token also carries `print:hidden`. */
 const CHROME: Record<string, { file: string; anchor: string }> = {
-  WorkspaceTopBar: { file: "components/shell/WorkspaceTopBar.tsx", anchor: "relative shrink-0" },
-  ClientTopBar: { file: "components/shell/ClientTopBar.tsx", anchor: "relative shrink-0" },
+  // The navy bar and the side menu of the new look (POST-A-679), drawn by both shells.
+  TopBar: { file: "components/shell/TopBar.tsx", anchor: "relative z-30 flex h-12" },
+  SideMenu: { file: "components/shell/SideMenu.tsx", anchor: "hidden shrink-0 flex-col border-t" },
+  // Phone and tablet only: the line under the bar naming the open client. The printed sheet is headed by PrintHeader instead.
+  ClientNameLine: { file: "components/shell/ClientMenu.tsx", anchor: "flex min-w-0 items-center gap-2 border-b border-ps-border" },
   SecureAccountBanner: { file: "components/shell/SecureAccountBanner.tsx", anchor: "px-4 pt-3" },
   SkipToContent: { file: "components/shell/SkipToContent.tsx", anchor: "sr-only" },
   NewVersionNotice: { file: "components/shell/NewVersionNotice.tsx", anchor: "fixed bottom-4 left-4 z-[45]" },

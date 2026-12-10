@@ -162,7 +162,7 @@ def test_the_badge_prefers_the_servers_grade():
     one, and both callers that hold a fetched score pass it."""
     badge = (_WEB / "components" / "HealthBadge.tsx").read_text(encoding="utf-8")
     assert "gradeOf(grade, score)" in badge
-    for caller in (_WEB / "components" / "shell" / "ClientTopBar.tsx",
+    for caller in (_WEB / "components" / "shell" / "ClientMenu.tsx",
                    _WEB / "app" / "clients" / "[id]" / "overview" / "page.tsx"):
         src = caller.read_text(encoding="utf-8")
         assert re.search(r"<HealthBadge[^>]*\bgrade=\{", src, re.S), (

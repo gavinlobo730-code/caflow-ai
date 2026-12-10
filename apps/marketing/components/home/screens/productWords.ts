@@ -35,7 +35,7 @@
 /** The product files the words below were copied from, relative to the repository root. */
 export const FROM = {
   clientSections: "apps/web/lib/workspace/ClientNavContext.tsx",
-  topBar: "apps/web/components/shell/ClientTopBar.tsx",
+  topBar: "apps/web/components/shell/ClientMenu.tsx",
   healthBadge: "apps/web/components/HealthBadge.tsx",
   bankPage: "apps/web/app/clients/[id]/bank/page.tsx",
   entriesTab: "apps/web/components/banking/EntriesTab.tsx",
@@ -49,6 +49,20 @@ export const FROM = {
 } as const;
 
 export type Source = keyof typeof FROM;
+
+/**
+ * Copied words the product no longer says, each waiting on a named item of the website group.
+ *
+ * The owner's rule of 4-12-2026: the website's changes are made all at once after the platform is built, so a platform change
+ * that leaves a drawing out of date is not followed by a website change in the same week. It is named instead. On 10-12-2026
+ * the product's frame became a navy bar and a navy side menu (POST-A-679): the client's way out ("All clients") moved into the
+ * side menu (`FROM.topBar` now names that file), and the old bar's module switcher, "All modules", went. The drawings still show
+ * that bar until POST-A-703 redraws them. The test holds that a waiting word is still missing from the product (a word that came
+ * back must leave this list), that its item is still open in the website group, and that nothing else is missing.
+ */
+export const WAITING: Readonly<Partial<Record<Source, { item: string; words: readonly string[] }>>> = {
+  topBar: { item: "POST-A-703", words: ["All modules"] },
+};
 
 /** A template's placeholders, `{...}` or `${...}`, replaced in order by the values given. */
 export function fill(template: string, ...values: (string | number)[]): string {

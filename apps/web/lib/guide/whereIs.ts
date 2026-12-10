@@ -82,7 +82,7 @@ export function offeredIds(who: Who): string[] {
 export interface GuideAnswer {
   id: string;
   name: string;
-  /** Where it is, as a whole phrase in the menu's own names: "in the firm menu, under More, then Accounting". */
+  /** Where it is, as a whole phrase in the menu's own names: "in the menu at the top, under More, then Accounting". */
   where: string;
   /** The address to open, or null when the screen is inside a client's workspace and no client is open. */
   href: string | null;
@@ -115,13 +115,13 @@ export function whereOf(s: Screen, places: Places): string {
   const href = s.href;
   if (href === "/settings" || href.startsWith("/settings/")) return "in Settings, the gear at the top right";
   const menu = outerMenu(places.areas);
-  const hasPractice = places.areas.includes("practice");
-  // The People screens: a group inside My practice for somebody who has it, the Team entry for everybody else.
-  if (isPeoplePath(href)) return hasPractice ? "in the firm menu, under My practice, in the People group" : "in the firm menu, under Team";
+  // "The menu at the top" is true on every width: the bar on a laptop, the menu button's list on a phone, and both say More
+  // for the areas under it (POST-A-679). The People screens are the Team area's for everybody since 10-12-2026.
+  if (isPeoplePath(href)) return "in the menu at the top, under Team";
   const area = isPracticePath(href) ? "practice" : getActiveWorkspaceForPathname(href);
   const name = area ? AREA_NAMES[area] : undefined;
   if (!area || !name) return "";
-  return menu.more.includes(area) ? `in the firm menu, under More, then ${name}` : `in the firm menu, under ${name}`;
+  return menu.more.includes(area) ? `in the menu at the top, under More, then ${name}` : `in the menu at the top, under ${name}`;
 }
 
 /**

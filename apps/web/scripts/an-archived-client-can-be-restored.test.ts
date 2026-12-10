@@ -41,10 +41,10 @@ test("the per-row menu can be reached without a mouse hover", () => {
   assert.match(trigger[0], /focus-visible:opacity-100/);
 });
 
-test("the workspace bar knows the client is archived and can restore it", () => {
+test("the client's side menu knows the client is archived and can restore it", () => {
   assert.match(code("lib/workspace/ClientNavContext.tsx"),
     /\.select\("[^"]*\bstatus\b[^"]*"\)/, "the client lookup does not read status");
-  const bar = code("components/shell/ClientTopBar.tsx");
+  const bar = code("components/shell/ClientMenu.tsx");
   assert.match(bar, /status === "archived"/);
   assert.match(bar, /restoreClient\(clientId\)/);
   assert.match(bar, /reloadClient\(\)/, "a restore must re-resolve the client, not patch a copy");

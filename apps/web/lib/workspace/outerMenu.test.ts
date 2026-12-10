@@ -1,13 +1,12 @@
-// The firm menu's outer list per role (the owner's decisions of 21-11-2026): what is listed first, what sits under "More",
-// that somebody with My practice has no separate Team entry, and that nothing a role was offered has gone.
+// The firm's areas per role (the owner's decision of 10-12-2026): the five on the bar at the top, what sits under "More",
+// that Team is its own area for everybody who may see it, and that nothing a role was offered has gone.
 //   node --experimental-strip-types --test lib/workspace/outerMenu.test.ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MAIN_AREAS, MORE_AREAS, MORE_ID, areaShown, outerMenu } from "./outerMenu.ts";
+import { MAIN_AREAS, MORE_AREAS, outerMenu } from "./outerMenu.ts";
 import { AREA_RULES, areaOffered } from "../access/screenAccess.ts";
-import { PRACTICE_PEOPLE_SECTIONS } from "./practiceWorkspace.ts";
 import type { UserRole } from "../auth/permissions.ts";
 
 const WEB = join(import.meta.dirname, "..", "..");
@@ -53,34 +52,34 @@ test("every area of the menu has a rule in the one table, and the table names no
   assert.deepEqual(Object.keys(AREA_RULES).sort(), [...areas()].sort());
 });
 
-test("a Partner's list: the daily areas, My practice with no separate Team entry, and the rest under More", () => {
+test("a Partner's bar: the five daily areas, Team among them, and the other eight under More", () => {
   assert.deepEqual(outerMenu(offeredTo("Partner")), {
-    main: ["home", "clients", "deadlines", "work", "practice", "ai"],
-    more: ["accounting", "payroll", "relationships", "health", "knowledge", "engagements"],
+    main: ["home", "clients", "deadlines", "work", "team"],
+    more: ["practice", "ai", "accounting", "payroll", "relationships", "health", "knowledge", "engagements"],
   });
 });
 
-test("a Manager's list: Team where it was, no My practice, and the same More", () => {
+test("a Manager's bar: the same five, and More without My practice", () => {
   assert.deepEqual(outerMenu(offeredTo("Manager")), {
-    main: ["home", "clients", "deadlines", "work", "team", "ai"],
-    more: ["accounting", "payroll", "relationships", "health", "knowledge", "engagements"],
+    main: ["home", "clients", "deadlines", "work", "team"],
+    more: ["ai", "accounting", "payroll", "relationships", "health", "knowledge", "engagements"],
   });
 });
 
-test("an Executive's list: Deadlines and Work are theirs, with Accounting under More; no Team, My practice, Payroll or Engagements", () => {
+test("an Executive's bar: Deadlines and Work are theirs, with AI and Accounting under More; no Team, My practice, Payroll or Engagements", () => {
   // POST-A-543 (the owner's decision of 21-11-2026): the menu follows the permissions a person holds. An Executive holds the
   // compliance, tax and task permissions (they need them inside a client), so Deadlines and Work are on their menu, each list
   // limited by the server to the clients they are assigned to. Engagements needs engagement:read, a Manager's by default.
   assert.deepEqual(outerMenu(offeredTo("Executive")), {
-    main: ["home", "clients", "deadlines", "work", "ai"],
-    more: ["accounting", "relationships", "health", "knowledge"],
+    main: ["home", "clients", "deadlines", "work"],
+    more: ["ai", "accounting", "relationships", "health", "knowledge"],
   });
 });
 
-test("a Reviewer's list: the same without Accounting, which needs a permission a Reviewer does not start with", () => {
+test("a Reviewer's bar: the same without Accounting, which needs a permission a Reviewer does not start with", () => {
   assert.deepEqual(outerMenu(offeredTo("Reviewer")), {
-    main: ["home", "clients", "deadlines", "work", "ai"],
-    more: ["relationships", "health", "knowledge"],
+    main: ["home", "clients", "deadlines", "work"],
+    more: ["ai", "relationships", "health", "knowledge"],
   });
 });
 
@@ -94,23 +93,13 @@ test("a tick moves the menu: an area appears for one person a Partner ticked, an
   assert.ok(!areas().filter((id) => areaOffered(id, { can: () => true, isPartner: false })).includes("practice"));
 });
 
-test("nothing a role was offered has gone: every area is on the list or under More, and a Partner's Team screens are in My practice", () => {
+test("nothing a role was offered has gone: every area is on the bar or under More, Team included", () => {
   for (const role of ["Partner", "Manager", "Executive", "Reviewer"] as UserRole[]) {
     const offered = offeredTo(role);
     const menu = outerMenu(offered);
     const listed = [...menu.main, ...menu.more];
     assert.equal(new Set(listed).size, listed.length, `${role}: an area is listed twice`);
-    const dropped = offered.filter((id) => !listed.includes(id));
-    if (role === "Partner") {
-      // The one area a Partner's list leaves out, and every screen of it is offered inside My practice by the same pairs.
-      assert.deepEqual(dropped, ["team"]);
-      const can = canFor(role);
-      const peoplePairs = PRACTICE_PEOPLE_SECTIONS.map((s) => s.requires.join(":"));
-      for (const pair of AREA_RULES.team.any ?? []) assert.ok(peoplePairs.includes(pair.join(":")), `no People screen asks ${pair.join(":")}`);
-      for (const s of PRACTICE_PEOPLE_SECTIONS) assert.ok(can(s.requires[0], s.requires[1]), `a Partner is not offered ${s.href}`);
-    } else {
-      assert.deepEqual(dropped, [], `${role} lost ${dropped.join(", ")}`);
-    }
+    assert.deepEqual(offered.filter((id) => !listed.includes(id)), [], `${role} lost an area`);
     assert.deepEqual(listed.filter((id) => !offered.includes(id)), [], `${role} is offered an area the rules do not admit`);
   }
 });
@@ -126,34 +115,28 @@ test("More needs two areas to exist, and an area on neither list is kept", () =>
   assert.deepEqual(outerMenu(["home"]), { main: ["home"], more: [] });
   assert.deepEqual(outerMenu(["home", "knowledge", "health"]), { main: ["home"], more: ["health", "knowledge"] });
   assert.deepEqual(outerMenu(["home", "something-new", "knowledge", "health"]), { main: ["home", "something-new"], more: ["health", "knowledge"] });
-  // Team is left out only for somebody who has My practice.
+  // Team is on the bar whoever else is offered, My practice included (10-12-2026; it was left out beside My practice before).
   assert.deepEqual(outerMenu(["team", "home"]).main, ["home", "team"]);
-  assert.deepEqual(outerMenu(["team", "home", "practice"]).main, ["home", "practice"]);
+  assert.deepEqual(outerMenu(["team", "home", "practice", "ai"]), { main: ["home", "team"], more: ["practice", "ai"] });
 });
 
-test("the list the open menu shows: under the pointer, else where the address is, else Home, and never an area not offered", () => {
-  const partner = outerMenu(offeredTo("Partner"));
-  const executive = outerMenu(offeredTo("Executive"));
-  assert.equal(areaShown(null, "clients", partner), "clients");
-  assert.equal(areaShown("payroll", "clients", partner), "payroll");
-  assert.equal(areaShown(MORE_ID, "clients", partner), MORE_ID);
-  assert.equal(areaShown(null, null, partner), "home");
-  // A Partner standing on a People screen that somehow wears the firm's frame is shown My practice's list, which holds it.
-  assert.equal(areaShown(null, "team", partner), "practice");
-  // An area the person is not offered is not shown, whatever the address says.
-  assert.equal(areaShown(null, "payroll", executive), "home");
-  assert.equal(areaShown("practice", "clients", executive), "clients");
-  assert.equal(areaShown(MORE_ID, null, { main: ["home"], more: [] }), "home");
-});
 
-test("the menu draws this rule, an entry is a link to the area's first screen, and the preview follows the pointer only", () => {
-  const menu = read("components/shell/WorkspaceMegaMenu.tsx");
-  assert.match(menu, /const menu = outerMenu\(offered\.map\(\(ws\) => ws\.id\)\);/);
-  assert.match(menu, /const shown = areaShown\(hovered, activeWorkspace, menu\);/);
-  assert.match(menu, /<Link\s+key=\{ws\.id\}\s+href=\{ws\.defaultRoute\}/, "an area's entry is not a link to its first screen: a click on it goes nowhere");
-  assert.match(menu, /onMouseEnter=\{\(\) => setHovered\(ws\.id\)\}/);
-  assert.doesNotMatch(menu.replace(/\/\*[\s\S]*?\*\//g, ""), /onFocus=/, "the preview follows keyboard focus again, so a focused button holds the list on another area");
-  assert.match(menu, /aria-expanded=\{moreIsOpen\}/);
-  const bar = read("components/shell/WorkspaceTopBar.tsx");
-  assert.match(bar, /onNavigate=\{\(\) => setMenuOpen\(false\)\}/, "a click on the area the person is already in leaves the menu open over it");
+test("the bar, the More panel and the phone's drawer draw this rule, from the one list of what the person is offered", () => {
+  // A rule nothing draws is no rule: the menu the person sees must be `outerMenu` over the areas the one table offers them.
+  const areasSrc = read("components/shell/firmAreas.tsx");
+  assert.match(areasSrc, /WORKSPACE_CONFIGS\.filter\(\(ws\) => areaOn\(ws\.id\)\)/);
+  assert.match(areasSrc, /outerMenu\(offered\.map\(\(ws\) => ws\.id\)\)/);
+  const bar = read("components/shell/TopBar.tsx");
+  assert.match(bar, /useFirmAreas\(\)/);
+  assert.match(bar, /\{menu\.main\.map\(/, "the bar does not draw the five areas from the rule");
+  assert.match(bar, /\{menu\.more\.map\(/, "the More panel does not draw the other areas from the rule");
+  assert.match(bar, /aria-expanded=\{moreOpen\}/, "More does not say whether it is open");
+  assert.match(bar, /aria-controls="more-areas"/);
+  assert.match(bar, /href=\{ws\.defaultRoute\}/);
+  // The phone: the five as a row in the drawer, and the other areas below them.
+  const drawer = read("components/shell/SideMenu.tsx");
+  assert.match(drawer, /\{menu\.main\.map\(/, "the phone's drawer does not draw the five areas");
+  assert.match(drawer, /<OtherAreas\b/, "the phone's drawer does not list the other areas");
+  // Home's side menu lists the other areas too (the owner's choice, design H3).
+  assert.match(read("components/panels/HomePanel.tsx"), /<OtherAreas\b/);
 });

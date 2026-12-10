@@ -45,12 +45,14 @@ test("a failed ask becomes a plain search that says it is one, with the reason",
   assert.match(box, /The plain search found no screen with those words\./);
 });
 
-test("the guide is on both bars, opened from one place, and both bars pass it down", () => {
+test("the guide is on the one bar both shells draw, opened from one place, and both shells pass it down", () => {
   const cluster = code("components/shell/UtilityCluster.tsx");
   assert.match(cluster, /onClick=\{onOpenGuide\}/);
   assert.match(cluster, /Where is…\?/);
-  for (const bar of ["components/shell/ClientTopBar.tsx", "components/shell/WorkspaceTopBar.tsx"]) {
-    assert.match(code(bar), /<UtilityCluster orientation="[a-z-]+" onOpenSearch=\{onOpenSearch\} onOpenGuide=\{onOpenGuide\} \/>/, bar);
+  // 10-12-2026 (POST-A-679): there is one bar now, `TopBar`, and both shells draw it, so the guide is on every screen.
+  assert.match(code("components/shell/TopBar.tsx"), /<UtilityCluster orientation="[a-z-]+" onOpenSearch=\{onOpenSearch\} onOpenGuide=\{onOpenGuide\} \/>/);
+  for (const shell of ["components/shell/ClientShell.tsx", "components/shell/WorkspaceShell.tsx"]) {
+    assert.match(code(shell), /<TopBar\b[^>]*onOpenGuide=\{onOpenGuide\}/, shell);
   }
   const shell = code("components/AppShell.tsx");
   assert.equal((shell.match(/<WhereIsGuide\b/g) ?? []).length, 1, "the guide's dialog is drawn more than once, or not at all");
@@ -67,7 +69,7 @@ test("the guide calls each area of the firm menu by the name the menu gives it",
   // And the box works the person's areas out the way the menu does.
   const box = code("components/guide/WhereIsGuide.tsx");
   assert.match(box, /WORKSPACE_CONFIGS\.filter\(\(ws\) => areaOn\(ws\.id\)\)/);
-  assert.match(code("components/shell/WorkspaceMegaMenu.tsx"), /WORKSPACE_CONFIGS\.filter\(\(ws\) => areaOn\(ws\.id\)\)/);
+  assert.match(code("components/shell/firmAreas.tsx"), /WORKSPACE_CONFIGS\.filter\(\(ws\) => areaOn\(ws\.id\)\)/);
 });
 
 test("the guided tips are gone: no file, no mark on a screen, no call", () => {

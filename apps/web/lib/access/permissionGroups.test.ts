@@ -68,10 +68,10 @@ test("a permission is said in a person's words", () => {
 
 test("the preview is the menu each role really starts with, and a draft moves it", () => {
   const start = (role: string) => menuFor(wouldHold(MAPS[role], {}), role === "Partner");
-  assert.deepEqual(start("Partner"), { main: ["home", "clients", "deadlines", "work", "practice", "ai"], more: ["accounting", "payroll", "relationships", "health", "knowledge", "engagements"] });
-  assert.deepEqual(start("Manager"), { main: ["home", "clients", "deadlines", "work", "team", "ai"], more: ["accounting", "payroll", "relationships", "health", "knowledge", "engagements"] });
-  assert.deepEqual(start("Executive"), { main: ["home", "clients", "deadlines", "work", "ai"], more: ["accounting", "relationships", "health", "knowledge"] });
-  assert.deepEqual(start("Reviewer"), { main: ["home", "clients", "deadlines", "work", "ai"], more: ["relationships", "health", "knowledge"] });
+  assert.deepEqual(start("Partner"), { main: ["home", "clients", "deadlines", "work", "team"], more: ["practice", "ai", "accounting", "payroll", "relationships", "health", "knowledge", "engagements"] });
+  assert.deepEqual(start("Manager"), { main: ["home", "clients", "deadlines", "work", "team"], more: ["ai", "accounting", "payroll", "relationships", "health", "knowledge", "engagements"] });
+  assert.deepEqual(start("Executive"), { main: ["home", "clients", "deadlines", "work"], more: ["ai", "accounting", "relationships", "health", "knowledge"] });
+  assert.deepEqual(start("Reviewer"), { main: ["home", "clients", "deadlines", "work"], more: ["ai", "relationships", "health", "knowledge"] });
 
   const draft = (role: string, choices: Record<string, Choice>) => menuFor(wouldHold(MAPS[role], choices), role === "Partner");
   // Allow puts an area on; Block takes one off; Role hands it back to the role.
@@ -84,5 +84,6 @@ test("the preview is the menu each role really starts with, and a draft moves it
   assert.ok(!draft("Executive", { "task:read": "block", "time_entry:read": "block", "workflow:read": "block" }).main.includes("work"));
   // My practice is not a tick: no draft puts it on the menu of somebody who is not a Partner.
   const everything = Object.fromEntries([...menuPermissionKeys()].map((k) => [k, "allow" as Choice]));
-  assert.ok(!draft("Manager", { ...everything, "practice:read": "allow", "billing:read": "allow" }).main.includes("practice"));
+  const managerWithEverything = draft("Manager", { ...everything, "practice:read": "allow", "billing:read": "allow" });
+  assert.ok(![...managerWithEverything.main, ...managerWithEverything.more].includes("practice"));
 });

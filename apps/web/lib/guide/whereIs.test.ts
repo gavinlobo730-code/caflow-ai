@@ -116,21 +116,21 @@ test("an answer is a screen on the list that the person is offered: in order, on
   // The words are the screen's own.
   const tds = ALL_SCREENS.find((s) => screenId(s) === "firm:/tds")!;
   assert.equal(got[0].name, tds.name);
-  assert.equal(sentenceFor(got[0]), `${tds.name} is in the firm menu, under Deadlines.`);
+  assert.equal(sentenceFor(got[0]), `${tds.name} is in the menu at the top, under Deadlines.`);
   assert.deepEqual(answersFor([], offered, null, MANAGER_MENU), []);
 });
 
 test("where a screen is, is said in the names on the person's own menu", () => {
-  // The same screen, two people: Team is a group inside My practice for a Partner and an entry of its own for a Manager.
-  assert.equal(whereOf(screen("firm:/team/workload"), PARTNER_MENU), "in the firm menu, under My practice, in the People group");
-  assert.equal(whereOf(screen("firm:/team/workload"), MANAGER_MENU), "in the firm menu, under Team");
-  assert.equal(whereOf(screen("firm:/approvals"), MANAGER_MENU), "in the firm menu, under Team");
-  // An area that sits under More is said to, and one listed directly is not.
-  assert.equal(whereOf(screen("firm:/accounting"), PARTNER_MENU), "in the firm menu, under More, then Accounting");
-  assert.equal(whereOf(screen("firm:/gst"), PARTNER_MENU), "in the firm menu, under Deadlines");
-  assert.equal(whereOf(screen("firm:/practice/billing"), PARTNER_MENU), "in the firm menu, under My practice");
+  // The People screens are the Team area's for everybody since 10-12-2026: a Partner and a Manager are told the same.
+  assert.equal(whereOf(screen("firm:/team/workload"), PARTNER_MENU), "in the menu at the top, under Team");
+  assert.equal(whereOf(screen("firm:/team/workload"), MANAGER_MENU), "in the menu at the top, under Team");
+  assert.equal(whereOf(screen("firm:/approvals"), MANAGER_MENU), "in the menu at the top, under Team");
+  // An area that sits under More is said to, and one on the bar is not.
+  assert.equal(whereOf(screen("firm:/accounting"), PARTNER_MENU), "in the menu at the top, under More, then Accounting");
+  assert.equal(whereOf(screen("firm:/gst"), PARTNER_MENU), "in the menu at the top, under Deadlines");
+  assert.equal(whereOf(screen("firm:/practice/billing"), PARTNER_MENU), "in the menu at the top, under More, then My practice");
   // Somebody offered only one of the More areas has no More entry, so the sentence does not send them to one.
-  assert.equal(whereOf(screen("firm:/knowledge"), { areas: ["home", "clients", "knowledge"] }), "in the firm menu, under Knowledge");
+  assert.equal(whereOf(screen("firm:/knowledge"), { areas: ["home", "clients", "knowledge"] }), "in the menu at the top, under Knowledge");
   assert.equal(whereOf(screen("firm:/settings/statutory-values"), MANAGER_MENU), "in Settings, the gear at the top right");
   assert.equal(whereOf(screen("client:compliance/tds"), MANAGER_MENU), "inside a client’s workspace");
 });
@@ -142,7 +142,7 @@ test("no sentence names a place that is on no menu", () => {
     for (const places of [PARTNER_MENU, MANAGER_MENU]) {
       const where = whereOf(s, places);
       if (s.scope === "client" || where === "" || where.startsWith("in Settings")) continue;
-      const named = where.replace(/^in the firm menu, under (More, then )?/, "").replace(/, in the People group$/, "");
+      const named = where.replace(/^in the menu at the top, under (More, then )?/, "");
       assert.ok(names.has(named), `${s.href}: "${where}" names "${named}", which is not an area of the firm menu`);
     }
   }

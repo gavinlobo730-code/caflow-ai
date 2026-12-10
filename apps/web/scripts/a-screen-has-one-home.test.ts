@@ -82,18 +82,6 @@ const LISTED_TWICE: Record<string, string> = {
   // lists the same six under "People" for somebody who has My practice (a Partner), who is given no Team entry on the
   // outer menu (`lib/workspace/outerMenu.ts`), so no one person is shown the screen under two headings, which is the defect
   // this rule exists for. `practiceWorkspace.test.ts` holds the two panels to one list, word for word.
-  "/team":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
-  "/team/assignments":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
-  "/approvals":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
-  "/team/workload":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
-  "/team/login-history":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
-  "/team/performance":
-    "owned by TeamPanel; PracticePanel lists it under People for whoever has My practice, who has no Team entry",
 };
 
 /**
