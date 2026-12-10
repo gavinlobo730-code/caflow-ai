@@ -360,12 +360,9 @@ _SECTION_LITERAL = re.compile(r'"(19[0-9][A-Z]{0,4}(?:\([a-z]{1,2}\))?)"')
 
 # Places a section literal may legitimately appear that is NOT an offer to
 # record a deduction. Each needs its reason, and the list may only shrink.
-_NOT_A_DEDUCTION_PICKER: dict[str, str] = {
-    "app/accounting/suppliers/page.tsx":
-        "SECTION_LABELS is a NAME lookup only — the offered list is fetched "
-        "from GET /api/tds/sections and rendered from the response, which is "
-        "the shape every screen should use.",
-}
+#: EMPTY since 11-12-2026: its one entry was the firm's Supplier Master, whose name map holds no s.192 and moved, with the form, to
+#: the client's Vendors (components/purchases/purchasesShared.tsx) when POST-A-678 merged the two.
+_NOT_A_DEDUCTION_PICKER: dict[str, str] = {}
 
 
 def _blank(text: str) -> str:

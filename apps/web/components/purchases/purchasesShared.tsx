@@ -69,7 +69,12 @@ export const STATUS_COLORS: Record<string, string> = {
 
 // ── TDS section options ────────────────────────────────────────────────────
 
-export const TDS_SECTIONS = [
+/** The NAME of each TDS section a supplier may be marked with, for the picker on a client's Vendors form. WHICH sections are
+ *  offered is the server's answer (`GET /api/tds/sections`, filtered on its own `vendor_eligible`), never this map: a section
+ *  missing here is offered under its bare number. Moved here from the firm's Supplier Master when POST-A-678 merged that screen
+ *  into the Vendors form, which until then offered a fixed list of eight and could not reach the clauses of s.194I and s.194J.
+ */
+export const TDS_SECTION_NAMES: Record<string, string> = {
   // NAMES ONLY — no rates. Two of the rates that used to be in these labels
   // were simply wrong: §194D and §194H both read "(5%)" when the Finance
   // (No. 2) Act 2024 put §194H at 2% and §194D at 2% for an individual and 10%
@@ -89,16 +94,30 @@ export const TDS_SECTIONS = [
   // stored rate of 0, and no register row and no gap, because nothing was
   // deducted. A section the engine cannot honestly answer for is now refused
   // at the vendor master (domain/tds/residency.deduction_section_refusal), and
-  // this list must not offer one.
-  { value: "194A", label: "194A — Interest" },
-  { value: "194B", label: "194B — Lottery / winnings" },
-  { value: "194C", label: "194C — Contractors" },
-  { value: "194D", label: "194D — Insurance commission" },
-  { value: "194H", label: "194H — Commission / brokerage" },
-  { value: "194I", label: "194I — Rent" },
-  { value: "194J", label: "194J — Professional / technical" },
-  { value: "194Q", label: "194Q — Purchase of goods" },
-];
+  // the server's list says so in `vendor_eligible`.
+
+  "193": "Interest on Securities", "194": "Dividends", "194A": "Interest (other than securities)",
+  "194B": "Lottery/Game Winnings", "194C": "Contractor", "194D": "Insurance Commission",
+  "194G": "Lottery Commission", "194H": "Commission/Brokerage", "194I": "Rent",
+  "194J": "Professional/Technical Fees", "194K": "Mutual Fund Income",
+  "194LA": "Compensation on Land Acquisition", "194Q": "Purchase of Goods",
+  // The clauses of s.194I and s.194J (TDS-22). Wording from the Income Tax
+  // Department's own ITR-6 AY 2026-27 schema, which is what the backend
+  // registry's clause keys are sourced from —
+  // apps/api/domain/income_tax/schemas/ITR6_2026_Main_V1.0.json.
+  //
+  // The (a) limbs are charged at the lower rate the registry holds (TDS-22);
+  // choosing one records the clause on the 26Q row and withholds at it. The
+  // bare section withholds at the higher rate and says so on the bill:
+  // GET /api/tds/sections carries `rate_gap`, and the computed bill's `why`
+  // relays the same sentence. Nothing here states a percentage. From FY
+  // 2026-27 a payee engaged only in operating a call centre is in 194J(a)
+  // (Income-tax Act 2025 s. 393(1) Table Sl. No. 6(iii); POST-A-613).
+  "194I(A)": "Rent — plant, machinery or equipment",
+  "194I(B)": "Rent — land, building, furniture or fittings",
+  "194J(A)": "Fees for technical services (from FY 2026-27, also a call-centre operator)",
+  "194J(B)": "Professional fees or royalty",
+};
 
 export interface CurrencyOption {
   code: string;

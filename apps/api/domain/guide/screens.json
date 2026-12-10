@@ -417,15 +417,6 @@
   ]
  },
  {
-  "id": "firm:/accounting/suppliers",
-  "name": "Suppliers (firm)",
-  "section": "Accounting",
-  "words": [
-   "vendors",
-   "creditors"
-  ]
- },
- {
   "id": "firm:/gst",
   "name": "GST",
   "section": "GST",
@@ -1183,7 +1174,12 @@
    "msme",
    "micro small",
    "msmed",
-   "section 43b"
+   "section 43b",
+   "suppliers",
+   "supplier master",
+   "creditors",
+   "credit limit",
+   "payment terms"
   ]
  },
  {

@@ -3,7 +3,8 @@
  *
  * Record a notification (statutory values), New Schedule, New Invoice Template, the HSN library's Edit, Add a ledger, Add Supplier and the
  * year-lock PIN dialog were each a layer built by hand over the page: no name a screen reader announces, no Tab kept inside, no Escape, no
- * focus given back. Each is the shared Modal now. The source guard holds the seven; this drives six of them:
+ * focus given back. Each is the shared Modal now. The source guard holds the seven; this drove six of them, and drives five since Add
+ * Supplier's screen became a notice (POST-A-678, 11-12-2026: the supplier form is a client's Purchases, Vendors, a card and not a dialog):
  *
  *   1. Record a notification, New Schedule, New Invoice Template, Add a ledger and Add Supplier: each named, modal, the page locked, Tab
  *      and Shift+Tab kept inside, Escape closes it and the page is unlocked;
@@ -57,7 +58,8 @@ const FORMS = [
   { id: "new-invoice-template", name: "New Invoice Template", buttons: ["Cancel", "Create Template"],
     open: byButton("/settings/invoice-templates/", "New Template", (stub) => stub.route({ method: "GET", re: /api\/invoice-templates(\?|$)/, reply: () => ok({ templates: [] }) })) },
   { id: "add-a-ledger", open: byButton("/accounting/account-groups/", "Add ledger"), name: "Add a ledger", buttons: ["Cancel", "Add ledger"] },
-  { id: "add-supplier", open: byButton("/accounting/suppliers/", "Add Supplier"), name: "Add Supplier", buttons: ["Cancel", "Save Supplier"] },
+  // "Add Supplier" was the firm's Supplier Master's dialog; POST-A-678 (11-12-2026) merged that screen into a client's Purchases, Vendors,
+  // whose form is a card on the page and not a dialog, so there is no dialog left to drive here.
 ];
 
 export const scenarios = [

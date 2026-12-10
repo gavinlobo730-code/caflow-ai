@@ -50,14 +50,9 @@ function code(file: string): string {
 }
 
 // Files still allowed to hold a TDS rate, each with the reason. May only shrink.
-const RATE_HOLDERS: Record<string, string> = {
-  "app/accounting/suppliers/page.tsx":
-    "One manual-rate line, reachable ONLY when tds_section === \"other\" — a " +
-    "section the engine declines to answer for, so it cannot contradict the " +
-    "engine the way a hardcoded table does. Display-only: the figure is rendered " +
-    "and never saved. It is labelled \"manual rate\" on screen. Revisit with " +
-    "Phase 4's unknown-section work (§194IA and friends).",
-};
+// EMPTY since 11-12-2026: its last entry was the firm's Supplier Master, whose manual-rate line had already gone with the "other"
+// section, and POST-A-678 then merged that screen into the client's Vendors form, which holds no rate.
+const RATE_HOLDERS: Record<string, string> = {};
 
 // The allowlist SHRANK, and this is the record of it. `payrollTdsEstimate.ts`
 // held §192's slab ladder, §87A rebate and §2(29C) brackets, hard-coded to FY
@@ -264,10 +259,12 @@ test("the section dropdown offers only what the save will accept", () => {
   // `domain/tds/residency.deduction_section_refusal`). What is pinned here is
   // that the screen ASKS — a browser-side exclusion list is how the Schedule
   // III captions drifted in both directions at once.
-  const page = code(path.join(WEB, "app/accounting/suppliers/page.tsx"));
+  // The supplier form is the client's Vendors since POST-A-678 merged the firm's Supplier Master into it (11-12-2026).
+  const page = code(path.join(WEB, "components/purchases/PurchaseVendors.tsx"));
   assert.match(page, /vendor_eligible/,
-    "the supplier screen must filter its TDS section list on the server's " +
+    "the supplier form must filter its TDS section list on the server's " +
     "own vendor_eligible flag");
+  assert.match(page, /listTdsSections\(/, "the supplier form must ASK the server for its section list");
   assert.doesNotMatch(page, /"206C"|'206C'/,
     "a browser-side exclusion list is a second place to decide this, and it " +
     "will drift from the first");

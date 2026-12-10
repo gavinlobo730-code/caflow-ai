@@ -36,7 +36,9 @@ import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state
 import { todayIstISO } from "@/lib/dates/format";
 import { apiCall, apiGet, getAuthToken, HELD_DIALOG_MS } from "@/lib/invoices/shared";
 import { failureSentence } from "@/lib/api/failureSentence";
-import { fmt, TDS_SECTIONS } from "@/components/purchases/purchasesShared";
+import { fmt, TDS_SECTION_NAMES } from "@/components/purchases/purchasesShared";
+import { computeTdsAmount, listTdsSections, type TDSAmountResult, type TDSSection } from "@/lib/data/tds";
+import { formatPaise } from "@/lib/money/format";
 
 // ── Vendors ────────────────────────────────────────────────────────────────
 
@@ -76,6 +78,10 @@ interface VendorRow {
   // is tested against; null is "nobody said" and takes the lowest. Optional in
   // the type for a row read before the column existed.
   interest_threshold_class?: string | null;
+  // The supplier's credit terms (migrations 202 and 378). Null is "nobody has said", which is not 0 days or no limit. They were
+  // set on the firm's Supplier Master until POST-A-678 merged that screen into this one.
+  credit_days?: number | null;
+  credit_limit_paise?: number | null;
 }
 
 // The GSTIN rule is `lib/gst/gstin.gstinProblem` and there is one of it. A
@@ -134,6 +140,18 @@ export default function Vendors({ clientId }: { clientId: string }) {
   const [interestThresholdClass, setInterestThresholdClass] = useState("");
   const [tdsRate, setTdsRate] = useState("2");
   const [openingBalance, setOpeningBalance] = useState("");
+  // Blank is a real answer for both (no terms or no limit confirmed), so neither box starts with a figure.
+  const [creditLimit, setCreditLimit] = useState("");
+  const [creditDays, setCreditDays] = useState("");
+  // What TDS a bill of a given amount would carry for this supplier, asked of the server's TDS engine (the calculator that was on
+  // the Supplier Master). Nothing is saved from it.
+  const [billRs, setBillRs] = useState("");
+  const [tdsCalc, setTdsCalc] = useState<TDSAmountResult | null>(null);
+  const [tdsCalcError, setTdsCalcError] = useState<string | null>(null);
+  // The sections a supplier may be marked with are the server's answer, filtered on its own `vendor_eligible` (§192 and §206C are
+  // not), and include the clauses of s.194I and s.194J. Null while the list is unread; a failed read is said, never an empty list.
+  const [tdsSectionList, setTdsSectionList] = useState<TDSSection[] | null>(null);
+  const [tdsSectionsFailed, setTdsSectionsFailed] = useState(false);
   // "" is a real third value — nobody has established this vendor's residence.
   // It is not the same as "resident", and the backend reports it as a gap
   // rather than pretending the question was answered.
@@ -231,6 +249,44 @@ export default function Vendors({ clientId }: { clientId: string }) {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    let alive = true;
+    listTdsSections()
+      .then((r) => { if (alive) { setTdsSectionList(arrayOrEmpty(r?.sections)); setTdsSectionsFailed(false); } })
+      .catch(() => { if (alive) { setTdsSectionList(null); setTdsSectionsFailed(true); } });
+    return () => { alive = false; };
+  }, []);
+  // `?? true` is for a server one deploy behind, which sends no flag. A section already on file stays offered (named) even when the list
+  // is unread or no longer carries it, so opening a supplier never shows its section as unset.
+  const tdsSectionOptions = useMemo(() => {
+    const label = (sec: string) => TDS_SECTION_NAMES[sec] ? `${sec} — ${TDS_SECTION_NAMES[sec]}` : sec;
+    const offered = (tdsSectionList ?? [])
+      .filter((sec) => sec.vendor_eligible ?? true)
+      .map((sec) => ({ value: sec.section, label: label(sec.section) }));
+    if (tdsSection && !offered.some((o) => o.value === tdsSection)) offered.push({ value: tdsSection, label: label(tdsSection) });
+    return offered;
+  }, [tdsSectionList, tdsSection]);
+
+  // The bill calculator asks the server's TDS engine whenever the amount, the section, the PAN or the limit class changes, and re-derives
+  // no rate and no §206AA rule here. A bill it cannot read is said to be unreadable, never computed as a zero.
+  const billPaise = billRs.trim() ? paiseFromRupeeInput(billRs) : null;
+  const billUnreadable = billRs.trim() !== "" && billPaise === null;
+  useEffect(() => {
+    if (!tdsApplicable || billPaise === null || !(billPaise > 0) || !tdsSection) {
+      setTdsCalc(null);
+      setTdsCalcError(null);
+      return;
+    }
+    let cancelled = false;
+    computeTdsAmount({
+      section: tdsSection, payment_amount_paise: billPaise, pan: pan.trim().toUpperCase() || null,
+      threshold_class: interestThresholdClass || null,
+    })
+      .then((result) => { if (!cancelled) { setTdsCalc(result); setTdsCalcError(null); } })
+      .catch((err) => { if (!cancelled) { setTdsCalc(null); setTdsCalcError(err instanceof Error ? err.message : "TDS calculation failed"); } });
+    return () => { cancelled = true; };
+  }, [tdsApplicable, billPaise, tdsSection, pan, interestThresholdClass]);
+
   /* The three answers to "is this supplier registered" are the SERVER's list
      (PUR-19). CGST Act s.31(3)(f) reaches only a supply from an UNREGISTERED
      supplier, so this one field decides whether a self-invoice is due — and
@@ -319,6 +375,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setEmail(v.email ?? "");
     setPhone(v.phone ?? "");
     setOpeningBalance(v.opening_balance_paise ? String(v.opening_balance_paise / 100) : "");
+    setCreditLimit(v.credit_limit_paise != null ? String(v.credit_limit_paise / 100) : "");
+    setCreditDays(v.credit_days != null ? String(v.credit_days) : "");
+    setBillRs("");
     setTdsApplicable(v.tds_applicable);
     setTdsSection(v.tds_section ?? "194C");
     // 'ordinary' is a statement and "" is an absence, but both resolve to the
@@ -357,6 +416,19 @@ export default function Vendors({ clientId }: { clientId: string }) {
     if (opening === null) {
       setFormError("Opening balance must be an amount in rupees, "
                    + "e.g. 125000 or 125000.50 (commas only where an amount is usually grouped, as in 1,25,000).");
+      return;
+    }
+    const creditLimitPaise = creditLimit.trim() ? paiseFromRupeeInput(creditLimit) : null;
+    if (creditLimit.trim() && creditLimitPaise === null) {
+      setFormError("Credit limit must be an amount in rupees, e.g. 500000 or 500000.50 "
+                   + "(commas only where an amount is usually grouped, as in 5,00,000).");
+      return;
+    }
+    // Blank is "no payment terms confirmed", a different fact from 0 ("due on receipt"); migration 202 took the default of 30 off.
+    const creditDaysText = creditDays.trim();
+    const creditDaysNumber = creditDaysText ? Number(creditDaysText) : null;
+    if (creditDaysNumber !== null && (!Number.isInteger(creditDaysNumber) || creditDaysNumber < 0)) {
+      setFormError("Payment terms must be a whole number of days, such as 30, or blank where none are agreed.");
       return;
     }
     if (tdsApplicable && bpsFromPercentInput(tdsRate) === null) {
@@ -406,6 +478,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
         pan: pan.trim().toUpperCase() || undefined,
         email: edited(email, was?.email),
         phone: edited(phone, was?.phone),
+        // POST-A-399: emptied over a value on file is sent as null and cleared; blank over nothing is not sent.
+        credit_limit_paise: edited(creditLimitPaise, was?.credit_limit_paise),
+        credit_days: edited(creditDaysNumber, was?.credit_days),
         tds_applicable: tdsApplicable,
         tds_section: tdsApplicable ? tdsSection : undefined,
         // TDS-30. PATCH drops a null, so taking a recorded class back is done
@@ -478,6 +553,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setEditingVendor(null);
       setName(""); setGstin(""); setPan(""); setEmail(""); setPhone("");
       setTdsApplicable(false); setTdsSection("194C"); setInterestThresholdClass(""); setTdsRate("2"); setOpeningBalance("");
+      setCreditLimit(""); setCreditDays(""); setBillRs("");
       setResidentialStatus(""); setCountryOfResidence(""); setTaxIdentificationNumber("");
       setGstRegistrationStatus("");
       setNatureOfIncome(""); setPayeeClass(""); setTrcOnFile(false); setForm10fOnFile(false);
@@ -646,6 +722,12 @@ export default function Vendors({ clientId }: { clientId: string }) {
 
     { key: "opening_balance", header: "Opening Bal", accessor: (v) => v.opening_balance_paise, sortable: true, align: "right",
       render: (v) => <span className="font-mono text-ps-body">{v.opening_balance_paise > 0 ? fmt(v.opening_balance_paise) : "—"}</span> },
+    // The supplier's credit terms, as the firm's Supplier Master listed them before POST-A-678 moved it here. Hidden until a person
+    // shows them, so the list is as it was; blank is "nobody has said", never 0.
+    { key: "credit_limit", header: "Credit limit", accessor: (v) => v.credit_limit_paise ?? null, sortable: true, align: "right", defaultHidden: true,
+      render: (v) => <span className="font-mono text-ps-body">{v.credit_limit_paise != null ? formatPaise(v.credit_limit_paise) : "—"}</span> },
+    { key: "credit_days", header: "Payment terms", accessor: (v) => v.credit_days ?? null, sortable: true, align: "right", defaultHidden: true,
+      render: (v) => <span className="text-ps-label">{v.credit_days != null ? `${v.credit_days} days` : "—"}</span> },
     { key: "email", header: "Email", accessor: (v) => v.email ?? "", searchable: true, defaultHidden: true,
       render: (v) => <span className="text-ps-label">{v.email ?? "—"}</span> },
     { key: "phone", header: "Phone", accessor: (v) => v.phone ?? "", searchable: true, defaultHidden: true,
@@ -908,6 +990,14 @@ export default function Vendors({ clientId }: { clientId: string }) {
               <label className="block text-xs font-medium text-ps-label mb-1">Opening Balance (₹ payable)</label>
               <input aria-label="Opening Balance (₹ payable)" type="number" min="0" step="0.01" value={openingBalance} onChange={(e) => setOpeningBalance(e.target.value)} placeholder="0.00" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
             </div>
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">Credit Limit (₹)</label>
+              <input aria-label="Credit Limit (₹)" inputMode="decimal" value={creditLimit} onChange={(e) => setCreditLimit(e.target.value)} placeholder="Leave blank for none" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-ps-label mb-1">Payment Terms (days)</label>
+              <input aria-label="Payment Terms (days)" type="number" min="0" step="1" value={creditDays} onChange={(e) => setCreditDays(e.target.value)} placeholder="Leave blank if unconfirmed" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            </div>
           </div>
 
           {/* Residential status — IT Act. Decides the charging section as well
@@ -1148,8 +1238,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">TDS Section</label>
                   <Combobox
-                    options={TDS_SECTIONS}
-                    value={TDS_SECTIONS.find((s) => s.value === tdsSection) ?? null}
+                    options={tdsSectionOptions}
+                    value={tdsSectionOptions.find((s) => s.value === tdsSection) ?? null}
                     onChange={(v) => {
                       const s = v && !Array.isArray(v) ? v : null;
                       if (s) {
@@ -1167,6 +1257,9 @@ export default function Vendors({ clientId }: { clientId: string }) {
                     searchPlaceholder="Search TDS section…"
                     ariaLabel="TDS section"
                   />
+                  {tdsSectionsFailed && (
+                    <p className="mt-1 text-xs text-state-problem">Couldn&apos;t load the TDS sections; reopen the form to try again.</p>
+                  )}
                 </div>
                 {/* TDS-30 — rendered by the server's own list of limit classes,
                     so this tab knows neither which section carries them nor
@@ -1197,6 +1290,44 @@ export default function Vendors({ clientId }: { clientId: string }) {
                     number, a validity period and a ceiling amount, and a bare
                     percentage cannot express any of that. That is PUR-07/TDS-13
                     and is scheduled for Phase 4. */}
+              </div>
+            )}
+            {tdsApplicable && (
+              // The calculator that was on the firm's Supplier Master (POST-A-678): what a bill of a given amount would carry for this
+              // supplier, from the server's TDS engine. Nothing is saved from it.
+              <div className="rounded-lg border border-ps-border bg-white p-3 space-y-2">
+                <p className="text-xs font-semibold text-ps-body">Calculate TDS on a bill</p>
+                <div className="max-w-xs">
+                  <label className="block text-xs font-medium text-ps-label mb-1">Bill amount (₹)</label>
+                  <input aria-label="Bill amount (₹)" inputMode="decimal" value={billRs} onChange={(e) => setBillRs(e.target.value)} placeholder="0" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+                </div>
+                {billUnreadable && (
+                  <p className="text-xs text-state-problem">Bill amount must be an amount in rupees, such as 50000 or 50,000.</p>
+                )}
+                {billPaise !== null && billPaise > 0 && tdsCalcError && (
+                  <p className="text-xs text-state-problem">{tdsCalcError}</p>
+                )}
+                {billPaise !== null && billPaise > 0 && tdsCalc && !tdsCalc.tds_applicable && (
+                  <p className="text-xs text-ps-label">
+                    Below the {formatPaise(tdsCalc.threshold_paise)} threshold for Section {tdsCalc.section}: no TDS on this bill.
+                  </p>
+                )}
+                {billPaise !== null && billPaise > 0 && tdsCalc && tdsCalc.tds_applicable && (
+                  <div className="space-y-1">
+                    <div className="flex justify-between gap-3 text-xs text-ps-label">
+                      <span>Bill amount</span>
+                      <span className="font-medium">{formatPaise(billPaise)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-xs text-ps-label">
+                      <span>TDS @ {tdsCalc.applicable_rate_pct}% (Section {tdsCalc.section}, FY {tdsCalc.fy})</span>
+                      <span className="font-medium text-ps-body">- {formatPaise(tdsCalc.tds_paise)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3 text-xs font-semibold text-ps-ink border-t border-ps-border pt-1">
+                      <span>Net payment to supplier</span>
+                      <span>{formatPaise(billPaise - tdsCalc.tds_paise)}</span>
+                    </div>
+                  </div>
+                )}
               </div>
             )}
           </div>

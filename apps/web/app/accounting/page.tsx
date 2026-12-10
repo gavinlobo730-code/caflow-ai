@@ -20,7 +20,7 @@ const ADMIN_CARDS: {
   label: string; description: string; href: string;
   icon: typeof Users; notShared?: boolean;
 }[] = [
-  { label: "Supplier Master", description: "Manage supplier TDS sections, credit limits and payment terms", href: "/accounting/suppliers", icon: Users },
+  // "Supplier Master" left on 11-12-2026 (POST-A-678): it was one client's suppliers, so it is that client's Purchases, Vendors.
   // "Fee Receivables" (the practice's EARLIER fee bills, by age) left this screen on 21-11-2026 with Fee Billing
   // (POST-B-193): what clients owe the practice is in My practice.
   { label: "Loans & FD", description: "Loans, EMI schedules and FD investments with maturity & TDS flags", href: "/accounting/loans", icon: Landmark },

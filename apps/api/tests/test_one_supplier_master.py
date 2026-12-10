@@ -294,7 +294,10 @@ def test_the_database_refuses_it_too():
 
 # ── 4. The screen speaks the surviving master's vocabulary ───────────────────
 
-_SCREEN = _WEB / "app/accounting/suppliers/page.tsx"
+#: The screen that records a supplier. It was the firm's Supplier Master at app/accounting/suppliers/page.tsx until POST-A-678
+#: (11-12-2026) merged that screen into the client's Purchases, Vendors, and left the old address a notice that records nothing.
+_SCREEN = _WEB / "components/purchases/PurchaseVendors.tsx"
+_OLD_SCREEN = _WEB / "app/accounting/suppliers/page.tsx"
 
 #: The three fields whose names differ between the two masters. The third is
 #: also a different UNIT, which is the one that would have been wrong silently:
@@ -315,13 +318,26 @@ def test_the_screen_does_not_use_the_retired_column_names():
 @pytest.mark.skipif(not _SCREEN.exists(), reason="apps/web not present")
 def test_the_screen_goes_through_the_api_not_postgrest():
     """Direct PostgREST writes skip rbac() entirely — CLAUDE.md's second data
-    path. This screen sets a TDS section, which decides what is withheld."""
+    path. This screen sets a TDS section, which decides what is withheld.
+
+    The Vendors form READS its list over PostgREST, under row security, as every
+    client tab's list is read; what is held here is that every WRITE to the
+    vendor master goes through /api/vendors, where rbac() runs."""
     body = _strip_comments(_SCREEN.read_text(), ".tsx")
-    assert "api.vendors" in body
+    assert '"/api/vendors/"' in body and "`/api/vendors/${" in body
     assert 'from("suppliers")' not in body
-    assert 'from("vendors")' not in body, (
-        "the vendor master is reached through /api/vendors so rbac() runs, not "
+    assert not re.search(r'from\("vendors"\)[\s\S]{0,200}?\.(insert|update|upsert|delete)\(', body), (
+        "the vendor master is written through /api/vendors so rbac() runs, not "
         "over PostgREST")
+
+
+@pytest.mark.skipif(not _OLD_SCREEN.exists(), reason="apps/web not present")
+def test_the_firm_supplier_address_records_nothing():
+    """The second copy is gone: the firm's old address says where the form went and holds no form of its own."""
+    body = _strip_comments(_OLD_SCREEN.read_text(), ".tsx")
+    assert "<MovedToClientWorkspace" in body
+    for word in ("api.vendors", "/api/vendors", "tds_section", "credit_limit_paise", "from("):
+        assert word not in body, f"the firm's supplier address does {word!r} again"
 
 
 @pytest.mark.skipif(not _SCREEN.exists(), reason="apps/web not present")
@@ -348,12 +364,17 @@ def test_the_screen_records_a_section_and_not_a_rate():
     lived after the first was removed.
     """
     body = _strip_comments(_SCREEN.read_text(), ".tsx")
-    assert "tds_rate_bps" not in body, (
-        "the supplier master mentions the vendor's TDS rate again. It is not "
-        "read by any withholding path — see domain/tds/lower_deduction.py.")
-    assert "bpsFromPercentInput" not in body, (
-        "a percentage-to-basis-points conversion is back on this screen; the "
-        "only basis-points column it wrote was the dead one.")
+    # The Vendors form sends the dead column as a constant 0 (its own comment explains why) and converts only the §195 TREATY rate
+    # from a percentage, which a withholding path does read. Neither is a TDS rate a person types.
+    sent = re.findall(r"tds_rate_bps:\s*([^,;\n]+),", body)   # a value in an object literal, not the row type's declaration
+    assert sent and all(v.strip() == "0" for v in sent), (
+        "the supplier form sends a TDS rate again. It is not read by any withholding "
+        f"path — see domain/tds/lower_deduction.py. Sent: {sent}")
+    converted = re.findall(r"bpsFromPercentInput\((\w+)", body)
+    assert set(converted) <= {"treatyRate", "tdsRate"}, (
+        f"a percentage-to-basis-points conversion reaches another box: {converted}")
+    assert not re.search(r"tds_rate_bps:\s*[^,\n]*bpsFromPercentInput", body), (
+        "a typed percentage is converted into the dead TDS-rate column again")
     # The money rule survives the inversion: the screen still takes a credit
     # limit in rupees, and `parseFloat(x) * 100` is banned there too.
     assert "parseFloat" not in body

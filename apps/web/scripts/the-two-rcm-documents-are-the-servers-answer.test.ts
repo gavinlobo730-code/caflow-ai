@@ -117,16 +117,15 @@ test("the api layer carries shapes and no statute", () => {
 
 /* ── the one fact the two documents turn on ────────────────────────────────
    `vendors.gst_registration_status` decides whether a s.31(3)(f) self-invoice
-   is due at all. Both doors that record it must OFFER the server's own list:
+   is due at all. The door that records it must OFFER the server's own list:
    a hardcoded pair in the browser is a second vocabulary, and it silently
    drops the third state — `unrecorded` — which is what the self-invoice names
    as a gap instead of guessing. */
 
-const SUPPLIERS = "app/accounting/suppliers/page.tsx";
-
+// There were two doors until POST-A-678 (11-12-2026) merged the firm's Supplier Master into the client's Vendors form; the old
+// address is a notice that records nothing.
 for (const [rel, state] of [
   [VENDORS, "gstRegistrationOptions"],
-  [SUPPLIERS, "registrationStates"],
 ] as const) {
   test(`${rel} offers the server's registration states, not its own`, () => {
     const src = code(rel);
@@ -140,11 +139,11 @@ for (const [rel, state] of [
   });
 }
 
-test("neither door can store the third state as a value", () => {
+test("the door cannot store the third state as a value", () => {
   /* `unrecorded` is the ABSENCE of an answer. Offering it as an option would
      make NULL and the string 'unrecorded' two spellings of one thing — and the
      column's CHECK refuses the string, so the save would simply fail. */
-  for (const rel of [VENDORS, SUPPLIERS]) {
+  for (const rel of [VENDORS]) {
     assert.match(code(rel), /!==\s*"unrecorded"/,
       `${rel} must filter the third state out of the picker`);
   }

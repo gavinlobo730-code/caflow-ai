@@ -87,10 +87,14 @@ test("the picker renders the server's list and nothing when there is none", () =
   assert.doesNotMatch(src, /194A/, "it must not know which section carries the classes");
 });
 
-test("both screens that record a supplier's TDS section use it", () => {
+// One screen records a supplier's TDS section since POST-A-678 (11-12-2026) merged the firm's Supplier Master into the client's
+// Vendors: the old address is a notice and records nothing.
+test("the screen that records a supplier's TDS section uses it", () => {
   const recordsASection = sources().filter((s) =>
-    /(app\/accounting\/suppliers\/page|components\/purchases\/PurchaseVendors)\.tsx$/.test(s.rel.replace(/\\/g, "/")));
-  assert.equal(recordsASection.length, 2, "expected the Supplier Master and the client Vendors tab");
+    /components\/purchases\/PurchaseVendors\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+  assert.equal(recordsASection.length, 1, "expected the client Vendors tab");
+  assert.doesNotMatch(sources().find((s) => /app\/accounting\/suppliers\/page\.tsx$/.test(s.rel.replace(/\\/g, "/")))?.body ?? "",
+    /tds_section/, "the firm's old supplier address records a TDS section again: a second copy of the form");
   for (const s of recordsASection) {
     assert.match(s.body, /<InterestThresholdClassSelect/, `${s.rel} records a TDS section without the limit-class picker`);
   }
@@ -98,9 +102,10 @@ test("both screens that record a supplier's TDS section use it", () => {
 
 test("a recorded class is taken back with the word for it, never by omission", () => {
   // A PATCH drops a null, so omitting the field leaves the stored class standing
-  // while the screen shows 'Not stated'. Both writers send 'ordinary'.
+  // while the screen shows 'Not stated'. The Vendors form sends 'ordinary'.
   const writers = sources().filter((s) =>
-    /(app\/accounting\/suppliers\/page|components\/purchases\/PurchaseVendors)\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+    /components\/purchases\/PurchaseVendors\.tsx$/.test(s.rel.replace(/\\/g, "/")));
+  assert.equal(writers.length, 1, "the Vendors form is missing");
   for (const s of writers) {
     assert.match(s.body, /"ordinary"/, `${s.rel} cannot take a recorded class back`);
   }

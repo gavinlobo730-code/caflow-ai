@@ -61,9 +61,12 @@ test("NAV_GROUPS is still readable as (heading, label, href) triples", () => {
   // Vacuity floor on the POPULATION read, not on the offenders (a floor
   // counting what is still wrong breaks the day the work succeeds). At the
   // time this guard was written the module had 21 sectioned entries across
-  // five headings; this only needs to stay in the right ballpark.
+  // five headings; this only needs to stay in the right ballpark. Lowered from
+  // 15 to 10 on 11-12-2026, when POST-A-678 moved five one-client tools (Budget,
+  // MSME §43B(h), Trial Balance Import, the Supplier Master and the Retainers)
+  // out to the client workspace and My practice, leaving 14.
   assert.ok(
-    entries.length >= 15,
+    entries.length >= 10,
     `only ${entries.length} sidebar entries read off AccountingPanel.tsx — ` +
       "the parser or NAV_GROUPS's own shape has moved.",
   );

@@ -10,7 +10,6 @@ import {
   BookOpen,
   DatabaseZap,
   LayoutDashboard,
-  Users,
   Landmark,
   RefreshCw,
   ClipboardCheck,
@@ -111,9 +110,7 @@ export const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
   {
     heading: "Registers",
     items: [
-      // vendors.py list_vendors → rbac("client", "read").
-      { label: "Supplier Master", href: "/accounting/suppliers", icon: Users,
-        requires: ["client", "read"] },
+      // "Supplier Master" left on 11-12-2026 (POST-A-678): it was one client's suppliers, so it is that client's Purchases, Vendors.
       // "Fee Receivables" (`/accounting/receivables`, the ageing of the practice's EARLIER fee bills) left this menu on
       // 21-11-2026 with Fee Billing (POST-B-193): the firm's own billing and what it is owed are in My practice, where the
       // page is now listed as Earlier fee receivables.
