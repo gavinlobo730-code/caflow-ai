@@ -243,13 +243,13 @@ export default function PayrollPeoplePage() {
       render: (e) => <span className="font-mono">{e.full_month_gross_paise == null ? "—" : formatPaise(e.full_month_gross_paise)}</span> },
     { key: "pf_applicable", header: "PF", accessor: (e) => e.pf_applicable, sortable: true, align: "center",
       render: (e) => (
-        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${e.pf_applicable ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${e.pf_applicable ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
           {e.pf_applicable ? "Yes" : "No"}
         </span>
       ) },
     { key: "esi_applicable", header: "ESI", accessor: (e) => e.esi_applicable, sortable: true, align: "center",
       render: (e) => (
-        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${e.esi_applicable ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+        <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium ${e.esi_applicable ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
           {e.esi_applicable ? "Yes" : "No"}
         </span>
       ) },
@@ -262,7 +262,7 @@ export default function PayrollPeoplePage() {
         <button
           onClick={() => setPortalEmployee(e)}
           className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium hover:ring-1 hover:ring-brand ${
-            e.portal_enabled ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}
+            e.portal_enabled ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}
           title={e.portal_enabled ? "Portal access is on — click to manage" : "Give this employee portal access"}
         >
           {e.portal_enabled ? "Active" : "Give access"}
@@ -271,7 +271,7 @@ export default function PayrollPeoplePage() {
     { key: "status", header: "Status", accessor: (e) => e.status ?? "active", sortable: true, align: "center",
       render: (e) => {
         const s = e.status ?? "active";
-        const cls = s === "active" ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label";
+        const cls = s === "active" ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label";
         return <span className={`inline-block px-2 py-0.5 rounded-full text-xs font-medium capitalize ${cls}`}>{s}</span>;
       } },
   ], []);
@@ -325,7 +325,7 @@ export default function PayrollPeoplePage() {
       <div className="max-w-ps-data mx-auto">
         <PageHeader
           back={{ href: "/payroll", label: "Payroll" }}
-          icon={<Users size={22} className="text-blue-600" />}
+          icon={<Users size={22} className="text-brand" />}
           title="People"
           subtitle="Every employee of the clients you can see, and what the statutory outputs still need from them."
           className="mb-6"
@@ -352,7 +352,7 @@ export default function PayrollPeoplePage() {
               </CardHeader>
               <CardContent>
                 {empActionMsg && (
-                  <div className={`mb-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs ${empActionMsg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+                  <div className={`mb-3 flex items-center gap-2 px-3 py-2 rounded-lg text-xs ${empActionMsg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
                     {empActionMsg.text}
                     <button onClick={() => setEmpActionMsg(null)} className="ml-auto"><X size={12} /></button>
                   </div>
@@ -381,10 +381,10 @@ export default function PayrollPeoplePage() {
                             className="p-1.5 rounded-lg text-ps-label hover:bg-state-attention-hover hover:text-state-attention"><Ban size={14} /></Button>
                         ) : (
                           <Button variant="plain" size="none" spinner={false} onClick={() => setEmployeeStatus(e, "active")} title="Reactivate"
-                            className="p-1.5 rounded-lg text-ps-label hover:bg-green-50 hover:text-green-700"><RotateCcw size={14} /></Button>
+                            className="p-1.5 rounded-lg text-ps-label hover:bg-state-ready-surface hover:text-state-ready"><RotateCcw size={14} /></Button>
                         )}
                         <Button variant="plain" size="none" spinner={false} onClick={() => deleteEmployeeAction(e)} title="Delete (only if no payroll history)"
-                          className="p-1.5 rounded-lg text-ps-label hover:bg-state-problem-hover hover:text-red-600"><Trash2 size={14} /></Button>
+                          className="p-1.5 rounded-lg text-ps-label hover:bg-state-problem-hover hover:text-state-problem"><Trash2 size={14} /></Button>
                       </div>
                     );
                   }}

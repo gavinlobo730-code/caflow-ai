@@ -89,11 +89,11 @@ export function PortalAccessModal({ employee, onClose, onChanged }: {
 
         {status?.activated ? (
           <div>
-            <p className="text-sm text-green-700 mb-4">Portal access is active.</p>
+            <p className="text-sm text-state-ready mb-4">Portal access is active.</p>
             <div className="flex gap-2">
               <Button disabled={busy} variant="outline" onClick={onClose}>Close</Button>
               <Button onClick={revoke} disabled={busy}
-                      className="bg-red-600 hover:bg-red-700 text-white">
+                      className="bg-state-problem hover:bg-state-problem/90 text-white">
                 {busy ? "Removing…" : "Remove access"}
               </Button>
             </div>

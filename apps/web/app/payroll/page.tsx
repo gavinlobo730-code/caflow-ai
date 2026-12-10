@@ -346,7 +346,7 @@ function MonthQueueTab({ month, onMonthChange, clients }: {
             <SectionPlaceholder label="Loading the month" shape="table" rows={4} />
           ) : error ? (
             <div className="p-8 text-center">
-              <p className="text-sm text-red-600 font-medium mb-2">{error}</p>
+              <p className="text-sm text-state-problem font-medium mb-2">{error}</p>
               <Button size="sm" variant="outline" onClick={load}>Retry</Button>
             </div>
           ) : rows.length === 0 ? (
@@ -478,7 +478,7 @@ function StatusBadge({ status }: { status: "overdue" | "due-soon" | "upcoming" |
   }
   if (status === "filed") {
     return (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-700">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-state-ready-surface text-state-ready">
         <CheckCircle size={11} />Filed
       </span>
     );
@@ -809,8 +809,8 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
             <div className="space-y-3">
               {/* CA Review notice */}
               <div className="flex items-start gap-2 p-3 bg-state-attention-surface border border-state-attention-border rounded-lg">
-                <AlertCircle size={15} className="text-amber-600 mt-0.5 flex-shrink-0" />
-                <p className="text-xs text-amber-800">
+                <AlertCircle size={15} className="text-state-attention mt-0.5 flex-shrink-0" />
+                <p className="text-xs text-state-attention">
                   <strong>CA Review Required.</strong> These files are generated for review only.
                   Do not upload to any government portal without explicit CA verification and approval.
                   All statutory returns must be authorised by a qualified Chartered Accountant.
@@ -849,7 +849,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
                           <td className="py-3 px-3 font-medium">{run.month}</td>
                           <td className="py-3 px-3 text-center text-ps-label">{slipCount}</td>
                           <td className="py-3 px-3 text-right font-mono">{fmtRs(totalGross)}</td>
-                          <td className="py-3 px-3 text-right font-mono text-red-600">{fmtRs(totalTds)}</td>
+                          <td className="py-3 px-3 text-right font-mono text-money-out">{fmtRs(totalTds)}</td>
                           <td className="py-3 px-3">
                             <div className="flex gap-2 justify-end flex-wrap">
                               <Button

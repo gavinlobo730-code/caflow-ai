@@ -305,7 +305,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
   if (loadFailed) return (
     <div className="p-5">
       <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-        <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load the payroll dashboard — {loadError ?? "the request failed or timed out."}</p>
+        <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the payroll dashboard — {loadError ?? "the request failed or timed out."}</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
     </div>
@@ -316,10 +316,10 @@ function DashboardTab({ clientId }: { clientId: string }) {
   return (
     <div className="p-5 space-y-5">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <StatCard icon={<Users size={14} className="text-blue-600" />} label="Active Employees" value={employees.length} />
-        <StatCard icon={<IndianRupee size={14} className="text-emerald-600" />} label="Last Month Gross" value={latest ? fmt(latest.total_gross_paise) : "—"} />
-        <StatCard icon={<CreditCard size={14} className="text-violet-600" />} label="Last Month Net" value={latest ? fmt(latest.total_net_paise) : "—"} />
-        <StatCard icon={<FileText size={14} className="text-amber-600" />} label={`Runs in FY ${thisYear}`} value={runsInFinancialYear(runs, thisYear)} />
+        <StatCard icon={<Users size={14} className="text-brand" />} label="Active Employees" value={employees.length} />
+        <StatCard icon={<IndianRupee size={14} className="text-brand" />} label="Last Month Gross" value={latest ? fmt(latest.total_gross_paise) : "—"} />
+        <StatCard icon={<CreditCard size={14} className="text-brand" />} label="Last Month Net" value={latest ? fmt(latest.total_net_paise) : "—"} />
+        <StatCard icon={<FileText size={14} className="text-brand" />} label={`Runs in FY ${thisYear}`} value={runsInFinancialYear(runs, thisYear)} />
       </div>
 
       {latest && (
@@ -492,7 +492,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
   if (loadFailed) return (
     <div className="p-6">
       <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-        <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load employees — the request failed or timed out.</p>
+        <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load employees — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
     </div>
@@ -587,9 +587,9 @@ function EmployeesTab({ clientId }: { clientId: string }) {
                 <td data-label="Designation" className="px-4 py-3 text-ps-label">{e.designation || "—"}</td>
                 <td data-label="Department" className="px-4 py-3 text-ps-label">{e.department || "—"}</td>
                 <td data-label="Basic" className="px-4 py-3 font-mono text-ps-ink">{fmt(e.basic_paise)}</td>
-                <td data-label="PF" className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
-                <td data-label="ESI" className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
-                <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-emerald-50 text-emerald-600" : "bg-state-problem-surface text-red-600")}>{e.status}</span></td>
+                <td data-label="PF" className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
+                <td data-label="ESI" className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-state-ready-surface text-state-ready rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
+                <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem")}>{e.status}</span></td>
                 <td data-card="actions" className="px-4 py-3 text-right">
                   <button onClick={() => setOpenEmployee(e)}
                     className="text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted">
@@ -887,12 +887,12 @@ function RunsTab({ clientId, firmId, openDoc }:
         {createError && <Callout tone="problem">{createError}</Callout>}
         {runGaps.length > 0 && (
           <div className="mt-3 rounded border border-state-attention-border bg-state-attention-surface px-3 py-2">
-            <p className="text-xs font-medium text-amber-900">
+            <p className="text-xs font-medium text-state-attention">
               This run computed, but {runGaps.length} thing{runGaps.length === 1 ? "" : "s"} could not be established:
             </p>
             <ul className="mt-1 space-y-0.5">
               {runGaps.map((g, i) => (
-                <li key={i} className="text-2xs text-amber-800">· {g}</li>
+                <li key={i} className="text-2xs text-state-attention">· {g}</li>
               ))}
             </ul>
             <p className="text-2xs text-state-attention mt-1.5">
@@ -911,7 +911,7 @@ function RunsTab({ clientId, firmId, openDoc }:
             {runGaps.some(g => g.toLowerCase().includes("attendance")) && (
               <a
                 href={`/payroll/attendance?client=${encodeURIComponent(clientId)}&month=${encodeURIComponent(month)}`}
-                className="inline-flex items-center gap-1 mt-2 text-2xs font-medium text-amber-900 underline underline-offset-2 hover:text-amber-950"
+                className="inline-flex items-center gap-1 mt-2 text-2xs font-medium text-state-attention underline underline-offset-2 hover:text-ps-ink"
               >
                 Enter attendance for {month} →
               </a>
@@ -927,17 +927,17 @@ function RunsTab({ clientId, firmId, openDoc }:
           than warned about. The gaps are NAMED — a count would send the CA back
           to the draft to work out which. */}
       {blockedRun && (
-        <div className="rounded-lg border border-amber-300 bg-state-attention-surface px-4 py-3 space-y-2">
-          <p className="text-xs font-semibold text-amber-900">
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 space-y-2">
+          <p className="text-xs font-semibold text-state-attention">
             {blockedRun.message || "This run has things it could not establish."}
           </p>
           <ul className="space-y-0.5">
             {blockedRun.gaps.map((g, i) => (
-              <li key={i} className="text-2xs text-amber-900">· {g}</li>
+              <li key={i} className="text-2xs text-state-attention">· {g}</li>
             ))}
           </ul>
           <div>
-            <label className="block text-2xs font-medium text-amber-900 mb-1">
+            <label className="block text-2xs font-medium text-state-attention mb-1">
               Releasing anyway? Say why — this goes on the release log beside these
               items and is what a reviewer reads months later.
             </label>
@@ -946,7 +946,7 @@ function RunsTab({ clientId, firmId, openDoc }:
               onChange={e => setOverrideReason(e.target.value)}
               rows={2}
               placeholder="e.g. Client confirmed by email on the 3rd that nobody was on leave."
-              className="w-full border border-amber-300 rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-amber-500 bg-white"
+              className="w-full border border-state-attention-border rounded-lg px-2.5 py-1.5 text-xs text-ps-ink outline-none focus:border-state-attention bg-white"
             />
             <p className="text-3xs text-state-attention mt-0.5">
               {overrideReason.trim().length}/{OVERRIDE_REASON_MIN} characters
@@ -957,13 +957,13 @@ function RunsTab({ clientId, firmId, openDoc }:
               onClick={() => finalizeRun(blockedRun.runId, overrideReason.trim())}
               disabled={overrideReason.trim().length < OVERRIDE_REASON_MIN
                         || finalizing === blockedRun.runId}
-              className="text-2xs px-3 py-1.5 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-40"
+              className="text-2xs px-3 py-1.5 bg-state-attention text-white rounded-lg hover:bg-state-attention/90 disabled:opacity-40"
             >
               {finalizing === blockedRun.runId ? "Finalising…" : "Finalise anyway"}
             </Button>
             <button
               onClick={() => { setBlockedRun(null); setOverrideReason(""); }}
-              className="text-2xs px-3 py-1.5 border border-amber-300 text-amber-900 rounded-lg hover:bg-amber-100"
+              className="text-2xs px-3 py-1.5 border border-state-attention-border text-state-attention rounded-lg hover:bg-state-attention-hover"
             >
               Go back and fix them
             </button>
@@ -974,7 +974,7 @@ function RunsTab({ clientId, firmId, openDoc }:
       <div className="space-y-2">
         {loadFailed ? (
           <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-            <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load payroll runs — the request failed or timed out.</p>
+            <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load payroll runs — the request failed or timed out.</p>
             <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
           </div>
         ) : (
@@ -998,8 +998,8 @@ function RunsTab({ clientId, firmId, openDoc }:
         {runs.map(r => (
           <div key={r.id} className={"bg-white rounded-xl border overflow-hidden " +
               (openDoc && r.id === openDoc
-                ? "border-amber-300 ring-2 ring-amber-300" : "border-ps-border")}>
-            <div className="flex items-center justify-between px-4 py-3">
+                ? "border-state-attention-border ring-2 ring-state-attention-border" : "border-ps-border")}>
+            <div className="flex items-center justify-between px-4 py-3 max-sm:flex-wrap max-sm:gap-2">
               <div className="flex items-center gap-3">
                 <StatusBadge status={r.status} />
                 <div>
@@ -1007,14 +1007,14 @@ function RunsTab({ clientId, firmId, openDoc }:
                   <p className="text-2xs text-ps-hint">{r.headcount} employees · Gross {fmt(r.total_gross_paise)}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => loadSlips(r.id)} className="text-2xs text-blue-600 hover:text-blue-800 px-2 py-1 rounded hover:bg-blue-50">
+              <div className="flex items-center gap-2 max-sm:flex-wrap">
+                <button onClick={() => loadSlips(r.id)} className="text-2xs text-link hover:text-link-hover px-2 py-1 rounded hover:bg-brand-surface">
                   {selectedRun === r.id ? "Hide Slips" : "View Slips"}
                 </button>
                 {/* Finalise asks `payroll` `finalize` (Partner only); it was offered to a Manager, who was refused (POST-A-455). */}
                 {r.status !== "finalized" && r.status !== "paid" && mayFinalize && (
                   <Button variant="plain" size="none" onClick={() => finalizeRun(r.id)} disabled={finalizing === r.id}
-                    className="flex items-center gap-1 text-2xs px-3 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50">
+                    className="flex items-center gap-1 text-2xs px-3 py-1.5 bg-state-ready-solid text-white rounded-lg hover:bg-state-ready disabled:opacity-50">
                     <CheckCircle size={11} /> {finalizing === r.id ? "Finalising…" : "Finalise"}
                   </Button>
                 )}
@@ -1022,7 +1022,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                   <span className="text-2xs text-ps-label">Finalising needs permission to finalise payroll runs, so the button is not shown to you</span>
                 )}
                 {(r.status === "finalized" || r.status === "paid") && (
-                  <span className="text-2xs text-emerald-600 flex items-center gap-1"><CheckCircle size={11} /> {r.status === "paid" ? "Paid" : "Finalised"}</span>
+                  <span className="text-2xs text-state-ready flex items-center gap-1"><CheckCircle size={11} /> {r.status === "paid" ? "Paid" : "Finalised"}</span>
                 )}
                 {/* A DRAFT CAN BE FIXED (PAY-21). Recompute rebuilds the month
                     from the master data as it stands now — the attendance just
@@ -1040,7 +1040,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                   confirmDelete === r.id ? (
                     <span className="flex items-center gap-1">
                       <Button variant="plain" size="none" onClick={() => deleteRun(r.id)} disabled={rebuilding === r.id}
-                        className="text-2xs px-2.5 py-1.5 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50">
+                        className="text-2xs px-2.5 py-1.5 bg-state-problem text-white rounded-lg hover:bg-state-problem/90 disabled:opacity-50">
                         Delete {formatMonthYear(r.month)}?
                       </Button>
                       <button onClick={() => setConfirmDelete(null)}
@@ -1062,13 +1062,13 @@ function RunsTab({ clientId, firmId, openDoc }:
                     wizards can never be open at once. */}
                 {(r.status === "finalized" || r.status === "paid") && demoFlows.includes("pf") && (
                   <button onClick={() => setDemo({ flow: "pf", runId: r.id })}
-                    className="text-2xs px-2.5 py-1.5 border border-amber-300 rounded-lg hover:bg-state-attention-hover text-amber-800">
+                    className="text-2xs px-2.5 py-1.5 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention">
                     PF ECR (demo)
                   </button>
                 )}
                 {(r.status === "finalized" || r.status === "paid") && demoFlows.includes("esi") && (
                   <button onClick={() => setDemo({ flow: "esi", runId: r.id })}
-                    className="text-2xs px-2.5 py-1.5 border border-amber-300 rounded-lg hover:bg-state-attention-hover text-amber-800">
+                    className="text-2xs px-2.5 py-1.5 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention">
                     ESI (demo)
                   </button>
                 )}
@@ -1081,7 +1081,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                   <TableSkeleton cols={7} rows={3} bare />
                 ) : slipsFailed ? (
                   <div className="text-center py-6">
-                    <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load slips — the request failed or timed out.</p>
+                    <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load slips — the request failed or timed out.</p>
                     <button onClick={() => fetchSlips(r.id)} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
                   </div>
                 ) : (
@@ -1096,8 +1096,8 @@ function RunsTab({ clientId, firmId, openDoc }:
                         is live and worth pressing. */}
                     {slips.some(s => s.attendance_changed_since_compute) && (
                       <div className="mb-2 flex items-center gap-2 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2">
-                        <RefreshCw size={12} className="text-amber-700 shrink-0" />
-                        <p className="text-2xs text-amber-800">
+                        <RefreshCw size={12} className="text-state-attention shrink-0" />
+                        <p className="text-2xs text-state-attention">
                           Recompute recommended — attendance changed since this draft
                           was generated
                           {slips.filter(s => s.attendance_changed_since_compute).length > 1
@@ -1125,21 +1125,21 @@ function RunsTab({ clientId, firmId, openDoc }:
                               {s.payroll_employees?.name}
                               {s.attendance_changed_since_compute && (
                                 <span title="Attendance changed since this slip was generated"
-                                  className="ml-1.5 text-3xs text-amber-700">●</span>
+                                  className="ml-1.5 text-3xs text-state-attention">●</span>
                               )}
                             </td>
                             <td className="py-1.5 px-2 font-mono text-ps-ink">{fmt(s.gross_paise)}</td>
-                            <td className="py-1.5 px-2 font-mono text-ps-label">
+                            <td className="py-1.5 px-2 font-mono text-money-out">
                               {fmt(s.pf_employee_paise)}
                               {s.pf_on_actual_wages && (
                                 <span title="PF on actual wages (elected) — not limited to the wage ceiling"
                                   className="ml-1 text-3xs text-ps-hint">actual</span>
                               )}
                             </td>
-                            <td className="py-1.5 px-2 font-mono text-ps-label">{fmt(s.esi_employee_paise)}</td>
-                            <td className="py-1.5 px-2 font-mono text-ps-label">{fmt(s.pt_paise)}</td>
-                            <td className="py-1.5 px-2 font-mono text-amber-600">{fmt(s.tds_paise)}</td>
-                            <td className="py-1.5 px-2 font-mono font-semibold text-emerald-600">{fmt(s.net_paise)}</td>
+                            <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>
+                            <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.pt_paise)}</td>
+                            <td className="py-1.5 px-2 font-mono text-money-out">{fmt(s.tds_paise)}</td>
+                            <td className="py-1.5 px-2 font-mono font-semibold text-money-in">{fmt(s.net_paise)}</td>
                             <td className="py-1.5 px-2">
                               <button
                                 onClick={() => downloadSlipPdf(s.id)}
@@ -1161,11 +1161,11 @@ function RunsTab({ clientId, firmId, openDoc }:
                               way Gross and Net are — PF/ESI/PT/TDS used to be a
                               blank colSpan here although every row above it
                               carries a figure. */}
-                          <td className="py-1.5 px-2 font-mono text-ps-label">{fmt(slips.reduce((sum, s) => sum + s.pf_employee_paise, 0))}</td>
-                          <td className="py-1.5 px-2 font-mono text-ps-label">{fmt(slips.reduce((sum, s) => sum + s.esi_employee_paise, 0))}</td>
-                          <td className="py-1.5 px-2 font-mono text-ps-label">{fmt(slips.reduce((sum, s) => sum + s.pt_paise, 0))}</td>
-                          <td className="py-1.5 px-2 font-mono text-amber-600">{fmt(slips.reduce((sum, s) => sum + s.tds_paise, 0))}</td>
-                          <td className="py-1.5 px-2 font-mono text-emerald-600">{fmt(r.total_net_paise)}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.pf_employee_paise, 0))}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.esi_employee_paise, 0))}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.pt_paise, 0))}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-out">{fmt(slips.reduce((sum, s) => sum + s.tds_paise, 0))}</td>
+                          <td className="py-1.5 px-2 font-mono text-money-in">{fmt(r.total_net_paise)}</td>
                           <td className="py-1.5 px-2" />
                         </tr>
                       </tfoot>
@@ -1227,7 +1227,7 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-sm:flex-wrap">
         <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
         <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">
@@ -1245,22 +1245,22 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
             // explain the gap. The two are named underneath so the total can be
             // taken apart again.
             // THE FIGURE CLASS IS SPELLED OUT, NEVER BUILT. This row used to
-            // carry `color: "blue"` and render `text-${color}-600`, and
-            // Tailwind scans SOURCE TEXT — so `text-blue-600`, `text-green-600`,
-            // `text-amber-600` and `text-red-600` were never emitted and all
-            // four challan figures rendered in the inherited body colour. The
-            // colour coding a CA reads at a glance was absent on every one.
+            // carry `color: "blue"` and render a class built from it, which
+            // Tailwind never emitted (it scans SOURCE TEXT), so all four figures
+            // fell back to the body colour. Since 10-12-2026 (POST-A-143) the
+            // four are ONE ink on purpose: four challans of one kind are told
+            // apart by their labels, not by four colours that meant nothing else.
             // Same rule `components/banking/BankBook.tsx` records for its
             // alignment classes.
             {
               label: "PF Challan (Employer + Employee)",
               amount: data.pf_challan_total_paise ?? data.pf_total_paise,
-              due: "15th of following month", tone: "text-blue-600",
+              due: "15th of following month", tone: "text-ps-ink",
               detail: `Contributions ${fmt(data.pf_total_paise ?? 0)} · EDLI ${fmt(data.edli_paise ?? 0)} · Admin ${fmt(data.pf_admin_paise ?? 0)}`,
             },
-            { label: "ESI Challan (Employer + Employee)", amount: data.esi_total_paise, due: "15th of following month", tone: "text-green-600", detail: "" },
-            { label: "PT Challan", amount: data.pt_total_paise, due: "varies by state", tone: "text-amber-600", detail: "" },
-            { label: "TDS — 24Q", amount: data.tds_24q_paise, due: "7th of following month", tone: "text-red-600", detail: "" },
+            { label: "ESI Challan (Employer + Employee)", amount: data.esi_total_paise, due: "15th of following month", tone: "text-ps-ink", detail: "" },
+            { label: "PT Challan", amount: data.pt_total_paise, due: "varies by state", tone: "text-ps-ink", detail: "" },
+            { label: "TDS — 24Q", amount: data.tds_24q_paise, due: "7th of following month", tone: "text-ps-ink", detail: "" },
           ].map(({ label, amount, due, tone, detail }) => (
             <div key={label} className="bg-white rounded-xl border border-ps-border p-4">
               <p className="text-2xs font-semibold text-ps-label">{label}</p>
@@ -1295,7 +1295,7 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
       {!data && !loading && (
         loadFailed ? (
           <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-            <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load statutory dues — the request failed or timed out.</p>
+            <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load statutory dues — the request failed or timed out.</p>
             <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
           </div>
         ) : hasLoaded ? (
@@ -1422,7 +1422,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
   return (
     <div className="p-5 space-y-4">
       {msg && (
-        <p className={`text-xs px-3 py-2 rounded-lg ${msg.kind === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+        <p className={`text-xs px-3 py-2 rounded-lg ${msg.kind === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.text}
         </p>
       )}
@@ -1434,7 +1434,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
 
       {loadFailed ? (
         <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-          <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load the runs.</p>
+          <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the runs.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : runs.length === 0 ? (
@@ -1470,9 +1470,9 @@ function ReleaseTab({ clientId }: { clientId: string }) {
                     <td className="px-3 py-2 font-medium text-ps-ink">{formatMonthYear(r.month)}</td>
                     <td className="px-3 py-2">
                       <span className={`px-2 py-0.5 rounded text-2xs ${
-                        paid ? "bg-green-100 text-green-700"
-                        : finalized ? "bg-emerald-100 text-emerald-700"
-                        : "bg-blue-100 text-blue-700"}`}>
+                        paid ? "bg-state-ready-surface text-state-ready"
+                        : finalized ? "bg-state-working-surface text-state-working"
+                        : "bg-ps-muted text-ps-label"}`}>
                         {paid ? "Paid" : finalized ? "Finalised" : "Draft"}
                       </span>
                     </td>
@@ -1497,7 +1497,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
                       {(finalized || paid) && mayFinalize && (
                         // Never primary. It is a correction to posted books.
                         <Button variant="plain" size="none" onClick={() => reverse(r)} disabled={busy === r.id}
-                          className="px-3 py-1 border border-ps-border rounded-lg text-ps-label hover:bg-state-problem-hover hover:text-red-600 disabled:opacity-50">
+                          className="px-3 py-1 border border-ps-border rounded-lg text-ps-label hover:bg-state-problem-hover hover:text-state-problem disabled:opacity-50">
                           {busy === r.id ? "Reversing…" : "Reverse"}
                         </Button>
                       )}
@@ -1648,9 +1648,9 @@ function OutputsTab({ clientId }: { clientId: string }) {
 
       {msg && (
         <p className={`text-xs px-3 py-2 rounded-lg ${
-          msg.kind === "ok" ? "bg-green-50 text-green-700"
-          : msg.kind === "warn" ? "bg-state-attention-surface text-amber-800"
-          : "bg-state-problem-surface text-red-600"}`}>{msg.text}</p>
+          msg.kind === "ok" ? "bg-state-ready-surface text-state-ready"
+          : msg.kind === "warn" ? "bg-state-attention-surface text-state-attention"
+          : "bg-state-problem-surface text-state-problem"}`}>{msg.text}</p>
       )}
 
       {/* THE EPFO QUEUE. Since the ECR was revamped (circulars 26-09-2025 and
@@ -1788,7 +1788,7 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
             (CBDT Notification 09/2019).
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 max-sm:flex-wrap max-sm:shrink">
           <YearPicker value={fy} onChange={setFy} anchorMonth={month} size="sm" className="w-auto" />
           <button onClick={() => setOpen((v) => !v)}
             className="px-3 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
@@ -2036,7 +2036,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
     return (
       <div className="p-5">
         <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-          <p className="text-sm text-red-600 font-medium mb-2">
+          <p className="text-sm text-state-problem font-medium mb-2">
             Couldn&apos;t load this client&apos;s registrations — the request failed.
           </p>
           <p className="text-xs text-ps-label mb-3">
@@ -2100,7 +2100,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
                   <td className="text-ps-body">{r.ptec_number || <span className="text-ps-hint">—</span>}</td>
                   <td className="text-right">
                     <Button variant="plain" size="none" onClick={() => removePt(r.state)} disabled={saving === "pt"}
-                      className="text-2xs text-red-600 hover:underline disabled:opacity-50">Remove</Button>
+                      className="text-2xs text-state-problem hover:underline disabled:opacity-50">Remove</Button>
                   </td>
                 </tr>
               ))}
@@ -2396,7 +2396,7 @@ export default function PayrollPage() {
       {/* Header */}
       <div className="bg-white border-b border-ps-border px-5 py-4 shrink-0">
         <PageHeader
-          icon={<Users size={16} className="text-blue-600" />}
+          icon={<Users size={16} className="text-brand" />}
           title="Payroll"
           className="mb-3"
         />
@@ -2557,7 +2557,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
   if (loadFailed) return (
     <div className="p-6">
       <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-        <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load salary structures — the request failed or timed out.</p>
+        <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load salary structures — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
     </div>
@@ -2626,7 +2626,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
       </div>
 
       {applied && (
-        <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">{applied}</p>
+        <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">{applied}</p>
       )}
 
       {applying && (
@@ -2694,7 +2694,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 max-sm:flex-wrap">
         <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
         <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">
@@ -2705,7 +2705,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
           {downloading ? "Building…" : "Download CSV"}
         </button>
       </div>
-      {downloadError && <p className="text-2xs text-red-600">{downloadError}</p>}
+      {downloadError && <p className="text-2xs text-state-problem">{downloadError}</p>}
       {/* A read the Load button starts (POST-A-449): the button keeps its own label, and the place the register will be drawn
           says what is being read, and that the server may be waking up, while the read is out. */}
       {loading && (
@@ -2733,17 +2733,17 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
                   <td className="px-3 py-2 text-ps-ink font-medium">{s.payroll_employees?.name}</td>
                   <td className="px-3 py-2 font-mono text-ps-hint">{s.payroll_employees?.pan || "—"}</td>
                   <td className="px-3 py-2 font-mono">{fmt(s.gross_paise)}</td>
-                  <td className="px-3 py-2 font-mono text-ps-label">
+                  <td className="px-3 py-2 font-mono text-money-out">
                     {fmt(s.pf_employee_paise)}
                     {s.pf_on_actual_wages && (
                       <span title="PF on actual wages (elected) — not limited to the wage ceiling"
                         className="ml-1 text-3xs text-ps-hint">actual</span>
                     )}
                   </td>
-                  <td className="px-3 py-2 font-mono text-ps-label">{fmt(s.esi_employee_paise)}</td>
-                  <td className="px-3 py-2 font-mono text-ps-label">{fmt(s.pt_paise)}</td>
-                  <td className="px-3 py-2 font-mono text-amber-600">{fmt(s.tds_paise)}</td>
-                  <td className="px-3 py-2 font-mono font-semibold text-emerald-600">{fmt(s.net_paise)}</td>
+                  <td className="px-3 py-2 font-mono text-money-out">{fmt(s.esi_employee_paise)}</td>
+                  <td className="px-3 py-2 font-mono text-money-out">{fmt(s.pt_paise)}</td>
+                  <td className="px-3 py-2 font-mono text-money-out">{fmt(s.tds_paise)}</td>
+                  <td className="px-3 py-2 font-mono font-semibold text-money-in">{fmt(s.net_paise)}</td>
                 </tr>
               ))}
             </tbody>
@@ -2752,7 +2752,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
       )}
       {loadFailed && !loading && (
         <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
-          <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load the salary register — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the salary register — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       )}

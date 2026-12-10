@@ -200,7 +200,7 @@ export default function ApplyStructureModal({
                             disabled={!picked[e.id]}
                             className={`${FIELD} w-32 disabled:opacity-40 ${
                               picked[e.id] && (paiseFromRupeeInput(gross[e.id] ?? "") ?? 0) <= 0
-                                ? "border-red-300" : ""}`} />
+                                ? "border-state-problem-border" : ""}`} />
                         </td>
                       </tr>
                     ))}
@@ -211,7 +211,7 @@ export default function ApplyStructureModal({
           </div>
 
           {missingGross && (
-            <p className="text-2xs text-red-600">
+            <p className="text-2xs text-state-problem">
               Every selected employee needs a monthly gross — the structure&apos;s
               percentages are of the gross, and it is not inferred from the master.
             </p>
@@ -233,7 +233,7 @@ export default function ApplyStructureModal({
               {!!result.notes?.length && (
                 <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
                   {result.notes.map((n, i) => (
-                    <p key={i} className="text-2xs text-amber-800">· {n}</p>
+                    <p key={i} className="text-2xs text-state-attention">· {n}</p>
                   ))}
                 </div>
               )}
@@ -267,7 +267,7 @@ export default function ApplyStructureModal({
                 </p>
               )}
               {!result.preview && (
-                <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">
+                <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">
                   Applied to {result.applied} employee(s).
                 </p>
               )}

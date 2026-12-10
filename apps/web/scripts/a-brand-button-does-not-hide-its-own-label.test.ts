@@ -56,8 +56,10 @@ function allSourceFiles(): string[] {
 // token, in EITHER order (`bg-brand … text-gray-900` or `text-gray-900 …
 // bg-brand`).
 const DARK_TEXT = "text-(?:gray|slate|zinc|neutral)-9\\d\\d\\b|text-ps-ink\\b";
-const BRAND_THEN_DARK = new RegExp(`\\bbg-brand\\b(?!/|-dark|-light)[^\\n]*\\b(?:${DARK_TEXT})`);
-const DARK_THEN_BRAND = new RegExp(`\\b(?:${DARK_TEXT})[^\\n]*\\bbg-brand\\b(?!/|-dark|-light)`);
+// `bg-brand-surface` is the palest step of the brand (#EFF6FF), a near-white panel on which `text-ps-ink` is the right ink,
+// so it is excluded with the light step; the detector read it as the solid navy until 10-12-2026 (POST-A-143).
+const BRAND_THEN_DARK = new RegExp(`\\bbg-brand\\b(?!/|-dark|-light|-surface)[^\\n]*\\b(?:${DARK_TEXT})`);
+const DARK_THEN_BRAND = new RegExp(`\\b(?:${DARK_TEXT})[^\\n]*\\bbg-brand\\b(?!/|-dark|-light|-surface)`);
 
 function isOffendingString(s: string): boolean {
   return BRAND_THEN_DARK.test(s) || DARK_THEN_BRAND.test(s);
@@ -115,6 +117,14 @@ test("negative control: the detector actually fires on the original three sites'
 test("negative control: a tinted bg-brand/5 with text-ps-ink is NOT flagged (IffPanel's selected-tab style)", () => {
   assert.ok(!isOffendingLine('              ? "border-brand bg-brand/5 text-ps-ink font-medium"'),
     "a 5% tint is near-white and text-ps-ink is the right pairing on it");
+});
+
+test("negative control: the pale brand surface with text-ps-ink is NOT flagged (a shaded column of figures)", () => {
+  assert.ok(!isOffendingLine(
+    '                    <td className="py-3 px-4 text-right font-mono bg-brand-surface/50 font-semibold text-ps-ink">'));
+  assert.ok(!isOffendingLine('              <th className="text-ps-ink bg-brand-surface">'));
+  // and the solid navy is still caught when it sits beside the surface step in one string
+  assert.ok(isOffendingLine('              className="bg-brand-surface hover:bg-brand text-ps-ink"'));
 });
 
 test("negative control: bg-brand with text-white is NOT flagged (the sibling button in the same files)", () => {

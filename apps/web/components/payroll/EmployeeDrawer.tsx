@@ -122,8 +122,8 @@ function Money({ label, value, onChange, hint }: {
       {label}
       <input value={value} onChange={(e) => onChange(e.target.value)}
         type="text" inputMode="decimal" placeholder="0"
-        className={`${FIELD} mt-1 ${bad ? "border-red-300" : ""}`} />
-      {bad && <span className="text-3xs text-red-600">Not an amount.</span>}
+        className={`${FIELD} mt-1 ${bad ? "border-state-problem-border" : ""}`} />
+      {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
       {hint && !bad && <span className="text-3xs text-ps-hint">{hint}</span>}
     </label>
   );
@@ -398,7 +398,7 @@ function ProfileSection({ employee, onSaved, onDirtyChange }: {
       </div>
 
       {err && <Callout tone="problem">{err}</Callout>}
-      {done && <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">Saved.</p>}
+      {done && <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">Saved.</p>}
 
       <div className="flex justify-end">
         <Button variant="plain" size="none" onClick={save} disabled={busy}
@@ -613,7 +613,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
       </div>
 
       {err && <Callout tone="problem">{err}</Callout>}
-      {done && <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">{done}</p>}
+      {done && <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">{done}</p>}
 
       {result && (
         <div className="space-y-3">
@@ -952,7 +952,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
         {err && <Callout tone="problem">{err}</Callout>}
         {!!notes.length && (
           <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface p-2.5">
-            {notes.map((n, i) => <p key={i} className="text-2xs text-amber-800">· {n}</p>)}
+            {notes.map((n, i) => <p key={i} className="text-2xs text-state-attention">· {n}</p>)}
           </div>
         )}
         <div className="mt-3 flex justify-end">
@@ -1194,7 +1194,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
       </div>
 
       {err && <Callout tone="problem">{err}</Callout>}
-      {done && <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">{done}</p>}
+      {done && <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">{done}</p>}
 
       {result && (
         <div className="space-y-3">
@@ -1388,8 +1388,8 @@ function ReliefSection({ employee, clientId, onDirtyChange }: {
               a substituted year makes the whole relief a plausible fiction. */}
           {result.available === false ? (
             <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
-              <p className="text-2xs font-semibold text-amber-800">Relief is not available</p>
-              <p className="text-2xs text-amber-800 mt-1">
+              <p className="text-2xs font-semibold text-state-attention">Relief is not available</p>
+              <p className="text-2xs text-state-attention mt-1">
                 {result.blocked_reason || "The server did not say why."}
               </p>
             </div>
