@@ -26,7 +26,7 @@ import { obligationNote } from "@/lib/compliance/obligationNote";
 import { DataTable } from "@/components/ui/data-table";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
-import { daysBetweenLocalISO, toLocalISO } from "@/lib/dateMath";
+import { currentFinancialYearLabel, daysBetweenLocalISO, toLocalISO } from "@/lib/dateMath";
 import { filingTrackerStatus, calendarWordForMcaStatus, type FilingTrackerStatus } from "@/lib/compliance/overdue";
 import { formatDate, formatMonthYear, todayIstISO } from "@/lib/dates/format";
 import { isCompaniesActCompany } from "@/lib/entityObligations";
@@ -139,6 +139,12 @@ function _fmtShort(d: Date): string {
 }
 function _agm(): Date {
   return _nextOccurrence(9, 30); // statutory-latest AGM (30 Sep)
+}
+// The financial year the cards above belong to: an AGM held by 30 September closes the year that ended on 31 March of the
+// same calendar year, so it is the year of that 31 March. Derived from the same AGM the cards are dated from, so the heading
+// cannot name one year while the cards show another (it used to say "FY 2025-26 / 2026-27" whatever the date).
+function _agmFinancialYear(): string {
+  return currentFinancialYearLabel(new Date(_agm().getFullYear(), 2, 31));
 }
 function _fromAgm(days: number): Date {
   const agm = _agm();
@@ -1171,7 +1177,7 @@ export default function MCAPage() {
           <div className="bg-brand-surface border border-brand-light rounded-lg px-4 py-3 flex gap-2">
             <AlertCircle className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-ps-ink">MCA Deadlines for FY 2025-26 / 2026-27</p>
+              <p className="text-sm font-medium text-ps-ink">MCA Deadlines for FY {_agmFinancialYear()}, with the AGM on {_fmtShort(_agm())}</p>
               <p className="text-xs text-ps-body mt-0.5">AGM is typically held by 30 Sep (6 months after FY end 31 Mar). Deadlines computed from AGM date.</p>
             </div>
           </div>
