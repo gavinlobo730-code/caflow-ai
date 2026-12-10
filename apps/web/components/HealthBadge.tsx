@@ -61,9 +61,9 @@ const TREND_ARROW = {
 };
 
 const TREND_COLOR = {
-  improving: "text-emerald-600",
+  improving: "text-state-ready",
   stable:    "text-ps-hint",
-  declining: "text-red-600",
+  declining: "text-state-problem",
 };
 
 const TREND_WORD = {
@@ -138,8 +138,8 @@ export function HealthBadgeLight({ score, trend, grade }: { score: number; trend
       title={`Health: ${score}/100 — ${label}`}
     >
       {score}
-      {trend === "improving" && <span className="text-emerald-600" aria-hidden="true">↑</span>}
-      {trend === "declining" && <span className="text-red-600" aria-hidden="true">↓</span>}
+      {trend === "improving" && <span className="text-state-ready" aria-hidden="true">↑</span>}
+      {trend === "declining" && <span className="text-state-problem" aria-hidden="true">↓</span>}
     </span>
   );
 }
