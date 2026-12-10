@@ -51,18 +51,9 @@ interface ApiResponse<T> {
   error: string | null;
 }
 
-const ENTITY_TYPE_COLORS: Record<string, string> = {
-  Individual:        "bg-gray-100 text-gray-600",
-  Proprietorship:    "bg-blue-100 text-blue-700",
-  Partnership:       "bg-violet-100 text-violet-700",
-  LLP:               "bg-purple-100 text-purple-700",
-  "Private Limited": "bg-cyan-100 text-cyan-700",
-  "Public Limited":  "bg-teal-100 text-teal-700",
-  Trust:             "bg-emerald-100 text-emerald-700",
-  Society:           "bg-green-100 text-green-700",
-  HUF:               "bg-yellow-100 text-yellow-700",
-  Other:             "bg-gray-100 text-gray-600",
-};
+// An entity's type is a category, not a state, so every type wears the one
+// neutral chip and the word says which type it is (POST-A-143: map by role).
+const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 
 /** The first window of the register this browse list asks for; "Show more" widens it by a hundred at a time. */
 const EXPLORER_FIRST_WINDOW = 100;
@@ -116,25 +107,25 @@ export default function RelationshipExplorerPage() {
         {/* Left — entity list */}
         <div className="md:col-span-1 space-y-3">
           <div className="relative">
-            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint" />
             <input aria-label="Search entities"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search entities…"
-              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-gray-300 rounded-lg text-gray-900 placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+              className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-ps-border-strong rounded-lg text-ps-ink placeholder:text-ps-hint focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
             />
           </div>
           {loading ? (
             <LoadingRegion label="Loading entities" className="space-y-1.5">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="px-4 py-3 rounded-lg border border-gray-200 bg-white space-y-1.5">
+                <div key={i} className="px-4 py-3 rounded-lg border border-ps-border bg-white space-y-1.5">
                   <Skeleton className="h-3 w-32" />
                   <Skeleton className="h-4 w-16 rounded-full" />
                 </div>
               ))}
             </LoadingRegion>
           ) : filtered.length === 0 ? (
-            <p className="text-sm text-gray-500 py-4 text-center">
+            <p className="text-sm text-ps-hint py-4 text-center">
               {register.window?.hasMore && entities.length > 0
                 ? "None of the entities listed match. More exist that are not listed; show more to search them."
                 : "No entities found"}
@@ -148,15 +139,15 @@ export default function RelationshipExplorerPage() {
                   className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
                     selected?.id === e.id
                       ? "bg-brand-light/30 border-brand/30"
-                      : "bg-white border-gray-200 hover:bg-gray-50"
+                      : "bg-white border-ps-border hover:bg-ps-hover"
                   }`}
                 >
-                  <p className="text-xs font-medium text-gray-800 truncate">{e.full_name}</p>
+                  <p className="text-xs font-medium text-ps-ink truncate">{e.full_name}</p>
                   <div className="flex items-center gap-2 mt-1">
-                    <Badge className={`text-3xs px-1.5 ${ENTITY_TYPE_COLORS[e.entity_type] ?? "bg-gray-100 text-gray-600"}`}>
+                    <Badge className={`text-3xs px-1.5 ${ENTITY_TYPE_CHIP}`}>
                       {e.entity_type}
                     </Badge>
-                    {e.pan && <span className="text-3xs text-gray-500 font-mono">{e.pan}</span>}
+                    {e.pan && <span className="text-3xs text-ps-hint font-mono">{e.pan}</span>}
                   </div>
                 </button>
               ))}
@@ -177,26 +168,26 @@ export default function RelationshipExplorerPage() {
         {/* Right — relationship detail */}
         <div className="md:col-span-2">
           {!selected ? (
-            <Card className="bg-white border-gray-200 shadow-sm h-full flex items-center justify-center">
+            <Card className="bg-white border-ps-border shadow-sm h-full flex items-center justify-center">
               <CardContent className="py-16 text-center">
-                <Network size={40} className="text-gray-300 mx-auto mb-3" />
-                <p className="text-sm text-gray-500">Select an entity to explore relationships</p>
+                <Network size={40} className="text-ps-hint mx-auto mb-3" />
+                <p className="text-sm text-ps-hint">Select an entity to explore relationships</p>
               </CardContent>
             </Card>
           ) : (
             <div className="space-y-4">
               {/* Entity header */}
-              <Card className="bg-white border-gray-200 shadow-sm">
+              <Card className="bg-white border-ps-border shadow-sm">
                 <CardContent className="p-5">
                   <div className="flex items-start justify-between">
                     <div>
                       <h2 className="text-base font-semibold text-brand">{selected.full_name}</h2>
                       <div className="flex items-center gap-3 mt-1">
-                        <Badge className={`text-3xs ${ENTITY_TYPE_COLORS[selected.entity_type] ?? "bg-gray-100 text-gray-600"}`}>
+                        <Badge className={`text-3xs ${ENTITY_TYPE_CHIP}`}>
                           {selected.entity_type}
                         </Badge>
-                        {selected.pan && <span className="text-xs text-gray-500 font-mono">PAN: {selected.pan}</span>}
-                        {selected.email && <span className="text-xs text-gray-500">{selected.email}</span>}
+                        {selected.pan && <span className="text-xs text-ps-hint font-mono">PAN: {selected.pan}</span>}
+                        {selected.email && <span className="text-xs text-ps-hint">{selected.email}</span>}
                       </div>
                     </div>
                     <Link
@@ -211,16 +202,16 @@ export default function RelationshipExplorerPage() {
 
               {/* Roles */}
               {(selected.roles ?? []).length > 0 && (
-                <Card className="bg-white border-gray-200 shadow-sm">
+                <Card className="bg-white border-ps-border shadow-sm">
                   <CardContent className="p-5">
-                    <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                    <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wide mb-3">
                       Client Roles ({selected.roles!.length})
                     </h3>
                     <div className="space-y-2">
                       {selected.roles!.map((r, i) => (
-                        <div key={i} className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-md">
-                          <Badge className="bg-blue-100 text-blue-700 text-3xs">{r.role_type}</Badge>
-                          <span className="text-xs text-gray-500 font-mono">{r.client_id.slice(0, 12)}…</span>
+                        <div key={i} className="flex items-center gap-3 px-3 py-2 bg-ps-bg rounded-md">
+                          <Badge className="bg-ps-muted text-ps-body text-3xs">{r.role_type}</Badge>
+                          <span className="text-xs text-ps-hint font-mono">{r.client_id.slice(0, 12)}…</span>
                         </div>
                       ))}
                     </div>
@@ -230,9 +221,9 @@ export default function RelationshipExplorerPage() {
 
               {/* Relationships */}
               {(selected.relationships ?? []).length > 0 && (
-                <Card className="bg-white border-gray-200 shadow-sm">
+                <Card className="bg-white border-ps-border shadow-sm">
                   <CardContent className="p-5">
-                    <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                    <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wide mb-3">
                       Entity Relationships ({selected.relationships!.length})
                     </h3>
                     <div className="space-y-2">
@@ -241,8 +232,8 @@ export default function RelationshipExplorerPage() {
                         const otherId = isFrom ? r.to_entity_id : r.from_entity_id;
                         const otherEntity = entities.find((e) => e.id === otherId);
                         return (
-                          <div key={i} className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-md">
-                            <span className="text-xs text-gray-800">{selected.full_name}</span>
+                          <div key={i} className="flex items-center gap-3 px-3 py-2 bg-ps-bg rounded-md">
+                            <span className="text-xs text-ps-ink">{selected.full_name}</span>
                             <ArrowRight size={12} className="text-brand shrink-0" />
                             <Badge className="bg-brand/10 text-brand text-3xs">{r.relationship_type}</Badge>
                             <ArrowRight size={12} className="text-brand shrink-0" />
@@ -261,12 +252,12 @@ export default function RelationshipExplorerPage() {
               )}
 
               {detailError && (
-                <Card className="bg-white border-gray-200 shadow-sm">
+                <Card className="bg-white border-ps-border shadow-sm">
                   <CardContent className="py-10 text-center space-y-2">
-                    <p className="text-sm text-red-600 font-medium">{detailError}</p>
+                    <p className="text-sm text-state-problem font-medium">{detailError}</p>
                     <button
                       onClick={() => handleSelect(selected)}
-                      className="text-xs px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 text-gray-700"
+                      className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-hover text-ps-body"
                     >
                       Retry
                     </button>
@@ -275,9 +266,9 @@ export default function RelationshipExplorerPage() {
               )}
 
               {!detailError && (selected.roles ?? []).length === 0 && (selected.relationships ?? []).length === 0 && (
-                <Card className="bg-white border-gray-200 shadow-sm">
+                <Card className="bg-white border-ps-border shadow-sm">
                   <CardContent className="py-10 text-center">
-                    <p className="text-sm text-gray-500">No roles or relationships recorded</p>
+                    <p className="text-sm text-ps-hint">No roles or relationships recorded</p>
                   </CardContent>
                 </Card>
               )}

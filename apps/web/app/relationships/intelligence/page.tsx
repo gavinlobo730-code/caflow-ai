@@ -100,12 +100,9 @@ const LOAN_TYPE_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-const PROPERTY_TYPE_COLORS: Record<string, string> = {
-  residential: "bg-blue-100 text-blue-700",
-  commercial: "bg-violet-100 text-violet-700",
-  land: "bg-emerald-100 text-emerald-700",
-  industrial: "bg-orange-100 text-orange-700",
-};
+// A property's type is a category, not a state, so every type wears the one
+// neutral chip and the word says which type it is (POST-A-143: map by role).
+const PROPERTY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -223,7 +220,7 @@ export default function RelationshipIntelligencePage() {
       />
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-gray-200 ps-tabs">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {tabs.map((tab) => (
           <button
             key={tab.key}
@@ -231,13 +228,13 @@ export default function RelationshipIntelligencePage() {
             className={`flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium border-b-2 transition-colors ${
               activeTab === tab.key
                 ? "border-brand text-brand"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                : "border-transparent text-ps-hint hover:text-ps-ink"
             }`}
           >
             {tab.icon}
             {tab.label}
             {tab.count !== undefined && tab.count > 0 && (
-              <span className="ml-1 bg-red-100 text-red-600 text-xs rounded-full px-1.5 py-0.5 leading-none">
+              <span className="ml-1 bg-state-attention-surface text-state-attention text-xs rounded-full px-1.5 py-0.5 leading-none">
                 {tab.count}
               </span>
             )}
@@ -260,7 +257,7 @@ export default function RelationshipIntelligencePage() {
         <div className="space-y-4">
           {/* Section 185 alert banner */}
           {sec185 === "error" && (
-            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-amber-800">
+            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-state-attention">
               The Section 185 report could not be read, so this screen cannot say whether any loan is flagged. The loans below
               still show the flag the server recorded on each.
             </div>
@@ -269,7 +266,7 @@ export default function RelationshipIntelligencePage() {
             <div className="flex items-start gap-3 bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
               <AlertTriangle size={16} className="text-state-attention mt-0.5 shrink-0" />
               <div>
-                <p className="text-sm font-medium text-amber-800">
+                <p className="text-sm font-medium text-state-attention">
                   Section 185 Alert — {sec185Count} loan
                   {sec185Count !== 1 ? "s" : ""} to director(s) detected
                 </p>
@@ -286,11 +283,11 @@ export default function RelationshipIntelligencePage() {
               No loans recorded yet.
             </div>
           ) : (
-            <Card className="bg-white border-gray-200 shadow-sm">
-              <CardContent className="p-0">
+            <Card className="bg-white border-ps-border shadow-sm">
+              <CardContent className="p-0 overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                    <tr className="text-xs text-ps-hint border-b border-ps-border">
                       <th className="px-5 py-3 text-left font-medium">Type</th>
                       <th className="px-3 py-3 text-left font-medium">Principal</th>
                       <th className="px-3 py-3 text-left font-medium">Rate</th>
@@ -305,19 +302,19 @@ export default function RelationshipIntelligencePage() {
                         className={
                           loan.section_185_flagged
                             ? "bg-state-attention-surface/40"
-                            : "hover:bg-gray-50"
+                            : "hover:bg-ps-hover"
                         }
                       >
-                        <td className="px-5 py-3 text-gray-800 font-medium">
+                        <td className="px-5 py-3 text-ps-ink font-medium">
                           {LOAN_TYPE_LABELS[loan.loan_type] ?? loan.loan_type}
                         </td>
-                        <td className="px-3 py-3 font-mono text-gray-700">
+                        <td className="px-3 py-3 font-mono text-ps-body">
                           {formatPaise(loan.principal_paise)}
                         </td>
-                        <td className="px-3 py-3 text-gray-600">
+                        <td className="px-3 py-3 text-ps-label">
                           {loan.interest_rate}%
                         </td>
-                        <td className="px-3 py-3 text-gray-500 text-xs">
+                        <td className="px-3 py-3 text-ps-hint text-xs">
                           {formatDate(loan.sanction_date)}
                         </td>
                         <td className="px-3 py-3">
@@ -328,7 +325,7 @@ export default function RelationshipIntelligencePage() {
                               </Badge>
                             )}
                             {loan.section_186_flagged && (
-                              <Badge className="bg-orange-100 text-orange-700 text-3xs">
+                              <Badge className="bg-state-attention-surface text-state-attention text-3xs">
                                 Sec 186
                               </Badge>
                             )}
@@ -353,33 +350,30 @@ export default function RelationshipIntelligencePage() {
             </div>
           ) : (
             properties.map((prop) => (
-              <Card key={prop.id} className="bg-white border-gray-200 shadow-sm">
+              <Card key={prop.id} className="bg-white border-ps-border shadow-sm">
                 <CardContent className="p-4">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-gray-800 font-medium truncate">
+                        <span className="text-ps-ink font-medium truncate">
                           {prop.address}
                         </span>
                         <Badge
-                          className={
-                            PROPERTY_TYPE_COLORS[prop.property_type] ??
-                            "bg-gray-100 text-gray-600"
-                          }
+                          className={PROPERTY_TYPE_CHIP}
                         >
                           {prop.property_type}
                         </Badge>
                       </div>
-                      <div className="flex gap-4 mt-2 text-xs text-gray-500">
+                      <div className="flex gap-4 mt-2 text-xs text-ps-hint">
                         <span>
                           Cost:{" "}
-                          <span className="font-mono text-gray-700">
+                          <span className="font-mono text-ps-body">
                             {formatPaise(prop.cost_paise)}
                           </span>
                         </span>
                         <span>
                           Annual Rent:{" "}
-                          <span className="font-mono text-gray-700">
+                          <span className="font-mono text-ps-body">
                             {formatPaise(prop.annual_rent_paise)}
                           </span>
                         </span>
@@ -405,37 +399,37 @@ export default function RelationshipIntelligencePage() {
             </div>
           ) : (
             crossMatches.map((m) => (
-              <Card key={m.id} className="bg-white border-gray-200 shadow-sm">
+              <Card key={m.id} className="bg-white border-ps-border shadow-sm">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between gap-4">
                     <div>
-                      <p className="text-sm font-medium text-gray-800">
+                      <p className="text-sm font-medium text-ps-ink">
                         PAN{" "}
                         <span className="font-mono">{m.match_value}</span>{" "}
                         appears in multiple clients
                       </p>
-                      <p className="text-xs text-gray-500 mt-0.5">
+                      <p className="text-xs text-ps-hint mt-0.5">
                         Client A: <span className="font-mono">{m.client_id_a}</span>
                         {" "}&rarr;{" "}
                         Client B: <span className="font-mono">{m.client_id_b}</span>
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <Badge className="capitalize bg-gray-100 text-gray-600 text-3xs">
+                      <Badge className="capitalize bg-ps-muted text-ps-label text-3xs">
                         {m.match_type}
                       </Badge>
                       {m.reviewed ? (
                         <Badge
                           className={
                             m.confirmed
-                              ? "bg-emerald-100 text-emerald-700"
+                              ? "bg-state-ready-surface text-state-ready"
                               : "bg-state-problem-surface text-state-problem"
                           }
                         >
                           {m.confirmed ? "Confirmed" : "Rejected"}
                         </Badge>
                       ) : (
-                        <Badge className="bg-yellow-100 text-yellow-700">
+                        <Badge className="bg-state-attention-surface text-state-attention">
                           Pending Review
                         </Badge>
                       )}

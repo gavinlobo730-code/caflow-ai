@@ -50,18 +50,9 @@ interface ApiResponse<T> {
   error: string | null;
 }
 
-const ENTITY_TYPE_COLORS: Record<string, string> = {
-  Individual:        "bg-gray-100 text-gray-600",
-  Proprietorship:    "bg-blue-100 text-blue-700",
-  Partnership:       "bg-violet-100 text-violet-700",
-  LLP:               "bg-purple-100 text-purple-700",
-  "Private Limited": "bg-cyan-100 text-cyan-700",
-  "Public Limited":  "bg-teal-100 text-teal-700",
-  Trust:             "bg-emerald-100 text-emerald-700",
-  Society:           "bg-green-100 text-green-700",
-  HUF:               "bg-yellow-100 text-yellow-700",
-  Other:             "bg-gray-100 text-gray-600",
-};
+// An entity's type is a category, not a state, so every type wears the one
+// neutral chip and the word says which type it is (POST-A-143: map by role).
+const ENTITY_TYPE_CHIP = "bg-ps-muted text-ps-body";
 
 /** The first window of the register the map lists; "Show more" widens it by a hundred at a time. It used to take the server's
  *  default of fifty and say nothing when the firm had more. */
@@ -121,7 +112,7 @@ export default function OwnershipMapPage() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-ps-hint" />
             <input aria-label="Search entity"
-              className="w-full bg-white border border-gray-300 rounded-lg pl-9 pr-4 py-2 text-sm text-gray-900 placeholder:text-ps-hint focus:outline-none focus:border-brand"
+              className="w-full bg-white border border-ps-border-strong rounded-lg pl-9 pr-4 py-2 text-sm text-ps-ink placeholder:text-ps-hint focus:outline-none focus:border-brand"
               placeholder="Search entity…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -154,16 +145,16 @@ export default function OwnershipMapPage() {
                 className={`w-full text-left p-3 rounded-lg border transition-colors ${
                   selected?.id === e.id
                     ? "bg-brand-light/30 border-brand/30"
-                    : "bg-white border-gray-200 hover:border-brand/20"
+                    : "bg-white border-ps-border hover:border-brand/20"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm text-gray-800 font-medium truncate">{e.full_name}</span>
+                  <span className="text-sm text-ps-ink font-medium truncate">{e.full_name}</span>
                   <ChevronRight className="w-4 h-4 text-ps-hint shrink-0" />
                 </div>
                 <Badge
                   className={`mt-1 text-xs ${
-                    ENTITY_TYPE_COLORS[e.entity_type] ?? "bg-gray-100 text-gray-600"
+                    ENTITY_TYPE_CHIP
                   }`}
                 >
                   {e.entity_type}
@@ -192,19 +183,19 @@ export default function OwnershipMapPage() {
           )}
 
           {selected && (
-            <Card className="bg-white border-gray-200 shadow-sm">
+            <Card className="bg-white border-ps-border shadow-sm">
               <CardContent className="p-5 space-y-5">
                 <div>
                   <h2 className="text-lg font-semibold text-brand">{selected.full_name}</h2>
                   <Badge
                     className={`mt-1 ${
-                      ENTITY_TYPE_COLORS[selected.entity_type] ?? "bg-gray-100 text-gray-600"
+                      ENTITY_TYPE_CHIP
                     }`}
                   >
                     {selected.entity_type}
                   </Badge>
                   {selected.pan && (
-                    <p className="text-xs text-gray-500 mt-1">PAN: {selected.pan}</p>
+                    <p className="text-xs text-ps-hint mt-1">PAN: {selected.pan}</p>
                   )}
                 </div>
 
@@ -214,10 +205,10 @@ export default function OwnershipMapPage() {
 
                 {!detailLoading && detailError && (
                   <div className="text-center py-8 space-y-2">
-                    <p className="text-sm text-red-600 font-medium">{detailError}</p>
+                    <p className="text-sm text-state-problem font-medium">{detailError}</p>
                     <button
                       onClick={() => loadDetail(selected.id)}
-                      className="text-xs px-3 py-1 border border-gray-200 rounded hover:bg-gray-50 text-gray-700"
+                      className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-hover text-ps-body"
                     >
                       Retry
                     </button>
@@ -229,7 +220,7 @@ export default function OwnershipMapPage() {
                     {/* Roles (linked clients) */}
                     {(detail.roles ?? []).length > 0 && (
                       <div>
-                        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">
                           Roles in Clients
                         </h3>
                         <div className="space-y-2">
@@ -238,7 +229,7 @@ export default function OwnershipMapPage() {
                               key={i}
                               className="flex items-center justify-between p-2 rounded-lg bg-ps-muted border border-ps-border"
                             >
-                              <span className="text-sm text-gray-700">
+                              <span className="text-sm text-ps-body">
                                 {r.client_name ?? r.client_id}
                               </span>
                               <Badge className="bg-brand-surface text-brand text-xs">
@@ -255,7 +246,7 @@ export default function OwnershipMapPage() {
                       OWNERSHIP_TYPES.includes(r.relationship_type)
                     ).length > 0 && (
                       <div>
-                        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">
                           Owns / Directs
                         </h3>
                         <div className="space-y-2">
@@ -286,7 +277,7 @@ export default function OwnershipMapPage() {
                       OWNERSHIP_TYPES.includes(r.relationship_type)
                     ).length > 0 && (
                       <div>
-                        <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
+                        <h3 className="text-xs font-semibold text-ps-hint uppercase tracking-wider mb-2">
                           Owned By / Controlled By
                         </h3>
                         <div className="space-y-2">
@@ -303,7 +294,7 @@ export default function OwnershipMapPage() {
                                 >
                                   {r.from_entity_name ?? r.from_entity_id}
                                 </Link>
-                                <Badge className="bg-gray-100 text-gray-600 text-xs">
+                                <Badge className="bg-ps-muted text-ps-label text-xs">
                                   {r.relationship_type}
                                 </Badge>
                               </div>
