@@ -258,45 +258,47 @@ export function LandedCostPanel({
                     Nothing recorded. {data.freight_outward_is_not_cost}
                   </p>
                 ) : (
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-ps-border text-ps-hint">
-                        <th className="py-1.5 text-left font-semibold">Charge</th>
-                        <th className="py-1.5 text-right font-semibold">Amount</th>
-                        <th className="py-1.5 text-right font-semibold w-16"></th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-ps-border">
-                      {data.charges.map((c) => (
-                        <tr key={c.id}>
-                          <td className="py-1.5 text-ps-ink">
-                            {c.description}
-                            {c.source === "bill_of_entry" && (
-                              <span className="ml-1.5 text-3xs text-ps-label">
-                                from the bill of entry
-                              </span>
-                            )}
-                            {c.why_not_in_cost && (
-                              <p className="text-2xs text-state-attention mt-0.5">{c.why_not_in_cost}</p>
-                            )}
-                          </td>
-                          <td className="py-1.5 text-right tabular-nums">{fmt(c.amount_paise)}</td>
-                          <td className="py-1.5 text-right">
-                            {c.is_applied ? (
-                              <span title="Already in the cost of the stock"
-                                className="inline-flex text-ps-hint"><Lock size={12} /></span>
-                            ) : (
-                              <Button variant="plain" size="none" spinner={false} onClick={() => remove(c)} disabled={saving || busy}
-                                aria-label={`Remove ${c.description}`}
-                                className="p-1 rounded hover:bg-state-problem-hover text-state-problem disabled:opacity-40">
-                                <Trash2 size={12} />
-                              </Button>
-                            )}
-                          </td>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-ps-border text-ps-hint">
+                          <th className="py-1.5 text-left font-semibold">Charge</th>
+                          <th className="py-1.5 text-right font-semibold">Amount</th>
+                          <th className="py-1.5 text-right font-semibold w-16"></th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-ps-border">
+                        {data.charges.map((c) => (
+                          <tr key={c.id}>
+                            <td className="py-1.5 text-ps-ink">
+                              {c.description}
+                              {c.source === "bill_of_entry" && (
+                                <span className="ml-1.5 text-3xs text-ps-label">
+                                  from the bill of entry
+                                </span>
+                              )}
+                              {c.why_not_in_cost && (
+                                <p className="text-2xs text-state-attention mt-0.5">{c.why_not_in_cost}</p>
+                              )}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums">{fmt(c.amount_paise)}</td>
+                            <td className="py-1.5 text-right">
+                              {c.is_applied ? (
+                                <span title="Already in the cost of the stock"
+                                  className="inline-flex text-ps-hint"><Lock size={12} /></span>
+                              ) : (
+                                <Button variant="plain" size="none" spinner={false} onClick={() => remove(c)} disabled={saving || busy}
+                                  aria-label={`Remove ${c.description}`}
+                                  className="p-1 rounded hover:bg-state-problem-hover text-state-problem disabled:opacity-40">
+                                  <Trash2 size={12} />
+                                </Button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 )}
               </div>
 
@@ -336,37 +338,39 @@ export function LandedCostPanel({
                   <p className="text-xs font-semibold text-ps-body mb-2">
                     {received ? "What each line carries" : "What each line will carry"}
                   </p>
-                  <table className="w-full text-xs">
-                    <thead>
-                      <tr className="border-b border-ps-border text-ps-hint">
-                        <th className="py-1.5 text-left font-semibold">Item</th>
-                        <th className="py-1.5 text-right font-semibold">Qty</th>
-                        <th className="py-1.5 text-right font-semibold">Own cost</th>
-                        <th className="py-1.5 text-right font-semibold">+ Landed</th>
-                        <th className="py-1.5 text-right font-semibold">Cost of stock</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-ps-border">
-                      {data.lines.map((l) => (
-                        <tr key={l.line_id}>
-                          <td className="py-1.5 text-ps-ink">{l.item_name || "—"}</td>
-                          <td className="py-1.5 text-right tabular-nums text-ps-label">{l.quantity}</td>
-                          <td className="py-1.5 text-right tabular-nums">{fmt(l.own_cost_paise)}</td>
-                          {/* Raw, deliberately: this column is the DERIVED
-                              part of the cost, and the state set has no word
-                              for that — nobody has to act on it, so `working`
-                              would be wrong. Left the way the token file left
-                              `waiting_client` and `queued`. */}
-                          <td className="py-1.5 text-right tabular-nums text-blue-700">
-                            {fmt(l.landed_cost_paise)}
-                          </td>
-                          <td className="py-1.5 text-right tabular-nums font-medium">
-                            {fmt(l.total_cost_paise)}
-                          </td>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-xs">
+                      <thead>
+                        <tr className="border-b border-ps-border text-ps-hint">
+                          <th className="py-1.5 text-left font-semibold">Item</th>
+                          <th className="py-1.5 text-right font-semibold">Qty</th>
+                          <th className="py-1.5 text-right font-semibold">Own cost</th>
+                          <th className="py-1.5 text-right font-semibold">+ Landed</th>
+                          <th className="py-1.5 text-right font-semibold">Cost of stock</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-ps-border">
+                        {data.lines.map((l) => (
+                          <tr key={l.line_id}>
+                            <td className="py-1.5 text-ps-ink">{l.item_name || "—"}</td>
+                            <td className="py-1.5 text-right tabular-nums text-ps-label">{l.quantity}</td>
+                            <td className="py-1.5 text-right tabular-nums">{fmt(l.own_cost_paise)}</td>
+                            {/* Raw, deliberately: this column is the DERIVED
+                                part of the cost, and the state set has no word
+                                for that — nobody has to act on it, so `working`
+                                would be wrong. Left the way the token file left
+                                `waiting_client` and `queued`. */}
+                            <td className="py-1.5 text-right tabular-nums text-blue-700">
+                              {fmt(l.landed_cost_paise)}
+                            </td>
+                            <td className="py-1.5 text-right tabular-nums font-medium">
+                              {fmt(l.total_cost_paise)}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                   {data.unapportioned_paise > 0 && (
                     <p className="text-2xs text-state-attention mt-1.5">
                       {fmt(data.unapportioned_paise)} could not be apportioned.

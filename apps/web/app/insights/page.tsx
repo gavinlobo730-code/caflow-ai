@@ -244,42 +244,44 @@ export default function InsightsPage() {
               due inside a week.
             </p>
           ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-ps-border bg-ps-bg">
-                  <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Due in 7 days</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Risk</th>
-                </tr>
-              </thead>
-              <tbody>
-                {riskRows.map((c) => (
-                  <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
-                    <td className="px-4 py-2.5">
-                      <Link href={`/clients/${c.client_id}/compliance`} className="font-medium text-ps-ink hover:text-brand">
-                        {c.client_name}
-                      </Link>
-                      {c.late_filing_history > 0 && (
-                        <span className="ml-2 text-3xs text-ps-hint">
-                          filed late {c.late_filing_history}×
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_count}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.due_soon_count}</td>
-                    <td className="px-4 py-2.5 text-right">
-                      <span className={cn(
-                        "text-3xs font-semibold px-2 py-0.5 rounded-full",
-                        RISK_CHIP[c.risk_level] ?? RISK_CHIP.low,
-                      )}>
-                        {c.risk_score}
-                      </span>
-                    </td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-ps-border bg-ps-bg">
+                    <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Due in 7 days</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Risk</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {riskRows.map((c) => (
+                    <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
+                      <td className="px-4 py-2.5">
+                        <Link href={`/clients/${c.client_id}/compliance`} className="font-medium text-ps-ink hover:text-brand">
+                          {c.client_name}
+                        </Link>
+                        {c.late_filing_history > 0 && (
+                          <span className="ml-2 text-3xs text-ps-hint">
+                            filed late {c.late_filing_history}×
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_count}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.due_soon_count}</td>
+                      <td className="px-4 py-2.5 text-right">
+                        <span className={cn(
+                          "text-3xs font-semibold px-2 py-0.5 rounded-full",
+                          RISK_CHIP[c.risk_level] ?? RISK_CHIP.low,
+                        )}>
+                          {c.risk_score}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Section>
       )}
@@ -297,41 +299,43 @@ export default function InsightsPage() {
               Every client you can see is healthy on this measure.
             </p>
           ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-ps-border bg-ps-bg">
-                  <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue tasks</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue invoices</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Outstanding</th>
-                  <th className="text-right font-semibold text-ps-label px-4 py-2.5">Health</th>
-                </tr>
-              </thead>
-              <tbody>
-                {healthRows.map((c) => (
-                  <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
-                    <td className="px-4 py-2.5">
-                      <Link href={`/clients/${c.client_id}/overview`} className="font-medium text-ps-ink hover:text-brand">
-                        {c.client_name}
-                      </Link>
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_tasks}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_invoices ?? "Not shown"}</td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">
-                      {c.outstanding_paise == null ? "Not shown" : formatPaise(c.outstanding_paise)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <span className={cn(
-                        "text-3xs font-semibold px-2 py-0.5 rounded-full",
-                        HEALTH_CHIP[c.health_level] ?? HEALTH_CHIP.at_risk,
-                      )}>
-                        {c.health_score}
-                      </span>
-                    </td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-ps-border bg-ps-bg">
+                    <th className="text-left font-semibold text-ps-label px-4 py-2.5">Client</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue tasks</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Overdue invoices</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Outstanding</th>
+                    <th className="text-right font-semibold text-ps-label px-4 py-2.5">Health</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {healthRows.map((c) => (
+                    <tr key={c.client_id} className="border-b border-ps-border last:border-0 hover:bg-ps-bg">
+                      <td className="px-4 py-2.5">
+                        <Link href={`/clients/${c.client_id}/overview`} className="font-medium text-ps-ink hover:text-brand">
+                          {c.client_name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_tasks}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">{c.overdue_invoices ?? "Not shown"}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-ps-body">
+                        {c.outstanding_paise == null ? "Not shown" : formatPaise(c.outstanding_paise)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <span className={cn(
+                          "text-3xs font-semibold px-2 py-0.5 rounded-full",
+                          HEALTH_CHIP[c.health_level] ?? HEALTH_CHIP.at_risk,
+                        )}>
+                          {c.health_score}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </Section>
       )}

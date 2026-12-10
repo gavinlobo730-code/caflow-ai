@@ -294,32 +294,34 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                   <p className="text-3xs text-ps-hint mt-0.5 max-w-[80ch]">
                     {exceptions.b2cs.note}
                   </p>
-                  <table className="w-full text-2xs mt-2">
-                    <thead>
-                      <tr className="text-left text-ps-label border-b border-ps-border">
-                        <th className="py-1.5 pr-2">Place of supply</th>
-                        <th className="py-1.5 pr-2">Rate</th>
-                        <th className="py-1.5 pr-2">Filed</th>
-                        <th className="py-1.5 pr-2">Books</th>
-                        <th className="py-1.5">Difference</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {exceptions.b2cs.changed.map((r, i) => (
-                        <tr key={i} className="border-b border-ps-border">
-                          <td className="py-1.5 pr-2 text-ps-ink">
-                            {(r as { place_of_supply?: string }).place_of_supply ?? "—"}
-                          </td>
-                          <td className="py-1.5 pr-2">
-                            {String((r as { rate?: number }).rate ?? "—")}
-                          </td>
-                          <td className="py-1.5 pr-2"><HeadRow heads={r.filed} /></td>
-                          <td className="py-1.5 pr-2"><HeadRow heads={r.books} /></td>
-                          <td className="py-1.5"><HeadRow heads={r.delta} /></td>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-2xs mt-2">
+                      <thead>
+                        <tr className="text-left text-ps-label border-b border-ps-border">
+                          <th className="py-1.5 pr-2">Place of supply</th>
+                          <th className="py-1.5 pr-2">Rate</th>
+                          <th className="py-1.5 pr-2">Filed</th>
+                          <th className="py-1.5 pr-2">Books</th>
+                          <th className="py-1.5">Difference</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {exceptions.b2cs.changed.map((r, i) => (
+                          <tr key={i} className="border-b border-ps-border">
+                            <td className="py-1.5 pr-2 text-ps-ink">
+                              {(r as { place_of_supply?: string }).place_of_supply ?? "—"}
+                            </td>
+                            <td className="py-1.5 pr-2">
+                              {String((r as { rate?: number }).rate ?? "—")}
+                            </td>
+                            <td className="py-1.5 pr-2"><HeadRow heads={r.filed} /></td>
+                            <td className="py-1.5 pr-2"><HeadRow heads={r.books} /></td>
+                            <td className="py-1.5"><HeadRow heads={r.delta} /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>

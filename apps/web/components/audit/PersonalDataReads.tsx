@@ -122,29 +122,31 @@ export function PersonalDataReads() {
         </p>
       ) : (
         <div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-ps-label border-b border-ps-border">
-                <th scope="col" className="px-5 py-2 font-medium">When</th>
-                <th scope="col" className="px-5 py-2 font-medium">Who</th>
-                <th scope="col" className="px-5 py-2 font-medium">Kind</th>
-                <th scope="col" className="px-5 py-2 font-medium">What was opened</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ps-border">
-              {rows.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-5 py-2 whitespace-nowrap text-ps-label">{formatDateTime(r.created_at)}</td>
-                  <td className="px-5 py-2 text-ps-body">
-                    {r.reader_email ?? "A member who has since left"}
-                    {r.reader_role ? <span className="text-ps-hint"> · {r.reader_role}</span> : null}
-                  </td>
-                  <td className="px-5 py-2 text-ps-body">{KIND_LABEL[r.kind] ?? r.kind}</td>
-                  <td className="px-5 py-2 text-ps-body">{r.what}</td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-xs text-ps-label border-b border-ps-border">
+                  <th scope="col" className="px-5 py-2 font-medium">When</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Who</th>
+                  <th scope="col" className="px-5 py-2 font-medium">Kind</th>
+                  <th scope="col" className="px-5 py-2 font-medium">What was opened</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-ps-border">
+                {rows.map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-5 py-2 whitespace-nowrap text-ps-label">{formatDateTime(r.created_at)}</td>
+                    <td className="px-5 py-2 text-ps-body">
+                      {r.reader_email ?? "A member who has since left"}
+                      {r.reader_role ? <span className="text-ps-hint"> · {r.reader_role}</span> : null}
+                    </td>
+                    <td className="px-5 py-2 text-ps-body">{KIND_LABEL[r.kind] ?? r.kind}</td>
+                    <td className="px-5 py-2 text-ps-body">{r.what}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <div className="px-5 py-3 flex items-center justify-between border-t border-ps-border">
             <p className="text-xs text-ps-label">
               {total === null ? `Showing ${rows.length}; the total could not be read.` : `Showing ${rows.length} of ${total}.`}

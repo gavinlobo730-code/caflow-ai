@@ -746,60 +746,62 @@ function StockLedgerDrillDown({
               ) : null}
             </div>
           ) : (
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
-                  <th className="px-3 py-2 text-left font-semibold">Date</th>
-                  <th className="px-3 py-2 text-left font-semibold">Type</th>
-                  <th className="px-3 py-2 text-left font-semibold">Reference</th>
-                  <th className="px-3 py-2 text-right font-semibold">Qty Δ</th>
-                  <th className="px-3 py-2 text-right font-semibold">Unit Cost</th>
-                  <th className="px-3 py-2 text-right font-semibold">Balance Qty</th>
-                  <th className="px-3 py-2 text-right font-semibold">Balance Value</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ps-border">
-                {opening ? (
-                  <tr className="bg-ps-bg">
-                    <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(opening.as_at)}</td>
-                    <td className="px-3 py-2 text-ps-body font-medium" colSpan={2}>Opening Balance</td>
-                    <td className="px-3 py-2" />
-                    <td className="px-3 py-2" />
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(opening.qty_units)}</td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(opening.value_paise) || "₹0.00"}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="border-b border-ps-border text-ps-hint">
+                    <th className="px-3 py-2 text-left font-semibold">Date</th>
+                    <th className="px-3 py-2 text-left font-semibold">Type</th>
+                    <th className="px-3 py-2 text-left font-semibold">Reference</th>
+                    <th className="px-3 py-2 text-right font-semibold">Qty Δ</th>
+                    <th className="px-3 py-2 text-right font-semibold">Unit Cost</th>
+                    <th className="px-3 py-2 text-right font-semibold">Balance Qty</th>
+                    <th className="px-3 py-2 text-right font-semibold">Balance Value</th>
                   </tr>
-                ) : null}
-                {lines.map((l) => {
-                  const delta = parseFloat(l.quantity_delta);
-                  return (
-                    <tr key={l.id} className="hover:bg-ps-bg">
-                      <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(l.movement_date)}</td>
-                      <td className="px-3 py-2 text-ps-body">{MOVEMENT_LABELS[l.movement_type] ?? l.movement_type}</td>
-                      <td className="px-3 py-2 font-mono text-ps-hint">{l.reference_no ?? "—"}</td>
-                      <td className={`px-3 py-2 text-right font-mono ${delta >= 0 ? "text-green-700" : "text-state-problem"}`}>
-                        {delta >= 0 ? "+" : ""}{fmtQty(delta)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono text-ps-label">{formatServicePrice(l.unit_cost_paise) || "—"}</td>
-                      {/* balance_*, NOT running_*: the stored running totals are
-                          chained in insertion order, so beside a date-ordered
-                          list they do not add up. See the interface above. */}
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(l.balance_qty_units)}</td>
-                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(l.balance_value_paise) || "₹0.00"}</td>
+                </thead>
+                <tbody className="divide-y divide-ps-border">
+                  {opening ? (
+                    <tr className="bg-ps-bg">
+                      <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(opening.as_at)}</td>
+                      <td className="px-3 py-2 text-ps-body font-medium" colSpan={2}>Opening Balance</td>
+                      <td className="px-3 py-2" />
+                      <td className="px-3 py-2" />
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(opening.qty_units)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(opening.value_paise) || "₹0.00"}</td>
                     </tr>
-                  );
-                })}
-                {closing ? (
-                  <tr className="bg-ps-bg border-t-2 border-ps-border">
-                    <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(closing.as_at)}</td>
-                    <td className="px-3 py-2 text-ps-body font-medium" colSpan={2}>Closing Balance</td>
-                    <td className="px-3 py-2" />
-                    <td className="px-3 py-2" />
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(closing.qty_units)}</td>
-                    <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(closing.value_paise) || "₹0.00"}</td>
-                  </tr>
-                ) : null}
-              </tbody>
-            </table>
+                  ) : null}
+                  {lines.map((l) => {
+                    const delta = parseFloat(l.quantity_delta);
+                    return (
+                      <tr key={l.id} className="hover:bg-ps-bg">
+                        <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(l.movement_date)}</td>
+                        <td className="px-3 py-2 text-ps-body">{MOVEMENT_LABELS[l.movement_type] ?? l.movement_type}</td>
+                        <td className="px-3 py-2 font-mono text-ps-hint">{l.reference_no ?? "—"}</td>
+                        <td className={`px-3 py-2 text-right font-mono ${delta >= 0 ? "text-green-700" : "text-state-problem"}`}>
+                          {delta >= 0 ? "+" : ""}{fmtQty(delta)}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono text-ps-label">{formatServicePrice(l.unit_cost_paise) || "—"}</td>
+                        {/* balance_*, NOT running_*: the stored running totals are
+                            chained in insertion order, so beside a date-ordered
+                            list they do not add up. See the interface above. */}
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(l.balance_qty_units)}</td>
+                        <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(l.balance_value_paise) || "₹0.00"}</td>
+                      </tr>
+                    );
+                  })}
+                  {closing ? (
+                    <tr className="bg-ps-bg border-t-2 border-ps-border">
+                      <td className="px-3 py-2 text-ps-label whitespace-nowrap">{formatDate(closing.as_at)}</td>
+                      <td className="px-3 py-2 text-ps-body font-medium" colSpan={2}>Closing Balance</td>
+                      <td className="px-3 py-2" />
+                      <td className="px-3 py-2" />
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-body">{fmtQty(closing.qty_units)}</td>
+                      <td className="px-3 py-2 text-right font-mono font-semibold text-ps-ink">{formatServicePrice(closing.value_paise) || "₹0.00"}</td>
+                    </tr>
+                  ) : null}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
 

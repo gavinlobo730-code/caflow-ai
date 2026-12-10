@@ -465,34 +465,36 @@ export default function PostDatedChequesPanel({
               {documents.length === 0 ? (
                 <p className="mt-1 text-xs text-ps-hint">Nothing is open for this {words.party.toLowerCase()}.</p>
               ) : (
-                <table className="mt-1 w-full text-xs">
-                  <thead className="text-left text-2xs uppercase text-ps-hint">
-                    <tr>
-                      <th className="py-1 pr-3">Number</th>
-                      <th className="py-1 pr-3">Due</th>
-                      <th className="py-1 pr-3 text-right">Still owed</th>
-                      <th className="py-1 text-right">This cheque settles (₹)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {documents.map((d) => (
-                      <tr key={d.id} className="border-t border-ps-border">
-                        <td className="py-1 pr-3 font-mono">{d.number ?? "—"}</td>
-                        <td className="py-1 pr-3">{dayLabel(d.due_date ?? d.date)}</td>
-                        <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.outstanding_paise)}</td>
-                        <td className="py-1 text-right">
-                          <input
-                            inputMode="decimal"
-                            value={form.alloc[d.id] ?? ""}
-                            onChange={(e) => setForm({ ...form, alloc: { ...form.alloc, [d.id]: e.target.value } })}
-                            aria-label={`Amount this cheque settles on ${d.number ?? "this document"}`}
-                            className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
-                          />
-                        </td>
+                <div className="ps-table-scroll">
+                  <table className="mt-1 w-full text-xs">
+                    <thead className="text-left text-2xs uppercase text-ps-hint">
+                      <tr>
+                        <th className="py-1 pr-3">Number</th>
+                        <th className="py-1 pr-3">Due</th>
+                        <th className="py-1 pr-3 text-right">Still owed</th>
+                        <th className="py-1 text-right">This cheque settles (₹)</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {documents.map((d) => (
+                        <tr key={d.id} className="border-t border-ps-border">
+                          <td className="py-1 pr-3 font-mono">{d.number ?? "—"}</td>
+                          <td className="py-1 pr-3">{dayLabel(d.due_date ?? d.date)}</td>
+                          <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.outstanding_paise)}</td>
+                          <td className="py-1 text-right">
+                            <input
+                              inputMode="decimal"
+                              value={form.alloc[d.id] ?? ""}
+                              onChange={(e) => setForm({ ...form, alloc: { ...form.alloc, [d.id]: e.target.value } })}
+                              aria-label={`Amount this cheque settles on ${d.number ?? "this document"}`}
+                              className="w-28 rounded border border-ps-border px-2 py-1 text-right text-xs tabular-nums"
+                            />
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
               <p className="mt-1 text-2xs text-ps-hint">
                 Allocated {formatPaise(allocatedPaise)}

@@ -519,27 +519,29 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
         <p className="text-3xs uppercase tracking-wide text-ps-hint mb-1">
           Check these against the portal before you submit
         </p>
-        <table className="w-full text-xs">
-          <tbody>
-            {o.confirm.map((f) => (
-              <tr key={f.label} className="border-b border-ps-border last:border-0">
-                <td className="py-1.5 pr-2 text-ps-label align-top">
-                  {f.label}
-                  {f.note && (
-                    <span className="block text-3xs text-ps-hint">{f.note}</span>
-                  )}
-                </td>
-                <td className="py-1.5 text-right font-mono text-ps-ink align-top
-                               whitespace-nowrap">
-                  {f.amount_paise !== null ? fmtPaise(f.amount_paise)
-                   : f.rupees !== null ? fmtRupees(f.rupees)
-                   : f.count !== null ? f.count
-                   : "—"}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ps-table-scroll">
+          <table className="w-full text-xs">
+            <tbody>
+              {o.confirm.map((f) => (
+                <tr key={f.label} className="border-b border-ps-border last:border-0">
+                  <td className="py-1.5 pr-2 text-ps-label align-top">
+                    {f.label}
+                    {f.note && (
+                      <span className="block text-3xs text-ps-hint">{f.note}</span>
+                    )}
+                  </td>
+                  <td className="py-1.5 text-right font-mono text-ps-ink align-top
+                                 whitespace-nowrap">
+                    {f.amount_paise !== null ? fmtPaise(f.amount_paise)
+                     : f.rupees !== null ? fmtRupees(f.rupees)
+                     : f.count !== null ? f.count
+                     : "—"}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* ESIC only: the portal checks the file against its OWN mapped list and

@@ -1110,7 +1110,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                     {slipPdfError && (
                       <p className="text-2xs text-state-problem font-medium mb-2" role="alert">{slipPdfError}</p>
                     )}
-                    <table className="w-full text-2xs">
+                    <div className="ps-table-scroll"><table className="w-full text-2xs">
                       <thead>
                         <tr className="border-b border-ps-border">
                           {["Employee", "Gross", "PF (Emp)", "ESI (Emp)", "PT", "TDS", "Net", "Payslip"].map(h => (
@@ -1169,7 +1169,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                           <td className="py-1.5 px-2" />
                         </tr>
                       </tfoot>
-                    </table>
+                    </table></div>
                   </>
                 )}
               </div>
@@ -2086,7 +2086,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
         </div>
 
         {pt.length > 0 && (
-          <table className="w-full text-xs">
+          <div className="ps-table-scroll"><table className="w-full text-xs">
             <thead>
               <tr className="text-left text-3xs text-ps-hint border-b border-ps-border">
                 <th className="py-1.5">State</th><th>PTRC</th><th>PTEC</th><th></th>
@@ -2105,7 +2105,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
 
         <div className="grid grid-cols-4 gap-2 items-end">

@@ -254,17 +254,19 @@ export default function StatutoryPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="bg-white rounded-lg p-4 border border-blue-500/20">
                   <p className="text-xs font-semibold uppercase text-blue-600 mb-3">PF Challan</p>
-                  <table className="w-full text-sm"><tbody>
-                    <tr><td className="py-1 text-ps-label">Employee PF</td><td className="text-right font-mono">{formatPaise(totalEmpPF)}</td></tr>
-                    <tr><td className="py-1 text-ps-label">Employer EPF</td><td className="text-right font-mono">{formatPaise(t.pf_employer_epf_paise ?? 0)}</td></tr>
-                    <tr><td className="py-1 text-ps-label">Employer EPS</td><td className="text-right font-mono">{formatPaise(t.pf_employer_eps_paise ?? 0)}</td></tr>
-                    <tr><td className="py-1 text-ps-label">EDLI</td><td className="text-right font-mono">{formatPaise(t.edli_paise ?? 0)}</td></tr>
-                    <tr><td className="py-1 text-ps-label">Admin charges</td><td className="text-right font-mono">{formatPaise(t.pf_admin_paise ?? 0)}</td></tr>
-                    <tr className="border-t font-bold"><td className="py-2">Total PF Payable</td>
-                      <td className="text-right font-mono text-blue-600">
-                        {formatPaise(totalEmpPF + totalEmprPF + (t.edli_paise ?? 0) + (t.pf_admin_paise ?? 0))}
-                      </td></tr>
-                  </tbody></table>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-sm"><tbody>
+                      <tr><td className="py-1 text-ps-label">Employee PF</td><td className="text-right font-mono">{formatPaise(totalEmpPF)}</td></tr>
+                      <tr><td className="py-1 text-ps-label">Employer EPF</td><td className="text-right font-mono">{formatPaise(t.pf_employer_epf_paise ?? 0)}</td></tr>
+                      <tr><td className="py-1 text-ps-label">Employer EPS</td><td className="text-right font-mono">{formatPaise(t.pf_employer_eps_paise ?? 0)}</td></tr>
+                      <tr><td className="py-1 text-ps-label">EDLI</td><td className="text-right font-mono">{formatPaise(t.edli_paise ?? 0)}</td></tr>
+                      <tr><td className="py-1 text-ps-label">Admin charges</td><td className="text-right font-mono">{formatPaise(t.pf_admin_paise ?? 0)}</td></tr>
+                      <tr className="border-t font-bold"><td className="py-2">Total PF Payable</td>
+                        <td className="text-right font-mono text-blue-600">
+                          {formatPaise(totalEmpPF + totalEmprPF + (t.edli_paise ?? 0) + (t.pf_admin_paise ?? 0))}
+                        </td></tr>
+                    </tbody></table>
+                  </div>
                   <p className="text-xs text-ps-hint mt-2">
                     EDLI and admin charges are employer costs outside the 12%. The admin
                     minimum of ₹500 is per establishment, so it is applied to this total
@@ -273,12 +275,14 @@ export default function StatutoryPage() {
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-green-100">
                   <p className="text-xs font-semibold uppercase text-green-600 mb-3">ESIC Challan</p>
-                  <table className="w-full text-sm"><tbody>
-                    <tr><td className="py-1 text-ps-label">Employee ESIC (0.75%)</td><td className="text-right font-mono">{formatPaise(totalEmpESIC)}</td></tr>
-                    <tr><td className="py-1 text-ps-label">Employer ESIC (3.25%)</td><td className="text-right font-mono">{formatPaise(totalEmprESIC)}</td></tr>
-                    <tr className="border-t font-bold"><td className="py-2">Total ESIC Payable</td>
-                      <td className="text-right font-mono text-green-700">{formatPaise(totalEmpESIC + totalEmprESIC)}</td></tr>
-                  </tbody></table>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-sm"><tbody>
+                      <tr><td className="py-1 text-ps-label">Employee ESIC (0.75%)</td><td className="text-right font-mono">{formatPaise(totalEmpESIC)}</td></tr>
+                      <tr><td className="py-1 text-ps-label">Employer ESIC (3.25%)</td><td className="text-right font-mono">{formatPaise(totalEmprESIC)}</td></tr>
+                      <tr className="border-t font-bold"><td className="py-2">Total ESIC Payable</td>
+                        <td className="text-right font-mono text-green-700">{formatPaise(totalEmpESIC + totalEmprESIC)}</td></tr>
+                    </tbody></table>
+                  </div>
                   <p className="text-xs text-ps-hint mt-2">
                     Someone whose wages cross ₹21,000 part way through a contribution
                     period stays in the scheme until that period ends (Rule 50).
@@ -286,12 +290,14 @@ export default function StatutoryPage() {
                 </div>
                 <div className="bg-white rounded-lg p-4 border border-orange-100">
                   <p className="text-xs font-semibold uppercase text-orange-600 mb-3">Gratuity Liability (Code on Social Security, 2020, section 53)</p>
-                  <table className="w-full text-sm"><tbody>
-                    <tr><td className="py-1 text-ps-label">Eligible employees</td>
-                      <td className="text-right font-mono">{rows.filter((r) => r.gratuity_eligible).length}</td></tr>
-                    <tr className="border-t font-bold"><td className="py-2">Total gratuity liability</td>
-                      <td className="text-right font-mono text-orange-700">{formatPaise(totalGratuity)}</td></tr>
-                  </tbody></table>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-sm"><tbody>
+                      <tr><td className="py-1 text-ps-label">Eligible employees</td>
+                        <td className="text-right font-mono">{rows.filter((r) => r.gratuity_eligible).length}</td></tr>
+                      <tr className="border-t font-bold"><td className="py-2">Total gratuity liability</td>
+                        <td className="text-right font-mono text-orange-700">{formatPaise(totalGratuity)}</td></tr>
+                    </tbody></table>
+                  </div>
                   <p className="text-xs text-ps-hint mt-2">
                     Fifteen days&apos; wages per completed year on basic + DA, divided by 26.
                     Five years&apos; service, except on death or disablement. Ceiling ₹20 lakh.

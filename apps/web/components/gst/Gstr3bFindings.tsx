@@ -127,17 +127,19 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
         <span className="font-mono">{rupees(lf.interest_total_paise ?? 0)}</span>
       </div>
       {heads.length > 0 && (
-        <table className="w-full text-2xs text-amber-800">
-          <tbody>
-            {heads.map((h) => (
-              <tr key={h.head}>
-                <td className="uppercase py-0.5">{h.head}</td>
-                <td className="py-0.5">{rupees(h.base_paise)} × 18% × {h.days}/365</td>
-                <td className="py-0.5 text-right font-mono">{rupees(h.interest_paise)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="ps-table-scroll">
+          <table className="w-full text-2xs text-amber-800">
+            <tbody>
+              {heads.map((h) => (
+                <tr key={h.head}>
+                  <td className="uppercase py-0.5">{h.head}</td>
+                  <td className="py-0.5">{rupees(h.base_paise)} × 18% × {h.days}/365</td>
+                  <td className="py-0.5 text-right font-mono">{rupees(h.interest_paise)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       {lf.late_fee?.refused ? (
         <p className="text-2xs text-amber-800 border-t border-state-attention-border pt-1">
@@ -324,31 +326,33 @@ export function Gstr3bGstr1TieOut({ tieOut }: { tieOut?: Gstr1TieOutBlock | null
             {r.state === "matched" && <span className="text-state-ready"> · matched</span>}
           </p>
           {r.state === "differs" && (
-            <table className="w-full text-2xs text-ps-body">
-              <thead>
-                <tr className="text-ps-label text-left">
-                  <th className="py-0.5 font-normal"></th>
-                  <th className="py-0.5 font-normal text-right">Filed GSTR-1</th>
-                  <th className="py-0.5 font-normal text-right">This build</th>
-                  <th className="py-0.5 font-normal text-right">Difference</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(r.code === "3.1(a)+(b)" ? TIE_OUT_HEADS : [["value_paise", "Value"] as [string, string]])
-                  .map(([key, label]) => {
-                    const f = r.figures?.[key];
-                    if (!f) return null;
-                    return (
-                      <tr key={key} className={f.difference !== 0 ? "font-medium" : ""}>
-                        <td className="py-0.5">{label}</td>
-                        <td className="py-0.5 text-right font-mono">{rupees(f.gstr1_filed)}</td>
-                        <td className="py-0.5 text-right font-mono">{rupees(f.books_3b)}</td>
-                        <td className="py-0.5 text-right font-mono">{signOf(f.difference)}{formatPaise(Math.abs(f.difference))}</td>
-                      </tr>
-                    );
-                  })}
-              </tbody>
-            </table>
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs text-ps-body">
+                <thead>
+                  <tr className="text-ps-label text-left">
+                    <th className="py-0.5 font-normal"></th>
+                    <th className="py-0.5 font-normal text-right">Filed GSTR-1</th>
+                    <th className="py-0.5 font-normal text-right">This build</th>
+                    <th className="py-0.5 font-normal text-right">Difference</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(r.code === "3.1(a)+(b)" ? TIE_OUT_HEADS : [["value_paise", "Value"] as [string, string]])
+                    .map(([key, label]) => {
+                      const f = r.figures?.[key];
+                      if (!f) return null;
+                      return (
+                        <tr key={key} className={f.difference !== 0 ? "font-medium" : ""}>
+                          <td className="py-0.5">{label}</td>
+                          <td className="py-0.5 text-right font-mono">{rupees(f.gstr1_filed)}</td>
+                          <td className="py-0.5 text-right font-mono">{rupees(f.books_3b)}</td>
+                          <td className="py-0.5 text-right font-mono">{signOf(f.difference)}{formatPaise(Math.abs(f.difference))}</td>
+                        </tr>
+                      );
+                    })}
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       ))}

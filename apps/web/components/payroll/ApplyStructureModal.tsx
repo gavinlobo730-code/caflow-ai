@@ -175,36 +175,38 @@ export default function ApplyStructureModal({
                 This client has no employees to apply a structure to.
               </p>
             ) : (
-              <table className="w-full text-2xs">
-                <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
-                    <th className="px-3 py-1.5 w-8"></th>
-                    <th className="px-3 py-1.5">Employee</th>
-                    <th className="px-3 py-1.5 text-right">Current basic</th>
-                    <th className="px-3 py-1.5">Monthly gross to apply</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {employees.map((e) => (
-                    <tr key={e.id} className="border-b border-ps-border">
-                      <td className="px-3 py-1.5">
-                        <input aria-label={`Apply to ${e.name}`} type="checkbox" checked={!!picked[e.id]}
-                          onChange={(ev) => { setPicked((p) => ({ ...p, [e.id]: ev.target.checked })); setResult(null); }} />
-                      </td>
-                      <td className="px-3 py-1.5 text-ps-ink">{e.name}</td>
-                      <td className="px-3 py-1.5 text-right text-ps-label">{fmt(e.basic_paise)}</td>
-                      <td className="px-3 py-1.5">
-                        <input aria-label={`Gross salary (₹) — ${e.name}`} value={gross[e.id] ?? ""} type="text" inputMode="decimal"
-                          onChange={(ev) => { setGross((g) => ({ ...g, [e.id]: ev.target.value })); setResult(null); }}
-                          disabled={!picked[e.id]}
-                          className={`${FIELD} w-32 disabled:opacity-40 ${
-                            picked[e.id] && (paiseFromRupeeInput(gross[e.id] ?? "") ?? 0) <= 0
-                              ? "border-red-300" : ""}`} />
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-2xs">
+                  <thead>
+                    <tr className="text-left text-ps-label border-b border-ps-border">
+                      <th className="px-3 py-1.5 w-8"></th>
+                      <th className="px-3 py-1.5">Employee</th>
+                      <th className="px-3 py-1.5 text-right">Current basic</th>
+                      <th className="px-3 py-1.5">Monthly gross to apply</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {employees.map((e) => (
+                      <tr key={e.id} className="border-b border-ps-border">
+                        <td className="px-3 py-1.5">
+                          <input aria-label={`Apply to ${e.name}`} type="checkbox" checked={!!picked[e.id]}
+                            onChange={(ev) => { setPicked((p) => ({ ...p, [e.id]: ev.target.checked })); setResult(null); }} />
+                        </td>
+                        <td className="px-3 py-1.5 text-ps-ink">{e.name}</td>
+                        <td className="px-3 py-1.5 text-right text-ps-label">{fmt(e.basic_paise)}</td>
+                        <td className="px-3 py-1.5">
+                          <input aria-label={`Gross salary (₹) — ${e.name}`} value={gross[e.id] ?? ""} type="text" inputMode="decimal"
+                            onChange={(ev) => { setGross((g) => ({ ...g, [e.id]: ev.target.value })); setResult(null); }}
+                            disabled={!picked[e.id]}
+                            className={`${FIELD} w-32 disabled:opacity-40 ${
+                              picked[e.id] && (paiseFromRupeeInput(gross[e.id] ?? "") ?? 0) <= 0
+                                ? "border-red-300" : ""}`} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
 
@@ -235,28 +237,30 @@ export default function ApplyStructureModal({
                   ))}
                 </div>
               )}
-              <table className="w-full text-2xs">
-                <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
-                    <th className="py-1.5 pr-2">Employee</th>
-                    <th className="py-1.5 pr-2 text-right">Gross</th>
-                    <th className="py-1.5 pr-2 text-right">Basic</th>
-                    <th className="py-1.5 pr-2 text-right">HRA</th>
-                    <th className="py-1.5 text-right">DA</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.employees.map((e) => (
-                    <tr key={e.employee_id} className="border-b border-ps-border">
-                      <td className="py-1.5 pr-2 text-ps-ink">{e.name ?? e.employee_id}</td>
-                      <td className="py-1.5 pr-2 text-right">{fmt(e.monthly_gross_paise)}</td>
-                      <td className="py-1.5 pr-2 text-right">{fmt(e.basic_paise as number)}</td>
-                      <td className="py-1.5 pr-2 text-right">{fmt(e.hra_paise as number)}</td>
-                      <td className="py-1.5 text-right">{fmt(e.da_paise as number)}</td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-2xs">
+                  <thead>
+                    <tr className="text-left text-ps-label border-b border-ps-border">
+                      <th className="py-1.5 pr-2">Employee</th>
+                      <th className="py-1.5 pr-2 text-right">Gross</th>
+                      <th className="py-1.5 pr-2 text-right">Basic</th>
+                      <th className="py-1.5 pr-2 text-right">HRA</th>
+                      <th className="py-1.5 text-right">DA</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {result.employees.map((e) => (
+                      <tr key={e.employee_id} className="border-b border-ps-border">
+                        <td className="py-1.5 pr-2 text-ps-ink">{e.name ?? e.employee_id}</td>
+                        <td className="py-1.5 pr-2 text-right">{fmt(e.monthly_gross_paise)}</td>
+                        <td className="py-1.5 pr-2 text-right">{fmt(e.basic_paise as number)}</td>
+                        <td className="py-1.5 pr-2 text-right">{fmt(e.hra_paise as number)}</td>
+                        <td className="py-1.5 text-right">{fmt(e.da_paise as number)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               {result.preview && (
                 <p className="text-2xs text-ps-hint">
                   Nothing has been written. Apply below to record a revision per employee.

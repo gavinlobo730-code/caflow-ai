@@ -193,26 +193,28 @@ export function FxRatesPanel() {
             document dated before the first one has no rate to book at.
           </p>
         ) : (
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-ps-label border-b border-ps-border">
-                <th className="py-1.5 font-medium">Date</th>
-                <th className="py-1.5 font-medium text-right">Rate</th>
-                <th className="py-1.5 font-medium">Source</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id ?? `${r.rate_date}-${r.rate_type}`} className="border-b border-ps-border/60">
-                  <td className="py-1.5 text-ps-body">{formatDate(r.rate_date)}</td>
-                  {/* Rendered as the stored TEXT. Formatting it through a
-                      number would drop trailing precision the column keeps. */}
-                  <td className="py-1.5 text-right font-mono text-ps-ink">{r.rate}</td>
-                  <td className="py-1.5 text-ps-hint">{r.source}</td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-ps-label border-b border-ps-border">
+                  <th className="py-1.5 font-medium">Date</th>
+                  <th className="py-1.5 font-medium text-right">Rate</th>
+                  <th className="py-1.5 font-medium">Source</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {rows.map((r) => (
+                  <tr key={r.id ?? `${r.rate_date}-${r.rate_type}`} className="border-b border-ps-border/60">
+                    <td className="py-1.5 text-ps-body">{formatDate(r.rate_date)}</td>
+                    {/* Rendered as the stored TEXT. Formatting it through a
+                        number would drop trailing precision the column keeps. */}
+                    <td className="py-1.5 text-right font-mono text-ps-ink">{r.rate}</td>
+                    <td className="py-1.5 text-ps-hint">{r.source}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </section>

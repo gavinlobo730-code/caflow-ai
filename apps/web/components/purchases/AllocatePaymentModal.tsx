@@ -196,50 +196,52 @@ export default function AllocatePaymentModal({
                 an advance against a bill not yet received.
               </p>
             ) : (
-              <table className="w-full text-2xs">
-                <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
-                    <th className="py-1.5 pr-2">Bill</th>
-                    <th className="py-1.5 pr-2">Date</th>
-                    <th className="py-1.5 pr-2 text-right">Net payable</th>
-                    <th className="py-1.5 pr-2 text-right">Outstanding</th>
-                    <th className="py-1.5">Apply</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bills.map((bill) => {
-                    const problem = messageFor(bill.id);
-                    return (
-                      <tr key={bill.id} className="border-b border-ps-border">
-                        <td className="py-1.5 pr-2 font-mono text-ps-ink">{billLabel(bill)}</td>
-                        <td className="py-1.5 pr-2 text-ps-label">{formatDate(bill.bill_date)}</td>
-                        <td className="py-1.5 pr-2 text-right font-mono">{fmt(bill.net_payable_paise)}</td>
-                        <td className="py-1.5 pr-2 text-right font-mono text-state-attention">
-                          {fmt(ceilingFor(bill))}
-                        </td>
-                        <td className="py-1.5">
-                          <div className="flex items-center gap-1.5">
-                            <input value={amounts[bill.id] ?? ""} type="text" inputMode="decimal"
-                              aria-label={`Amount to apply to ${billLabel(bill)}`}
-                              onChange={(ev) => setAmounts((a) => ({ ...a, [bill.id]: ev.target.value }))}
-                              className={`w-28 px-2 py-1 border rounded text-right text-2xs outline-none focus:border-brand ${
-                                problem ? "border-state-problem" : "border-ps-border"}`} />
-                            <button type="button"
-                              onClick={() => setAmounts((a) => ({
-                                ...a, [bill.id]: String(ceilingFor(bill) / 100) }))}
-                              className="text-3xs px-1.5 py-1 border border-ps-border rounded text-ps-label hover:bg-ps-bg">
-                              All
-                            </button>
-                          </div>
-                          {problem && (
-                            <p className="text-3xs text-state-problem mt-0.5">{problem}</p>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+              <div className="ps-table-scroll">
+                <table className="w-full text-2xs">
+                  <thead>
+                    <tr className="text-left text-ps-label border-b border-ps-border">
+                      <th className="py-1.5 pr-2">Bill</th>
+                      <th className="py-1.5 pr-2">Date</th>
+                      <th className="py-1.5 pr-2 text-right">Net payable</th>
+                      <th className="py-1.5 pr-2 text-right">Outstanding</th>
+                      <th className="py-1.5">Apply</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bills.map((bill) => {
+                      const problem = messageFor(bill.id);
+                      return (
+                        <tr key={bill.id} className="border-b border-ps-border">
+                          <td className="py-1.5 pr-2 font-mono text-ps-ink">{billLabel(bill)}</td>
+                          <td className="py-1.5 pr-2 text-ps-label">{formatDate(bill.bill_date)}</td>
+                          <td className="py-1.5 pr-2 text-right font-mono">{fmt(bill.net_payable_paise)}</td>
+                          <td className="py-1.5 pr-2 text-right font-mono text-state-attention">
+                            {fmt(ceilingFor(bill))}
+                          </td>
+                          <td className="py-1.5">
+                            <div className="flex items-center gap-1.5">
+                              <input value={amounts[bill.id] ?? ""} type="text" inputMode="decimal"
+                                aria-label={`Amount to apply to ${billLabel(bill)}`}
+                                onChange={(ev) => setAmounts((a) => ({ ...a, [bill.id]: ev.target.value }))}
+                                className={`w-28 px-2 py-1 border rounded text-right text-2xs outline-none focus:border-brand ${
+                                  problem ? "border-state-problem" : "border-ps-border"}`} />
+                              <button type="button"
+                                onClick={() => setAmounts((a) => ({
+                                  ...a, [bill.id]: String(ceilingFor(bill) / 100) }))}
+                                className="text-3xs px-1.5 py-1 border border-ps-border rounded text-ps-label hover:bg-ps-bg">
+                                All
+                              </button>
+                            </div>
+                            {problem && (
+                              <p className="text-3xs text-state-problem mt-0.5">{problem}</p>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
 
           <div className="flex items-center justify-between border-t border-ps-border pt-3 text-xs">

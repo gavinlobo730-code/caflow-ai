@@ -431,32 +431,34 @@ export default function ClientLifecyclePage() {
                 <p className="text-sm text-gray-500">No renewals tracked</p>
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
-                    <th className="px-5 py-3 text-left font-medium">Service</th>
-                    <th className="px-3 py-3 text-left font-medium">FY</th>
-                    <th className="px-3 py-3 text-left font-medium">Renewal Date</th>
-                    <th className="px-3 py-3 text-left font-medium">Value</th>
-                    <th className="px-3 py-3 text-left font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {renewals.map((r) => (
-                    <tr key={r.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-800 text-xs font-medium">{r.service_type ?? "—"}</td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{r.financial_year}</td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(r.renewal_date)}</td>
-                      <td className="px-3 py-3 text-gray-700 text-xs">{paiseToCurrency(r.fee_paise ?? 0)}</td>
-                      <td className="px-3 py-3">
-                        <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600"}`}>
-                          {r.status}
-                        </Badge>
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                      <th className="px-5 py-3 text-left font-medium">Service</th>
+                      <th className="px-3 py-3 text-left font-medium">FY</th>
+                      <th className="px-3 py-3 text-left font-medium">Renewal Date</th>
+                      <th className="px-3 py-3 text-left font-medium">Value</th>
+                      <th className="px-3 py-3 text-left font-medium">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {renewals.map((r) => (
+                      <tr key={r.id} className="hover:bg-gray-50">
+                        <td className="px-5 py-3 text-gray-800 text-xs font-medium">{r.service_type ?? "—"}</td>
+                        <td className="px-3 py-3 text-gray-500 text-xs">{r.financial_year}</td>
+                        <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(r.renewal_date)}</td>
+                        <td className="px-3 py-3 text-gray-700 text-xs">{paiseToCurrency(r.fee_paise ?? 0)}</td>
+                        <td className="px-3 py-3">
+                          <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600"}`}>
+                            {r.status}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </CardContent>
         </Card>

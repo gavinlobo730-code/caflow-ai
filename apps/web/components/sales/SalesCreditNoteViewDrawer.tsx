@@ -285,18 +285,20 @@ export function SalesCreditNoteViewDrawer({
                 {journalLoading ? (
                   <LoadingRegion label="Loading the journal"><SkeletonText lines={2} className="py-2" /></LoadingRegion>
                 ) : journal?.lines?.length ? (
-                  <table className="w-full text-2xs">
-                    <thead><tr className="text-ps-hint"><th className="text-left font-semibold py-1">Account</th><th className="text-right font-semibold">Debit</th><th className="text-right font-semibold">Credit</th></tr></thead>
-                    <tbody>
-                      {journal.lines.map((jl, i) => (
-                        <tr key={i} className="border-t border-ps-border">
-                          <td className="py-1 text-ps-body">{jl.account_name ?? jl.account_id ?? "—"}</td>
-                          <td className="py-1 text-right font-mono">{jl.debit_paise ? fmt(jl.debit_paise) : ""}</td>
-                          <td className="py-1 text-right font-mono">{jl.credit_paise ? fmt(jl.credit_paise) : ""}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-2xs">
+                      <thead><tr className="text-ps-hint"><th className="text-left font-semibold py-1">Account</th><th className="text-right font-semibold">Debit</th><th className="text-right font-semibold">Credit</th></tr></thead>
+                      <tbody>
+                        {journal.lines.map((jl, i) => (
+                          <tr key={i} className="border-t border-ps-border">
+                            <td className="py-1 text-ps-body">{jl.account_name ?? jl.account_id ?? "—"}</td>
+                            <td className="py-1 text-right font-mono">{jl.debit_paise ? fmt(jl.debit_paise) : ""}</td>
+                            <td className="py-1 text-right font-mono">{jl.credit_paise ? fmt(jl.credit_paise) : ""}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
                   <p className="text-2xs text-ps-hint py-1">Journal {cn.journal_entry_id} — line detail unavailable here.</p>
                 )}

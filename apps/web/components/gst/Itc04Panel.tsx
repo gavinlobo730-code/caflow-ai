@@ -469,50 +469,52 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                     </span>
                     <ClockLine clock={objectOrNull<DeemedSupplyClock>(b.clock)} />
                   </div>
-                  <table className="w-full text-xs mt-2">
-                    <thead>
-                      <tr className="text-ps-label border-b border-ps-border">
-                        <th className="text-left font-medium py-1 pr-3">Line</th>
-                        <th className="text-right font-medium py-1 pr-3">Sent</th>
-                        <th className="text-right font-medium py-1 pr-3">Back</th>
-                        <th className="text-right font-medium py-1 pr-3">Lost / wasted</th>
-                        <th className="text-right font-medium py-1 pr-3">Outstanding</th>
-                        <th className="text-right font-medium py-1 pr-3">Taxable value at stake</th>
-                        <th className="py-1" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {arrayOrEmpty<BalanceLine>(b.lines).map((l) => (
-                        <tr key={l.challan_line_id} className="border-b border-ps-border last:border-0 align-top">
-                          <td className="py-1 pr-3 text-ps-body">{l.description}</td>
-                          <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.sent} {l.uqc ?? ""}</td>
-                          <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.returned}</td>
-                          <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.lost_or_wasted}</td>
-                          <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-ink">{l.outstanding}</td>
-                          <td className="py-1 pr-3 text-right font-mono tabular-nums">
-                            {formatPaise(l.taxable_value_at_stake_paise)}
-                          </td>
-                          <td className="py-1 text-right">
-                            {/* Held while a request is out: `saving` is the panel's, and a form opened for another line meanwhile would show this line's late answer and be closed by its success. */}
-                            <button
-                              type="button"
-                              disabled={saving}
-                              className="text-brand hover:underline disabled:opacity-50"
-                              onClick={() => {
-                                setLotFor(lotFor === l.challan_line_id ? null : l.challan_line_id);
-                                setLot({ ...BLANK_LOT });
-                                setLotError(null);
-                                lotRefusal.clear();
-                                setMsg(null);
-                              }}
-                            >
-                              Record a lot
-                            </button>
-                          </td>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-xs mt-2">
+                      <thead>
+                        <tr className="text-ps-label border-b border-ps-border">
+                          <th className="text-left font-medium py-1 pr-3">Line</th>
+                          <th className="text-right font-medium py-1 pr-3">Sent</th>
+                          <th className="text-right font-medium py-1 pr-3">Back</th>
+                          <th className="text-right font-medium py-1 pr-3">Lost / wasted</th>
+                          <th className="text-right font-medium py-1 pr-3">Outstanding</th>
+                          <th className="text-right font-medium py-1 pr-3">Taxable value at stake</th>
+                          <th className="py-1" />
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {arrayOrEmpty<BalanceLine>(b.lines).map((l) => (
+                          <tr key={l.challan_line_id} className="border-b border-ps-border last:border-0 align-top">
+                            <td className="py-1 pr-3 text-ps-body">{l.description}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.sent} {l.uqc ?? ""}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.returned}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums">{l.lost_or_wasted}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums text-ps-ink">{l.outstanding}</td>
+                            <td className="py-1 pr-3 text-right font-mono tabular-nums">
+                              {formatPaise(l.taxable_value_at_stake_paise)}
+                            </td>
+                            <td className="py-1 text-right">
+                              {/* Held while a request is out: `saving` is the panel's, and a form opened for another line meanwhile would show this line's late answer and be closed by its success. */}
+                              <button
+                                type="button"
+                                disabled={saving}
+                                className="text-brand hover:underline disabled:opacity-50"
+                                onClick={() => {
+                                  setLotFor(lotFor === l.challan_line_id ? null : l.challan_line_id);
+                                  setLot({ ...BLANK_LOT });
+                                  setLotError(null);
+                                  lotRefusal.clear();
+                                  setMsg(null);
+                                }}
+                              >
+                                Record a lot
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
 
                   {arrayOrEmpty<BalanceLine>(b.lines).filter((l) => l.challan_line_id === lotFor).map((l) => (
                     <div key={l.challan_line_id} className="mt-3 grid gap-2 sm:grid-cols-3 text-xs">

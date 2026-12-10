@@ -632,34 +632,36 @@ export default function ClientHealthDetailPage() {
                 <p className="text-sm text-gray-500">No history records</p>
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
-                    <th className="px-5 py-3 text-left font-medium">Calculated At</th>
-                    <th className="px-3 py-3 text-left font-medium">Overall Score</th>
-                    <th className="px-3 py-3 text-left font-medium">Band</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {history.slice(0, 10).map((record) => (
-                    <tr key={record.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-500 text-xs">{formatDate(record.recorded_at)}</td>
-                      <td className="px-3 py-3">
-                        <span className={`font-bold ${scoreTextClass(record.overall_score)}`}>
-                          {record.overall_score}
-                        </span>
-                        <span className="text-xs text-gray-400">/100</span>
-                      </td>
-                      <td className="px-3 py-3">
-                        {/* The engine's word for the score; a stored letter or nothing reads as the band of the score. */}
-                        <Badge className={`text-2xs ${gradeBadgeClass(gradeOf(record.health_grade, record.overall_score))}`}>
-                          {gradeOf(record.health_grade, record.overall_score)}
-                        </Badge>
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                      <th className="px-5 py-3 text-left font-medium">Calculated At</th>
+                      <th className="px-3 py-3 text-left font-medium">Overall Score</th>
+                      <th className="px-3 py-3 text-left font-medium">Band</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {history.slice(0, 10).map((record) => (
+                      <tr key={record.id} className="hover:bg-gray-50">
+                        <td className="px-5 py-3 text-gray-500 text-xs">{formatDate(record.recorded_at)}</td>
+                        <td className="px-3 py-3">
+                          <span className={`font-bold ${scoreTextClass(record.overall_score)}`}>
+                            {record.overall_score}
+                          </span>
+                          <span className="text-xs text-gray-400">/100</span>
+                        </td>
+                        <td className="px-3 py-3">
+                          {/* The engine's word for the score; a stored letter or nothing reads as the band of the score. */}
+                          <Badge className={`text-2xs ${gradeBadgeClass(gradeOf(record.health_grade, record.overall_score))}`}>
+                            {gradeOf(record.health_grade, record.overall_score)}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -723,76 +725,78 @@ export default function ClientHealthDetailPage() {
                 <p className="text-sm text-gray-500">No overrides recorded</p>
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
-                    <th className="px-5 py-3 text-left font-medium">Dimension</th>
-                    <th className="px-3 py-3 text-left font-medium">Score</th>
-                    <th className="px-3 py-3 text-left font-medium">Reason</th>
-                    <th className="px-3 py-3 text-left font-medium">Expires</th>
-                    <th className="px-3 py-3 text-left font-medium">Created By</th>
-                    <th className="px-3 py-3 text-right font-medium">&nbsp;</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {overrides.map((override) => {
-                    // `in_force` is the SERVER's answer, never re-derived here
-                    // — the calculation applies the same rule, and a screen
-                    // that worked out its own idea of "expired" would be a
-                    // second copy of it. An absent key reads as in force, so a
-                    // browser deployed ahead of its backend renders as before.
-                    const live = override.in_force !== false;
-                    return (
-                    <tr key={override.id} className={live ? "hover:bg-ps-hover" : "bg-ps-muted"}>
-                      <td className="px-5 py-3">
-                        <Badge className={live
-                          ? "bg-state-ready-surface text-state-ready text-2xs"
-                          : "bg-ps-muted text-ps-hint text-2xs"}>
-                          {DIMENSION_META[override.dimension as DimensionKey]?.label ?? override.dimension}
-                        </Badge>
-                        {!live && (
-                          <p className="text-3xs text-ps-hint mt-1 max-w-xs">
-                            {override.explanation ?? "Not in force."}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-3 py-3">
-                        {live ? (
-                          <span className="whitespace-nowrap">
-                            {override.computed_score != null && (
-                              <span className="text-ps-hint text-xs line-through mr-1.5">
-                                {override.computed_score}
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                      <th className="px-5 py-3 text-left font-medium">Dimension</th>
+                      <th className="px-3 py-3 text-left font-medium">Score</th>
+                      <th className="px-3 py-3 text-left font-medium">Reason</th>
+                      <th className="px-3 py-3 text-left font-medium">Expires</th>
+                      <th className="px-3 py-3 text-left font-medium">Created By</th>
+                      <th className="px-3 py-3 text-right font-medium">&nbsp;</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {overrides.map((override) => {
+                      // `in_force` is the SERVER's answer, never re-derived here
+                      // — the calculation applies the same rule, and a screen
+                      // that worked out its own idea of "expired" would be a
+                      // second copy of it. An absent key reads as in force, so a
+                      // browser deployed ahead of its backend renders as before.
+                      const live = override.in_force !== false;
+                      return (
+                      <tr key={override.id} className={live ? "hover:bg-ps-hover" : "bg-ps-muted"}>
+                        <td className="px-5 py-3">
+                          <Badge className={live
+                            ? "bg-state-ready-surface text-state-ready text-2xs"
+                            : "bg-ps-muted text-ps-hint text-2xs"}>
+                            {DIMENSION_META[override.dimension as DimensionKey]?.label ?? override.dimension}
+                          </Badge>
+                          {!live && (
+                            <p className="text-3xs text-ps-hint mt-1 max-w-xs">
+                              {override.explanation ?? "Not in force."}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3 py-3">
+                          {live ? (
+                            <span className="whitespace-nowrap">
+                              {override.computed_score != null && (
+                                <span className="text-ps-hint text-xs line-through mr-1.5">
+                                  {override.computed_score}
+                                </span>
+                              )}
+                              <span className={`font-bold ${scoreTextClass(override.override_score)}`}>
+                                {override.override_score}
                               </span>
-                            )}
-                            <span className={`font-bold ${scoreTextClass(override.override_score)}`}>
+                            </span>
+                          ) : (
+                            <span className="font-bold text-ps-hint line-through">
                               {override.override_score}
                             </span>
-                          </span>
-                        ) : (
-                          <span className="font-bold text-ps-hint line-through">
-                            {override.override_score}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-gray-700 text-xs max-w-xs truncate">
-                        {override.reason}
-                      </td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(override.expires_at)}</td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{override.created_by}</td>
-                      <td className="px-3 py-3 text-right">
-                        <Button variant="plain" size="none" spinner={false}
-                          onClick={() => handleRemoveOverride(override.id)}
-                          disabled={removingOverride === override.id}
-                          className="text-xs text-state-problem hover:underline disabled:opacity-50"
-                        >
-                          {removingOverride === override.id ? "Removing…" : "Remove"}
-                        </Button>
-                      </td>
-                    </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-gray-700 text-xs max-w-xs truncate">
+                          {override.reason}
+                        </td>
+                        <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(override.expires_at)}</td>
+                        <td className="px-3 py-3 text-gray-500 text-xs">{override.created_by}</td>
+                        <td className="px-3 py-3 text-right">
+                          <Button variant="plain" size="none" spinner={false}
+                            onClick={() => handleRemoveOverride(override.id)}
+                            disabled={removingOverride === override.id}
+                            className="text-xs text-state-problem hover:underline disabled:opacity-50"
+                          >
+                            {removingOverride === override.id ? "Removing…" : "Remove"}
+                          </Button>
+                        </td>
+                      </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
             {/* What the dialog said while it was open is said here once it has closed: a removal's failure, and a re-read that failed after a save. */}
             {!overrideModalOpen && overrideSaveError && <div className="mt-3"><Callout tone="problem">{overrideSaveError}</Callout></div>}

@@ -484,32 +484,34 @@ export default function ClientHealthPage() {
           <h2 className="text-sm font-semibold text-brand mb-3">Score History</h2>
           <Card className="bg-white border border-gray-200">
             <CardContent className="p-0">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
-                    <th className="px-5 py-3 text-left font-medium">Calculated At</th>
-                    <th className="px-3 py-3 text-left font-medium">Score</th>
-                    <th className="px-3 py-3 text-left font-medium">Grade</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {history.slice(0, 10).map((h) => (
-                    <tr key={h.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-gray-500 text-xs">{formatDate(h.recorded_at)}</td>
-                      <td className="px-3 py-3">
-                        <span className={`font-bold ${scoreTextClass(h.overall_score)}`}>{h.overall_score}</span>
-                        <span className="text-xs text-gray-400">/100</span>
-                      </td>
-                      <td className="px-3 py-3">
-                        {(() => {
-                          const g = gradeOf(h.health_grade, h.overall_score);
-                          return <Badge className={`text-2xs ${gradeBadgeClass(g)}`}>{g}</Badge>;
-                        })()}
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                      <th className="px-5 py-3 text-left font-medium">Calculated At</th>
+                      <th className="px-3 py-3 text-left font-medium">Score</th>
+                      <th className="px-3 py-3 text-left font-medium">Grade</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {history.slice(0, 10).map((h) => (
+                      <tr key={h.id} className="hover:bg-gray-50">
+                        <td className="px-5 py-3 text-gray-500 text-xs">{formatDate(h.recorded_at)}</td>
+                        <td className="px-3 py-3">
+                          <span className={`font-bold ${scoreTextClass(h.overall_score)}`}>{h.overall_score}</span>
+                          <span className="text-xs text-gray-400">/100</span>
+                        </td>
+                        <td className="px-3 py-3">
+                          {(() => {
+                            const g = gradeOf(h.health_grade, h.overall_score);
+                            return <Badge className={`text-2xs ${gradeBadgeClass(g)}`}>{g}</Badge>;
+                          })()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </div>
@@ -538,66 +540,68 @@ export default function ClientHealthPage() {
                 </p>
               </div>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-gray-500 border-b border-gray-200">
-                    <th className="px-5 py-3 text-left font-medium">Dimension</th>
-                    <th className="px-3 py-3 text-left font-medium">Score</th>
-                    <th className="px-3 py-3 text-left font-medium">Reason</th>
-                    <th className="px-3 py-3 text-left font-medium">Expires</th>
-                    <th className="px-3 py-3 text-right font-medium">&nbsp;</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {overrides.map((o) => {
-                    // The SERVER's answer. An absent key reads as in force, so
-                    // a browser deployed ahead of its backend renders exactly
-                    // as it did before.
-                    const live = o.in_force !== false;
-                    return (
-                    <tr key={o.id} className={live ? "hover:bg-ps-hover" : "bg-ps-muted"}>
-                      <td className="px-5 py-3">
-                        <Badge className={live
-                          ? "bg-state-ready-surface text-state-ready text-3xs"
-                          : "bg-ps-muted text-ps-hint text-3xs"}>
-                          {dimensionLabel(o.dimension)}
-                        </Badge>
-                        {!live && (
-                          <p className="text-3xs text-ps-hint mt-1 max-w-xs">
-                            {o.explanation ?? "Not in force."}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 font-bold text-xs">
-                        {live ? (
-                          <span className="whitespace-nowrap">
-                            {o.computed_score != null && (
-                              <span className="text-ps-hint line-through mr-1.5 font-normal">
-                                {o.computed_score}
-                              </span>
-                            )}
-                            <span className={scoreTextClass(o.override_score)}>{o.override_score}</span>
-                          </span>
-                        ) : (
-                          <span className="text-ps-hint line-through">{o.override_score}</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 text-gray-700 text-xs max-w-xs truncate">{o.reason}</td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(o.expires_at)}</td>
-                      <td className="px-3 py-3 text-right">
-                        <Button variant="plain" size="none" spinner={false}
-                          onClick={() => handleRemoveOverride(o.id)}
-                          disabled={removingOverride === o.id}
-                          className="text-xs text-state-problem hover:underline disabled:opacity-50"
-                        >
-                          {removingOverride === o.id ? "Removing…" : "Remove"}
-                        </Button>
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                      <th className="px-5 py-3 text-left font-medium">Dimension</th>
+                      <th className="px-3 py-3 text-left font-medium">Score</th>
+                      <th className="px-3 py-3 text-left font-medium">Reason</th>
+                      <th className="px-3 py-3 text-left font-medium">Expires</th>
+                      <th className="px-3 py-3 text-right font-medium">&nbsp;</th>
                     </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {overrides.map((o) => {
+                      // The SERVER's answer. An absent key reads as in force, so
+                      // a browser deployed ahead of its backend renders exactly
+                      // as it did before.
+                      const live = o.in_force !== false;
+                      return (
+                      <tr key={o.id} className={live ? "hover:bg-ps-hover" : "bg-ps-muted"}>
+                        <td className="px-5 py-3">
+                          <Badge className={live
+                            ? "bg-state-ready-surface text-state-ready text-3xs"
+                            : "bg-ps-muted text-ps-hint text-3xs"}>
+                            {dimensionLabel(o.dimension)}
+                          </Badge>
+                          {!live && (
+                            <p className="text-3xs text-ps-hint mt-1 max-w-xs">
+                              {o.explanation ?? "Not in force."}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 font-bold text-xs">
+                          {live ? (
+                            <span className="whitespace-nowrap">
+                              {o.computed_score != null && (
+                                <span className="text-ps-hint line-through mr-1.5 font-normal">
+                                  {o.computed_score}
+                                </span>
+                              )}
+                              <span className={scoreTextClass(o.override_score)}>{o.override_score}</span>
+                            </span>
+                          ) : (
+                            <span className="text-ps-hint line-through">{o.override_score}</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 text-gray-700 text-xs max-w-xs truncate">{o.reason}</td>
+                        <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(o.expires_at)}</td>
+                        <td className="px-3 py-3 text-right">
+                          <Button variant="plain" size="none" spinner={false}
+                            onClick={() => handleRemoveOverride(o.id)}
+                            disabled={removingOverride === o.id}
+                            className="text-xs text-state-problem hover:underline disabled:opacity-50"
+                          >
+                            {removingOverride === o.id ? "Removing…" : "Remove"}
+                          </Button>
+                        </td>
+                      </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             )}
           </CardContent>
         </Card>

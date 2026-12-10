@@ -162,28 +162,30 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
             <p className="text-ps-ink">{openingRegisterHeadline(result, formatPaise)}</p>
 
             {result.by_category.length > 0 && (
-              <table className="w-full text-xs border border-ps-border rounded-lg overflow-hidden">
-                <thead>
-                  <tr className="bg-ps-bg text-ps-hint">
-                    <th className="px-3 py-2 text-left font-semibold">Class</th>
-                    <th className="px-3 py-2 text-right font-semibold">Assets</th>
-                    <th className="px-3 py-2 text-right font-semibold">Cost</th>
-                    <th className="px-3 py-2 text-right font-semibold">Accumulated</th>
-                    <th className="px-3 py-2 text-right font-semibold">Net block</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {result.by_category.map((c) => (
-                    <tr key={c.asset_category} className="border-t border-ps-border">
-                      <td className="px-3 py-1.5">{c.asset_category}</td>
-                      <td className="px-3 py-1.5 text-right font-mono">{c.assets}</td>
-                      <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.cost_paise)}</td>
-                      <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.accumulated_paise)}</td>
-                      <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.net_paise)}</td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs border border-ps-border rounded-lg overflow-hidden">
+                  <thead>
+                    <tr className="bg-ps-bg text-ps-hint">
+                      <th className="px-3 py-2 text-left font-semibold">Class</th>
+                      <th className="px-3 py-2 text-right font-semibold">Assets</th>
+                      <th className="px-3 py-2 text-right font-semibold">Cost</th>
+                      <th className="px-3 py-2 text-right font-semibold">Accumulated</th>
+                      <th className="px-3 py-2 text-right font-semibold">Net block</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {result.by_category.map((c) => (
+                      <tr key={c.asset_category} className="border-t border-ps-border">
+                        <td className="px-3 py-1.5">{c.asset_category}</td>
+                        <td className="px-3 py-1.5 text-right font-mono">{c.assets}</td>
+                        <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.cost_paise)}</td>
+                        <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.accumulated_paise)}</td>
+                        <td className="px-3 py-1.5 text-right font-mono">{formatPaise(c.net_paise)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
 
             {result.created > 0 && result.ledger_note && (

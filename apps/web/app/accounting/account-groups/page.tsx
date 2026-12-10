@@ -309,23 +309,25 @@ export default function AccountGroupsPage() {
                     <span className="text-xs font-medium text-ps-label">{sg}</span>
                     <span className="text-3xs text-ps-hint">{grouped[pg][sg].length}</span>
                   </div>
-                  <table className="w-full text-xs">
-                    <tbody className="divide-y divide-ps-border">
-                      {grouped[pg][sg].map(acc => (
-                        <tr key={acc.id} className="hover:bg-ps-bg">
-                          <td className="px-5 py-2 font-mono text-3xs text-ps-hint w-16">{acc.account_code}</td>
-                          <td className="px-3 py-2 font-medium text-ps-ink">{acc.account_name}</td>
-                          <td className="px-3 py-2 text-ps-label">{acc.account_type}</td>
-                          <td className="px-3 py-2 text-ps-hint">{acc.account_subtype ?? "—"}</td>
-                          <td className="px-5 py-2 text-right">
-                            <Can resource="accounting" action="write">
-                              <button onClick={() => setEditing(acc)} className="text-2xs text-link hover:underline">Edit</button>
-                            </Can>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-xs">
+                      <tbody className="divide-y divide-ps-border">
+                        {grouped[pg][sg].map(acc => (
+                          <tr key={acc.id} className="hover:bg-ps-bg">
+                            <td className="px-5 py-2 font-mono text-3xs text-ps-hint w-16">{acc.account_code}</td>
+                            <td className="px-3 py-2 font-medium text-ps-ink">{acc.account_name}</td>
+                            <td className="px-3 py-2 text-ps-label">{acc.account_type}</td>
+                            <td className="px-3 py-2 text-ps-hint">{acc.account_subtype ?? "—"}</td>
+                            <td className="px-5 py-2 text-right">
+                              <Can resource="accounting" action="write">
+                                <button onClick={() => setEditing(acc)} className="text-2xs text-link hover:underline">Edit</button>
+                              </Can>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               ))}
             </div>

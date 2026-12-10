@@ -79,26 +79,28 @@ function SettlementBody({ clientId, s }: { clientId: string; s: RecordedSettleme
         {earnings.length === 0 ? (
           <p className="text-ps-label">No earning is recorded on this settlement.</p>
         ) : (
-          <table className="w-full">
-            <thead>
-              <tr className="text-left text-ps-label">
-                <th className="py-1 font-medium">Component</th>
-                <th className="py-1 font-medium">Head</th>
-                <th className="py-1 font-medium text-right">Gross</th>
-                <th className="py-1 font-medium text-right">Exempt</th>
-              </tr>
-            </thead>
-            <tbody>
-              {earnings.map((c, i) => (
-                <tr key={`e-${i}`} className="border-t border-ps-border">
-                  <td className="py-1">{c.label}</td>
-                  <td className="py-1">§{c.tax_head}{c.exempt_section ? `, exempt under ${c.exempt_section}` : ""}</td>
-                  <td className="py-1 text-right tabular-nums">{formatPaise(c.gross_paise)}</td>
-                  <td className="py-1 text-right tabular-nums">{formatPaise(c.exempt_paise)}</td>
+          <div className="ps-table-scroll">
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-ps-label">
+                  <th className="py-1 font-medium">Component</th>
+                  <th className="py-1 font-medium">Head</th>
+                  <th className="py-1 font-medium text-right">Gross</th>
+                  <th className="py-1 font-medium text-right">Exempt</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {earnings.map((c, i) => (
+                  <tr key={`e-${i}`} className="border-t border-ps-border">
+                    <td className="py-1">{c.label}</td>
+                    <td className="py-1">§{c.tax_head}{c.exempt_section ? `, exempt under ${c.exempt_section}` : ""}</td>
+                    <td className="py-1 text-right tabular-nums">{formatPaise(c.gross_paise)}</td>
+                    <td className="py-1 text-right tabular-nums">{formatPaise(c.exempt_paise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -106,16 +108,18 @@ function SettlementBody({ clientId, s }: { clientId: string; s: RecordedSettleme
         <section aria-label="What was recovered">
           <h3 className="font-semibold text-ps-ink mb-1">What was recovered</h3>
           <p className="text-ps-label mb-1">A recovery reduces what was paid. It does not reduce the salary earned.</p>
-          <table className="w-full">
-            <tbody>
-              {recoveries.map((c, i) => (
-                <tr key={`d-${i}`} className="border-t border-ps-border">
-                  <td className="py-1">{c.label}</td>
-                  <td className="py-1 text-right tabular-nums">{formatPaise(c.gross_paise)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ps-table-scroll">
+            <table className="w-full">
+              <tbody>
+                {recoveries.map((c, i) => (
+                  <tr key={`d-${i}`} className="border-t border-ps-border">
+                    <td className="py-1">{c.label}</td>
+                    <td className="py-1 text-right tabular-nums">{formatPaise(c.gross_paise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       )}
 

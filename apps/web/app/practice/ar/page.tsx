@@ -174,34 +174,36 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
 }) {
   return (
     <div className="space-y-2">
-      <table className="w-full text-xs">
-        <thead>
-          <tr className="text-left text-gray-500">
-            <th className="py-1 font-medium">Invoice</th>
-            <th className="py-1 font-medium">Customer</th>
-            <th className="py-1 font-medium">Ageing from</th>
-            <th className="py-1 font-medium text-right">Days overdue</th>
-            <th className="py-1 font-medium text-right">Still owed</th>
-          </tr>
-        </thead>
-        <tbody>
-          {invoices.map((inv) => {
-            // Each invoice opens in the practice's own books, where a receipt against it is recorded. Without a known practice there is
-            // nowhere to send it, so the number is shown and not linked.
-            const invoiceHref = books.state === "known" ? practiceSalesHref(books.clientId, { invoiceId: inv.id }) : null;
-            const number = inv.invoice_no || "Unnumbered invoice";
-            return (
-              <tr key={inv.id} className="border-t border-ps-border">
-                <td className="py-1">{invoiceHref ? <Link href={invoiceHref} className="underline hover:text-brand">{number}</Link> : number}</td>
-                <td className="py-1">{inv.customer_name ?? (namesRead ? "Customer not found" : "Name not read")}</td>
-                <td className="py-1">{formatDate(inv.ageing_from)}</td>
-                <td className="py-1 text-right tabular-nums">{inv.days_overdue}</td>
-                <td className="py-1 text-right tabular-nums">{formatPaise(inv.outstanding_paise)}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="ps-table-scroll">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-left text-gray-500">
+              <th className="py-1 font-medium">Invoice</th>
+              <th className="py-1 font-medium">Customer</th>
+              <th className="py-1 font-medium">Ageing from</th>
+              <th className="py-1 font-medium text-right">Days overdue</th>
+              <th className="py-1 font-medium text-right">Still owed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {invoices.map((inv) => {
+              // Each invoice opens in the practice's own books, where a receipt against it is recorded. Without a known practice there is
+              // nowhere to send it, so the number is shown and not linked.
+              const invoiceHref = books.state === "known" ? practiceSalesHref(books.clientId, { invoiceId: inv.id }) : null;
+              const number = inv.invoice_no || "Unnumbered invoice";
+              return (
+                <tr key={inv.id} className="border-t border-ps-border">
+                  <td className="py-1">{invoiceHref ? <Link href={invoiceHref} className="underline hover:text-brand">{number}</Link> : number}</td>
+                  <td className="py-1">{inv.customer_name ?? (namesRead ? "Customer not found" : "Name not read")}</td>
+                  <td className="py-1">{formatDate(inv.ageing_from)}</td>
+                  <td className="py-1 text-right tabular-nums">{inv.days_overdue}</td>
+                  <td className="py-1 text-right tabular-nums">{formatPaise(inv.outstanding_paise)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {truncated && (
         <p className="text-gray-500">
           Showing the {invoices.length} {bucketKey === "not_due" ? "soonest due" : "most overdue"} of the {count} invoices in this bucket.

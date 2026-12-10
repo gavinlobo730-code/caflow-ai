@@ -249,46 +249,48 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
               </p>
             </div>
 
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
-                  <th className="px-5 py-2.5 font-medium">Date</th>
-                  <th className="px-3 py-2.5 font-medium">Particulars</th>
-                  <th className="px-3 py-2.5 font-medium">Ref</th>
-                  <th className="px-3 py-2.5 font-medium text-right">Debit</th>
-                  <th className="px-3 py-2.5 font-medium text-right">Credit</th>
-                  <th className="px-5 py-2.5 font-medium text-right">Balance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-ps-border">
-                <tr className="bg-ps-bg">
-                  <td className="px-5 py-2.5" />
-                  <td className="px-3 py-2.5 font-medium text-ps-ink">Opening balance</td>
-                  <td className="px-3 py-2.5" />
-                  <td className="px-3 py-2.5" />
-                  <td className="px-3 py-2.5" />
-                  <td className="px-5 py-2.5 text-right">{payable(stmt.opening_balance_paise)}</td>
-                </tr>
-                {stmt.transactions.map((t, i) => (
-                  <tr key={`${t.type}-${t.reference ?? i}-${i}`} className="hover:bg-ps-hover">
-                    <td className="px-5 py-2.5 text-ps-label whitespace-nowrap">{formatDate(t.date)}</td>
-                    <td className="px-3 py-2.5 text-ps-ink">{t.particulars}</td>
-                    <td className="px-3 py-2.5 text-ps-hint">{t.reference ?? "—"}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-ps-body">{amount(t.debit_paise)}</td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-ps-body">{amount(t.credit_paise)}</td>
-                    <td className="px-5 py-2.5 text-right">{payable(t.running_balance_paise)}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                    <th className="px-5 py-2.5 font-medium">Date</th>
+                    <th className="px-3 py-2.5 font-medium">Particulars</th>
+                    <th className="px-3 py-2.5 font-medium">Ref</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Debit</th>
+                    <th className="px-3 py-2.5 font-medium text-right">Credit</th>
+                    <th className="px-5 py-2.5 font-medium text-right">Balance</th>
                   </tr>
-                ))}
-                <tr className="bg-ps-bg">
-                  <td className="px-5 py-2.5" />
-                  <td className="px-3 py-2.5 font-medium text-ps-ink">Closing payable</td>
-                  <td className="px-3 py-2.5" />
-                  <td className="px-3 py-2.5" />
-                  <td className="px-3 py-2.5" />
-                  <td className="px-5 py-2.5 text-right font-semibold">{payable(stmt.closing_balance_paise)}</td>
-                </tr>
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-ps-border">
+                  <tr className="bg-ps-bg">
+                    <td className="px-5 py-2.5" />
+                    <td className="px-3 py-2.5 font-medium text-ps-ink">Opening balance</td>
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5" />
+                    <td className="px-5 py-2.5 text-right">{payable(stmt.opening_balance_paise)}</td>
+                  </tr>
+                  {stmt.transactions.map((t, i) => (
+                    <tr key={`${t.type}-${t.reference ?? i}-${i}`} className="hover:bg-ps-hover">
+                      <td className="px-5 py-2.5 text-ps-label whitespace-nowrap">{formatDate(t.date)}</td>
+                      <td className="px-3 py-2.5 text-ps-ink">{t.particulars}</td>
+                      <td className="px-3 py-2.5 text-ps-hint">{t.reference ?? "—"}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ps-body">{amount(t.debit_paise)}</td>
+                      <td className="px-3 py-2.5 text-right tabular-nums text-ps-body">{amount(t.credit_paise)}</td>
+                      <td className="px-5 py-2.5 text-right">{payable(t.running_balance_paise)}</td>
+                    </tr>
+                  ))}
+                  <tr className="bg-ps-bg">
+                    <td className="px-5 py-2.5" />
+                    <td className="px-3 py-2.5 font-medium text-ps-ink">Closing payable</td>
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5" />
+                    <td className="px-3 py-2.5" />
+                    <td className="px-5 py-2.5 text-right font-semibold">{payable(stmt.closing_balance_paise)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <div className="px-5 py-3 border-t border-ps-border text-2xs text-ps-label">
               Billed {formatPaise(stmt.totals.billed_paise)}
