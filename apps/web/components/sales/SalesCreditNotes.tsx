@@ -4,6 +4,8 @@
  * The client Sales screen's Credit Notes tab, in a file of its own and loaded when the tab is opened (POST-A-133). Moved unchanged
  * from `app/clients/[id]/sales/page.tsx`.
  */
+import { noteHref, usePanelAddress } from "@/lib/navigation/panelAddress";
+import { Callout } from "@/components/ui/callout";
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -138,6 +140,17 @@ export default function CreditNotes({
       setLoading(false);
     }
   }, [clientId, financialYear]);
+
+  // POST-A-588: each row carries its note's own address (`?tab=credit-notes&note=<id>`), so a middle-click, a Ctrl or Cmd-click or
+  // "Open link in new tab" opens that note's drawer in a new tab, and an address naming a note opens it once the list is read.
+  const missingNote = useCallback(() =>
+    `The credit note this address names is not in the list for FY ${financialYear}: it may be dated in another financial year (choose it above), or it was deleted. Nothing is open.`,
+    [financialYear]);
+  const openNote = useCallback((row: { id: string }) => setDetailId(row.id), []);
+  const noteAddressMiss = usePanelAddress("note", {
+    ready: !loading && !loadFailed, rows: creditNotes, openId: detailId,
+    open: openNote, missing: missingNote,
+  });
 
   useEffect(() => { load(); }, [load]);
 
@@ -393,11 +406,14 @@ export default function CreditNotes({
       )}
 
       {/* Table — shared DataTable (search, sort, filters, pagination, export, prefs) */}
+      {noteAddressMiss && <Callout tone="attention">{noteAddressMiss}</Callout>}
       <DataTable
         data={creditNotes}
         columns={columns}
         filters={filters}
         getRowId={(cn) => cn.id}
+        onRowClick={(cn) => setDetailId(cn.id)}
+        rowHref={(cn) => noteHref(clientId, "sales", "credit-notes", cn.id)}
         highlightRowId={openDoc ?? null}
         loading={loading}
         onRefresh={load}

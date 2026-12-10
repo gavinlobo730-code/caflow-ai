@@ -1,10 +1,11 @@
 "use client";
+import Link from "next/link";
 import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef, Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   Plus,
   X,
@@ -1149,7 +1150,6 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
 // ---------------------------------------------------------------------------
 
 function EngagementsPageInner() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
@@ -1164,14 +1164,9 @@ function EngagementsPageInner() {
       ? tabParam
       : "all";
 
-  // Switching tabs writes the URL (push so back/forward steps through tabs).
-  // "all" is the canonical no-param route.
-  const setActiveTab = useCallback(
-    (tab: ActiveTab) => {
-      router.push(tab === "all" ? "/engagements" : `/engagements?tab=${tab}`);
-    },
-    [router]
-  );
+  // A tab is a link to its own address (a push, so back and forward step through tabs, and a middle-click opens the tab in a new
+  // one, POST-A-588). "all" is the canonical no-param route.
+  const tabHref = (tab: ActiveTab) => (tab === "all" ? "/engagements" : `/engagements?tab=${tab}`);
 
   const [letters, setLetters] = useState<EngagementLetter[]>([]);
   const [templates, setTemplates] = useState<EngagementTemplate[]>([]);
@@ -1523,9 +1518,9 @@ function EngagementsPageInner() {
       <div className="border-b border-ps-border">
         <div className="flex gap-6 ps-tabs">
           {tabs.map((tab) => (
-            <button
+            <Link
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              href={tabHref(tab.id)}
               className={`pb-3 text-sm font-medium transition-colors whitespace-nowrap ${
                 activeTab === tab.id
                   ? "border-b-2 border-brand text-brand"
@@ -1539,7 +1534,7 @@ function EngagementsPageInner() {
               {tab.id === "templates" && templates.length > 0 && (
                 <span className="ml-1.5 text-xs bg-ps-muted text-ps-label rounded-full px-1.5 py-0.5">{templates.length}</span>
               )}
-            </button>
+            </Link>
           ))}
         </div>
       </div>

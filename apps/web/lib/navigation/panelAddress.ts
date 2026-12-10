@@ -19,6 +19,16 @@ export function stockItemHref(clientId: string, itemId: string): string {
   return `/clients/${clientId}/inventory?item=${encodeURIComponent(itemId)}`;
 }
 
+/** One credit or debit note opened from its list on a client's Sales or Purchases page (the note's drawer). */
+export function noteHref(clientId: string, side: "sales" | "purchases", tab: "credit-notes" | "debit-notes", noteId: string): string {
+  return `/clients/${clientId}/${side}?tab=${tab}&note=${encodeURIComponent(noteId)}`;
+}
+
+/** One bank entry opened from a client's bank entries (the entry's detail). */
+export function bankEntryHref(clientId: string, entryId: string): string {
+  return `/clients/${clientId}/bank?tab=entries&entry=${encodeURIComponent(entryId)}`;
+}
+
 /** The id an address names for a panel, or null. */
 export function panelParam(search: string, name: string): string | null {
   const v = new URLSearchParams(search).get(name);
@@ -63,4 +73,29 @@ export function usePanelAddress<T extends { id: string }>(name: string, {
     if (openId) setMiss(null);
   }, [name, openId]);
   return miss;
+}
+
+/**
+ * The same for a panel that reads its own record by id (a bank entry's detail, which fetches the entry and says so in its own
+ * words when it cannot): the id the address names is opened once the list has first been read, whether or not the page of the
+ * list on screen holds that row, because a list read a page at a time may hold it on another page. The open row is kept in the
+ * address after, as above.
+ */
+export function usePanelAddressById(name: string, { ready, openId, open }: {
+  ready: boolean;
+  openId: string | null;
+  open: (id: string) => void;
+}): void {
+  const asked = useRef(false);
+  useEffect(() => {
+    if (asked.current || !ready) return;
+    asked.current = true;
+    const id = panelParam(window.location.search, name);
+    if (id) open(id);
+  }, [name, ready, open]);
+  useEffect(() => {
+    if (!asked.current) return;
+    const next = withPanelParam(window.location.pathname, window.location.search, name, openId);
+    if (next !== `${window.location.pathname}${window.location.search}`) window.history.replaceState(null, "", next);
+  }, [name, openId]);
 }

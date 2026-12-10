@@ -34,6 +34,7 @@
  *   screen keeps calling and shows the progress. No job table, no polling of
  *   a status — the loop IS the status.
  */
+import { bankEntryHref, usePanelAddressById } from "@/lib/navigation/panelAddress";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { tdsDecisionPending } from "@/lib/banking/tdsDecision";
@@ -205,6 +206,11 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
   const [ledgerOrder, setLedgerOrder] = useState<string[]>([]);
   const [progress, setProgress] = useState<Progress>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
+  // POST-A-588: each row carries its entry's own address (`?tab=entries&entry=<id>`), so a middle-click, a Ctrl or Cmd-click or
+  // "Open link in new tab" opens that entry's detail in a new tab; an address naming an entry opens it once the list is first read.
+  const [firstReadDone, setFirstReadDone] = useState(false);
+  useEffect(() => { if (!loading) setFirstReadDone(true); }, [loading]);
+  usePanelAddressById("entry", { ready: firstReadDone, openId: detailId, open: setDetailId });
   const [bookUnder, setBookUnder] = useState<Entry[] | null>(null);
   const [bookAccountId, setBookAccountId] = useState("");
   const [bookBusy, setBookBusy] = useState(false);
@@ -972,6 +978,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
         }
         rowClassName={(t) => t.entry_state === "ready" ? "bg-state-ready-surface hover:bg-state-ready-hover" : t.entry_state === "needs_you" && t.draft_error ? "bg-state-problem-surface/40" : ""}
         onRowClick={(t) => setDetailId(t.id)}
+        rowHref={(t) => bankEntryHref(clientId, t.id)}
         rowActions={actionCell}
         bulkActions={bulkActions}
         serverPaged={{
