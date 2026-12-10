@@ -152,7 +152,7 @@ export default function ClientRatioNotePage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
           <Link href={`/clients/${clientId}/reports`}
             className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
@@ -164,7 +164,7 @@ export default function ClientRatioNotePage() {
               "Schedule III to the Companies Act 2013, Division I — Additional Regulatory Information, clause (Q)"}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">FY</label>
           <select aria-label="FY"
             value={fy}

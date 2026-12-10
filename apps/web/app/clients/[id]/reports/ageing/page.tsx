@@ -116,7 +116,7 @@ function ScheduleTable({ table }: { table: AgeingTable }) {
       <table className="w-full text-2xs border-collapse">
         <thead>
           <tr className="border-b border-ps-border">
-            <th className="text-left font-medium text-ps-label px-4 py-2.5 min-w-[280px]">
+            <th className="text-left font-medium text-ps-label px-4 py-2.5 min-w-[280px] max-sm:min-w-[150px] max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-white">
               Particulars
             </th>
             {table.buckets.map((b) => (
@@ -136,7 +136,7 @@ function ScheduleTable({ table }: { table: AgeingTable }) {
         <tbody className="divide-y divide-ps-border">
           {table.rows.map((r) => (
             <tr key={r.key} className="hover:bg-ps-bg">
-              <td className="px-4 py-2.5 text-ps-body">{r.label}</td>
+              <td className="px-4 py-2.5 text-ps-body max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-white">{r.label}</td>
               {table.buckets.map((b) => (
                 <td
                   key={b.key}
@@ -155,7 +155,7 @@ function ScheduleTable({ table }: { table: AgeingTable }) {
         </tbody>
         <tfoot>
           <tr className="border-t-2 border-ps-border bg-ps-bg">
-            <td className="px-4 py-2.5 font-semibold text-ps-ink">Total</td>
+            <td className="px-4 py-2.5 font-semibold text-ps-ink max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-ps-bg">Total</td>
             {table.buckets.map((b) => (
               <td key={b.key} className="text-right px-3 py-2.5 font-semibold">
                 <Amount paise={table.column_totals[b.key] ?? 0} />
@@ -363,7 +363,7 @@ export default function ClientAgeingSchedulePage() {
 
   return (
     <div className="p-6 max-w-ps-data mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
           <Link href={`/clients/${clientId}/reports`}
             className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
@@ -375,7 +375,7 @@ export default function ClientAgeingSchedulePage() {
               "Schedule III to the Companies Act 2013, as amended by MCA Notification G.S.R. 207(E) dated 24 March 2021"}
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label htmlFor="ageing-as-at" className="text-2xs text-ps-label">As at</label>
           <DateInput id="ageing-as-at" aria-label="Ageing as at"
             value={asOf}

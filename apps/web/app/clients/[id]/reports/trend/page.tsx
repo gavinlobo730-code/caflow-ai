@@ -164,7 +164,7 @@ export default function ClientTrendPage() {
 
   return (
     <div className="p-6 max-w-ps-data mx-auto space-y-5">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
           <Link href={`/clients/${clientId}/reports`}
             className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
@@ -176,7 +176,7 @@ export default function ClientTrendPage() {
             movement between them
           </p>
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">Years</label>
           <select aria-label="Years"
             value={years}
@@ -299,7 +299,7 @@ export default function ClientTrendPage() {
 function ColumnHeads({ fys }: { fys: string[] }) {
   return (
     <tr className="text-3xs text-ps-hint">
-      <th className="text-left font-medium px-4 py-2">Particulars</th>
+      <th className="text-left font-medium px-4 py-2 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-ps-bg">Particulars</th>
       {fys.map((fy) => (
         <th key={fy} className="text-right font-medium px-3 py-2 tabular-nums">{fy}</th>
       ))}
@@ -322,7 +322,7 @@ function AmountTable({ title, note, fys, series }: {
           <tbody className="divide-y divide-ps-border">
             {series.map((s) => (
               <tr key={s.key}>
-                <td className="px-4 py-2 text-2xs text-ps-body">{s.label}</td>
+                <td className="px-4 py-2 text-2xs text-ps-body max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-white">{s.label}</td>
                 {s.values_paise.map((v, i) => (
                   <td key={fys[i]} className="px-3 py-2 text-right">
                     <div className="text-2xs tabular-nums text-ps-ink">{formatPaise(v)}</div>
@@ -366,7 +366,7 @@ function RatioTable({ fys, series }: { fys: string[]; series: TrendRatioSeries[]
           <tbody className="divide-y divide-ps-border">
             {series.map((s) => (
               <tr key={s.key}>
-                <td className="px-4 py-2">
+                <td className="px-4 py-2 max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-white">
                   <div className="flex items-center gap-2">
                     <span className="text-3xs text-ps-hint tabular-nums">{s.clause}</span>
                     <span className="text-2xs text-ps-body">{s.label}</span>
