@@ -4,6 +4,9 @@
   :root { --bg: #0b1120; --text: #e2e8f0; --muted: #94a3b8; --line: #334155; --accent: #a5b4fc; --danger: #fca5a5; --ok: #6ee7b7; }
 }
 * { box-sizing: border-box; }
+/* A part marked hidden stays hidden. `label { display: grid }` below outranked the browser's own rule for the attribute, so
+   the suspend box showed a firm-name box and the permanent-delete box a reason box that nothing read (POST-B-280). */
+[hidden] { display: none !important; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--line); }
 h1 { font-size: 18px; margin: 0; }
