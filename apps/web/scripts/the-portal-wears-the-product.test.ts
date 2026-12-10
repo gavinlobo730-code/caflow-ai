@@ -140,3 +140,24 @@ test("the dashboard renders the server's own per-section note", () => {
   assert.ok(/activeSection\?\.note/.test(src),
     "the section's served note must reach the screen");
 });
+
+test("both portals wear the product's frame: a navy bar, and their parts as a side menu that is a drawer on a phone (POST-A-679)", () => {
+  const shell = code(join(process.cwd(), "components", "portal", "PortalShell.tsx"));
+  // The bar is the product's navy, and the side menu is a column from 1024px and a drawer below it, opened by one button.
+  assert.match(shell, /<header className="sticky top-0 z-30 flex h-12 items-center gap-2 bg-brand /);
+  assert.match(shell, /<aside[\s\S]*?className="[^"]*\bhidden\b[^"]*\bbg-brand\b[^"]*\blg:flex\b/);
+  assert.match(shell, /data-portal-menu-button[\s\S]*?aria-controls="portal-menu"[\s\S]*?lg:hidden/);
+  assert.match(shell, /<Drawer[\s\S]*?side="left"[\s\S]*?id="portal-menu"/);
+  // One body of menu, drawn in both places, so a phone and a laptop cannot offer different parts.
+  assert.equal((shell.match(/<MenuBody menu=\{menu\}/g) ?? []).length, 2);
+  // With the menu folded away below 1024px, the open part is named above the page.
+  assert.match(shell, /<p className="mb-4 text-lg font-semibold text-ps-ink lg:hidden">\s*\{menu\.items\.find\(\(item\) => item\.key === menu\.active\)\?\.label\}/);
+  // Each portal hands its parts to the shell and draws no row of part buttons of its own.
+  const dashboard = code(join(PORTAL, "dashboard", "page.tsx"));
+  assert.match(dashboard, /menu=\{activeClient && dash \? \{/);
+  assert.match(dashboard, /items: \(dash\.sections \?\? \[\]\)\.map/, "the parts are the server's sections, not a list kept here");
+  assert.doesNotMatch(dashboard, /onClick=\{\(\) => setActive\(s\.key\)\}/, "a block of part buttons is still drawn in the page");
+  const employee = code(join(PORTAL, "employee", "page.tsx"));
+  assert.match(employee, /menu=\{\{\s*label: "Parts of your portal"/);
+  assert.doesNotMatch(employee, /onClick=\{\(\) => setActiveTab\(tab\.id\)\}/, "a row of tabs is still drawn in the page");
+});

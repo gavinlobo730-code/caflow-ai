@@ -281,27 +281,19 @@ export default function EmployeePortalPage() {
         ? `${employee.designation}${employee.department ? ` · ${employee.department}` : ""}`
         : undefined}
       identity={employee.name}
+      // The six parts, as the side menu (POST-A-679); they were a row of tabs above the page.
+      menu={{
+        label: "Parts of your portal",
+        heading: employee.name,
+        subheading: employee.designation ?? null,
+        items: TABS.map((tab) => ({ key: tab.id, label: tab.label, icon: tab.icon })),
+        active: activeTab,
+        onSelect: (key) => setActiveTab(key as TabId),
+      }}
     >
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
 
       <div>
-        <div className="ps-tabs flex gap-1 bg-white rounded-xl border border-ps-border p-1 mb-6">
-          {TABS.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium transition-all ${
-                activeTab === tab.id
-                  ? "bg-brand-dark text-white shadow-sm"
-                  : "text-ps-label hover:text-ps-body hover:bg-ps-bg"
-              }`}
-            >
-              {tab.icon}
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
         {/* Payslips Tab */}
         {activeTab === "payslips" && (
           <div className="space-y-3">

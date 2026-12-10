@@ -75,9 +75,13 @@ test("every underlined tab sits in a row that scrolls within itself", () => {
   assert.deepEqual(bad, [], "these tabs sit in a row that does not scroll on a phone");
 });
 
-test("the pill tab rows of client payroll and the employee portal scroll too", () => {
+test("the pill tab row of client payroll scrolls too, and the employee portal's tabs are its side menu", () => {
   assert.match(read("app/clients/[id]/payroll/page.tsx"), /<div className="ps-tabs flex items-center gap-0\.5">\s*\{TABS\.map/);
-  assert.match(read("app/portal/employee/page.tsx"), /<div className="ps-tabs flex gap-1 bg-white rounded-xl border border-ps-border p-1 mb-6">\s*\{TABS\.map/);
+  // The employee portal's six tabs became the portal's side menu, a drawer on a phone (POST-A-679), so there is no row
+  // left to squeeze: the page hands its tabs to the shell and keeps no tab row of its own.
+  const employee = read("app/portal/employee/page.tsx");
+  assert.match(employee, /items: TABS\.map\(\(tab\) => \(\{ key: tab\.id, label: tab\.label, icon: tab\.icon \}\)\)/);
+  assert.doesNotMatch(employee, /\{TABS\.map\(tab =>/);
 });
 
 test("the scrolling tabs and the clipped-table rule are below 1024 pixels only, so a laptop reads neither", () => {
