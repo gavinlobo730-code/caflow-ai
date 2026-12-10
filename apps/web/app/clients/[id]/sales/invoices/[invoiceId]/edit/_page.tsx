@@ -102,7 +102,7 @@ export default function SalesInvoicePageClient() {
           title="No customers yet"
           description="Add a customer before creating an invoice."
           action={
-            <Link href={salesListHref(clientId)}  className="text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            <Link href={salesListHref(clientId)}  className="text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               Back to Sales
             </Link>
           }

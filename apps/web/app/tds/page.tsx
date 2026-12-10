@@ -530,7 +530,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           {/* The shared button, not a `disabled={saving}` flag: state reaches the page a render after the click, so two clicks made back
               to back both ran this and recorded the deduction twice (found by driving the form in a browser, PRE-A-015). */}
           <Button type="button" variant="plain" size="none" onClick={handleSubmit} disabled={saving}
-            className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Deduction"}
           </Button>
         </div>
@@ -915,7 +915,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
           <button onClick={onClose} disabled={saving} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg disabled:opacity-50">Cancel</button>
           {/* The shared button, for the reason given on Add Deduction: a challan recorded twice doubles what the register says was deposited. */}
           <Button type="button" variant="plain" size="none" onClick={handleAdd} disabled={saving}
-            className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add"}
           </Button>
         </div>
@@ -1530,7 +1530,7 @@ export default function TDSPage() {
                 <Upload className="w-3.5 h-3.5" /> Import CSV
               </button>
               <button onClick={() => setShowAddDeduction(true)}
-                className="flex items-center gap-1.5 bg-brand text-white text-xs px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+                className="flex items-center gap-1.5 bg-gold text-brand-dark text-xs px-3 py-1.5 rounded-lg hover:bg-gold-hover">
                 <Plus className="w-3.5 h-3.5" /> Add Deduction
               </button>
             </div>
@@ -1586,7 +1586,7 @@ export default function TDSPage() {
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 200(1) — TDS deposit challans</p>
             </div>
             <button onClick={() => setShowAddChallan(true)}
-              className="flex items-center gap-1.5 bg-brand text-white text-xs px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+              className="flex items-center gap-1.5 bg-gold text-brand-dark text-xs px-3 py-1.5 rounded-lg hover:bg-gold-hover">
               <Plus className="w-3.5 h-3.5" /> Add Challan
             </button>
           </div>
@@ -1679,7 +1679,7 @@ export default function TDSPage() {
               </div>
               <Link
                 href="/tds/returns"
-                className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-2 rounded-lg hover:bg-brand-dark shrink-0"
+                className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-2 rounded-lg hover:bg-gold-hover shrink-0"
               >
                 Prepare a Return <ArrowRight className="w-3.5 h-3.5" />
               </Link>

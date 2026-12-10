@@ -815,7 +815,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   {deleteTarget.is_active && (
                     <button
                       onClick={() => { const t = deleteTarget; setDeleteTarget(null); setDeleteDeps(null); setDeactivateTarget(t); }}
-                      className="px-4 py-2 text-sm font-medium text-white rounded-lg bg-brand hover:bg-brand-dark"
+                      className="px-4 py-2 text-sm font-medium text-brand-dark rounded-lg bg-gold hover:bg-gold-hover"
                     >
                       Deactivate instead
                     </button>
@@ -1205,7 +1205,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
           {(formError || noPeRefusal.shown) && <p role="alert" className="text-xs text-state-problem text-right">{formError || noPeRefusal.shown}</p>}
           <div className="flex gap-3 justify-end">
             <button onClick={() => { setShowForm(false); setEditingVendor(null); }} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleSave} disabled={actionInFlight} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+            <Button variant="plain" size="none" onClick={handleSave} disabled={actionInFlight} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
               {saving ? "Saving…" : editingVendor ? "Save Changes" : "Add Vendor"}
             </Button>
           </div>
@@ -1268,7 +1268,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 return !s;
               })}
               disabled={saving}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover disabled:opacity-50"
             >
               <Plus size={12} /> Add Vendor
             </button>

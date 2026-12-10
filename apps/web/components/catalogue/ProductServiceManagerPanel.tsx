@@ -328,7 +328,7 @@ export function ProductServiceManagerPanel({
             <button
               type="button"
               onClick={() => setEditing("new")}
-              className="flex items-center gap-1.5 text-sm bg-brand text-white px-3.5 py-2 rounded-lg hover:bg-brand-dark whitespace-nowrap"
+              className="flex items-center gap-1.5 text-sm bg-gold text-brand-dark px-3.5 py-2 rounded-lg hover:bg-gold-hover whitespace-nowrap"
             >
               <Plus size={15} /> New Product/Service
             </button>
@@ -455,7 +455,7 @@ export function ProductServiceManagerPanel({
                 openingRefusal.clear();
                 setImportStep("csv");
               }}
-              className="text-sm px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark">Continue</button>
+              className="text-sm px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">Continue</button>
           </div>
         </Modal>
       )}

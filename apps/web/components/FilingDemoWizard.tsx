@@ -287,7 +287,7 @@ export default function FilingDemoWizard({
                     ))}
                   </div>
                   <button onClick={advance}
-                    className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
+                    className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover">
                     {stage.cta ?? "Proceed"}
                   </button>
                 </>
@@ -326,7 +326,7 @@ export default function FilingDemoWizard({
                   </div>
                   <div className="flex gap-2">
                     <button onClick={advance}
-                      className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
+                      className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover">
                       {stage.cta ?? "Proceed"}
                     </button>
                     <button onClick={back} className="px-3 py-2 border rounded text-sm">Back</button>
@@ -341,7 +341,7 @@ export default function FilingDemoWizard({
                   </div>
                   <div className="flex gap-2">
                     <button onClick={advance}
-                      className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
+                      className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover">
                       {stage.cta ?? "Proceed"}
                     </button>
                     <button onClick={back} className="px-3 py-2 border rounded text-sm">Back</button>
@@ -379,7 +379,7 @@ export default function FilingDemoWizard({
                         advance();
                       }}
                       disabled={!declared || !signatory}
-                      className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark disabled:opacity-40">
+                      className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover disabled:opacity-40">
                       Continue
                     </button>
                     <button onClick={back} className="px-3 py-2 border rounded text-sm">Back</button>
@@ -399,7 +399,7 @@ export default function FilingDemoWizard({
                     {(stage.methods ?? []).map((m) => (
                       <button key={m.key} title={m.note}
                         onClick={() => { setMethod(m); setIdx((i) => nextFrom(i, m)); }}
-                        className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
+                        className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover">
                         {m.label}
                       </button>
                     ))}
@@ -437,7 +437,7 @@ export default function FilingDemoWizard({
                   {stage.note && <p className="text-2xs text-state-attention">{stage.note}</p>}
                   <div className="flex gap-2">
                     <button onClick={advance}
-                      className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
+                      className="px-4 py-2 bg-gold text-brand-dark rounded text-sm hover:bg-gold-hover">
                       Continue
                     </button>
                     <button onClick={back} className="px-3 py-2 border rounded text-sm">Back</button>
@@ -557,7 +557,7 @@ export default function FilingDemoWizard({
                           size="none"
                           onClick={() => recordTheFiling()}
                           disabled={recording}
-                          className="text-xs font-semibold px-3 py-1.5 rounded bg-brand hover:bg-brand-dark text-white disabled:opacity-60"
+                          className="text-xs font-semibold px-3 py-1.5 rounded bg-gold hover:bg-gold-hover text-brand-dark disabled:opacity-60"
                         >
                           {recording ? "Recording…" : "Record as filed (simulation)"}
                         </Button>

@@ -193,8 +193,8 @@ function PromptField({ state }: { state: PendingPrompt }) {
         <button
           onClick={submit}
           disabled={!canSubmit}
-          className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-40 ${
-            state.danger ? "bg-state-problem hover:bg-state-problem/90" : "bg-brand hover:bg-brand-dark"
+          className={`px-4 py-2 text-sm font-medium rounded-lg disabled:opacity-40 ${
+            state.danger ? "bg-state-problem text-white hover:bg-state-problem/90" : "bg-gold text-brand-dark hover:bg-gold-hover"
           }`}
         >
           {state.confirmLabel ?? "OK"}
@@ -263,8 +263,8 @@ export function ConfirmDialogHost() {
             <button
               onClick={() => settleConfirm(true)}
               autoFocus={state.danger}
-              className={`px-4 py-2 text-sm font-medium text-white rounded-lg ${
-                state.danger ? "bg-state-problem hover:bg-state-problem/90" : "bg-brand hover:bg-brand-dark"
+              className={`px-4 py-2 text-sm font-medium rounded-lg ${
+                state.danger ? "bg-state-problem text-white hover:bg-state-problem/90" : "bg-gold text-brand-dark hover:bg-gold-hover"
               }`}
             >
               {state.confirmLabel ?? (state.danger ? "Delete" : "OK")}

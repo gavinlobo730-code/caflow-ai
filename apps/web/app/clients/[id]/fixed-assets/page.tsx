@@ -463,7 +463,7 @@ function RegisterTab({ clientId, openDoc }:
           {mayWriteBooks && (
             <>
               <OpeningRegisterImportButton clientId={clientId} onImported={load} />
-              <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+              <button onClick={() => setShowAdd(true)} className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
                 <Plus size={12} /> Add Asset
               </button>
             </>
@@ -716,7 +716,7 @@ function CorrectAssetDrawer({ asset, onClose, onSaved }: { asset: Asset; onClose
 
         <div className="flex gap-2 pt-2">
           <button disabled={saving} onClick={leave} className="flex-1 text-xs border border-ps-border rounded-lg py-2 text-ps-body hover:bg-ps-bg">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 text-xs bg-brand text-white rounded-lg py-2 hover:bg-brand-dark disabled:opacity-50">
+          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 text-xs bg-gold text-brand-dark rounded-lg py-2 hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Save correction"}
           </Button>
         </div>
@@ -1345,7 +1345,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
 
         <div className="px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
           <button disabled={saving} onClick={leave} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-brand text-white text-xs font-medium hover:bg-brand-dark disabled:opacity-50">
+          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Asset"}
           </Button>
         </div>
@@ -1609,7 +1609,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
           {mayWriteBooks && <Button variant="plain" size="none"
             onClick={runDepreciation}
             disabled={running}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
             <TrendingDown size={12} /> {running ? "Running…" : "Run depreciation"}
           </Button>}

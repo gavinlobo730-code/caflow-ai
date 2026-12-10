@@ -110,7 +110,7 @@ export function ObligationRequiredModal({
             size="none"
             onClick={() => onConfirm(trimmed)}
             disabled={busy || trimmed === ""}
-            className="text-xs px-3 py-1.5 bg-brand text-white rounded-md hover:bg-brand-dark disabled:opacity-50"
+            className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-md hover:bg-gold-hover disabled:opacity-50"
           >
             {busy ? "Saving…" : verb}
           </Button>

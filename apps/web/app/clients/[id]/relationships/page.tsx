@@ -253,7 +253,7 @@ export default function ClientRelatedPartiesPage() {
             </Button>
             <button
               onClick={() => setAddRoleModal(true)}
-              className="flex items-center gap-1 text-xs bg-brand text-white px-3 py-1.5 rounded-md hover:bg-brand-dark"
+              className="flex items-center gap-1 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-md hover:bg-gold-hover"
             >
               <Plus size={12} /> Link Entity
             </button>
@@ -476,7 +476,7 @@ export default function ClientRelatedPartiesPage() {
             <Button variant="plain" size="none"
               onClick={handleAddRole}
               disabled={actionInFlight || !roleForm.entity_id}
-              className="flex-1 text-sm bg-brand text-white py-2 rounded-md hover:bg-brand-dark disabled:opacity-50"
+              className="flex-1 text-sm bg-gold text-brand-dark py-2 rounded-md hover:bg-gold-hover disabled:opacity-50"
             >
               {savingRole ? "Linking…" : "Link entity"}
             </Button>

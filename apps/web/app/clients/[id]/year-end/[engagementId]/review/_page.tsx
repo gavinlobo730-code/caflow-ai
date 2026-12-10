@@ -344,7 +344,7 @@ function ActionButton({
   variant: "primary" | "success" | "danger";
 }) {
   const styles = {
-    primary: "bg-brand text-white hover:bg-brand-dark",
+    primary: "bg-gold text-brand-dark hover:bg-gold-hover",
     success: "bg-state-ready text-white hover:bg-state-ready/90",
     danger: "bg-state-problem-surface text-state-problem hover:bg-state-problem-hover border border-state-problem-border",
   };

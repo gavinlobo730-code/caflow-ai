@@ -29,7 +29,7 @@ export default function AccountClosedPage() {
         <p className="text-sm text-ps-label">{words.body}</p>
         <Link
           href="/login"
-          className="inline-flex items-center justify-center w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors"
+          className="inline-flex items-center justify-center w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors"
         >
           Go to sign in
         </Link>

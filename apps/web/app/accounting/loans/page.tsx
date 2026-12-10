@@ -484,7 +484,7 @@ export default function LoansAndFDPage() {
         actions={
           <button
             onClick={() => tab === "loans" ? setShowAddLoan(true) : setShowAddFD(true)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors"
+            className="flex items-center gap-1.5 px-3 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors"
           >
             <Plus className="w-4 h-4" />
             {tab === "loans" ? "Add Loan" : "Add FD"}
@@ -674,7 +674,7 @@ export default function LoansAndFDPage() {
                 <button
                   onClick={() => { void runEMICalc(); }}
                   disabled={!permissionsResolved || calcBusy}
-                  className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                  className="px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
                 >
                   {calcBusy ? "Calculating…" : "Calculate EMI"}
                 </button>
@@ -855,7 +855,7 @@ export default function LoansAndFDPage() {
         <Modal title="Add Loan" maxWidthClass="max-w-lg" onClose={() => { if (!actionInFlight) { setShowAddLoan(false); resetLoanForm(); } }}
           footer={<>
             <button disabled={actionInFlight} onClick={() => { setShowAddLoan(false); resetLoanForm(); }} className="px-4 py-2 text-sm font-medium text-ps-body bg-ps-muted rounded-lg hover:bg-white/[0.08]">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleAddLoan} disabled={actionInFlight} className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            <Button variant="plain" size="none" onClick={handleAddLoan} disabled={actionInFlight} className="px-4 py-2 text-sm font-medium text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-50">
               {loanSaving ? "Saving…" : "Add Loan"}
             </Button>
           </>}>
@@ -921,7 +921,7 @@ export default function LoansAndFDPage() {
         <Modal title="Add Fixed Deposit" maxWidthClass="max-w-lg" onClose={() => { if (!actionInFlight) { setShowAddFD(false); resetFDForm(); } }}
           footer={<>
             <button disabled={actionInFlight} onClick={() => { setShowAddFD(false); resetFDForm(); }} className="px-4 py-2 text-sm font-medium text-ps-body bg-ps-muted rounded-lg hover:bg-white/[0.08]">Cancel</button>
-            <Button variant="plain" size="none" onClick={handleAddFD} disabled={actionInFlight} className="px-4 py-2 text-sm font-medium text-white bg-brand rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            <Button variant="plain" size="none" onClick={handleAddFD} disabled={actionInFlight} className="px-4 py-2 text-sm font-medium text-brand-dark bg-gold rounded-lg hover:bg-gold-hover disabled:opacity-50">
               {fdSaving ? "Saving…" : "Add FD"}
             </Button>
           </>}>

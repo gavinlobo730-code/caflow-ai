@@ -364,7 +364,7 @@ export default function AIAssistantPage() {
             aria-label="Send"
             onClick={() => sendMessage(input)}
             disabled={!input.trim() || loading}
-            className="flex items-center justify-center w-9 h-9 bg-brand text-white rounded-xl hover:bg-brand-dark transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+            className="flex items-center justify-center w-9 h-9 bg-gold text-brand-dark rounded-xl hover:bg-gold-hover transition-colors disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
           >
             <Send size={15} />
           </button>

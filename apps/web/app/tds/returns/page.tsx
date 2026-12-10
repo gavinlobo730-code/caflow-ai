@@ -345,7 +345,7 @@ export default function TDSReturnsPage() {
         <div className="mt-4 flex items-center gap-3">
           {mayCompute && (
             <Button variant="plain" size="none" onClick={handleCompute} disabled={actionInFlight || !clientId}
-              className="flex items-center gap-2 bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-brand-dark disabled:opacity-50">
+              className="flex items-center gap-2 bg-gold text-brand-dark px-4 py-2 rounded-lg text-sm font-medium hover:bg-gold-hover disabled:opacity-50">
               {loading ? "Computing…" : `Compute ${returnType}`}
             </Button>
           )}

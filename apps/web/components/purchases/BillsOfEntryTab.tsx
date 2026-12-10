@@ -264,7 +264,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
         </div>
         <button onClick={openForm}
           disabled={busy}
-          className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1.5">
+          className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1.5">
           <Plus size={13} /> Record a Bill of Entry
         </button>
       </div>
@@ -538,7 +538,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                 Cancel
               </button>
               <Button variant="plain" size="none" onClick={handleSave} disabled={saving}
-                className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
                 {saving ? "Saving…" : "Save"}
               </Button>
             </div>

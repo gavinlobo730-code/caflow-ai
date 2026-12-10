@@ -272,7 +272,7 @@ export default function ScheduledReportsPage() {
           <button
             onClick={openNew}
             disabled={!kinds || available.length === 0}
-            className="flex items-center gap-1.5 text-sm bg-brand text-white px-4 py-2 rounded-lg hover:bg-brand-dark disabled:opacity-40"
+            className="flex items-center gap-1.5 text-sm bg-gold text-brand-dark px-4 py-2 rounded-lg hover:bg-gold-hover disabled:opacity-40"
           >
             <Plus size={14} /> New Schedule
           </button>
@@ -400,7 +400,7 @@ export default function ScheduledReportsPage() {
             <Button variant="plain" size="none" spinner={false}
               onClick={handleCreate}
               disabled={actionInFlight}
-              className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 flex items-center gap-1.5"
+              className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40 flex items-center gap-1.5"
             >
               {saving && <Loader2 size={12} className="animate-spin" />}
               {saving ? "Creating…" : "Create Schedule"}

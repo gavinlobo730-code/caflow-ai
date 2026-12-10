@@ -121,7 +121,7 @@ export function DisburseModal({ run, onClose, onDone }: {
         {error && <Callout tone="problem">{error}</Callout>}
         <div className="flex gap-3 justify-end">
           <button disabled={saving} onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving || loadingAccts || accounts.length === 0} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+          <Button variant="plain" size="none" onClick={save} disabled={saving || loadingAccts || accounts.length === 0} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
             {saving ? "Recording…" : "Confirm Payment"}
           </Button>
         </div>

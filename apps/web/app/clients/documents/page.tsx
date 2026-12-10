@@ -126,7 +126,7 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
           Cancel
         </button>
         <Button variant="plain" size="none" spinner={false} onClick={handleUpload} disabled={uploading}
-          className="flex-1 bg-brand text-white rounded-lg py-2 text-sm hover:bg-brand-dark disabled:opacity-60">
+          className="flex-1 bg-gold text-brand-dark rounded-lg py-2 text-sm hover:bg-gold-hover disabled:opacity-60">
           {uploading ? "Uploading…" : "Upload"}
         </Button>
       </>}>
@@ -254,7 +254,7 @@ export default function ClientDocumentsPage() {
               <RefreshCw size={15} className={loading ? "animate-spin" : ""} />
             </button>
             <button onClick={() => setShowUpload(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm rounded-lg hover:bg-brand-dark">
+              className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover">
               <Upload size={15} /> Upload Document
             </button>
           </>

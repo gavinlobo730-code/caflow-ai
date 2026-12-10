@@ -17,7 +17,12 @@ const FRAME =
 const buttonVariants = cva("", {
   variants: {
     variant: {
-      default: `${FRAME} bg-primary text-primary-foreground hover:bg-primary/90`,
+      /** THE MAIN ACTION IS GOLD WITH DARK NAVY INK (POST-A-679, design E1d, the owner's choice of 10-12-2026, IST): the brand's
+       *  second colour does the pointing, and the navy is the frame. Dark navy on gold is 6.15 to 1 and on the hover gold 5.01, both
+       *  above the 4.5 a 14px label needs; WHITE on gold is 2.89 and would fail, which is why the ink is not white. A hand-made main
+       *  button speaks the same three classes, and a rule over every screen holds it
+       *  (`scripts/a-main-action-is-gold-and-a-selection-stays-navy.test.ts`). */
+      default: `${FRAME} bg-gold text-brand-dark hover:bg-gold-hover`,
       destructive: `${FRAME} bg-destructive text-destructive-foreground hover:bg-destructive/90`,
       outline: `${FRAME} border border-input bg-background hover:bg-accent hover:text-accent-foreground`,
       secondary: `${FRAME} bg-secondary text-secondary-foreground hover:bg-secondary/80`,

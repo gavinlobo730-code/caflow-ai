@@ -22,7 +22,7 @@ export function SecureAccountBanner({ pathname }: { pathname: string }) {
           </p>
           <Link
             href={MFA_SETUP_HREF}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover"
           >
             <ShieldCheck size={13} aria-hidden /> Set up authenticator
           </Link>

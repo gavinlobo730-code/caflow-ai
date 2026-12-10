@@ -215,7 +215,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
           <button onClick={() => setEditor("new")}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
             <Plus size={12} /> New Template
           </button>
         </div>
@@ -621,7 +621,7 @@ function RecurringEditor({
           <div className="flex gap-3 justify-end">
             <button disabled={saving} type="button" onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
             <button type="submit" disabled={saving}
-              className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+              className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
               {saving ? "Saving…" : existing ? "Save changes" : "Create template"}
             </button>
           </div>

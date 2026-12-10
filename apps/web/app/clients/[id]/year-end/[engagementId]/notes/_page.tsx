@@ -179,7 +179,7 @@ export default function NotesPage() {
         <Button variant="plain" size="none"
           onClick={handleGenerateAll}
           disabled={generating}
-          className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+          className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover disabled:opacity-50"
         >
           {generating ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
           {generating ? "Generating…" : "Auto-Generate All Notes"}
@@ -275,7 +275,7 @@ export default function NotesPage() {
                               <Button variant="plain" size="none"
                                 onClick={() => handleSave(note)}
                                 disabled={savingId === note.id}
-                                className="text-xs px-3 py-1.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50 flex items-center gap-1"
+                                className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50 flex items-center gap-1"
                               >
                                 {savingId === note.id && <Loader2 size={10} className="animate-spin" />}
                                 Save

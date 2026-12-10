@@ -144,7 +144,7 @@ export function VerificationTab({ clientId }: { clientId: string }) {
         </div>
         {canWrite && counts.state === "ok" && !openCount && !starting && counts.value.counts.length > 0 && (
           <button type="button" onClick={() => { setNotice(null); setStarting(true); }}
-            className="shrink-0 flex items-center gap-1.5 text-xs px-3 py-1.5 bg-brand text-white rounded-lg">
+            className="shrink-0 flex items-center gap-1.5 text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg">
             <Plus size={14} /> Start a count
           </button>
         )}
@@ -272,7 +272,7 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
       {error && <p role="alert" className="col-span-3 max-sm:col-span-1 text-state-problem">{error}</p>}
       <div className="col-span-3 max-sm:col-span-1 flex gap-2">
         <Button variant="plain" size="none" onClick={() => start()} disabled={saving}
-          className="px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50">{saving ? "Opening…" : "Open the count"}</Button>
+          className="px-3 py-1.5 bg-gold text-brand-dark rounded disabled:opacity-50">{saving ? "Opening…" : "Open the count"}</Button>
         <button type="button" onClick={onCancel} disabled={saving} className="px-3 py-1.5 border rounded disabled:opacity-50">Cancel</button>
       </div>
     </div>
@@ -328,7 +328,7 @@ function CountPaper({ paper, canWrite, onChanged }: { paper: Paper; canWrite: bo
         <div className="px-4 py-3 border-b border-ps-border text-xs bg-ps-bg flex items-center gap-3">
           <span className="text-ps-body">Close this count? A closed count cannot be reopened, and its findings cannot change.</span>
           <Button variant="plain" size="none" onClick={() => close()} disabled={busy}
-            className="px-3 py-1 bg-brand text-white rounded disabled:opacity-50">{busy ? "Closing…" : "Close it"}</Button>
+            className="px-3 py-1 bg-gold text-brand-dark rounded disabled:opacity-50">{busy ? "Closing…" : "Close it"}</Button>
           <button type="button" onClick={() => setClosing(false)} disabled={busy} className="px-3 py-1 border rounded disabled:opacity-50">Keep it open</button>
         </div>
       )}
@@ -435,7 +435,7 @@ function FindingEditor({ countId, line, words, onRecorded }: {
         <input aria-label={`Note for ${line.asset_code ?? line.asset_name ?? "this asset"}`} placeholder="Note (optional)" maxLength={500}
           value={note} onChange={(e) => setNote(e.target.value)} className="border border-ps-border rounded px-2 py-1" />
         <Button variant="plain" size="none" onClick={() => record()} disabled={saving}
-          className="px-3 py-1 bg-brand text-white rounded disabled:opacity-50">{saving ? "Recording…" : line.finding ? "Change" : "Record"}</Button>
+          className="px-3 py-1 bg-gold text-brand-dark rounded disabled:opacity-50">{saving ? "Recording…" : line.finding ? "Change" : "Record"}</Button>
       </div>
       {finding === "found_elsewhere" && (
         <p className="text-2xs text-ps-hint">

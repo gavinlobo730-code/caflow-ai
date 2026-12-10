@@ -509,7 +509,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
           <button onClick={() => downloadCsv("employees.csv", toCsv(employees, EMPLOYEE_EXPORT_COLUMNS))} disabled={employees.length === 0} className="flex items-center gap-1.5 px-3 py-1.5 border border-ps-border text-ps-label text-xs font-medium rounded-lg hover:bg-ps-muted transition-colors disabled:opacity-50">
             <Download size={13} /> Export
           </button>
-          <button onClick={() => setShowAdd(!showAdd)} className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-xs font-medium rounded-lg hover:bg-brand-dark transition-colors">
+          <button onClick={() => setShowAdd(!showAdd)} className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover transition-colors">
             <Plus size={13} /> Add Employee
           </button>
         </div>
@@ -880,7 +880,7 @@ function RunsTab({ clientId, firmId, openDoc }:
               className="border border-ps-border rounded-lg px-3 py-1.5 text-sm text-ps-ink outline-none focus:border-brand" />
           </div>
           <Button variant="plain" size="none" onClick={createRun} disabled={creating}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-brand text-white text-xs font-medium rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="flex items-center gap-1.5 px-4 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50">
             <Play size={12} /> {creating ? "Computing…" : "Compute & Draft"}
           </Button>
         </div>
@@ -1230,7 +1230,7 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
       <div className="flex items-center gap-3 max-sm:flex-wrap">
         <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
-        <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">
+        <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Loading…" : "Load"}
         </button>
       </div>
@@ -1490,7 +1490,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
                       )}
                       {finalized && mayFinalize && (
                         <button onClick={() => setDisburseRun(r)} disabled={busy === r.id}
-                          className="px-3 py-1 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                          className="px-3 py-1 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
                           Record payment
                         </button>
                       )}
@@ -2116,7 +2116,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
           <Field label="PTEC number" value={ptForm.ptec_number} placeholder="optional"
             onChange={v => setPtForm({ ...ptForm, ptec_number: v })} />
           <Button variant="plain" size="none" onClick={savePt} disabled={saving === "pt"}
-            className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving === "pt" ? "Saving…" : "Add"}
           </Button>
         </div>
@@ -2321,7 +2321,7 @@ function PayrollEnablementLine({ clientId }: { clientId: string }) {
           </span>
           {mayEnable && (
             <Button variant="plain" size="none" onClick={() => switchOn()} disabled={enableSaving}
-              className="px-2.5 py-1 rounded-lg bg-brand text-white font-medium disabled:opacity-50">
+              className="px-2.5 py-1 rounded-lg bg-gold text-brand-dark font-medium disabled:opacity-50">
               {enableSaving ? "Switching on…" : "Switch on"}
             </Button>
           )}
@@ -2567,7 +2567,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
     <div className="p-5 space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm font-semibold text-ps-ink">Reusable Salary Templates</p>
-        <button onClick={() => setShowAdd(!showAdd)} className="flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark">
+        <button onClick={() => setShowAdd(!showAdd)} className="flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover">
           <Plus size={13} /> Add Structure
         </button>
       </div>
@@ -2588,7 +2588,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
           </div>
           {saveError && <Callout tone="problem">{saveError}</Callout>}
           <div className="flex gap-2">
-            <Button variant="plain" size="none" onClick={addStructure} disabled={saving} className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
+            <Button variant="plain" size="none" onClick={addStructure} disabled={saving} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
             <button onClick={() => setShowAdd(false)} className="px-4 py-1.5 text-xs text-ps-label border border-ps-border rounded-lg">Cancel</button>
           </div>
         </div>
@@ -2697,7 +2697,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
       <div className="flex items-center gap-3 max-sm:flex-wrap">
         <input aria-label="Payroll month" type="month" value={month} onChange={e => setMonth(e.target.value)}
           className="border border-ps-border rounded-lg px-3 py-1.5 text-sm outline-none focus:border-brand" />
-        <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-brand text-white text-xs rounded-lg hover:bg-brand-dark disabled:opacity-50">
+        <button onClick={load} disabled={loading} className="px-4 py-1.5 bg-gold text-brand-dark text-xs rounded-lg hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Loading…" : "Load Salary Register"}
         </button>
         <button onClick={downloadRegister} disabled={downloading}

@@ -214,7 +214,7 @@ export function AssetMovements({ assetId, onMoved }: {
           {error && <p role="alert" className="col-span-2 max-sm:col-span-1 text-2xs text-state-problem">{error}</p>}
           <div className="col-span-2 max-sm:col-span-1 flex gap-2">
             <Button variant="plain" size="none" onClick={() => record()} disabled={saving}
-              className="px-3 py-1 bg-brand text-white rounded text-2xs disabled:opacity-50">{saving ? "Recording…" : "Record the movement"}</Button>
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-2xs disabled:opacity-50">{saving ? "Recording…" : "Record the movement"}</Button>
             <button type="button" onClick={() => setOpen(false)} disabled={saving} className="px-3 py-1 border rounded text-2xs disabled:opacity-50">Cancel</button>
           </div>
         </div>

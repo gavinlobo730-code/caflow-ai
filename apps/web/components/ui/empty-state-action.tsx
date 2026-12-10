@@ -80,7 +80,7 @@ export type EmptyStateActionProps =
 const BASE =
   "inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors";
 const VARIANT = {
-  primary: "bg-brand text-white hover:bg-brand-dark",
+  primary: "bg-gold text-brand-dark hover:bg-gold-hover",
   secondary: "border border-ps-border bg-white text-ps-label hover:bg-ps-bg",
 } as const;
 

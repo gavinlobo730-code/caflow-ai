@@ -166,7 +166,7 @@ export function NrvReviewPanel({ clientId, onClose, onPosted }: { clientId: stri
       {canPost && (
         <Button variant="plain" size="none" type="button" spinner={false} flight={flight}
           onClick={post} disabled={posting || loading || !lines.length || !sheetIsCurrent}
-          className="text-xs px-3.5 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
+          className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
           {posting && <Loader2 size={12} className="animate-spin" />} Post write-downs
         </Button>
       )}

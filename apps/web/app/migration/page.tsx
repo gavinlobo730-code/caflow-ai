@@ -548,7 +548,7 @@ export default function MigrationPage() {
         </div>
         {canStartImport && (
           <button onClick={() => { setShowCreate(true); setStep("create"); setJobId(null); setParseResult(null); setImportResult(null); setProgress(null); setClientId(""); setError(null); }}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
             <Plus size={12} /> New Import
           </button>
         )}
@@ -623,7 +623,7 @@ export default function MigrationPage() {
                 </div>
               </div>
               <button onClick={handleCreate} disabled={working || !name || !fileName}
-                className="text-xs px-4 py-2 bg-brand text-white rounded-lg disabled:opacity-50 flex items-center gap-1">
+                className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1">
                 {working && <Loader2 size={10} className="animate-spin" />} Create Job →
               </button>
             </div>
@@ -639,7 +639,7 @@ export default function MigrationPage() {
                 className="w-full text-xs px-3 py-2 border border-ps-border rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-brand"
                 placeholder='<?xml version="1.0"?><ENVELOPE>...</ENVELOPE>' />
               <button onClick={handleParse} disabled={working || !xmlContent.trim()}
-                className="text-xs px-4 py-2 bg-brand text-white rounded-lg disabled:opacity-50 flex items-center gap-1">
+                className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1">
                 {working && <Loader2 size={10} className="animate-spin" />} Parse XML →
               </button>
             </div>
@@ -731,7 +731,7 @@ export default function MigrationPage() {
                 </p>
               }>
                 <button onClick={handleImport} disabled={working || (preview.error_count > 0 && !isDryRun)}
-                  className={`text-xs px-4 py-2 text-white rounded-lg disabled:opacity-50 flex items-center gap-1 ${isDryRun ? "bg-brand hover:bg-brand-dark" : "bg-state-problem hover:bg-state-problem/90"}`}>
+                  className={`text-xs px-4 py-2 rounded-lg disabled:opacity-50 flex items-center gap-1 ${isDryRun ? "bg-gold text-brand-dark hover:bg-gold-hover" : "bg-state-problem text-white hover:bg-state-problem/90"}`}>
                   {working && <Loader2 size={10} className="animate-spin" />}
                   {isDryRun ? "Run Dry Run →" : "Execute Import →"}
                 </button>

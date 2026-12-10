@@ -353,7 +353,7 @@ function InviteEmployeeModal({ employee, onClose, onDone }: {
           <button type="button" onClick={onClose} disabled={saving}
             className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
           <button type="submit" disabled={saving || !name.trim() || !email.trim()}
-            className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+            className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Sending…" : "Send invitation and link"}
           </button>
         </div>

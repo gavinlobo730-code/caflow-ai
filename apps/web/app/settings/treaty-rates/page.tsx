@@ -162,7 +162,7 @@ export default function TreatyRatesPage() {
           actions={mayChange ? (
             <button
               onClick={() => { reset(); setShowForm(true); }}
-              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-brand text-white text-sm rounded-lg hover:bg-brand-dark"
+              className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover"
             >
               <Plus size={14} /> Add reading
             </button>
@@ -226,7 +226,7 @@ export default function TreatyRatesPage() {
             </div>
             <div className="flex justify-end gap-2">
               <button onClick={() => setShowForm(false)} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-              <Button variant="plain" size="none" spinner={false} onClick={save} disabled={actionInFlight || !country || !nature} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+              <Button variant="plain" size="none" spinner={false} onClick={save} disabled={actionInFlight || !country || !nature} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
                 {saving ? "Saving…" : "Save reading"}
               </Button>
             </div>

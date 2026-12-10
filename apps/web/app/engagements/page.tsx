@@ -401,7 +401,7 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+              className="flex-1 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving ? "Creating…" : "Create Engagement"}
@@ -532,7 +532,7 @@ function TemplateModal({ open, onClose, initial, onSaved }: TemplateModalProps) 
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
+              className="flex-1 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors flex items-center justify-center gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving ? "Saving…" : "Save Template"}
@@ -897,7 +897,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
               <Button variant="plain" size="none" spinner={false}
                 disabled={actionLoading}
                 onClick={() => doAction(`/api/engagement-letters/${letter.id}/generate`)}
-                className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
               >
                 {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <FileText size={13} />}
                 Mark as Generated
@@ -909,7 +909,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                 <button
                   disabled={actionLoading}
                   onClick={() => setShowSendInput(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                  className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                 >
                   <Send size={13} />
                   Send to Client
@@ -931,7 +931,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                     <Button variant="plain" size="none" spinner={false}
                       disabled={actionLoading || !sendEmail.trim()}
                       onClick={() => doAction(`/api/engagement-letters/${letter.id}/send`, { to_email: sendEmail.trim() })}
-                      className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                     >
                       {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                       Send Now
@@ -951,7 +951,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                     <Button variant="plain" size="none" spinner={false}
                       disabled={actionLoading}
                       onClick={() => doResend()}
-                      className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                     >
                       {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                       Send Again
@@ -1030,7 +1030,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading || !recipientEmail.trim()}
                         onClick={() => doChangeRecipient(true)}
-                        className="flex items-center gap-1.5 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                         Save &amp; Resend
@@ -1484,7 +1484,7 @@ function EngagementsPageInner() {
             {activeTab === "templates" ? (
               <button
                 onClick={() => { setEditTemplate(null); setShowCreateTemplate(true); }}
-                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark transition-colors"
+                className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover transition-colors"
               >
                 <Plus size={15} />
                 New Template
@@ -1492,7 +1492,7 @@ function EngagementsPageInner() {
             ) : (
               <button
                 onClick={() => setShowCreateEngagement(true)}
-                className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark transition-colors"
+                className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover transition-colors"
               >
                 <Plus size={15} />
                 New Engagement

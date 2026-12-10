@@ -257,7 +257,7 @@ export function UnrecordedStockPanel({ clientId }: { clientId: string }) {
               className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
             {mayWriteBooks && (
               <Button variant="plain" size="none" type="button" spinner={false} flight={flight} onClick={mark} disabled={saving}
-                className="text-xs px-3.5 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
+                className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5">
                 {saving && <Loader2 size={12} className="animate-spin" />} Mark as settled
               </Button>
             )}

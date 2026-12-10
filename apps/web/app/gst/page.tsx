@@ -302,7 +302,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
         <Button variant="plain" size="none"
           onClick={handleSave}
           disabled={saving}
-          className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+          className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save Filing"}
         </Button>
@@ -909,7 +909,7 @@ export default function GSTPage() {
             {can("compliance_record", "write") && (
               <button
                 onClick={() => setShowAddModal(true)}
-                className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-2 rounded-lg hover:bg-brand-dark"
+                className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-2 rounded-lg hover:bg-gold-hover"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Add GST Filing

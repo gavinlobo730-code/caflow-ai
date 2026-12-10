@@ -202,7 +202,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
         <h3 className="font-medium">Company Master</h3>
         {mayWrite && (
           <button onClick={openForm}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + Add Company
           </button>
         )}
@@ -250,7 +250,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
           {(refusal.shown ?? saveError) && <p role="alert" className="text-xs text-state-problem">{refusal.shown ?? saveError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={saving}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">{saving ? "Saving…" : "Save"}</Button>
             {/* Held while a request is out: an answer that arrives after the form was closed (and opened for another record) would otherwise empty that one or show it
                 this one's refusal. */}
             <button onClick={closeForm} disabled={saving} className="px-3 py-1 border rounded text-sm disabled:opacity-50">Cancel</button>
@@ -488,7 +488,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
         <h3 className="font-medium">Directors / DIN Register</h3>
         {mayWrite && (
           <button onClick={openForm}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + Add Director
           </button>
         )}
@@ -530,7 +530,7 @@ function DirectorsTab({ clientId }: { clientId: string }) {
           {(refusal.shown ?? saveError) && <p role="alert" className="text-xs text-state-problem">{refusal.shown ?? saveError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={saving || !form.din.trim() || !form.name.trim()}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
               {saving ? "Saving…" : "Save"}
             </Button>
             <button onClick={closeForm} disabled={saving} className="px-3 py-1 border rounded text-sm disabled:opacity-50">Cancel</button>
@@ -835,7 +835,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
         <h3 className="font-medium">{category === "annual" ? "Annual" : "Event"} Filings</h3>
         {mayWrite && (
           <button onClick={openNew}
-            className="text-sm px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark">
+            className="text-sm px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover">
             + New Filing
           </button>
         )}
@@ -907,7 +907,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
           {(newRefusal.shown ?? newError) && <p role="alert" className="text-xs text-state-problem">{newRefusal.shown ?? newError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={saveNew} disabled={!form.form_type || creating || choices.kind === "loading"}
-              className="px-3 py-1 bg-brand text-white rounded text-sm disabled:opacity-50">{creating ? "Saving…" : "Save"}</Button>
+              className="px-3 py-1 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">{creating ? "Saving…" : "Save"}</Button>
             <button onClick={closeNew} disabled={creating} className="px-3 py-1 border rounded text-sm disabled:opacity-50">Cancel</button>
           </div>
         </div>

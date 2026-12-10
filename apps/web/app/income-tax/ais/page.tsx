@@ -647,7 +647,7 @@ export default function AISPage() {
                 <Button variant="plain" size="none"
                   onClick={() => { return addManual(); }}
                   disabled={busy || !manual.payer.trim() || !manual.amount.trim()}
-                  className="px-4 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark disabled:opacity-40 transition-colors"
+                  className="px-4 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover disabled:opacity-40 transition-colors"
                 >
                   Add
                 </Button>

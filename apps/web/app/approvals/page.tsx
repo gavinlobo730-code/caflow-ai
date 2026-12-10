@@ -164,7 +164,7 @@ export default function ApprovalsPage() {
           </div>
           <Link
             href={MFA_SETUP_HREF}
-            className="mt-1 px-4 py-2 rounded-lg bg-brand text-white text-xs font-medium hover:bg-brand-dark transition-colors"
+            className="mt-1 px-4 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover transition-colors"
           >
             Set Up MFA
           </Link>
@@ -222,7 +222,7 @@ export default function ApprovalsPage() {
                 {r.status === "pending" && canApprove && (
                   <>
                     <Button variant="plain" size="none" spinner={false} disabled={busy === r.id} onClick={() => act(r.id, "approve")}
-                      className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-brand text-white disabled:opacity-60">
+                      className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-gold text-brand-dark disabled:opacity-60">
                       {busy === r.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Approve
                     </Button>
                     <Button variant="plain" size="none" disabled={busy === r.id} onClick={() => act(r.id, "reject")}

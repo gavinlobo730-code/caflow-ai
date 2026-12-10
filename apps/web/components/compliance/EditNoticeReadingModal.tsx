@@ -89,7 +89,7 @@ export function EditNoticeReadingModal({
           <button disabled={busy} type="button" onClick={onClose}
             className="text-xs px-3 py-1.5 border border-ps-border rounded-md hover:bg-ps-muted bg-white">Cancel</button>
           <button type="button" onClick={() => onSave(patch)} disabled={busy || unchanged || !!dates.first}
-            className="text-xs px-3 py-1.5 bg-brand text-white rounded-md hover:bg-brand-dark disabled:opacity-50">
+            className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-md hover:bg-gold-hover disabled:opacity-50">
             {busy ? "Saving…" : "Save correction"}
           </button>
         </div>

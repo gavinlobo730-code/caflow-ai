@@ -723,7 +723,7 @@ export default function DeductionsPage() {
         </div>
 
         <Button variant="plain" size="none" onClick={handleSave} disabled={saving || !clientId || computing || !oldResult || !newResult}
-          className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm rounded-lg hover:bg-brand-dark disabled:opacity-60">
+          className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover disabled:opacity-60">
           <Save size={15} /> {saving ? "Saving…" : "Save for Client"}
         </Button>
         {saveMsg && (saveMsg.refused

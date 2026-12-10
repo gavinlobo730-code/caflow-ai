@@ -198,7 +198,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
           <p className="text-xs font-semibold text-ps-body flex items-center gap-1.5"><Landmark size={13} /> Bank Accounts</p>
-          <button onClick={() => setAccountModal("new")} className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+          <button onClick={() => setAccountModal("new")} className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
             <Plus size={12} /> Add Account
           </button>
         </div>
@@ -281,7 +281,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
           <button onClick={loadStatements} className="p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
           <button
             onClick={() => activeAccounts.length === 0 ? setAccountModal("new") : setShowImport(true)}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
             title={activeAccounts.length === 0 ? "Add a bank account first" : "Import a statement for one of your bank accounts"}
           >
             <Upload size={12} /> Import Statement
@@ -550,7 +550,7 @@ export function BankAccountModal({ clientId, account, onClose, onSaved }: {
     <Modal title={editing ? "Edit Bank Account" : "Add Bank Account"} maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button disabled={saving} onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">Cancel</button>
-        <Button variant="plain" size="none" onClick={save} disabled={saving} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+        <Button variant="plain" size="none" onClick={save} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
           {saving ? "Saving…" : editing ? "Save Changes" : "Add Account"}
         </Button>
       </>}>
@@ -992,7 +992,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
     <Modal title={inspected ? "Map the statement columns" : "Import Bank Statement"} maxWidthClass={inspected ? "max-w-3xl" : "max-w-md"}
       onClose={() => { if (!importing) onClose(); }}
       footer={result ? (
-        <button onClick={onImported} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark">Done</button>
+        <button onClick={onImported} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover">Done</button>
       ) : (
         <>
           {/* Closing mid-import would unmount the dialog with the upload still
@@ -1022,7 +1022,7 @@ export function BankImportModal({ clientId, accounts, onClose, onImported, onMan
               // "Import anyway", and it needs the reason first.
               || (!!totalsRefusal && !ackReady)
             }
-            className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40"
+            className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40"
           >
             {importing ? "Importing…" : totalsRefusal ? "Import anyway" : "Import"}
           </Button>

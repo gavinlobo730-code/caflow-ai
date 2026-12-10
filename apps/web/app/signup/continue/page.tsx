@@ -201,7 +201,7 @@ export default function ContinueSignupPage() {
             {pressError && <p role="alert" className="text-sm text-state-problem">{pressError}</p>}
             <Button
               variant="plain" size="none" onClick={() => press()} disabled={busy}
-              className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
             >
               {busy ? "Signing you in…" : "Continue"}
             </Button>
@@ -221,7 +221,7 @@ export default function ContinueSignupPage() {
             {pressError && <p role="alert" className="text-sm text-state-problem">{pressError}</p>}
             <Button
               variant="plain" size="none" onClick={() => switchAndPress()} disabled={busy}
-              className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
             >
               {busy ? "Signing you in…" : `Sign out and continue as ${looked.seen.email}`}
             </Button>
@@ -251,7 +251,7 @@ export default function ContinueSignupPage() {
               <div className="space-y-2">
                 <Button
                   variant="plain" size="none" onClick={() => emailNewLink()} disabled={sending || waitLeft > 0}
-                  className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors disabled:opacity-50"
+                  className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors disabled:opacity-50"
                 >
                   {sending ? "Sending…" : waitLeft > 0 ? `Email me a new link (wait ${waitLeft}s)` : "Email me a new link"}
                 </Button>
@@ -264,7 +264,7 @@ export default function ContinueSignupPage() {
             )}
             <div className="flex flex-col gap-2">
               {!canAskAgain(stash) && (
-                <Link href="/signup" className="flex items-center justify-center px-5 py-2 bg-brand text-white text-sm font-medium rounded-lg hover:bg-brand-dark transition-colors">
+                <Link href="/signup" className="flex items-center justify-center px-5 py-2 bg-gold text-brand-dark text-sm font-medium rounded-lg hover:bg-gold-hover transition-colors">
                   Start the sign-up again
                 </Link>
               )}
@@ -281,7 +281,7 @@ export default function ContinueSignupPage() {
             <p role="alert" className="text-sm text-ps-label">{looked.message ?? COULD_NOT_ASK}</p>
             <Button
               variant="plain" size="none" onClick={() => ask()}
-              className="w-full bg-brand text-white text-sm font-medium py-2.5 rounded-lg hover:bg-brand-dark transition-colors"
+              className="w-full bg-gold text-brand-dark text-sm font-medium py-2.5 rounded-lg hover:bg-gold-hover transition-colors"
             >
               Try again
             </Button>

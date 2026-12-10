@@ -130,7 +130,7 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
         </label>
         <Button variant="plain" size="none" onClick={() => { setActionError(""); setEditing("new"); }}
           disabled={activeGoods.length === 0}
-          className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40 whitespace-nowrap">
+          className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40 whitespace-nowrap">
           <Plus size={12} className="inline mr-1" />New recipe
         </Button>
       </div>
@@ -287,7 +287,7 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
         </button>
         {!readOnly && (
           <Button variant="plain" size="none" onClick={save} disabled={saving || !finished}
-            className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+            className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
             {recipe ? "Save" : "Create"}
           </Button>
         )}

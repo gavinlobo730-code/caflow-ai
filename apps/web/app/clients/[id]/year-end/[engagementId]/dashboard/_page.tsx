@@ -421,7 +421,7 @@ export default function YearEndDashboardPage() {
           </Link>
           <Link href={`${base}/?tab=financial-statements`}
             
-            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-brand text-white hover:bg-brand-dark">
+            className="flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg bg-gold text-brand-dark hover:bg-gold-hover">
             <TrendingUp size={12} /> Generate Statements <ArrowRight size={10} />
           </Link>
         </div>

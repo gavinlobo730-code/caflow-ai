@@ -231,7 +231,7 @@ export function AiUsagePanel() {
           {saved && !saveError && <div className="mt-3"><Callout tone="note">Allowance saved.</Callout></div>}
           <div className="mt-3">
             <button type="submit" disabled={saving}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
               {saving ? <Loader2 size={13} className="animate-spin" aria-hidden /> : <Save size={13} aria-hidden />}
               {saving ? "Saving…" : "Save allowance"}
             </button>

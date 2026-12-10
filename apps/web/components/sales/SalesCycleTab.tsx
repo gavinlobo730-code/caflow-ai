@@ -500,7 +500,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
         ))}
         <button
           onClick={() => setShowForm((v) => !v)}
-          className="ml-auto flex items-center gap-1.5 rounded-md bg-brand px-3 py-1.5 text-sm text-white"
+          className="ml-auto flex items-center gap-1.5 rounded-md bg-gold px-3 py-1.5 text-sm text-brand-dark"
         >
           <Plus size={14} /> New
         </button>
@@ -852,7 +852,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
             <Button variant="plain" size="none"
               disabled={saving}
               onClick={() => save()}
-              className="rounded bg-brand px-4 py-1.5 text-sm text-white disabled:opacity-50"
+              className="rounded bg-gold px-4 py-1.5 text-sm text-brand-dark disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </Button>
@@ -1048,7 +1048,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                       />
                       <Button variant="plain" size="none"
                         onClick={() => markBack(c)}
-                        className="rounded bg-brand px-3 py-1 text-xs text-white disabled:opacity-50"
+                        className="rounded bg-gold px-3 py-1 text-xs text-brand-dark disabled:opacity-50"
                       >
                         Record goods back
                       </Button>
@@ -1088,7 +1088,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
                   )}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     <Button variant="plain" size="none" onClick={() => issue(detail.challan as DeliveryChallan)}
-                      className="rounded bg-brand px-3 py-1 text-xs text-white disabled:opacity-50">
+                      className="rounded bg-gold px-3 py-1 text-xs text-brand-dark disabled:opacity-50">
                       Issue challan
                     </Button>
                     <Button variant="plain" size="none" onClick={() => setCorrecting(true)}

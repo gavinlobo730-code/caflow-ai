@@ -196,7 +196,7 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
           aria-label="Search documents"
           className="flex-1 px-2 py-1.5 text-xs border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand" />
         <button type="submit" disabled={loading}
-          className="text-xs px-3 py-1.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50">
+          className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50">
           {loading ? "Searching…" : "Search"}
         </button>
       </div>
@@ -254,7 +254,7 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
               <p className="text-3xs text-ps-hint">{formatDate(e.entry_date)}{e.reference_no ? ` · ${e.reference_no}` : ""}</p>
             </div>
             <button onClick={() => tieTo(e.journal_entry_id)} disabled={picking !== null}
-              className="shrink-0 text-3xs px-2 py-0.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50">
+              className="shrink-0 text-3xs px-2 py-0.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50">
               {picking === e.journal_entry_id ? "Tying…" : "Tie"}
             </button>
           </div>
@@ -301,7 +301,7 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
               </button>
             ) : (
               <button onClick={() => pick(r)} disabled={picking !== null}
-                className="text-3xs px-2 py-0.5 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50">
+                className="text-3xs px-2 py-0.5 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50">
                 {picking === r.matched_entity_id ? "Matching…" : "Match"}
               </button>
             )}

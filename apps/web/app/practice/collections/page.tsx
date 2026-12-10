@@ -102,7 +102,7 @@ function Collections() {
         </Button>
         <Button variant="plain" size="none" onClick={() => run("followups")} disabled={busy}
           title="Writes a Timeline note against each overdue fee invoice. No email is sent."
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-brand text-white text-sm disabled:opacity-50">
+          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-gold text-brand-dark text-sm disabled:opacity-50">
           <Bell size={14} /> Flag for follow-up
         </Button>
       </div>

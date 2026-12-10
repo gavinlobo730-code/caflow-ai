@@ -90,7 +90,7 @@ function Shell({ title, children, onClose, onSave, saving, error, cta }: {
           Cancel
         </button>
         <Button variant="plain" size="none" onClick={onSave} disabled={saving}
-          className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+          className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
           {cta}
         </Button>
       </div>
@@ -176,7 +176,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAdding(true)}
-              className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white flex items-center gap-1">
+              className="text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark flex items-center gap-1">
               <Plus size={12} /> New project
             </button>
           )}

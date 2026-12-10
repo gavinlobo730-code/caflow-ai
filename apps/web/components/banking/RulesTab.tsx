@@ -292,7 +292,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
         <p className="text-xs text-ps-label">
           {loading ? "Loading…" : `${rules.length} rule${rules.length === 1 ? "" : "s"}${trustedCount ? ` · ${trustedCount} trusted${waitingCount ? ` (${waitingCount} waiting)` : ""}` : ""}`}
         </p>
-        <button onClick={startNew} className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark flex items-center gap-1.5">
+        <button onClick={startNew} className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover flex items-center gap-1.5">
           <Plus size={12} /> New rule
         </button>
       </div>
@@ -457,7 +457,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
           {formError && <p role="alert" className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{formError}</p>}
           <div className="flex gap-2 justify-end pt-1">
             <button onClick={() => setEditing(null)} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">Cancel</button>
-            <Button variant="plain" size="none" onClick={save} disabled={saving} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+            <Button variant="plain" size="none" onClick={save} disabled={saving} className="text-xs px-4 py-2 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-40">
               {saving ? "Saving…" : editing === "new" ? "Create rule" : "Save changes"}
             </Button>
           </div>

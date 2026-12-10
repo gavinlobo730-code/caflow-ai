@@ -85,7 +85,7 @@ function Row({ step, isNext, href }: { step: FirstRunStep; isNext: boolean; href
           href={href}
           className={cn(
             "inline-flex shrink-0 items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
-            isNext ? "bg-brand text-white hover:bg-brand-dark" : "border border-ps-border text-ps-ink hover:bg-ps-muted",
+            isNext ? "bg-gold text-brand-dark hover:bg-gold-hover" : "border border-ps-border text-ps-ink hover:bg-ps-muted",
           )}
         >
           {isNext ? "Start here" : "Open"} <ArrowRight size={12} aria-hidden="true" />
@@ -228,7 +228,7 @@ export function FirstRunChecklist() {
               It does not come back.
             </p>
             <Button variant="plain" size="none" onClick={dismissForGood}
-              className="rounded-md bg-brand px-2.5 py-1.5 text-xs font-medium text-white hover:bg-brand-dark">
+              className="rounded-md bg-gold px-2.5 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover">
               Dismiss for good
             </Button>
             <button type="button" onClick={() => { setAsking(false); setRefused(null); }}

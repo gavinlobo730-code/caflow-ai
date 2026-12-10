@@ -215,7 +215,7 @@ function SetRetainerModal({
           <Button variant="plain" size="none"
             disabled={saving}
             onClick={handleSave}
-            className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+            className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save Retainer"}
           </Button>

@@ -91,7 +91,7 @@ export function NewVersionNotice({ pathname }: { pathname: string }) {
             It loads by itself the next time you move to another screen. To load it now, save what you are typing first.
           </p>
           <Button variant="plain" size="none" onClick={() => window.location.reload()}
-            className="mt-3 rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark">
+            className="mt-3 rounded-md bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover">
             Load it now
           </Button>
         </div>

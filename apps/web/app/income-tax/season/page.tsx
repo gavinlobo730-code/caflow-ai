@@ -117,7 +117,7 @@ export default function FilingSeasonPage() {
           {canCompute && (
             <div className="flex items-center gap-3 flex-wrap">
               <Button type="button" variant="plain" size="none" disabled={running || selected.size === 0} onClick={runAgain}
-                className="text-xs px-3 py-1.5 bg-brand text-white rounded-md disabled:opacity-50">
+                className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-md disabled:opacity-50">
                 {running ? "Running…" : `Run saved computations again (${selected.size})`}
               </Button>
               <span className="text-2xs text-ps-hint">

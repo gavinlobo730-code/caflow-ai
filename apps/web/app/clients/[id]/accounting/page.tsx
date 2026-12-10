@@ -785,7 +785,7 @@ function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDril
         <p className="text-xs text-ps-label">{accounts.length} accounts</p>
         <button
           onClick={() => setShowAdd(true)}
-          className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark"
+          className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
         >
           <Plus size={12} /> Add Account
         </button>
@@ -911,7 +911,7 @@ function AddAccountModal({ clientId, onClose, onSaved }: {
 
         <div className="sticky bottom-0 bg-white px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
           <button disabled={saving} onClick={onClose} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
-          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-brand text-white text-xs font-medium hover:bg-brand-dark disabled:opacity-50">
+          <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Account"}
           </Button>
         </div>
@@ -966,7 +966,7 @@ function EditAccountModal({ account, onClose, onSaved }: {
     <Modal title="Edit Account" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}
       footer={<>
         <button disabled={saving} onClick={onClose} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
-        <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-brand text-white text-xs font-medium hover:bg-brand-dark disabled:opacity-50">
+        <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
           {saving ? "Saving…" : "Save Changes"}
         </Button>
       </>}>
@@ -1390,7 +1390,7 @@ function JournalList({ clientId, financialYear, onFinancialYearChange, mode = "m
           )}
           {!dayBook && mayWriteBooks && (
             <Link href={journalEditorHref(clientId, "new")}
-              className="text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark flex items-center gap-1">
+              className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover flex items-center gap-1">
               <Plus size={12} /> New Journal Entry
             </Link>
           )}
@@ -3749,7 +3749,7 @@ function ApprovalQueue({ clientId }: { clientId: string }) {
                       {status === "draft" && mayPost ? (
                         <Button variant="plain" size="none" onClick={() => approve(j.id)} disabled={busy[j.id] || !balanced}
                           title={balanced ? "Approve & post to the ledger" : "Entry is not balanced"}
-                          className="text-xs px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed">
+                          className="text-xs px-3 py-1 bg-gold text-brand-dark rounded hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed">
                           {busy[j.id] ? "Posting…" : "Approve & Post"}
                         </Button>
                       ) : status === "draft" ? (
@@ -4394,7 +4394,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
                   className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 ${
                     shareSuccess === r.id
                       ? "bg-state-ready-surface text-state-ready border border-state-ready-border"
-                      : "bg-brand text-white hover:bg-brand-dark"
+                      : "bg-gold text-brand-dark hover:bg-gold-hover"
                   }`}
                 >
                   <Share2 size={12} />

@@ -1031,7 +1031,7 @@ function SalesInvoices({
             <Upload size={12} /> Import
           </button>
           <Link href={newInvoiceHref(clientId)}
-            className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-1.5 rounded-lg hover:bg-brand-dark">
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
             <Plus size={12} /> New Invoice
           </Link>
         </div>
@@ -1346,7 +1346,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
           </div>
           {gatewayOn && (
             <Button variant="plain" size="none" onClick={generate} disabled={busy || !canGenerate || (hist?.outstanding_paise ?? 0) <= 0}
-              className="flex items-center gap-1.5 text-xs bg-brand text-white px-3 py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+              className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
               <CreditCard size={13} /> Generate Payment Link
             </Button>
           )}

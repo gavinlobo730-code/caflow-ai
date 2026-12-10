@@ -372,7 +372,7 @@ function EligibilityBlock({ elig, actionLabel, onAction, canAct, permissionsRead
 function PrimaryBtn({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => unknown; disabled?: boolean }) {
   return (
     <Button variant="plain" size="none" spinner={false} onClick={onClick} disabled={disabled}
-      className="text-xs px-3 py-1.5 rounded-lg bg-brand text-white hover:bg-brand-dark disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1">
+      className="text-xs px-3 py-1.5 rounded-lg bg-gold text-brand-dark hover:bg-gold-hover disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1">
       {children}
     </Button>
   );
@@ -385,7 +385,7 @@ function Actions({ onClose, onSubmit, busy, label, disabled }: { onClose: () => 
   return (
     <div className="flex justify-end gap-2 pt-1">
       <button onClick={onClose} disabled={busy} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-      <Button variant="plain" size="none" spinner={false} onClick={onSubmit} disabled={busy || disabled} className="text-xs px-3.5 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
+      <Button variant="plain" size="none" spinner={false} onClick={onSubmit} disabled={busy || disabled} className="text-xs px-3.5 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center gap-1.5">
         {busy && <Loader2 size={12} className="animate-spin" />} {label}
       </Button>
     </div>

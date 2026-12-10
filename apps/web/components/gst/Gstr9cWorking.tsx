@@ -404,7 +404,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
 
       <div className="flex items-center gap-2">
         <Button variant="plain" size="none" onClick={save} disabled={saving}
-          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {saving && <Loader2 size={11} className="animate-spin" />}
           Save reconciliation
         </Button>
@@ -418,7 +418,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
       {/* ── Compute ──────────────────────────────────────────────────────── */}
       <div className="pt-2 border-t border-ps-border space-y-2">
         <button onClick={compute} disabled={computing}
-          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {computing ? <Loader2 size={11} className="animate-spin" /> : <Calculator size={11} />}
           Prepare GSTR-9C
         </button>
@@ -590,7 +590,7 @@ function RateWiseSection({ title, tableRef, clientId, reconciliationId, lines, o
               );
             })}
             <Button variant="plain" size="none" onClick={add} disabled={saving}
-              className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+              className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
               {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
               Add row
             </Button>
@@ -699,7 +699,7 @@ function ExpenseSection({ clientId, reconciliationId, lines, onChange }: {
                 className="px-2 py-1 border border-ps-border rounded w-24" />
             </label>
             <Button variant="plain" size="none" onClick={add} disabled={saving}
-              className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+              className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
               {saving ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />}
               Add row
             </Button>

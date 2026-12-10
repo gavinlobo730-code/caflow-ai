@@ -108,7 +108,7 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
             className="px-2 py-1 border border-ps-border rounded w-28" />
         </label>
         <button onClick={load} disabled={loading || !/^\d{6}$/.test(period)}
-          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-white bg-brand hover:bg-brand-dark disabled:opacity-40 inline-flex items-center gap-1.5">
+          className="text-2xs px-3 py-1.5 rounded-lg font-medium text-brand-dark bg-gold hover:bg-gold-hover disabled:opacity-40 inline-flex items-center gap-1.5">
           {loading && <Loader2 size={11} className="animate-spin" />}
           Compute
         </button>

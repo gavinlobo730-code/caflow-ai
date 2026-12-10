@@ -320,7 +320,7 @@ export function LandedCostPanel({
                       className="w-full px-2.5 py-1.5 border border-ps-border rounded-lg text-xs text-right tabular-nums" />
                   </label>
                   <Button variant="plain" size="none" onClick={add} disabled={saving}
-                    className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs disabled:opacity-40">
+                    className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs disabled:opacity-40">
                     Add
                   </Button>
                 </div>

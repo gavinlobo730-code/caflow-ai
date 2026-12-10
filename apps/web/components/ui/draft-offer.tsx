@@ -36,7 +36,7 @@ export function DraftOffer({
       <div className="mt-2 flex gap-2">
         <Button
           type="button" variant="plain" size="none" onClick={onRestore}
-          className="rounded-lg bg-brand px-3 py-1.5 text-xs text-white hover:bg-brand-dark"
+          className="rounded-lg bg-gold px-3 py-1.5 text-xs text-brand-dark hover:bg-gold-hover"
         >
           Restore draft
         </Button>

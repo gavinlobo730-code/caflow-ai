@@ -220,7 +220,7 @@ export function Gstr3bCreditLedger({
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="plain" size="none" spinner={false} flight={flight}
                     type="button" onClick={() => save()} disabled={busy}
-                    className="rounded bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark disabled:opacity-50">
+                    className="rounded bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50">
               {busy ? "Saving…" : "Save and compute again"}
             </Button>
             <button type="button" onClick={() => setEditing(false)} disabled={busy}

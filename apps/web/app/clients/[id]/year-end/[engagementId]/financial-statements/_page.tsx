@@ -448,7 +448,7 @@ export default function FinancialStatementsPage() {
         <Button variant="plain" size="none"
           onClick={handleSnapshot}
           disabled={snapshotting}
-          className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50"
+          className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50"
         >
           {snapshotting ? <RefreshCw size={12} className="animate-spin" /> : <Camera size={12} />}
           Create Snapshot

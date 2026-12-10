@@ -379,7 +379,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                 <Button variant="plain" size="none"
                   onClick={handleSave}
                   disabled={saving}
-                  className="flex-1 bg-brand text-white rounded-lg px-3 py-2 text-sm hover:bg-brand-dark disabled:opacity-60"
+                  className="flex-1 bg-gold text-brand-dark rounded-lg px-3 py-2 text-sm hover:bg-gold-hover disabled:opacity-60"
                 >
                   {saving ? "Saving…" : "Save"}
                 </Button>
@@ -722,7 +722,7 @@ export default function TasksPage() {
             </button>
             <button
               onClick={() => setModalOpen(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-brand text-white text-sm rounded-lg hover:bg-brand-dark transition-colors"
+              className="flex items-center gap-2 px-4 py-2 bg-gold text-brand-dark text-sm rounded-lg hover:bg-gold-hover transition-colors"
             >
               <Plus size={16} /> New Task
             </button>

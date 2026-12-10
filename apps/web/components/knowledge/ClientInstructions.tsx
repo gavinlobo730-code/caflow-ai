@@ -118,7 +118,7 @@ export function ClientInstructions({
             <h2 className="text-sm font-semibold text-brand">{title}</h2>
           </div>
           <div className="flex items-center gap-3">
-            {canWrite && <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-brand text-white"><Plus size={12} /> Add</button>}
+            {canWrite && <button onClick={() => setShowForm((v) => !v)} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg bg-gold text-brand-dark"><Plus size={12} /> Add</button>}
             <button onClick={load} aria-label="Reload" title="Reload" className="text-ps-hint hover:text-brand"><RefreshCw size={13} aria-hidden="true" /></button>
           </div>
         </div>
@@ -129,7 +129,7 @@ export function ClientInstructions({
           <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
           <textarea aria-label="Standing instruction" placeholder="Standing instruction…" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" rows={2} />
           <label className="flex items-center gap-2 text-xs text-ps-label"><input type="checkbox" checked={form.is_pinned} onChange={(e) => setForm({ ...form, is_pinned: e.target.checked })} /> Pin to top</label>
-          <button type="submit" className="px-3 py-1.5 rounded-lg bg-brand text-white text-xs">Save</button>
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark text-xs">Save</button>
         </form>
       )}
       <div className="space-y-2">

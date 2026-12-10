@@ -158,7 +158,7 @@ export function FirmHsnLibraryQuickAddModal({
           <Button variant="plain" size="none" spinner={false}
             onClick={submit}
             disabled={!canSave}
-            className="text-sm px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5"
+            className="text-sm px-4 py-1.5 bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50 inline-flex items-center gap-1.5"
           >
             {saving && <Loader2 size={14} className="animate-spin" />} Add to library
           </Button>

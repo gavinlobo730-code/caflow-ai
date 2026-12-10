@@ -256,7 +256,7 @@ export default function ExportsPage() {
                   disabled={!!generatingType}
                   className={`flex-1 flex items-center justify-center gap-1.5 text-xs py-2 rounded-lg disabled:opacity-50 ${
                     cfg.primary
-                      ? "bg-brand text-white hover:bg-brand-dark"
+                      ? "bg-gold text-brand-dark hover:bg-gold-hover"
                       : "border border-ps-border text-ps-label hover:bg-ps-bg"
                   }`}
                 >

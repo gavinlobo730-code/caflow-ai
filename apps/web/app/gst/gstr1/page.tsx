@@ -347,7 +347,7 @@ export default function GSTR1Page() {
           <Button variant="plain" size="none"
             onClick={handleBuild}
             disabled={actionInFlight || !clientId || !yearMonth}
-            className="flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-dark disabled:bg-ps-disabled text-white text-sm font-medium rounded-lg transition-colors"
+            className="flex items-center gap-2 px-5 py-2.5 bg-gold hover:bg-gold-hover disabled:bg-ps-disabled text-brand-dark text-sm font-medium rounded-lg transition-colors"
           >
             <FileText className="w-4 h-4" />
             {loading ? "Building…" : "Build GSTR-1"}
@@ -413,7 +413,7 @@ export default function GSTR1Page() {
               {(filingStatus === "ca_approved" || filingStatus === "submitted") && (
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white text-sm font-medium rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-gold hover:bg-gold-hover text-brand-dark text-sm font-medium rounded-lg transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   Download JSON
@@ -443,7 +443,7 @@ export default function GSTR1Page() {
                 <Button variant="plain" size="none"
                   onClick={handleApprove}
                   disabled={actionInFlight}
-                  className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark disabled:bg-ps-disabled text-white text-sm font-medium rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-gold hover:bg-gold-hover disabled:bg-ps-disabled text-brand-dark text-sm font-medium rounded-lg transition-colors"
                 >
                   <CheckCircle className="w-4 h-4" />
                   {approving ? "Approving…" : "CA Approve"}

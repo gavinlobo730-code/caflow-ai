@@ -77,7 +77,7 @@ export function JobWorkerStateBox({ challan, clientId, onSaved }: {
       <p className="mt-1 text-xs">{body}</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         <StateLookup value={state} onChange={(code) => setState(code)} placeholder="— Select —" ariaLabel="State of the job worker" />
-        <Button variant="plain" size="none" onClick={save} className="rounded bg-brand px-3 py-1 text-xs text-white disabled:opacity-50">Record the State</Button>
+        <Button variant="plain" size="none" onClick={save} className="rounded bg-gold px-3 py-1 text-xs text-brand-dark disabled:opacity-50">Record the State</Button>
       </div>
       {problem && <p role="alert" className="mt-2 text-xs text-state-problem">{problem}</p>}
     </div>

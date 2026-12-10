@@ -595,7 +595,7 @@ function AddLeadModal({ open, onClose, onSave, initial }: ModalProps) {
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
+              className="flex-1 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2"
             >
               {saving && <Loader2 size={14} className="animate-spin" />}
               {saving
@@ -732,7 +732,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         ) : lead.stage === "Engagement Signed" ? (
           <button
             onClick={() => onMoveNext(lead)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-xs font-semibold text-brand-dark hover:bg-gold-hover transition-colors"
           >
             Start Onboarding
             <ArrowRight size={12} />
@@ -1028,7 +1028,7 @@ export default function PipelinePage() {
         actions={
           <button
             onClick={openAdd}
-            className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark transition-colors"
+            className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover transition-colors"
           >
             <Plus size={15} />
             Add Lead

@@ -494,7 +494,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
         {/* Pinned to the foot of the card while it scrolls, so Add Filing is in view on a short window (POST-A-395). */}
         <div className="sticky -bottom-6 -mx-6 px-6 py-3 bg-white border-t border-ps-border flex gap-2">
           <button onClick={onClose} disabled={saving} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg disabled:opacity-50">Cancel</button>
-          <Button variant="plain" size="none" onClick={handleSubmit} disabled={saving || choices.kind === "loading"} className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50">
+          <Button variant="plain" size="none" onClick={handleSubmit} disabled={saving || choices.kind === "loading"} className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Filing"}
           </Button>
         </div>
@@ -1016,7 +1016,7 @@ export default function MCAPage() {
         actions={
           <>
             {activeTab === 1 && mayAddFiling && (
-              <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 bg-brand text-white text-sm px-3 py-2 rounded-lg hover:bg-brand-dark">
+              <button onClick={() => setShowModal(true)} className="flex items-center gap-1.5 bg-gold text-brand-dark text-sm px-3 py-2 rounded-lg hover:bg-gold-hover">
                 <Plus className="w-4 h-4" /> Add Filing
               </button>
             )}

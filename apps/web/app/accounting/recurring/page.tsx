@@ -413,7 +413,7 @@ export default function RecurringPage() {
             </button>
             <button
               onClick={openCreate}
-              className="flex items-center gap-1 px-3 py-1.5 text-sm bg-brand text-white rounded-md hover:bg-brand-dark"
+              className="flex items-center gap-1 px-3 py-1.5 text-sm bg-gold text-brand-dark rounded-md hover:bg-gold-hover"
             >
               <Plus size={14} /> New template
             </button>
@@ -785,7 +785,7 @@ export default function RecurringPage() {
               <Button variant="plain" size="none"
                 onClick={handleSave}
                 disabled={busyId === "save"}
-                className="flex-1 bg-brand text-white text-sm py-2 rounded-lg hover:bg-brand-dark disabled:opacity-50"
+                className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
               >
                 {busyId === "save" ? "Saving…" : "Save template"}
               </Button>

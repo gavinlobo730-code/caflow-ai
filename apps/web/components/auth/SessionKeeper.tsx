@@ -113,7 +113,7 @@ export function SessionKeeper() {
       className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 print:hidden flex items-center gap-3 rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-sm text-state-attention shadow-lg"
     >
       <span>You will be signed out in {secondsLeft} {secondsLeft === 1 ? "second" : "seconds"}: nothing has been touched for a while.</span>
-      <Button variant="plain" size="none" onClick={stamp} className="rounded-md bg-brand px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-dark">
+      <Button variant="plain" size="none" onClick={stamp} className="rounded-md bg-gold px-3 py-1.5 text-xs font-medium text-brand-dark hover:bg-gold-hover">
         Stay signed in
       </Button>
     </div>

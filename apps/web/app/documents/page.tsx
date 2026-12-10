@@ -166,7 +166,7 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
         <Button variant="plain" size="none" spinner={false}
           onClick={handleUpload}
           disabled={uploading || !file}
-          className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover disabled:opacity-50"
         >
           {uploading ? (
             <>
@@ -467,7 +467,7 @@ export default function DocumentsPage() {
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowUploadModal(true)}
-              className="flex items-center gap-2 rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-dark"
+              className="flex items-center gap-2 rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark hover:bg-gold-hover"
             >
               <Upload size={16} />
               Upload Document

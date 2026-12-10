@@ -174,7 +174,7 @@ export function CostCentresTab({
           </button>
           <button
             onClick={() => setAdding((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-sm font-medium text-brand-dark hover:opacity-90 transition-opacity"
           >
             <Plus size={14} />
             New cost centre
@@ -214,7 +214,7 @@ export function CostCentresTab({
           <Button variant="plain" size="none" spinner={false}
             onClick={() => add()}
             disabled={!code.trim() || !name.trim()}
-            className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+            className="rounded-lg bg-gold px-4 py-2 text-sm font-medium text-brand-dark disabled:opacity-40"
           >
             Save
           </Button>

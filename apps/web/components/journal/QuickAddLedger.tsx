@@ -128,7 +128,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
           </button>
           <Button variant="plain" size="none" spinner={false}
                   type="button" onClick={() => save()} disabled={saving}
-                  className="px-3 py-1.5 text-xs bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50">
+                  className="px-3 py-1.5 text-xs bg-gold text-brand-dark rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Creating…" : "Create ledger"}
           </Button>
         </div>
