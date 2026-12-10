@@ -1,0 +1,40 @@
+"use client";
+
+import { formatPaise } from "@/lib/services/formatting";
+import type { CFSection } from "@/lib/accounting/cashFlowMatrix";
+
+/** One section of the single-period cash flow statement (operating, investing or
+ *  financing): its lines and its net cash, each signed, because the direction of a
+ *  cash flow is the point of the statement. Below laptop width an amount never
+ *  wraps, so a minus sign cannot be left on a line of its own. */
+export default function CashFlowSectionBlock({ title, section }: { title: string; section: CFSection }) {
+  const pos = section.total_paise >= 0;
+  return (
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className={`px-5 py-3 border-b border-ps-border flex items-center justify-between ${pos ? "bg-green-50/50" : "bg-state-problem-surface/50"}`}>
+        <h3 className="text-xs font-semibold text-ps-body">{title}</h3>
+        <span className={`text-sm font-bold max-lg:whitespace-nowrap max-lg:pl-3 ${pos ? "text-green-700" : "text-state-problem"}`}>{formatPaise(section.total_paise)}</span>
+      </div>
+      {section.lines.length === 0 ? (
+        <p className="px-5 py-4 text-xs text-ps-hint">No transactions in this category</p>
+      ) : (
+        <table className="w-full text-xs">
+          <tbody className="divide-y divide-ps-border">
+            {section.lines.map((l) => (
+              <tr key={l.account_id} className="hover:bg-ps-bg">
+                <td className="px-5 py-2 text-ps-body">{l.account_name}</td>
+                <td className={`px-5 py-2 text-right font-mono font-medium max-lg:whitespace-nowrap ${l.amount_paise >= 0 ? "text-green-700" : "text-state-problem"}`}>{formatPaise(l.amount_paise)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr className="border-t border-ps-border bg-ps-bg">
+              <td className="px-5 py-2 text-xs font-semibold text-ps-body">Net Cash</td>
+              <td className={`px-5 py-2 text-right font-mono text-sm font-bold max-lg:whitespace-nowrap ${pos ? "text-green-700" : "text-state-problem"}`}>{formatPaise(section.total_paise)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      )}
+    </div>
+  );
+}

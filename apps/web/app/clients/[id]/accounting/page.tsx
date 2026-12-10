@@ -9,6 +9,7 @@ import { Plus, RefreshCw, CheckCircle, Printer, Download, Share2, Trash2, Undo2 
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll, selectAllKeyset } from "@/lib/supabase/selectAll";
 import { formatPaise, formatMoney } from "@/lib/services/formatting";
+import CashFlowSectionBlock from "@/components/accounting/CashFlowSectionBlock";
 import FxRevaluationPanel from "@/components/accounting/FxRevaluationPanel";
 import { DataTable, downloadCsv, exportSelectedAction } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
@@ -65,6 +66,7 @@ import { readWindow } from "@/lib/lists/readWindow";
 import { windowDescription } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { Field, Input, Select } from "@/components/ui/field";
+import { useTabInView } from "@/lib/ui/tabInView";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Drawer } from "@/components/ui/drawer";
@@ -309,6 +311,9 @@ export default function AccountingPage() {
       setTabState(urlTab as AccountingTab);
     }
   }, [urlTab]);
+  // On a phone the tab strip scrolls sideways: keep the open tab in view (POST-B-280).
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useTabInView(tabStrip, tab);
   const setTab = useCallback((next: AccountingTab) => {
     setTabState(next);
     const params = new URLSearchParams(tabParams.toString());
@@ -374,11 +379,12 @@ export default function AccountingPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
-      <div className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0 print:hidden">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0 print:hidden">
         <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
           {TABS.filter((t) => !t.requires || !tabsResolved || tabsCan(t.requires[0], t.requires[1])).map((t) => (
             <button
               key={t.id}
+              data-active={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"
@@ -1961,7 +1967,10 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
           )}
         </div>
         {filterSentence && <p role="status" className="text-xs text-ps-label">{filterSentence}</p>}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        {/* Below laptop width the box scrolls sideways rather than cutting off what does not fit (POST-B-280), and on a phone the
+            one-period view drops the Code and Type columns: each moves under the account's name, so the name, the debit and the
+            credit fit across the screen. The period view keeps every column and scrolls. */}
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               {periodic && (
@@ -1973,15 +1982,15 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
                 </tr>
               )}
               <tr className="border-b border-ps-border text-ps-hint">
-                <th className="px-4 py-3 text-left font-semibold">Code</th>
-                <th className="px-3 py-3 text-left font-semibold">Account</th>
-                <th className="px-3 py-3 text-left font-semibold">Type</th>
-                {periodic && <th className="px-3 py-3 text-right font-semibold">Dr (₹)</th>}
-                {periodic && <th className="px-3 py-3 text-right font-semibold">Cr (₹)</th>}
-                {periodic && <th className="px-3 py-3 text-right font-semibold">Dr (₹)</th>}
-                {periodic && <th className="px-3 py-3 text-right font-semibold">Cr (₹)</th>}
-                <th className="px-3 py-3 text-right font-semibold">{periodic ? "Dr (₹)" : "Debit (₹)"}</th>
-                <th className="px-4 py-3 text-right font-semibold">{periodic ? "Cr (₹)" : "Credit (₹)"}</th>
+                <th className={`px-4 py-3 text-left font-semibold${periodic ? "" : " max-sm:hidden"}`}>Code</th>
+                <th className="px-3 py-3 text-left font-semibold max-sm:px-2">Account</th>
+                <th className={`px-3 py-3 text-left font-semibold${periodic ? "" : " max-sm:hidden"}`}>Type</th>
+                {periodic && <th className="px-3 py-3 text-right font-semibold max-sm:px-2">Dr (₹)</th>}
+                {periodic && <th className="px-3 py-3 text-right font-semibold max-sm:px-2">Cr (₹)</th>}
+                {periodic && <th className="px-3 py-3 text-right font-semibold max-sm:px-2">Dr (₹)</th>}
+                {periodic && <th className="px-3 py-3 text-right font-semibold max-sm:px-2">Cr (₹)</th>}
+                <th className="px-3 py-3 text-right font-semibold max-sm:px-2">{periodic ? "Dr (₹)" : "Debit (₹)"}</th>
+                <th className="px-4 py-3 text-right font-semibold max-sm:px-2">{periodic ? "Cr (₹)" : "Credit (₹)"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-ps-border">
@@ -1997,28 +2006,37 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
                 <tr key={r.account_id}
                     className={derived ? "bg-ps-bg" : "hover:bg-ps-bg cursor-pointer"}
                     onClick={derived ? undefined : () => onDrillDown(r.account_id)}>
-                  <td className="px-4 py-2 font-mono text-ps-label">{r.account_code}</td>
-                  <td className={`px-3 py-2 font-medium text-ps-ink ${derived ? "italic" : "hover:text-blue-700 hover:underline"}`}>{r.account_name}</td>
-                  <td className="px-3 py-2 text-ps-hint">{r.account_type}</td>
+                  <td className={`px-4 py-2 font-mono text-ps-label${periodic ? "" : " max-sm:hidden"}`}>{r.account_code}</td>
+                  <td className={`px-3 py-2 font-medium text-ps-ink max-sm:px-2 ${derived ? "italic" : "hover:text-blue-700 hover:underline"}`}>
+                    {r.account_name}
+                    {!periodic && (r.account_code || r.account_type) && (
+                      <span className="sm:hidden mt-0.5 block text-3xs font-normal not-italic text-ps-hint">
+                        <span className="font-mono">{r.account_code}</span>{r.account_code && r.account_type ? " · " : ""}{r.account_type}
+                      </span>
+                    )}
+                  </td>
+                  <td className={`px-3 py-2 text-ps-hint${periodic ? "" : " max-sm:hidden"}`}>{r.account_type}</td>
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-hint">{(r.opening_debit_paise ?? 0) > 0 ? fmt(r.opening_debit_paise!) : "—"}</td>}
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-hint">{(r.opening_credit_paise ?? 0) > 0 ? fmt(r.opening_credit_paise!) : "—"}</td>}
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-label">{(r.period_debit_paise ?? 0) > 0 ? fmt(r.period_debit_paise!) : "—"}</td>}
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-label">{(r.period_credit_paise ?? 0) > 0 ? fmt(r.period_credit_paise!) : "—"}</td>}
-                  <td className={`px-3 py-2 text-right font-mono text-ps-body ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_debit_paise > 0 ? fmt(r.total_debit_paise) : "—"}</td>
-                  <td className={`px-4 py-2 text-right font-mono text-ps-body ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_credit_paise > 0 ? fmt(r.total_credit_paise) : "—"}</td>
+                  <td className={`px-3 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_debit_paise > 0 ? fmt(r.total_debit_paise) : "—"}</td>
+                  <td className={`px-4 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_credit_paise > 0 ? fmt(r.total_credit_paise) : "—"}</td>
                 </tr>
                 );
               })}
             </tbody>
             <tfoot>
               <tr className="border-t-2 border-ps-border font-semibold">
-                <td colSpan={3} className="px-4 py-3 text-ps-body text-sm">Total</td>
-                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(openingTotals.debit)}</td>}
-                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(openingTotals.credit)}</td>}
-                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(periodTotals.debit)}</td>}
-                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(periodTotals.credit)}</td>}
-                <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(grandDebit)}</td>
-                <td className="px-4 py-3 text-right font-mono text-ps-ink text-sm">{formatPaise(grandCredit)}</td>
+                <td colSpan={3} className={`px-4 py-3 text-ps-body text-sm${periodic ? "" : " max-sm:hidden"}`}>Total</td>
+                {/* On a phone the one-period view has one column before the figures, not three. */}
+                {!periodic && <td className="sm:hidden px-2 py-3 text-ps-body text-sm">Total</td>}
+                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(openingTotals.debit)}</td>}
+                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(openingTotals.credit)}</td>}
+                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(periodTotals.debit)}</td>}
+                {periodic && <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(periodTotals.credit)}</td>}
+                <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(grandDebit)}</td>
+                <td className="px-4 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(grandCredit)}</td>
               </tr>
               <tr><td colSpan={periodic ? 9 : 5} className="px-4 pb-3">{isBalanced ? <span className="text-xs text-green-600 font-medium">✓ Trial Balance is balanced</span> : <span className="text-xs text-red-600 font-medium">✗ Out of balance by {formatPaise(Math.abs(grandDebit - grandCredit))}</span>}</td></tr>
             </tfoot>
@@ -3177,38 +3195,6 @@ function fmtSigned(paise: number): string {
   return formatPaise(paise);
 }
 
-function CFSectionBlock({ title, section }: { title: string; section: CFSection }) {
-  const pos = section.total_paise >= 0;
-  return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
-      <div className={`px-5 py-3 border-b border-ps-border flex items-center justify-between ${pos ? "bg-green-50/50" : "bg-state-problem-surface/50"}`}>
-        <h3 className="text-xs font-semibold text-ps-body">{title}</h3>
-        <span className={`text-sm font-bold ${pos ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(section.total_paise)}</span>
-      </div>
-      {section.lines.length === 0 ? (
-        <p className="px-5 py-4 text-xs text-ps-hint">No transactions in this category</p>
-      ) : (
-        <table className="w-full text-xs">
-          <tbody className="divide-y divide-ps-border">
-            {section.lines.map((l) => (
-              <tr key={l.account_id} className="hover:bg-ps-bg">
-                <td className="px-5 py-2 text-ps-body">{l.account_name}</td>
-                <td className={`px-5 py-2 text-right font-mono font-medium ${l.amount_paise >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(l.amount_paise)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr className="border-t border-ps-border bg-ps-bg">
-              <td className="px-5 py-2 text-xs font-semibold text-ps-body">Net Cash</td>
-              <td className={`px-5 py-2 text-right font-mono text-sm font-bold ${pos ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(section.total_paise)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      )}
-    </div>
-  );
-}
-
 /** The reconciliation rows, in statement order — shared by both layouts so the
  *  single-column and matrix views cannot drift into different statements. */
 const CF_RECON_ROWS: { label: string; of: (r: NonNullable<CFData["operating_reconciliation"]>) => number }[] = [
@@ -3614,9 +3600,9 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
 
           {single ? (
             <>
-              <CFSectionBlock title="A. Cash from Operating Activities" section={single.operating} />
-              <CFSectionBlock title="B. Cash from Investing Activities" section={single.investing} />
-              <CFSectionBlock title="C. Cash from Financing Activities" section={single.financing} />
+              <CashFlowSectionBlock title="A. Cash from Operating Activities" section={single.operating} />
+              <CashFlowSectionBlock title="B. Cash from Investing Activities" section={single.investing} />
+              <CashFlowSectionBlock title="C. Cash from Financing Activities" section={single.financing} />
 
               {/* Operating reconciliation (indirect method) */}
               {r && (
@@ -4381,14 +4367,14 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
         </div>
         <div className="divide-y divide-ps-border">
           {REPORT_LINKS.map((r) => (
-            <div key={r.id} className="px-5 py-4 flex items-center gap-4">
+            <div key={r.id} className="px-5 py-4 flex items-center gap-4 max-sm:flex-wrap max-sm:gap-y-3">
               <span className="text-2xl">{r.icon}</span>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-ps-ink">{r.label}</p>
                 <p className="text-3xs text-ps-hint mt-0.5">{r.description}</p>
                 {sharing === r.id && sent && <UploadProgress progress={sent} what="the workbook" />}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 max-sm:basis-full max-sm:pl-12">
                 {/* No print button on these rows (PRE-A-016). It called window.print(),
                     which prints the screen it is pressed on, so three rows each
                     printed this LIST and not the statement their row names. The
