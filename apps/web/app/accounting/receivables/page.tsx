@@ -81,20 +81,24 @@ const BUCKET_LABEL: Record<AgingRow["bucket"], string> = {
   "90+": "90+ Days Overdue",
 };
 
+// How long a sum has been owed is a LADDER, so it wears the severity ramp (`sev.*`), whose ends are the
+// ready green and the problem red. Five buckets and five steps would put the first overdue month in the
+// ramp's blue, which reads as "somebody is on it"; so the first three overdue steps take medium, high
+// and critical, and the oldest bucket is the critical step with its border and a heavier weight.
 const BUCKET_COLOR: Record<AgingRow["bucket"], string> = {
-  "current": "bg-green-50 text-green-700",
-  "1-30": "bg-yellow-50 text-yellow-700",
-  "31-60": "bg-orange-50 text-orange-700",
-  "61-90": "bg-state-problem-surface text-state-problem",
-  "90+": "bg-red-100 text-red-800",
+  "current": "bg-sev-ok-surface text-sev-ok",
+  "1-30": "bg-sev-medium-surface text-sev-medium",
+  "31-60": "bg-sev-high-surface text-sev-high",
+  "61-90": "bg-sev-critical-surface text-sev-critical",
+  "90+": "bg-sev-critical-surface text-sev-critical border border-sev-critical-border font-semibold",
 };
 
 const ROW_COLOR: Record<AgingRow["bucket"], string> = {
-  "current": "bg-green-50/30",
-  "1-30": "bg-yellow-50/30",
-  "31-60": "bg-orange-50/30",
-  "61-90": "bg-state-problem-surface/30",
-  "90+": "bg-red-100/40",
+  "current": "bg-sev-ok-surface/30",
+  "1-30": "bg-sev-medium-surface/30",
+  "31-60": "bg-sev-high-surface/30",
+  "61-90": "bg-sev-critical-surface/30",
+  "90+": "bg-sev-critical-surface/60",
 };
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
@@ -249,7 +253,7 @@ export default function ReceivablesAgingPage() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 bg-green-700 text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50 transition-all">
+        <div className="fixed bottom-6 right-6 bg-state-ready text-white text-sm px-4 py-2 rounded-lg shadow-lg z-50 transition-all">
           {toast}
         </div>
       )}
@@ -290,7 +294,7 @@ export default function ReceivablesAgingPage() {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { label: "Total Outstanding", value: fmtRs(totalOutstanding), cls: "text-ps-ink" },
-            { label: "Current (Not Due)", value: fmtRs(currentAmt), cls: "text-green-700" },
+            { label: "Current (Not Due)", value: fmtRs(currentAmt), cls: "text-state-ready" },
             { label: "Overdue", value: fmtRs(overdueAmt), cls: "text-state-attention" },
             { label: "90+ Days Overdue", value: fmtRs(ninetyPlusAmt), cls: "text-state-problem" },
           ].map(s => (
@@ -360,7 +364,7 @@ export default function ReceivablesAgingPage() {
 
       {!generated && !loading && (
         <div className="bg-white rounded-xl border border-ps-border p-12 text-center">
-          <RefreshCw className="w-10 h-10 text-gray-200 mx-auto mb-3" />
+          <RefreshCw className="w-10 h-10 text-ps-border mx-auto mb-3" />
           <p className="text-sm text-ps-hint">Select a client and click &quot;Generate Aging&quot; to see the practice&apos;s unpaid fee invoices</p>
         </div>
       )}

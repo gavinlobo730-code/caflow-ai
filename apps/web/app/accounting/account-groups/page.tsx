@@ -270,7 +270,7 @@ export default function AccountGroupsPage() {
     <div className="p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}
-        icon={<Layers size={18} className="text-blue-600" />}
+        icon={<Layers size={18} className="text-brand" />}
         title="Account Groups"
         subtitle={<>{parentGroups.length} parent groups · {accounts.length} active accounts</>}
         actions={

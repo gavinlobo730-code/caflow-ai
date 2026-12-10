@@ -222,7 +222,7 @@ export default function TrialBalanceImportPage() {
             <Card>
               <CardContent className="pt-6">
                 <div
-                  className="border-2 border-dashed border-ps-border rounded-xl p-12 text-center cursor-pointer hover:border-blue-500/20 hover:bg-blue-500/[0.08] transition-colors"
+                  className="border-2 border-dashed border-ps-border rounded-xl p-12 text-center cursor-pointer hover:border-brand hover:bg-brand-surface transition-colors"
                   onClick={() => fileRef.current?.click()}
                   onDragOver={e => { e.preventDefault(); }}
                   onDrop={e => {
@@ -246,7 +246,7 @@ export default function TrialBalanceImportPage() {
             <Card>
               <CardHeader><CardTitle className="text-sm">Sample CSV Format</CardTitle></CardHeader>
               <CardContent>
-                <pre className="bg-gray-900 text-green-400 p-3 rounded text-xs overflow-auto">{SAMPLE_CSV}</pre>
+                <pre className="bg-ps-muted text-ps-body border border-ps-border p-3 rounded text-xs overflow-auto">{SAMPLE_CSV}</pre>
               </CardContent>
             </Card>
           </div>
@@ -328,7 +328,7 @@ export default function TrialBalanceImportPage() {
               <Card>
                 <CardContent className="pt-4">
                   <p className="text-xs text-ps-label mb-1">Difference</p>
-                  <p className={`text-lg font-bold ${Math.abs(diff) < 1 ? "text-green-700" : "text-red-600"}`}>
+                  <p className={`text-lg font-bold ${Math.abs(diff) < 1 ? "text-state-ready" : "text-state-problem"}`}>
                     Rs {(diff / 100).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
                     {Math.abs(diff) < 1 && " ✓"}
                   </p>
@@ -337,7 +337,7 @@ export default function TrialBalanceImportPage() {
             </div>
 
             {unreadable.length > 0 && (
-              <div className="rounded-lg border border-state-problem-border bg-state-problem-surface p-3 text-sm text-red-800">
+              <div className="rounded-lg border border-state-problem-border bg-state-problem-surface p-3 text-sm text-state-problem">
                 <p className="font-medium">
                   {unreadable.length} row{unreadable.length === 1 ? "" : "s"} carry an amount this importer cannot read.
                 </p>
@@ -412,7 +412,7 @@ export default function TrialBalanceImportPage() {
           <div className="space-y-4">
             <Card>
               <CardContent className="pt-8 pb-8 text-center">
-                <CheckCircle size={48} className="mx-auto mb-4 text-green-500" />
+                <CheckCircle size={48} className="mx-auto mb-4 text-state-ready" />
                 <h2 className="text-xl font-bold text-ps-ink mb-2">
                   {importResult.posted ? "Posted to the ledger" : "Already up to date"}
                 </h2>

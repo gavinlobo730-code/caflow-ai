@@ -448,7 +448,7 @@ export default function SuppliersPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-sm flex items-center gap-2">
-            <Users className="w-4 h-4 text-blue-600" />
+            <Users className="w-4 h-4 text-brand" />
             Suppliers ({vendors.length})
           </CardTitle>
         </CardHeader>
@@ -487,7 +487,7 @@ export default function SuppliersPage() {
                       {v.credit_days !== null && v.credit_days !== undefined ? `${v.credit_days} days` : "—"}
                     </td>
                     <td className="px-4 py-3 text-center">
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${v.is_active ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${v.is_active ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
                         {v.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
@@ -637,16 +637,16 @@ export default function SuppliersPage() {
               {form.tds_section && (
                 <div className="bg-state-attention-surface rounded-lg p-4 space-y-3">
                   <div className="flex items-center gap-2">
-                    <IndianRupee className="w-4 h-4 text-amber-600" />
-                    <p className="text-xs font-semibold text-amber-800">Calculate TDS on Bill</p>
+                    <IndianRupee className="w-4 h-4 text-state-attention" />
+                    <p className="text-xs font-semibold text-state-attention">Calculate TDS on Bill</p>
                   </div>
                   <p className="text-xs text-state-attention">IT Act Section {form.tds_section} — deduct at source before payment to supplier</p>
                   <div>
                     <label className="text-xs font-medium text-ps-body block mb-1">Bill Amount (₹)</label>
-                    <input aria-label="Bill Amount (₹)" type="number" min="0" className="w-full border border-state-attention-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-400 bg-white" value={billRs} onChange={e => setBillRs(e.target.value)} placeholder="0" />
+                    <input aria-label="Bill Amount (₹)" type="number" min="0" className="w-full border border-state-attention-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand bg-white" value={billRs} onChange={e => setBillRs(e.target.value)} placeholder="0" />
                   </div>
                   {billPaise > 0 && tdsCalcError && (
-                    <p className="text-xs text-red-600">{tdsCalcError}</p>
+                    <p className="text-xs text-state-problem">{tdsCalcError}</p>
                   )}
                   {billPaise > 0 && tdsCalc && !tdsCalc.tds_applicable && (
                     <p className="text-xs text-ps-label">
@@ -661,11 +661,11 @@ export default function SuppliersPage() {
                       </div>
                       <div className="flex justify-between text-xs text-ps-label">
                         <span>TDS @ {tdsCalc.applicable_rate_pct}% (Section {tdsCalc.section}, FY {tdsCalc.fy})</span>
-                        <span className="font-medium text-red-600">- {fmtRs(tdsCalc.tds_paise)}</span>
+                        <span className="font-medium text-ps-body">- {fmtRs(tdsCalc.tds_paise)}</span>
                       </div>
                       <div className="flex justify-between text-xs font-semibold text-ps-ink border-t border-state-attention-border pt-1">
                         <span>Net Payment to Supplier</span>
-                        <span className="text-green-700">{fmtRs(billPaise - tdsCalc.tds_paise)}</span>
+                        <span className="text-ps-ink">{fmtRs(billPaise - tdsCalc.tds_paise)}</span>
                       </div>
                     </div>
                   )}

@@ -229,7 +229,13 @@ const HEX_BUDGET = 0;
 // and is one quiet chip (its red Expense and green Revenue said a problem and a go-ahead); a ledger's Dr/Cr side is said in words
 // and its balance is `ps-ink`; a posted entry, a balanced trial balance and "no issues found" are `ready`; the row's Approve & Post
 // is the brand primary (white on the old green-600 was 3.3:1); the Schedule III note is the quiet `brand-surface` panel.
-const NAMED_COLOUR_BUDGET = 3010;
+// 3,010 → 2,864 ON 10-12-2026, the firm's own Accounting screens (146 sites, POST-A-143), the same rules: a decorative icon tile is
+// the brand chip, as `components/stat-card.tsx` already records (four tiles in four hues is the multi-accent pattern), and an icon
+// that means "due" or "overdue" is `attention`; receivables ageing is a LADDER and wears `sev.*` (current ok, then medium, high and
+// critical, the oldest bucket critical with its border); a budget's favourable variance is `ready` and an adverse one `attention`;
+// actual revenue and expenses and a profit or loss are money; Lock Year is the brand primary, not a red button, because locking a
+// year is a deliberate close and not a failure; a category chip (loan type, the budget's account group) is the quiet grey.
+const NAMED_COLOUR_BUDGET = 2864;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
@@ -737,6 +743,10 @@ test("money direction is used where money has a direction", () => {
     "components/accounting/CashFlowSectionBlock.tsx",
     // An exchange revaluation's gain or loss on a foreign-currency balance: a movement of value, never a state.
     "components/accounting/FxRevaluationPanel.tsx",
+    // The firm's budget against actuals (actual revenue, actual expenses, a budgeted or actual profit or loss) and the Schedule III
+    // statement's profit before tax.
+    "app/accounting/budget/page.tsx",
+    "app/accounting/schedule-iii/page.tsx",
   ];
   const stray = BODIES
     .filter(({ file }) => !WHERE_MONEY_MOVES.some((p) => file.includes(p)))

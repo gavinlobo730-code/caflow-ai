@@ -240,13 +240,13 @@ function SectionTable({ section, showPrior }: { section: ScheduleSection; showPr
           )}
         </div>
       ))}
-      <div className="flex items-baseline px-4 py-2.5 bg-blue-50 font-semibold">
-        <span className="text-sm text-blue-900 flex-1">{section.totalLabel ?? `Total`}</span>
-        <span className="text-sm tabular-nums text-blue-700 w-36 text-right">
+      <div className="flex items-baseline px-4 py-2.5 bg-brand-surface font-semibold">
+        <span className="text-sm text-brand-dark flex-1">{section.totalLabel ?? `Total`}</span>
+        <span className="text-sm tabular-nums text-brand w-36 text-right">
           {formatPaise(section.total_paise)}
         </span>
         {showPrior && (
-          <span className="text-sm tabular-nums text-blue-500 w-36 text-right">
+          <span className="text-sm tabular-nums text-ps-label w-36 text-right">
             {amount(section.prior_total_paise)}
           </span>
         )}
@@ -277,7 +277,7 @@ function GrandTotal({ label, paise, prior, showPrior }: {
       <span className="text-sm flex-1">{label}</span>
       <span className="text-sm tabular-nums w-36 text-right">{formatPaise(paise)}</span>
       {showPrior && (
-        <span className="text-sm tabular-nums text-blue-200 w-36 text-right">{amount(prior)}</span>
+        <span className="text-sm tabular-nums text-brand-light w-36 text-right">{amount(prior)}</span>
       )}
     </div>
   );
@@ -535,7 +535,7 @@ export default function ScheduleIIIPage() {
       {data && (
         <>
           {/* ── BALANCE SHEET ── */}
-          <Card className="print:shadow-none print:border-gray-300">
+          <Card className="print:shadow-none print:border-ps-border-strong">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">
                 Balance Sheet as at 31 March {Number(fy.start.split("-")[0]) + 1}
@@ -543,7 +543,7 @@ export default function ScheduleIIIPage() {
               <p className="text-xs text-ps-label">(Companies Act 2013, Schedule III, Part I)</p>
             </CardHeader>
             <CardContent className="pb-4 p-0">
-              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-gray-200">
+              <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-ps-border">
                 {/* Equity & Liabilities */}
                 <div>
                   <div className="px-4 py-3 border-b border-ps-border bg-ps-muted">
@@ -591,7 +591,7 @@ export default function ScheduleIIIPage() {
 
               {/* Balance check indicator */}
               {(bs?.totalAssets ?? 0) > 0 && (
-                <div className={`mx-4 mt-3 mb-4 px-4 py-2.5 rounded-lg text-xs flex items-center gap-2 font-medium print:hidden ${isBalanced ? "bg-green-50 text-green-700" : "bg-state-attention-surface text-state-attention"}`}>
+                <div className={`mx-4 mt-3 mb-4 px-4 py-2.5 rounded-lg text-xs flex items-center gap-2 font-medium print:hidden ${isBalanced ? "bg-state-ready-surface text-state-ready" : "bg-state-attention-surface text-state-attention"}`}>
                   {isBalanced
                     ? "Balance Sheet balances — Total Assets = Total Equity & Liabilities"
                     : <><AlertTriangle size={14} /> Balance Sheet does not balance — verify opening entries and retained earnings</>}
@@ -601,7 +601,7 @@ export default function ScheduleIIIPage() {
           </Card>
 
           {/* ── PROFIT & LOSS ── */}
-          <Card className="print:shadow-none print:border-gray-300">
+          <Card className="print:shadow-none print:border-ps-border-strong">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">
                 Statement of Profit & Loss for the year ended 31 March {Number(fy.start.split("-")[0]) + 1}
@@ -628,7 +628,7 @@ export default function ScheduleIIIPage() {
               <div className="mx-4 mb-4 mt-2 border border-ps-border rounded-lg overflow-hidden">
                 <div className="flex items-baseline px-4 py-2.5 bg-ps-bg border-b border-ps-border">
                   <span className="text-sm font-semibold text-ps-ink flex-1">Profit Before Tax (I - II)</span>
-                  <span className={`text-sm tabular-nums font-bold w-36 text-right ${(pl?.profitBeforeTax ?? 0) >= 0 ? "text-green-700" : "text-state-problem"}`}>
+                  <span className={`text-sm tabular-nums font-bold w-36 text-right ${(pl?.profitBeforeTax ?? 0) >= 0 ? "text-money-in" : "text-money-negative"}`}>
                     {amount(pl?.profitBeforeTax ?? 0)}
                   </span>
                   {showPrior && (
