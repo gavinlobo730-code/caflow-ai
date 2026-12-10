@@ -285,7 +285,7 @@ function UploadDocButton({ noticeId, field, label, currentPath, onUploaded }: {
   return (
     <div className="flex items-center gap-1">
       {currentPath ? (
-        <button onClick={handleDownload} disabled={opening} className="flex items-center gap-1 text-xs text-blue-600 hover:underline disabled:opacity-50">
+        <button onClick={handleDownload} disabled={opening} className="flex items-center gap-1 text-xs text-link hover:underline disabled:opacity-50">
           <Download size={11} /> {label}
         </button>
       ) : (

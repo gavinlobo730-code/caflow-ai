@@ -682,7 +682,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
                                 type="button"
                                 onClick={() => setAccessFor(member.id)}
                                 title={`Set what ${member.full_name} sees on the menu and can open`}
-                                className="inline-flex items-center gap-0.5 text-xs text-blue-700 hover:underline"
+                                className="inline-flex items-center gap-0.5 text-xs text-link hover:underline"
                               >
                                 <SlidersHorizontal className="w-3 h-3" />
                                 Edit
@@ -1054,7 +1054,7 @@ export default function TeamPage() {
           onClick={() => setActiveTab("members")}
           className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${
             activeTab === "members"
-              ? "border-brand text-blue-600"
+              ? "border-brand text-brand"
               : "border-transparent text-ps-label hover:text-ps-body"
           }`}
         >
@@ -1064,7 +1064,7 @@ export default function TeamPage() {
           onClick={() => setActiveTab("permissions")}
           className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px flex items-center gap-1.5 ${
             activeTab === "permissions"
-              ? "border-brand text-blue-600"
+              ? "border-brand text-brand"
               : "border-transparent text-ps-label hover:text-ps-body"
           }`}
         >

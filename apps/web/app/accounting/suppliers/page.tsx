@@ -492,7 +492,7 @@ export default function SuppliersPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 flex gap-2 justify-end">
-                      <button onClick={() => openEdit(v)} className="text-xs text-blue-600 hover:underline">Edit</button>
+                      <button onClick={() => openEdit(v)} className="text-xs text-link hover:underline">Edit</button>
                       <Button variant="plain" size="none" spinner={false}
                         onClick={() => toggleActive(v)}
                         disabled={busyId === v.id}

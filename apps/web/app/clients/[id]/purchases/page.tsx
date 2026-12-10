@@ -736,7 +736,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
               onClick={(e) => { e.stopPropagation(); viewAttachment(b.id); }}
               title="View attached invoice"
               aria-label="View attached invoice"
-              className="text-ps-hint hover:text-blue-600"
+              className="text-ps-hint hover:text-link"
             >
               <Paperclip size={11} />
             </button>
@@ -1015,7 +1015,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           <div className="flex items-center justify-end gap-2">
             {b.status === "draft" && (
               <Button variant="plain" size="none" onClick={() => handleReceive(b.id)} disabled={receivingId === b.id}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline">
+                className="text-xs text-link hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline">
                 <CheckCircle size={11} /> {receivingId === b.id ? "Receiving…" : "Receive"}
               </Button>
             )}

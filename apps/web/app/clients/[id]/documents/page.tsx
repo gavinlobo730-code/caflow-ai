@@ -300,14 +300,14 @@ export default function DocumentsPage() {
                         <div className="flex items-center gap-2 flex-wrap">
                           <button disabled={actionInFlight}
                             onClick={() => handleDownloadDocument(doc)}
-                            className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                            className="flex items-center gap-1 text-xs text-link hover:underline"
                           >
                             <Download size={12} /> Download
                           </button>
                           {versionCount > 1 && (
                             <button
                               onClick={() => handleViewVersionHistory(docLabel(doc))}
-                              className="flex items-center gap-1 text-xs text-blue-600 hover:underline"
+                              className="flex items-center gap-1 text-xs text-link hover:underline"
                             >
                               History
                             </button>

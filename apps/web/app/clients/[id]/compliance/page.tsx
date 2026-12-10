@@ -903,7 +903,7 @@ export default function CompliancePage() {
                       {c.filing_status !== "filed" && c.filing_status !== "na" && (
                         <button
                           onClick={() => { setFilingError(null); setMarkFiled({ id: c.id, arn: c.arn_number ?? "" }); }}
-                          className="text-xs text-blue-600 hover:underline flex items-center gap-1"
+                          className="text-xs text-link hover:underline flex items-center gap-1"
                         >
                           <CheckCircle size={12} /> Mark Filed
                         </button>
@@ -911,7 +911,7 @@ export default function CompliancePage() {
                       {c.filing_status === "filed" && canReopen && reopenRule.types.includes(c.compliance_type) && (
                         <button
                           onClick={() => { setReopenError(null); setReopenId(c.id); }}
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-link hover:underline"
                         >
                           Reopen
                         </button>
@@ -919,7 +919,7 @@ export default function CompliancePage() {
                       {c.filing_status !== "filed" && canReopen && reopenRule.notRequirableTypes.includes(c.compliance_type) && (
                         <button
                           onClick={() => { setRequiredError(null); setRequiredForm({ id: c.id, required: c.filing_status === "na" }); }}
-                          className="text-xs text-blue-600 hover:underline"
+                          className="text-xs text-link hover:underline"
                         >
                           {c.filing_status === "na" ? "Required again"
                             : NO_TAX_DEDUCTED_TYPES.includes(c.compliance_type) ? "No tax deducted" : "Not required"}

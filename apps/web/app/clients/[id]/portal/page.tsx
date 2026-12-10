@@ -242,7 +242,7 @@ export default function PortalPage() {
           <code className="text-xs text-ps-label flex-1 break-all">{portalUrl}</code>
           <button
             onClick={() => navigator.clipboard.writeText(portalUrl)}
-            className="shrink-0 text-ps-hint hover:text-blue-600"
+            className="shrink-0 text-ps-hint hover:text-link"
             title="Copy URL"
           >
             <Copy className="w-4 h-4" />

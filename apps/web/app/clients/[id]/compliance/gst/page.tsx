@@ -1586,7 +1586,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                                   gstin: (computeResult.gstin as string | undefined) || undefined,
                                   line: drill, label, expected: total,
                                 })}
-                                className="text-blue-700 hover:underline text-left"
+                                className="text-link hover:underline text-left"
                               >
                                 {label} →
                               </button>
@@ -2598,7 +2598,7 @@ export default function GSTWorkspacePage() {
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
               tab === t.id
-                ? "border-brand text-blue-700"
+                ? "border-brand text-brand"
                 : "border-transparent text-ps-label hover:text-ps-body"
             }`}>
             {t.label}

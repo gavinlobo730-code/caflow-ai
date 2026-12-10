@@ -516,7 +516,7 @@ export default function RecurringPage() {
                             {busy ? "Working…" : "Generate draft"}
                           </Button>
                         )}
-                        <button onClick={() => openEdit(t)} className="text-xs text-blue-600 hover:text-blue-800">
+                        <button onClick={() => openEdit(t)} className="text-xs text-link hover:text-link-hover">
                           Edit
                         </button>
                         <Button variant="plain" size="none"
@@ -615,7 +615,7 @@ export default function RecurringPage() {
                       <td className="px-5 py-2 text-xs">
                         {/* The entry the occurrence generated, on the journal entry's own screen (a draft opens for editing), and not the client's whole journal list (POST-A-395). */}
                         {r.journal_entry_id && historyClientId
-                          ? <Link href={journalEntryHref(historyClientId, r.journal_entry_id)} className="text-blue-600 hover:underline inline-flex items-center gap-1">
+                          ? <Link href={journalEntryHref(historyClientId, r.journal_entry_id)} className="text-link hover:underline inline-flex items-center gap-1">
                               Open <ExternalLink size={11} />
                             </Link>
                           : <span className="text-ps-disabled">—</span>}

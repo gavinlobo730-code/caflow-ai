@@ -261,7 +261,7 @@ export function SalaryWorksheet({
                 </button>
               </div>
             ))}
-            <button type="button" className="text-2xs text-blue-600 inline-flex items-center gap-1"
+            <button type="button" className="text-2xs text-link inline-flex items-center gap-1"
               onClick={() => upd(e.key, { perqs: [...e.perqs, { kind: "other", amount: "", description: "" }] })}>
               <Plus size={11} /> Add a perquisite
             </button>
@@ -289,7 +289,7 @@ export function SalaryWorksheet({
                 </button>
               </div>
             ))}
-            <button type="button" className="text-2xs text-blue-600 inline-flex items-center gap-1"
+            <button type="button" className="text-2xs text-link inline-flex items-center gap-1"
               onClick={() => upd(e.key, { esop: [...e.esop, { description: "", shares: "", fmv: "", price: "" }] })}>
               <Plus size={11} /> Add an exercise
             </button>
@@ -312,7 +312,7 @@ export function SalaryWorksheet({
                 </button>
               </div>
             ))}
-            <button type="button" className="text-2xs text-blue-600 inline-flex items-center gap-1"
+            <button type="button" className="text-2xs text-link inline-flex items-center gap-1"
               onClick={() => upd(e.key, { exempts: [...e.exempts, { kind: "gratuity_10_10", amount: "" }] })}>
               <Plus size={11} /> Add an exemption
             </button>

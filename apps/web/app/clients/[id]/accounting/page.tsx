@@ -684,7 +684,7 @@ function AccountingDashboard({
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
           <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">Recently Posted</p>
-            <button onClick={() => onNavigate("day-book")} className="text-xs text-blue-600 hover:underline">View all</button>
+            <button onClick={() => onNavigate("day-book")} className="text-xs text-link hover:underline">View all</button>
           </div>
           <table className="w-full text-xs">
             <tbody className="divide-y divide-ps-border">
@@ -1606,7 +1606,7 @@ function LedgerDrillDown({
       render: (l) => {
         const target = documentTarget(clientId, l);
         if (target) {
-          return <span className="text-blue-600 group-hover:underline whitespace-nowrap">{target.label} ↗</span>;
+          return <span className="text-link group-hover:underline whitespace-nowrap">{target.label} ↗</span>;
         }
         const why = noRouteReason(l);
         return <span className="text-ps-hint whitespace-nowrap" title={why || undefined}>{sourceLabel(l.source_type)}</span>;
@@ -1624,7 +1624,7 @@ function LedgerDrillDown({
         {selectedAccount && (
           <button
             onClick={() => setEditing(true)}
-            className="ml-3 text-xs text-blue-600 hover:underline"
+            className="ml-3 text-xs text-link hover:underline"
           >
             Edit
           </button>
@@ -1651,7 +1651,7 @@ function LedgerDrillDown({
             <DateInput aria-label="Ledger to" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={(v) => setEndDate(v)}
               className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
           </div>
-          <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-blue-600 hover:underline pb-1.5">
+          <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-link hover:underline pb-1.5">
             Reset to FY {financialYear}
           </button>
           {loading && <RefreshCw size={13} className="animate-spin text-ps-hint mb-1.5" />}
@@ -2007,7 +2007,7 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
                     className={derived ? "bg-ps-bg" : "hover:bg-ps-bg cursor-pointer"}
                     onClick={derived ? undefined : () => onDrillDown(r.account_id)}>
                   <td className={`px-4 py-2 font-mono text-ps-label${periodic ? "" : " max-sm:hidden"}`}>{r.account_code}</td>
-                  <td className={`px-3 py-2 font-medium text-ps-ink max-sm:px-2 ${derived ? "italic" : "hover:text-blue-700 hover:underline"}`}>
+                  <td className={`px-3 py-2 font-medium text-ps-ink max-sm:px-2 ${derived ? "italic" : "hover:text-link hover:underline"}`}>
                     {r.account_name}
                     {!periodic && (r.account_code || r.account_type) && (
                       <span className="sm:hidden mt-0.5 block text-3xs font-normal not-italic text-ps-hint">
@@ -2020,8 +2020,8 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-hint">{(r.opening_credit_paise ?? 0) > 0 ? fmt(r.opening_credit_paise!) : "—"}</td>}
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-label">{(r.period_debit_paise ?? 0) > 0 ? fmt(r.period_debit_paise!) : "—"}</td>}
                   {periodic && <td className="px-3 py-2 text-right font-mono text-ps-label">{(r.period_credit_paise ?? 0) > 0 ? fmt(r.period_credit_paise!) : "—"}</td>}
-                  <td className={`px-3 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_debit_paise > 0 ? fmt(r.total_debit_paise) : "—"}</td>
-                  <td className={`px-4 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-blue-700 hover:underline"}`}>{r.total_credit_paise > 0 ? fmt(r.total_credit_paise) : "—"}</td>
+                  <td className={`px-3 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-link hover:underline"}`}>{r.total_debit_paise > 0 ? fmt(r.total_debit_paise) : "—"}</td>
+                  <td className={`px-4 py-2 text-right font-mono text-ps-body max-sm:px-2 ${derived ? "" : "hover:text-link hover:underline"}`}>{r.total_credit_paise > 0 ? fmt(r.total_credit_paise) : "—"}</td>
                 </tr>
                 );
               })}
@@ -2775,8 +2775,8 @@ function PLSection({
       </tr>
       {open && drawn.map((item) => (
         <tr key={item.account_id} className="text-ps-hint hover:bg-ps-bg cursor-pointer" onClick={() => onDrillDown(item.account_id)}>
-          <td className="px-5 py-1.5 pl-14 hover:text-blue-700 hover:underline">{item.account_name}</td>
-          {columnMaps.map((m, i) => <td key={i} className="px-4 py-1.5 text-right font-mono hover:text-blue-700 hover:underline">{fmt(m.get(item.account_id) ?? 0)}</td>)}
+          <td className="px-5 py-1.5 pl-14 hover:text-link hover:underline">{item.account_name}</td>
+          {columnMaps.map((m, i) => <td key={i} className="px-4 py-1.5 text-right font-mono hover:text-link hover:underline">{fmt(m.get(item.account_id) ?? 0)}</td>)}
         </tr>
       ))}
     </>
@@ -3171,8 +3171,8 @@ function BSSectionRows({
         const drillable = isDrillableAccount(item.account_id);
         return (
           <tr key={item.account_id} className={drillable ? "text-ps-hint hover:bg-ps-bg cursor-pointer" : "text-ps-hint"} onClick={drillable ? () => onDrillDown(item.account_id) : undefined}>
-            <td className={`px-5 py-1.5 pl-14 ${drillable ? "hover:text-blue-700 hover:underline" : ""}`}>{item.account_name}</td>
-            {columnMaps.map((m, i) => <td key={i} className={`px-4 py-1.5 text-right font-mono ${drillable ? "hover:text-blue-700 hover:underline" : ""}`}>{fmt(m.get(item.account_id) ?? 0)}</td>)}
+            <td className={`px-5 py-1.5 pl-14 ${drillable ? "hover:text-link hover:underline" : ""}`}>{item.account_name}</td>
+            {columnMaps.map((m, i) => <td key={i} className={`px-4 py-1.5 text-right font-mono ${drillable ? "hover:text-link hover:underline" : ""}`}>{fmt(m.get(item.account_id) ?? 0)}</td>)}
           </tr>
         );
       })}
@@ -4510,7 +4510,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
                           setOpeningReport(false);
                         }
                       }}
-                      className="text-3xs text-blue-600 hover:underline flex items-center gap-1 disabled:opacity-50"
+                      className="text-3xs text-link hover:underline flex items-center gap-1 disabled:opacity-50"
                     >
                       <Download size={10} /> Download
                     </button>

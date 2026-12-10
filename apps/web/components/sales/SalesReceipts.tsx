@@ -309,7 +309,7 @@ export default function Receipts({
         rowActions={(r) => !r.is_reversed && (
           <div className="flex items-center gap-3">
             <button onClick={() => setAllocating(r)}
-              className="text-2xs text-blue-600 hover:text-blue-800 hover:underline">
+              className="text-2xs text-link hover:text-link-hover hover:underline">
               Apply
             </button>
             {mayReverse && (

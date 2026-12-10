@@ -180,7 +180,7 @@ export default function FilingSeasonPage() {
                         {r.net_payable_paise == null ? "—" : `${formatPaise(Math.abs(Number(r.net_payable_paise)))}${r.is_refund ? " refund" : ""}`}
                       </td>
                       <td className="px-3 py-2 text-xs">
-                        <Link href={`/clients/${r.client_id}/tax/computation`} className="text-blue-600 hover:underline">Open</Link>
+                        <Link href={`/clients/${r.client_id}/tax/computation`} className="text-link hover:underline">Open</Link>
                       </td>
                     </tr>
                   ))}

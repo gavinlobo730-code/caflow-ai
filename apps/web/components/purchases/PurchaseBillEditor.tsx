@@ -1811,7 +1811,7 @@ export function PurchaseBillEditor({
             </table>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <button type="button" onClick={addLine} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
+            <button type="button" onClick={addLine} className="inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
               <Plus size={13} /> Add line
             </button>
             {!isLocked && <span className="text-3xs text-ps-hint print:hidden">Ctrl+D (⌘D on a Mac) copies the line you are on.</span>}

@@ -258,7 +258,7 @@ export default function ScheduleIIIMappingPage() {
           </>
         }
         actions={
-          <Link href="/accounting/account-groups" className="text-xs text-blue-600 hover:underline">
+          <Link href="/accounting/account-groups" className="text-xs text-link hover:underline">
             View accounts →
           </Link>
         }

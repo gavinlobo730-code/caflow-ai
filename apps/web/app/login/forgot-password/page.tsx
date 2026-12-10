@@ -66,7 +66,7 @@ export default function ForgotPasswordPage() {
           </p>
           <Link
             href={backHref}
-            className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium mt-6"
+            className="inline-flex items-center gap-1.5 text-sm text-link hover:text-link-hover font-medium mt-6"
           >
             <ArrowLeft size={14} /> Back to sign in
           </Link>
@@ -113,7 +113,7 @@ export default function ForgotPasswordPage() {
           </form>
 
           <p className="text-center text-sm text-ps-hint mt-6">
-            <Link href={backHref} className="inline-flex items-center gap-1.5 text-blue-600 hover:text-blue-700 font-medium transition-colors">
+            <Link href={backHref} className="inline-flex items-center gap-1.5 text-link hover:text-link-hover font-medium transition-colors">
               <ArrowLeft size={14} /> Back to sign in
             </Link>
           </p>

@@ -1052,7 +1052,7 @@ export default function MCAPage() {
       <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((tab, i) => (
           <button key={tab} onClick={() => setActiveTab(i)}
-            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === i ? "border-brand text-blue-700" : "border-transparent text-ps-label hover:text-ps-body"}`}>
+            className={`px-3 py-2 text-sm font-medium border-b-2 transition-colors ${activeTab === i ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"}`}>
             {tab}
           </button>
         ))}
@@ -1117,7 +1117,7 @@ export default function MCAPage() {
               ) : f.status !== "Filed" ? (
                 <span className="inline-flex items-center gap-3">
                   {mayApprove ? (
-                    <button onClick={() => openMarkFiledModal(f)} className="text-xs text-blue-600 hover:text-blue-800 font-medium">Mark Filed</button>
+                    <button onClick={() => openMarkFiledModal(f)} className="text-xs text-link hover:text-link-hover font-medium">Mark Filed</button>
                   ) : permissionsRead ? (
                     <span className="text-xs text-ps-label">Recording the filing needs permission to approve MCA filings, so the button is not shown to you</span>
                   ) : null}

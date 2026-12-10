@@ -333,7 +333,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                   <td className="px-3 py-2.5 text-right font-mono text-money-in">{fmt(s.total_credits_paise)}</td>
                   <td className="px-3 py-2.5 text-right font-mono text-money-out">{fmt(s.total_debits_paise)}</td>
                   <td className="px-4 py-2.5">
-                    <button onClick={() => selectedStmt === s.id ? setSelectedStmt(null) : openStatement(s.id)} className="text-xs text-blue-600 hover:underline">
+                    <button onClick={() => selectedStmt === s.id ? setSelectedStmt(null) : openStatement(s.id)} className="text-xs text-link hover:underline">
                       {selectedStmt === s.id ? "Hide" : "View"} ({s.row_count} txns)
                     </button>
                     <Button variant="plain" size="none"

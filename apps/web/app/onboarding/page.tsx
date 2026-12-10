@@ -984,7 +984,7 @@ export default function OnboardingPage() {
                       type="button"
                       onClick={resendReauthCode}
                       disabled={actionInFlight}
-                      className="text-sm text-blue-700 hover:text-blue-900 hover:underline disabled:opacity-50"
+                      className="text-sm text-link hover:text-link-hover hover:underline disabled:opacity-50"
                     >
                       Resend code
                     </button>

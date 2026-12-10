@@ -816,7 +816,7 @@ export default function MigrationPage() {
         <div className="bg-white rounded-xl border border-red-100 text-center py-16 space-y-2">
           <Database size={28} className="text-red-200 mx-auto" />
           <p className="text-sm text-ps-label">Couldn&apos;t load your migration jobs.</p>
-          <button onClick={load} className="text-xs text-blue-600 hover:underline">Try again</button>
+          <button onClick={load} className="text-xs text-link hover:underline">Try again</button>
         </div>
       ) : jobs.length === 0 ? (
         <div className="bg-white rounded-xl border border-ps-border">

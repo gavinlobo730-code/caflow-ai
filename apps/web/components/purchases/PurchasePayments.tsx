@@ -741,12 +741,12 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
         rowActions={(p) => !p.is_reversed && (
           <div className="flex items-center justify-end gap-3">
             <button onClick={() => setVoucherFor(p.id)}
-              className="text-2xs text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap">
+              className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
               Payment voucher
             </button>
             {unallocatedOf(p) > 0 && mayWriteBooks && (
               <button onClick={() => setAllocateFor(p)}
-                className="text-2xs text-blue-600 hover:text-blue-800 hover:underline whitespace-nowrap">
+                className="text-2xs text-link hover:text-link-hover hover:underline whitespace-nowrap">
                 Apply
               </button>
             )}

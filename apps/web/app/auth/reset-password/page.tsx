@@ -205,7 +205,7 @@ export default function ResetPasswordPage() {
           </p>
           <Link
             href="/login/forgot-password"
-            className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium mt-6"
+            className="inline-flex items-center gap-1.5 text-sm text-link hover:text-link-hover font-medium mt-6"
           >
             Request a new link <ArrowRight size={14} />
           </Link>

@@ -389,7 +389,7 @@ export default function RisksPage() {
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <AlertCircle className="h-10 w-10 text-red-600 mb-3" />
           <p className="text-sm font-medium text-state-problem">{pageError}</p>
-          <button onClick={loadData} className="mt-3 text-xs text-blue-600 hover:underline">Retry</button>
+          <button onClick={loadData} className="mt-3 text-xs text-link hover:underline">Retry</button>
         </div>
       ) : (
         <>

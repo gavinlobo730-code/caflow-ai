@@ -492,7 +492,7 @@ export default function WhatsAppPage() {
             onClick={() => setActiveTab(tab)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors capitalize flex items-center gap-1.5 ${
               activeTab === tab
-                ? "border-brand text-blue-700"
+                ? "border-brand text-brand"
                 : "border-transparent text-ps-label hover:text-ps-body"
             }`}
           >
@@ -724,7 +724,7 @@ export default function WhatsAppPage() {
                 <div className="flex gap-2">
                   <button
                     onClick={selectAllClients}
-                    className="text-xs text-blue-600 hover:underline"
+                    className="text-xs text-link hover:underline"
                   >
                     All
                   </button>

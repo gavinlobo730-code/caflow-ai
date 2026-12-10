@@ -303,7 +303,7 @@ export default function DashboardContent() {
           </div>
           {loading ? <Skeleton className="h-5 w-10" /> : (
             <div>
-              <span className="text-xl font-bold text-ps-ink group-hover:text-blue-600 transition-colors">{kpis?.totalClients ?? 0}</span>
+              <span className="text-xl font-bold text-ps-ink group-hover:text-link transition-colors">{kpis?.totalClients ?? 0}</span>
               <span className="text-xs text-ps-hint ml-1.5">Clients</span>
             </div>
           )}
@@ -361,7 +361,7 @@ export default function DashboardContent() {
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Upcoming Deadlines</h2>
             </div>
-            <Link href="/deadlines" className="text-xs text-blue-600 hover:text-blue-500 font-medium flex items-center gap-1 transition-colors">
+            <Link href="/deadlines" className="text-xs text-link hover:text-link-hover font-medium flex items-center gap-1 transition-colors">
               View all <ChevronRight size={12} />
             </Link>
           </div>
@@ -424,7 +424,7 @@ export default function DashboardContent() {
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Recent Clients</h2>
             </div>
-            <Link href="/clients" className="text-xs text-blue-600 hover:text-blue-500 font-medium flex items-center gap-1 transition-colors">
+            <Link href="/clients" className="text-xs text-link hover:text-link-hover font-medium flex items-center gap-1 transition-colors">
               View all <ChevronRight size={12} />
             </Link>
           </div>
@@ -487,7 +487,7 @@ export default function DashboardContent() {
               </div>
               <h2 className="text-sm font-semibold text-ps-ink">Pending Tasks</h2>
             </div>
-            <Link href="/work" className="text-xs text-blue-600 hover:text-blue-500 font-medium flex items-center gap-1 transition-colors">
+            <Link href="/work" className="text-xs text-link hover:text-link-hover font-medium flex items-center gap-1 transition-colors">
               View all <ChevronRight size={12} />
             </Link>
           </div>
@@ -535,7 +535,7 @@ export default function DashboardContent() {
               <div className="px-5 py-10 text-center">
                 <CheckCircle2 size={24} className="text-gray-300 mx-auto mb-2" />
                 <p className="text-sm text-ps-hint">All caught up</p>
-                <Link href="/work" className="text-xs text-blue-600 font-medium mt-1 inline-block">View work queue →</Link>
+                <Link href="/work" className="text-xs text-link font-medium mt-1 inline-block">View work queue →</Link>
               </div>
             )}
           </div>

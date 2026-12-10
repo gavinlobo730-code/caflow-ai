@@ -296,7 +296,7 @@ export default function ClientDocumentsPage() {
           return (
             <button key={cat} onClick={() => setActiveCategory(cat)}
               className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-                activeCategory === cat ? "border-brand text-blue-600" : "border-transparent text-ps-label hover:text-ps-body"
+                activeCategory === cat ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"
               }`}>
               {cat} {count > 0 && <span className="ml-1 text-xs text-ps-hint">({count})</span>}
             </button>
@@ -312,7 +312,7 @@ export default function ClientDocumentsPage() {
         <div className="text-center py-12 text-ps-hint">
           <p className="text-sm">No documents in {activeCategory} category</p>
           <button onClick={() => setShowUpload(true)}
-            className="mt-3 text-xs text-blue-600 hover:underline">Upload one now</button>
+            className="mt-3 text-xs text-link hover:underline">Upload one now</button>
         </div>
       )}
 

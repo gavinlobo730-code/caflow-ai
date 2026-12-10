@@ -378,7 +378,7 @@ function TimelineEventRow({
         {event.action_label && event.action_url && (
           <a
             href={event.action_url}
-            className="text-3xs text-blue-600 hover:text-blue-800 underline underline-offset-2"
+            className="text-3xs text-link hover:text-link-hover underline underline-offset-2"
           >
             {event.action_label}
           </a>

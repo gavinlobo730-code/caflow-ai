@@ -1221,7 +1221,7 @@ function SalesInvoices({
               <Button variant="plain" size="none" spinner={false}
                 onClick={() => issueInvoice(inv.id)}
                 disabled={issuingId === inv.id}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
+                className="text-xs text-link hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
               >
                 {issuingId === inv.id ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle size={11} />} Issue
               </Button>
@@ -1384,7 +1384,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
                   <span className="font-mono text-ps-label">{fmt(l.amount_paise)}</span>
                   {gatewayOn && l.short_url && (l.displayed_status ?? l.status) !== "expired" && (
                     <div className="flex items-center gap-3">
-                      <button onClick={() => copy(l.short_url)} className="text-ps-label hover:text-indigo-600 flex items-center gap-1"><Copy size={11} /> Copy</button>
+                      <button onClick={() => copy(l.short_url)} className="text-ps-label hover:text-brand flex items-center gap-1"><Copy size={11} /> Copy</button>
                       <Button variant="plain" size="none" onClick={() => send(l.id)} disabled={busy} className="text-emerald-600 hover:underline flex items-center gap-1 disabled:opacity-50"><Send size={11} /> Email</Button>
                     </div>
                   )}

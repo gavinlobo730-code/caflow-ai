@@ -154,9 +154,9 @@ const STAGE_COLORS: Record<Stage, { bg: string; header: string; badge: string }>
     badge: "bg-violet-200 text-violet-800",
   },
   "Engagement Sent": {
-    bg: "bg-indigo-50",
-    header: "bg-indigo-100 border-indigo-200",
-    badge: "bg-indigo-200 text-indigo-800",
+    bg: "bg-brand-surface",
+    header: "bg-brand-surface border-brand-light",
+    badge: "bg-brand-light text-brand-dark",
   },
   "Engagement Signed": {
     bg: "bg-teal-50",

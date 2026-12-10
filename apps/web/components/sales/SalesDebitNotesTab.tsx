@@ -433,7 +433,7 @@ export default function SalesDebitNotes({
               <Button variant="plain" size="none" spinner={false}
                 onClick={() => issueDebitNote(dn.id)}
                 disabled={issuingId === dn.id}
-                className="text-xs text-blue-600 hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
+                className="text-xs text-link hover:underline flex items-center gap-1 disabled:opacity-50 disabled:no-underline"
               >
                 {issuingId === dn.id ? <Loader2 size={11} className="animate-spin" /> : <CheckCircle size={11} />} Issue
               </Button>

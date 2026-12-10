@@ -78,18 +78,18 @@ export function Gstr3bPeriodWindow({
   // the global during render, so the name is kept away from the component.
   if (!w || w.frequency !== "quarterly") return null;
   return (
-    <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-3 text-sm space-y-1">
-      <p className="font-medium text-indigo-900">
+    <div className="rounded-lg border border-brand-light bg-brand-surface p-3 text-sm space-y-1">
+      <p className="font-medium text-ps-ink">
         Quarterly return (QRMP) — {w.label}
       </p>
-      <p className="text-2xs text-indigo-800">
+      <p className="text-2xs text-brand">
         This registration furnishes quarterly under CGST Rule 61A, so the
         figures above cover {w.start} to {w.end} — {w.months_covered} months,
         not one. It is stored and locked under period {w.key}, the quarter&apos;s
         first month.
       </p>
       {monthsWithout2b.length > 0 && (
-        <p className="text-2xs text-indigo-800 border-t border-indigo-200 pt-1">
+        <p className="text-2xs text-brand border-t border-brand-light pt-1">
           No GSTR-2B has been reconciled for {monthsWithout2b.join(", ")}. A
           quarter has one 2B per month and the Rule 36(4) ceiling is built from
           the ones on file, so the credit available above is short by whatever

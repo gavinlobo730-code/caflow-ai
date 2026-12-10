@@ -319,7 +319,7 @@ export default function AccountGroupsPage() {
                           <td className="px-3 py-2 text-ps-hint">{acc.account_subtype ?? "—"}</td>
                           <td className="px-5 py-2 text-right">
                             <Can resource="accounting" action="write">
-                              <button onClick={() => setEditing(acc)} className="text-2xs text-blue-600 hover:underline">Edit</button>
+                              <button onClick={() => setEditing(acc)} className="text-2xs text-link hover:underline">Edit</button>
                             </Can>
                           </td>
                         </tr>

@@ -520,7 +520,7 @@ export default function DocumentsPage() {
               onClick={() => handleDownload(doc)}
               disabled={downloading !== null}
               title="Download"
-              className="rounded p-1.5 text-ps-hint hover:bg-ps-muted hover:text-blue-600 disabled:opacity-50"
+              className="rounded p-1.5 text-ps-hint hover:bg-ps-muted hover:text-link disabled:opacity-50"
             >
               <Download size={15} />
             </button>

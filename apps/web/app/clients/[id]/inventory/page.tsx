@@ -389,10 +389,10 @@ export default function InventoryPage() {
         mayWriteBooks && <span className="flex items-center justify-end gap-2 whitespace-nowrap">
           <button
             onClick={(e) => { e.stopPropagation(); setRowAction({ item: i, kind: "adjust" }); }}
-            className="text-2xs text-blue-600 hover:underline">Adjust</button>
+            className="text-2xs text-link hover:underline">Adjust</button>
           <button
             onClick={(e) => { e.stopPropagation(); setRowAction({ item: i, kind: "writedown" }); }}
-            className="text-2xs text-blue-600 hover:underline">Write down</button>
+            className="text-2xs text-link hover:underline">Write down</button>
         </span>
       ) },
   ];
@@ -463,7 +463,7 @@ export default function InventoryPage() {
               className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
           </div>
           {asAt ? (
-            <button onClick={() => setAsAt("")} className="text-xs text-blue-600 hover:underline pb-2">
+            <button onClick={() => setAsAt("")} className="text-xs text-link hover:underline pb-2">
               Show today
             </button>
           ) : null}
@@ -714,7 +714,7 @@ function StockLedgerDrillDown({
             <DateInput aria-label="Stock ledger to" anchor={startDate || null} notBefore={startDate || null} value={endDate} onChange={(v) => setEndDate(v)}
               className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
           </div>
-          <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-blue-600 hover:underline pb-1.5">
+          <button onClick={() => { setStartDate(fyRange.start); setEndDate(fyRange.end); }} className="text-xs text-link hover:underline pb-1.5">
             Reset to FY {financialYear}
           </button>
           {loading && <RefreshCw size={13} className="animate-spin text-ps-hint mb-1.5" />}

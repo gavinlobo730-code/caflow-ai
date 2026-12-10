@@ -827,7 +827,7 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
             </div>
             <button
               onClick={() => setLines([...lines, { ...BLANK_LINE }])}
-              className="mt-2 text-sm text-blue-600"
+              className="mt-2 text-sm text-link"
             >
               + Add line
             </button>

@@ -268,7 +268,7 @@ export default function ChecklistPage() {
                             placeholder="Add notes…"
                             autoFocus
                           />
-                          <Button variant="plain" size="none" onClick={() => saveNotes(item)} className="text-xs text-blue-600 hover:underline">Save</Button>
+                          <Button variant="plain" size="none" onClick={() => saveNotes(item)} className="text-xs text-link hover:underline">Save</Button>
                         </div>
                       ) : noteValue ? (
                         <p

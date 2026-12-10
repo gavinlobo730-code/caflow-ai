@@ -311,7 +311,7 @@ export default function BudgetPage() {
           {rows.length === 0 && !error && (
             <div className="text-center py-10 text-sm text-ps-hint">
               No Revenue or Expense accounts found for this client. Import accounts via{" "}
-              <Link href="/accounting/coa-import" className="text-blue-600 hover:underline">Import COA</Link>.
+              <Link href="/accounting/coa-import" className="text-link hover:underline">Import COA</Link>.
             </div>
           )}
         </>
@@ -418,7 +418,7 @@ function BudgetTable({
                     ) : (
                       <button
                         onClick={() => onStartEdit(row)}
-                        className="group/edit flex items-center gap-1 justify-end w-full text-ps-ink font-medium tabular-nums hover:text-blue-700"
+                        className="group/edit flex items-center gap-1 justify-end w-full text-ps-ink font-medium tabular-nums hover:text-link"
                         title="Click to edit budget"
                       >
                         {row.budget_paise === null ? (

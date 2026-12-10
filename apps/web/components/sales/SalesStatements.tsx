@@ -280,7 +280,7 @@ export default function Statements({ clientId }: { clientId: string }) {
                   <span className="text-3xs px-1.5 py-0.5 rounded-full bg-green-50 text-green-700 font-mono">
                     Credit: ₹{stmtRupees(credit.balance_paise)}
                   </span>
-                  <button onClick={openApplyModal} className="text-3xs text-blue-600 hover:text-blue-800 underline">Apply</button>
+                  <button onClick={openApplyModal} className="text-3xs text-link hover:text-link-hover underline">Apply</button>
                 </div>
               )}
             </div>

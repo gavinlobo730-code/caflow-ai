@@ -707,7 +707,7 @@ export default function ClientPortalPage() {
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
                   activeTab === tab.id
-                    ? "border-brand text-blue-700"
+                    ? "border-brand text-brand"
                     : "border-transparent text-ps-label hover:text-ps-body"
                 }`}
               >

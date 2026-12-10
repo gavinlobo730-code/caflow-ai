@@ -237,7 +237,7 @@ export default function ClientReportsPage() {
         <p className="text-2xs text-ps-label">
           Sharing a report with the client sends it to their portal — see{" "}
           <Link href={`/clients/${clientId}/accounting?tab=reports`}
-            className="text-blue-600 hover:underline font-medium">
+            className="text-link hover:underline font-medium">
             Export &amp; share
           </Link>
           . Reporting across clients (every client you can see) lives outside this workspace, under Reports in the main sidebar.

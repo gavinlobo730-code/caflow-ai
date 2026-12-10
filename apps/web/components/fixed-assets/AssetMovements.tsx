@@ -156,7 +156,7 @@ export function AssetMovements({ assetId, onMoved }: {
       <div className="flex items-center justify-between mb-2">
         <p className="font-medium text-ps-ink">Movements</p>
         {read.state === "ok" && !open && mayWriteBooks && (
-          <button type="button" onClick={openForm} className="text-2xs text-blue-600 hover:underline">Record a movement</button>
+          <button type="button" onClick={openForm} className="text-2xs text-link hover:underline">Record a movement</button>
         )}
       </div>
       <p role="status" className="text-2xs text-state-ready">{done ?? ""}</p>

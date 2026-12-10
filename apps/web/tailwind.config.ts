@@ -71,6 +71,28 @@ const config: Config = {
              nearest value. */
           surface: "#EFF6FF",
         },
+        /* ── Link ─────────────────────────────────────────────────────────────
+           ONE COLOUR FOR A LINK (POST-B-285, the owner's decision of 1-12-2026).
+           A link cannot be the navy: #182350 beside the ink #0D1635 reads as
+           body text, which is why G0 left the `text-blue-*` links alone. So a
+           link keeps the blue family under a name, and the 190-odd sites that
+           were a link or a button written as one (an `<a>`, a `<Link>`, a
+           button with an underline or a blue hover, "+ Add line") read it.
+           #1D4ED8 and not the #2563EB most of them wrote: #2563EB is 4.47:1
+           on `ps.hover` and 4.24:1 on `state.working-surface`, under WCAG
+           1.4.3's 4.5:1 on two surfaces a link sits on, while #1D4ED8 is at
+           least 5.49:1 on every surface in this file (6.70:1 on white). The
+           hover goes one step darker (#1E40AF, 7.15:1 or better). It is the
+           same value as `state.working` and means something else: a status
+           chip carries its surface, a link does not. ⚠️ A link INSIDE a
+           sentence still needs its underline: against `ps.body` the blue is
+           only 1.55:1, short of 1.4.1's 3:1, so colour alone does not mark it.
+           Blue that is not a link (a chip, a panel, an icon) is not this
+           token: those are the named-palette pass's (POST-A-143), by role. */
+        link: {
+          DEFAULT: "#1D4ED8",
+          hover:   "#1E40AF",
+        },
         gold: {
           DEFAULT: "#B9915E",
           surface: "#FEFAEF",

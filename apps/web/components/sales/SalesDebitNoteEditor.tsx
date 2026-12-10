@@ -595,7 +595,7 @@ export function SalesDebitNoteEditor({
               </tbody>
             </table>
           </div>
-          <button type="button" onClick={addLine} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
+          <button type="button" onClick={addLine} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-link hover:text-link-hover disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
             <Plus size={13} /> Add line
           </button>
           </fieldset>

@@ -256,7 +256,7 @@ export function SalesDebitNoteViewDrawer({
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-semibold text-ps-body">Accounting</h4>
               {posted && (
-                <button onClick={openJournal} className="text-2xs text-blue-600 hover:underline flex items-center gap-1">
+                <button onClick={openJournal} className="text-2xs text-link hover:underline flex items-center gap-1">
                   <BookOpen size={11} /> View Journal {showJournal ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
                 </button>
               )}

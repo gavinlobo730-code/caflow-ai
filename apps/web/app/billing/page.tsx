@@ -314,7 +314,7 @@ export default function BillingPage() {
         {TABS.map(t => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
-              tab === t.id ? "border-brand text-blue-600" : "border-transparent text-ps-label hover:text-ps-body"
+              tab === t.id ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-body"
             }`}>
             {t.label}
           </button>
@@ -489,7 +489,7 @@ export default function BillingPage() {
                       <td className="px-4 py-3">
                         <button onClick={() => handleDownloadPdf(inv.id)} disabled={downloadingId === inv.id}
                           title="Download PDF"
-                          className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50">
+                          className="flex items-center gap-1 text-xs text-link hover:text-link-hover font-medium disabled:opacity-50">
                           <Download size={13} /> {downloadingId === inv.id ? "Downloading…" : "PDF"}
                         </button>
                       </td>

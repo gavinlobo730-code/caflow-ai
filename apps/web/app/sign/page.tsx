@@ -219,7 +219,7 @@ export default function SignPage() {
                         type="checkbox"
                         checked={consent}
                         onChange={(e) => setConsent(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-brand"
+                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
                       />
                       <span>
                         I, the person named above, have read and <strong>accept the terms</strong> of

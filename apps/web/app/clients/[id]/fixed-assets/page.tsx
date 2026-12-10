@@ -315,7 +315,7 @@ export default function FixedAssetsPage() {
               onClick={() => setTab(t.id)}
               className={`px-4 py-3 text-xs font-medium border-b-2 transition-colors ${
                 tab === t.id
-                  ? "border-brand text-blue-600"
+                  ? "border-brand text-brand"
                   : "border-transparent text-ps-label hover:text-ps-ink"
               }`}
             >
@@ -553,7 +553,7 @@ function RegisterTab({ clientId, openDoc }:
                         <>
                           <button
                             onClick={() => setCorrecting(a)}
-                            className="text-2xs text-blue-600 hover:underline"
+                            className="text-2xs text-link hover:underline"
                           >
                             Correct
                           </button>
@@ -1697,7 +1697,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
                       onClick={() => toggleLife(r.asset_id)}
                       aria-expanded={lifeOpen === r.asset_id}
                       aria-controls={`remaining-life-${r.asset_id}`}
-                      className="mt-1 inline-flex items-center gap-1 text-3xs font-normal text-blue-600 hover:underline"
+                      className="mt-1 inline-flex items-center gap-1 text-3xs font-normal text-link hover:underline"
                     >
                       {lifeOpen === r.asset_id ? <ChevronDown className="h-3 w-3" aria-hidden /> : <ChevronRight className="h-3 w-3" aria-hidden />}
                       Remaining life
@@ -1720,7 +1720,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
                         <Button variant="plain" size="none"
                           onClick={() => postDepreciation(r.asset_id)}
                           disabled={posting === r.asset_id}
-                          className="text-xs text-blue-600 hover:underline disabled:opacity-50"
+                          className="text-xs text-link hover:underline disabled:opacity-50"
                         >
                           {posting === r.asset_id ? "Posting…" : `Post ${period}`}
                         </Button>
@@ -2159,25 +2159,25 @@ function DisposalTab({ clientId }: { clientId: string }) {
               pays over. The server computes all of it; nothing here derives a
               rupee. */}
           {preview?.section_18_6?.applies && (
-            <div className="rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-3 text-xs space-y-2">
-              <p className="font-semibold text-indigo-900">
+            <div className="rounded-lg border border-brand-light bg-brand-surface px-4 py-3 text-xs space-y-2">
+              <p className="font-semibold text-ps-ink">
                 CGST Act s.18(6) — the higher of the reduced credit and the tax on the sale
               </p>
               {preview.section_18_6.credit_taken.total_paise > 0 && (
-                <div className="flex justify-between text-indigo-900">
+                <div className="flex justify-between text-ps-ink">
                   <span>Input tax credit taken on this asset</span>
                   <span className="font-mono">{fmt(preview.section_18_6.credit_taken.total_paise)}</span>
                 </div>
               )}
-              <table className="w-full text-2xs text-indigo-900">
+              <table className="w-full text-2xs text-ps-ink">
                 <tbody>
                   {preview.section_18_6.readings.map(r => (
                     <tr key={r.reading} className="align-top">
                       <td className="py-0.5 pr-2">{RULE_LABEL[r.reading] ?? r.reading}</td>
-                      <td className="py-0.5 pr-2 text-indigo-700">{r.working}</td>
+                      <td className="py-0.5 pr-2 text-brand">{r.working}</td>
                       <td className="py-0.5 text-right font-mono">
                         {fmt(r.amount_payable.total_paise)}
-                        <span className="ml-1 text-indigo-600">
+                        <span className="ml-1 text-brand">
                           ({r.basis === "reduced_credit" ? "reduced credit" : "tax on the sale"})
                         </span>
                       </td>
@@ -2186,14 +2186,14 @@ function DisposalTab({ clientId }: { clientId: string }) {
                 </tbody>
               </table>
               {!preview.section_18_6.readings_agree && (
-                <p className="text-2xs text-indigo-800 border-t border-indigo-200 pt-1">
+                <p className="text-2xs text-brand border-t border-brand-light pt-1">
                   The two readings differ. The disposal posts the tax on the
                   transaction value only; the excess under whichever reading you
                   follow is raised separately.
                 </p>
               )}
               {preview.section_18_6.caveats.map((c, i) => (
-                <p key={i} className="text-2xs text-indigo-800">{c}</p>
+                <p key={i} className="text-2xs text-brand">{c}</p>
               ))}
               {preview.section_18_6.gaps.map((g, i) => (
                 <p key={i} className="text-2xs text-amber-800">{g}</p>
