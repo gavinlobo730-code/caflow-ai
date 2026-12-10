@@ -88,7 +88,8 @@ function StatusBadge({ status }: { status: AISLine["status"] }) {
   if (status === "matched")
     return <span className={`${base} bg-state-ready-surface text-state-ready`}><CheckCircle2 className="w-3 h-3" /> Agreed</span>;
   if (status === "explained")
-    return <span className={`${base} bg-blue-100 text-blue-700`}><CheckCircle2 className="w-3 h-3" /> Explained</span>;
+    // Settled by the CA's recorded reason rather than by agreeing: `done`, kept for the record. Agreed is `ready`.
+    return <span className={`${base} bg-state-done-surface text-state-done`}><CheckCircle2 className="w-3 h-3" /> Explained</span>;
   if (status === "not_in_books")
     return <span className={`${base} bg-state-problem-surface text-state-problem`}><AlertCircle className="w-3 h-3" /> Not in books</span>;
   if (status === "amount_mismatch")

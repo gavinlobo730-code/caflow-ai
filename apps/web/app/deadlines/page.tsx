@@ -18,6 +18,7 @@ import { formatDate } from "@/lib/services/formatting";
 import { addDaysISO } from "@/lib/sales/dateMath";
 import { todayIstISO } from "@/lib/dates/format";
 import { isOverdue, isUpcoming } from "@/lib/compliance/overdue";
+import { isPayrollDeposit } from "@/lib/compliance/calendarGroups";
 import { describeFilingOutcome } from "@/lib/compliance/filingOutcome";
 import { formatRangeLabel } from "@/lib/dates/periods";
 import { getComplianceCalendar, getReopenRule, markFiled as markObligationFiled, reopenObligation, setObligationRequired } from "@/lib/data/compliance";
@@ -49,13 +50,13 @@ function personLabel(id: string | null | undefined, name: string | null | undefi
 function matchesUrlType(complianceType: string, urlType: string): boolean {
   if (urlType === "TDS") return complianceType.startsWith("TDS") || complianceType === "TCS_RETURN";
   if (urlType === "MCA") return complianceType.startsWith("MCA");
-  // The three monthly payroll DEPOSITS — EPF, ESI and salary TDS. Grouped by
-  // the suffix rather than a list, because they are the only obligations that
-  // are a payment to an authority rather than a return, and nothing else in the
-  // set ends this way. TDS_SALARY_DEPOSIT is deliberately caught by the "TDS"
-  // group as well: it genuinely is TDS, and a CA filtering to TDS should see
-  // what they owe as well as what they file.
-  if (urlType === "PAYROLL") return complianceType.endsWith("_DEPOSIT");
+  // The three monthly payroll DEPOSITS — EPF, ESI and salary TDS — asked of the one
+  // rule the calendar names them by. A deposit of non-salary TDS ends the same way and
+  // is owed by a TDS engagement, so it is not payroll; the "TDS" group finds it by its
+  // prefix. TDS_SALARY_DEPOSIT is deliberately caught by the "TDS" group as well: it
+  // genuinely is TDS, and a CA filtering to TDS should see what they owe as well as
+  // what they file.
+  if (urlType === "PAYROLL") return isPayrollDeposit(complianceType);
   return complianceType === urlType;
 }
 

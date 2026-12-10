@@ -41,7 +41,8 @@ const DEFAULT_WINDOW = 100;
 const STATUS_COLOR: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
   generated: "bg-state-ready-surface text-state-ready",
-  cancelled: "bg-state-problem-surface text-state-problem",
+  // A cancelled IRN is a settled fact, not a failure: `done`, as a cancelled invoice is.
+  cancelled: "bg-state-done-surface text-state-done",
 };
 
 /** A treatment code the browser can name, or null: an unknown code is not guessed at. */
