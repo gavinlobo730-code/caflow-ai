@@ -273,14 +273,14 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
 
       {msg && !showForm && (
         <div className={`rounded-lg px-3 py-2 text-xs ${msg.type === "ok"
-          ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+          ? "bg-state-ready-surface border border-state-ready-border text-state-ready"
           : "bg-state-problem-surface border border-state-problem-border text-state-problem"}`}>
           {msg.text}
         </div>
       )}
 
       {loadFailed && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-amber-900 flex gap-2">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-state-attention flex gap-2">
           <AlertTriangle size={13} className="shrink-0 mt-0.5" />
           <span>The opening documents could not be read, so nothing below is the whole of them. Reload before adding one.</span>
         </div>
@@ -310,7 +310,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
           Which of the two is the mistake is the CA's answer, so the panel shows
           both figures and offers no difference. */}
       {doubles.length > 0 && (
-        <div className="bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2 text-xs text-red-800 space-y-1">
+        <div className="bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2 text-xs text-state-problem space-y-1">
           <p className="font-semibold flex items-center gap-1.5">
             <AlertTriangle size={12} /> {doubles.length}{" "}
             {doubles.length === 1 ? "account was" : "accounts were"} opened twice
@@ -327,7 +327,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
           an ageing schedule that does not foot to its own control account is
           exactly the disclosure a reader would rely on. */}
       {unreconciled.length > 0 && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-amber-900 space-y-1">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-state-attention space-y-1">
           <p className="font-semibold flex items-center gap-1.5">
             <Info size={12} /> {unreconciled.length} {unreconciled.length === 1 ? "party does" : "parties do"} not add up
           </p>
@@ -335,7 +335,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
         </div>
       )}
       {listing && unreconciled.length > 0 === false && listing.documents.length > 0 && (
-        <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-800 flex gap-2">
+        <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2 text-xs text-state-ready flex gap-2">
           <Check size={13} className="shrink-0 mt-0.5" />
           <span>Every party&apos;s documents add up to its opening balance, so the ageing schedule foots to the control account.</span>
         </div>
@@ -378,7 +378,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
                   <td className="py-2 text-right tabular-nums">{rupees(d.outstanding_paise)}</td>
                   <td className="py-2 text-right">
                     <Button variant="plain" size="none" onClick={() => handleRemove(d.id, d.document_no)} disabled={busy}
-                      className="px-2 py-1 text-2xs text-ps-hint hover:text-red-600 disabled:opacity-40">
+                      className="px-2 py-1 text-2xs text-ps-hint hover:text-state-problem disabled:opacity-40">
                       Remove
                     </Button>
                   </td>

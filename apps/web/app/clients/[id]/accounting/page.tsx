@@ -633,42 +633,42 @@ function AccountingDashboard({
           activity. Zeros on an accounting dashboard are a claim about the
           books, and this one would be false. */}
       {loadFailed && (
-        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-amber-900">
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-state-attention">
           These figures could not be loaded, so they are not shown. Check your
           connection and reopen this tab.
         </div>
       )}
       {unreadReports && (
-        <div role="status" className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-amber-900">
+        <div role="status" className="rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3 text-xs text-state-attention">
           {unreadReports}
         </div>
       )}
 
       {/* Stat strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <DashCard label="Revenue" value={unknownIfFailed(figureText(readings.revenue, fmt))} accent="green" action={() => onNavigate("pl")} />
-        <DashCard label="Expenses" value={unknownIfFailed(figureText(readings.expenses, fmt))} accent="red" action={() => onNavigate("pl")} />
+        <DashCard label="Revenue" value={unknownIfFailed(figureText(readings.revenue, fmt))} accent="in" action={() => onNavigate("pl")} />
+        <DashCard label="Expenses" value={unknownIfFailed(figureText(readings.expenses, fmt))} accent="out" action={() => onNavigate("pl")} />
         <DashCard
           label={netPL >= 0 ? "Net Profit" : "Net Loss"}
           value={unknownIfFailed(figureText(netReadingPL, (paise) => fmt(Math.abs(paise))))}
-          accent={netPL >= 0 ? "emerald" : "orange"}
+          accent={netPL >= 0 ? "in" : "negative"}
           action={() => onNavigate("pl")}
         />
-        <DashCard label="Cash & Bank" value={unknownIfFailed(figureText(readings.cash, fmt))} accent="blue" action={() => onNavigate("balance-sheet")} />
+        <DashCard label="Cash & Bank" value={unknownIfFailed(figureText(readings.cash, fmt))} accent="plain" action={() => onNavigate("balance-sheet")} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-        <DashCard label="Posted Entries (FY)" value={unknownIfFailed(String(stats.journal_count))} accent="gray" action={() => onNavigate("day-book")} />
+        <DashCard label="Posted Entries (FY)" value={unknownIfFailed(String(stats.journal_count))} accent="plain" action={() => onNavigate("day-book")} />
         <DashCard
           label="Unmatched Bank Txns"
           value={bankTile.value}
           note={bankTile.note}
-          accent={bankTile.attention ? "amber" : "gray"}
+          accent={bankTile.attention ? "attention" : "plain"}
           action={bankTile.opensBank ? () => router.push(`/clients/${clientId}/bank/`) : undefined}
         />
         {/* Not behind the placeholder: the chart of accounts has its own loader
             and its own error, so it is still trustworthy when this one failed. */}
-        <DashCard label="Accounts" value={String(accounts.length)} accent="gray" action={() => onNavigate("coa")} />
+        <DashCard label="Accounts" value={String(accounts.length)} accent="plain" action={() => onNavigate("coa")} />
       </div>
 
       {/* Recently posted entries. Its own query has no entry_date filter (it
@@ -694,7 +694,7 @@ function AccountingDashboard({
                   <td className="px-3 py-2.5 text-ps-body truncate max-w-xs">{e.narration}</td>
                   <td className="px-3 py-2.5 text-ps-hint">{e.entry_type}</td>
                   <td className="px-4 py-2.5">
-                    <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${e.is_posted ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+                    <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${e.is_posted ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
                       {e.is_posted ? "Posted" : "Draft"}
                     </span>
                   </td>
@@ -708,21 +708,22 @@ function AccountingDashboard({
   );
 }
 
-function DashCard({ label, value, accent, action, note }: { label: string; value: string; accent: string; action?: () => void; note?: string | null }) {
+function DashCard({ label, value, accent, action, note }: { label: string; value: string; accent: "in" | "out" | "negative" | "attention" | "plain"; action?: () => void; note?: string | null }) {
+  // A figure's colour says what KIND of figure it is, never that a CA has work to do: money coming in,
+  // money going out and a result below zero are the money tokens, on a plain card (the bank book's
+  // shape); only the unmatched-bank tile, which does ask for a person, wears the attention state.
   const colors: Record<string, string> = {
-    green: "bg-green-50 border-green-100", red: "bg-state-problem-surface border-red-100",
-    emerald: "bg-emerald-50 border-emerald-100", orange: "bg-orange-50 border-orange-100",
-    blue: "bg-blue-50 border-blue-100", amber: "bg-state-attention-surface border-amber-100",
-    gray: "bg-white border-ps-border",
+    in: "bg-white border-ps-border", out: "bg-white border-ps-border", negative: "bg-white border-ps-border",
+    attention: "bg-state-attention-surface border-state-attention-border", plain: "bg-white border-ps-border",
   };
   const textColors: Record<string, string> = {
-    green: "text-green-800", red: "text-red-800", emerald: "text-emerald-800",
-    orange: "text-orange-800", blue: "text-blue-800", amber: "text-amber-800", gray: "text-ps-ink",
+    in: "text-money-in", out: "text-money-out", negative: "text-money-negative",
+    attention: "text-state-attention", plain: "text-ps-ink",
   };
   const body = (
     <>
       <p className="text-3xs font-medium text-ps-label mb-1">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${textColors[accent] ?? "text-ps-ink"}`}>{value}</p>
+      <p className={`text-lg font-bold tabular-nums ${textColors[accent]}`}>{value}</p>
       {note && <p className="mt-0.5 text-3xs text-ps-hint">{note}</p>}
     </>
   );
@@ -731,12 +732,12 @@ function DashCard({ label, value, accent, action, note }: { label: string; value
   // button pins its content to the top (a button centres its content when a grid row stretches it),
   // so a sibling that gains a note line does not drop its label and figure below the others'.
   if (!action) {
-    return <div className={`rounded-xl border p-4 text-left ${colors[accent] ?? colors.gray}`}>{body}</div>;
+    return <div className={`rounded-xl border p-4 text-left ${colors[accent]}`}>{body}</div>;
   }
   return (
     <button
       onClick={action}
-      className={`flex flex-col justify-start rounded-xl border p-4 text-left transition-shadow hover:shadow-sm ${colors[accent] ?? colors.gray}`}
+      className={`flex flex-col justify-start rounded-xl border p-4 text-left transition-shadow hover:shadow-sm ${colors[accent]}`}
     >
       {body}
     </button>
@@ -754,12 +755,9 @@ function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDril
   // unused for the same reason.
   const [showAdd, setShowAdd] = useState(false);
 
-  // Type-grouping context preserved as a colored badge in the Type column (flat,
-  // sortable table). Type order also drives the default account_type sort tie-break.
-  const TYPE_COLORS: Record<string, string> = {
-    Asset: "text-blue-600 bg-blue-50", Liability: "text-orange-600 bg-orange-50",
-    Equity: "text-purple-600 bg-purple-50", Revenue: "text-green-600 bg-green-50", Expense: "text-red-600 bg-state-problem-surface",
-  };
+  // The type is a CATEGORY, written in words in its own sortable column. It used to wear five hues,
+  // and two of them said something false: an Expense in the problem red and Revenue in the go-ahead
+  // green. One quiet chip says the category; type order still drives the sort tie-break.
 
   const columns: Column<Account>[] = [
     { key: "account_code", header: "Code", accessor: (a) => a.account_code, searchable: true, sortable: true, sticky: true, hideable: false, width: "6rem",
@@ -767,7 +765,7 @@ function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDril
     { key: "account_name", header: "Account", accessor: (a) => a.account_name, searchable: true, sortable: true, cardTitle: true,
       render: (a) => <span className="font-medium text-ps-ink">{a.account_name}</span> },
     { key: "account_type", header: "Type", accessor: (a) => a.account_type, sortable: true,
-      render: (a) => <span className={`text-3xs font-semibold px-2 py-0.5 rounded-full ${TYPE_COLORS[a.account_type] ?? "text-ps-label bg-ps-muted"}`}>{a.account_type}</span> },
+      render: (a) => <span className={`text-3xs font-semibold px-2 py-0.5 rounded-full text-ps-label bg-ps-muted`}>{a.account_type}</span> },
     { key: "account_subtype", header: "Subtype", accessor: (a) => a.account_subtype ?? "",
       render: (a) => <span className="text-ps-hint">{a.account_subtype ?? "—"}</span> },
     { key: "scope", header: "Scope", accessor: (a) => (a.client_id ? "Client" : "Firm"), align: "right",
@@ -1191,7 +1189,7 @@ function JournalList({ clientId, financialYear, onFinancialYearChange, mode = "m
     // Not in the Day Book: it lists POSTED entries only, so the column would say "Posted" on every row. The Journal tab
     // is where a draft is, and where it is posted or discarded.
     ...(dayBook ? [] : [{ key: "status", header: "Status", accessor: (e: JournalEntry) => (e.is_posted ? "Posted" : "Draft"),
-      render: (e: JournalEntry) => <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${e.is_posted ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>{e.is_posted ? "Posted" : "Draft"}</span> } as Column<JournalEntry>]),
+      render: (e: JournalEntry) => <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${e.is_posted ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>{e.is_posted ? "Posted" : "Draft"}</span> } as Column<JournalEntry>]),
     // Day book only: the manual list is by definition all one source, so the
     // column would say "manual" on every row. Here it is the point — it is what
     // tells a CA that a voucher came from an invoice rather than from someone's
@@ -1595,7 +1593,7 @@ function LedgerDrillDown({
     // order — sorting rows by it would display a nonsensical, non-progressive sequence.
     { key: "running_balance", header: "Balance", accessor: (l) => l.running_balance_paise, sortable: false, align: "right",
       exportValue: (l) => l.running_balance_paise / 100,
-      render: (l) => <span className={`font-mono font-semibold ${l.is_debit ? "text-blue-700" : "text-orange-700"}`}>{bal(l.running_balance_paise, l.is_debit)}</span> },
+      render: (l) => <span className={`font-mono font-semibold text-ps-ink`}>{bal(l.running_balance_paise, l.is_debit)}</span> },
     // ACC-22. The document behind the row, and whether it opens. A row that
     // does NOT open says why on hover rather than being silently inert — the
     // three causes are different facts (no source recorded, no screen shows
@@ -1726,14 +1724,14 @@ function LedgerDrillDown({
                 <span className="flex items-center gap-4 font-mono">
                   <span className="text-ps-label">Dr {fmt(ledger.total_debit_paise)}</span>
                   <span className="text-ps-label">Cr {fmt(ledger.total_credit_paise)}</span>
-                  <span className={ledger.closing_is_debit ? "text-blue-700" : "text-orange-700"}>{bal(ledger.closing_balance_paise, ledger.closing_is_debit)}</span>
+                  <span className="text-ps-ink">{bal(ledger.closing_balance_paise, ledger.closing_is_debit)}</span>
                 </span>
               </div>
             </div>
           ) : !loading ? (
             loadFailed ? (
               <div className="text-center py-10">
-                <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load this ledger — the request failed or timed out.</p>
+                <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load this ledger — the request failed or timed out.</p>
                 <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
               </div>
             ) : (
@@ -1945,7 +1943,7 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
       {/* ACC-08. The backend's sentence, shown because the alternative is a
           report that looks like the year and is not one. */}
       {periodGap && (
-        <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-amber-800">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded px-3 py-2 text-xs text-state-attention">
           {periodGap}
         </div>
       )}
@@ -2038,7 +2036,7 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
                 <td className="px-3 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(grandDebit)}</td>
                 <td className="px-4 py-3 text-right font-mono text-ps-ink text-sm max-sm:px-2 max-sm:text-xs">{formatPaise(grandCredit)}</td>
               </tr>
-              <tr><td colSpan={periodic ? 9 : 5} className="px-4 pb-3">{isBalanced ? <span className="text-xs text-green-600 font-medium">✓ Trial Balance is balanced</span> : <span className="text-xs text-red-600 font-medium">✗ Out of balance by {formatPaise(Math.abs(grandDebit - grandCredit))}</span>}</td></tr>
+              <tr><td colSpan={periodic ? 9 : 5} className="px-4 pb-3">{isBalanced ? <span className="text-xs text-state-ready font-medium">✓ Trial Balance is balanced</span> : <span className="text-xs text-state-problem font-medium">✗ Out of balance by {formatPaise(Math.abs(grandDebit - grandCredit))}</span>}</td></tr>
             </tfoot>
           </table>
         </div>
@@ -2107,9 +2105,10 @@ function CcyBadge({ code }: { code: string }) {
   return <span className="inline-flex items-center rounded-full bg-brand-surface px-2 py-0.5 text-3xs font-semibold text-brand">{code}</span>;
 }
 
-/** Signed base amount with gain(green)/loss(red) colour — a realized/unrealized delta. */
+/** Signed base amount, a gain in the money-in colour and a loss in the money-out one — a realized/unrealized
+ *  delta is a movement of value, not a state to act on. */
 function fxDelta(paise: number) {
-  const cls = paise > 0 ? "text-green-600" : paise < 0 ? "text-red-600" : "text-ps-hint";
+  const cls = paise > 0 ? "text-money-in" : paise < 0 ? "text-money-out" : "text-ps-hint";
   const sign = paise > 0 ? "+" : "";
   return <span className={`font-mono ${cls}`}>{paise === 0 ? "—" : `${sign}${formatPaise(paise)}`}</span>;
 }
@@ -2272,8 +2271,8 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
     return (
       <div className="space-y-3">
         <div className="flex gap-3 text-xs">
-          <div className="flex-1 bg-green-50 border border-green-200 rounded-lg px-3 py-2"><p className="text-ps-hint">Gain</p><p className="font-mono font-semibold text-green-700">{formatPaise(d.gain_paise)}</p></div>
-          <div className="flex-1 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2"><p className="text-ps-hint">Loss</p><p className="font-mono font-semibold text-state-problem">{formatPaise(d.loss_paise)}</p></div>
+          <div className="flex-1 bg-ps-bg border border-ps-border rounded-lg px-3 py-2"><p className="text-ps-hint">Gain</p><p className="font-mono font-semibold text-money-in">{formatPaise(d.gain_paise)}</p></div>
+          <div className="flex-1 bg-ps-bg border border-ps-border rounded-lg px-3 py-2"><p className="text-ps-hint">Loss</p><p className="font-mono font-semibold text-money-out">{formatPaise(d.loss_paise)}</p></div>
           <div className="flex-1 bg-ps-bg border border-ps-border rounded-lg px-3 py-2"><p className="text-ps-hint">Net</p><p className="font-mono font-semibold text-ps-ink">{fxDelta(d.net_paise)}</p></div>
         </div>
         <div className={wrap}>
@@ -2410,7 +2409,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
                 <td className="px-3 py-2"><CcyBadge code={r.currency} /></td>
                 <td className="px-3 py-2 text-right font-mono text-ps-body">{r.exchange_rate}</td>
                 <td className="px-3 py-2 text-ps-label">{r.rate_source ?? "—"}</td>
-                <td className="px-3 py-2">{r.rate_overridden ? <span className="text-amber-600 font-medium">Yes</span> : <span className="text-ps-hint">—</span>}</td>
+                <td className="px-3 py-2">{r.rate_overridden ? <span className="text-state-attention font-medium">Yes</span> : <span className="text-ps-hint">—</span>}</td>
               </tr>
             ))}
           </tbody>
@@ -2682,7 +2681,7 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
       {/* Why a requested column split did not happen. Previously this collapsed
           in silence, so "Display: Quarterly" looked like a broken control. */}
       {splitNotice && (
-        <div role="status" className="bg-slate-50 border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
+        <div role="status" className="bg-ps-bg border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
           {splitNotice}
         </div>
       )}
@@ -2736,15 +2735,15 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
                 <td className="px-5 py-2.5 text-ps-ink">Total Expenses (II)</td>
                 {totalExpensesByCol.map((v, i) => <td key={i} className="px-4 py-2.5 text-right font-mono text-ps-ink">{fmt(v)}</td>)}
               </tr>
-              <tr className={`border-t-2 border-gray-300 font-bold text-sm ${netPL >= 0 ? "bg-green-50" : "bg-state-problem-surface"}`}>
+              <tr className="border-t-2 border-ps-border-strong font-bold text-sm bg-ps-bg">
                 <td className="px-5 py-3 text-ps-ink">{netPL >= 0 ? "III. Profit for the Period (I − II)" : "III. Loss for the Period (II − I)"}</td>
-                {netByCol.map((v, i) => <td key={i} className={`px-4 py-3 text-right font-mono ${v >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmt(Math.abs(v))}</td>)}
+                {netByCol.map((v, i) => <td key={i} className={`px-4 py-3 text-right font-mono ${v >= 0 ? "text-money-in" : "text-money-negative"}`}>{fmt(Math.abs(v))}</td>)}
               </tr>
             </tbody>
           </table>
           {columns.some((c) => c.error) ? (
             <div className="text-center py-12">
-              <p className="text-sm text-red-600 font-medium mb-2">
+              <p className="text-sm text-state-problem font-medium mb-2">
                 Couldn&apos;t load {columns.filter((c) => c.error).length > 1 ? "some periods" : "this report"} — the request failed or timed out.
               </p>
               <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
@@ -3053,7 +3052,7 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
 
       {/* Why a requested column split did not happen — see ProfitAndLoss. */}
       {splitNotice && (
-        <div role="status" className="bg-slate-50 border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
+        <div role="status" className="bg-ps-bg border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
           {splitNotice}
         </div>
       )}
@@ -3102,7 +3101,7 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
                   <td className="px-5 py-2.5 text-ps-ink">Total Liabilities</td>
                   {totalLiabByCol.map((v, i) => <td key={i} className="px-4 py-2.5 text-right font-mono text-ps-ink">{fmt(v)}</td>)}
                 </tr>
-                <tr className="border-t-2 border-gray-300 font-bold bg-ps-bg">
+                <tr className="border-t-2 border-ps-border-strong font-bold bg-ps-bg">
                   <td className="px-5 py-3 text-ps-ink text-sm">Total Equity & Liabilities</td>
                   {totalLiabEquityByCol.map((v, i) => <td key={i} className="px-4 py-3 text-right font-mono text-ps-ink text-sm">{fmt(v)}</td>)}
                 </tr>
@@ -3122,19 +3121,19 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
               </thead>
               <tbody>
                 {[...BS_ASSET_ORDER, ...assetExtraBuckets].map((bucket) => { const items = assetBuckets[bucket] ?? []; if (!items.length) return null; return <BSSectionRows key={bucket} label={bucket} items={items} columnMaps={columnMaps} onDrillDown={onDrillDown} filter={filter} />; })}
-                <tr className="border-t-2 border-gray-300 font-bold bg-ps-bg">
+                <tr className="border-t-2 border-ps-border-strong font-bold bg-ps-bg">
                   <td className="px-5 py-3 text-ps-ink text-sm">Total Assets</td>
                   {totalAssetsByCol.map((v, i) => <td key={i} className="px-4 py-3 text-right font-mono text-ps-ink text-sm">{fmt(v)}</td>)}
                 </tr>
               </tbody>
             </table>
           </div>
-          <div className={`rounded-lg px-4 py-3 text-xs font-medium ${isBalanced ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-state-problem"}`}>
+          <div className={`rounded-lg px-4 py-3 text-xs font-medium ${isBalanced ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
             {isBalanced ? "✓ Balance Sheet balances — Assets = Equity + Liabilities" : "✗ Out of balance in at least one period — check for unposted entries"}
           </div>
           {columns.some((c) => c.error) ? (
             <div className="text-center py-8">
-              <p className="text-sm text-red-600 font-medium mb-2">
+              <p className="text-sm text-state-problem font-medium mb-2">
                 Couldn&apos;t load {columns.filter((c) => c.error).length > 1 ? "some periods" : "this report"} — the request failed or timed out.
               </p>
               <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
@@ -3209,7 +3208,7 @@ const CF_RECON_ROWS: { label: string; of: (r: NonNullable<CFData["operating_reco
 function CFCell({ paise, bold }: { paise: number; bold?: boolean }) {
   return (
     <td className={`px-4 py-2 text-right font-mono tabular-nums whitespace-nowrap ${bold ? "font-bold" : "font-medium"} ${
-      paise > 0 ? "text-green-700" : paise < 0 ? "text-state-problem" : "text-ps-hint"}`}>
+      paise > 0 ? "text-money-in" : paise < 0 ? "text-money-out" : "text-ps-hint"}`}>
       {paise === 0 ? "—" : fmtSigned(paise)}
     </td>
   );
@@ -3244,7 +3243,7 @@ function CFMatrix({ columns }: { columns: CFColumn[] }) {
             {columns.map((c) => (
               <th key={c.label} className="px-4 py-2.5 text-right font-semibold text-ps-body whitespace-nowrap">
                 {c.label}
-                {c.error && <span className="block text-3xs font-normal text-red-600">failed to load</span>}
+                {c.error && <span className="block text-3xs font-normal text-state-problem">failed to load</span>}
               </th>
             ))}
           </tr>
@@ -3499,7 +3498,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
       </div>
 
       {rangeInverted && (
-        <div role="status" className="bg-slate-50 border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
+        <div role="status" className="bg-ps-bg border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
           That date range ends before it starts.
         </div>
       )}
@@ -3507,7 +3506,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
       {/* Why a requested column split did not happen — as on P&L. Collapsing in
           silence reads as a broken control rather than a deliberate limit. */}
       {splitNotice && (
-        <div role="status" className="bg-slate-50 border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
+        <div role="status" className="bg-ps-bg border border-ps-border rounded px-3 py-2 text-xs text-ps-label">
           {splitNotice}
         </div>
       )}
@@ -3516,7 +3515,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
 
       {!loading && allFailed && (
         <div className="text-center py-12">
-          <p className="text-sm text-red-600 font-medium mb-2">Couldn&apos;t load the cash flow statement — the request failed or timed out.</p>
+          <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the cash flow statement — the request failed or timed out.</p>
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       )}
@@ -3535,7 +3534,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
               <button
                 onClick={retryFailed}
                 disabled={loading}
-                className="shrink-0 text-xs px-2.5 py-1 border border-amber-300 rounded-lg hover:bg-amber-100 text-amber-800 disabled:opacity-50"
+                className="shrink-0 text-xs px-2.5 py-1 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention disabled:opacity-50"
               >
                 Retry {columns.length - withData.length} period{columns.length - withData.length === 1 ? "" : "s"}
               </button>
@@ -3574,7 +3573,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
             ].map((s) => (
               <div key={s.label} className="rounded-xl border border-ps-border bg-white p-3 text-center">
                 <p className="text-3xs font-medium text-ps-label mb-1">{s.label}</p>
-                <p className={`text-sm font-bold tabular-nums ${s.paise >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(s.paise)}</p>
+                <p className={`text-sm font-bold tabular-nums ${s.paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(s.paise)}</p>
               </div>
             ))}
           </div>
@@ -3588,14 +3587,14 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
             <span className="text-ps-disabled font-medium">+</span>
             <div>
               <p className="text-3xs text-ps-hint">Net Change</p>
-              <p className={`text-sm font-semibold ${agg.netChange >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(agg.netChange)}</p>
+              <p className={`text-sm font-semibold ${agg.netChange >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(agg.netChange)}</p>
             </div>
             <span className="text-ps-disabled font-medium">=</span>
             <div>
               <p className="text-3xs text-ps-hint">Closing Cash</p>
               <p className="text-sm font-semibold text-ps-ink">{fmtSigned(agg.closing)}</p>
             </div>
-            {agg.reconciles && agg.complete && <CheckCircle size={16} className="text-green-500 ml-auto shrink-0" />}
+            {agg.reconciles && agg.complete && <CheckCircle size={16} className="text-state-ready ml-auto shrink-0" />}
           </div>
 
           {single ? (
@@ -3617,7 +3616,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
                         return paise !== 0 ? (
                           <tr key={label} className="hover:bg-ps-bg">
                             <td className="px-5 py-2 pl-8 text-ps-body">{label}</td>
-                            <td className={`px-5 py-2 text-right font-mono font-medium ${paise >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(paise)}</td>
+                            <td className={`px-5 py-2 text-right font-mono font-medium ${paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(paise)}</td>
                           </tr>
                         ) : null;
                       })}
@@ -3625,7 +3624,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
                     <tfoot>
                       <tr className="border-t border-ps-border bg-ps-bg">
                         <td className="px-5 py-2 text-xs font-semibold text-ps-body">Net Cash from Operations</td>
-                        <td className={`px-5 py-2 text-right font-mono text-sm font-bold ${r.net_cash_operating_paise >= 0 ? "text-green-700" : "text-state-problem"}`}>{fmtSigned(r.net_cash_operating_paise)}</td>
+                        <td className={`px-5 py-2 text-right font-mono text-sm font-bold ${r.net_cash_operating_paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(r.net_cash_operating_paise)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -3750,7 +3749,7 @@ function ApprovalQueue({ clientId }: { clientId: string }) {
                       {status === "draft" && mayPost ? (
                         <Button variant="plain" size="none" onClick={() => approve(j.id)} disabled={busy[j.id] || !balanced}
                           title={balanced ? "Approve & post to the ledger" : "Entry is not balanced"}
-                          className="text-xs px-3 py-1 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                          className="text-xs px-3 py-1 bg-brand text-white rounded hover:bg-brand-dark disabled:opacity-50 disabled:cursor-not-allowed">
                           {busy[j.id] ? "Posting…" : "Approve & Post"}
                         </Button>
                       ) : status === "draft" ? (
@@ -4024,7 +4023,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
           The verification run itself failed to complete: {activeRun.error}
         </div>
       ) : findings.length === 0 ? (
-        <div className="bg-green-50 border border-green-100 rounded-xl p-10 text-center text-sm text-green-700">
+        <div className="bg-state-ready-surface border border-state-ready-border rounded-xl p-10 text-center text-sm text-state-ready">
           ✓ No issues found — the books reconcile across every check ({activeRun.checks_run} run).
         </div>
       ) : (
@@ -4394,7 +4393,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
                   disabled={sharing === r.id}
                   className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 ${
                     shareSuccess === r.id
-                      ? "bg-green-100 text-green-700 border border-green-200"
+                      ? "bg-state-ready-surface text-state-ready border border-state-ready-border"
                       : "bg-brand text-white hover:bg-brand-dark"
                   }`}
                 >
@@ -4453,9 +4452,9 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
           which writes client_year_locks. */}
 
       {/* Schedule III note */}
-      <div className="bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-        <p className="text-xs font-semibold text-blue-800">Schedule III Compliance</p>
-        <p className="text-2xs text-blue-600 mt-1">
+      <div className="bg-brand-surface border border-ps-border rounded-xl px-4 py-3">
+        <p className="text-xs font-semibold text-brand">Schedule III Compliance</p>
+        <p className="text-2xs text-ps-body mt-1">
           P&L and Balance Sheet are structured per <strong>Companies Act 2013, Schedule III</strong> (as amended).
           Each account is placed by its type and the Schedule III caption recorded for it.
         </p>
