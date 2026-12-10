@@ -109,7 +109,7 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
             <Card>
               <CardContent className="py-4">
                 <p className="text-xs text-ps-label">Hours with a rate</p>
-                <p className="text-2xl font-bold text-blue-600 mt-1">{formatDuration(work.priced_minutes)}</p>
+                <p className="text-2xl font-bold text-brand mt-1">{formatDuration(work.priced_minutes)}</p>
                 <p className="text-xs text-ps-hint">{formatDuration(work.total_minutes)} unbilled in all</p>
               </CardContent>
             </Card>
@@ -134,9 +134,9 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
               <CardContent className="p-0 divide-y">
                 {clientRows.map(([id, g]) => (
                   <div key={id} className="flex items-center gap-4 px-5 py-3">
-                    <span className="flex-1 min-w-0 truncate text-sm text-gray-800">{nameOf(id)}</span>
+                    <span className="flex-1 min-w-0 truncate text-sm text-ps-ink">{nameOf(id)}</span>
                     <span className="text-xs text-ps-label">{formatDuration(g.minutes)} · {g.count} entries</span>
-                    <span className="text-sm font-semibold text-gray-800 w-28 text-right">{formatPaise(g.value_paise)}</span>
+                    <span className="text-sm font-semibold text-ps-ink w-28 text-right">{formatPaise(g.value_paise)}</span>
                     {/* Time with no client has nobody to bill. Offered to whoever may write the practice's billing. */}
                     {canEdit && id !== "unassigned" && (
                       <Button size="sm" variant="outline" onClick={() => setBilling(id)}>Bill this time</Button>
@@ -162,7 +162,7 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
                 {noRate.entries.map((e) => (
                   <div key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
                     <div className="flex-1 min-w-[12rem]">
-                      <p className="text-sm text-gray-800 truncate">
+                      <p className="text-sm text-ps-ink truncate">
                         {nameOf(e.client_id)}{e.user_name ? ` · ${e.user_name}` : ""}
                       </p>
                       <p className="text-2xs text-ps-hint truncate">
@@ -170,7 +170,7 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
                         {e.description ? ` — ${e.description}` : ""}
                       </p>
                     </div>
-                    <span className="text-sm text-gray-800">{formatDuration(e.duration_minutes ?? 0)}</span>
+                    <span className="text-sm text-ps-ink">{formatDuration(e.duration_minutes ?? 0)}</span>
                     {canEdit && (
                       <div className="flex items-center gap-2">
                         <input

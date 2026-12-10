@@ -184,14 +184,14 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                       onChange={(ev) => setTicked((old) => { const next = new Set(old); if (ev.target.checked) next.add(e.id); else next.delete(e.id); return next; })}
                     />
                     <span className="flex-1 min-w-0">
-                      <span className="block text-gray-800 truncate">
+                      <span className="block text-ps-ink truncate">
                         {e.day ? formatDate(e.day) : "No date"}{e.userName ? ` · ${e.userName}` : ""}{e.taskTitle ? ` · ${e.taskTitle}` : ""}
                       </span>
                       {e.description && <span className="block text-2xs text-ps-hint truncate">{e.description}</span>}
                       {e.blocked && <span className="block text-2xs text-state-attention">{e.blocked}</span>}
                     </span>
                     <span className="text-xs text-ps-label whitespace-nowrap">{formatDuration(e.minutes)}</span>
-                    <span className="text-sm text-gray-800 w-24 text-right whitespace-nowrap">{e.valuePaise === null ? "—" : formatPaise(e.valuePaise)}</span>
+                    <span className="text-sm text-ps-ink w-24 text-right whitespace-nowrap">{e.valuePaise === null ? "—" : formatPaise(e.valuePaise)}</span>
                   </label>
                 ))}
               </div>
@@ -237,7 +237,7 @@ export default function BillTimeDialog({ clientId, clientName, onClose, onBilled
                 <div className="border border-ps-border rounded-lg divide-y">
                   {shown.lines.map((line, i) => (
                     <div key={i} className="flex items-center gap-3 px-3 py-2 text-sm">
-                      <span className="flex-1 min-w-0 text-gray-800">{line.description}</span>
+                      <span className="flex-1 min-w-0 text-ps-ink">{line.description}</span>
                       <span className="w-28 text-right whitespace-nowrap">{formatPaise(line.valuePaise)}</span>
                     </div>
                   ))}

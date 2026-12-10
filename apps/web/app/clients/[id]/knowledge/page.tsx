@@ -146,19 +146,19 @@ export default function ClientKnowledgePage() {
                 <Plus size={13} /> New article
               </button>
             )}
-            <button onClick={() => load(query)} aria-label="Reload" title="Reload" className="text-gray-400 hover:text-brand"><RefreshCw size={14} aria-hidden="true" /></button>
+            <button onClick={() => load(query)} aria-label="Reload" title="Reload" className="text-ps-hint hover:text-brand"><RefreshCw size={14} aria-hidden="true" /></button>
           </div>
         }
         className="mb-4"
       />
-      <div className="flex items-center gap-2 flex-1 border border-gray-200 rounded-lg px-3 py-1.5 bg-white mb-4 focus-within:ring-2 focus-within:ring-brand">
-        <Search size={14} className="text-gray-400" />
+      <div className="flex items-center gap-2 flex-1 border border-ps-border rounded-lg px-3 py-1.5 bg-white mb-4 focus-within:ring-2 focus-within:ring-brand">
+        <Search size={14} className="text-ps-hint" />
         {/* No Enter-key handler: the debounced effect above already covers
             every keystroke, Enter included, ~300ms after typing stops. */}
         <input aria-label="Search client articles" value={query} onChange={(e) => setQuery(e.target.value)}
           placeholder="Search this client's titles and text…" className="flex-1 text-sm outline-none" />
       </div>
-      {error && <div className="text-xs text-red-600 mb-2">{error}</div>}
+      {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {showForm && canAuthor && (
         <form onSubmit={createArticle} className="mb-4 bg-white border border-ps-border rounded-xl p-4 space-y-2 text-sm">
           <input aria-label="Title" required placeholder="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full border rounded-lg px-2 py-1.5" />
@@ -169,16 +169,16 @@ export default function ClientKnowledgePage() {
       )}
       {loading ? <SectionPlaceholder label="Loading this client's knowledge" shape="list" rows={4} onRetry={() => { void load(query); }} /> : (
         <div className="space-y-2">
-          {articles.length === 0 && !answered && <p className="text-xs text-gray-600">No client-scoped articles.</p>}
+          {articles.length === 0 && !answered && <p className="text-xs text-ps-label">No client-scoped articles.</p>}
           {articles.length === 0 && answered && (
-            <p className="text-xs text-gray-600">
+            <p className="text-xs text-ps-label">
               No article of this client has every word of &ldquo;{answered}&rdquo; in its title or its current text.
             </p>
           )}
           {articles.map((a) => (
-            <div key={a.id} className="bg-white border border-gray-200 rounded-xl px-4 py-3">
+            <div key={a.id} className="bg-white border border-ps-border rounded-xl px-4 py-3">
               <p className="text-sm font-medium text-brand">{a.title}</p>
-              <p className="text-2xs text-gray-400 mt-0.5">v{a.current_version}{a.tags && a.tags.length ? ` · ${a.tags.join(", ")}` : ""}</p>
+              <p className="text-2xs text-ps-hint mt-0.5">v{a.current_version}{a.tags && a.tags.length ? ` · ${a.tags.join(", ")}` : ""}</p>
               {foundInTextOnly(a) && (
                 <p className="text-2xs text-ps-label mt-0.5" data-testid={`article-${a.id}-found-in-text`}>
                   The words are in the article&rsquo;s text, not its title.

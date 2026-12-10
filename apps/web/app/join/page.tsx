@@ -342,8 +342,8 @@ export default function JoinPage() {
 
         {status === "done" && (
           <>
-            <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center mx-auto">
-              <svg className="w-6 h-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-12 h-12 rounded-full bg-state-ready-surface flex items-center justify-center mx-auto">
+              <svg className="w-6 h-6 text-state-ready" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
             </div>
@@ -400,7 +400,7 @@ export default function JoinPage() {
             )}
             {passwordSet && (
               <>
-                <p className="text-sm text-green-700">Password set. You can sign in with it next time.</p>
+                <p className="text-sm text-state-ready">Password set. You can sign in with it next time.</p>
                 <Button
                   variant="plain"
                   size="none"
@@ -416,8 +416,8 @@ export default function JoinPage() {
 
         {status === "error" && (
           <>
-            <div className="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center mx-auto">
-              <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <div className="w-12 h-12 rounded-full bg-state-problem-surface flex items-center justify-center mx-auto">
+              <svg className="w-6 h-6 text-state-problem" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
             </div>

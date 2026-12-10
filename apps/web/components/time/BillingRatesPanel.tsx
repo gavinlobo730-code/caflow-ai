@@ -137,7 +137,7 @@ export function BillingRatesPanel({ clients, canEdit }: { clients: Client[]; can
           {staff.map((m) => (
             <div key={m.user_id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="flex-1 min-w-[10rem]">
-                <p className="text-sm text-gray-800">{m.full_name ?? "Unnamed"}</p>
+                <p className="text-sm text-ps-ink">{m.full_name ?? "Unnamed"}</p>
                 <p className="text-2xs text-ps-hint">
                   {m.role ?? ""}{m.is_active === false ? " · inactive" : ""}
                   {m.default_billable_rate_paise === null ? " · no rate" : ""}
@@ -159,7 +159,7 @@ export function BillingRatesPanel({ clients, canEdit }: { clients: Client[]; can
           {engagements.map((e) => (
             <div key={e.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
               <div className="flex-1 min-w-[10rem]">
-                <p className="text-sm text-gray-800">{e.service_type}</p>
+                <p className="text-sm text-ps-ink">{e.service_type}</p>
                 <p className="text-2xs text-ps-hint">
                   {clientName.get(e.client_id) ?? "Unknown client"} · {e.status}
                   {e.billable_rate_paise === null || e.billable_rate_paise === undefined ? " · uses the person's rate" : ""}

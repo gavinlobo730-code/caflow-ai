@@ -81,7 +81,7 @@ export function MyDevicesCard() {
   return (
     <div id="devices" className="scroll-mt-16 bg-white rounded-xl border border-ps-border overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
-        <MonitorSmartphone size={15} className="text-blue-600" />
+        <MonitorSmartphone size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Where you are signed in</h2>
       </div>
       <div className="px-5 py-4 space-y-3">
@@ -122,7 +122,7 @@ export function MyDevicesCard() {
             <div className="flex flex-wrap items-center gap-3">
               <Button
                 variant="plain" size="none" onClick={signOutOthers} disabled={busy || summary.can_keep_this_session === false}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-state-problem-hover disabled:opacity-60"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-state-problem-border px-3 py-1.5 text-xs font-medium text-state-problem hover:bg-state-problem-hover disabled:opacity-60"
               >
                 {busy ? <Loader2 size={13} className="animate-spin" /> : null} Sign out my other sessions
               </Button>

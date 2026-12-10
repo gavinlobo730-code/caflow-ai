@@ -219,7 +219,7 @@ export default function LoginPage() {
                     <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                       <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                     </div>
-                    <p className="text-sm text-red-600 leading-snug">
+                    <p className="text-sm text-state-problem leading-snug">
                       Could not load your authenticator details. Please refresh the page and try again.
                     </p>
                   </div>
@@ -229,7 +229,7 @@ export default function LoginPage() {
                     <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                       <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                     </div>
-                    <p className="text-sm text-red-600 leading-snug">{error}</p>
+                    <p className="text-sm text-state-problem leading-snug">{error}</p>
                   </div>
                 )}
                 <button
@@ -319,7 +319,7 @@ export default function LoginPage() {
                   <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                     <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                   </div>
-                  <p className="text-sm text-red-600 leading-snug">{error}</p>
+                  <p className="text-sm text-state-problem leading-snug">{error}</p>
                 </div>
               )}
 

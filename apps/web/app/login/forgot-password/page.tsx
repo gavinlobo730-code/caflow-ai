@@ -56,8 +56,8 @@ export default function ForgotPasswordPage() {
     <FrontDoor>
       {sent ? (
         <div className="text-center">
-          <div className="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mx-auto mb-4">
-            <MailCheck size={22} className="text-blue-600" />
+          <div className="w-12 h-12 rounded-full bg-brand-surface flex items-center justify-center mx-auto mb-4">
+            <MailCheck size={22} className="text-brand" />
           </div>
           <h2 className="text-xl font-bold text-ps-ink tracking-tight">Check your email</h2>
           <p className="text-sm text-ps-label mt-2 leading-relaxed">
@@ -96,7 +96,7 @@ export default function ForgotPasswordPage() {
                 <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                 </div>
-                <p className="text-sm text-red-600 leading-snug">{error}</p>
+                <p className="text-sm text-state-problem leading-snug">{error}</p>
               </div>
             )}
 

@@ -125,8 +125,8 @@ function SearchContent() {
         {answered && searchError && (
           <Card>
             <CardContent className="py-12 text-center">
-              <Search size={32} className="mx-auto mb-3 text-red-300" />
-              <p className="text-sm text-red-600 font-medium">{searchError}</p>
+              <Search size={32} className="mx-auto mb-3 text-ps-border-strong" />
+              <p className="text-sm text-state-problem font-medium">{searchError}</p>
               <button
                 onClick={() => search(query)}
                 className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body"
@@ -166,7 +166,7 @@ function SearchContent() {
               <div className="space-y-1.5">
                 {items.map(item => (
                   <Link key={item.id} href={item.href}>
-                    <div className="bg-white border rounded-lg px-4 py-3 hover:bg-blue-500/[0.08] hover:border-blue-500/20 transition-colors cursor-pointer">
+                    <div className="bg-white border rounded-lg px-4 py-3 hover:bg-brand-surface hover:border-brand-light transition-colors cursor-pointer">
                       <p className="font-medium text-ps-ink text-sm">{item.title}</p>
                       <p className="text-xs text-ps-label mt-0.5">{item.subtitle}</p>
                     </div>

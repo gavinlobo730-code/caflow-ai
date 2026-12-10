@@ -73,7 +73,8 @@ test("a string and an options object are the same call", async () => {
   assert.equal(await p, false);
 
   const q = dialog.confirmDialog({ message: "Remove it?", danger: true, confirmLabel: "Remove" });
-  assert.match(host().byLabel("Remove").className, /bg-red-600/, "and its confirm button is the destructive one");
+  // The destructive colour is the palette's `problem` fill (it was Tailwind's red-600 until 10-12-2026, POST-A-143).
+  assert.match(host().byLabel("Remove").className, /\bbg-state-problem\b/, "and its confirm button is the destructive one");
   host().byLabel("Remove").onClick();
   assert.equal(await q, true);
 });

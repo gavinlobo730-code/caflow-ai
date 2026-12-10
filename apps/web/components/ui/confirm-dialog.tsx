@@ -194,7 +194,7 @@ function PromptField({ state }: { state: PendingPrompt }) {
           onClick={submit}
           disabled={!canSubmit}
           className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-40 ${
-            state.danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
+            state.danger ? "bg-state-problem hover:bg-state-problem/90" : "bg-brand hover:bg-brand-dark"
           }`}
         >
           {state.confirmLabel ?? "OK"}
@@ -238,7 +238,7 @@ export function ConfirmDialogHost() {
         className="bg-white rounded-2xl shadow-xl w-full max-w-md"
       >
         <div className="px-6 py-5 border-b border-ps-border flex items-center gap-2">
-          {state.danger && <AlertTriangle size={18} className="text-amber-500 shrink-0" />}
+          {state.danger && <AlertTriangle size={18} className="text-state-attention shrink-0" />}
           <h2 id="confirm-dialog-title" className="text-base font-semibold text-ps-ink">
             {state.title ?? (state.danger ? "Are you sure?" : state.kind === "prompt" ? "Please answer" : "Confirm")}
           </h2>
@@ -264,7 +264,7 @@ export function ConfirmDialogHost() {
               onClick={() => settleConfirm(true)}
               autoFocus={state.danger}
               className={`px-4 py-2 text-sm font-medium text-white rounded-lg ${
-                state.danger ? "bg-red-600 hover:bg-red-700" : "bg-brand hover:bg-brand-dark"
+                state.danger ? "bg-state-problem hover:bg-state-problem/90" : "bg-brand hover:bg-brand-dark"
               }`}
             >
               {state.confirmLabel ?? (state.danger ? "Delete" : "OK")}

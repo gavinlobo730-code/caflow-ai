@@ -242,7 +242,7 @@ export default function DocumentsPage() {
         <TableSkeleton cols={5} rows={5} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-state-problem-border px-5 py-12 text-center space-y-2">
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button disabled={actionInFlight} onClick={loadDocuments} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : documents.length === 0 ? (
@@ -283,7 +283,7 @@ export default function DocumentsPage() {
                         <div className="flex items-center gap-2">
                           {docLabel(doc)}
                           {(doc.version ?? 1) > 1 && (
-                            <span className="text-xs bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-mono">
+                            <span className="text-xs bg-brand-surface text-brand px-1.5 py-0.5 rounded font-mono">
                               v{doc.version}
                             </span>
                           )}
@@ -374,7 +374,7 @@ export default function DocumentsPage() {
               type="file"
               accept=".pdf,.png,.jpg,.jpeg,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip"
               onChange={(e) => setUploadFile(e.target.files?.[0] ?? null)}
-              className="w-full text-sm text-ps-label file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+              className="w-full text-sm text-ps-label file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:bg-brand-surface file:text-brand hover:file:bg-brand-light"
             />
             {uploadFile && (
               <p className="text-xs text-ps-hint mt-1">{uploadFile.name} — {formatFileSize(uploadFile.size)}</p>
@@ -420,7 +420,7 @@ export default function DocumentsPage() {
             {versionHistory.map((v) => (
               <div key={v.id} className="flex items-center justify-between py-2 border-b border-ps-border last:border-0">
                 <div>
-                  <span className="text-xs bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-mono mr-2">v{v.version ?? 1}</span>
+                  <span className="text-xs bg-brand-surface text-brand px-1.5 py-0.5 rounded font-mono mr-2">v{v.version ?? 1}</span>
                   <span className="text-xs text-ps-label">{v.file_name}</span>
                 </div>
                 <span className="text-xs text-ps-hint">

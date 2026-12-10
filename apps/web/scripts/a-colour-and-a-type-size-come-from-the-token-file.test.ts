@@ -374,7 +374,16 @@ const HEX_BUDGET = 0;
 // quiet brand action, because counting is no state; an unsaved change is an `attention` dot; a timeline's severity dots are the
 // states (success `ready-solid`, warning `attention`, critical `problem`); an active portal contact or item is a `ready` chip; a
 // godown's "default" is a brand chip, a flag and not a state; the section icons are the brand; a pinned note is `attention`.
-const NAMED_COLOUR_BUDGET = 158;
+// 158 → 25 ON 10-12-2026, the rest of the tree but three places, POST-A-143: the GST rate list's invoice states, a client's
+// Knowledge and Documents tabs, the invoice view drawer, the knowledge base, the confirm dialog, the picker, unbilled work, the
+// HSN lookup, the task form, the sign-in, sign-up and password pages, search, the e-invoice list, the account menu and the
+// rest of the tail, 35 files and 133 sites in all. An invoice's states are the state set, and a cancelled one `done`, as a cancelled bill is on its
+// drawer; a confirm button that destroys is the `problem` fill; a code's kind (HSN or SAC) and a document's version are quiet or
+// brand chips, a category and a flag and not states; a sign-up or reset that worked is `ready` and one that failed `problem`;
+// the dark account menu's role line and sign-out are white at 70% on the navy, where slate-500 was under 3:1. What is left is
+// argued entry by entry: the calendar's 21 (six return-type colours, a category set the palette does not have, waiting for the
+// owner's choice), the AIS screen's `explained` (2) and the sales credit note's `cancelled` (2), each with its reason beside it.
+const NAMED_COLOUR_BUDGET = 25;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

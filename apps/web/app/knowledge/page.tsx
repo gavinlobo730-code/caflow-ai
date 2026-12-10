@@ -149,7 +149,7 @@ function KnowledgeInner() {
       />
 
       <div className="flex items-center gap-2 mb-4">
-        <div className="flex items-center gap-2 flex-1 border border-gray-200 rounded-lg px-3 py-1.5 bg-white focus-within:ring-2 focus-within:ring-brand">
+        <div className="flex items-center gap-2 flex-1 border border-ps-border rounded-lg px-3 py-1.5 bg-white focus-within:ring-2 focus-within:ring-brand">
           <Search size={14} className="text-ps-hint" />
           {/* No Enter-key handler: the debounced effect above already covers every keystroke, Enter included. */}
           <input aria-label="Search articles" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -157,10 +157,10 @@ function KnowledgeInner() {
         </div>
       </div>
 
-      {error && <div className="text-xs text-red-600 mb-2">{error}</div>}
+      {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
 
       {showForm && canAuthor && (
-        <form onSubmit={createArticle} className="mb-4 bg-white border border-gray-200 rounded-xl p-4 space-y-2 text-sm">
+        <form onSubmit={createArticle} className="mb-4 bg-white border border-ps-border rounded-xl p-4 space-y-2 text-sm">
           <div className="flex gap-2">
             <select aria-label="Article scope" value={form.scope} onChange={(e) => setForm({ ...form, scope: e.target.value })} className="border rounded-lg px-2 py-1.5">
               <option value="firm">Firm</option><option value="department">Department</option>
@@ -195,7 +195,7 @@ function KnowledgeInner() {
             </p>
           )}
           {articles.map((a) => (
-            <div key={a.id} className="bg-white border border-gray-200 rounded-xl">
+            <div key={a.id} className="bg-white border border-ps-border rounded-xl">
               <button disabled={rowBusy} onClick={() => open(a.id)} className="w-full flex items-center justify-between px-4 py-3 text-left">
                 <div>
                   <p className="text-sm font-medium text-brand">{a.title}</p>
@@ -213,11 +213,11 @@ function KnowledgeInner() {
               </button>
               {expanded === a.id && (
                 <div className="border-t border-ps-border px-4 py-3">
-                  <p className="text-sm text-gray-700 whitespace-pre-wrap mb-3">{content || <span className="text-ps-hint">No content.</span>}</p>
-                  <p className="text-2xs font-medium text-gray-500 uppercase mb-1">Version history</p>
+                  <p className="text-sm text-ps-body whitespace-pre-wrap mb-3">{content || <span className="text-ps-hint">No content.</span>}</p>
+                  <p className="text-2xs font-medium text-ps-hint uppercase mb-1">Version history</p>
                   <ul className="space-y-1">
                     {versions.map((v) => (
-                      <li key={v.version} className="flex items-center justify-between text-xs text-gray-600">
+                      <li key={v.version} className="flex items-center justify-between text-xs text-ps-label">
                         <span>v{v.version}{v.changed_at ? ` · ${formatDate(v.changed_at)}` : ""}</span>
                         {canAuthor && v.version !== a.current_version && (
                           <Button variant="plain" size="none" spinner={false} disabled={rowBusy} onClick={() => restore(a.id, v.version)} className="flex items-center gap-1 text-link hover:underline"><RotateCcw size={11} /> Restore</Button>

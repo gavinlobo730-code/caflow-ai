@@ -240,7 +240,7 @@ function SearchDialog({ onClose }: { onClose: () => void }) {
 
           {!loading && query && searchError && (
             <div className="py-12 text-center">
-              <p className="text-sm text-red-600 font-medium">{searchError}</p>
+              <p className="text-sm text-state-problem font-medium">{searchError}</p>
               <button
                 onClick={() => search(query)}
                 className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body"

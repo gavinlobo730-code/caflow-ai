@@ -78,9 +78,9 @@ export default function RegimeElectionPanel({
   if (!data) return null;
 
   const tone = !data.election_is_available
-    ? "bg-state-problem-surface border-state-problem-border text-red-900"
+    ? "bg-state-problem-surface border-state-problem-border text-ps-ink"
     : data.history_unknown || data.form_10iea_required
-      ? "bg-state-attention-surface border-state-attention-border text-amber-900"
+      ? "bg-state-attention-surface border-state-attention-border text-ps-ink"
       : "bg-ps-bg border-ps-border text-ps-label";
 
   return (

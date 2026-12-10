@@ -96,7 +96,7 @@ export function TdsProjectionTab({ onToast }: { onToast: (m: string) => void }) 
       <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
-            <TrendingUp size={15} className="text-blue-600" />
+            <TrendingUp size={15} className="text-brand" />
             Tax deducted from your salary
           </h2>
           <p className="text-2xs text-ps-hint mt-0.5">
@@ -157,7 +157,7 @@ export function TdsProjectionTab({ onToast }: { onToast: (m: string) => void }) 
                           Before this payroll (in the opening position)
                         </span>
                       ) : m.actual ? (
-                        <span className="text-2xs px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                        <span className="text-2xs px-1.5 py-0.5 rounded bg-state-ready-surface text-state-ready">
                           Paid
                         </span>
                       ) : (

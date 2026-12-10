@@ -148,7 +148,7 @@ export default function AiInsightsPage() {
             </LoadingRegion>
           ) : loadFailed ? (
             <div className="text-center py-12 space-y-2">
-              <p className="text-sm text-red-600 font-medium">Couldn&apos;t load insights — the request failed or timed out.</p>
+              <p className="text-sm text-state-problem font-medium">Couldn&apos;t load insights — the request failed or timed out.</p>
               <button disabled={loading} onClick={load} className="disabled:opacity-40 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
             </div>
           ) : insights.length === 0 ? (

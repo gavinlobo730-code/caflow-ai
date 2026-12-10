@@ -345,10 +345,11 @@ export interface CurrencyOption {
 
 export const STATUS_BADGE: Record<string, string> = {
   draft: "bg-ps-muted text-ps-label",
-  issued: "bg-blue-100 text-blue-700",
-  partially_paid: "bg-amber-100 text-amber-700",
-  paid: "bg-green-100 text-green-700",
-  cancelled: "bg-red-100 text-red-600",
+  issued: "bg-state-working-surface text-state-working",
+  partially_paid: "bg-state-attention-surface text-state-attention",
+  paid: "bg-state-ready-surface text-state-ready",
+  // A cancelled invoice is a closed fact, as a cancelled bill is on its drawer (PB_STATUS_BADGE): `done`, not `problem`.
+  cancelled: "bg-state-done-surface text-state-done",
 };
 
 export interface InvoiceDelivery {

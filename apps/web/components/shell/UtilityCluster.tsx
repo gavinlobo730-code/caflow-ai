@@ -80,7 +80,7 @@ export function UtilityCluster({
     : user?.email?.slice(0, 2).toUpperCase() ?? "CA";
 
   const button = isRail
-    ? "flex items-center justify-center w-9 h-9 rounded-[9px] text-slate-500 hover:text-white hover:bg-white/10 transition-all duration-100"
+    ? "flex items-center justify-center w-9 h-9 rounded-[9px] text-white/70 hover:text-white hover:bg-white/10 transition-all duration-100"
     : isDark
     ? "flex items-center justify-center w-8 h-8 rounded-lg text-white/70 hover:text-white hover:bg-white/10 transition-colors"
     : "flex items-center justify-center w-8 h-8 rounded-lg text-ps-hint hover:text-ps-ink hover:bg-ps-bg transition-colors";
@@ -167,7 +167,7 @@ export function UtilityCluster({
                   {user?.email ?? "Signed in"}
                 </p>
                 {userRole && (
-                  <p className={cn("text-3xs truncate mt-0.5", isDark ? "text-slate-500" : "text-ps-hint")}>
+                  <p className={cn("text-3xs truncate mt-0.5", isDark ? "text-white/70" : "text-ps-hint")}>
                     {userRole}
                   </p>
                 )}
@@ -194,7 +194,7 @@ export function UtilityCluster({
                 className={cn(
                   "w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs transition-colors",
                   isDark
-                    ? "text-slate-400 hover:text-red-400 hover:bg-white/10"
+                    ? "text-white/70 hover:text-white hover:bg-white/10"
                     : "text-ps-label hover:text-state-problem hover:bg-ps-bg"
                 )}
               >

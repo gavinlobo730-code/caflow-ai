@@ -26,8 +26,9 @@ const normalizeDesc = (s: string | null | undefined): string =>
   (s ?? "").trim().replace(/\s+/g, " ").toLowerCase();
 
 const BADGE_CLASS: Record<"SAC" | "HSN", string> = {
-  SAC: "bg-violet-50 text-violet-700",
-  HSN: "bg-sky-50 text-sky-700",
+  // A code's kind is a category, not a state: one quiet chip, and the word says which (POST-A-143).
+  SAC: "bg-ps-muted text-ps-body",
+  HSN: "bg-ps-muted text-ps-body",
 };
 
 /**
@@ -247,7 +248,7 @@ export function HsnLookup(props: {
               </span>
             )}
             <span className="truncate font-mono text-2xs text-ps-body">{h.hsn_code}</span>
-            <span className="flex-shrink-0 text-3xs font-medium text-blue-600">Change</span>
+            <span className="flex-shrink-0 text-3xs font-medium text-brand">Change</span>
           </span>
         );
       }}

@@ -630,7 +630,7 @@ export function DataTable<T>({
                                   // the table sits in an `overflow-x-auto` wrapper that
                                   // would clip an outer ring on the first and last row.
                                   clickable && "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand",
-                                  lit && "bg-state-attention-surface ring-2 ring-inset ring-amber-300")}
+                                  lit && "bg-state-attention-surface ring-2 ring-inset ring-state-attention-border")}
                     tabIndex={clickable ? 0 : undefined}
                     data-row-clickable={clickable ? "true" : undefined}
                     onClick={clickable ? (e) => openRow(e, row) : undefined}
