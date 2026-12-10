@@ -298,7 +298,14 @@ const HEX_BUDGET = 0;
 // "Start Onboarding" the brand fill, and the two quiet actions the brand outline; an estimated fee is ink, because a figure
 // nobody has billed is not a colour of money arriving. A lifecycle task goes pending (grey), in progress (`working`), done
 // (`ready`), skipped (`done`'s settled grey), and its progress bar is the solid green with no words on it.
-const NAMED_COLOUR_BUDGET = 1214;
+// 1,214 → 1,126 ON 10-12-2026, the purchase components (payments, vendors, the bill editor, landed cost and both note tabs,
+// 44 sites) and a client's Reports tab (ageing, trend and ratios, 44 sites), POST-A-143. A saved message is `ready` and a
+// failed one `problem`; a delete is the `problem` fill; the TDS panel on a vendor and a trend's basis are the brand surface
+// with body text; a vendor's TDS "Yes" is the brand and "Active" `ready`; total paid is ink, since an outgoing payment is not
+// a colour of success; a trend's movement is `ready` when it is good for the business and `problem` when it is not, and
+// stays neutral where the line can go either way; a reviewed-or-saved toggle and an HSN suggestion are the brand outline,
+// whose white rest and brand-surface hover differ, which is what the two "raw, deliberately" notes were waiting for.
+const NAMED_COLOUR_BUDGET = 1126;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

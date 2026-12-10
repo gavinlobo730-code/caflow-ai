@@ -355,12 +355,11 @@ export function LandedCostPanel({
                             <td className="py-1.5 text-ps-ink">{l.item_name || "—"}</td>
                             <td className="py-1.5 text-right tabular-nums text-ps-label">{l.quantity}</td>
                             <td className="py-1.5 text-right tabular-nums">{fmt(l.own_cost_paise)}</td>
-                            {/* Raw, deliberately: this column is the DERIVED
-                                part of the cost, and the state set has no word
-                                for that — nobody has to act on it, so `working`
-                                would be wrong. Left the way the token file left
-                                `waiting_client` and `queued`. */}
-                            <td className="py-1.5 text-right tabular-nums text-blue-700">
+                            {/* The brand, not a state: this column is the
+                                DERIVED part of the cost and nobody has to act
+                                on it, so `working` would be wrong; the brand
+                                marks it apart from the figures beside it. */}
+                            <td className="py-1.5 text-right tabular-nums text-brand">
                               {fmt(l.landed_cost_paise)}
                             </td>
                             <td className="py-1.5 text-right tabular-nums font-medium">

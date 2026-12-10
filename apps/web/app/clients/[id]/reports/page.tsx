@@ -174,8 +174,8 @@ export default function ClientReportsPage() {
         return (
           <div key={group.id} className="bg-white rounded-xl border border-ps-border overflow-hidden">
             <div className="px-5 py-4 border-b border-ps-border flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg border border-blue-100 bg-blue-50 flex items-center justify-center flex-shrink-0">
-                <GroupIcon size={15} className="text-blue-600" />
+              <div className="w-8 h-8 rounded-lg border border-brand-light bg-brand-surface flex items-center justify-center flex-shrink-0">
+                <GroupIcon size={15} className="text-brand" />
               </div>
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-ps-body">{group.title}</p>
