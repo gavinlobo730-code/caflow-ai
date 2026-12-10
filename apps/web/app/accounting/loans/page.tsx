@@ -518,28 +518,28 @@ export default function LoansAndFDPage() {
           {/* Summary cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <SummaryCard
-              icon={<TrendingDown className="w-4 h-4 text-blue-600" />}
-              iconBg="bg-blue-50"
+              icon={<TrendingDown className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total Loans"
               value={loading ? "…" : String(totalLoans)}
               sub="accounts tracked"
             />
             <SummaryCard
-              icon={<IndianRupee className="w-4 h-4 text-red-600" />}
-              iconBg="bg-state-problem-surface"
+              icon={<IndianRupee className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total Outstanding"
               value={loading ? "…" : formatPaise(totalOutstandingPaise)}
               sub="across active loans"
             />
             <SummaryCard
-              icon={<Calculator className="w-4 h-4 text-purple-600" />}
-              iconBg="bg-purple-50"
+              icon={<Calculator className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total EMI/Month"
               value={loading ? "…" : formatPaise(totalEMIPaise)}
               sub="combined monthly EMI"
             />
             <SummaryCard
-              icon={<AlertTriangle className="w-4 h-4 text-amber-600" />}
+              icon={<AlertTriangle className="w-4 h-4 text-state-attention" />}
               iconBg="bg-state-attention-surface"
               label="Overdue"
               value={loading ? "…" : String(overdueCount)}
@@ -590,7 +590,7 @@ export default function LoansAndFDPage() {
                           {loan.clients?.name ?? "—"}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">
+                          <span className="text-xs px-2 py-0.5 rounded-full bg-ps-muted text-ps-label">
                             {LOAN_TYPE_LABELS[loan.loan_type]}
                           </span>
                         </td>
@@ -623,7 +623,7 @@ export default function LoansAndFDPage() {
           {/* EMI Calculator */}
           <div className="bg-white rounded-xl border border-ps-border p-5">
             <div className="flex items-center gap-2 mb-4">
-              <Calculator className="w-5 h-5 text-blue-600" />
+              <Calculator className="w-5 h-5 text-brand" />
               <h2 className="text-sm font-semibold text-ps-ink">EMI Calculator</h2>
             </div>
             <p className="text-xs text-ps-hint mb-4">
@@ -680,9 +680,9 @@ export default function LoansAndFDPage() {
                 </button>
               )}
               {calcResult !== null && (
-                <div className="bg-blue-50 rounded-lg px-4 py-2">
-                  <span className="text-xs text-blue-600 font-medium">Monthly EMI: </span>
-                  <span className="text-base font-bold text-blue-800">{formatPaise(calcResult)}</span>
+                <div className="bg-brand-surface rounded-lg px-4 py-2">
+                  <span className="text-xs text-ps-label font-medium">Monthly EMI: </span>
+                  <span className="text-base font-bold text-brand">{formatPaise(calcResult)}</span>
                 </div>
               )}
             </div>
@@ -703,9 +703,9 @@ export default function LoansAndFDPage() {
           {/* Maturing soon banner */}
           {maturingSoonFDs.length > 0 && (
             <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-5 py-4 flex gap-3">
-              <Bell className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <Bell className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-semibold text-amber-800">
+                <p className="text-sm font-semibold text-state-attention">
                   {maturingSoonFDs.length} FD{maturingSoonFDs.length > 1 ? "s" : ""} maturing within 30 days
                 </p>
                 <p className="text-xs text-state-attention mt-0.5">
@@ -723,28 +723,28 @@ export default function LoansAndFDPage() {
           {/* Summary cards */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <SummaryCard
-              icon={<Landmark className="w-4 h-4 text-blue-600" />}
-              iconBg="bg-blue-50"
+              icon={<Landmark className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total FDs"
               value={loading ? "…" : String(totalFDs)}
               sub="deposits tracked"
             />
             <SummaryCard
-              icon={<IndianRupee className="w-4 h-4 text-green-600" />}
-              iconBg="bg-green-50"
+              icon={<IndianRupee className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total Principal"
               value={loading ? "…" : formatPaise(totalFDPrincipalPaise)}
               sub="active FDs"
             />
             <SummaryCard
-              icon={<TrendingDown className="w-4 h-4 text-purple-600" />}
-              iconBg="bg-purple-50"
+              icon={<TrendingDown className="w-4 h-4 text-brand" />}
+              iconBg="bg-brand-surface"
               label="Total Maturity Value"
               value={loading ? "…" : formatPaise(totalFDMaturityPaise)}
               sub={anyFDMaturityEstimated ? "includes estimates" : "per the deposit receipts"}
             />
             <SummaryCard
-              icon={<Bell className="w-4 h-4 text-amber-600" />}
+              icon={<Bell className="w-4 h-4 text-state-attention" />}
               iconBg="bg-state-attention-surface"
               label="Maturing This Month"
               value={loading ? "…" : String(maturingThisMonthCount)}
@@ -822,14 +822,14 @@ export default function LoansAndFDPage() {
                             ) : days < 0 ? (
                               <span className="text-state-problem">Matured</span>
                             ) : (
-                              <span className={isMaturingSoon ? "text-amber-600 font-medium" : "text-ps-label"}>
+                              <span className={isMaturingSoon ? "text-state-attention font-medium" : "text-ps-label"}>
                                 {days}d
                               </span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-xs">
                             {fd.tds_applicable ? (
-                              <span className="px-2 py-0.5 rounded-full bg-state-problem-surface text-red-600 font-medium">s.194A</span>
+                              <span className="px-2 py-0.5 rounded-full bg-ps-muted text-ps-body font-medium">s.194A</span>
                             ) : (
                               <span className="text-ps-hint">No</span>
                             )}
@@ -1006,7 +1006,7 @@ export default function LoansAndFDPage() {
                 </label>
               </div>
               {fdForm.tds_applicable && (
-                <p className="text-3xs text-amber-600 bg-state-attention-surface px-3 py-2 rounded-lg">
+                <p className="text-3xs text-state-attention bg-state-attention-surface px-3 py-2 rounded-lg">
                   {/* TDS on FD interest per IT Act Section 194A (the limit is the TDS engine's, not this screen's) */}
                   IT Act Section 194A — TDS is deducted on FD interest once it crosses the limit for the year, which depends on who pays and who is paid. TDS rate: 10% (20% if PAN not furnished).
                 </p>

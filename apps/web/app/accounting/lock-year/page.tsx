@@ -147,7 +147,7 @@ function PinModal({
                   value={newPin}
                   onChange={e => setNewPin(e.target.value)}
                   placeholder="Min 4 characters"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
+                  className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
                 />
                 <button type="button" onClick={() => setShowPin(v => !v)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ps-hint">
@@ -163,7 +163,7 @@ function PinModal({
                 onChange={e => setConfirmPin(e.target.value)}
                 placeholder="Re-enter PIN"
                 onKeyDown={e => e.key === "Enter" && submit()}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -176,7 +176,7 @@ function PinModal({
               onChange={e => setPin(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submit()}
               placeholder="Enter firm PIN"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm pr-9 outline-none focus:border-brand"
             />
             <button type="button" onClick={() => setShowPin(v => !v)}
               className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ps-hint">
@@ -278,15 +278,15 @@ function LockYearContent() {
       {/* Header */}
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}
-        icon={<Shield className="w-5 h-5 text-blue-600" />}
+        icon={<Shield className="w-5 h-5 text-brand" />}
         title="Lock Financial Year"
         subtitle="Lock closed years to prevent accidental edits"
       />
 
       {/* Warning */}
       <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 flex gap-3">
-        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-        <div className="text-sm text-amber-800">
+        <AlertTriangle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
+        <div className="text-sm text-state-attention">
           <p className="font-medium">Locking a year prevents all journal entries, invoice edits, and adjustments for that period.</p>
           <p className="text-xs mt-1 text-state-attention">Locking and unlocking need the permission to approve the books. Unlock before making any corrections.</p>
         </div>
@@ -315,7 +315,7 @@ function LockYearContent() {
                     }
                     <div>
                       <p className="text-sm font-medium text-ps-ink">{fy.display}</p>
-                      <p className={`text-xs mt-0.5 ${isLocked ? "text-red-600 font-medium" : "text-ps-hint"}`}>
+                      <p className={`text-xs mt-0.5 ${isLocked ? "text-ps-ink font-medium" : "text-ps-hint"}`}>
                         {isLocked ? "Locked — no edits permitted" : "Open — edits allowed"}
                       </p>
                       {/* A year shown ONLY because it is locked. Before ACC-18
@@ -335,8 +335,8 @@ function LockYearContent() {
                     disabled={isSaving}
                     className={`text-xs px-4 py-1.5 rounded-lg font-medium transition-colors disabled:opacity-50 ${
                       isLocked
-                        ? "bg-ps-muted text-ps-body hover:bg-white/[0.08]"
-                        : "bg-red-600 text-white hover:bg-red-700"
+                        ? "bg-ps-muted text-ps-body hover:bg-ps-hover"
+                        : "bg-brand text-white hover:bg-brand-dark"
                     }`}
                   >
                     {isSaving ? "…" : isLocked ? "Unlock" : "Lock Year"}
@@ -353,7 +353,7 @@ function LockYearContent() {
         <div className="flex items-center gap-2 text-sm text-ps-label">
           <KeyRound size={14} className="text-ps-hint" />
           <span>Lock PIN: </span>
-          <span className={`font-medium ${pinSet ? "text-green-700" : "text-state-attention"}`}>
+          <span className={`font-medium ${pinSet ? "text-state-ready" : "text-state-attention"}`}>
             {pinSet ? "Set" : "Not set — will be created on first lock"}
           </span>
         </div>
@@ -382,7 +382,7 @@ function LockYearContent() {
 
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 bg-gray-900 text-white text-sm px-4 py-3 rounded-xl shadow-lg">
+        <div className="fixed bottom-6 right-6 bg-ps-ink text-white text-sm px-4 py-3 rounded-xl shadow-lg">
           {toast}
         </div>
       )}

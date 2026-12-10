@@ -249,7 +249,7 @@ export default function ScheduleIIIMappingPage() {
     <div className="p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}
-        icon={<GitBranch size={18} className="text-blue-600" />}
+        icon={<GitBranch size={18} className="text-brand" />}
         title="Schedule III Mapping"
         subtitle={
           <>
@@ -317,7 +317,7 @@ export default function ScheduleIIIMappingPage() {
 
       {unrecognised.length > 0 && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <p className="text-xs font-medium text-amber-800">
+          <p className="text-xs font-medium text-state-attention">
             {unrecognised.length} account{unrecognised.length !== 1 ? "s carry" : " carries"} a
             mapping this version does not present
           </p>

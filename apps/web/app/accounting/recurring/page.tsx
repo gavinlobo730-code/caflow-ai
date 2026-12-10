@@ -423,7 +423,7 @@ export default function RecurringPage() {
 
       {error && <Callout tone="problem">{error}</Callout>}
       {notice && (
-        <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 flex gap-2 text-sm text-blue-800">
+        <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-ready">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{notice}</span>
         </div>
@@ -511,7 +511,7 @@ export default function RecurringPage() {
                           <Button variant="plain" size="none"
                             onClick={() => generate(t)}
                             disabled={busy}
-                            className="text-xs text-green-700 hover:text-green-900 font-medium disabled:opacity-40"
+                            className="text-xs text-link hover:text-link-hover font-medium disabled:opacity-40"
                           >
                             {busy ? "Working…" : "Generate draft"}
                           </Button>
@@ -537,7 +537,7 @@ export default function RecurringPage() {
                         <Button variant="plain" size="none" spinner={false}
                           onClick={() => remove(t)}
                           disabled={busy}
-                          className="text-xs text-red-600 hover:text-red-800 disabled:opacity-40"
+                          className="text-xs text-state-problem hover:underline disabled:opacity-40"
                         >
                           <Trash2 size={12} />
                         </Button>
@@ -606,8 +606,8 @@ export default function RecurringPage() {
                       <td className="px-5 py-2 text-xs text-ps-label">{formatDate(r.occurrence_date)}</td>
                       <td className="px-3 py-2 text-xs">
                         {r.status === "generated"
-                          ? <span className="text-green-700">Draft created</span>
-                          : <span className="text-red-600">
+                          ? <span className="text-state-ready">Draft created</span>
+                          : <span className="text-state-problem">
                               {r.status}
                               {r.detail && typeof r.detail.error === "string" ? ` — ${r.detail.error}` : ""}
                             </span>}
@@ -774,7 +774,7 @@ export default function RecurringPage() {
               />
             </div>
 
-            {formError && <p className="text-2xs text-red-600">{formError}</p>}
+            {formError && <p className="text-2xs text-state-problem">{formError}</p>}
 
             <div className="flex gap-2 pt-1">
               <button onClick={() => setModalOpen(false)} disabled={busyId === "save"} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg disabled:opacity-50">

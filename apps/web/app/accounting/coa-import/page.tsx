@@ -227,9 +227,9 @@ export default function CoaImportPage() {
       />
 
       {/* Format guide */}
-      <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 text-xs text-blue-800 space-y-1">
+      <div className="bg-brand-surface border border-ps-border rounded-xl p-4 text-xs text-ps-body space-y-1">
         <p className="font-semibold">Expected columns (CSV/Excel):</p>
-        <p className="font-mono text-3xs text-blue-700">account_code, account_name, account_type, account_subtype, parent_group, sub_group, tax_category, schedule_iii_mapping</p>
+        <p className="font-mono text-3xs text-brand">account_code, account_name, account_type, account_subtype, parent_group, sub_group, tax_category, schedule_iii_mapping</p>
         <p className="mt-1">• <strong>account_type</strong> must be one of: Asset, Liability, Equity, Revenue, Expense</p>
         <p>• Tally exports (Ledger Name, Under, Account Type) are auto-detected</p>
         <p>• Duplicate codes are skipped — safe to re-import</p>
@@ -239,7 +239,7 @@ export default function CoaImportPage() {
       {step === "upload" && (
         <div
           onClick={() => fileRef.current?.click()}
-          className="border-2 border-dashed border-ps-border-strong rounded-xl p-10 text-center cursor-pointer hover:border-blue-400 hover:bg-blue-50/30 transition-colors"
+          className="border-2 border-dashed border-ps-border-strong rounded-xl p-10 text-center cursor-pointer hover:border-brand hover:bg-brand-surface transition-colors"
         >
           <Upload size={28} className="mx-auto text-ps-hint mb-3" />
           <p className="text-sm font-medium text-ps-body">Click to upload CSV or Excel file</p>
@@ -251,7 +251,7 @@ export default function CoaImportPage() {
       {/* Parse errors */}
       {parseErrors.length > 0 && (
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl p-4 space-y-1">
-          <p className="text-xs font-semibold text-red-800">{parseErrors.length} validation error{parseErrors.length !== 1 ? "s" : ""} found</p>
+          <p className="text-xs font-semibold text-state-problem">{parseErrors.length} validation error{parseErrors.length !== 1 ? "s" : ""} found</p>
           {parseErrors.slice(0, 10).map((e, i) => (
             <p key={i} className="text-xs text-state-problem">Row {e.row}: {e.message}</p>
           ))}
@@ -306,11 +306,11 @@ export default function CoaImportPage() {
       {/* Result */}
       {step === "done" && result && (
         <div className="space-y-4">
-          <div className={`rounded-xl border p-5 ${result.errors.length === 0 ? "bg-green-50 border-green-200" : "bg-state-attention-surface border-state-attention-border"}`}>
+          <div className={`rounded-xl border p-5 ${result.errors.length === 0 ? "bg-state-ready-surface border-state-ready-border" : "bg-state-attention-surface border-state-attention-border"}`}>
             <div className="flex items-center gap-2 mb-3">
               {result.errors.length === 0
-                ? <CheckCircle size={18} className="text-green-600" />
-                : <AlertCircle size={18} className="text-amber-600" />
+                ? <CheckCircle size={18} className="text-state-ready" />
+                : <AlertCircle size={18} className="text-state-attention" />
               }
               <span className="text-sm font-semibold text-ps-body">
                 {result.errors.length === 0 ? "Import Complete" : result.inserted === null ? "Import result not known" : "Import did not complete"}

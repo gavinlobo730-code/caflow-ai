@@ -206,7 +206,7 @@ function SetRetainerModal({
           />
         </div>
 
-        {error && <p className="text-2xs text-red-600">{error}</p>}
+        {error && <p className="text-2xs text-state-problem">{error}</p>}
 
         <div className="flex gap-2 pt-1">
           <button disabled={saving} onClick={onClose} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg hover:bg-ps-bg">
@@ -336,14 +336,14 @@ export default function RetainerPage() {
 
       {error && <Callout tone="problem">{error}</Callout>}
       {notice && (
-        <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 flex gap-2 text-sm text-blue-800">
+        <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-ready">
           <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
           <span>{notice}</span>
         </div>
       )}
 
       {serviceOptionsUnread && (
-        <div role="status" className="bg-state-attention-surface border border-amber-100 rounded-lg px-4 py-3 flex gap-2 text-sm text-amber-900">
+        <div role="status" className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-attention">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             The practice&apos;s services could not be read, so the list to pick from is empty. That is not an empty
@@ -352,7 +352,7 @@ export default function RetainerPage() {
         </div>
       )}
       {practiceProvisioned === false && (
-        <div className="bg-state-attention-surface border border-amber-100 rounded-lg px-4 py-3 flex gap-2 text-sm text-amber-900">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-attention">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             The firm&apos;s own practice client is not provisioned, so an invoice
@@ -362,7 +362,7 @@ export default function RetainerPage() {
         </div>
       )}
       {practiceProvisioned === true && services.length === 0 && (
-        <div className="bg-state-attention-surface border border-amber-100 rounded-lg px-4 py-3 flex gap-2 text-sm text-amber-900">
+        <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-attention">
           <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
           <span>
             The practice&apos;s service catalogue is empty. A retainer bills a
@@ -376,8 +376,8 @@ export default function RetainerPage() {
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Users className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
+              <Users className="w-4 h-4 text-brand" />
             </div>
             <span className="text-xs text-ps-label">Active retainers</span>
           </div>
@@ -386,8 +386,8 @@ export default function RetainerPage() {
         </div>
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
-              <IndianRupee className="w-4 h-4 text-green-600" />
+            <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
+              <IndianRupee className="w-4 h-4 text-brand" />
             </div>
             <span className="text-xs text-ps-label">Fees per period</span>
           </div>
@@ -397,7 +397,7 @@ export default function RetainerPage() {
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-attention-surface flex items-center justify-center">
-              <FileText className="w-4 h-4 text-amber-600" />
+              <FileText className="w-4 h-4 text-state-attention" />
             </div>
             <span className="text-xs text-ps-label">Due to invoice</span>
           </div>
@@ -489,7 +489,7 @@ export default function RetainerPage() {
                             <Button variant="plain" size="none"
                               disabled={busy}
                               onClick={() => generate(sched)}
-                              className="text-xs text-green-700 hover:text-green-900 font-medium whitespace-nowrap flex items-center gap-1 disabled:opacity-40"
+                              className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap flex items-center gap-1 disabled:opacity-40"
                             >
                               <FileText className="w-3 h-3" />
                               {busy ? "Working…" : "Generate draft invoice"}

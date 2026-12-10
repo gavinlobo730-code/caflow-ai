@@ -160,11 +160,13 @@ export default function BudgetPage() {
   /**
    * Revenue: actual above budget is good. Expense: actual above budget is not.
    * A row with no budget has no variance and no colour — see variancePct.
+   * A favourable variance is `ready`; an adverse one is `attention`, something to look into, and not the
+   * problem red, which says a thing failed.
    */
   function varianceColor(type: string | null, variance: number | null): string {
     if (variance === null || variance === 0) return "text-ps-label";
-    if (type === "Revenue" || type === "Income") return variance > 0 ? "text-green-700" : "text-red-600";
-    return variance > 0 ? "text-red-600" : "text-green-700";
+    if (type === "Revenue" || type === "Income") return variance > 0 ? "text-state-ready" : "text-state-attention";
+    return variance > 0 ? "text-state-attention" : "text-state-ready";
   }
 
   function variancePct(budget: number | null, actual: number): string {
@@ -242,12 +244,12 @@ export default function BudgetPage() {
       {/* Summary Bar */}
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {[
-          { label: "Budgeted Revenue", value: totalBudgetRevenue, color: "text-blue-700" },
-          { label: "Actual Revenue", value: totalActualRevenue, color: "text-green-700" },
-          { label: "Budgeted Expenses", value: totalBudgetExpense, color: "text-blue-700" },
-          { label: "Actual Expenses", value: totalActualExpense, color: "text-orange-700" },
-          { label: "Budgeted Profit", value: budgetedProfit, color: budgetedProfit >= 0 ? "text-green-700" : "text-red-600" },
-          { label: "Actual Profit", value: actualProfit, color: actualProfit >= 0 ? "text-green-700" : "text-red-600" },
+          { label: "Budgeted Revenue", value: totalBudgetRevenue, color: "text-ps-ink" },
+          { label: "Actual Revenue", value: totalActualRevenue, color: "text-money-in" },
+          { label: "Budgeted Expenses", value: totalBudgetExpense, color: "text-ps-ink" },
+          { label: "Actual Expenses", value: totalActualExpense, color: "text-money-out" },
+          { label: "Budgeted Profit", value: budgetedProfit, color: budgetedProfit >= 0 ? "text-money-in" : "text-money-negative" },
+          { label: "Actual Profit", value: actualProfit, color: actualProfit >= 0 ? "text-money-in" : "text-money-negative" },
         ].map(s => (
           <Card key={s.label}>
             <CardContent className="pt-4 pb-3">
@@ -278,7 +280,7 @@ export default function BudgetPage() {
         <>
           <BudgetTable
             title="Revenue Accounts"
-            accentClass="bg-green-100 text-green-700"
+            accentClass="bg-ps-muted text-ps-label"
             rows={revenueRows}
             quarterLabels={quarterLabels}
             editingId={editingId}
@@ -294,7 +296,7 @@ export default function BudgetPage() {
 
           <BudgetTable
             title="Expense Accounts"
-            accentClass="bg-orange-100 text-orange-700"
+            accentClass="bg-ps-muted text-ps-label"
             rows={expenseRows}
             quarterLabels={quarterLabels}
             editingId={editingId}
@@ -401,13 +403,13 @@ function BudgetTable({
                             if (e.key === "Enter") onConfirmEdit(row.account_id);
                             if (e.key === "Escape") onCancelEdit();
                           }}
-                          className="w-28 px-2 py-1 text-xs border border-blue-400 rounded focus:outline-none focus:ring-2 focus:ring-brand text-right"
+                          className="w-28 px-2 py-1 text-xs border border-brand rounded focus:outline-none focus:ring-2 focus:ring-brand text-right"
                           placeholder="₹ amount"
                         />
                         <button
                           onClick={() => onConfirmEdit(row.account_id)}
                           disabled={saving}
-                          className="text-green-600 hover:text-green-800 disabled:opacity-40"
+                          className="text-state-ready hover:opacity-80 disabled:opacity-40"
                         >
                           <Check size={13} />
                         </button>
@@ -426,7 +428,7 @@ function BudgetTable({
                         ) : (
                           formatPaise(row.budget_paise)
                         )}
-                        <Pencil size={10} className="opacity-0 group-hover/edit:opacity-100 [@media(pointer:coarse)]:opacity-100 text-blue-600 shrink-0" />
+                        <Pencil size={10} className="opacity-0 group-hover/edit:opacity-100 [@media(pointer:coarse)]:opacity-100 text-brand shrink-0" />
                       </button>
                     )}
                   </td>
