@@ -343,7 +343,7 @@ export default function CopilotPage() {
   return (
     <div className="h-screen flex flex-col bg-ps-bg">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-6 py-4 flex-shrink-0">
+      <div className="bg-white border-b border-ps-border px-6 py-4 flex-shrink-0 max-sm:px-4">
         <PageHeader
           icon={
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND }}>
@@ -370,10 +370,12 @@ export default function CopilotPage() {
         />
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
+      {/* On a phone the conversation list sits above the chat, a few rows tall and scrolling within itself: beside it the
+          chat was left about a hundred pixels wide (POST-B-280). */}
+      <div className="flex flex-1 overflow-hidden max-sm:flex-col">
 
         {/* Sidebar — conversation history */}
-        <div className="w-64 bg-white border-r border-ps-border flex flex-col flex-shrink-0">
+        <div className="w-64 bg-white border-r border-ps-border flex flex-col flex-shrink-0 max-sm:w-full max-sm:max-h-40 max-sm:border-r-0 max-sm:border-b">
           <div className="p-3 border-b border-ps-border">
             <Button variant="plain" size="none" disabled={actionInFlight}
               onClick={newConversation}
@@ -422,7 +424,7 @@ export default function CopilotPage() {
                   onClick={() => deleteConversation(conv)}
                   aria-label={`Delete the conversation "${conv.title}"`}
                   title="Delete this conversation"
-                  className="absolute right-1.5 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 hover:bg-red-50"
+                  className="absolute right-1.5 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-red-600 hover:bg-red-50 [@media(pointer:coarse)]:opacity-100"
                 >
                   <Trash2 size={12} />
                 </Button>
@@ -433,14 +435,14 @@ export default function CopilotPage() {
         </div>
 
         {/* Main content */}
-        <div className="flex-1 flex flex-col overflow-hidden">
+        <div className="flex-1 flex flex-col overflow-hidden max-sm:min-h-0">
 
           {/* The Insights tab that stood beside the chat was removed: it listed
               `ai_recommendations`, which nothing ever generated, so it was empty for
               every firm and said "All insights have been actioned" (ai-10). */}
           <>
               {/* Messages area */}
-              <div className="flex-1 overflow-y-auto px-6 py-4">
+              <div className="flex-1 overflow-y-auto px-6 py-4 max-sm:px-4">
                 {messages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-center">
                     <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
@@ -507,7 +509,7 @@ export default function CopilotPage() {
               )}
 
               {/* Input */}
-              <div className="px-6 py-4 border-t border-ps-border bg-white flex-shrink-0">
+              <div className="px-6 py-4 border-t border-ps-border bg-white flex-shrink-0 max-sm:px-4">
                 {chatError && (
                   <div role="alert" className="max-w-3xl mx-auto mb-2 flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
                     <p className="text-xs text-state-problem">{chatError}</p>

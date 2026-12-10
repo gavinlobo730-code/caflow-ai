@@ -566,11 +566,13 @@ export default function DeductionsPage() {
       <SectionCard title="Section 80G — Donations" eligible={elig80g}>
         <div className="space-y-2">
           {state.donations.map((d, i) => (
-            <div key={i} className="flex gap-2 items-center">
+            // A phone wraps a donation over several lines and lets a long choice shrink to the card: in one line the five
+            // boxes ran about 600 pixels past a phone's edge (POST-B-280).
+            <div key={i} className="flex gap-2 items-center max-lg:flex-wrap">
               <input aria-label={`Fund or trust name, donation ${i + 1}`} type="text" value={d.description}
                 onChange={e => { const ds = [...state.donations]; ds[i].description = e.target.value; upd({ donations: ds }); }}
                 placeholder="Fund/Trust name"
-                className="flex-1 border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand" />
+                className="flex-1 border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:min-w-[12rem]" />
               <input aria-label={`Donation amount (₹), donation ${i + 1}`} type="number" min="0" value={d.amountPaise / 100}
                 onChange={e => {
                   // A s.80G donation deducted at 100% or 50% of a mis-read
@@ -586,7 +588,7 @@ export default function DeductionsPage() {
               <select value={d.deductionPct}
                 onChange={e => { const ds = [...state.donations]; ds[i].deductionPct = parseInt(e.target.value) as 100 | 50; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} deduction percentage`}
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand">
+                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value={100}>100%</option>
                 <option value={50}>50%</option>
               </select>
@@ -600,7 +602,7 @@ export default function DeductionsPage() {
                 onChange={e => { const ds = [...state.donations]; ds[i].subjectToLimit = e.target.value === "limited"; upd({ donations: ds }); }}
                 aria-label={`Donation ${i + 1} qualifying limit`}
                 title="Section 80G(4) caps donations in the residual category at 10% of adjusted gross total income. Funds listed in Section 80G(1)(i) — the PM National Relief Fund and its neighbours — are not capped."
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand">
+                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value="limited">Subject to 10% limit</option>
                 <option value="unlimited">No qualifying limit — s.80G(1)(i)</option>
               </select>
@@ -618,14 +620,14 @@ export default function DeductionsPage() {
                 }}
                 aria-label={`Donation ${i + 1} mode of payment`}
                 title="Section 80G(5D) — no deduction for a donation over Rs 2,000 paid in cash. Leaving this unstated allows the deduction and returns a warning."
-                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand">
+                className="border border-ps-border rounded px-2 py-1 text-sm outline-none focus:border-brand max-lg:max-w-full">
                 <option value="unstated">Mode not stated</option>
                 <option value="not-cash">Not paid in cash</option>
                 <option value="cash">Paid in cash</option>
               </select>
               <button onClick={() => upd({ donations: state.donations.filter((_, j) => j !== i) })}
                 aria-label={`Remove donation ${i + 1}`}
-                className="text-ps-hint hover:text-state-problem text-xs">✕</button>
+                className="text-ps-hint hover:text-state-problem text-xs max-lg:p-2">✕</button>
             </div>
           ))}
           <button onClick={() => upd({ donations: [...state.donations, { description: "", amountPaise: 0, deductionPct: 100, subjectToLimit: true, paidInCash: null }] })}
