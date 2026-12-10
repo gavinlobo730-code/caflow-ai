@@ -277,7 +277,14 @@ const HEX_BUDGET = 0;
 // way; an adjustment's type and a note's source are categories written in words, one quiet chip, and a depreciation
 // adjustment is no longer drawn in the error red; "Record as Filed" and the review's approve button are `ready` with white
 // (the green-button guard's rule), and the review's progress line is the solid green with no words on it.
-const NAMED_COLOUR_BUDGET = 1578;
+// 1,578 → 1,428 ON 10-12-2026, the memory screen (its triggers, client profiles and anomalies, 74 sites) and the TDS screens
+// (the workspace, returns and the typed-deductions note, 76 sites), POST-A-143. A memory confidence bar and a profile's
+// compliance score are a LADDER and wear `sev.*` (ok, medium, critical) as receivables ageing does; a recurring issue is
+// `attention`, an anomaly's kind a category in one quiet chip, a spike `attention` and a drop `problem`; the TDS rate quote
+// and every information panel is the brand surface with body text; TDS deducted is the brand and TDS deposited `ready`; the
+// prepared JSON is light brand text on the brand's dark (not Tailwind's green on its near-black); Download, Approve and
+// Record as Filed are `ready` with white, the green-button guard's rule.
+const NAMED_COLOUR_BUDGET = 1428;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
