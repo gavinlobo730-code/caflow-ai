@@ -11,10 +11,30 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
-  <header>
-    <h1>PracticeSync platform administration</h1>
-    <button id="sign-out" type="button" hidden>Sign out</button>
+  <!-- THE FRAME (POST-A-679, design P): a navy bar across the top and, once signed in, a navy side menu of the page's four
+       parts. On a phone the side menu is a drawer the Menu button opens. Every part is on this one page, so a menu entry
+       is a link to its heading; the entry for the part in view is marked by app.js. -->
+  <header class="bar">
+    <button id="menu-button" class="bar-button" type="button" aria-controls="side" aria-expanded="false" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      <span>Menu</span>
+    </button>
+    <h1 class="logo"><span class="mark" aria-hidden="true">P</span><span>PracticeSync</span><span class="place">Platform administration</span></h1>
+    <span class="who" id="who" hidden></span>
+    <button id="sign-out" class="bar-button" type="button" aria-label="Sign out" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      <span>Sign out</span>
+    </button>
   </header>
+  <div class="frame">
+  <div id="side-backdrop" class="backdrop" hidden></div>
+  <nav id="side" class="side" aria-label="Parts of this page" hidden>
+    <p class="side-title">Administration<span>Every firm on PracticeSync</span></p>
+    <a href="#part-platform" data-part="part-platform">Platform</a>
+    <a href="#part-firms" data-part="part-firms">Firms</a>
+    <a href="#part-purges" data-part="part-purges">Permanent deletes</a>
+    <a href="#part-activity" data-part="part-activity">Activity on these pages</a>
+  </nav>
   <main>
     <p id="notice" role="status" aria-live="polite"></p>
     <p id="error" role="alert"></p>
@@ -42,37 +62,45 @@
     </section>
 
     <section id="console" hidden>
-      <h2>Platform</h2>
+      <h2 id="part-platform">Platform</h2>
       <dl id="stats"></dl>
 
-      <h2>Firms</h2>
-      <table>
-        <thead><tr><th scope="col">Firm</th><th scope="col">Created</th><th scope="col">People</th><th scope="col">Clients</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
-        <tbody id="firms"></tbody>
-      </table>
+      <h2 id="part-firms">Firms</h2>
+      <div class="table-card">
+        <table>
+          <thead><tr><th scope="col">Firm</th><th scope="col">Created</th><th scope="col">People</th><th scope="col">Clients</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="firms"></tbody>
+        </table>
+      </div>
 
-      <h2>Permanent deletes waiting</h2>
+      <h2 id="part-purges">Permanent deletes waiting</h2>
       <p class="hint">A permanent delete is asked for, waits 24 hours and may be cancelled; it happens only when an administrator confirms it after the wait.</p>
       <p id="purges-empty" class="hint">None is waiting.</p>
-      <table>
-        <thead><tr><th scope="col">Firm</th><th scope="col">Asked by</th><th scope="col">Asked (IST)</th><th scope="col">Can be confirmed from</th><th scope="col">Actions</th></tr></thead>
-        <tbody id="purges"></tbody>
-      </table>
+      <div class="table-card">
+        <table>
+          <thead><tr><th scope="col">Firm</th><th scope="col">Asked by</th><th scope="col">Asked (IST)</th><th scope="col">Can be confirmed from</th><th scope="col">Actions</th></tr></thead>
+          <tbody id="purges"></tbody>
+        </table>
+      </div>
 
       <section id="people" hidden>
         <h3 id="people-title"></h3>
-        <table>
-          <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
-          <tbody id="people-rows"></tbody>
-        </table>
+        <div class="table-card">
+          <table>
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+            <tbody id="people-rows"></tbody>
+          </table>
+        </div>
       </section>
 
-      <h2>Activity on these pages</h2>
+      <h2 id="part-activity">Activity on these pages</h2>
       <p class="hint">Every sign-in to these pages and every action is also mailed to the addresses on the platform list.</p>
-      <table>
-        <thead><tr><th scope="col">When (IST)</th><th scope="col">What</th><th scope="col">Firm</th><th scope="col">By</th><th scope="col">From</th></tr></thead>
-        <tbody id="activity"></tbody>
-      </table>
+      <div class="table-card">
+        <table>
+          <thead><tr><th scope="col">When (IST)</th><th scope="col">What</th><th scope="col">Firm</th><th scope="col">By</th><th scope="col">From</th></tr></thead>
+          <tbody id="activity"></tbody>
+        </table>
+      </div>
     </section>
 
     <dialog id="confirm">
@@ -90,5 +118,6 @@
       </form>
     </dialog>
   </main>
+  </div>
 </body>
 </html>

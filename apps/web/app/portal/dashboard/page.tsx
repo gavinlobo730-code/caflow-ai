@@ -432,6 +432,19 @@ export default function PortalDashboardPage() {
       title="Your Portal"
       subtitle="Your secure workspace with your accountant"
       identity={dash?.contact?.name ?? dash?.contact?.email ?? null}
+      // The parts the server serves (`dash.sections`), in its order and words, as the side menu (POST-A-679). They
+      // were a block of buttons above the page; which one is open is still decided here.
+      menu={activeClient && dash ? {
+        label: "Parts of your portal",
+        heading: memberships.find((m) => m.client_id === activeClient)?.name ?? "Your portal",
+        subheading: "Your workspace with your accountant",
+        items: (dash.sections ?? []).map((s) => {
+          const Icon = ICONS[s.key] ?? FileText;
+          return { key: s.key, label: s.label, icon: <Icon size={15} /> };
+        }),
+        active,
+        onSelect: setActive,
+      } : undefined}
       actions={memberships.length > 1 ? (
         <label className="text-xs text-ps-label">
           <span className="sr-only">Client</span>
@@ -474,22 +487,6 @@ export default function PortalDashboardPage() {
               </div>
             </div>
           )}
-
-          {/* Section navigation. */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mb-5">
-            {(dash.sections ?? []).map((s) => {
-              const Icon = ICONS[s.key] ?? FileText;
-              const on = active === s.key;
-              return (
-                <button key={s.key} onClick={() => setActive(s.key)}
-                  className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition ${
-                    on ? "border-brand-dark bg-brand-dark text-white" : "border-ps-border bg-white text-ps-ink hover:border-ps-hint"}`}>
-                  <Icon size={16} className={on ? "text-white" : "text-ps-hint"} />
-                  <span className="font-medium">{s.label}</span>
-                </button>
-              );
-            })}
-          </div>
 
           {notice && <div className="mb-3"><Callout tone="problem">{notice}</Callout></div>}
 

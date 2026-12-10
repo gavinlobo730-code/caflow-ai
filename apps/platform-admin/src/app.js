@@ -33,7 +33,63 @@ const $ = (id) => document.getElementById(id);
 
 function show(step) {
   for (const id of ["step-password", "step-code", "console"]) $(id).hidden = id !== step;
-  $("sign-out").hidden = step !== "console";
+  const inside = step === "console";
+  for (const id of ["sign-out", "who", "side", "menu-button"]) $(id).hidden = !inside;
+  $("who").textContent = inside && session ? session.email : "";
+  openMenu(false);
+}
+
+// ── the frame (POST-A-679): the side menu of the page's four parts, a drawer below 1024px ─────────────────────────────
+// Below 1024px the menu sits off the window until the Menu button opens it, and is inert while it does, so the keyboard
+// does not walk through links nobody can see. A link, the shade behind it or Escape closes it.
+const NARROW = window.matchMedia("(max-width: 1023.98px)");
+
+function openMenu(open) {
+  const side = $("side");
+  side.classList.toggle("open", open);
+  $("side-backdrop").classList.toggle("open", open);
+  $("side-backdrop").hidden = !open;
+  $("menu-button").setAttribute("aria-expanded", String(open));
+  side.inert = NARROW.matches && !open;
+  if (open) side.querySelector("a").focus();
+}
+
+// The entry of the part in view is marked, read off where the four headings are, so the mark follows the scroll: the
+// last heading that has reached the top of the page, under the bar. A part chosen in the menu stays marked while its heading is in the
+// window, because a page too short to bring that heading to the top would otherwise mark its neighbour.
+let chosen = null;
+
+function markPartInView() {
+  const links = [...$("side").querySelectorAll("a[data-part]")];
+  let current = links[0];
+  for (const a of links) {
+    const heading = $(a.dataset.part);
+    if (heading && heading.getBoundingClientRect().top <= 140) current = a;
+  }
+  if (chosen) {
+    const top = $(chosen.dataset.part).getBoundingClientRect().top;
+    if (top >= 0 && top < window.innerHeight) current = chosen; else chosen = null;
+  }
+  for (const a of links) {
+    if (a === current) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+  }
+}
+
+function frame() {
+  $("menu-button").addEventListener("click", () => openMenu(!$("side").classList.contains("open")));
+  $("side-backdrop").addEventListener("click", () => openMenu(false));
+  for (const a of $("side").querySelectorAll("a")) {
+    a.addEventListener("click", () => { chosen = a; openMenu(false); requestAnimationFrame(markPartInView); });
+  }
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && $("side").classList.contains("open")) { openMenu(false); $("menu-button").focus(); }
+  });
+  NARROW.addEventListener("change", () => openMenu(false));
+  let queued = false;
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; markPartInView(); }); } };
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", queue);
+  markPartInView();
 }
 
 function say(text) { $("notice").textContent = text || ""; }
@@ -50,6 +106,15 @@ function cell(row, text) {
   td.textContent = text === null || text === undefined || text === "" ? "—" : String(text);
   row.appendChild(td);
   return td;
+}
+
+// A firm's status is a chip in its state's colour; the words are the server's, put on the page as text.
+function chip(td, status) {
+  td.textContent = "";
+  const span = document.createElement("span");
+  span.className = `chip chip-${["active", "suspended", "deleted"].includes(status) ? status : "other"}`;
+  span.textContent = status === null || status === undefined || status === "" ? "—" : String(status);
+  td.appendChild(span);
 }
 
 // On a phone each row is a card and each cell is shown under its column's heading (style.css reads `data-label`).
@@ -122,18 +187,22 @@ async function load() {
     ["People", "total_users"], ["Clients", "total_clients"]]) {
     const dt = document.createElement("dt"); dt.textContent = label;
     const dd = document.createElement("dd"); dd.textContent = stats && stats[key] !== undefined ? String(stats[key]) : "—";
-    dl.append(dt, dd);
+    const card = document.createElement("div");
+    card.append(dt, dd);
+    dl.append(card);
   }
   const body = $("firms");
   body.replaceChildren();
   for (const f of firms || []) {
     const row = document.createElement("tr");
-    cell(row, f.name); cell(row, when(f.created_at)); cell(row, f.users); cell(row, f.clients); cell(row, f.status);
+    cell(row, f.name); cell(row, when(f.created_at)); cell(row, f.users); cell(row, f.clients);
+    chip(cell(row, ""), f.status);
     const actions = cell(row, "");
     actions.textContent = "";
     const button = (label, fn) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = label;
+      if (label.startsWith("Delete")) b.className = "danger";
       b.addEventListener("click", () => run(b, () => fn(f)));
       actions.appendChild(b);
     };
@@ -158,6 +227,7 @@ async function load() {
     for (const [label, fn, ready] of [["Confirm the delete", confirmPurge, w.can_confirm_now], ["Cancel", cancelPurge, true]]) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = label; b.disabled = !ready;
+      if (fn === confirmPurge) b.className = "danger";
       if (!ready) b.title = `It can be confirmed from ${w.wipe_after_words}.`;
       b.addEventListener("click", () => run(b, () => fn(w)));
       actions.appendChild(b);
@@ -166,6 +236,7 @@ async function load() {
   }
   labelCells(purgeRows);
   $("purges-empty").hidden = waiting.length > 0;
+  $("purges").closest(".table-card").hidden = waiting.length === 0;
   const log = $("activity");
   log.replaceChildren();
   for (const a of activity || []) {
@@ -199,12 +270,13 @@ async function showPeople(f) {
   $("people").hidden = false;
 }
 
-function confirmAction({ title, text, go, reason = false, typedName = null }) {
+function confirmAction({ title, text, go, reason = false, typedName = null, danger = false }) {
   return new Promise((resolve) => {
     const dialog = $("confirm");
     $("confirm-title").textContent = title;
     $("confirm-text").textContent = text;
     $("confirm-go").textContent = go;
+    $("confirm-go").classList.toggle("danger", danger);
     $("confirm-reason-label").hidden = !reason;
     $("confirm-name-label").hidden = typedName === null;
     for (const id of ["confirm-reason", "confirm-name", "confirm-code"]) $(id).value = "";
@@ -249,7 +321,7 @@ async function reopen(f) {
 }
 
 async function softDelete(f) {
-  const answer = await confirmAction({ title: `Delete ${f.name}?`, go: "Delete",
+  const answer = await confirmAction({ title: `Delete ${f.name}?`, go: "Delete", danger: true,
     text: "The firm is closed and its people are signed out. Its records are kept." });
   const r = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}`, { method: "DELETE" }));
   say(`${f.name} was deleted; ${r.sessions_ended} people were signed out. Its records are kept.`);
@@ -259,7 +331,7 @@ async function softDelete(f) {
 // A permanent delete is ASKED FOR here, and carried out only when an administrator confirms it after a 24-hour wait (POST-B-350).
 // This page called the immediate delete the server removed on 3-12-2026, so the button answered "Not Found" (found 8-12-2026).
 async function purge(f) {
-  const answer = await confirmAction({ title: `Ask to delete ${f.name} permanently?`, go: "Ask for the permanent delete", typedName: f.name,
+  const answer = await confirmAction({ title: `Ask to delete ${f.name} permanently?`, go: "Ask for the permanent delete", typedName: f.name, danger: true,
     text: "Nothing is deleted now. The delete waits 24 hours and may be cancelled; after that an administrator confirms it, and only "
       + "then are the firm and all of its data removed, which cannot be undone. The database has no daily backup." });
   const made = await withCode(answer, () => api(`/api/platform/firms/${encodeURIComponent(f.id)}/purge-requests`,
@@ -269,7 +341,7 @@ async function purge(f) {
 }
 
 async function confirmPurge(w) {
-  const answer = await confirmAction({ title: `Permanently delete ${w.firm_name} now?`, go: "Delete permanently", typedName: w.firm_name,
+  const answer = await confirmAction({ title: `Permanently delete ${w.firm_name} now?`, go: "Delete permanently", typedName: w.firm_name, danger: true,
     text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup." });
   await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
     { method: "POST", body: { firm_name: answer.name } }));
@@ -331,6 +403,7 @@ function start() {
     fail("This site was built without its settings, so it cannot sign anybody in.");
     return;
   }
+  frame();
   show("step-password");
   for (const kind of ["click", "keydown"]) document.addEventListener(kind, touch);
   $("sign-out").addEventListener("click", () => signOut());
