@@ -38,11 +38,11 @@ interface InvoiceTemplate {
 // and the signature sit (and, on a card, the header and footer style). The descriptions that used to sit here ("bold typography", "ICAI branding guidelines and compliance fields",
 // "numbers and key details only") promised looks the invoice never had (POST-A-375), so a style has a name and no description.
 const TEMPLATE_DESCRIPTIONS: Record<InvoiceTemplate["template_type"], { label: string; accent: string }> = {
-  classic: { label: "Classic", accent: "bg-slate-100 text-slate-700" },
-  modern: { label: "Modern", accent: "bg-blue-50 text-blue-700" },
-  professional_ca: { label: "Professional CA", accent: "bg-brand-surface text-brand" },
-  corporate: { label: "Corporate", accent: "bg-gray-100 text-gray-700" },
-  minimal: { label: "Minimal", accent: "bg-green-50 text-green-700" },
+  classic: { label: "Classic", accent: "bg-ps-muted text-ps-body" },
+  modern: { label: "Modern", accent: "bg-ps-muted text-ps-body" },
+  professional_ca: { label: "Professional CA", accent: "bg-ps-muted text-ps-body" },
+  corporate: { label: "Corporate", accent: "bg-ps-muted text-ps-body" },
+  minimal: { label: "Minimal", accent: "bg-ps-muted text-ps-body" },
 };
 
 const LOGO_POSITIONS = ["left", "center", "right"] as const;
@@ -56,7 +56,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
   }, [onClose]);
   return (
     <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${
-      type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
+      type === "success" ? "bg-state-ready text-white" : "bg-state-problem text-white"
     }`}>
       <span>{message}</span>
       <button onClick={onClose} className="opacity-70 hover:opacity-100 text-lg leading-none">×</button>
@@ -129,11 +129,11 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
                   key={key}
                   onClick={() => setType(key)}
                   className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-colors ${
-                    type === key ? "border-blue-500 bg-blue-50" : "border-ps-border hover:bg-ps-bg"
+                    type === key ? "border-brand bg-brand-surface" : "border-ps-border hover:bg-ps-bg"
                   }`}
                 >
                   <div className={`mt-0.5 px-2 py-0.5 rounded text-xs font-medium ${info.accent}`}>{info.label}</div>
-                  {type === key && <Check size={14} className="ml-auto shrink-0 text-blue-600 mt-0.5" />}
+                  {type === key && <Check size={14} className="ml-auto shrink-0 text-brand mt-0.5" />}
                 </button>
               ))}
             </div>
@@ -153,7 +153,7 @@ function CreateModal({ onClose, onCreated }: { onClose: () => void; onCreated: (
             </div>
           </div>
           <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="w-4 h-4 text-blue-600 rounded" />
+            <input type="checkbox" checked={isDefault} onChange={(e) => setIsDefault(e.target.checked)} className="w-4 h-4 accent-brand rounded" />
             <span className="text-sm text-ps-body">Set as default template</span>
           </label>
         </div>
@@ -184,7 +184,7 @@ function TemplateCard({
           </div>
         </div>
         {template.is_default && (
-          <span className="flex items-center gap-1 px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded-full shrink-0">
+          <span className="flex items-center gap-1 px-2 py-0.5 bg-brand-surface text-brand text-xs font-medium rounded-full shrink-0">
             <Star size={10} fill="currentColor" /> Default
           </span>
         )}
@@ -227,7 +227,7 @@ function TemplateCard({
             <Star size={11} /> Use built-in layout instead
           </button>
         ) : (
-          <button onClick={onSetDefault} className="flex items-center gap-1.5 px-3 py-1 text-xs text-blue-600 border border-blue-200 rounded-lg hover:bg-blue-50 transition-colors">
+          <button onClick={onSetDefault} className="flex items-center gap-1.5 px-3 py-1 text-xs text-brand border border-brand-light rounded-lg hover:bg-brand-surface transition-colors">
             <Star size={11} /> Set as Default
           </button>
         )}
@@ -343,7 +343,7 @@ export default function InvoiceTemplatesPage() {
           <SectionPlaceholder label="Loading templates" shape="table" rows={4} />
         ) : loadError ? (
           <div className="py-12 text-center space-y-3">
-            <p className="text-sm text-red-600 font-medium">{loadError}</p>
+            <p className="text-sm text-state-problem font-medium">{loadError}</p>
             <button
               onClick={() => load()}
               className="inline-flex items-center gap-1.5 px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg text-sm text-ps-body"

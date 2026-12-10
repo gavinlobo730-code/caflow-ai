@@ -156,7 +156,7 @@ export default function TreatyRatesPage() {
         </Link>
 
         <PageHeader
-          icon={<Globe2 size={18} className="text-sky-500" />}
+          icon={<Globe2 size={18} className="text-brand" />}
           title="DTAA Treaty Rates"
           subtitle="Your firm&apos;s reading of the agreements it withholds under, one row per country and nature of income. Nothing is shipped or suggested here: India has agreements with over ninety countries, MFN clauses need their own §90(1) notification, and a wrong rate too low disallows the whole expenditure under §40(a)(i). §90(2) then applies whichever comes to LESS IN TOTAL. Your treaty rate is a ceiling on the whole tax, so it carries no surcharge and no cess; the Act rate does. A treaty rate equal to the Act rate is therefore still the cheaper of the two."
           actions={mayChange ? (
@@ -172,7 +172,7 @@ export default function TreatyRatesPage() {
         <ReadOnlyNotice resource="tds" action="write" page="DTAA Treaty Rates" />
 
         {msg && (
-          <div className={`text-xs px-3 py-2 rounded-lg ${msg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-state-problem"}`}>
+          <div className={`text-xs px-3 py-2 rounded-lg ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
             {msg.text}
           </div>
         )}
@@ -275,7 +275,7 @@ export default function TreatyRatesPage() {
                     <td className="px-4 py-2 text-right">
                       {mayChange && (
                         <Button variant="plain" size="none" spinner={false} disabled={actionInFlight} onClick={() => remove(r)} aria-label={`Remove ${r.country_code} ${r.nature}`}
-                          className="text-ps-hint hover:text-red-600"><Trash2 size={14} /></Button>
+                          className="text-ps-hint hover:text-state-problem"><Trash2 size={14} /></Button>
                       )}
                     </td>
                   </tr>

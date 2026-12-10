@@ -272,7 +272,7 @@ export default function StatutoryValuesPage() {
 
         {msg && (
           <div className={`mb-4 px-3 py-2 rounded-lg text-sm ${
-            msg.type === "ok" ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+            msg.type === "ok" ? "bg-state-ready-surface text-state-ready border border-state-ready-border"
                               : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
             {msg.text}
           </div>
@@ -282,12 +282,12 @@ export default function StatutoryValuesPage() {
             saying so here is the only option that cannot mislead. */}
         {conflicts.length > 0 && (
           <div className="mb-4 px-3 py-2 rounded-lg bg-state-attention-surface border border-state-attention-border">
-            <p className="flex items-center gap-1.5 text-sm font-medium text-amber-900">
+            <p className="flex items-center gap-1.5 text-sm font-medium text-state-attention">
               <AlertTriangle size={14} />Recorded, but not used
             </p>
             <ul className="mt-1 space-y-1">
               {conflicts.map((c, i) => (
-                <li key={i} className="text-xs text-amber-800">{c}</li>
+                <li key={i} className="text-xs text-state-attention">{c}</li>
               ))}
             </ul>
           </div>
@@ -330,7 +330,7 @@ export default function StatutoryValuesPage() {
                         </div>
                         {mayChange && (
                           <Button variant="plain" size="none" spinner={false} disabled={actionInFlight} onClick={() => remove(first)}
-                            className="text-ps-hint hover:text-red-600 shrink-0"
+                            className="text-ps-hint hover:text-state-problem shrink-0"
                             aria-label="Remove this version">
                             <Trash2 size={15} />
                           </Button>
@@ -478,7 +478,7 @@ export default function StatutoryValuesPage() {
                           className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
                         <button type="button" disabled={bands.length === 1} aria-label={`Remove band ${i + 1}`}
                           onClick={() => setBands(b => b.filter((_, j) => j !== i))}
-                          className="text-ps-hint hover:text-red-600 disabled:opacity-30 max-sm:justify-self-start max-sm:p-2">
+                          className="text-ps-hint hover:text-state-problem disabled:opacity-30 max-sm:justify-self-start max-sm:p-2">
                           <Trash2 size={14} />
                         </button>
                       </div>
