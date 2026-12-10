@@ -212,7 +212,7 @@ export default function Receipts({
               and never sees the API's stamped answer. */}
           {postingAccountNotice(r.bank_account_id, r.payment_mode) && (
             <span
-              className="text-3xs text-amber-700 whitespace-nowrap"
+              className="text-3xs text-state-attention whitespace-nowrap"
               title={postingAccountNotice(r.bank_account_id, r.payment_mode) ?? undefined}
             >
               general ledger
@@ -221,13 +221,13 @@ export default function Receipts({
         </div>
       ) },
     { key: "allocated_paise", header: "Allocated", accessor: (r) => r.allocated_paise ?? 0, align: "right", exportValue: (r) => formatPaise(r.allocated_paise ?? 0),
-      render: (r) => <span className="font-mono text-green-700">{fmt(r.allocated_paise ?? 0)}</span> },
+      render: (r) => <span className="font-mono text-state-ready">{fmt(r.allocated_paise ?? 0)}</span> },
     { key: "unallocated_paise", header: "Unallocated", accessor: unallocatedOf, align: "right",
       exportValue: (r) => formatPaise(unallocatedOf(r)),
       render: (r) => <span className="font-mono text-state-attention">{fmt(unallocatedOf(r))}</span> },
     { key: "is_reversed", header: "Status", accessor: (r) => (r.is_reversed ? "Reversed" : "Active"),
       render: (r) => r.is_reversed ? (
-        <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-red-100 text-red-600">Reversed</span>
+        <span className="px-1.5 py-0.5 rounded-full text-3xs font-medium bg-state-problem-surface text-state-problem">Reversed</span>
       ) : null },
   ], []);
 
@@ -314,7 +314,7 @@ export default function Receipts({
             </button>
             {mayReverse && (
               <Button variant="plain" size="none" onClick={() => reverseReceipt(r)}
-                className="text-2xs text-red-600 hover:text-red-800 hover:underline">
+                className="text-2xs text-state-problem hover:text-state-problem/80 hover:underline">
                 Reverse
               </Button>
             )}

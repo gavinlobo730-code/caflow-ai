@@ -83,7 +83,7 @@ interface CrossClientMatch {
 
 const STANDING_STYLE: Record<string, string> = {
   included: "bg-state-ready-surface text-state-ready",
-  excluded: "bg-gray-100 text-gray-600",
+  excluded: "bg-ps-muted text-ps-label",
   undetermined: "bg-state-attention-surface text-state-attention",
 };
 
@@ -274,7 +274,7 @@ export default function ClientRelatedPartiesPage() {
             {note && (
               <Badge className={note.disclosure_required
                 ? "bg-state-attention-surface text-state-attention text-3xs"
-                : "bg-gray-100 text-gray-600 text-3xs"}>
+                : "bg-ps-muted text-ps-label text-3xs"}>
                 {note.disclosure_required ? "Disclosure required" : "No related party identified"}
               </Badge>
             )}
@@ -347,7 +347,7 @@ export default function ClientRelatedPartiesPage() {
       <div>
         <h2 className="text-sm font-semibold text-brand mb-3">
           Associated entities
-          <span className="ml-2 text-xs text-gray-500 font-normal">({roles.length})</span>
+          <span className="ml-2 text-xs text-ps-hint font-normal">({roles.length})</span>
         </h2>
         <Card>
           <CardContent className="p-0">
@@ -377,21 +377,21 @@ export default function ClientRelatedPartiesPage() {
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {roles.map((r) => (
-                      <tr key={r.id} className="hover:bg-gray-50">
+                      <tr key={r.id} className="hover:bg-ps-bg">
                         <td className="px-5 py-3 text-ps-ink font-medium">
                           {r.entity_name ?? "(unnamed entity)"}
                           {r.entity_type && (
-                            <span className="ml-2 text-3xs text-gray-500">{r.entity_type}</span>
+                            <span className="ml-2 text-3xs text-ps-hint">{r.entity_type}</span>
                           )}
                         </td>
-                        <td className="px-3 py-3 font-mono text-gray-600">{r.pan ?? "—"}</td>
+                        <td className="px-3 py-3 font-mono text-ps-label">{r.pan ?? "—"}</td>
                         <td className="px-3 py-3">
-                          <Badge className="bg-gray-100 text-gray-700 text-3xs">{r.role}</Badge>
+                          <Badge className="bg-ps-muted text-ps-body text-3xs">{r.role}</Badge>
                         </td>
-                        <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                        <td className="px-3 py-3 text-right tabular-nums text-ps-body">
                           {r.ownership_percent === null ? "—" : `${r.ownership_percent}%`}
                         </td>
-                        <td className="px-3 py-3 text-gray-500">{formatDate(r.effective_from)}</td>
+                        <td className="px-3 py-3 text-ps-hint">{formatDate(r.effective_from)}</td>
                         <td className="px-3 py-3 text-right">
                           <Button variant="plain" size="none"
                             onClick={() => handleRemoveRole(r.id)}
@@ -418,7 +418,7 @@ export default function ClientRelatedPartiesPage() {
         <div>
           <h2 className="text-sm font-semibold text-brand mb-3">
             Shared with other clients
-            <span className="ml-2 text-xs text-gray-500 font-normal">({matches.length})</span>
+            <span className="ml-2 text-xs text-ps-hint font-normal">({matches.length})</span>
           </h2>
           <Card>
             <CardContent className="p-0">
@@ -436,14 +436,14 @@ export default function ClientRelatedPartiesPage() {
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {matches.map((m) => (
-                      <tr key={m.id} className="hover:bg-gray-50">
+                      <tr key={m.id} className="hover:bg-ps-bg">
                         <td className="px-5 py-3">
                           <Badge className="bg-state-attention-surface text-state-attention text-3xs">
                             {m.match_type.toUpperCase()}
                           </Badge>
                         </td>
-                        <td className="px-3 py-3 text-gray-700 font-mono">{m.match_value ?? "—"}</td>
-                        <td className="px-3 py-3 text-gray-500">
+                        <td className="px-3 py-3 text-ps-body font-mono">{m.match_value ?? "—"}</td>
+                        <td className="px-3 py-3 text-ps-hint">
                           {(m.client_id_a === clientId ? m.client_id_b : m.client_id_a).slice(0, 8)}…
                         </td>
                         <td className="px-3 py-3">
@@ -469,7 +469,7 @@ export default function ClientRelatedPartiesPage() {
           footer={<>
             <button disabled={savingRole}
               onClick={() => setAddRoleModal(false)}
-              className="flex-1 text-sm text-gray-600 border border-gray-200 py-2 rounded-md hover:bg-gray-50 disabled:opacity-50"
+              className="flex-1 text-sm text-ps-label border border-ps-border py-2 rounded-md hover:bg-ps-bg disabled:opacity-50"
             >
               Cancel
             </button>
@@ -483,7 +483,7 @@ export default function ClientRelatedPartiesPage() {
           </>}>
         <div className="space-y-3">
           <div>
-            <label htmlFor="rp-entity" className="text-xs text-gray-600">Entity *</label>
+            <label htmlFor="rp-entity" className="text-xs text-ps-label">Entity *</label>
             <EntityLookup
               id="rp-entity"
               items={entities}
@@ -525,18 +525,18 @@ export default function ClientRelatedPartiesPage() {
             )}
           </div>
           <div>
-            <label htmlFor="rp-role" className="text-xs text-gray-600">Role *</label>
+            <label htmlFor="rp-role" className="text-xs text-ps-label">Role *</label>
             <select
               id="rp-role"
               value={roleForm.role_type}
               onChange={(e) => setRoleForm({ ...roleForm, role_type: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             >
               {ROLE_TYPES.map((r) => <option key={r} value={r}>{r}</option>)}
             </select>
           </div>
           <div>
-            <label htmlFor="rp-holding" className="text-xs text-gray-600">
+            <label htmlFor="rp-holding" className="text-xs text-ps-label">
               Holding % (optional)
             </label>
             <input
@@ -544,7 +544,7 @@ export default function ClientRelatedPartiesPage() {
               type="number" min="0" max="100"
               value={roleForm.ownership_percent}
               onChange={(e) => setRoleForm({ ...roleForm, ownership_percent: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="e.g. 51"
             />
             {/* AS 18 reaches a shareholder whose interest gives control or
@@ -572,23 +572,23 @@ function PartyRow({ party }: { party: RelatedParty }) {
   const cell = (v: number | undefined) =>
     d ? formatPaise(v ?? 0) : NO_FIGURE;
   return (
-    <tr className="hover:bg-gray-50">
+    <tr className="hover:bg-ps-bg">
       <td className="py-2.5 pr-3">
         <span className="font-medium text-ps-ink">{party.name}</span>
-        {party.pan && <span className="ml-2 font-mono text-3xs text-gray-500">{party.pan}</span>}
+        {party.pan && <span className="ml-2 font-mono text-3xs text-ps-hint">{party.pan}</span>}
       </td>
       <td className="py-2.5 pr-3">
-        <Badge className={`${STANDING_STYLE[party.standing] ?? "bg-gray-100 text-gray-600"} text-3xs`}>
+        <Badge className={`${STANDING_STYLE[party.standing] ?? "bg-ps-muted text-ps-label"} text-3xs`}>
           {party.role}
         </Badge>
         {party.ownership_percent !== null && (
-          <span className="ml-2 text-3xs text-gray-500">{party.ownership_percent}%</span>
+          <span className="ml-2 text-3xs text-ps-hint">{party.ownership_percent}%</span>
         )}
       </td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-gray-700">{cell(d?.sales_paise)}</td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-gray-700">{cell(d?.purchases_paise)}</td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-gray-700">{cell(d?.receivable_paise)}</td>
-      <td className="py-2.5 text-right tabular-nums text-gray-700">{cell(d?.payable_paise)}</td>
+      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.sales_paise)}</td>
+      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.purchases_paise)}</td>
+      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.receivable_paise)}</td>
+      <td className="py-2.5 text-right tabular-nums text-ps-body">{cell(d?.payable_paise)}</td>
     </tr>
   );
 }

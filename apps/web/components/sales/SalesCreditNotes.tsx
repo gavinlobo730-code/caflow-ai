@@ -355,7 +355,7 @@ export default function CreditNotes({
                 <>
                   <div className="my-1 border-t border-ps-border" />
                   <Button variant="plain" size="none" onClick={() => { setMenu(null); return deleteCreditNote(c); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                     Delete draft
                   </Button>
                 </>

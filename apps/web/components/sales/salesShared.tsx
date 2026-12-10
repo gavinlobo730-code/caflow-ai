@@ -27,9 +27,9 @@ export function Toast({ msg, type }: { msg: string; type: "success" | "error" | 
     <div
       className={`fixed top-4 right-4 z-[110] max-w-sm rounded-lg px-4 py-3 text-sm font-medium shadow-lg ${
         type === "success"
-          ? "bg-green-50 border border-green-100 text-green-700"
+          ? "bg-state-ready-surface border border-state-ready-border text-state-ready"
           : type === "warning"
-          ? "bg-state-attention-surface border border-state-attention-border text-amber-800"
+          ? "bg-state-attention-surface border border-state-attention-border text-state-attention"
           : "bg-state-problem-surface border border-state-problem-border text-state-problem"
       }`}
     >

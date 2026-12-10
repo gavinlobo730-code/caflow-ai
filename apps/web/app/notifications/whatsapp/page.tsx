@@ -261,7 +261,7 @@ function BulkMessageCard({
           onClick={onCopy}
           className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
             item.copied
-              ? "bg-green-50 text-green-700 border border-green-200"
+              ? "bg-state-ready-surface text-state-ready border border-state-ready-border"
               : "bg-ps-bg text-ps-label border border-ps-border hover:bg-ps-muted"
           }`}
         >
@@ -275,7 +275,7 @@ function BulkMessageCard({
         {item.client.mobile && (
           <button
             onClick={onOpen}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-green-600 text-white hover:bg-green-700 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-state-ready text-white hover:bg-state-ready/90 transition-colors"
           >
             <ExternalLink size={12} />
             Open in WhatsApp
@@ -476,9 +476,9 @@ export default function WhatsAppPage() {
       />
 
       {/* Info banner */}
-      <div className="flex items-start gap-3 bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">
-        <MessageSquare size={16} className="text-blue-500 shrink-0 mt-0.5" />
-        <p className="text-sm text-blue-700">
+      <div className="flex items-start gap-3 bg-brand-surface border border-brand-light rounded-lg px-4 py-3">
+        <MessageSquare size={16} className="text-brand shrink-0 mt-0.5" />
+        <p className="text-sm text-ps-body">
           Messages open in WhatsApp Web — no API or business verification required.
           Click &ldquo;Open in WhatsApp&rdquo; to send directly from your phone or browser.
         </p>
@@ -528,14 +528,14 @@ export default function WhatsAppPage() {
                     onClick={() => handleTemplateChange(t)}
                     className={`w-full text-left rounded-lg border px-4 py-3 transition-colors ${
                       selectedTemplate.id === t.id
-                        ? "border-blue-500 bg-blue-50"
+                        ? "border-brand bg-brand-surface"
                         : "border-ps-border bg-white hover:bg-ps-bg"
                     }`}
                   >
                     <p
                       className={`text-sm font-medium ${
                         selectedTemplate.id === t.id
-                          ? "text-blue-800"
+                          ? "text-brand"
                           : "text-ps-ink"
                       }`}
                     >
@@ -557,7 +557,7 @@ export default function WhatsAppPage() {
               {loadingClients ? (
                 <LoadingRegion label="Loading clients"><Skeleton className="h-9 w-full" /></LoadingRegion>
               ) : clientsError ? (
-                <div className="text-xs text-red-600 py-2">
+                <div className="text-xs text-state-problem py-2">
                   {clientsError}{" "}
                   <button onClick={loadClients} className="underline hover:no-underline">Retry</button>
                 </div>
@@ -593,7 +593,7 @@ export default function WhatsAppPage() {
               <label className="block text-xs font-semibold text-ps-body mb-2">
                 Message Preview
               </label>
-              <div className="bg-state-ready-surface rounded-xl p-4 min-h-[200px] border border-green-200">
+              <div className="bg-state-ready-surface rounded-xl p-4 min-h-[200px] border border-state-ready-border">
                 <pre className="text-sm text-ps-ink whitespace-pre-wrap font-sans leading-relaxed">
                   {composedMessage}
                 </pre>
@@ -619,7 +619,7 @@ export default function WhatsAppPage() {
                 onClick={() => void handleCopy(composedMessage)}
                 className={`flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                   copied
-                    ? "bg-green-50 text-green-700 border border-green-200"
+                    ? "bg-state-ready-surface text-state-ready border border-state-ready-border"
                     : "bg-ps-muted text-ps-body hover:bg-white/[0.08] border border-ps-border"
                 }`}
               >
@@ -637,7 +637,7 @@ export default function WhatsAppPage() {
                       selectedTemplate
                     )
                   }
-                  className="flex items-center justify-center gap-2 rounded-lg bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-700 transition-colors"
+                  className="flex items-center justify-center gap-2 rounded-lg bg-state-ready px-4 py-2.5 text-sm font-semibold text-white hover:bg-state-ready/90 transition-colors"
                 >
                   <ExternalLink size={15} />
                   Open in WhatsApp
@@ -677,14 +677,14 @@ export default function WhatsAppPage() {
                       }}
                       className={`w-full text-left rounded-lg border px-4 py-3 transition-colors ${
                         bulkTemplate.id === t.id
-                          ? "border-blue-500 bg-blue-50"
+                          ? "border-brand bg-brand-surface"
                           : "border-ps-border bg-white hover:bg-ps-bg"
                       }`}
                     >
                       <p
                         className={`text-sm font-medium ${
                           bulkTemplate.id === t.id
-                            ? "text-blue-800"
+                            ? "text-brand"
                             : "text-ps-ink"
                         }`}
                       >
@@ -740,7 +740,7 @@ export default function WhatsAppPage() {
               {loadingClients ? (
                 <LoadingRegion label="Loading clients"><Skeleton className="h-9 w-full" /></LoadingRegion>
               ) : clientsError ? (
-                <div className="text-xs text-red-600">
+                <div className="text-xs text-state-problem">
                   {clientsError}{" "}
                   <button onClick={loadClients} className="underline hover:no-underline">Retry</button>
                 </div>
@@ -759,7 +759,7 @@ export default function WhatsAppPage() {
                         type="checkbox"
                         checked={selectedClientIds.has(client.id)}
                         onChange={() => toggleBulkClient(client.id)}
-                        className="rounded border-gray-300 text-blue-600 focus:ring-brand"
+                        className="rounded border-ps-border-strong text-brand focus:ring-brand"
                       />
                       <div className="min-w-0 flex-1">
                         <p className="text-sm font-medium text-ps-ink">
@@ -770,7 +770,7 @@ export default function WhatsAppPage() {
                         </p>
                       </div>
                       {!client.mobile && (
-                        <span className="text-3xs text-red-600 font-medium">
+                        <span className="text-3xs text-state-problem font-medium">
                           No phone
                         </span>
                       )}
@@ -842,7 +842,7 @@ export default function WhatsAppPage() {
 
           {history.length === 0 ? (
             <div className="bg-white rounded-xl border border-ps-border px-5 py-16 text-center space-y-3">
-              <History className="w-10 h-10 text-gray-200 mx-auto" />
+              <History className="w-10 h-10 text-ps-border-strong mx-auto" />
               <p className="text-sm font-medium text-ps-label">
                 No messages sent yet
               </p>
@@ -878,7 +878,7 @@ export default function WhatsAppPage() {
                           "_blank"
                         )
                       }
-                      className="flex items-center gap-1.5 text-xs text-green-700 hover:text-green-800 font-medium"
+                      className="flex items-center gap-1.5 text-xs text-state-ready hover:text-state-ready/80 font-medium"
                     >
                       <ExternalLink size={11} />
                       Resend via WhatsApp

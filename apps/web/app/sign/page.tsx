@@ -46,7 +46,7 @@ function LetterFrame({ html }: { html: string }) {
       title="Engagement letter"
       sandbox=""
       srcDoc={doc}
-      className="w-full h-[440px] rounded-lg border border-slate-200 bg-white"
+      className="w-full h-[440px] rounded-lg border border-ps-border bg-white"
     />
   );
 }
@@ -127,17 +127,17 @@ export default function SignPage() {
       </div>
 
       {loading && (
-        <LoadingRegion label="Loading the letter" className="rounded-xl border border-slate-200 bg-white p-10" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
+        <LoadingRegion label="Loading the letter" className="rounded-xl border border-ps-border bg-white p-10" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
       )}
 
       {!loading && error && (
         <div className="rounded-xl border border-state-problem-border bg-white p-8 text-center">
           <AlertCircle size={32} className="mx-auto mb-3 text-state-problem" />
-          <h1 className="text-lg font-semibold text-slate-900">{couldNotReach ? "The letter could not be loaded" : "Link unavailable"}</h1>
-          <p className="mt-1 text-sm text-slate-600">{error}</p>
+          <h1 className="text-lg font-semibold text-ps-ink">{couldNotReach ? "The letter could not be loaded" : "Link unavailable"}</h1>
+          <p className="mt-1 text-sm text-ps-label">{error}</p>
           {couldNotReach && (
             <button onClick={() => window.location.reload()}
-              className="mt-4 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50">
+              className="mt-4 rounded-lg border border-ps-border-strong px-4 py-2 text-sm font-medium text-ps-label hover:bg-ps-bg">
               Try again
             </button>
           )}
@@ -145,22 +145,22 @@ export default function SignPage() {
       )}
 
       {!loading && letter && (
-        <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+        <div className="rounded-xl border border-ps-border bg-white shadow-sm">
           {/* Card header */}
           <div className="border-b border-ps-border px-6 py-4">
             <p className="font-mono text-2xs text-ps-hint">{letter.engagement_number}</p>
-            <h1 className="text-lg font-semibold text-slate-900">{letter.title}</h1>
-            <p className="mt-0.5 text-sm text-slate-500">from {letter.firm_name}</p>
+            <h1 className="text-lg font-semibold text-ps-ink">{letter.title}</h1>
+            <p className="mt-0.5 text-sm text-ps-hint">from {letter.firm_name}</p>
           </div>
 
           <div className="space-y-5 p-6">
             {/* Signed / rejected banners */}
             {letter.status === "Signed" && (
-              <div className="flex items-start gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-                <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-green-600" />
+              <div className="flex items-start gap-3 rounded-lg border border-state-ready-border bg-state-ready-surface px-4 py-3">
+                <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-state-ready" />
                 <div>
-                  <p className="text-sm font-semibold text-green-800">Accepted — thank you</p>
-                  <p className="text-sm text-green-700">
+                  <p className="text-sm font-semibold text-state-ready">Accepted — thank you</p>
+                  <p className="text-sm text-state-ready">
                     Signed by {letter.signed_by_name || "you"}
                     {letter.signed_at ? ` on ${formatDateTime(letter.signed_at)}` : ""}. A confirmation
                     has been recorded with {letter.firm_name}.
@@ -172,7 +172,7 @@ export default function SignPage() {
               <div className="flex items-start gap-3 rounded-lg border border-state-problem-border bg-state-problem-surface px-4 py-3">
                 <XCircle size={20} className="mt-0.5 shrink-0 text-state-problem" />
                 <div>
-                  <p className="text-sm font-semibold text-red-800">Engagement declined</p>
+                  <p className="text-sm font-semibold text-state-problem">Engagement declined</p>
                   <p className="text-sm text-state-problem">
                     You declined this engagement{letter.rejected_at ? ` on ${formatDateTime(letter.rejected_at)}` : ""}.
                     If this was a mistake, please contact {letter.firm_name}.
@@ -184,9 +184,9 @@ export default function SignPage() {
             {/* Expired — past validity date, can no longer be signed */}
             {letter.expired && letter.status !== "Signed" && letter.status !== "Rejected" && (
               <div className="flex items-start gap-3 rounded-lg border border-state-attention-border bg-state-attention-surface px-4 py-3">
-                <AlertCircle size={20} className="mt-0.5 shrink-0 text-amber-600" />
+                <AlertCircle size={20} className="mt-0.5 shrink-0 text-state-attention" />
                 <div>
-                  <p className="text-sm font-semibold text-amber-800">This letter has expired</p>
+                  <p className="text-sm font-semibold text-state-attention">This letter has expired</p>
                   <p className="text-sm text-state-attention">
                     This engagement letter is past its validity date and can no longer be signed
                     online. Please contact {letter.firm_name} to request an updated copy.
@@ -204,22 +204,22 @@ export default function SignPage() {
                 {!showDecline ? (
                   <>
                     <div>
-                      <label className="mb-1 block text-sm font-medium text-slate-700">
+                      <label className="mb-1 block text-sm font-medium text-ps-body">
                         Full name (your electronic signature)
                       </label>
                       <input aria-label="Full name (your electronic signature)"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         placeholder="e.g. Rahul Patel"
-                        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                        className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
                       />
                     </div>
-                    <label className="flex items-start gap-2 text-sm text-slate-700">
+                    <label className="flex items-start gap-2 text-sm text-ps-body">
                       <input
                         type="checkbox"
                         checked={consent}
                         onChange={(e) => setConsent(e.target.checked)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+                        className="mt-0.5 h-4 w-4 rounded border-ps-border-strong text-brand focus:ring-brand"
                       />
                       <span>
                         I, the person named above, have read and <strong>accept the terms</strong> of
@@ -247,7 +247,7 @@ export default function SignPage() {
                       <button
                         disabled={submitting}
                         onClick={() => { setShowDecline(true); setActionErr(null); }}
-                        className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        className="rounded-lg border border-ps-border-strong px-4 py-2.5 text-sm font-medium text-ps-label hover:bg-ps-bg disabled:opacity-50"
                       >
                         Decline
                       </button>
@@ -258,7 +258,7 @@ export default function SignPage() {
                   </>
                 ) : (
                   <div className="space-y-3">
-                    <label className="block text-sm font-medium text-slate-700">
+                    <label className="block text-sm font-medium text-ps-body">
                       Reason for declining (optional)
                     </label>
                     <textarea aria-label="Reason for declining (optional)"
@@ -266,7 +266,7 @@ export default function SignPage() {
                       onChange={(e) => setDeclineReason(e.target.value)}
                       rows={3}
                       placeholder="Let the firm know why, if you'd like…"
-                      className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border"
                     />
                     {actionErr && (
                       <div role="alert" className="flex items-start gap-2 rounded-lg border border-state-problem-border bg-state-problem-surface px-3 py-2 text-sm text-state-problem">
@@ -278,7 +278,7 @@ export default function SignPage() {
                       <Button variant="plain" size="none" spinner={false}
                         disabled={submitting}
                         onClick={() => post("/reject", { reason: declineReason || undefined })}
-                        className="flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50"
+                        className="flex items-center gap-1.5 rounded-lg bg-state-problem px-4 py-2.5 text-sm font-medium text-white hover:bg-state-problem/90 disabled:opacity-50"
                       >
                         {submitting ? <Loader2 size={14} className="animate-spin" /> : <XCircle size={14} />}
                         Confirm Decline
@@ -286,7 +286,7 @@ export default function SignPage() {
                       <button
                         disabled={submitting}
                         onClick={() => setShowDecline(false)}
-                        className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                        className="rounded-lg border border-ps-border-strong px-4 py-2.5 text-sm font-medium text-ps-label hover:bg-ps-bg disabled:opacity-50"
                       >
                         Back
                       </button>

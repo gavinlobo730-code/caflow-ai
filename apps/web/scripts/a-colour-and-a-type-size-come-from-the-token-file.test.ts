@@ -320,7 +320,15 @@ const HEX_BUDGET = 0;
 // onboarding step and a workflow go `working` while in progress and `ready` when done, and "Stalled" is `attention`, its
 // progress bar included; the task counts are grey, `working` and `ready`; a system template's chip is the brand, as the
 // product's own; the quiet "Start", "Add" and "Create from template" actions are the brand outline.
-const NAMED_COLOUR_BUDGET = 896;
+// 896 → 760 ON 10-12-2026, notifications and WhatsApp (35 sites), a client's Relationships tab (35), the public signing
+// page a client opens from an engagement letter (34) and the sales components (32), POST-A-143. A notification's severity
+// is the sev ladder and "Unread" `working`; the open tab is the brand; a chosen template is the brand surface; "Open in
+// WhatsApp" is the `ready` fill, where the green-600 it replaces put white at 3.3:1; the Relationships tab and the signing
+// page are greys mapped by role, an accepted letter `ready`, a declined one `problem` and an expired one `attention`; a
+// customer statement's debit closing balance is ink and a credit one `attention`, because money held for a customer is
+// something to apply or refund; Pause is `attention` and Resume `ready`; a reversed receipt is `problem`. A cancelled
+// credit note's badge stays raw, as its own note says.
+const NAMED_COLOUR_BUDGET = 760;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
