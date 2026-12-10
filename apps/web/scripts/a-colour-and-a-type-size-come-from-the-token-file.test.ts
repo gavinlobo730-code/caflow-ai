@@ -359,7 +359,15 @@ const HEX_BUDGET = 0;
 // and critical together `critical`); a register gap is `attention`. The Overview tab's overdue-filings card is `problem` once
 // a filing is overdue, as overdue is everywhere else, and its dimension bars take their grade's colour from the health vocabulary, where a ladder of its
 // own (80, 60, 40) drew a 78 yellow that the health page calls "Good"; the Python health guard now names that page and refuses the shape.
-const NAMED_COLOUR_BUDGET = 383;
+// 383 → 263 ON 10-12-2026, a client's Purchases tab (15 sites), billing (15), capital work in progress (14), the platform screen (14),
+// the client form (13), approvals (13), the journal editor (12), deadlines (12) and the AI assistant (12), POST-A-143. A delete and
+// the platform's permanent-delete buttons are the `problem` fill; a saved message is `ready` and a failed one `problem`; a bill read
+// by AI is an `attention` chip, as a figure to check; billing's status bar is the four states (draft the strong border, issued
+// `working`, overdue `problem`, paid `ready-solid`) and its ageing columns the sev ladder from 31 days on, because they rank how
+// late; a project being built is `working` and a capitalised one `ready`; a posted journal is a `ready` chip and a line in error
+// takes the `problem` edge; the deadlines counts are their states, with "Pending" the quiet grey because it is no state of its
+// own; the AI assistant's mark and its suggestion hover are the brand; the information panels are the brand surface with ink.
+const NAMED_COLOUR_BUDGET = 263;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

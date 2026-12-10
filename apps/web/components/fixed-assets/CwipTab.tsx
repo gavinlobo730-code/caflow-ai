@@ -163,7 +163,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
       {/* The one thing a reader has to know about this whole tab, and it is the
           server's sentence rather than one written here. */}
       {register && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-3 py-2 text-xs text-blue-900 flex gap-2">
+        <div className="bg-brand-surface border border-brand-light rounded-lg px-3 py-2 text-xs text-ps-ink flex gap-2">
           <Info size={13} className="shrink-0 mt-0.5" />
           <span>{register.does_not_depreciate}</span>
         </div>
@@ -172,7 +172,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
-            <HardHat size={15} className="text-amber-600" /> Projects under construction
+            <HardHat size={15} className="text-brand" /> Projects under construction
           </h3>
           {mayWriteBooks && (
             <button onClick={() => setAdding(true)}
@@ -199,7 +199,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
               <tbody className="divide-y divide-ps-border">
                 {register?.projects?.map((p) => (
                   <tr key={p.id} className={openDoc && p.id === openDoc
-                      ? "bg-state-attention-surface ring-2 ring-inset ring-amber-300" : undefined}>
+                      ? "bg-state-attention-surface ring-2 ring-inset ring-state-attention-border" : undefined}>
                     <td className="px-5 py-2 text-ps-ink">
                       {p.project_name}
                       {p.project_code && (
@@ -214,16 +214,16 @@ export function CwipTab({ clientId, asOf, openDoc }:
                           without an original approval, and the server says so. */}
                       {p.approved_cost_paise === null
                         ? <span className="text-ps-hint">Not recorded</span>
-                        : <span className={p.over_approved_cost ? "text-red-600 font-medium" : ""}>
+                        : <span className={p.over_approved_cost ? "text-state-problem font-medium" : ""}>
                             {formatPaise(p.approved_cost_paise)}
                           </span>}
                     </td>
                     <td className="px-5 py-2">
                       <span className={`text-2xs px-1.5 py-0.5 rounded ${
-                        p.status === "capitalised" ? "bg-emerald-50 text-emerald-700"
+                        p.status === "capitalised" ? "bg-state-ready-surface text-state-ready"
                         : p.status === "suspended" ? "bg-state-attention-surface text-state-attention"
                         : p.status === "abandoned" ? "bg-ps-muted text-ps-label"
-                        : "bg-blue-50 text-blue-700"}`}>
+                        : "bg-state-working-surface text-state-working"}`}>
                         {p.status.replace("_", " ")}
                       </span>
                     </td>
@@ -249,7 +249,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
                             </Button>
                           )}
                           <button onClick={() => setCapitalising(p)}
-                            className="text-2xs px-2 py-1 rounded border border-blue-200 text-blue-700 hover:bg-blue-50">
+                            className="text-2xs px-2 py-1 rounded border border-brand-light text-brand hover:bg-brand-surface">
                             <CheckCircle2 size={11} className="inline" /> Capitalise
                           </button>
                         </>
@@ -365,7 +365,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
               from the settled notes above, the same split the RCM panel makes. */}
           {cs.gaps.length > 0 && (
             <div className="px-5 py-3 border-t border-ps-border bg-state-attention-surface space-y-1">
-              {cs.gaps.map((g, i) => <p key={i} className="text-2xs text-amber-900">{g}</p>)}
+              {cs.gaps.map((g, i) => <p key={i} className="text-2xs text-state-attention">{g}</p>)}
             </div>
           )}
         </div>

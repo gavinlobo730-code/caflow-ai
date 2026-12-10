@@ -339,11 +339,11 @@ function DeadlinesContent() {
   const pending     = typeRecords.filter(r => r.filing_status === "pending").length;
 
   const STATS = [
-    { label: "Due This Week", value: dueThisWeek, icon: Clock,          color: "text-amber-600", bg: "bg-state-attention-surface"  },
-    { label: "Overdue",       value: overdue,      icon: AlertTriangle,  color: "text-red-600",   bg: "bg-state-problem-surface"    },
-    { label: "In Progress",   value: inProgress,   icon: FileText,       color: "text-blue-600",  bg: "bg-blue-50"   },
-    { label: "Pending",       value: pending,       icon: Calendar,       color: "text-purple-600",bg: "bg-purple-50" },
-    { label: "Filed",         value: filed,         icon: CheckCircle,   color: "text-green-600", bg: "bg-green-50"  },
+    { label: "Due This Week", value: dueThisWeek, icon: Clock,          color: "text-state-attention", bg: "bg-state-attention-surface"  },
+    { label: "Overdue",       value: overdue,      icon: AlertTriangle,  color: "text-state-problem",   bg: "bg-state-problem-surface"    },
+    { label: "In Progress",   value: inProgress,   icon: FileText,       color: "text-state-working",  bg: "bg-state-working-surface"   },
+    { label: "Pending",       value: pending,       icon: Calendar,       color: "text-ps-label",bg: "bg-ps-muted" },
+    { label: "Filed",         value: filed,         icon: CheckCircle,   color: "text-state-ready", bg: "bg-state-ready-surface"  },
   ];
 
   // ── WHERE THE FILING DEMO WENT ─────────────────────────────────────────────
@@ -404,7 +404,7 @@ function DeadlinesContent() {
     {
       key: "due_date", header: "Due Date", sortable: true, accessor: (r) => r.due_date,
       render: (r) => (
-        <span className={`text-xs whitespace-nowrap ${isOverdue(r, today) ? "text-red-600 font-medium" : "text-ps-label"}`}>
+        <span className={`text-xs whitespace-nowrap ${isOverdue(r, today) ? "text-state-problem font-medium" : "text-ps-label"}`}>
           {formatDate(r.due_date)}
         </span>
       ),
@@ -554,8 +554,8 @@ function DeadlinesContent() {
       </div>
 
       <div className="flex items-start gap-3 bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-        <Calendar size={16} className="text-amber-600 mt-0.5 shrink-0" />
-        <p className="text-sm text-amber-800">
+        <Calendar size={16} className="text-state-attention mt-0.5 shrink-0" />
+        <p className="text-sm text-state-attention">
           <strong>Triage view.</strong> To file a return, click the client name or &ldquo;Open Client&rdquo; to go
           directly to that client&apos;s Compliance tab.
         </p>
@@ -656,7 +656,7 @@ function DeadlinesContent() {
               </button>
             )}
             {r.filing_status === "filed" && (
-              <span className="text-xs text-green-600 flex items-center gap-1">
+              <span className="text-xs text-state-ready flex items-center gap-1">
                 <CheckCircle size={12} /> {r.filed_date ? formatDate(r.filed_date) : "Filed"}
               </span>
             )}

@@ -310,7 +310,7 @@ export default function PlatformAdminPage() {
       return (
         <div className="flex h-screen items-center justify-center bg-ps-bg p-6">
           <div className="bg-white rounded-2xl border border-ps-border shadow-sm max-w-md w-full p-6 text-center space-y-4">
-            <div className="w-10 h-10 rounded-full bg-state-attention-surface flex items-center justify-center mx-auto"><AlertCircle size={18} className="text-amber-600" /></div>
+            <div className="w-10 h-10 rounded-full bg-state-attention-surface flex items-center justify-center mx-auto"><AlertCircle size={18} className="text-state-attention" /></div>
             <div>
               <h2 className="text-base font-semibold text-ps-ink">Couldn’t verify access</h2>
               <p className="text-sm text-ps-label mt-1">We couldn’t reach the platform service to confirm your access. This is not a denial — it’s a connection problem.</p>
@@ -351,7 +351,7 @@ export default function PlatformAdminPage() {
       />
 
       {toast && (
-        <div className={`rounded-lg px-4 py-3 text-sm font-medium flex items-center gap-2 ${toast.ok ? "bg-green-50 text-green-700 border border-green-100" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
+        <div className={`rounded-lg px-4 py-3 text-sm font-medium flex items-center gap-2 ${toast.ok ? "bg-state-ready-surface text-state-ready border border-state-ready-border" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
           <AlertCircle size={14} /> {toast.msg}
         </div>
       )}
@@ -387,8 +387,8 @@ export default function PlatformAdminPage() {
             <div className="flex items-center justify-end gap-3 flex-wrap text-xs">
               <button disabled={actionInFlight} onClick={() => view(f)} className="text-link hover:underline">View</button>
               {f.status === "active" && <Button variant="plain" size="none" onClick={() => suspend(f)} disabled={busy} className="text-state-attention hover:underline flex items-center gap-1"><Ban size={11} /> Suspend</Button>}
-              {f.status === "suspended" && <Button variant="plain" size="none" onClick={() => unsuspend(f)} disabled={busy} className="text-green-700 hover:underline flex items-center gap-1"><RotateCcw size={11} /> Unsuspend</Button>}
-              {f.status !== "deleted" && <Button variant="plain" size="none" onClick={() => softDelete(f)} disabled={busy} className="text-red-600 hover:underline flex items-center gap-1"><Trash2 size={11} /> Delete</Button>}
+              {f.status === "suspended" && <Button variant="plain" size="none" onClick={() => unsuspend(f)} disabled={busy} className="text-state-ready hover:underline flex items-center gap-1"><RotateCcw size={11} /> Unsuspend</Button>}
+              {f.status !== "deleted" && <Button variant="plain" size="none" onClick={() => softDelete(f)} disabled={busy} className="text-state-problem hover:underline flex items-center gap-1"><Trash2 size={11} /> Delete</Button>}
               <button onClick={() => openPurge(f)} disabled={busy} className="text-state-problem hover:underline flex items-center gap-1 font-medium"><AlertTriangle size={11} /> Delete permanently</button>
             </div>
           )}
@@ -458,7 +458,7 @@ export default function PlatformAdminPage() {
             <button onClick={() => setConfirmTarget(null)} disabled={purgeBusy} className="text-sm text-ps-label px-3 py-2 hover:underline disabled:opacity-50">Back</button>
             <Button variant="plain" size="none" onClick={confirmPurge}
               disabled={actionInFlight || purgeName.trim() !== confirmTarget.firm_name || purgeCode.replace(/\s/g, "").length !== 6}
-              className="inline-flex items-center gap-2 rounded-lg bg-red-600 text-white text-sm font-medium px-4 py-2 hover:bg-red-700 disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg bg-state-problem text-white text-sm font-medium px-4 py-2 hover:bg-state-problem/90 disabled:opacity-50">
               {purgeBusy ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />} Delete permanently
             </Button>
           </>}>
@@ -472,12 +472,12 @@ export default function PlatformAdminPage() {
               <div>
                 <label className="text-xs font-medium text-ps-label">Type the firm name to confirm</label>
                 <input aria-label="Type the firm name to confirm the delete" value={purgeName} onChange={(e) => setPurgeName(e.target.value)} placeholder={confirmTarget.firm_name}
-                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-state-problem-border" />
               </div>
               <div>
                 <label className="text-xs font-medium text-ps-label flex items-center gap-1"><KeyRound size={12} /> Authenticator code</label>
                 <input aria-label="Authenticator code for the delete" value={purgeCode} onChange={(e) => setPurgeCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="6-digit code"
-                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-red-200" />
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-state-problem-border" />
               </div>
               {purgeErr && <Callout tone="problem">{purgeErr}</Callout>}
             </div>
@@ -493,7 +493,7 @@ export default function PlatformAdminPage() {
             <button onClick={() => setPurgeTarget(null)} disabled={purgeBusy} className="text-sm text-ps-label px-3 py-2 hover:underline disabled:opacity-50">Cancel</button>
             <Button variant="plain" size="none" onClick={requestPurge}
               disabled={actionInFlight || purgeName.trim() !== purgeTarget.name || purgeCode.replace(/\s/g, "").length !== 6}
-              className="inline-flex items-center gap-2 rounded-lg bg-red-600 text-white text-sm font-medium px-4 py-2 hover:bg-red-700 disabled:opacity-50">
+              className="inline-flex items-center gap-2 rounded-lg bg-state-problem text-white text-sm font-medium px-4 py-2 hover:bg-state-problem/90 disabled:opacity-50">
               {purgeBusy ? <Loader2 className="animate-spin" size={14} /> : <Trash2 size={14} />} Ask to delete permanently
             </Button>
           </>}>
@@ -513,12 +513,12 @@ export default function PlatformAdminPage() {
               <div>
                 <label className="text-xs font-medium text-ps-label">Type the firm name to confirm</label>
                 <input aria-label="Type the firm name to confirm" value={purgeName} onChange={(e) => setPurgeName(e.target.value)} placeholder={purgeTarget.name}
-                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-red-200" />
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-state-problem-border" />
               </div>
               <div>
                 <label className="text-xs font-medium text-ps-label flex items-center gap-1"><KeyRound size={12} /> Authenticator code</label>
                 <input aria-label="Authenticator code" value={purgeCode} onChange={(e) => setPurgeCode(e.target.value)} inputMode="numeric" maxLength={6} placeholder="6-digit code"
-                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-red-200" />
+                  className="mt-1 w-full rounded-lg border border-ps-border px-3 py-2 text-sm tracking-[0.3em] focus:outline-none focus:ring-2 focus:ring-state-problem-border" />
                 <p className="text-2xs text-ps-hint mt-1">From the authenticator app you enrolled for this account.</p>
               </div>
               {purgeErr && <Callout tone="problem">{purgeErr}</Callout>}

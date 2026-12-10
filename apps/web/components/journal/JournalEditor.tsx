@@ -420,7 +420,7 @@ export function JournalEditor({
           <h2 className="text-sm font-semibold text-ps-ink">{title}</h2>
           {!isNew && (
             <span className={`px-2 py-0.5 rounded-full text-3xs font-medium ${
-              isPosted ? "bg-green-100 text-green-700" : "bg-ps-muted text-ps-label"}`}>
+              isPosted ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
               {isPosted ? "Posted" : "Draft"}
             </span>
           )}
@@ -460,8 +460,8 @@ export function JournalEditor({
       )}
       {locked && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 space-y-1">
-          <p className="text-sm text-amber-900 font-medium">This entry can no longer be edited.</p>
-          <p className="text-xs text-amber-800">{lockReason}</p>
+          <p className="text-sm text-ps-ink font-medium">This entry can no longer be edited.</p>
+          <p className="text-xs text-state-attention">{lockReason}</p>
           <p className="text-xs text-state-attention">
             Correct it with a reversal, and an amendment in the next return.
           </p>
@@ -471,8 +471,8 @@ export function JournalEditor({
       {/* Editing something already in the ledger is a different act from typing
           a new one, and the CA should know that before they start, not after. */}
       {isPosted && !readOnly && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3">
-          <p className="text-xs text-blue-900">
+        <div className="bg-brand-surface border border-brand-light rounded-lg px-4 py-3">
+          <p className="text-xs text-ps-ink">
             This entry is already posted to the ledger. Saving rewrites it and
             records the change — the previous figures stay in the audit log.
           </p>
@@ -542,7 +542,7 @@ export function JournalEditor({
                   {!attachmentsReadOnly && (
                     <button type="button" aria-label={`Remove ${a.name}`}
                             onClick={() => setAttachments(attachments.filter((_, j) => j !== i))}
-                            className="text-ps-hint hover:text-red-600">×</button>
+                            className="text-ps-hint hover:text-state-problem">×</button>
                   )}
                 </li>
               ))}
@@ -602,7 +602,7 @@ export function JournalEditor({
                 const bad = (side: "debit" | "credit") => parsed[idx][side] === null;
                 const amountCls = (side: "debit" | "credit") =>
                   `w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 text-right text-xs disabled:bg-ps-bg ${
-                    bad(side) ? "border-red-400 focus:ring-red-500 bg-state-problem-surface" : "border-ps-border focus:ring-brand"}`;
+                    bad(side) ? "border-state-problem focus:ring-state-problem bg-state-problem-surface" : "border-ps-border focus:ring-brand"}`;
                 return (
                   <tr key={line.key} onKeyDown={(e) => onRowKeyDown(e, idx)}>
                     <td className="py-1.5 pr-2" data-stack="wide" data-label="Account">
@@ -649,7 +649,7 @@ export function JournalEditor({
                       {!readOnly && lines.length > 2 && (
                         <button onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
                                 aria-label="Remove line"
-                                className="text-ps-disabled hover:text-red-600 font-bold">×</button>
+                                className="text-ps-disabled hover:text-state-problem font-bold">×</button>
                       )}
                     </td>
                   </tr>
@@ -675,7 +675,7 @@ export function JournalEditor({
                       Difference: {formatPaise(Math.abs(totalDebit - totalCredit))}
                     </span>
                   )}
-                  {isBalanced && <span className="text-green-600 text-3xs">✓ Balanced</span>}
+                  {isBalanced && <span className="text-state-ready text-3xs">✓ Balanced</span>}
                 </td>
               </tr>
             </tfoot>
