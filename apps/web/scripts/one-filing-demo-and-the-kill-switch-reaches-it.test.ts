@@ -183,8 +183,11 @@ test("the wizard cannot render a result without its SPECIMEN badge and truth lin
   // The wizard is the shared dialog since POST-A-130. That dialog's scrolling panel has 16px of padding and holds a sticky box inside
   // its content edge, so the banner's offset is minus that padding (`-top-4`), which is what puts it on the panel's own top edge.
   // That it stays there while the body scrolls is measured in a browser (weekly group `last-dialogs`).
+  // Its fill is the palette's own value for the amber it always was (`state.attention-hover` is #FEF3C7, Tailwind's amber-100), with
+  // a solid `attention` rule beneath and the words in ink, so moving it onto the token file (POST-A-143, 10-12-2026) changed no colour
+  // a person sees except the rule, which got darker.
   assert.match(
-    src, /sticky -top-4[^"]*bg-amber/,
+    src, /sticky -top-4[^"]*bg-state-attention-hover/,
     "the DEMO banner is no longer sticky — it must never scroll away, because " +
       "whoever glances at this screen, including somebody who did not watch it " +
       "start, has to see what it is",

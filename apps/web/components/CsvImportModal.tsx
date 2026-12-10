@@ -356,11 +356,11 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
           {step === "upload" && (
             <div className="space-y-4">
               {/* Template download */}
-              <div className="bg-blue-50 border border-blue-100 rounded-xl p-4 flex items-start gap-3">
-                <Download className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+              <div className="bg-brand-surface border border-brand-light rounded-xl p-4 flex items-start gap-3">
+                <Download className="w-4 h-4 text-brand shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-blue-900">Step 1 — Download the template</p>
-                  <p className="text-xs text-blue-600 mt-0.5">Fill in your data, then upload it back as CSV or Excel. Required fields are marked.</p>
+                  <p className="text-sm font-medium text-ps-ink">Step 1 — Download the template</p>
+                  <p className="text-xs text-ps-body mt-0.5">Fill in your data, then upload it back as CSV or Excel. Required fields are marked.</p>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <button
                       onClick={downloadTemplate}
@@ -370,7 +370,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                     </button>
                     <button
                       onClick={downloadCsvTemplate}
-                      className="text-xs px-3 py-1.5 bg-white text-blue-700 border border-blue-200 rounded-lg hover:bg-blue-50 font-medium"
+                      className="text-xs px-3 py-1.5 bg-white text-brand border border-brand-light rounded-lg hover:bg-brand-surface font-medium"
                     >
                       Download CSV (.csv)
                     </button>
@@ -397,7 +397,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                         <td className="px-4 py-2 font-mono text-ps-ink">{col.key}</td>
                         <td className="px-4 py-2">
                           {col.required
-                            ? <span className="text-red-600 font-medium">Required</span>
+                            ? <span className="text-state-problem font-medium">Required</span>
                             : <span className="text-ps-hint">Optional</span>}
                         </td>
                         <td className="px-4 py-2 text-ps-label">{col.hint ?? col.label}</td>
@@ -414,7 +414,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                   onClick={() => fileRef.current?.click()}
                   onDragOver={e => e.preventDefault()}
                   onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
-                  className="border-2 border-dashed border-ps-border rounded-xl p-8 text-center cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition-colors"
+                  className="border-2 border-dashed border-ps-border rounded-xl p-8 text-center cursor-pointer hover:border-brand-light hover:bg-brand-surface transition-colors"
                 >
                   <Upload className="w-8 h-8 text-ps-disabled mx-auto mb-2" />
                   <p className="text-sm text-ps-label">Click to browse or drag & drop your file</p>
@@ -423,7 +423,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                 <input aria-label="CSV or Excel file to import" ref={fileRef} type="file" accept=".csv,.xlsx,.xls" className="hidden"
                   onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
                 {fileError && (
-                  <p className="text-xs text-red-600 mt-2 flex items-center gap-1">
+                  <p className="text-xs text-state-problem mt-2 flex items-center gap-1">
                     <AlertCircle className="w-3 h-3" /> {fileError}
                   </p>
                 )}
@@ -436,8 +436,8 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             const groups = computeMissing(rows, resolvers);
             return (
               <div className="space-y-4">
-                <div className="bg-state-attention-surface border border-amber-100 rounded-xl p-4">
-                  <p className="text-sm font-medium text-amber-900">Some rows reference records that don&apos;t exist yet</p>
+                <div className="bg-state-attention-surface border border-state-attention-border rounded-xl p-4">
+                  <p className="text-sm font-medium text-state-attention">Some rows reference records that don&apos;t exist yet</p>
                   <p className="text-xs text-state-attention mt-0.5">
                     Add them now, or continue — rows referencing anything still unresolved will be skipped and listed in the import report.
                   </p>
@@ -473,12 +473,12 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
             <div className="space-y-4">
               {/* Summary bar */}
               <div className="flex items-center gap-4 bg-ps-bg rounded-xl px-4 py-3">
-                <div className="flex items-center gap-1.5 text-sm text-green-700">
+                <div className="flex items-center gap-1.5 text-sm text-state-ready">
                   <CheckCircle className="w-4 h-4" />
                   <span><strong>{validCount}</strong> valid rows</span>
                 </div>
                 {errorCount > 0 && (
-                  <div className="flex items-center gap-1.5 text-sm text-red-600">
+                  <div className="flex items-center gap-1.5 text-sm text-state-problem">
                     <AlertCircle className="w-4 h-4" />
                     <span><strong>{errorCount}</strong> rows with errors (will be skipped)</span>
                   </div>
@@ -508,8 +508,8 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                         ))}
                         <td className="px-3 py-2">
                           {row.errors.length > 0
-                            ? <span className="text-red-600" title={row.errors.join("; ")}>⚠ {row.errors[0]}</span>
-                            : <span className="text-green-600">✓ OK</span>
+                            ? <span className="text-state-problem" title={row.errors.join("; ")}>⚠ {row.errors[0]}</span>
+                            : <span className="text-state-ready">✓ OK</span>
                           }
                         </td>
                       </tr>
@@ -541,7 +541,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
           {step === "done" && result && (
             <div className="py-8 space-y-4">
               <div className="text-center">
-                <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-3" />
+                <CheckCircle className="w-12 h-12 text-state-ready mx-auto mb-3" />
                 <p className="text-lg font-semibold text-ps-ink">
                   {result.imported} new {result.imported === 1 ? "record" : "records"} imported
                 </p>
@@ -550,16 +550,16 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
 
               {/* Summary breakdown — New / Existing (skipped) / Failed */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl border border-green-100 bg-green-50 px-3 py-2.5 text-center">
-                  <p className="text-lg font-semibold text-green-700 tabular-nums">{result.imported}</p>
-                  <p className="text-2xs text-green-600">New</p>
+                <div className="rounded-xl border border-state-ready-border bg-state-ready-surface px-3 py-2.5 text-center">
+                  <p className="text-lg font-semibold text-state-ready tabular-nums">{result.imported}</p>
+                  <p className="text-2xs text-state-ready">New</p>
                 </div>
-                <div className="rounded-xl border border-amber-100 bg-state-attention-surface px-3 py-2.5 text-center">
+                <div className="rounded-xl border border-state-attention-border bg-state-attention-surface px-3 py-2.5 text-center">
                   <p className="text-lg font-semibold text-state-attention tabular-nums">{result.skipped ?? 0}</p>
-                  <p className="text-2xs text-amber-600">Already existed</p>
+                  <p className="text-2xs text-state-attention">Already existed</p>
                 </div>
-                <div className="rounded-xl border border-red-100 bg-state-problem-surface px-3 py-2.5 text-center">
-                  <p className="text-lg font-semibold text-red-600 tabular-nums">{result.errors.length}</p>
+                <div className="rounded-xl border border-state-problem-border bg-state-problem-surface px-3 py-2.5 text-center">
+                  <p className="text-lg font-semibold text-state-problem tabular-nums">{result.errors.length}</p>
                   <p className="text-2xs text-state-problem">Failed</p>
                 </div>
               </div>
@@ -584,7 +584,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
               })()}
 
               {result.skippedDetail && result.skippedDetail.length > 0 && (
-                <div className="bg-state-attention-surface border border-amber-100 rounded-xl px-4 py-3 space-y-1 max-h-40 overflow-y-auto">
+                <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 space-y-1 max-h-40 overflow-y-auto">
                   <p className="text-xs font-semibold text-state-attention mb-1">
                     {skippedHeading ?? "Skipped (already in your customer list — no duplicates created):"}
                   </p>
@@ -595,9 +595,9 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
               )}
 
               {result.errors.length > 0 && (
-                <div className="bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3 space-y-1 max-h-40 overflow-y-auto">
+                <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3 space-y-1 max-h-40 overflow-y-auto">
                   {result.errors.map((e, i) => (
-                    <p key={i} className="text-xs text-red-600">{e}</p>
+                    <p key={i} className="text-xs text-state-problem">{e}</p>
                   ))}
                 </div>
               )}

@@ -193,7 +193,7 @@ type GSTTab = "dashboard" | "gstr1" | "amendments" | "gstr3b" | "itc" | "gstr2b"
 
 const STATUS_COLORS: Record<string, string> = {
   draft: "bg-ps-muted text-ps-body",
-  validated: "bg-blue-100 text-blue-700",
+  validated: "bg-state-working-surface text-state-working",
   ca_approved: "bg-state-ready-surface text-state-ready",
   submitted: "bg-state-ready-surface text-state-ready",
 };
@@ -449,8 +449,8 @@ function GSTDashboard({ clientId }: { clientId: string }) {
           dates for everyone without ever naming the assumption. */}
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className={`px-2 py-1 rounded-full font-medium ring-1 ${
-          quarterly ? "bg-purple-50 text-purple-700 ring-purple-200"
-                    : "bg-blue-50 text-blue-700 ring-blue-200"}`}>
+          quarterly ? "bg-ps-muted text-ps-body ring-ps-border"
+                    : "bg-ps-muted text-ps-body ring-ps-border"}`}>
           {quarterly ? "QRMP — quarterly returns, monthly payment" : "Monthly filer"}
         </span>
         <span className="text-ps-hint">Period {gstPeriodLabel(data.currentPeriod)}</span>
@@ -465,7 +465,7 @@ function GSTDashboard({ clientId }: { clientId: string }) {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <div className="rounded border p-4 bg-blue-50">
+        <div className="rounded border p-4 bg-brand-surface">
           <p className="text-xs text-ps-label">
             GSTR-1 for period {gstPeriodLabel(data.currentPeriod)}{quarterly ? " (quarter)" : ""} is due
           </p>
@@ -782,7 +782,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
           {mayCompute && (
             <>
               <button onClick={() => setShowCompute(true)}
-                className="text-sm px-3 py-1 border border-blue-300 text-blue-700 rounded hover:bg-blue-50">
+                className="text-sm px-3 py-1 border border-brand-light text-brand rounded hover:bg-brand-surface">
                 Compute from Books
               </button>
               <button onClick={() => setShowNew(true)}
@@ -1385,7 +1385,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
           {mayCompute && (
             <>
               <button onClick={() => setShowCompute(true)}
-                className="text-sm px-3 py-1 border border-blue-300 text-blue-700 rounded hover:bg-blue-50">
+                className="text-sm px-3 py-1 border border-brand-light text-brand rounded hover:bg-brand-surface">
                 Compute from Books
               </button>
               <button onClick={() => setShowNew(true)}
@@ -1477,7 +1477,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                       that produced Net Tax, so the two cannot disagree. */}
                   <div>
                     <p className="text-xs text-ps-label">Credit Carried Forward</p>
-                    <p className={cf > 0 ? "font-medium text-emerald-700" : "font-medium"}>{rupees(cf)}</p>
+                    <p className={cf > 0 ? "font-medium text-state-ready" : "font-medium"}>{rupees(cf)}</p>
                   </div>
                 </div>
                 {/* THE CHALLAN. §49(4) allows the electronic credit ledger to
@@ -2063,11 +2063,11 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
             void chooseFile(e.dataTransfer.files?.[0] ?? null);
           }}
           className={`border-2 border-dashed rounded-xl p-6 text-center transition-colors ${
-            dragOver ? "border-blue-400 bg-blue-50/30" : "border-ps-border-strong"}`}>
+            dragOver ? "border-brand bg-brand-surface" : "border-ps-border-strong"}`}>
           <p className="text-sm font-medium text-ps-body">
             {fileName ?? "Drop the GSTR-2B .json file here"}
           </p>
-          <label className="inline-block mt-2 px-3 py-1.5 border rounded text-sm cursor-pointer hover:bg-ps-bg focus-within:ring-2 focus-within:ring-blue-400">
+          <label className="inline-block mt-2 px-3 py-1.5 border rounded text-sm cursor-pointer hover:bg-ps-bg focus-within:ring-2 focus-within:ring-brand">
             {fileName ? "Choose a different file" : "Choose file"}
             <input ref={fileRef} type="file" accept=".json,application/json"
               aria-label="GSTR-2B JSON file" className="sr-only"
@@ -2196,7 +2196,7 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
                 <button key={b.status} onClick={() => setBucket(b.status)}
                   title={b.hint}
                   className={`text-xs px-3 py-1.5 rounded-lg border ${
-                    bucket === b.status ? "border-blue-500 bg-blue-50" : "border-ps-border"}`}>
+                    bucket === b.status ? "border-brand bg-brand-surface" : "border-ps-border"}`}>
                   <span className={b.tone}>{b.label}</span>{" "}
                   <span className="font-medium">{n}</span>
                 </button>

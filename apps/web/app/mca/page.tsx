@@ -492,7 +492,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
             {saving ? "Saving…" : "Add Filing"}
           </Button>
         </div>
-        <p className="text-3xs text-amber-600 bg-state-attention-surface rounded px-2 py-1.5">
+        <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
           All filings must be submitted manually on MCA21 portal (mca.gov.in) after CA review.
         </p>
@@ -604,7 +604,7 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
           <Button variant="plain" size="none"
             onClick={handleSubmit}
             disabled={!allFilled || !filedDate || !!dates.first || saving}
-            className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+            className="px-4 py-2 text-sm font-medium text-white bg-state-ready rounded-lg hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
           >
             {saving ? "Saving…" : `Confirm ${rows.length} Filing${rows.length === 1 ? "" : "s"}`}
           </Button>
@@ -612,7 +612,7 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
       </>}>
         <div className="space-y-4">
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-            <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">CA Confirmation Required</p>
+            <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
             <p className="text-xs text-state-attention mt-1">
               This records already-filed ROC forms. PracticeSync does NOT auto-submit to the MCA21 portal.
               Verify each SRN before saving.
@@ -666,7 +666,7 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
           )}
 
           {failures.length > 0 && (
-            <div className="text-xs text-red-600 bg-state-problem-surface rounded-lg px-3 py-2 space-y-1">
+            <div className="text-xs text-state-problem bg-state-problem-surface rounded-lg px-3 py-2 space-y-1">
               <p className="font-medium">{failures.length} filing{failures.length === 1 ? "" : "s"} failed to update:</p>
               <ul className="list-disc list-inside space-y-0.5">
                 {failures.map((f, i) => <li key={i}>{f.label}: {f.error}</li>)}
@@ -859,7 +859,7 @@ export default function MCAPage() {
       searchable: true, sortable: true, sticky: true, hideable: false,
       render: (c) => (
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-md bg-blue-50 flex items-center justify-center shrink-0"><Building2 className="w-3.5 h-3.5 text-blue-600" /></div>
+          <div className="w-7 h-7 rounded-md bg-brand-surface flex items-center justify-center shrink-0"><Building2 className="w-3.5 h-3.5 text-brand" /></div>
           <span className="text-sm font-medium text-ps-ink">{c.client_name}</span>
         </div>
       ),
@@ -902,7 +902,7 @@ export default function MCAPage() {
     {
       key: "form_type", header: "Form Type", accessor: (f) => f.form_type, searchable: true, sortable: true,
       render: (f) => (
-        <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+        <span className="inline-flex items-center gap-1 text-xs font-medium text-ps-body bg-ps-muted px-2 py-0.5 rounded">
           <FileText className="w-3 h-3" />{f.form_type}
         </span>
       ),
@@ -992,7 +992,7 @@ export default function MCAPage() {
       },
       render: (d) => {
         const daysToKyc = daysUntilKyc(d.kyc_due_date);
-        const kycStyle = daysToKyc < 0 ? "bg-state-problem-surface text-state-problem" : daysToKyc <= 30 ? "bg-state-attention-surface text-state-attention" : "bg-green-100 text-green-700";
+        const kycStyle = daysToKyc < 0 ? "bg-state-problem-surface text-state-problem" : daysToKyc <= 30 ? "bg-state-attention-surface text-state-attention" : "bg-state-ready-surface text-state-ready";
         const kycLabel = daysToKyc < 0 ? "Overdue" : daysToKyc <= 30 ? `Due in ${daysToKyc}d` : "Valid";
         return <span className={`inline-flex text-xs font-medium px-2 py-0.5 rounded-full ${kycStyle}`}>{kycLabel}</span>;
       },
@@ -1020,7 +1020,7 @@ export default function MCAPage() {
 
       {tableError && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex items-start gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
           <p className="text-sm text-state-attention">
             {/* A CA's words, not the table's name (POST-A-644): what could not be read and what that means for the list. */}
             {loadErrorMessage ?? "The MCA filings could not be read just now"}
@@ -1032,10 +1032,10 @@ export default function MCAPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { icon: <Building2 className="w-4 h-4 text-blue-600" />,    bg: "bg-blue-50",   label: "Total Companies",       value: String(totalCompanies), sub: "Company clients" },
-          { icon: <Clock className="w-4 h-4 text-amber-600" />,       bg: "bg-state-attention-surface",  label: "Filings Due This Month", value: loading ? "—" : String(dueThisMonth), sub: formatMonthYear(todayIstISO()) },
-          { icon: <AlertTriangle className="w-4 h-4 text-red-600" />, bg: "bg-state-problem-surface",    label: "Overdue Filings",       value: loading ? "—" : String(overdueCount), sub: "Past due date" },
-          { icon: <Users className="w-4 h-4 text-purple-600" />,      bg: "bg-purple-50", label: "Directors KYC Due",     value: String(kycDueSoon), sub: "Within 30 days" },
+          { icon: <Building2 className="w-4 h-4 text-brand" />,    bg: "bg-brand-surface",   label: "Total Companies",       value: String(totalCompanies), sub: "Company clients" },
+          { icon: <Clock className="w-4 h-4 text-state-attention" />,       bg: "bg-state-attention-surface",  label: "Filings Due This Month", value: loading ? "—" : String(dueThisMonth), sub: formatMonthYear(todayIstISO()) },
+          { icon: <AlertTriangle className="w-4 h-4 text-state-problem" />, bg: "bg-state-problem-surface",    label: "Overdue Filings",       value: loading ? "—" : String(overdueCount), sub: "Past due date" },
+          { icon: <Users className="w-4 h-4 text-state-attention" />,      bg: "bg-state-attention-surface", label: "Directors KYC Due",     value: String(kycDueSoon), sub: "Within 30 days" },
         ].map(c => (
           <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
             <div className="flex items-center gap-2 mb-3">
@@ -1168,23 +1168,23 @@ export default function MCAPage() {
       {/* Tab: Deadlines */}
       {activeTab === 3 && (
         <div className="space-y-4">
-          <div className="bg-blue-50 border border-blue-100 rounded-lg px-4 py-3 flex gap-2">
-            <AlertCircle className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+          <div className="bg-brand-surface border border-brand-light rounded-lg px-4 py-3 flex gap-2">
+            <AlertCircle className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-medium text-blue-800">MCA Deadlines for FY 2025-26 / 2026-27</p>
-              <p className="text-xs text-blue-700 mt-0.5">AGM is typically held by 30 Sep (6 months after FY end 31 Mar). Deadlines computed from AGM date.</p>
+              <p className="text-sm font-medium text-ps-ink">MCA Deadlines for FY 2025-26 / 2026-27</p>
+              <p className="text-xs text-ps-body mt-0.5">AGM is typically held by 30 Sep (6 months after FY end 31 Mar). Deadlines computed from AGM date.</p>
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {keyDeadlines().map(d => (
               <div key={d.label} className="bg-white rounded-xl border border-ps-border p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center"><Calendar className="w-4 h-4 text-blue-600" /></div>
+                  <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center"><Calendar className="w-4 h-4 text-brand" /></div>
                   <span className="text-sm font-semibold text-ps-ink">{d.label}</span>
                 </div>
-                <p className="text-base font-bold text-blue-600">{d.date}</p>
+                <p className="text-base font-bold text-brand">{d.date}</p>
                 <p className="text-xs text-ps-hint mt-1">{d.note}</p>
-                <p className={`text-xs font-medium mt-2 ${d.daysLeft < 30 ? "text-amber-600" : "text-ps-label"}`}>
+                <p className={`text-xs font-medium mt-2 ${d.daysLeft < 30 ? "text-state-attention" : "text-ps-label"}`}>
                   {d.daysLeft > 0 ? `${d.daysLeft} days remaining` : "Past due"}
                 </p>
               </div>
@@ -1214,14 +1214,14 @@ export default function MCAPage() {
             <Button variant="plain" size="none"
               onClick={handleMarkFiled}
               disabled={filedLoading}
-              className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-state-ready rounded-lg hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
             >
               {filedLoading ? "Saving…" : "Confirm Filing"}
             </Button>
           </>}>
             <div className="space-y-4">
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-                <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">CA Confirmation Required</p>
+                <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
                 <p className="text-xs text-state-attention mt-1">
                   This records an already-filed ROC form. PracticeSync does NOT auto-submit to the MCA21 portal.
                   Verify the SRN before saving.

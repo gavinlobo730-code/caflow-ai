@@ -269,7 +269,7 @@ function CompaniesTab({ clientId }: { clientId: string }) {
             <div key={c.id as string} className="border rounded p-4 space-y-1">
               <div className="flex justify-between items-start">
                 <p className="font-medium">{c.company_name as string}</p>
-                <span className="text-xs bg-blue-50 text-blue-700 px-2 py-0.5 rounded">{c.company_category as string}</span>
+                <span className="text-xs bg-ps-muted text-ps-body px-2 py-0.5 rounded">{c.company_category as string}</span>
               </div>
               <p className="text-xs text-ps-label font-mono">{c.cin as string}</p>
               {!!c.incorp_date && <p className="text-xs text-ps-label">Incorporated: {formatDate(c.incorp_date as string)}</p>}
