@@ -29,7 +29,8 @@ def portal_memberships(jwt_user: dict = Depends(get_jwt_user)):
         jwt_user.get("auth_user_id"), jwt_user.get("email"))
     if not ms:
         raise HTTPException(status_code=403, detail="Not a portal user.")
-    return api_response(True, {"memberships": [{"client_id": m["client_id"], "name": m.get("name")} for m in ms]})
+    # Each choice names the company and its firm, never the contact's own name (POST-A-702).
+    return api_response(True, {"memberships": portal_access_service.membership_labels(ms)})
 
 
 class AcceptPortalInviteBody(BaseModel):

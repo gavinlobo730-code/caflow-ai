@@ -8,6 +8,7 @@
 // client is selected EXPLICITLY via X-Portal-Client-Id (no implicit switching).
 // All amounts are integer paise from the server; the frontend only formats them.
 
+import { membershipLabel, type PortalMembership } from "@/lib/portal/membershipLabel";
 import { useState, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -54,7 +55,7 @@ interface Dashboard {
 const FEE_LEDGER_UNAVAILABLE_FALLBACK =
   "Outstanding fees can't be shown here yet. Please ask the practice for your balance.";
 
-interface Membership { client_id: string; name: string | null }
+type Membership = PortalMembership;
 
 interface PortalInvoice {
   id: string; invoice_no: string | null; invoice_date: string | null; due_date: string | null;
@@ -427,6 +428,7 @@ export default function PortalDashboardPage() {
     ? { total: dues.total_outstanding_paise, overdue: dues.overdue_paise, count: dues.overdue_count }
     : null;
 
+  const activeMembership = memberships.find((m) => m.client_id === activeClient) ?? null;
   return (
     <PortalShell
       title="Your Portal"
@@ -436,8 +438,8 @@ export default function PortalDashboardPage() {
       // were a block of buttons above the page; which one is open is still decided here.
       menu={activeClient && dash ? {
         label: "Parts of your portal",
-        heading: memberships.find((m) => m.client_id === activeClient)?.name ?? "Your portal",
-        subheading: "Your workspace with your accountant",
+        heading: activeMembership?.company ?? "Your portal",
+        subheading: activeMembership?.firm ? `Your workspace with ${activeMembership.firm}` : "Your workspace with your accountant",
         items: (dash.sections ?? []).map((s) => {
           const Icon = ICONS[s.key] ?? FileText;
           return { key: s.key, label: s.label, icon: <Icon size={15} /> };
@@ -447,20 +449,23 @@ export default function PortalDashboardPage() {
       } : undefined}
       actions={memberships.length > 1 ? (
         <label className="text-xs text-ps-label">
-          <span className="sr-only">Client</span>
+          <span className="sr-only">Company</span>
           <select
             value={activeClient ?? ""}
             onChange={(e) => { setActiveClient(e.target.value || null); }}
-            className="rounded-lg border border-ps-border px-2 py-1 text-xs text-ps-ink">
-            <option value="">Select a client…</option>
-            {memberships.map((m) => <option key={m.client_id} value={m.client_id}>{m.name ?? m.client_id}</option>)}
+            // A company's name and its firm make a long option, and a select is as wide as its longest one: held to
+            // what a 360-pixel phone's top bar has room for, the chosen name clipped inside the box, and the empty choice short
+            // enough to read there in full; the line under the bar says what it is a choice of (POST-B-280).
+            className="max-w-[11rem] rounded-lg border border-ps-border px-2 py-1 text-xs text-ps-ink sm:max-w-xs">
+            <option value="">Choose one…</option>
+            {memberships.map((m) => <option key={m.client_id} value={m.client_id}>{membershipLabel(m)}</option>)}
           </select>
         </label>
       ) : undefined}
     >
       {memberships.length > 1 && !activeClient ? (
         <div className="rounded-xl border border-dashed border-ps-border bg-white p-8 text-center text-sm text-ps-label shadow-sm">
-          You have access to {memberships.length} clients. Choose one above to continue.
+          You have access to {memberships.length} companies. Choose one above to continue.
         </div>
       ) : !dash ? (
         <PageLoader />
