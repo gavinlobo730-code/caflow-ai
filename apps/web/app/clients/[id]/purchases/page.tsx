@@ -730,7 +730,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       render: (b) => (
         <span className="text-ps-label inline-flex items-center gap-1">
           {b.bill_no ?? "—"}
-          {b.is_ai_extracted && <span className="text-3xs bg-amber-100 text-amber-600 px-1 rounded">AI</span>}
+          {b.is_ai_extracted && <span className="text-3xs bg-state-attention-surface text-state-attention px-1 rounded">AI</span>}
           {b.document_url && (
             <button
               onClick={(e) => { e.stopPropagation(); viewAttachment(b.id); }}
@@ -752,7 +752,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     { key: "gst", header: "GST", accessor: (b) => b.total_gst_paise, align: "right",
       render: (b) => <span className="font-mono text-ps-label">{fmt(b.total_gst_paise)}</span> },
     { key: "tds", header: "TDS", accessor: (b) => b.tds_paise, align: "right",
-      render: (b) => <span className="font-mono text-blue-600">{b.tds_paise > 0 ? fmt(b.tds_paise) : "—"}</span> },
+      render: (b) => <span className="font-mono text-brand">{b.tds_paise > 0 ? fmt(b.tds_paise) : "—"}</span> },
     { key: "net_payable", header: "Net Payable", accessor: (b) => b.net_payable_paise, sortable: true, align: "right",
       render: (b) => <span className="font-mono font-semibold text-ps-ink">{fmt(b.net_payable_paise)}</span> },
     { key: "status", header: "Status", accessor: (b) => b.status, sortable: true,
@@ -780,7 +780,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           return <span className="text-3xs text-state-attention" title={r.itc_unavailable_reason}>2B: ITC not available</span>;
         }
         if (r.match_status === "matched") {
-          return <span className="text-3xs text-green-700" title={r.supplier_filed_on ? `Supplier filed on ${r.supplier_filed_on}` : undefined}>matched</span>;
+          return <span className="text-3xs text-state-ready" title={r.supplier_filed_on ? `Supplier filed on ${r.supplier_filed_on}` : undefined}>matched</span>;
         }
         if (r.match_status === "amount_mismatch") {
           return <span className="text-3xs text-state-attention" title={`Books claim ${fmt(Math.abs(r.match_difference_paise))} ${r.match_difference_paise > 0 ? "more" : "less"} tax than 2B carries`}>amount mismatch</span>;
@@ -872,7 +872,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {msg && (
-        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-green-50 text-green-700" : "bg-state-problem-surface text-red-600"}`}>
+        <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm ${msg.type === "ok" ? "bg-state-ready-surface text-state-ready" : "bg-state-problem-surface text-state-problem"}`}>
           {msg.type === "ok" ? <CheckCircle size={14} /> : <AlertCircle size={14} />}
           {msg.text}
           <button onClick={() => setMsg(null)} className="ml-auto"><X size={13} /></button>
@@ -899,13 +899,13 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           <div className="flex items-start gap-2">
             <AlertTriangle size={14} className="text-state-attention mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <p className="text-sm font-medium text-amber-900">
+              <p className="text-sm font-medium text-ps-ink">
                 Received. {registerNotes.length} thing{registerNotes.length === 1 ? "" : "s"} the
                 TDS register could not establish:
               </p>
               <ul className="mt-1 space-y-0.5">
                 {registerNotes.map((n, i) => (
-                  <li key={i} className="text-xs text-amber-800">
+                  <li key={i} className="text-xs text-state-attention">
                     {n.vendor ? <span className="font-medium">{n.vendor}: </span> : null}{n.text}
                   </li>
                 ))}
@@ -926,7 +926,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <p className="text-3xs text-ps-label mb-1">Outstanding Payable (Selected Period)</p>
-          <p className="text-lg font-bold text-orange-700 tabular-nums">{loadFailed ? "—" : fmt(totalPayable)}</p>
+          <p className="text-lg font-bold text-state-attention tabular-nums">{loadFailed ? "—" : fmt(totalPayable)}</p>
         </div>
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <p className="text-3xs text-ps-label mb-1">Total Bills (Selected Period)</p>
@@ -1071,7 +1071,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
                 <>
                   <div className="my-1 border-t border-ps-border" />
                   <button onClick={() => { setMenu(null); setDeleteTarget(b); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                     Delete draft
                   </button>
                 </>
@@ -1080,7 +1080,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
                 <>
                   <div className="my-1 border-t border-ps-border" />
                   <Button variant="plain" size="none" onClick={() => { setMenu(null); return cancelBill(b); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                     Cancel bill
                   </Button>
                 </>
@@ -1171,7 +1171,7 @@ function DeleteBillModal({
   return (
     <Modal title="Delete draft purchase bill?" maxWidthClass="max-w-md" onClose={() => { if (!deleting) onClose(); }}>
         <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-state-problem-surface text-red-600 flex-shrink-0"><AlertTriangle size={16} /></div>
+          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem flex-shrink-0"><AlertTriangle size={16} /></div>
           <div>
             <p className="text-xs text-ps-label mt-1">
               <span className="font-mono">{bill.bill_no || "This bill"}</span> will be removed from your purchase
@@ -1189,7 +1189,7 @@ function DeleteBillModal({
             variant="plain" size="none" spinner={false}
             onClick={handle}
             disabled={deleting}
-            className="text-xs px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5"
+            className="text-xs px-4 py-2 bg-state-problem text-white rounded-lg hover:bg-state-problem/90 disabled:opacity-50 flex items-center gap-1.5"
           >
             {deleting ? "Deleting…" : <><Trash2 size={12} /> Delete Draft</>}
           </Button>

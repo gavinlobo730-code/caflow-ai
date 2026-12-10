@@ -307,7 +307,7 @@ export default function BillingPage() {
       </Callout>
 
       {error && (
-        <div className="rounded-lg bg-state-attention-surface border border-state-attention-border px-4 py-3 text-sm text-amber-800">{error}</div>
+        <div className="rounded-lg bg-state-attention-surface border border-state-attention-border px-4 py-3 text-sm text-state-attention">{error}</div>
       )}
 
       <div className="flex gap-1 border-b border-ps-border overflow-x-auto ps-tabs">
@@ -339,12 +339,12 @@ export default function BillingPage() {
             </div>
             <div className={`bg-white border rounded-xl p-4 ${dash.overduePaise > 0 ? "border-state-problem-border" : ""}`}>
               <p className="text-xs text-ps-label">Overdue</p>
-              <p className={`text-xl font-bold mt-1 ${dash.overduePaise > 0 ? "text-red-600" : "text-ps-ink"}`}>{fmtPaise(dash.overduePaise)}</p>
+              <p className={`text-xl font-bold mt-1 ${dash.overduePaise > 0 ? "text-state-problem" : "text-ps-ink"}`}>{fmtPaise(dash.overduePaise)}</p>
               <p className="text-2xs text-ps-hint mt-0.5">{dash.overdueCount} invoices</p>
             </div>
             <div className="bg-white border rounded-xl p-4">
               <p className="text-xs text-ps-label">ARR (Annualised)</p>
-              <p className="text-xl font-bold text-blue-600 mt-1">{fmtPaise(dash.annualisedPaise)}</p>
+              <p className="text-xl font-bold text-brand mt-1">{fmtPaise(dash.annualisedPaise)}</p>
               <p className="text-2xs text-ps-hint mt-0.5">{dash.activeEngCount} active engagements</p>
             </div>
           </div>
@@ -353,10 +353,10 @@ export default function BillingPage() {
               <p className="text-sm font-semibold text-ps-body">Revenue Pipeline</p>
               <div className="space-y-2">
                 {[
-                  { label: "Draft", paise: dash.draftPaise, count: dash.draftCount, color: "bg-gray-300" },
-                  { label: "Issued", paise: dash.issuedPaise, count: dash.sentCount, color: "bg-blue-400" },
-                  { label: "Overdue", paise: dash.overduePaise, count: dash.overdueCount, color: "bg-red-400" },
-                  { label: "Paid", paise: dash.totalRevenuePaise, count: dash.paidCount, color: "bg-green-500" },
+                  { label: "Draft", paise: dash.draftPaise, count: dash.draftCount, color: "bg-ps-border-strong" },
+                  { label: "Issued", paise: dash.issuedPaise, count: dash.sentCount, color: "bg-state-working" },
+                  { label: "Overdue", paise: dash.overduePaise, count: dash.overdueCount, color: "bg-state-problem" },
+                  { label: "Paid", paise: dash.totalRevenuePaise, count: dash.paidCount, color: "bg-state-ready-solid" },
                 ].map(row => (
                   <div key={row.label} className="flex items-center gap-3">
                     <div className={`w-2.5 h-2.5 rounded-full ${row.color} shrink-0`} />
@@ -383,7 +383,7 @@ export default function BillingPage() {
                 ))}
                 <div className="border-t pt-2 flex items-center gap-3">
                   <span className="text-sm font-semibold text-ps-body flex-1">ARR</span>
-                  <span className="text-sm font-bold text-blue-600">{fmtPaise(dash.annualisedPaise)}</span>
+                  <span className="text-sm font-bold text-brand">{fmtPaise(dash.annualisedPaise)}</span>
                 </div>
               </div>
             </div>
@@ -423,7 +423,7 @@ export default function BillingPage() {
                     <tr key={e.id} className="hover:bg-ps-bg">
                       <td className="px-4 py-3 font-medium text-ps-ink">{e.client_name ?? "—"}</td>
                       <td className="px-4 py-3 text-ps-label">{e.service_type}</td>
-                      <td className="px-4 py-3 text-gray-800 font-mono">{fmtPaise(e.fee_paise)}</td>
+                      <td className="px-4 py-3 text-ps-ink font-mono">{fmtPaise(e.fee_paise)}</td>
                       <td className="px-4 py-3 text-ps-label">{e.billing_cycle}</td>
                       <td className="px-4 py-3 text-ps-label">{formatDate(e.start_date)}</td>
                       <td className="px-4 py-3">
@@ -530,16 +530,16 @@ export default function BillingPage() {
                     <td className="px-4 py-3 text-right text-ps-label">{row.invoiceCount}</td>
                     <td className="px-4 py-3 text-right font-semibold font-mono text-ps-ink">{fmtPaise(row.totalPaise)}</td>
                     <td className="px-4 py-3 text-right font-mono text-ps-label">{fmtPaise(row.d0_30)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-amber-600">{fmtPaise(row.d31_60)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-orange-600">{fmtPaise(row.d61_90)}</td>
-                    <td className="px-4 py-3 text-right font-mono text-red-600">{fmtPaise(row.d90plus)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-sev-medium">{fmtPaise(row.d31_60)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-sev-high">{fmtPaise(row.d61_90)}</td>
+                    <td className="px-4 py-3 text-right font-mono text-sev-critical">{fmtPaise(row.d90plus)}</td>
                     <td className="px-4 py-3">
                       <a
                         href={`https://wa.me/${(row.phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(
                           `Dear ${row.client_name}, this is a reminder that you have ${fmtPaise(row.totalPaise)} in outstanding fees. Please arrange payment. Thank you.`
                         )}`}
                         target="_blank" rel="noopener noreferrer"
-                        className="flex items-center gap-1 text-xs text-green-600 hover:text-green-700 font-medium"
+                        className="flex items-center gap-1 text-xs text-state-ready hover:underline font-medium"
                       >
                         <MessageCircle size={13} /> Remind
                       </a>
@@ -582,7 +582,7 @@ export default function BillingPage() {
                     <td className="px-4 py-3 font-mono text-ps-body">{r.invoice_no ?? "—"}</td>
                     <td className="px-4 py-3 font-medium text-ps-ink">{r.client_name ?? "—"}</td>
                     <td className="px-4 py-3 text-ps-label">{formatDate(r.receipt_date)}</td>
-                    <td className="px-4 py-3 text-right font-mono font-semibold text-green-700">{fmtPaise(r.amount_paise)}</td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold text-state-ready">{fmtPaise(r.amount_paise)}</td>
                     <td className="px-4 py-3 text-ps-label">{r.payment_mode}</td>
                     <td className="px-4 py-3 font-mono text-ps-label text-xs">{r.reference_no || "—"}</td>
                   </tr>

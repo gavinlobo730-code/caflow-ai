@@ -194,7 +194,7 @@ export default function AIAssistantPage() {
           provides navigation (the one-shell decision), and /copilot, this
           page's sibling in the AI section, has never had one either. */}
       <PageHeader
-        icon={<Sparkles size={15} className="text-blue-500" />}
+        icon={<Sparkles size={15} className="text-brand" />}
         title="PracticeSync AI Assistant"
         subtitle="Ask about GST, Income Tax, TDS, and practice management"
         actions={
@@ -250,8 +250,8 @@ export default function AIAssistantPage() {
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         {messages.length === 0 && !loading && (
           <div className="flex flex-col items-center justify-center h-full text-center gap-6 py-16">
-            <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-blue-50 border border-blue-100">
-              <Bot size={28} className="text-blue-500" />
+            <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-surface border border-brand-light">
+              <Bot size={28} className="text-brand" />
             </div>
             <div>
               <p className="text-sm font-semibold text-ps-ink mb-1">
@@ -266,7 +266,7 @@ export default function AIAssistantPage() {
                 <button disabled={loading}
                   key={prompt}
                   onClick={() => sendMessage(prompt)}
-                  className="disabled:opacity-40 text-left text-xs text-ps-label bg-ps-bg hover:bg-blue-50 hover:text-blue-700 border border-ps-border hover:border-blue-200 rounded-lg px-4 py-3 transition-colors"
+                  className="disabled:opacity-40 text-left text-xs text-ps-label bg-ps-bg hover:bg-brand-surface hover:text-brand border border-ps-border hover:border-brand-light rounded-lg px-4 py-3 transition-colors"
                 >
                   {prompt}
                 </button>
@@ -325,9 +325,9 @@ export default function AIAssistantPage() {
             </div>
             <div className="bg-ps-bg border border-ps-border rounded-xl rounded-tl-sm px-4 py-3">
               <div className="flex gap-1 items-center h-4">
-                <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:0ms]" />
-                <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:150ms]" />
-                <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce [animation-delay:300ms]" />
+                <span className="w-1.5 h-1.5 bg-ps-hint rounded-full animate-bounce [animation-delay:0ms]" />
+                <span className="w-1.5 h-1.5 bg-ps-hint rounded-full animate-bounce [animation-delay:150ms]" />
+                <span className="w-1.5 h-1.5 bg-ps-hint rounded-full animate-bounce [animation-delay:300ms]" />
               </div>
             </div>
           </div>
@@ -335,7 +335,7 @@ export default function AIAssistantPage() {
 
         {error && (
           <div className="flex justify-center">
-            <div className="text-xs text-red-600 bg-state-problem-surface border border-red-100 rounded-lg px-4 py-2">
+            <div className="text-xs text-state-problem bg-state-problem-surface border border-state-problem-border rounded-lg px-4 py-2">
               {error}
             </div>
           </div>

@@ -149,7 +149,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 required value={form.client_name}
                 onChange={e => set("client_name", e.target.value)}
                 placeholder="e.g. Sharma Enterprises"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
@@ -157,7 +157,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               <select aria-label="Entity Type"
                 required value={form.entity_type}
                 onChange={e => set("entity_type", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               >
                 {ENTITY_TYPES.map(t => <option key={t}>{t}</option>)}
               </select>
@@ -167,7 +167,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               <select aria-label="GST Filing Frequency"
                 value={form.gst_filing_frequency}
                 onChange={e => set("gst_filing_frequency", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               >
                 <option value="monthly">Monthly</option>
                 <option value="quarterly">Quarterly</option>
@@ -212,7 +212,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 onChange={e => set("pan", e.target.value.toUpperCase())}
                 placeholder="ABCDE1234F"
                 maxLength={10}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
             <div>
@@ -222,7 +222,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 onChange={e => set("gstin", e.target.value.toUpperCase())}
                 placeholder="27ABCDE1234F1Z0"
                 maxLength={15}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm font-mono outline-none focus:border-brand focus:ring-2 focus:ring-brand-light"
               />
             </div>
           </div>
@@ -250,7 +250,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 value={form.mobile}
                 onChange={e => set("mobile", e.target.value)}
                 placeholder="+91 98765 43210"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
             <div>
@@ -259,7 +259,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 type="email" value={form.email}
                 onChange={e => set("email", e.target.value)}
                 placeholder="client@business.in"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -271,7 +271,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               value={form.address_line1}
               onChange={e => set("address_line1", e.target.value)}
               placeholder="Street address"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
             />
           </div>
           <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
@@ -281,7 +281,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 value={form.city}
                 onChange={e => set("city", e.target.value)}
                 placeholder="Mumbai"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
             <div>
@@ -289,7 +289,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               <select aria-label="State"
                 value={form.state}
                 onChange={e => handleStateChange(e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               >
                 {STATES.map(s => <option key={s.code} value={s.name}>{s.name}</option>)}
               </select>
@@ -301,7 +301,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
                 onChange={e => set("pincode", e.target.value)}
                 placeholder="400001"
                 maxLength={6}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -314,7 +314,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
               onChange={e => set("notes", e.target.value)}
               rows={2}
               placeholder="Any additional notes about this client..."
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand resize-none"
             />
           </div>
 
@@ -324,7 +324,7 @@ export function ClientFormModal({ open, onClose, onSaved, editClient }: Props) {
           <div className="flex gap-3 pt-2">
             <button disabled={saving}
               type="button" onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-ps-body hover:bg-ps-bg"
+              className="flex-1 rounded-lg border border-ps-border-strong px-4 py-2.5 text-sm font-medium text-ps-body hover:bg-ps-bg"
             >
               Cancel
             </button>

@@ -137,13 +137,13 @@ export default function ApprovalsPage() {
         className="mb-4"
       />
 
-      <div className="flex gap-1 mb-4 border-b border-gray-200 ps-tabs">
+      <div className="flex gap-1 mb-4 border-b border-ps-border ps-tabs">
         {(["pending", "history"] as const).map((t) => (
           <button
             key={t}
             onClick={() => { setTab(t); setActionError(null); }}
             className={`px-3 py-2 text-sm font-medium border-b-2 -mb-px capitalize ${
-              tab === t ? "border-brand text-brand" : "border-transparent text-gray-500"
+              tab === t ? "border-brand text-brand" : "border-transparent text-ps-hint"
             }`}
           >
             {t}
@@ -154,11 +154,11 @@ export default function ApprovalsPage() {
       {error && (isMfaRefusal(error) ? (
         <div className="flex flex-col items-center gap-3 py-14 text-center">
           <div className="w-12 h-12 rounded-full bg-state-attention-surface flex items-center justify-center">
-            <Lock size={20} className="text-amber-600" />
+            <Lock size={20} className="text-state-attention" />
           </div>
           <div>
             <p className="text-sm font-semibold text-brand">Set up your authenticator app</p>
-            <p className="text-xs text-gray-500 mt-1 max-w-xs mx-auto">
+            <p className="text-xs text-ps-hint mt-1 max-w-xs mx-auto">
               This area contains sensitive approval workflows. Add an authenticator app to continue.
             </p>
           </div>
@@ -170,7 +170,7 @@ export default function ApprovalsPage() {
           </Link>
         </div>
       ) : (
-        <div className="text-xs text-red-600 mb-3">{error}</div>
+        <div className="text-xs text-state-problem mb-3">{error}</div>
       ))}
 
       {actionError && <div role="alert" className="text-xs text-state-problem mb-3">{actionError}</div>}
@@ -187,7 +187,7 @@ export default function ApprovalsPage() {
           {items.map((r) => (
             // On a phone the request's words take the row and its actions wrap under them; side by side the summary was squeezed
             // to its first few letters (POST-A-131).
-            <div key={r.id} className="bg-white border border-gray-200 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div key={r.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="text-sm font-medium text-brand truncate">
                   {r.request_type === ACCESS_REQUEST && typeof r.payload?.user_name === "string"
@@ -200,17 +200,17 @@ export default function ApprovalsPage() {
                   {r.reason ? ` · ${r.reason}` : ""}
                 </p>
                 {r.request_type === ACCESS_REQUEST && (
-                  <p className="text-2xs text-gray-500 mt-0.5 break-words" data-access-request-detail>
+                  <p className="text-2xs text-ps-hint mt-0.5 break-words" data-access-request-detail>
                     {typeof r.payload?.user_role === "string" ? `${r.payload.user_role}. ` : ""}
                     {typeof r.payload?.asked_from === "string" && r.payload.asked_from ? `Asked from the ${r.payload.asked_from} screen. ` : ""}
                     {typeof r.payload?.note === "string" && r.payload.note ? `Their note: ${r.payload.note}` : "No note given."}
                   </p>
                 )}
                 {r.request_type === AUTHENTICATOR_RESET && typeof r.payload?.reason === "string" && (
-                  <p className="text-2xs text-gray-500 mt-0.5">Reason given: {r.payload.reason}</p>
+                  <p className="text-2xs text-ps-hint mt-0.5">Reason given: {r.payload.reason}</p>
                 )}
                 {r.request_type === AUTHENTICATOR_RESET && r.status === "pending" && (
-                  <p className="text-2xs text-gray-500 mt-0.5">
+                  <p className="text-2xs text-ps-hint mt-0.5">
                     {r.created_at ? `Asked ${formatRelativeTime(r.created_at)}. ` : ""}{askedWithText(r.payload?.asker_aal)}
                   </p>
                 )}
@@ -226,14 +226,14 @@ export default function ApprovalsPage() {
                       {busy === r.id ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />} Approve
                     </Button>
                     <Button variant="plain" size="none" disabled={busy === r.id} onClick={() => act(r.id, "reject")}
-                      className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 disabled:opacity-60">
+                      className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-ps-border-strong text-ps-label disabled:opacity-60">
                       <X size={12} /> Reject
                     </Button>
                   </>
                 )}
                 {r.status === "pending" && !canApprove && canRequest && (
                   <Button variant="plain" size="none" disabled={busy === r.id} onClick={() => act(r.id, "cancel")}
-                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-gray-300 text-gray-600 disabled:opacity-60">
+                    className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-lg border border-ps-border-strong text-ps-label disabled:opacity-60">
                     <Ban size={12} /> Cancel
                   </Button>
                 )}
