@@ -260,7 +260,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
 
       {msg && (
         <div className={`rounded-lg px-3 py-2 text-xs ${msg.type === "ok"
-          ? "bg-emerald-50 border border-emerald-200 text-emerald-800"
+          ? "bg-state-ready-surface border border-state-ready-border text-state-ready"
           : "bg-state-problem-surface border border-state-problem-border text-state-problem"}`}>
           {msg.text}
         </div>
@@ -290,7 +290,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
         {turnover && (
           <div className={`rounded-lg px-3 py-2 text-2xs flex items-start gap-1.5 ${
             turnover.governing_turnover_paise === null
-              ? "bg-state-attention-surface border border-state-attention-border text-amber-900"
+              ? "bg-state-attention-surface border border-state-attention-border text-state-attention"
               : "bg-ps-bg border border-ps-border text-ps-label"}`}>
             <Info size={12} className="shrink-0 mt-0.5" />
             <span>
@@ -408,7 +408,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                     {/* The primary is the client record's own GSTIN, so it is
                         shown and never editable here. */}
                     {r.is_primary && (
-                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-3xs">
+                      <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-brand-surface text-brand text-3xs">
                         Primary
                       </span>
                     )}
@@ -420,7 +420,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                         one — offering it a GSTR-3B screen offers a return it
                         must not file. */}
                     {r.other_return_form && (
-                      <span className="block text-3xs text-amber-800 max-w-xs flex gap-1 mt-0.5">
+                      <span className="block text-3xs text-state-attention max-w-xs flex gap-1 mt-0.5">
                         <Info size={10} className="shrink-0 mt-0.5" />{r.other_return_form}
                       </span>
                     )}
@@ -436,7 +436,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                             Returns for the periods it was live are still owed
                           </span>
                         </span>
-                      : <span className="text-emerald-700">Active</span>}
+                      : <span className="text-state-ready">Active</span>}
                   </td>
                   <td className="py-2 text-right whitespace-nowrap">
                     {!r.is_primary && (
@@ -467,7 +467,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                           </span>
                         )}
                         <Button variant="plain" size="none" spinner={false} onClick={() => handleWithdraw(r)} disabled={busy}
-                          className="ml-1 px-2 py-1 text-2xs text-ps-hint hover:text-red-600 disabled:opacity-40">
+                          className="ml-1 px-2 py-1 text-2xs text-ps-hint hover:text-state-problem disabled:opacity-40">
                           Remove
                         </Button>
                       </>
@@ -551,7 +551,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                   // different sentences.
                   const prepared = chosen.files_cmp08 || chosen.files_gstr8 || chosen.files_gstr4_annual;
                   return (
-                    <span className="block text-3xs text-amber-800 mt-1 leading-tight">
+                    <span className="block text-3xs text-state-attention mt-1 leading-tight">
                       {chosen.other_return_form}. No GSTR-1 or GSTR-3B will be
                       prepared for it{prepared
                         ? " — its own return is, once this registration is added"

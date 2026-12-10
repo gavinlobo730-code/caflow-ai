@@ -236,11 +236,11 @@ export function BulkGstr2bPanel() {
           void run(Array.from(e.dataTransfer.files ?? []));
         }}
         className={`border-2 border-dashed rounded-xl p-5 text-center transition-colors ${
-          dragOver ? "border-blue-400 bg-blue-50/30" : "border-ps-border-strong"}`}>
+          dragOver ? "border-brand bg-brand-surface" : "border-ps-border-strong"}`}>
         <p className="text-sm font-medium text-ps-body">
           Drop the month&apos;s GSTR-2B files here
         </p>
-        <label className="inline-block mt-2 px-3 py-1.5 border rounded text-sm cursor-pointer hover:bg-ps-bg focus-within:ring-2 focus-within:ring-blue-400">
+        <label className="inline-block mt-2 px-3 py-1.5 border rounded text-sm cursor-pointer hover:bg-ps-bg focus-within:ring-2 focus-within:ring-brand">
           Choose files
           <input ref={fileRef} type="file" multiple accept=".json,application/json"
             aria-label="GSTR-2B JSON files" className="sr-only" disabled={running}

@@ -937,7 +937,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                 )}
                 {saveComputedError && <p role="alert" className="text-xs text-state-problem">{saveComputedError}</p>}
                 <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
-                  className="px-3 py-1 bg-state-ready-solid text-white rounded text-sm disabled:opacity-50">
+                  className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
                   {savingComputed ? "Saving…" : "Save as Draft"}
                 </Button>
               </div>
@@ -1662,7 +1662,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
             <button onClick={() => { setShowNew(false); setSaveError(null); }}
               className="text-sm px-3 py-1 border rounded">Cancel</button>
             <Button variant="plain" size="none" onClick={saveNew} disabled={saving}
-              className="text-sm px-3 py-1 bg-state-ready-solid text-white rounded disabled:opacity-50">
+              className="text-sm px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded disabled:opacity-50">
               {saving ? "Saving…" : "Save"}
             </Button>
           </div>

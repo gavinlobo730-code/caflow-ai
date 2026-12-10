@@ -335,7 +335,7 @@ export function EntryDetailModal({ clientId, txnId, initial, accounts, onClose, 
           {editable && (
             <Button variant="plain" size="none" onClick={pass} disabled={busy || !canPass}
               title={canPass ? "Pass this entry into the books" : t.draft_source === "document" ? "Settle it from the document below" : "Choose a ledger or a document first"}
-              className="text-xs px-4 py-1.5 rounded-lg font-medium text-white bg-state-ready-solid hover:bg-state-ready disabled:opacity-40 disabled:cursor-not-allowed">
+              className="text-xs px-4 py-1.5 rounded-lg font-medium text-white bg-state-ready hover:bg-state-ready/90 disabled:opacity-40 disabled:cursor-not-allowed">
               {busy ? "…" : "Pass"}
             </Button>
           )}

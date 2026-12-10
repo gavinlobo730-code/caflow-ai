@@ -118,17 +118,17 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
   const heads = (lf.interest_by_head ?? []).filter((h) => h.base_paise > 0);
   return (
     <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 text-sm space-y-1">
-      <p className="font-medium text-amber-900">
+      <p className="font-medium text-state-attention">
         Table 5.1 — {lf.days_late} day{lf.days_late === 1 ? "" : "s"} after the
         due date of {formatDate(lf.due_date)}
       </p>
-      <div className="flex justify-between text-amber-900">
+      <div className="flex justify-between text-state-attention">
         <span>§50(1) interest at 18% on the cash payable</span>
         <span className="font-mono">{rupees(lf.interest_total_paise ?? 0)}</span>
       </div>
       {heads.length > 0 && (
         <div className="ps-table-scroll">
-          <table className="w-full text-2xs text-amber-800">
+          <table className="w-full text-2xs text-state-attention">
             <tbody>
               {heads.map((h) => (
                 <tr key={h.head}>
@@ -142,11 +142,11 @@ export function Gstr3bLateFiling({ lateFiling }: { lateFiling?: LateFilingBlock 
         </div>
       )}
       {lf.late_fee?.refused ? (
-        <p className="text-2xs text-amber-800 border-t border-state-attention-border pt-1">
+        <p className="text-2xs text-state-attention border-t border-state-attention-border pt-1">
           {lf.late_fee.reason}
         </p>
       ) : (
-        <div className="flex justify-between text-amber-900 border-t border-state-attention-border pt-1">
+        <div className="flex justify-between text-state-attention border-t border-state-attention-border pt-1">
           <span>§47 late fee</span>
           <span className="font-mono">{rupees(lf.late_fee?.fee_paise ?? 0)}</span>
         </div>
@@ -175,10 +175,10 @@ export function Gstr3bBankLines({
   const notes = caveats ?? [];
   if (!bank || (!bank.itc_paise && !bank.output_tax_paise)) return null;
   return (
-    <div className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm space-y-1">
-      <p className="font-medium text-sky-900">From bank lines you marked as carrying GST</p>
+    <div className="rounded-lg border border-brand-light bg-brand-surface p-3 text-sm space-y-1">
+      <p className="font-medium text-brand">From bank lines you marked as carrying GST</p>
       {(bank.itc_paise ?? 0) > 0 && (
-        <div className="flex justify-between text-sky-900">
+        <div className="flex justify-between text-ps-ink">
           <span>
             Input credit in Table 4(A)(5) — {bank.inward_line_count} line
             {bank.inward_line_count === 1 ? "" : "s"}
@@ -187,7 +187,7 @@ export function Gstr3bBankLines({
         </div>
       )}
       {(bank.output_tax_paise ?? 0) > 0 && (
-        <div className="flex justify-between text-sky-900">
+        <div className="flex justify-between text-ps-ink">
           <span>
             Output tax in Table 3.1(a) — {bank.outward_line_count} line
             {bank.outward_line_count === 1 ? "" : "s"}
@@ -196,7 +196,7 @@ export function Gstr3bBankLines({
         </div>
       )}
       {notes.map((c, i) => (
-        <p key={i} className="text-2xs text-sky-800 border-t border-sky-200 pt-1">{c}</p>
+        <p key={i} className="text-2xs text-ps-body border-t border-brand-light pt-1">{c}</p>
       ))}
     </div>
   );
@@ -213,7 +213,7 @@ export function Gstr3bBankLines({
 export function Gstr3bUndeclarableRows({ rows = [] }: { rows?: UndeclarableRow[] }) {
   if (rows.length === 0) return null;
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-2">
+    <div className="rounded-lg border border-ps-border bg-ps-bg p-3 text-sm space-y-2">
       <p className="font-medium text-ps-body">
         Nil because this product cannot derive it — {rows.length} row
         {rows.length === 1 ? "" : "s"}
@@ -225,7 +225,7 @@ export function Gstr3bUndeclarableRows({ rows = [] }: { rows?: UndeclarableRow[]
       </p>
       <ul className="space-y-1.5">
         {rows.map((g) => (
-          <li key={g.row} className="border-t border-slate-200 pt-1.5">
+          <li key={g.row} className="border-t border-ps-border pt-1.5">
             <span className="font-mono text-xs text-ps-body">Table {g.row}</span>
             <span className="text-xs text-ps-label"> — {g.label}</span>
             <p className="text-2xs text-ps-label mt-0.5">{g.reason}</p>
@@ -263,7 +263,7 @@ export function Gstr3bGstr1TieOut({ tieOut }: { tieOut?: Gstr1TieOutBlock | null
   const gaps = arrayOrEmpty<string>(tieOut.gaps);
   if (tieOut.status === "not_filed") {
     return (
-      <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm space-y-1">
+      <div className="rounded-lg border border-ps-border bg-ps-bg p-3 text-sm space-y-1">
         <p className="font-medium text-ps-body">
           GSTR-1 for this period is not filed — nothing to tie this return to
         </p>

@@ -220,6 +220,10 @@ const config: Config = {
           ready:            "#047857",  /* nothing left to do — act on it */
           "ready-surface":  "#ECFDF5",
           "ready-border":   "#A7F3D0",
+          /* A fill with no words on it (a dot, a bar): white on it is 3.77:1, under
+             the 4.5:1 a label needs, so a filled button that says something is
+             `state.ready` (5.48:1) with `/90` on hover. Held by
+             scripts/a-green-button-label-can-be-read.test.ts since 10-12-2026. */
           "ready-solid":    "#059669",
 
           attention:        "#B45309",  /* a person has to answer something */

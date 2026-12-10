@@ -86,9 +86,9 @@ function buildPeriodOptions(): { value: string; label: string }[] {
 
 const STATUS_CONFIG: Record<GSTReturnStatus, { label: string; color: string }> = {
   draft:       { label: "Draft",       color: "bg-ps-muted text-ps-body" },
-  validated:   { label: "Validated",   color: "bg-blue-100 text-blue-700" },
-  ca_approved: { label: "CA Approved", color: "bg-green-100 text-green-700" },
-  submitted:   { label: "Filed",       color: "bg-emerald-100 text-emerald-700" },
+  validated:   { label: "Validated",   color: "bg-state-working-surface text-state-working" },
+  ca_approved: { label: "CA Approved", color: "bg-state-ready-surface text-state-ready" },
+  submitted:   { label: "Filed",       color: "bg-state-ready-surface text-state-ready" },
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -316,8 +316,8 @@ export default function GSTR3BPage() {
 
       {/* CA Review Banner */}
       <div className="bg-state-attention-surface border border-state-attention-border rounded-lg p-3 flex items-start gap-2">
-        <Info className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-        <p className="text-sm text-amber-800">
+        <Info className="w-4 h-4 text-state-attention mt-0.5 shrink-0" />
+        <p className="text-sm text-state-attention">
           <strong>CA Review Required.</strong> Verify all figures before downloading JSON for portal upload.
           Do not upload to gst.gov.in without CA approval.
         </p>
@@ -344,7 +344,7 @@ export default function GSTR3BPage() {
             <select aria-label="Period"
               value={yearMonth}
               onChange={e => { setYearMonth(e.target.value); setResult(null); setError(null); setRule37(null); setRule43(null); }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
+              className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
             >
               {periodOptions.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -396,7 +396,7 @@ export default function GSTR3BPage() {
                 </span>
               )}
               {result.validation_warnings.length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-amber-600">
+                <span className="flex items-center gap-1 text-xs text-state-attention">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {result.validation_warnings.length} warning{result.validation_warnings.length !== 1 ? "s" : ""}
                 </span>
@@ -406,7 +406,7 @@ export default function GSTR3BPage() {
               {filingStatus === "ca_approved" || filingStatus === "submitted" ? (
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white text-sm font-medium rounded-lg transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   Download JSON
@@ -547,8 +547,8 @@ export default function GSTR3BPage() {
                   <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
                   <td className="px-5 py-3 text-right font-mono text-ps-hint">—</td>
                 </tr>
-                <tr className="bg-blue-50 font-semibold">
-                  <td className="px-5 py-3 text-blue-800">
+                <tr className="bg-brand-surface font-semibold">
+                  <td className="px-5 py-3 text-brand">
                     Total output tax — rows (a) and (b)
                     {/* (d) is in the table above it and deliberately NOT in
                         this total. §2(82) defines output tax as EXCLUDING tax
@@ -558,7 +558,7 @@ export default function GSTR3BPage() {
                         would make this figure the wrong base for the Table 6
                         set-off below. It is carried to the challan panel
                         instead, which is where it is actually paid. */}
-                    <span className="block text-3xs font-normal text-blue-700 mt-0.5">
+                    <span className="block text-3xs font-normal text-ps-label mt-0.5">
                       Reverse charge (d) is excluded — s.2(82) puts it outside output tax,
                       and s.49(4) makes it cash. It is on the challan below.
                     </span>
@@ -576,11 +576,11 @@ export default function GSTR3BPage() {
                       THIS return and refunded later under §54; the portal's
                       Table 6.1 includes it, and so does the filing demo's
                       head_liability. */}
-                  <td className="px-5 py-3 text-right font-mono text-blue-900">
+                  <td className="px-5 py-3 text-right font-mono text-brand">
                     {r(w.outward.taxable_igst_paise + w.outward.zero_rated_igst_paise)}
                   </td>
-                  <td className="px-5 py-3 text-right font-mono text-blue-900">{r(w.outward.taxable_cgst_paise)}</td>
-                  <td className="px-5 py-3 text-right font-mono text-blue-900">{r(w.outward.taxable_sgst_paise)}</td>
+                  <td className="px-5 py-3 text-right font-mono text-brand">{r(w.outward.taxable_cgst_paise)}</td>
+                  <td className="px-5 py-3 text-right font-mono text-brand">{r(w.outward.taxable_sgst_paise)}</td>
                 </tr>
               </tbody>
             </table>
@@ -696,11 +696,11 @@ export default function GSTR3BPage() {
                   <td className="px-5 py-3 text-right font-mono text-ps-label text-xs">{r(w.itc_reversal.reclaimable_paise.cgst_paise)}</td>
                   <td className="px-5 py-3 text-right font-mono text-ps-label text-xs">{r(w.itc_reversal.reclaimable_paise.sgst_paise)}</td>
                 </tr>
-                <tr className="bg-green-50 font-semibold">
-                  <td className="px-5 py-3 text-green-800">4(C) Net ITC available</td>
-                  <td className="px-5 py-3 text-right font-mono text-green-900">{r(w.itc.net_igst_paise)}</td>
-                  <td className="px-5 py-3 text-right font-mono text-green-900">{r(w.itc.net_cgst_paise)}</td>
-                  <td className="px-5 py-3 text-right font-mono text-green-900">{r(w.itc.net_sgst_paise)}</td>
+                <tr className="bg-brand-surface font-semibold">
+                  <td className="px-5 py-3 text-brand">4(C) Net ITC available</td>
+                  <td className="px-5 py-3 text-right font-mono text-brand">{r(w.itc.net_igst_paise)}</td>
+                  <td className="px-5 py-3 text-right font-mono text-brand">{r(w.itc.net_cgst_paise)}</td>
+                  <td className="px-5 py-3 text-right font-mono text-brand">{r(w.itc.net_sgst_paise)}</td>
                 </tr>
               </tbody>
             </table>
@@ -749,11 +749,11 @@ export default function GSTR3BPage() {
                    nothing was compared — and the figures alone cannot tell a
                    CA which of the two it is. Saying so is the whole point of
                    `compared` being a field of its own. */
-                <div className="px-5 py-4 bg-state-attention-surface border-b border-amber-100">
-                  <p className="text-sm text-amber-900 font-medium">
+                <div className="px-5 py-4 bg-state-attention-surface border-b border-state-attention-border">
+                  <p className="text-sm text-state-attention font-medium">
                     No GSTR-2B on file for this period — nothing was compared.
                   </p>
-                  <p className="text-xs text-amber-800 mt-1">
+                  <p className="text-xs text-state-attention mt-1">
                     The credit below is the purchase register alone. Rule 36(4) has not
                     been applied, which is not the same as it having been applied and
                     found nothing to trim. Upload the period&apos;s GSTR-2B on the
@@ -761,11 +761,11 @@ export default function GSTR3BPage() {
                   </p>
                 </div>
               ) : w.rule_36_4.cap_applied ? (
-                <div className="px-5 py-4 bg-state-problem-surface border-b border-red-100">
-                  <p className="text-sm text-red-900 font-medium">
+                <div className="px-5 py-4 bg-state-problem-surface border-b border-state-problem-border">
+                  <p className="text-sm text-state-problem font-medium">
                     Credit was trimmed to the GSTR-2B figure.
                   </p>
-                  <p className="text-xs text-red-800 mt-1">
+                  <p className="text-xs text-state-problem mt-1">
                     Your books claim more than suppliers have filed. The difference is
                     not lost — it becomes available in the return for the period in
                     which the supplier files. Chase the supplier, or check the
@@ -773,8 +773,8 @@ export default function GSTR3BPage() {
                   </p>
                 </div>
               ) : (
-                <div className="px-5 py-4 bg-state-ready-surface border-b border-emerald-100">
-                  <p className="text-sm text-emerald-900 font-medium">
+                <div className="px-5 py-4 bg-state-ready-surface border-b border-state-ready-border">
+                  <p className="text-sm text-state-ready font-medium">
                     Books agree with GSTR-2B — no credit withheld.
                   </p>
                 </div>
@@ -944,9 +944,9 @@ export default function GSTR3BPage() {
                 challan amount and was short by the whole of Table 3.1(d). */}
             <div className="grid grid-cols-4 divide-x divide-ps-border text-center">
               {[
-                { label: "IGST", value: w.net_payable.igst_paise, color: "text-blue-700" },
-                { label: "CGST", value: w.net_payable.cgst_paise, color: "text-blue-600" },
-                { label: "SGST", value: w.net_payable.sgst_paise, color: "text-purple-700" },
+                { label: "IGST", value: w.net_payable.igst_paise, color: "text-ps-ink" },
+                { label: "CGST", value: w.net_payable.cgst_paise, color: "text-ps-ink" },
+                { label: "SGST", value: w.net_payable.sgst_paise, color: "text-ps-ink" },
                 { label: "After set-off", value: w.net_payable.total_paise, color: "text-ps-ink font-bold" },
               ].map(item => (
                 <div key={item.label} className="px-4 py-5">
@@ -963,16 +963,16 @@ export default function GSTR3BPage() {
                     Table 3.1(d). CGST Act s.49(4) with s.2(82) — the credit ledger cannot pay this.
                   </p>
                 </div>
-                <p className="text-lg font-semibold font-mono text-purple-700">{r(w.net_payable.rcm_cash_paise)}</p>
+                <p className="text-lg font-semibold font-mono text-ps-ink">{r(w.net_payable.rcm_cash_paise)}</p>
               </div>
-              <div className="flex items-baseline justify-between px-5 py-4 bg-state-problem-surface">
+              <div className="flex items-baseline justify-between px-5 py-4 bg-brand-surface">
                 <div>
                   <p className="text-sm font-semibold text-ps-ink">Total payable in cash</p>
                   <p className="text-3xs text-ps-label mt-0.5">
                     This is the challan figure — the set-off result plus the reverse-charge tax.
                   </p>
                 </div>
-                <p className="text-xl font-bold font-mono text-state-problem">{r(w.net_payable.challan_total_paise)}</p>
+                <p className="text-xl font-bold font-mono text-brand">{r(w.net_payable.challan_total_paise)}</p>
               </div>
             </div>
             {/* A total of zero says nothing about whether credit was exhausted
@@ -983,7 +983,7 @@ export default function GSTR3BPage() {
                 { label: "Credit available (opening + 4C)", value: w.itc_utilisation.available_paise },
                 { label: "Set off against tax", value: w.itc_utilisation.consumed_paise },
                 { label: "Carried forward", value: w.itc_utilisation.carried_forward_paise,
-                  accent: w.itc_utilisation.carried_forward_paise > 0 ? "text-emerald-700" : "" },
+                  accent: w.itc_utilisation.carried_forward_paise > 0 ? "text-brand" : "" },
               ].map(item => (
                 <div key={item.label}>
                   <p className="text-2xs text-ps-hint">{item.label}</p>
@@ -1130,12 +1130,12 @@ export default function GSTR3BPage() {
             return (
               <section className="bg-state-attention-surface border border-state-attention-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-state-attention-border flex items-start gap-2">
-                  <Clock className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <Clock className="w-4 h-4 text-state-attention mt-0.5 shrink-0" />
                   <div>
-                    <h3 className="font-semibold text-amber-900 text-sm">
+                    <h3 className="font-semibold text-state-attention text-sm">
                       Rule 37 — credit to reverse in this return
                     </h3>
-                    <p className="text-xs text-amber-800 mt-0.5">
+                    <p className="text-xs text-state-attention mt-0.5">
                       CGST Act Section 16(2) second proviso and Rule 37: credit on a bill the
                       supplier has not been paid for within 180 days is reversed, in Table 4(B)(2).
                       It is reclaimed when the supplier is paid.
@@ -1146,15 +1146,15 @@ export default function GSTR3BPage() {
                 {due.length > 0 && (
                   <div className="px-5 py-4">
                     <div className="flex items-baseline justify-between mb-3">
-                      <p className="text-sm text-amber-900">
+                      <p className="text-sm text-state-attention">
                         <strong>{due.length}</strong> bill{due.length !== 1 ? "s" : ""} crossed 180 days
                         for this period
                       </p>
-                      <p className="font-mono font-semibold text-amber-900">{r(dueTotal)}</p>
+                      <p className="font-mono font-semibold text-state-attention">{r(dueTotal)}</p>
                     </div>
                     <ul className="space-y-1.5">
                       {due.map(b => (
-                        <li key={b.bill_id} className="text-xs text-amber-800 flex items-baseline justify-between gap-4">
+                        <li key={b.bill_id} className="text-xs text-state-attention flex items-baseline justify-between gap-4">
                           <span>
                             <span className="font-mono">{b.bill_no ?? b.bill_id.slice(0, 8)}</span>
                             <span className="text-state-attention ml-2">
@@ -1170,17 +1170,17 @@ export default function GSTR3BPage() {
                         says which clock, and showing one would over- or
                         under-state a sum the client pays over. */}
                     <div className="mt-4 pt-3 border-t border-state-attention-border">
-                      <p className="text-xs text-amber-900 font-semibold mb-1.5">
+                      <p className="text-xs text-state-attention font-semibold mb-1.5">
                         Interest under §50(1) on that reversal, to {rule37!.as_of}
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
                           <p className="text-3xs text-state-attention">From the date the credit was availed</p>
-                          <p className="font-mono text-sm text-amber-900">{r(dueInterest.availment)}</p>
+                          <p className="font-mono text-sm text-state-attention">{r(dueInterest.availment)}</p>
                         </div>
                         <div className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
                           <p className="text-3xs text-state-attention">From the day the 180 days expired</p>
-                          <p className="font-mono text-sm text-amber-900">{r(dueInterest.expiry)}</p>
+                          <p className="font-mono text-sm text-state-attention">{r(dueInterest.expiry)}</p>
                         </div>
                       </div>
                       {/* A CAVEAT IS NOT A GAP. These sat in amber-700 —
@@ -1199,7 +1199,7 @@ export default function GSTR3BPage() {
                 )}
 
                 {overdueEarlier.length > 0 && (
-                  <div className="px-5 py-3 border-t border-state-attention-border text-xs text-amber-800">
+                  <div className="px-5 py-3 border-t border-state-attention-border text-xs text-state-attention">
                     <strong>{overdueEarlier.length}</strong> more bill
                     {overdueEarlier.length !== 1 ? "s" : ""} ({r(earlierTotal)}) crossed 180 days in an
                     earlier period. Rule 37(1) puts those in the return for the period after the one
@@ -1207,7 +1207,7 @@ export default function GSTR3BPage() {
                   </div>
                 )}
 
-                <div className="px-5 py-3 bg-amber-100/60 border-t border-state-attention-border text-xs text-amber-900">
+                <div className="px-5 py-3 bg-state-attention-hover/60 border-t border-state-attention-border text-xs text-state-attention">
                   <strong>Not included in Table 4(B) above.</strong> PracticeSync computes this return
                   from posted books, and no journal has been posted for these reversals — so adding
                   them here would put the return out of step with the ledger and the reconciliation
@@ -1276,12 +1276,12 @@ export default function GSTR3BPage() {
             return (
               <section className="bg-state-attention-surface border border-state-attention-border rounded-xl overflow-hidden">
                 <div className="px-5 py-3 border-b border-state-attention-border flex items-start gap-2">
-                  <Clock className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
+                  <Clock className="w-4 h-4 text-state-attention mt-0.5 shrink-0" />
                   <div>
-                    <h3 className="font-semibold text-amber-900 text-sm">
+                    <h3 className="font-semibold text-state-attention text-sm">
                       Rule 43 — capital goods used partly for exempt supplies
                     </h3>
-                    <p className="text-xs text-amber-800 mt-0.5">
+                    <p className="text-xs text-state-attention mt-0.5">
                       CGST Rule 43: one-sixtieth of the credit on each common capital good,
                       apportioned by exempt turnover, is added back to output tax — every month
                       for five years, per tax head.
@@ -1292,22 +1292,22 @@ export default function GSTR3BPage() {
                 {r43.te_total_paise > 0 && (
                   <div className="px-5 py-4">
                     <div className="flex items-baseline justify-between mb-3">
-                      <p className="text-sm text-amber-900">
+                      <p className="text-sm text-state-attention">
                         <strong>Te</strong> for this period, over {running.length} capital
                         good{running.length !== 1 ? "s" : ""}
                       </p>
-                      <p className="font-mono font-semibold text-amber-900">{r(r43.te_total_paise)}</p>
+                      <p className="font-mono font-semibold text-state-attention">{r(r43.te_total_paise)}</p>
                     </div>
                     <div className="grid grid-cols-3 gap-2 mb-3">
                       {(["igst", "cgst", "sgst"] as const).map(h => (
                         <div key={h} className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
                           <p className="text-3xs uppercase tracking-wide text-state-attention">{h}</p>
-                          <p className="font-mono text-sm text-amber-900">{r(r43.te_paise[h])}</p>
+                          <p className="font-mono text-sm text-state-attention">{r(r43.te_paise[h])}</p>
                         </div>
                       ))}
                     </div>
                     {r43.exempt_turnover_paise !== null && r43.total_turnover_paise !== null && (
-                      <p className="text-xs text-amber-800">
+                      <p className="text-xs text-state-attention">
                         E ÷ F = {r(r43.exempt_turnover_paise)} ÷ {r(r43.total_turnover_paise)}, from{" "}
                         {r43.turnover_source}. Common credit running:{" "}
                         {r(r43.common_credit_paise.igst + r43.common_credit_paise.cgst
@@ -1316,7 +1316,7 @@ export default function GSTR3BPage() {
                     )}
                     <ul className="mt-3 space-y-1.5">
                       {running.map(a => (
-                        <li key={a.asset_id} className="text-xs text-amber-800 flex items-baseline justify-between gap-4">
+                        <li key={a.asset_id} className="text-xs text-state-attention flex items-baseline justify-between gap-4">
                           <span>
                             {a.asset_name}
                             <span className="text-state-attention ml-2">
@@ -1337,13 +1337,13 @@ export default function GSTR3BPage() {
                     and a CA cannot know that from a number. */}
                 {r43.gaps.length > 0 && (
                   <div className="px-5 py-3 border-t border-state-attention-border">
-                    <p className="text-xs font-semibold text-amber-900 mb-1.5">
+                    <p className="text-xs font-semibold text-state-attention mb-1.5">
                       {r43.gaps.length} asset{r43.gaps.length !== 1 ? "s are" : " is"} not in this
                       working, and should be
                     </p>
                     <ul className="space-y-1">
                       {r43.gaps.map((g, i) => (
-                        <li key={i} className="text-xs text-amber-800">• {g}</li>
+                        <li key={i} className="text-xs text-state-attention">• {g}</li>
                       ))}
                     </ul>
                     <p className="text-2xs text-state-attention mt-2">
@@ -1361,7 +1361,7 @@ export default function GSTR3BPage() {
                   </div>
                 )}
 
-                <div className="px-5 py-3 bg-amber-100/60 border-t border-state-attention-border text-xs text-amber-900">
+                <div className="px-5 py-3 bg-state-attention-hover/60 border-t border-state-attention-border text-xs text-state-attention">
                   <strong>Not included in Table 4(B) above.</strong> {r43.how_to_declare}
                 </div>
               </section>
@@ -1401,7 +1401,7 @@ export default function GSTR3BPage() {
           {/* Validation warnings */}
           {result.validation_warnings.length > 0 && (
             <section className="bg-state-attention-surface border border-state-attention-border rounded-xl p-5">
-              <h3 className="font-semibold text-amber-800 text-sm mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-state-attention text-sm mb-3 flex items-center gap-2">
                 <AlertTriangle className="w-4 h-4" />
                 Validation Warnings ({result.validation_warnings.length})
               </h3>
@@ -1443,14 +1443,14 @@ export default function GSTR3BPage() {
             <button
               onClick={closeFiledModal}
               disabled={filedSaving}
-              className="px-4 py-2 text-sm text-ps-label hover:text-ps-ink border border-gray-300 rounded-lg disabled:opacity-50"
+              className="px-4 py-2 text-sm text-ps-label hover:text-ps-ink border border-ps-border-strong rounded-lg disabled:opacity-50"
             >
               Cancel
             </button>
             <Button variant="plain" size="none"
               onClick={handleMarkFiled}
               disabled={!arn.trim() || !!dates.first || filedSaving}
-              className="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white rounded-lg"
+              className="px-4 py-2 text-sm font-medium bg-state-ready hover:bg-state-ready/90 disabled:opacity-50 text-white rounded-lg"
             >
               {filedSaving ? "Saving…" : "Confirm Filed"}
             </Button>
@@ -1469,7 +1469,7 @@ export default function GSTR3BPage() {
                 value={arn}
                 onChange={e => setArn(e.target.value)}
                 placeholder="e.g. AA270525XXXXXXXXXX"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand"
+                className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand"
               />
             </div>
             <div>
