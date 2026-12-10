@@ -426,7 +426,7 @@ function BudgetTable({
                         ) : (
                           formatPaise(row.budget_paise)
                         )}
-                        <Pencil size={10} className="opacity-0 group-hover/edit:opacity-100 text-blue-600 shrink-0" />
+                        <Pencil size={10} className="opacity-0 group-hover/edit:opacity-100 [@media(pointer:coarse)]:opacity-100 text-blue-600 shrink-0" />
                       </button>
                     )}
                   </td>
