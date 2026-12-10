@@ -116,7 +116,8 @@ test("the Accounting hub is one tile a row, and the audit log and new-article fo
 test("a client's health score card puts the name under the score on a phone, and the journal's totals and buttons fit one", () => {
   const health = read("app/health/[client_id]/HealthDetailClient.tsx");
   assert.match(health, /className="flex items-center gap-6 max-sm:flex-wrap max-sm:gap-4"/);
-  assert.match(health, /<div className="w-px h-16 bg-gray-200 max-sm:hidden" \/>\s*<div className="max-sm:basis-full">\s*<h2[^>]*>\{health\.client_name\}/);
+  // The divider's colour is the palette's business (POST-A-143); what this holds is that it hides on a phone.
+  assert.match(health, /<div className="w-px h-16 bg-[\w-]+ max-sm:hidden" \/>\s*<div className="max-sm:basis-full">\s*<h2[^>]*>\{health\.client_name\}/);
 
   const journal = read("components/journal/JournalEditor.tsx");
   const foot = journal.slice(journal.indexOf("<tfoot>"), journal.indexOf("</tfoot>"));

@@ -252,7 +252,13 @@ const HEX_BUDGET = 0;
 // answer and not a failure, where it was drawn in the problem red; "Download JSON" is the brand primary and every "Confirm
 // filed" button `ready`, both of which were white on a green under 4.5:1 (3.3 and 3.77); a supply, note or export type is a
 // category, so it is the quiet grey or the brand chip and never a status hue.
-const NAMED_COLOUR_BUDGET = 2126;
+// 2,126 → 1,946 ON 10-12-2026, the Health screens, the firm's list, its at-risk, critical, alerts and overrides pages, a client's
+// detail and a client's Health tab (180 sites, POST-A-143). A score and its badge already came from `lib/health/vocabulary`;
+// what was left wore Tailwind's greys and its own greens: the tiles count by the engine's grade and take that grade's tone
+// (Critical `problem`, At Risk `attention`, Healthy `ready`), the At Risk badge beside the Critical one is `attention` as
+// GRADE_TONE says and no longer orange, a trend arrow up is `ready` and down `problem`, and Recalculate and Acknowledge are
+// the quiet brand outline, not a green that said "done" about a button.
+const NAMED_COLOUR_BUDGET = 1946;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

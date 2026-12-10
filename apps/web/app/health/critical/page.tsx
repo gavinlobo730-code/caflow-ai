@@ -59,13 +59,13 @@ export default function CriticalClientsPage() {
       {loading ? (
         <TableSkeleton cols={5} rows={3} />
       ) : clients.length === 0 ? (
-        <Card className="bg-white border-gray-200 shadow-sm"><CardContent className="py-12 text-center"><p className="text-sm text-gray-500">No critical clients</p></CardContent></Card>
+        <Card className="bg-white border-ps-border shadow-sm"><CardContent className="py-12 text-center"><p className="text-sm text-ps-hint">No critical clients</p></CardContent></Card>
       ) : (
-        <Card className="bg-white border-gray-200 shadow-sm">
+        <Card className="bg-white border-ps-border shadow-sm">
           <CardContent className="p-0">
             <div className="ps-table-scroll">
               <table className="w-full text-sm">
-                <thead><tr className="text-xs text-gray-500 border-b border-gray-200">
+                <thead><tr className="text-xs text-ps-hint border-b border-ps-border">
                   <th className="px-5 py-3 text-left font-medium">Client</th>
                   <th className="px-3 py-3 text-left font-medium">Score</th>
                   <th className="px-3 py-3 text-left font-medium">Grade</th>
@@ -75,10 +75,10 @@ export default function CriticalClientsPage() {
                 <tbody className="divide-y divide-ps-border">
                   {clients.map((c) => (
                     <tr key={c.id} className="hover:bg-brand-light/10">
-                      <td className="px-5 py-3 text-gray-800 text-xs font-medium">{c.client_name ?? c.client_id.slice(0,12)}</td>
-                      <td className="px-3 py-3"><span className={`font-bold ${scoreTextClass(c.overall_score)}`}>{c.overall_score}</span><span className="text-xs text-gray-400">/100</span></td>
+                      <td className="px-5 py-3 text-ps-ink text-xs font-medium">{c.client_name ?? c.client_id.slice(0,12)}</td>
+                      <td className="px-3 py-3"><span className={`font-bold ${scoreTextClass(c.overall_score)}`}>{c.overall_score}</span><span className="text-xs text-ps-hint">/100</span></td>
                       <td className="px-3 py-3"><Badge className={`text-3xs ${gradeBadgeClass(gradeOf(c.health_grade, c.overall_score))}`}>{gradeOf(c.health_grade, c.overall_score)}</Badge></td>
-                      <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(c.last_calculated_at)}</td>
+                      <td className="px-3 py-3 text-ps-hint text-xs">{formatDate(c.last_calculated_at)}</td>
                       <td className="px-3 py-3"><Link href={`/health/${c.client_id}`} className="text-xs text-brand hover:text-brand/70 hover:underline">View →</Link></td>
                     </tr>
                   ))}

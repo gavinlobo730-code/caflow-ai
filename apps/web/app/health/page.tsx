@@ -243,7 +243,7 @@ export default function HealthPage() {
       sortable: true,
       sticky: true,
       hideable: false,
-      render: (c) => <span className="font-medium text-gray-800">{c.client_name}</span>,
+      render: (c) => <span className="font-medium text-ps-ink">{c.client_name}</span>,
     },
     {
       key: "overall_score",
@@ -281,7 +281,7 @@ export default function HealthPage() {
       accessor: (c) => c.last_calculated ?? "",
       sortable: true,
       align: "right",
-      render: (c) => <span className="text-gray-500 text-xs">{formatDate(c.last_calculated)}</span>,
+      render: (c) => <span className="text-ps-hint text-xs">{formatDate(c.last_calculated)}</span>,
     },
   ], []);
 
@@ -318,7 +318,7 @@ export default function HealthPage() {
           <Button variant="plain" size="none" spinner={false}
             onClick={handleRecalculateAll}
             disabled={recalculating}
-            className="flex items-center gap-1.5 text-sm text-emerald-700 border border-emerald-300 px-3 py-1.5 rounded-md hover:bg-emerald-50 disabled:opacity-50"
+            className="flex items-center gap-1.5 text-sm text-brand border border-brand-light px-3 py-1.5 rounded-md hover:bg-brand-surface disabled:opacity-50"
           >
             <RefreshCw size={13} className={recalculating ? "animate-spin" : ""} />
             {recalculating ? "Recalculating…" : "Recalculate All"}
@@ -327,37 +327,37 @@ export default function HealthPage() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-4 gap-4">
-        <Card className="bg-white border-gray-200 shadow-sm">
+      <div className="grid grid-cols-4 gap-4 max-sm:grid-cols-2">
+        <Card className="bg-white border-ps-border shadow-sm">
           <CardContent className="p-4 text-center">
             <p className={`text-3xl font-bold ${scoreTextClass(avgScore)}`}>{avgScore}</p>
-            <p className="text-xs text-gray-500 mt-1">Avg Score</p>
+            <p className="text-xs text-ps-hint mt-1">Avg Score</p>
           </CardContent>
         </Card>
         <Card className="bg-state-problem-surface border-state-problem-border shadow-sm">
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-red-600">{criticalCount}</p>
+            <p className="text-3xl font-bold text-state-problem">{criticalCount}</p>
             <p className="text-xs text-state-problem mt-1">Critical ({gradeRangeLabel("Critical")})</p>
           </CardContent>
         </Card>
         <Card className="bg-state-attention-surface border-state-attention-border shadow-sm">
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-amber-600">{atRiskCount}</p>
+            <p className="text-3xl font-bold text-state-attention">{atRiskCount}</p>
             <p className="text-xs text-state-attention mt-1">At Risk ({gradeRangeLabel("At Risk")})</p>
           </CardContent>
         </Card>
-        <Card className="bg-green-50 border-green-200 shadow-sm">
+        <Card className="bg-state-ready-surface border-state-ready-border shadow-sm">
           <CardContent className="p-4 text-center">
-            <p className="text-3xl font-bold text-green-600">{healthyCount}</p>
+            <p className="text-3xl font-bold text-state-ready">{healthyCount}</p>
             <p className="text-xs text-state-ready mt-1">Healthy ({gradeRangeLabel("Healthy")})</p>
           </CardContent>
         </Card>
       </div>
 
       {/* Score distribution bar chart */}
-      <Card className="bg-white border-gray-200 shadow-sm">
+      <Card className="bg-white border-ps-border shadow-sm">
         <CardContent className="p-5">
-          <p className="text-xs text-gray-500 font-medium mb-4">Score Distribution</p>
+          <p className="text-xs text-ps-hint font-medium mb-4">Score Distribution</p>
           <div className="flex items-end gap-2 h-20">
             {(["Healthy", "Good", "Needs Attention", "At Risk", "Critical"] as Grade[]).map((grade) => {
               const count = gradeCounts[grade];
@@ -371,14 +371,14 @@ export default function HealthPage() {
               };
               return (
                 <div key={grade} className="flex flex-col items-center gap-1 flex-1" title={grade}>
-                  <span className="text-xs text-gray-500">{count}</span>
+                  <span className="text-xs text-ps-hint">{count}</span>
                   <div className="w-full flex items-end" style={{ height: "60px" }}>
                     <div
                       className={`w-full rounded-t ${GRADE_BAR_CLASS[grade]} transition-all`}
                       style={{ height: `${Math.max(heightPct, 4)}%` }}
                     />
                   </div>
-                  <span className="text-xs font-bold text-gray-700">{shortLabel[grade]}</span>
+                  <span className="text-xs font-bold text-ps-body">{shortLabel[grade]}</span>
                 </div>
               );
             })}
@@ -387,7 +387,7 @@ export default function HealthPage() {
       </Card>
 
       {/* Filter tabs (band scope) */}
-      <div className="flex gap-1 border-b border-gray-200 ps-tabs">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {(["All", "Critical", "At-Risk", "Healthy"] as FilterTab[]).map((tab) => (
           <button
             key={tab}
@@ -395,7 +395,7 @@ export default function HealthPage() {
             className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors ${
               filterTab === tab
                 ? "border-brand text-brand"
-                : "border-transparent text-gray-500 hover:text-gray-700"
+                : "border-transparent text-ps-hint hover:text-ps-body"
             }`}
           >
             {tab}

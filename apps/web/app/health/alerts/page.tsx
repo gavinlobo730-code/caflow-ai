@@ -88,7 +88,7 @@ export default function HealthAlertsPage() {
   return (
     <div className="p-6 space-y-5 bg-ps-bg min-h-full">
       <PageHeader
-        icon={<Bell size={20} className="text-amber-500" />}
+        icon={<Bell size={20} className="text-state-attention" />}
         title="Health Alerts"
         subtitle="Active unresolved alerts across the clients you can see"
       />
@@ -96,24 +96,24 @@ export default function HealthAlertsPage() {
       {loading ? (
         <TransactionListSkeleton rows={3} />
       ) : alerts.length === 0 ? (
-        <Card className="bg-white border-gray-200 shadow-sm"><CardContent className="py-12 text-center"><CheckCircle size={32} className="text-green-500 mx-auto mb-2" /><p className="text-sm text-gray-500">No active alerts — all clear</p></CardContent></Card>
+        <Card className="bg-white border-ps-border shadow-sm"><CardContent className="py-12 text-center"><CheckCircle size={32} className="text-state-ready mx-auto mb-2" /><p className="text-sm text-ps-hint">No active alerts — all clear</p></CardContent></Card>
       ) : (
         <div className="space-y-2">
           {alerts.map((a) => (
-            <Card key={a.id} className="bg-white border-gray-200 shadow-sm">
+            <Card key={a.id} className="bg-white border-ps-border shadow-sm">
               <CardContent className="p-4 flex items-start justify-between gap-4">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-1">
-                    <Badge className={`text-3xs ${SEVERITY_COLORS[a.severity] ?? "bg-gray-100 text-gray-600"}`}>{a.severity.toUpperCase()}</Badge>
-                    <span className="text-3xs text-gray-500">{a.alert_type}</span>
+                    <Badge className={`text-3xs ${SEVERITY_COLORS[a.severity] ?? "bg-ps-muted text-ps-label"}`}>{a.severity.toUpperCase()}</Badge>
+                    <span className="text-3xs text-ps-hint">{a.alert_type}</span>
                   </div>
-                  <p className="text-sm text-gray-800">{a.message}</p>
-                  <p className="text-xs text-gray-500 mt-1">Client: {a.client_id.slice(0,12)}… · {formatDate(a.created_at)}</p>
+                  <p className="text-sm text-ps-ink">{a.message}</p>
+                  <p className="text-xs text-ps-hint mt-1">Client: {a.client_id.slice(0,12)}… · {formatDate(a.created_at)}</p>
                 </div>
                 <Button variant="plain" size="none" spinner={false}
                   onClick={() => handleResolve(a.id)}
                   disabled={resolving === a.id}
-                  className="shrink-0 text-xs text-emerald-700 border border-emerald-300 px-2.5 py-1 rounded hover:bg-emerald-50 disabled:opacity-50"
+                  className="shrink-0 text-xs text-brand border border-brand-light px-2.5 py-1 rounded hover:bg-brand-surface disabled:opacity-50"
                 >
                   {resolving === a.id ? "…" : "Resolve"}
                 </Button>

@@ -301,18 +301,18 @@ export default function ClientHealthPage() {
     return (
       <LoadingRegion label="Loading the client's health" className="p-6 space-y-6">
         {/* Score hero */}
-        <div className="rounded-xl border border-gray-200 bg-white p-6">
+        <div className="rounded-xl border border-ps-border bg-white p-6">
           <div className="flex items-center gap-6">
             <div className="text-center space-y-2">
               <Skeleton className="h-10 w-16 mx-auto" />
               <Skeleton className="h-2.5 w-8 mx-auto" />
             </div>
-            <div className="w-px h-16 bg-gray-200" />
+            <div className="w-px h-16 bg-ps-border" />
             <div className="space-y-2">
               <Skeleton className="h-2.5 w-12" />
               <Skeleton className="h-6 w-9 rounded" />
             </div>
-            <div className="w-px h-16 bg-gray-200" />
+            <div className="w-px h-16 bg-ps-border" />
             <div className="space-y-2">
               <Skeleton className="h-3 w-16" />
               <Skeleton className="h-2.5 w-24" />
@@ -323,7 +323,7 @@ export default function ClientHealthPage() {
         {/* Dimension scores */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+            <div key={i} className="rounded-xl border border-ps-border bg-white p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-2.5 w-20" />
                 <Skeleton className="h-3.5 w-6" />
@@ -340,7 +340,7 @@ export default function ClientHealthPage() {
     return (
       <div className="p-6 space-y-4">
         {error && <Callout tone="problem">{error}</Callout>}
-        <Card className="bg-white border border-gray-200">
+        <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">
             <EmptyState
               className="py-12"
@@ -373,7 +373,7 @@ export default function ClientHealthPage() {
           <Button variant="plain" size="none" spinner={false}
             onClick={handleRecalculate}
             disabled={actionInFlight}
-            className="flex items-center gap-1.5 text-xs text-gray-600 border border-gray-200 px-3 py-1.5 rounded hover:bg-gray-50 disabled:opacity-50"
+            className="flex items-center gap-1.5 text-xs text-ps-label border border-ps-border px-3 py-1.5 rounded hover:bg-ps-bg disabled:opacity-50"
           >
             <RefreshCw size={12} className={recalculating ? "animate-spin" : ""} />
             Recalculate
@@ -389,11 +389,11 @@ export default function ClientHealthPage() {
           to "Overrides (0) — No overrides recorded" with nothing explaining
           why the number is what it is. */}
       {score.hard_override && (
-        <div className="flex items-start gap-3 bg-state-problem-surface border border-red-300 rounded-lg px-5 py-3">
-          <AlertTriangle size={16} className="text-red-600 mt-0.5 flex-shrink-0" />
+        <div className="flex items-start gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-5 py-3">
+          <AlertTriangle size={16} className="text-state-problem mt-0.5 flex-shrink-0" />
           <div>
             <p className="text-sm font-semibold text-state-problem">Critical Override Active</p>
-            <p className="text-xs text-red-600 mt-0.5">
+            <p className="text-xs text-state-problem mt-0.5">
               {score.hard_override_reason ?? "Hard override forcing Critical status regardless of score."}
             </p>
           </div>
@@ -401,26 +401,26 @@ export default function ClientHealthPage() {
       )}
 
       {/* Score hero */}
-      <Card className="bg-white border border-gray-200">
+      <Card className="bg-white border border-ps-border">
         <CardContent className="p-6">
           <div className="flex items-center gap-6">
             <div className="text-center">
               <p className={`text-6xl font-black ${scoreTextClass(score.overall_score)}`}>{score.overall_score}</p>
-              <p className="text-xs text-gray-500 mt-1">/ 100</p>
+              <p className="text-xs text-ps-hint mt-1">/ 100</p>
             </div>
-            <div className="w-px h-16 bg-gray-200" />
+            <div className="w-px h-16 bg-ps-border" />
             <div>
-              <p className="text-xs text-gray-500 mb-1">Grade</p>
+              <p className="text-xs text-ps-hint mb-1">Grade</p>
               {(() => {
                 const g = gradeOf(score.grade ?? score.health_grade, score.overall_score);
                 return <Badge className={`text-lg px-3 py-1 ${gradeBadgeClass(g)}`}>{g}</Badge>;
               })()}
             </div>
-            <div className="w-px h-16 bg-gray-200" />
+            <div className="w-px h-16 bg-ps-border" />
             <div className="space-y-1">
               {score.is_critical && <Badge className="bg-state-problem-surface text-state-problem text-3xs">CRITICAL</Badge>}
               {score.is_at_risk && !score.is_critical && <Badge className="bg-state-attention-surface text-state-attention text-3xs">AT RISK</Badge>}
-              <p className="text-2xs text-gray-500">Last: {formatDate(score.last_calculated_at)}</p>
+              <p className="text-2xs text-ps-hint">Last: {formatDate(score.last_calculated_at)}</p>
             </div>
           </div>
         </CardContent>
@@ -433,17 +433,17 @@ export default function ClientHealthPage() {
           {DIMENSIONS.map((d) => {
             const val = dimensionScore(score, d.key);
             return (
-              <Card key={d.key} className="bg-white border border-gray-200">
+              <Card key={d.key} className="bg-white border border-ps-border">
                 <CardContent className="p-4">
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-xs text-gray-500" title={d.description}>
+                    <p className="text-xs text-ps-hint" title={d.description}>
                       {d.label} <span className="text-ps-hint">· {weightLabel(d.weightBp)}</span>
                     </p>
                     {val === null
                       ? <span className="text-sm text-ps-hint">—</span>
                       : <span className={`text-sm font-bold ${scoreTextClass(val)}`}>{val}</span>}
                   </div>
-                  <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                  <div className="h-2 bg-ps-border rounded-full overflow-hidden">
                     {val !== null && (
                       <div className={`h-full rounded-full ${scoreBarClass(val)}`} style={{ width: `${val}%` }} />
                     )}
@@ -461,16 +461,16 @@ export default function ClientHealthPage() {
           <h2 className="text-sm font-semibold text-brand mb-3">Active Alerts ({alerts.length})</h2>
           <div className="space-y-2">
             {alerts.map((a) => (
-              <Card key={a.id} className="bg-white border border-gray-200">
+              <Card key={a.id} className="bg-white border border-ps-border">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 mb-1">
-                    <Badge className={`text-3xs ${SEVERITY_COLORS[a.severity] ?? "bg-gray-100 text-gray-600"}`}>
+                    <Badge className={`text-3xs ${SEVERITY_COLORS[a.severity] ?? "bg-ps-muted text-ps-label"}`}>
                       {a.severity.toUpperCase()}
                     </Badge>
-                    <span className="text-3xs text-gray-500">{a.alert_type}</span>
+                    <span className="text-3xs text-ps-hint">{a.alert_type}</span>
                   </div>
-                  <p className="text-sm text-gray-800">{a.message}</p>
-                  <p className="text-xs text-gray-500 mt-1">{formatDate(a.created_at)}</p>
+                  <p className="text-sm text-ps-ink">{a.message}</p>
+                  <p className="text-xs text-ps-hint mt-1">{formatDate(a.created_at)}</p>
                 </CardContent>
               </Card>
             ))}
@@ -482,12 +482,12 @@ export default function ClientHealthPage() {
       {history.length > 0 && (
         <div>
           <h2 className="text-sm font-semibold text-brand mb-3">Score History</h2>
-          <Card className="bg-white border border-gray-200">
+          <Card className="bg-white border border-ps-border">
             <CardContent className="p-0">
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                    <tr className="text-xs text-ps-hint border-b border-ps-border">
                       <th className="px-5 py-3 text-left font-medium">Calculated At</th>
                       <th className="px-3 py-3 text-left font-medium">Score</th>
                       <th className="px-3 py-3 text-left font-medium">Grade</th>
@@ -495,11 +495,11 @@ export default function ClientHealthPage() {
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {history.slice(0, 10).map((h) => (
-                      <tr key={h.id} className="hover:bg-gray-50">
-                        <td className="px-5 py-3 text-gray-500 text-xs">{formatDate(h.recorded_at)}</td>
+                      <tr key={h.id} className="hover:bg-ps-bg">
+                        <td className="px-5 py-3 text-ps-hint text-xs">{formatDate(h.recorded_at)}</td>
                         <td className="px-3 py-3">
                           <span className={`font-bold ${scoreTextClass(h.overall_score)}`}>{h.overall_score}</span>
-                          <span className="text-xs text-gray-400">/100</span>
+                          <span className="text-xs text-ps-hint">/100</span>
                         </td>
                         <td className="px-3 py-3">
                           {(() => {
@@ -529,11 +529,11 @@ export default function ClientHealthPage() {
           </button>
         </div>
         {removeError && <div className="mb-2"><Callout tone="problem">{removeError}</Callout></div>}
-        <Card className="bg-white border border-gray-200">
+        <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">
             {overrides.length === 0 ? (
               <div className="py-8 text-center">
-                <p className="text-sm text-gray-500">
+                <p className="text-sm text-ps-hint">
                   {score.hard_override
                     ? "No overrides recorded by hand — an automatic override is currently in force (see above)."
                     : "No overrides recorded"}
@@ -543,7 +543,7 @@ export default function ClientHealthPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                    <tr className="text-xs text-ps-hint border-b border-ps-border">
                       <th className="px-5 py-3 text-left font-medium">Dimension</th>
                       <th className="px-3 py-3 text-left font-medium">Score</th>
                       <th className="px-3 py-3 text-left font-medium">Reason</th>
@@ -585,8 +585,8 @@ export default function ClientHealthPage() {
                             <span className="text-ps-hint line-through">{o.override_score}</span>
                           )}
                         </td>
-                        <td className="px-3 py-3 text-gray-700 text-xs max-w-xs truncate">{o.reason}</td>
-                        <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(o.expires_at)}</td>
+                        <td className="px-3 py-3 text-ps-body text-xs max-w-xs truncate">{o.reason}</td>
+                        <td className="px-3 py-3 text-ps-hint text-xs">{formatDate(o.expires_at)}</td>
                         <td className="px-3 py-3 text-right">
                           <Button variant="plain" size="none" spinner={false}
                             onClick={() => handleRemoveOverride(o.id)}
@@ -613,7 +613,7 @@ export default function ClientHealthPage() {
         // Cancel are held while its own request is out.
         <Modal title="Add Override" maxWidthClass="max-w-md" onClose={() => { if (!actionInFlight) setOverrideModal(false); }}
           footer={<>
-            <button disabled={actionInFlight} onClick={() => setOverrideModal(false)} className="flex-1 text-sm text-gray-600 border border-gray-200 py-2 rounded-md hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+            <button disabled={actionInFlight} onClick={() => setOverrideModal(false)} className="flex-1 text-sm text-ps-label border border-ps-border py-2 rounded-md hover:bg-ps-bg disabled:opacity-50">Cancel</button>
             <Button variant="plain" size="none" spinner={false}
               onClick={handleAddOverride}
               disabled={actionInFlight || !overrideForm.reason.trim() || !overrideForm.override_score}
@@ -624,11 +624,11 @@ export default function ClientHealthPage() {
           </>}>
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-gray-600">Dimension</label>
+            <label className="text-xs text-ps-label">Dimension</label>
             <select aria-label="Dimension"
               value={overrideForm.dimension}
               onChange={(e) => setOverrideForm({ ...overrideForm, dimension: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             >
               {DIMENSIONS.map((d) => (
                 <option key={d.key} value={d.key}>{d.label} ({weightLabel(d.weightBp)})</option>
@@ -636,33 +636,33 @@ export default function ClientHealthPage() {
             </select>
           </div>
           <div>
-            <label className="text-xs text-gray-600">Override Score (0–100) *</label>
+            <label className="text-xs text-ps-label">Override Score (0–100) *</label>
             <input aria-label="Override Score (0–100)"
               type="number" min="0" max="100"
               value={overrideForm.override_score}
               onChange={(e) => setOverrideForm({ ...overrideForm, override_score: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="0–100"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600">Reason *</label>
+            <label className="text-xs text-ps-label">Reason *</label>
             <textarea aria-label="Reason"
               rows={3}
               value={overrideForm.reason}
               onChange={(e) => setOverrideForm({ ...overrideForm, reason: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 resize-none focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink resize-none focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="Explain why…"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600">Expires At (optional)</label>
+            <label className="text-xs text-ps-label">Expires At (optional)</label>
             <DateInput
               aria-label="Expires at (optional)"
               value={overrideForm.expires_at}
               onChange={(v) => setOverrideForm({ ...overrideForm, expires_at: v })}
               onStateChange={overrideDates.watch("expires", "Expires at")}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
         </div>

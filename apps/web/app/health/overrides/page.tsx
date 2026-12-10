@@ -14,27 +14,27 @@ export default function OverrideControlsPage() {
         title="Override Controls"
         subtitle="Manage health score overrides per client"
       />
-      <Card className="bg-white border-gray-200 shadow-sm">
+      <Card className="bg-white border-ps-border shadow-sm">
         <CardContent className="p-6 space-y-4">
-          <p className="text-sm text-gray-700">
+          <p className="text-sm text-ps-body">
             Health score overrides are managed at the individual client level.
             Navigate to a client&apos;s Health tab to add or remove overrides for specific dimensions.
           </p>
-          <ul className="space-y-2 text-sm text-gray-600">
+          <ul className="space-y-2 text-sm text-ps-label">
             <li className="flex items-start gap-2">
               <span className="text-brand mt-0.5">→</span>
-              Go to <strong className="text-gray-800">Clients</strong> and select a client
+              Go to <strong className="text-ps-ink">Clients</strong> and select a client
             </li>
             <li className="flex items-start gap-2">
               <span className="text-brand mt-0.5">→</span>
-              Navigate to the <strong className="text-gray-800">Health</strong> tab
+              Navigate to the <strong className="text-ps-ink">Health</strong> tab
             </li>
             <li className="flex items-start gap-2">
               <span className="text-brand mt-0.5">→</span>
-              Click <strong className="text-gray-800">Add Override</strong> to set a dimension-level override with a reason and expiry
+              Click <strong className="text-ps-ink">Add Override</strong> to set a dimension-level override with a reason and expiry
             </li>
           </ul>
-          <p className="text-xs text-gray-500 mt-2">
+          <p className="text-xs text-ps-hint mt-2">
             Overrides allow CAs to manually adjust health dimension scores when the automated calculation doesn&apos;t reflect the true client risk — e.g., a compliance issue is already being resolved.
           </p>
         </CardContent>
