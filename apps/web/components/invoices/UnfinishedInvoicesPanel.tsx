@@ -113,7 +113,7 @@ export function UnfinishedInvoicesPanel({
           <div className="ps-table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-ps-label border-b border-ps-border">
+                <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="text-left font-medium px-5 py-2">Draft</th>
                   <th className="text-left font-medium px-5 py-2">Dated</th>
                   <th className="text-right font-medium px-5 py-2">Value</th>
@@ -163,7 +163,7 @@ export function UnfinishedInvoicesPanel({
           <div className="ps-table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-ps-label border-b border-ps-border">
+                <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="text-left font-medium px-5 py-2">Invoice</th>
                   <th className="text-left font-medium px-5 py-2">Dated</th>
                   <th className="text-right font-medium px-5 py-2">Value</th>

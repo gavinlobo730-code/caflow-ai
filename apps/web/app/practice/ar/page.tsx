@@ -92,10 +92,10 @@ function ARDashboard() {
         }
         className="mb-5"
       />
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-2xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+            <tr className="text-left text-2xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="px-4 py-2.5 font-medium">Bucket</th>
               <th className="px-4 py-2.5 font-medium text-right">Outstanding</th>
               <th className="px-4 py-2.5 font-medium text-right">Invoices</th>
@@ -177,7 +177,7 @@ function BucketInvoices({ bucketKey, invoices, truncated, count, namesRead, book
       <div className="ps-table-scroll">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-left text-ps-hint">
+            <tr className="text-left text-ps-label bg-ps-bg">
               <th className="py-1 font-medium">Invoice</th>
               <th className="py-1 font-medium">Customer</th>
               <th className="py-1 font-medium">Ageing from</th>

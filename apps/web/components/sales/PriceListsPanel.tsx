@@ -324,7 +324,7 @@ export default function PriceListsPanel({
               ) : (
                 <div className="overflow-x-auto rounded border border-ps-border">
                   <table className="w-full text-sm">
-                    <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+                    <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
                       <tr>
                         <th className="px-3 py-2">Item</th>
                         <th className="px-3 py-2">HSN/SAC</th>
@@ -398,7 +398,7 @@ export default function PriceListsPanel({
             ) : (
               <div className="mt-2 overflow-x-auto rounded border border-ps-border">
                 <table className="w-full text-sm">
-                  <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+                  <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
                     <tr>
                       <th className="px-3 py-2">Customer</th>
                       <th className="px-3 py-2">Default price list</th>

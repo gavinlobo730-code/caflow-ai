@@ -620,7 +620,7 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
           <div className="ps-table-scroll">
             <table className="w-full text-2xs">
               <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
+                <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-2">Component</th>
                   <th className="py-1.5 pr-2">Statute</th>
                   <th className="py-1.5 pr-2 text-right">Gross</th>
@@ -839,7 +839,7 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">Effective from</th>
                     <th className="py-1.5 pr-2 text-right">Basic</th>
                     <th className="py-1.5 pr-2 text-right">HRA %</th>
@@ -970,7 +970,7 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">Purpose</th>
                     <th className="py-1.5 pr-2 text-right">Principal</th>
                     <th className="py-1.5 pr-2 text-right">Instalment</th>
@@ -1202,7 +1202,7 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">Perquisite</th>
                     <th className="py-1.5 pr-2">Rule</th>
                     <th className="py-1.5 text-right">Value</th>

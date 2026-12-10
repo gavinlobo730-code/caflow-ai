@@ -179,7 +179,7 @@ export default function OverviewPage() {
             </div>
 
             {/* Timeline */}
-            <div className="bg-white rounded-xl border border-ps-border p-4">
+            <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
               <div className="flex items-center justify-between mb-3">
                 <p className="text-2xs font-semibold uppercase tracking-widest text-ps-hint">
                   Activity
@@ -195,7 +195,7 @@ export default function OverviewPage() {
       {/* ── Right sidebar ───────────────────────────────────── */}
       {bodyState === "loading" && (
         <LoadingRegion label="Loading the client summary" className="w-[240px] p-4 space-y-4 hidden lg:block">
-          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2">
+          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2 shadow-sm">
             <Skeleton className="h-2.5 w-24" />
             <Skeleton className="h-5 w-14" />
             <div className="space-y-1.5 mt-1">
@@ -204,7 +204,7 @@ export default function OverviewPage() {
               ))}
             </div>
           </div>
-          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2">
+          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2 shadow-sm">
             <Skeleton className="h-2.5 w-16" />
             <SkeletonText lines={4} />
           </div>
@@ -238,7 +238,7 @@ export default function OverviewPage() {
 
         {/* Health score */}
         {health && (
-          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2">
+          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2 shadow-sm">
             <p className="text-3xs font-semibold uppercase tracking-widest text-ps-hint">
               Health Score
             </p>
@@ -255,7 +255,7 @@ export default function OverviewPage() {
         )}
 
         {/* Client info */}
-        <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2">
+        <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2 shadow-sm">
           <p className="text-3xs font-semibold uppercase tracking-widest text-ps-hint">
             Client
           </p>
@@ -299,7 +299,7 @@ export default function OverviewPage() {
 
         {/* Upcoming deadlines */}
         {compliance.filter((c) => isUpcoming(c, today)).length > 0 && (
-          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2">
+          <div className="bg-white rounded-xl border border-ps-border p-3 space-y-2 shadow-sm">
             <p className="text-3xs font-semibold uppercase tracking-widest text-ps-hint">
               Upcoming
             </p>
@@ -403,7 +403,7 @@ function OverviewBodySkeleton() {
           <MetricCardSkeleton key={i} />
         ))}
       </div>
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <Skeleton className="h-3 w-32 mb-3" />
         <TimelineSkeleton rows={4} />
       </div>

@@ -435,7 +435,7 @@ function SettingsHome() {
       {inline.includes("personal-profile") && (
         <>
           {/* ── Personal Profile — all users ──────────────────────────────── */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
               <User size={15} className="text-ps-label" />
               <h2 className="text-sm font-semibold text-ps-ink">Personal Profile</h2>
@@ -485,7 +485,7 @@ function SettingsHome() {
           <ReadOnlyNotice resource="firm" action="write" page="Firm Profile" />
           <ChangePart resource="firm" action="write">
           {/* ── Firm Profile ─────────────────────────────────────────────────── */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
               <Building2 size={15} className="text-ps-label" />
               <h2 className="text-sm font-semibold text-ps-ink">Firm Profile</h2>
@@ -607,7 +607,7 @@ function SettingsHome() {
       {inline.includes("financial-year") && (
         <>
           {/* ── Financial Year (display only) ────────────────────────────────── */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
               <Calendar size={15} className="text-ps-label" />
               <h2 className="text-sm font-semibold text-ps-ink">Financial Year</h2>
@@ -627,7 +627,7 @@ function SettingsHome() {
 
       {/* ── The group's screens: each link says what it opens ──────────────── */}
       {links.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <ul className="divide-y divide-ps-border">
             {links.map((l) => (
               <li key={l.href} className="px-5 py-4 flex items-center justify-between gap-4">

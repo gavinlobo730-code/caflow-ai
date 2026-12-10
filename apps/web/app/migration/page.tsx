@@ -563,7 +563,7 @@ export default function MigrationPage() {
 
       {/* Wizard */}
       {showCreate && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
           {/* Progress */}
           <div className="flex gap-2">
             {["create", "parse", "preview", "import"].map((s, i) => (
@@ -819,7 +819,7 @@ export default function MigrationPage() {
           <button onClick={load} className="text-xs text-link hover:underline">Try again</button>
         </div>
       ) : jobs.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Database size={28} />}
             title="No migration jobs yet"

@@ -178,7 +178,7 @@ export default function AllocateReceiptModal({
               <div className="ps-table-scroll">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-left text-ps-label border-b border-ps-border">
+                    <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="py-1.5 pr-2">Invoice</th>
                       <th className="py-1.5 pr-2">Date</th>
                       <th className="py-1.5 pr-2 text-right">Total</th>

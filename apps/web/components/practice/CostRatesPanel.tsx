@@ -117,7 +117,7 @@ export function CostRatesPanel({ onSaved }: { onSaved?: () => void }) {
     || (a.full_name ?? "").localeCompare(b.full_name ?? ""));
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-4 py-3 border-b border-ps-border bg-ps-bg space-y-1">
         <h2 className="text-sm font-semibold text-ps-ink">What an hour costs the practice</h2>
         <p className="text-3xs text-ps-hint leading-relaxed">

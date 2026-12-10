@@ -523,7 +523,7 @@ export function DataTable<T>({
         onRetry={onRetry}
         skeleton={<TableSkeleton rows={8} cols={Math.min(colSpan || 4, 6)} />}
         empty={
-          <div className="rounded-xl border border-ps-border bg-white">
+          <div className="rounded-xl border border-ps-border bg-white shadow-sm">
             {emptyKind({
               rowCount: data.length,
               serverPaged: Boolean(serverPaged),
@@ -552,7 +552,7 @@ export function DataTable<T>({
           </div>
         }
       >
-        <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+        <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
           {/* Below 640 pixels each row is a card and the sortable headings are a row of
               buttons (`table.ps-cards` in globals.css); the data-* marks say which cell
               is which. Nothing here applies at a wider width. */}
@@ -560,7 +560,7 @@ export function DataTable<T>({
             data-bulk={hasBulk || undefined}
             data-sortable={t.visibleColumns.some((c) => c.sortable) || undefined}>
             <thead className={cn(stickyHeader && "sticky top-0 z-10", "bg-ps-bg")}>
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 {hasBulk && (
                   <th className="w-8 px-3 py-3" data-card="select">
                     <input

@@ -359,7 +359,7 @@ export default function PlatformAdminPage() {
       {/* KPI cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
         {KPIS.map((k) => (
-          <div key={k.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={k.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <div className="w-8 h-8 rounded-lg bg-ps-bg flex items-center justify-center mb-2"><k.icon size={15} className="text-ps-label" /></div>
             <p className="text-2xl font-bold text-ps-ink">{k.value}</p>
             <p className="text-xs text-ps-label mt-0.5">{k.label}</p>

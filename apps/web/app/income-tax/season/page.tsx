@@ -151,7 +151,7 @@ export default function FilingSeasonPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ps-border text-xs text-ps-hint">
+                  <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                     {canCompute && <th className="px-3 py-2 w-8"><span className="sr-only">Select</span></th>}
                     <th className="px-3 py-2 text-left font-semibold">Client</th>
                     <th className="px-3 py-2 text-left font-semibold">Stage</th>

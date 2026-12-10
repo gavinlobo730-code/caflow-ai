@@ -130,7 +130,7 @@ export default function EInvoicePage() {
           one click from the client's records. */}
       <MissingIrnPanel clientId={loadedFor} />
 
-      <div className="bg-white border border-ps-border rounded-xl p-4 space-y-2">
+      <div className="bg-white border border-ps-border rounded-xl p-4 space-y-2 shadow-sm">
         <label className="block text-xs font-medium text-ps-body" htmlFor="einvoice-client">Client</label>
         <div className="max-w-sm">
           <ClientLookup
@@ -159,11 +159,11 @@ export default function EInvoicePage() {
             className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : loadedFor === null ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-10">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-10 shadow-sm">
           <p className="text-xs text-ps-hint">Select a client to see its e-invoice records.</p>
         </div>
       ) : records.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             className="py-10"
             title="No e-invoice records found"

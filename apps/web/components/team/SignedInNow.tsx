@@ -60,7 +60,7 @@ export function SignedInNow({ canEnd }: { canEnd: boolean }) {
   }
 
   return (
-    <section aria-label="Signed in now" className="mb-5 bg-white border border-ps-border rounded-xl overflow-hidden" data-signed-in-now="">
+    <section aria-label="Signed in now" className="mb-5 bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm" data-signed-in-now="">
       <div className="flex items-center gap-2.5 px-4 py-3 border-b border-ps-border">
         <MonitorSmartphone size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Signed in now</h2>

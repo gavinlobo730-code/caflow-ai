@@ -92,7 +92,7 @@ export default function EntryHistory({ entryId }: { entryId: string }) {
   }, [open, mayRead, loaded, loading, load]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <button
         onClick={() => setOpen((v) => !v)}
         className="w-full px-5 py-3 flex items-center gap-2 text-left hover:bg-ps-bg transition-colors"

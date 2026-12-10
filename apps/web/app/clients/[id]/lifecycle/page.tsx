@@ -434,7 +434,7 @@ export default function ClientLifecyclePage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-3 text-left font-medium">Service</th>
                       <th className="px-3 py-3 text-left font-medium">FY</th>
                       <th className="px-3 py-3 text-left font-medium">Renewal Date</th>

@@ -363,7 +363,7 @@ export default function ReceivablesAgingPage() {
       )}
 
       {!generated && !loading && (
-        <div className="bg-white rounded-xl border border-ps-border p-12 text-center">
+        <div className="bg-white rounded-xl border border-ps-border p-12 text-center shadow-sm">
           <RefreshCw className="w-10 h-10 text-ps-border mx-auto mb-3" />
           <p className="text-sm text-ps-hint">Select a client and click &quot;Generate Aging&quot; to see the practice&apos;s unpaid fee invoices</p>
         </div>

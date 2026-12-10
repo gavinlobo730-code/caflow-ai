@@ -195,7 +195,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
       )}
 
       {/* ── Bank accounts ─────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
           <p className="text-xs font-semibold text-ps-body flex items-center gap-1.5"><Landmark size={13} /> Bank Accounts</p>
           <button onClick={() => setAccountModal("new")} className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover">
@@ -219,7 +219,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
           />
         ) : (
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-ps-border text-ps-hint"><th className="px-4 py-2.5 text-left font-semibold">Bank</th><th className="px-3 py-2.5 text-left font-semibold">Account No.</th><th className="px-3 py-2.5 text-left font-semibold">Type</th><th className="px-3 py-2.5 text-left font-semibold">Ledger Account</th><th className="px-3 py-2.5 text-right font-semibold">Opening Bal.</th><th className="px-4 py-2.5 text-right font-semibold">Actions</th></tr></thead>
+            <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className="px-4 py-2.5 text-left font-semibold">Bank</th><th className="px-3 py-2.5 text-left font-semibold">Account No.</th><th className="px-3 py-2.5 text-left font-semibold">Type</th><th className="px-3 py-2.5 text-left font-semibold">Ledger Account</th><th className="px-3 py-2.5 text-right font-semibold">Opening Bal.</th><th className="px-4 py-2.5 text-right font-semibold">Actions</th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {accounts.map((a) => (
                 <tr key={a.id} className={`hover:bg-ps-bg ${a.is_active ? "" : "opacity-50"}`}>
@@ -307,7 +307,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
          per-statement counts. The Entries tab already answers the same question
          for the client as a whole. */
       ) : statements.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<FileText size={32} />}
             title="No bank statements imported yet"
@@ -321,9 +321,9 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-ps-border text-ps-hint"><th className="px-4 py-3 text-left font-semibold">Bank</th><th className="px-3 py-3 text-left font-semibold">Account No.</th><th className="px-3 py-3 text-left font-semibold">Period</th><th className="px-3 py-3 text-right font-semibold">Credits</th><th className="px-3 py-3 text-right font-semibold">Debits</th><th className="px-4 py-3 text-left font-semibold">Action</th></tr></thead>
+            <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className="px-4 py-3 text-left font-semibold">Bank</th><th className="px-3 py-3 text-left font-semibold">Account No.</th><th className="px-3 py-3 text-left font-semibold">Period</th><th className="px-3 py-3 text-right font-semibold">Credits</th><th className="px-3 py-3 text-right font-semibold">Debits</th><th className="px-4 py-3 text-left font-semibold">Action</th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {statements.map((s) => (
                 <tr key={s.id} className="hover:bg-ps-bg">
@@ -354,7 +354,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
 
       {/* Statement transactions inline view */}
       {selectedStmt && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">Transactions</p>
             {txnsLoading && <RefreshCw size={13} className="animate-spin text-ps-hint" />}
@@ -363,7 +363,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
           {!txnsLoading && stmtTxns.length > 0 && (
             <div className="overflow-x-auto max-h-72 overflow-y-auto">
               <table className="w-full text-xs">
-                <thead className="sticky top-0 bg-white"><tr className="border-b border-ps-border text-ps-hint"><th className="px-4 py-2 text-left font-semibold">Date</th><th className="px-3 py-2 text-left font-semibold">Description</th><th className="px-3 py-2 text-right font-semibold">Debit</th><th className="px-3 py-2 text-right font-semibold">Credit</th><th className="px-3 py-2 text-left font-semibold">Status</th></tr></thead>
+                <thead className="sticky top-0 bg-ps-bg"><tr className="border-b border-ps-border text-ps-label"><th className="px-4 py-2 text-left font-semibold">Date</th><th className="px-3 py-2 text-left font-semibold">Description</th><th className="px-3 py-2 text-right font-semibold">Debit</th><th className="px-3 py-2 text-right font-semibold">Credit</th><th className="px-3 py-2 text-left font-semibold">Status</th></tr></thead>
                 <tbody className="divide-y divide-ps-border">
                   {stmtTxns.map((t) => (
                     <tr key={t.id} className="hover:bg-ps-bg">

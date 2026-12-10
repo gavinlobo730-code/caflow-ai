@@ -307,7 +307,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                     <div className="overflow-x-auto mt-1">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-ps-label border-b border-ps-border">
+                          <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                             <th className="text-left font-medium py-1 pr-3">Job worker</th>
                             <th className="text-left font-medium py-1 pr-3">Challan</th>
                             <th className="text-left font-medium py-1 pr-3">Type</th>
@@ -361,7 +361,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                     <div className="overflow-x-auto mt-1">
                       <table className="w-full text-xs">
                         <thead>
-                          <tr className="text-ps-label border-b border-ps-border">
+                          <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                             <th className="text-left font-medium py-1 pr-3">Original challan</th>
                             <th className="text-left font-medium py-1 pr-3">Job worker&apos;s challan</th>
                             <th className="text-left font-medium py-1 pr-3">Nature of work</th>
@@ -472,7 +472,7 @@ export function Itc04Panel({ clientId, onChanged, refreshToken }: {
                   <div className="ps-table-scroll">
                     <table className="w-full text-xs mt-2">
                       <thead>
-                        <tr className="text-ps-label border-b border-ps-border">
+                        <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                           <th className="text-left font-medium py-1 pr-3">Line</th>
                           <th className="text-right font-medium py-1 pr-3">Sent</th>
                           <th className="text-right font-medium py-1 pr-3">Back</th>

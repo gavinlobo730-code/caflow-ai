@@ -307,7 +307,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
           <div className="ps-table-scroll">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-hint border-b border-ps-border">
+                <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 font-semibold">Financial year</th>
                   <th className="py-1.5 font-semibold text-right">Aggregate turnover</th>
                   <th className="py-1.5 font-semibold">Source</th>
@@ -387,7 +387,7 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint text-left">
+              <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
                 <th className="py-2 font-semibold">GSTIN</th>
                 <th className="py-2 font-semibold">State</th>
                 <th className="py-2 font-semibold">Type</th>

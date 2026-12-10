@@ -87,7 +87,7 @@ export default function JournalApprovalPage() {
         )}
 
         {loading ? <FormSkeleton /> : rule && (
-          <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3">
+          <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3 shadow-sm">
             <label className="flex items-start gap-3 text-sm text-ps-ink">
               <input type="checkbox" className="mt-1" checked={on} disabled={saving || !rule.may_change_setting}
                      onChange={(e) => change(e.target.checked)} />

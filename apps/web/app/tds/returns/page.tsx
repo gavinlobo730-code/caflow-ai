@@ -299,7 +299,7 @@ export default function TDSReturnsPage() {
       </div>
 
       {/* Selector */}
-      <div className="bg-white border border-ps-border rounded-xl p-4">
+      <div className="bg-white border border-ps-border rounded-xl p-4 shadow-sm">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-sm:grid-cols-1">
           <div>
             <label className="block text-xs font-medium text-ps-body mb-1">Client *</label>
@@ -398,7 +398,7 @@ export default function TDSReturnsPage() {
           )}
 
           {/* Tabs */}
-          <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="flex border-b border-ps-border ps-tabs">
               {(["summary", "deductees", "challans", "keying", "json"] as const).map(t => (
                 <button key={t} onClick={() => setTab(t)}
@@ -653,7 +653,7 @@ export default function TDSReturnsPage() {
                         </div>
                         <table className="w-full text-xs">
                           <thead className="border-b border-ps-border">
-                            <tr>
+                            <tr className="bg-ps-bg">
                               <th className="text-left px-3 py-1.5 text-ps-label">
                                 {result.keying_sheet!.record_types.deductee_detail}
                               </th>

@@ -467,8 +467,8 @@ export default function PostDatedChequesPanel({
               ) : (
                 <div className="ps-table-scroll">
                   <table className="mt-1 w-full text-xs">
-                    <thead className="text-left text-2xs uppercase text-ps-hint">
-                      <tr>
+                    <thead className="text-left text-2xs uppercase text-ps-label">
+                      <tr className="bg-ps-bg">
                         <th className="py-1 pr-3">Number</th>
                         <th className="py-1 pr-3">Due</th>
                         <th className="py-1 pr-3 text-right">Still owed</th>
@@ -533,7 +533,7 @@ export default function PostDatedChequesPanel({
       ) : (
         <div className="overflow-x-auto rounded border border-ps-border">
           <table className="w-full text-sm">
-            <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+            <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
               <tr>
                 <th className="px-3 py-2">Cheque</th>
                 <th className="px-3 py-2">{words.party}</th>

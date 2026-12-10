@@ -102,7 +102,7 @@ function RegisterTable({ rows, title, table, empty }: {
         <div className="overflow-x-auto mt-2">
           <table className="w-full text-2xs">
             <thead>
-              <tr className="text-left text-ps-label border-b border-ps-border">
+              <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="py-1.5 pr-2">Reason</th>
                 <th className="py-1.5 pr-2">Journal</th>
                 {HEADS.map((h) => (
@@ -428,7 +428,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">Receipt</th>
                     <th className="py-1.5 pr-2">Date</th>
                     <th className="py-1.5 pr-2">Customer</th>

@@ -205,10 +205,10 @@ function Billing() {
         </form>
       )}
 
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-2xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+            <tr className="text-left text-2xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="px-4 py-2.5 font-medium">Client</th>
               <th className="px-4 py-2.5 font-medium">Cadence</th>
               <th className="px-4 py-2.5 font-medium text-right">Fee</th>

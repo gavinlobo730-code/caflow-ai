@@ -406,7 +406,7 @@ export default function YearEndDashboardPage() {
       </div>
 
       {/* Quick actions */}
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <p className="text-xs font-semibold text-ps-body mb-3">Quick Actions</p>
         <div className="flex flex-wrap gap-2">
           <Link href={`${base}/?tab=checklist`}
@@ -429,7 +429,7 @@ export default function YearEndDashboardPage() {
 
       {/* Recent activity */}
       {recent_events.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-ps-border">
             <p className="text-xs font-semibold text-ps-body">Recent Activity</p>
           </div>

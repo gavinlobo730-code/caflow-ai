@@ -444,7 +444,7 @@ function RolePermissionsCard() {
   }, []);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
       <div className="flex items-center gap-2">
         <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
           <Lock className="w-3.5 h-3.5 text-brand" />
@@ -590,7 +590,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
 
   if (activeMembers.length === 0) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border p-10 text-center">
+      <div className="bg-white rounded-xl border border-ps-border p-10 text-center shadow-sm">
         <Users className="w-8 h-8 text-ps-border mx-auto mb-2" />
         <p className="text-sm text-ps-hint">No active team members to configure</p>
       </div>
@@ -599,7 +599,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
 
   if (matrixError) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border p-6 text-center">
+      <div className="bg-white rounded-xl border border-ps-border p-6 text-center shadow-sm">
         <p className="text-sm text-state-problem">{matrixError}</p>
       </div>
     );
@@ -613,7 +613,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
   return (
     <div className="space-y-4">
       {/* Matrix table */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <h2 className="text-sm font-semibold text-ps-ink">Module Access</h2>
           <p className="text-xs text-ps-hint mt-0.5">
@@ -645,7 +645,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
                   >
                     <span className="block">{mod.label.split(" ")[0]}</span>
                     {mod.label.includes(" ") && (
-                      <span className="block text-ps-hint">{mod.label.split(" ").slice(1).join(" ")}</span>
+                      <span className="block text-ps-label">{mod.label.split(" ").slice(1).join(" ")}</span>
                     )}
                   </th>
                 ))}
@@ -1035,7 +1035,7 @@ export default function TeamPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {SUMMARY_CARDS.map(card => (
-          <div key={card.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={card.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-8 h-8 rounded-xl ${card.gradient} flex items-center justify-center shadow-sm`}>
                 <card.icon className="w-4 h-4 text-white" />
@@ -1075,7 +1075,7 @@ export default function TeamPage() {
 
       {/* Tab: Team Members */}
       {activeTab === "members" && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border">
             <h2 className="text-sm font-semibold text-ps-ink">Team Members</h2>
             <p className="text-xs text-ps-hint mt-0.5">All staff registered under your firm</p>
@@ -1108,12 +1108,12 @@ export default function TeamPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ps-border">
-                    <th className="text-left text-xs font-medium text-ps-hint px-5 py-3">Name</th>
-                    <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Email</th>
-                    <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Role</th>
-                    <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Status</th>
-                    <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Joined</th>
+                  <tr className="border-b border-ps-border bg-ps-bg">
+                    <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Name</th>
+                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Email</th>
+                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Role</th>
+                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Status</th>
+                    <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Joined</th>
                     <th className="px-5 py-3 w-10"></th>
                   </tr>
                 </thead>

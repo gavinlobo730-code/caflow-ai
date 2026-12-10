@@ -73,7 +73,7 @@ export function ImsWorksheetPanel({ clientId, period, gstin }: { clientId: strin
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
+                <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-3 font-medium">Supplier</th>
                   <th className="py-1.5 pr-3 font-medium">Document</th>
                   <th className="py-1.5 pr-3 font-medium text-right">Tax</th>

@@ -425,7 +425,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
   return (
     <div className="space-y-4 max-w-4xl mx-auto">
       {/* Session selector */}
-      <div className="bg-white rounded-xl border border-ps-border p-4 flex items-end gap-3 flex-wrap">
+      <div className="bg-white rounded-xl border border-ps-border p-4 flex items-end gap-3 flex-wrap shadow-sm">
         <div className="flex-1 min-w-[240px]">
           <label className="block text-xs font-medium text-ps-label mb-1.5">Reconciliation session</label>
           {loading ? (
@@ -448,7 +448,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
 
       {/* New session form */}
       {showNew && (
-        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">Open a reconciliation</p>
           <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block col-span-2 max-sm:col-span-1">
@@ -514,7 +514,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
       {selectedId && (loadingReport ? <StatementSkeleton sections={1} rowsPerSection={4} /> : report && (
         <>
           {/* Tie-out summary (cash-flow style reconciles flag) */}
-          <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+          <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-xs font-semibold text-ps-body">Balance tie-out</p>
               <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${statusBadge(report.reconciliation.status)}`}>{report.reconciliation.status}</span>
@@ -716,7 +716,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               reopened and completed again; only the newest snapshot lives on the
               session, the rest are preserved in reopen_history. */}
           {showHistory && (
-            <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2">
+            <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 shadow-sm">
               <p className="text-xs font-semibold text-ps-body">Certification history</p>
               {!history ? (
                 <LoadingRegion label="Loading the certification history"><SkeletonText lines={3} /></LoadingRegion>
@@ -850,13 +850,13 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
           )}
 
           {lines.length === 0 ? (
-            <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-xs text-ps-hint">
+            <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-xs text-ps-hint shadow-sm">
               {view === "not_passed"
                 ? "Every statement line in this period is in the books."
                 : `No ${view} transactions.`}
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border">
+            <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border shadow-sm">
               {lines.map((t) => (
                 <label key={t.id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-ps-bg cursor-pointer">
                   {!completed && !isReadOnlyView(view) && (

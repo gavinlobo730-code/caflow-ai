@@ -121,7 +121,7 @@ export function StockAgeingPanel({ clientId, asOf }: { clientId: string; asOf: s
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-ps-label uppercase border-b border-ps-border">
+                    <tr className="text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                       <th className="text-left py-2 pr-3 font-medium">Item</th>
                       <th className="text-right py-2 px-2 font-medium">On hand</th>
                       {(data.bands ?? []).map((b) => (

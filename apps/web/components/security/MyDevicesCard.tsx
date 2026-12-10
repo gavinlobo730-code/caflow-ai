@@ -79,7 +79,7 @@ export function MyDevicesCard() {
   }
 
   return (
-    <div id="devices" className="scroll-mt-16 bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div id="devices" className="scroll-mt-16 bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
         <MonitorSmartphone size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Where you are signed in</h2>

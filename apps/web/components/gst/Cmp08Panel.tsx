@@ -138,7 +138,7 @@ export function Cmp08Panel({ clientId, gstin }: { clientId: string; gstin: strin
           <div className="overflow-x-auto">
             <table className="w-full text-2xs">
               <thead>
-                <tr className="text-ps-hint text-left border-b border-ps-border">
+                <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-3 font-semibold">Row</th>
                   <th className="py-1.5 pr-3 font-semibold text-right">Taxable value</th>
                   <th className="py-1.5 pr-3 font-semibold text-right">IGST</th>

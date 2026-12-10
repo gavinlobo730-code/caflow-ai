@@ -143,7 +143,7 @@ export default function FxRevaluationPanel({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-3 space-y-3">
+    <div className="bg-white rounded-xl border border-ps-border p-3 space-y-3 shadow-sm">
       <div>
         <p className="text-xs font-semibold text-ps-body">
           Revalue open foreign items at {formatDate(plan.period_end)}
@@ -165,7 +165,7 @@ export default function FxRevaluationPanel({
       <div className="overflow-hidden rounded-lg border border-ps-border">
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-ps-border text-ps-hint">
+            <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
               <th className="px-3 py-2 text-left font-semibold">Currency</th>
               <th className="px-3 py-2 text-left font-semibold">Item</th>
               <th className="px-3 py-2 text-right font-semibold">Foreign open</th>

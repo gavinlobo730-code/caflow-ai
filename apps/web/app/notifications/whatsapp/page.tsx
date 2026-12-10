@@ -841,7 +841,7 @@ export default function WhatsAppPage() {
           </div>
 
           {history.length === 0 ? (
-            <div className="bg-white rounded-xl border border-ps-border px-5 py-16 text-center space-y-3">
+            <div className="bg-white rounded-xl border border-ps-border px-5 py-16 text-center space-y-3 shadow-sm">
               <History className="w-10 h-10 text-ps-border-strong mx-auto" />
               <p className="text-sm font-medium text-ps-label">
                 No messages sent yet
@@ -851,7 +851,7 @@ export default function WhatsAppPage() {
               </p>
             </div>
           ) : (
-            <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border">
+            <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border shadow-sm">
               {history.map((entry) => (
                 <div key={entry.id} className="px-5 py-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">

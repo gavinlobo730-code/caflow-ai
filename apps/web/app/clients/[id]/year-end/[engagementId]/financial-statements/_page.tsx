@@ -601,7 +601,7 @@ function BalanceSheetView({
   const hasPrevious = previousTotalEL !== undefined;
   if (!equityLiabilities.length && !assets.length) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border">
+      <div className="bg-white rounded-xl border border-ps-border shadow-sm">
         <EmptyState
           className="py-12"
           title="No statement lines yet"
@@ -645,13 +645,13 @@ function StatementCard({
   previousHeader: string;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-4 py-3 bg-ps-bg border-b border-ps-border">
         <p className="text-3xs font-bold text-ps-label uppercase tracking-wide">{title}</p>
       </div>
       <table className="w-full text-xs">
         <thead>
-          <tr className="border-b border-ps-border text-ps-hint text-3xs">
+          <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
             <th className="px-4 py-2 text-left font-semibold">Particulars</th>
             <th className="px-4 py-2 text-right font-semibold">{amountHeader}</th>
             {hasPrevious && (
@@ -723,7 +723,7 @@ function ProfitLossView({ lines, money, amountHeader, previousHeader }:
   const hasPrevious = lines.some((l) => l.previous_paise !== undefined);
   if (!lines.length) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border">
+      <div className="bg-white rounded-xl border border-ps-border shadow-sm">
         <EmptyState
           className="py-12"
           title="No statement lines yet"
@@ -734,7 +734,7 @@ function ProfitLossView({ lines, money, amountHeader, previousHeader }:
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
         <p className="text-3xs font-bold text-ps-label uppercase tracking-wide">
           Statement of Profit &amp; Loss
@@ -742,7 +742,7 @@ function ProfitLossView({ lines, money, amountHeader, previousHeader }:
       </div>
       <table className="w-full text-xs">
         <thead>
-          <tr className="border-b border-ps-border text-ps-hint text-3xs">
+          <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
             <th className="px-5 py-2 text-left font-semibold">Particulars</th>
             <th className="px-4 py-2 text-right font-semibold">{amountHeader}</th>
             {hasPrevious && (

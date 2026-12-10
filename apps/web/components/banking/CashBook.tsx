@@ -156,7 +156,7 @@ export function CashRegister({ clientId }: { clientId: string }) {
       )}
 
       {book?.accounts?.map((a) => (
-        <div key={a.account_id} className="rounded-xl border border-ps-border bg-white">
+        <div key={a.account_id} className="rounded-xl border border-ps-border bg-white shadow-sm">
           <div className="flex items-baseline justify-between px-4 py-2.5 border-b border-ps-border">
             <h3 className="text-xs font-semibold text-ps-ink">
               {a.account_code} {a.account_name}
@@ -176,7 +176,7 @@ export function CashRegister({ clientId }: { clientId: string }) {
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-label border-b border-ps-border">
+                  <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="text-left font-medium px-4 py-1.5">Date</th>
                     <th className="text-left font-medium px-4 py-1.5">Particulars</th>
                     <th className="text-right font-medium px-4 py-1.5">Receipts</th>

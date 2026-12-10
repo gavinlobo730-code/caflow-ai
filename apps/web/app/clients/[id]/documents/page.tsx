@@ -246,7 +246,7 @@ export default function DocumentsPage() {
           <button disabled={actionInFlight} onClick={loadDocuments} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : documents.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<FolderOpen size={32} />}
             title="No documents uploaded yet"
@@ -264,7 +264,7 @@ export default function DocumentsPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border text-xs text-ps-hint">
+                <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                   <th className="px-5 py-3 text-left font-semibold">Label</th>
                   <th className="px-3 py-3 text-left font-semibold">File Name</th>
                   <th className="px-3 py-3 text-left font-semibold">Size</th>

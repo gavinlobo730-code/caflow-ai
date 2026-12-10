@@ -198,7 +198,7 @@ function ComplianceDashboard() {
           { label: "Due this month", value: s?.due_this_month ?? 0, cls: "text-state-working" },
           { label: "Overdue", value: s?.overdue ?? 0, cls: "text-state-problem" },
         ].map((t) => (
-          <div key={t.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={t.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <p className="text-2xs text-ps-hint uppercase">{t.label}</p>
             <p className={`text-2xl font-semibold tabular-nums mt-1 ${t.cls}`}>{t.value}</p>
           </div>
@@ -212,7 +212,7 @@ function ComplianceDashboard() {
       </div>
 
       {/* Queue */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="flex items-center justify-between px-4 py-3 border-b border-ps-border max-md:flex-wrap max-md:gap-2">
           <div className="flex items-center gap-2">
             <CalendarClock size={15} className="text-brand" />
@@ -243,7 +243,7 @@ function ComplianceDashboard() {
         ) : (
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-ps-hint border-b border-ps-border">
+              <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="px-4 py-2.5 text-left font-semibold">Client</th>
                 <th className="px-3 py-2.5 text-left font-semibold">Obligation</th>
                 <th className="px-3 py-2.5 text-left font-semibold">Type</th>
@@ -310,7 +310,7 @@ function ComplianceDashboard() {
 
 function WorkloadCard({ title, rows, emptyLabel }: { title: string; rows: WorkloadRow[]; emptyLabel: string }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-4 py-3 border-b border-ps-border">
         <h2 className="text-sm font-semibold text-brand">{title}</h2>
       </div>

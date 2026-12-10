@@ -296,7 +296,7 @@ export default function StatutoryValuesPage() {
         {loading ? <TableSkeleton rows={4} /> : (
           <>
             {versions.size === 0 ? (
-              <div className="bg-white border border-ps-border rounded-xl p-8 text-center">
+              <div className="bg-white border border-ps-border rounded-xl p-8 text-center shadow-sm">
                 <p className="text-sm text-ps-label">
                   Nothing recorded yet. This ships empty and is never seeded — each state
                   sets its own slabs by its own notification, and a figure written from
@@ -308,7 +308,7 @@ export default function StatutoryValuesPage() {
                 {Array.from(versions.entries()).sort().map(([key, bandRows]) => {
                   const first = bandRows[0];
                   return (
-                    <div key={key} className="bg-white border border-ps-border rounded-xl overflow-hidden">
+                    <div key={key} className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
                       <div className="px-4 py-3 flex items-start justify-between border-b border-ps-border">
                         <div>
                           <p className="text-sm font-semibold text-ps-ink">
@@ -338,7 +338,7 @@ export default function StatutoryValuesPage() {
                       </div>
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="text-3xs uppercase tracking-wide text-ps-hint">
+                          <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
                             <th className="text-left px-4 py-2">From</th>
                             <th className="text-left px-4 py-2">To</th>
                             <th className="text-right px-4 py-2">Tax</th>
@@ -369,7 +369,7 @@ export default function StatutoryValuesPage() {
             {/* Which states still deduct nothing. Named rather than counted, so
                 a CA can see whether any of them is one of their clients'. */}
             {stillMissing.length > 0 && (
-              <div className="mt-5 bg-white border border-ps-border rounded-xl p-4">
+              <div className="mt-5 bg-white border border-ps-border rounded-xl p-4 shadow-sm">
                 <p className="text-sm font-medium text-ps-ink">
                   {stillMissing.length} state{stillMissing.length === 1 ? "" : "s"} still
                   deduct nothing

@@ -107,7 +107,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
       )}
 
       {!loading && (error || !data) && (
-        <div className="bg-white rounded-xl border border-ps-border p-6">
+        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             {error ??
               "This worklist could not be read. The figures on the hub are " +
@@ -117,7 +117,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
       )}
 
       {!loading && !error && data && rows.length === 0 && (
-        <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-2">
+        <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-2 shadow-sm">
           <p className="text-sm font-semibold text-ps-ink">
             {data.clients_examined > 0
               ? "Nothing outstanding"
@@ -134,7 +134,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
       )}
 
       {!loading && !error && data && rows.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg">

@@ -101,7 +101,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
   const showable = rows.filter((r) => r.status === "held" && r.employee_id);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-ps-ink">
@@ -156,7 +156,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
         <div className="mt-3 overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-ps-label border-b border-ps-border">
+              <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="py-1.5 pr-3 font-medium">File</th>
                 <th className="py-1.5 pr-3 font-medium">Employee</th>
                 <th className="py-1.5 pr-3 font-medium">State</th>

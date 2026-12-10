@@ -214,7 +214,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       )}
 
       {/* ── godowns ──────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
             <Warehouse size={15} className="text-brand" /> Godowns
@@ -243,7 +243,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Godown</th>
                   <th className="px-5 py-2 text-left font-semibold">State</th>
                   <th className="px-5 py-2 text-left font-semibold">Registration</th>
@@ -311,7 +311,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       </div>
 
       {/* ── the position, per godown per batch ───────────────────────── */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border">
           <h3 className="text-sm font-semibold text-ps-ink">Stock by godown and lot</h3>
           <p className="text-2xs text-ps-hint mt-0.5">As at {asOf}</p>
@@ -322,7 +322,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Item</th>
                   <th className="px-5 py-2 text-left font-semibold">Godown</th>
                   <th className="px-5 py-2 text-left font-semibold">Lot</th>
@@ -351,7 +351,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
       </div>
 
       {/* ── lots ─────────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
             <Boxes size={15} className="text-brand" /> Lots
@@ -380,7 +380,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Lot</th>
                   <th className="px-5 py-2 text-left font-semibold">Item</th>
                   <th className="px-5 py-2 text-left font-semibold">Manufactured</th>
@@ -411,7 +411,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
 
       {/* ── expiry ───────────────────────────────────────────────────── */}
       {expiry && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-3 border-b border-ps-border">
             <h3 className="text-sm font-semibold text-ps-ink">Expiry</h3>
           </div>
@@ -432,7 +432,7 @@ export function LocationsAndBatches({ clientId, asOf, items }: {
             <div className="overflow-x-auto border-t border-ps-border">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-ps-border text-ps-hint">
+                  <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                     <th className="px-5 py-2 text-left font-semibold">Lot</th>
                     <th className="px-5 py-2 text-left font-semibold">Item</th>
                     <th className="px-5 py-2 text-left font-semibold">Godown</th>
@@ -565,7 +565,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-3 border-b border-ps-border">
         <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
           <ArrowRightLeft size={15} className="text-brand" /> Move stock between godowns

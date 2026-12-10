@@ -299,7 +299,7 @@ export default function ClientRelatedPartiesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="pb-2 pr-3 font-medium">Party</th>
                     <th className="pb-2 pr-3 font-medium">Relationship</th>
                     <th className="pb-2 pr-3 font-medium text-right">Sales</th>
@@ -366,7 +366,7 @@ export default function ClientRelatedPartiesPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-2.5 font-medium">Entity</th>
                       <th className="px-3 py-2.5 font-medium">PAN</th>
                       <th className="px-3 py-2.5 font-medium">Role</th>
@@ -425,7 +425,7 @@ export default function ClientRelatedPartiesPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-2.5 font-medium">Match</th>
                       {/* Not "PAN": the match may be on a GSTIN, a name or an
                           email, and the Match column beside it says which. */}

@@ -90,7 +90,7 @@ export function EmailPreferencesPanel() {
   }
 
   return (
-    <section aria-labelledby="email-prefs-h" className="rounded-xl border border-ps-border bg-white p-4 space-y-3">
+    <section aria-labelledby="email-prefs-h" className="rounded-xl border border-ps-border bg-white p-4 space-y-3 shadow-sm">
       <div className="flex items-center gap-2">
         <Mail size={15} className="text-ps-body" />
         <h2 id="email-prefs-h" className="text-sm font-semibold text-ps-ink">Email me when</h2>

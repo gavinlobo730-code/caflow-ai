@@ -306,7 +306,7 @@ export function RecurringBills({ clientId }: { clientId: string }) {
           </button>
         </div>
       ) : templates.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Clock size={32} />}
             title="No recurring bills yet"
@@ -320,10 +320,10 @@ export function RecurringBills({ clientId }: { clientId: string }) {
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="bg-ps-bg text-3xs uppercase tracking-wide text-ps-hint">
+              <thead className="bg-ps-bg text-3xs uppercase tracking-wide text-ps-label">
                 <tr>
                   <th className="text-left font-medium px-3 py-2">Template</th>
                   <th className="text-left font-medium px-3 py-2">Vendor</th>
@@ -821,8 +821,8 @@ function RecurringBillHistory({
             ) : (
               <div className="ps-table-scroll">
                 <table className="w-full text-xs">
-                  <thead className="text-3xs uppercase tracking-wide text-ps-hint">
-                    <tr>
+                  <thead className="text-3xs uppercase tracking-wide text-ps-label">
+                    <tr className="bg-ps-bg">
                       <th className="text-left font-medium py-1">Occurrence</th>
                       <th className="text-left font-medium py-1">Bill</th>
                       <th className="text-right font-medium py-1">Total</th>

@@ -298,7 +298,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
       </div>
 
       {editing && (
-        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">{editing === "new" ? "New rule" : "Edit rule"}</p>
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Rule name *</label>
@@ -470,7 +470,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : rules.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             title="No rules yet"
             description="Rules save re-booking the same line every month: bank charges, salary, a recurring vendor. Book a few lines under a ledger in Entries and it will offer to make one, or write one yourself."
@@ -483,7 +483,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden divide-y divide-ps-border shadow-sm">
           {rules.map((r, i) => (
             <div key={r.id} className={`px-4 py-3 flex items-start gap-3 ${r.is_active ? "" : "bg-ps-surface"}`}>
               <span className="text-3xs text-ps-disabled font-mono mt-0.5 w-4 shrink-0">{i + 1}</span>

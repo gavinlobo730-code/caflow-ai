@@ -459,7 +459,7 @@ export default function ITNoticesPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm min-w-[1000px]">
               <thead>
-                <tr className="border-b border-ps-border text-xs text-ps-hint">
+                <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                   <th className="px-5 py-3 text-left">Client</th>
                   <th className="px-3 py-3 text-left">Notice Type</th>
                   <th className="px-3 py-3 text-left">AY</th>

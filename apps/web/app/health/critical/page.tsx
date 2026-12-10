@@ -65,7 +65,7 @@ export default function CriticalClientsPage() {
           <CardContent className="p-0">
             <div className="ps-table-scroll">
               <table className="w-full text-sm">
-                <thead><tr className="text-xs text-ps-hint border-b border-ps-border">
+                <thead><tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="px-5 py-3 text-left font-medium">Client</th>
                   <th className="px-3 py-3 text-left font-medium">Score</th>
                   <th className="px-3 py-3 text-left font-medium">Grade</th>

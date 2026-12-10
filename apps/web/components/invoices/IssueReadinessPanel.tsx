@@ -69,7 +69,7 @@ export function IssueReadinessPanel({ invoiceId, checkNonce, unsavedChanges, onS
   }, []);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs mt-3" data-testid="issue-readiness-panel">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs mt-3 shadow-sm" data-testid="issue-readiness-panel">
       <p className="font-semibold text-ps-body">Ready to issue?</p>
       {!invoiceId ? (
         <p className="text-ps-hint">Save the invoice as a draft and this panel will check whether it can be issued.</p>

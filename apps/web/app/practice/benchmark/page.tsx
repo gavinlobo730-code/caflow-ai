@@ -104,12 +104,12 @@ function Table({
 }) {
   if (rows.length === 0) return null;
   return (
-    <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <h2 className="text-sm font-semibold text-ps-ink px-4 pt-4 pb-2">{title}</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[680px]">
           <thead>
-            <tr className="text-3xs uppercase tracking-wide text-ps-hint">
+            <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
               <th className="text-left font-medium py-2 px-4">Figure</th>
               <th className="text-right font-medium py-2 pr-4">Median</th>
               <th className="text-right font-medium py-2 pr-4">Lowest</th>

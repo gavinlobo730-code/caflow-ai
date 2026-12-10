@@ -434,7 +434,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-hint text-left border-b border-ps-border">
+                  <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-3 font-semibold"></th>
                     <th className="py-1.5 font-semibold text-right">Amount</th>
                   </tr>
@@ -537,7 +537,7 @@ function RateWiseSection({ title, tableRef, clientId, reconciliationId, lines, o
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-hint text-left border-b border-ps-border">
+                  <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2 font-semibold">Description</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">Taxable value</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">IGST</th>
@@ -650,7 +650,7 @@ function ExpenseSection({ clientId, reconciliationId, lines, onChange }: {
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-hint text-left border-b border-ps-border">
+                  <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2 font-semibold">Expense head</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">Value</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">Total ITC</th>

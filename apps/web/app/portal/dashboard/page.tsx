@@ -459,7 +459,7 @@ export default function PortalDashboardPage() {
       ) : undefined}
     >
       {memberships.length > 1 && !activeClient ? (
-        <div className="rounded-xl border border-dashed border-ps-border bg-white p-8 text-center text-sm text-ps-label">
+        <div className="rounded-xl border border-dashed border-ps-border bg-white p-8 text-center text-sm text-ps-label shadow-sm">
           You have access to {memberships.length} clients. Choose one above to continue.
         </div>
       ) : !dash ? (
@@ -473,7 +473,7 @@ export default function PortalDashboardPage() {
           )}
           {duesFigures && (
             <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-ps-border bg-white p-4">
+              <div className="rounded-xl border border-ps-border bg-white p-4 shadow-sm">
                 <p className="text-2xs uppercase tracking-wide text-ps-hint">Total Outstanding</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums text-ps-ink">{formatPaise(duesFigures.total)}</p>
               </div>
@@ -481,7 +481,7 @@ export default function PortalDashboardPage() {
                 <p className="text-2xs uppercase tracking-wide text-ps-hint">Overdue</p>
                 <p className={`mt-1 text-xl font-semibold tabular-nums ${duesFigures.overdue > 0 ? "text-state-problem" : "text-ps-ink"}`}>{formatPaise(duesFigures.overdue)}</p>
               </div>
-              <div className="rounded-xl border border-ps-border bg-white p-4">
+              <div className="rounded-xl border border-ps-border bg-white p-4 shadow-sm">
                 <p className="text-2xs uppercase tracking-wide text-ps-hint">Overdue Invoices</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums text-ps-ink">{duesFigures.count}</p>
               </div>

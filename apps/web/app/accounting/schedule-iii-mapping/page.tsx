@@ -229,7 +229,7 @@ export default function ScheduleIIIMappingPage() {
   );
 
   const group = (heading: string, rows: CoaRow[], note?: string) => (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-4 py-2.5 border-b border-ps-border flex items-center justify-between">
         <span className="text-xs font-semibold text-ps-body">{heading}</span>
         <span className="text-3xs text-ps-hint">{rows.length} account{rows.length !== 1 ? "s" : ""}</span>

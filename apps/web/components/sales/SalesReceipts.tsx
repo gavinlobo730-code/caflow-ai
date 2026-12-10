@@ -630,7 +630,7 @@ function ReceiptForm({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ps-ink">Record Receipt</h3>
         <button onClick={onCancel} className="text-ps-hint hover:text-ps-label"><X size={16} /></button>

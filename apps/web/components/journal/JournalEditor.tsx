@@ -479,7 +479,7 @@ export function JournalEditor({
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+      <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
         {/* A phone shows the date and type side by side and the reference under them: three boxes in a row cut each one's
             words off (POST-B-280). */}
         <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
@@ -589,7 +589,7 @@ export function JournalEditor({
         <div className="overflow-x-auto">
           <table className="ps-stack w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="pb-2 text-left font-semibold">Account</th>
                 <th className="pb-2 text-right font-semibold w-28">Debit (₹)</th>
                 <th className="pb-2 text-right font-semibold w-28">Credit (₹)</th>

@@ -89,10 +89,10 @@ export default function TeamPerformancePage() {
       ) : data && members.length === 0 ? (
         <EmptyState title="No member to show" description="Invite the team from the Team page; each member's work appears here as it is assigned and done." />
       ) : data ? (
-        <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+        <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-ps-label border-b border-ps-border">
+              <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="py-2 px-4 font-medium">Member</th>
                 <th className="py-2 pr-4 font-medium">Tasks due in the year</th>
                 <th className="py-2 pr-4 font-medium">Filings they prepare</th>

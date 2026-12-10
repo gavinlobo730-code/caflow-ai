@@ -749,7 +749,7 @@ function StockLedgerDrillDown({
             <div className="ps-table-scroll">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-ps-border text-ps-hint">
+                  <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                     <th className="px-3 py-2 text-left font-semibold">Date</th>
                     <th className="px-3 py-2 text-left font-semibold">Type</th>
                     <th className="px-3 py-2 text-left font-semibold">Reference</th>

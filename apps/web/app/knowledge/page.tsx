@@ -195,7 +195,7 @@ function KnowledgeInner() {
             </p>
           )}
           {articles.map((a) => (
-            <div key={a.id} className="bg-white border border-ps-border rounded-xl">
+            <div key={a.id} className="bg-white border border-ps-border rounded-xl shadow-sm">
               <button disabled={rowBusy} onClick={() => open(a.id)} className="w-full flex items-center justify-between px-4 py-3 text-left">
                 <div>
                   <p className="text-sm font-medium text-brand">{a.title}</p>

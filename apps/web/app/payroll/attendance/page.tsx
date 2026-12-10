@@ -834,7 +834,7 @@ export default function AttendancePage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide">
+                        <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
                           <th className="text-left py-3 px-4">Employee</th>
                           <th className="text-center py-3 px-3">Working Days</th>
                           <th className="text-center py-3 px-3">Days Present</th>
@@ -970,14 +970,14 @@ export default function AttendancePage() {
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide">
+                      <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
                         <th className="text-left py-3 px-4">Employee</th>
                         <th className="text-center py-3 px-3" colSpan={3}>Casual Leave</th>
                         <th className="text-center py-3 px-3" colSpan={3}>Sick Leave</th>
                         <th className="text-center py-3 px-3" colSpan={3}>Earned Leave</th>
                         <th className="py-3 px-4"></th>
                       </tr>
-                      <tr className="border-b text-xs text-ps-hint">
+                      <tr className="border-b text-xs text-ps-label">
                         <th className="py-2 px-4"></th>
                         <th className="py-2 px-2 text-center font-normal">Allotted</th>
                         <th className="py-2 px-2 text-center font-normal">Used</th>
@@ -1234,7 +1234,7 @@ export default function AttendancePage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b text-left text-xs text-ps-label">
+                        <tr className="border-b text-left text-xs text-ps-label bg-ps-bg">
                           <th className="py-2 pr-3">Employee</th>
                           <th className="py-2 pr-3">Kind</th>
                           <th className="py-2 pr-3">Description</th>

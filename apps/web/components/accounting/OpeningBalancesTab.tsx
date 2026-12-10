@@ -359,7 +359,7 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint text-left">
+              <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
                 <th className="py-2 font-semibold">{numberLabel}</th>
                 <th className="py-2 font-semibold">{partyLabel}</th>
                 <th className="py-2 font-semibold">Date</th>

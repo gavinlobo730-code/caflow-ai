@@ -252,7 +252,7 @@ export function VendorStatementsTab({ clientId }: { clientId: string }) {
             <div className="ps-table-scroll">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="px-5 py-2.5 font-medium">Date</th>
                     <th className="px-3 py-2.5 font-medium">Particulars</th>
                     <th className="px-3 py-2.5 font-medium">Ref</th>

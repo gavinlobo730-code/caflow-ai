@@ -140,8 +140,8 @@ export function ItcTimeBarRadar({ clientId }: { clientId: string }) {
           {radar.items.length > 0 ? (
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="text-ps-hint border-b">
-                  <tr>
+                <thead className="text-ps-label border-b">
+                  <tr className="bg-ps-bg">
                     <th className="text-left py-1.5 pr-3 font-medium">Lapses on</th>
                     <th className="text-left py-1.5 pr-3 font-medium">Document</th>
                     <th className="text-left py-1.5 pr-3 font-medium">Supplier</th>

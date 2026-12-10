@@ -103,7 +103,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
       {rows.length > 0 && (
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-xs text-ps-label border-b border-ps-border">
+            <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="text-left font-medium px-5 py-2">Invoice</th>
               {firm && <th className="text-left font-medium px-5 py-2">Client</th>}
               <th className="text-left font-medium px-5 py-2">Customer</th>

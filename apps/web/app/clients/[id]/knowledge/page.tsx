@@ -176,7 +176,7 @@ export default function ClientKnowledgePage() {
             </p>
           )}
           {articles.map((a) => (
-            <div key={a.id} className="bg-white border border-ps-border rounded-xl px-4 py-3">
+            <div key={a.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 shadow-sm">
               <p className="text-sm font-medium text-brand">{a.title}</p>
               <p className="text-2xs text-ps-hint mt-0.5">v{a.current_version}{a.tags && a.tags.length ? ` · ${a.tags.join(", ")}` : ""}</p>
               {foundInTextOnly(a) && (

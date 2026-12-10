@@ -367,7 +367,7 @@ function BudgetTable({
       <CardContent className="p-0 overflow-x-auto">
         <table className="w-full text-sm min-w-[800px]">
           <thead>
-            <tr className="text-xs text-ps-hint border-b border-ps-border">
+            <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="px-5 py-2.5 text-left font-medium w-48">Account</th>
               <th className="px-3 py-2.5 text-right font-medium">Annual Budget</th>
               {quarterLabels.map(q => (

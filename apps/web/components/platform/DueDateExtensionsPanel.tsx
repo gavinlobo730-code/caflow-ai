@@ -34,7 +34,7 @@ export function DueDateExtensionsPanel() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <section aria-label="Due-date extensions" className="rounded-xl border border-ps-border bg-white p-4 space-y-3">
+    <section aria-label="Due-date extensions" className="rounded-xl border border-ps-border bg-white p-4 space-y-3 shadow-sm">
       <div>
         <p className="text-sm font-semibold text-ps-ink">Due-date extensions</p>
         <p className="text-xs text-ps-label mt-0.5 max-w-[80ch]">

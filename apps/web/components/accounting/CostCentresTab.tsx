@@ -183,7 +183,7 @@ export function CostCentresTab({
       </header>
 
       {adding && (
-        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
               <span className="text-3xs uppercase tracking-wide text-ps-hint">Code</span>
@@ -240,11 +240,11 @@ export function CostCentresTab({
       {!error && !loading && centres.length > 0 && (
         <>
           {statusError && <p role="alert" data-cost-centre-status-error className="text-xs text-state-problem">{statusError}</p>}
-          <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px]">
                 <thead>
-                  <tr className="text-3xs uppercase tracking-wide text-ps-hint">
+                  <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
                     <th className="text-left font-medium py-2 px-4">Code</th>
                     <th className="text-left font-medium py-2 pr-4">Name</th>
                     <th className="text-left font-medium py-2 pr-4">Status</th>
@@ -286,14 +286,14 @@ export function CostCentresTab({
             <LoadingRegion label="Loading the departmental result"><SkeletonText lines={3} /></LoadingRegion>
           )}
           {!reportError && !reportLoading && rows.length > 0 && (
-            <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+            <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
               <h3 className="text-sm font-semibold text-ps-ink px-4 pt-4 pb-2">
                 Income and expenditure, FY {financialYear}
               </h3>
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[560px]">
                   <thead>
-                    <tr className="text-3xs uppercase tracking-wide text-ps-hint">
+                    <tr className="text-3xs uppercase tracking-wide text-ps-label bg-ps-bg">
                       <th className="text-left font-medium py-2 px-4">Cost centre</th>
                       <th className="text-right font-medium py-2 pr-4">Income</th>
                       <th className="text-right font-medium py-2 pr-4">Expenditure</th>

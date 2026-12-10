@@ -155,7 +155,7 @@ function RequestsRegister() {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border" aria-labelledby="dp-requests">
+    <section className="bg-white rounded-xl border border-ps-border shadow-sm" aria-labelledby="dp-requests">
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 id="dp-requests" className="text-sm font-semibold text-ps-ink">People&apos;s requests about their data</h2>
         <p className="text-xs text-ps-label mt-1">
@@ -316,7 +316,7 @@ function BreachRegister() {
   }
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border" aria-labelledby="dp-breaches">
+    <section className="bg-white rounded-xl border border-ps-border shadow-sm" aria-labelledby="dp-breaches">
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 id="dp-breaches" className="text-sm font-semibold text-ps-ink">Breach register</h2>
         <p className="text-xs text-ps-label mt-1">

@@ -329,7 +329,7 @@ export function Gstr3bGstr1TieOut({ tieOut }: { tieOut?: Gstr1TieOutBlock | null
             <div className="ps-table-scroll">
               <table className="w-full text-2xs text-ps-body">
                 <thead>
-                  <tr className="text-ps-label text-left">
+                  <tr className="text-ps-label text-left bg-ps-bg">
                     <th className="py-0.5 font-normal"></th>
                     <th className="py-0.5 font-normal text-right">Filed GSTR-1</th>
                     <th className="py-0.5 font-normal text-right">This build</th>

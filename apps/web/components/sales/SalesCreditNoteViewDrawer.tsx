@@ -226,7 +226,7 @@ export function SalesCreditNoteViewDrawer({
             <div className="overflow-x-auto border border-ps-border rounded-lg">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-hint border-b border-ps-border">
+                  <tr className="text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="px-2 py-1.5 text-left font-semibold">Description</th>
                     <th className="px-2 py-1.5 text-left font-semibold">HSN/SAC</th>
                     <th className="px-2 py-1.5 text-right font-semibold">Qty</th>
@@ -286,7 +286,7 @@ export function SalesCreditNoteViewDrawer({
                 ) : journal?.lines?.length ? (
                   <div className="ps-table-scroll">
                     <table className="w-full text-2xs">
-                      <thead><tr className="text-ps-hint"><th className="text-left font-semibold py-1">Account</th><th className="text-right font-semibold">Debit</th><th className="text-right font-semibold">Credit</th></tr></thead>
+                      <thead><tr className="text-ps-label bg-ps-bg"><th className="text-left font-semibold py-1">Account</th><th className="text-right font-semibold">Debit</th><th className="text-right font-semibold">Credit</th></tr></thead>
                       <tbody>
                         {journal.lines.map((jl, i) => (
                           <tr key={i} className="border-t border-ps-border">

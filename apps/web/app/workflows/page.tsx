@@ -112,7 +112,7 @@ function fmtDuration(ms?: number): string {
 
 function StatCard({ label, value, sub, color = BRAND }: { label: string; value: string | number; sub?: string; color?: string }) {
   return (
-    <div className="bg-white border border-ps-border rounded-xl p-4 flex flex-col gap-1">
+    <div className="bg-white border border-ps-border rounded-xl p-4 flex flex-col gap-1 shadow-sm">
       <span className="text-xs text-ps-label font-medium uppercase tracking-wide">{label}</span>
       <span className="text-2xl font-bold" style={{ color }}>{value}</span>
       {sub && <span className="text-xs text-ps-hint">{sub}</span>}
@@ -369,7 +369,7 @@ export default function WorkflowsPage() {
         {/* Analytics Tab */}
         {tab === "analytics" && analytics && (
           <div className="space-y-4">
-            <div className="overflow-hidden rounded-xl border border-ps-border bg-white">
+            <div className="overflow-hidden rounded-xl border border-ps-border bg-white shadow-sm">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-ps-border bg-ps-bg">
@@ -472,7 +472,7 @@ function WorkflowInstancesTab() {
       ) : instances.length === 0 ? (
         <div className="text-center py-12 text-ps-hint">No workflow runs found</div>
       ) : (
-        <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+        <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-ps-border bg-ps-bg">

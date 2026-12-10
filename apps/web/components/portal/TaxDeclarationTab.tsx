@@ -221,7 +221,7 @@ export function TaxDeclarationTab({ onToast }: {
   }
   if (loadFailed || !decl) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border px-5 py-8 text-center text-sm text-state-problem">
+      <div className="bg-white rounded-xl border border-ps-border px-5 py-8 text-center text-sm text-state-problem shadow-sm">
         Could not load your declaration.
         <button onClick={() => void load()} className="underline ml-1">Try again</button>.
       </div>
@@ -232,7 +232,7 @@ export function TaxDeclarationTab({ onToast }: {
 
   return (
     <div className="space-y-4">
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <h2 className="text-sm font-semibold text-ps-ink">
             Tax declaration — {fy}

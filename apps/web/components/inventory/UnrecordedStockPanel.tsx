@@ -203,7 +203,7 @@ export function UnrecordedStockPanel({ clientId }: { clientId: string }) {
           <table className="w-full text-sm">
             <caption className="sr-only">Documents marked as settled by hand</caption>
             <thead>
-              <tr className="text-xs text-ps-label border-y border-ps-border">
+              <tr className="text-xs text-ps-label border-y border-ps-border bg-ps-bg">
                 <th scope="col" className="text-left font-medium px-5 py-2">Document</th>
                 <th scope="col" className="text-left font-medium px-5 py-2">Dated</th>
                 <th scope="col" className="text-left font-medium px-5 py-2">What was done</th>
@@ -320,7 +320,7 @@ export function UnrecordedStockPanel({ clientId }: { clientId: string }) {
           </p>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-xs text-ps-label border-b border-ps-border">
+              <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="text-left font-medium px-5 py-2">Document</th>
                 <th className="text-left font-medium px-5 py-2">Dated</th>
                 <th className="text-left font-medium px-5 py-2">What is missing</th>

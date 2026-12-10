@@ -178,7 +178,7 @@ export default function TreatyRatesPage() {
         )}
 
         {showForm && (
-          <div className="border border-ps-border rounded-xl p-4 space-y-3 bg-white">
+          <div className="border border-ps-border rounded-xl p-4 space-y-3 bg-white shadow-sm">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-ps-ink">Record a reading</p>
               <button onClick={() => setShowForm(false)} className="text-ps-hint hover:text-ps-ink"><X size={16} /></button>
@@ -248,7 +248,7 @@ export default function TreatyRatesPage() {
             />
           </div>
         ) : (
-          <div className="border border-ps-border rounded-xl overflow-hidden bg-white">
+          <div className="border border-ps-border rounded-xl overflow-hidden bg-white shadow-sm">
             <table className="w-full text-sm">
               <thead className="bg-ps-bg text-xs text-ps-label">
                 <tr>

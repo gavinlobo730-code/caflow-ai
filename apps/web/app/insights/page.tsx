@@ -83,7 +83,7 @@ function Section({
   icon: typeof ShieldAlert; title: string; hint: string; children: React.ReactNode;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border">
         <p className="text-xs font-semibold text-ps-body flex items-center gap-2">
           <Icon size={13} className="text-ps-hint shrink-0" />
@@ -172,7 +172,7 @@ export default function InsightsPage() {
       {loading && <SectionPlaceholder label="Loading insights" shape="table" rows={4} />}
 
       {!loading && unread.length === 3 && (
-        <div className="bg-white rounded-xl border border-ps-border p-6">
+        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             None of the three intelligence reads answered. Nothing here is
             wrong — there is simply no answer to show, and a blank page would

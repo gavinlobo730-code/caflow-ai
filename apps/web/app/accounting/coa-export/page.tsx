@@ -86,7 +86,7 @@ export default function CoaExportPage() {
         subtitle="Download your firm&apos;s master COA as CSV"
       />
 
-      <div className="bg-white rounded-xl border border-ps-border p-6 space-y-5">
+      <div className="bg-white rounded-xl border border-ps-border p-6 space-y-5 shadow-sm">
         <div className="flex items-center gap-3 p-4 bg-ps-bg rounded-lg">
           <FileText size={20} className="text-brand" />
           <div>

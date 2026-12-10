@@ -205,7 +205,7 @@ export default function YearEndPage() {
       </div>
 
       {showCreate && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">New Year-End Engagement</p>
           <div>
             <label className="text-xs text-ps-label mb-1 block">Financial Year</label>
@@ -235,7 +235,7 @@ export default function YearEndPage() {
           {error} <button onClick={load} className="ml-2 underline text-xs">Retry</button>
         </div>
       ) : engagements.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Calendar size={28} />}
             title="No year-end engagements yet"

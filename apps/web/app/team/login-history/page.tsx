@@ -132,7 +132,7 @@ export default function LoginHistoryPage() {
       ) : events.length === 0 ? (
         <div className="py-12 text-center text-xs text-ps-hint">No login events recorded yet.</div>
       ) : (
-        <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+        <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
           {events.map((e) => (
             <div key={e.id} className="flex items-center justify-between px-4 py-2.5 border-b border-ps-border text-xs">
               <div className="min-w-0">

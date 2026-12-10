@@ -104,7 +104,7 @@ export function StatementAnalysisPanel({
   const r = data?.ratios;
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-ps-body">Statement analysis</p>

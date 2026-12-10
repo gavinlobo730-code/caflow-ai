@@ -82,7 +82,7 @@ function SettlementBody({ clientId, s }: { clientId: string; s: RecordedSettleme
           <div className="ps-table-scroll">
             <table className="w-full">
               <thead>
-                <tr className="text-left text-ps-label">
+                <tr className="text-left text-ps-label bg-ps-bg">
                   <th className="py-1 font-medium">Component</th>
                   <th className="py-1 font-medium">Head</th>
                   <th className="py-1 font-medium text-right">Gross</th>

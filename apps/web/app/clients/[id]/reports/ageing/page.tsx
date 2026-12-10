@@ -115,7 +115,7 @@ function ScheduleTable({ table }: { table: AgeingTable }) {
     <div className="overflow-x-auto">
       <table className="w-full text-2xs border-collapse">
         <thead>
-          <tr className="border-b border-ps-border">
+          <tr className="border-b border-ps-border bg-ps-bg">
             <th className="text-left font-medium text-ps-label px-4 py-2.5 min-w-[280px] max-sm:min-w-[150px] max-lg:sticky max-lg:left-0 max-lg:z-[1] max-lg:shadow-[inset_-1px_0_0_theme(colors.ps.border)] max-lg:bg-white">
               Particulars
             </th>
@@ -123,7 +123,7 @@ function ScheduleTable({ table }: { table: AgeingTable }) {
               <th
                 key={b.key}
                 className={`text-right font-medium px-3 py-2.5 whitespace-nowrap ${
-                  b.prescribed ? "text-ps-label" : "text-ps-hint italic border-r border-dashed border-ps-border"
+                  b.prescribed ? "text-ps-label" : "text-ps-label italic border-r border-dashed border-ps-border"
                 }`}
               >
                 {b.label}
@@ -435,7 +435,7 @@ export default function ClientAgeingSchedulePage() {
 
           {tab === "note" && (
             <div className="space-y-5">
-              <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+              <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
                 <div className="px-4 py-3 border-b border-ps-border">
                   <p className="text-xs font-semibold text-ps-body">
                     {schedule.receivables.title}
@@ -488,7 +488,7 @@ export default function ClientAgeingSchedulePage() {
                 </section>
               )}
 
-              <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+              <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
                 <div className="px-4 py-3 border-b border-ps-border">
                   <p className="text-xs font-semibold text-ps-body">
                     {schedule.payables.title}
@@ -669,7 +669,7 @@ function AdvancesPanel({ kind, section }: {
   const noun = isAr ? "customer advance" : "supplier advance";
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border overflow-hidden mb-5">
+    <section className="bg-white rounded-xl border border-ps-border overflow-hidden mb-5 shadow-sm">
       <div className="px-4 py-3 border-b border-ps-border">
         <p className="text-xs font-semibold text-ps-body">
           {isAr ? "Advances received" : "Advances paid"} — on account
@@ -698,7 +698,7 @@ function AdvancesPanel({ kind, section }: {
         <div className="overflow-x-auto">
           <table className="w-full text-2xs">
             <thead>
-              <tr className="border-b border-ps-border text-left text-ps-label">
+              <tr className="border-b border-ps-border text-left text-ps-label bg-ps-bg">
                 <th className="font-medium px-4 py-2">{isAr ? "Receipt" : "Payment"}</th>
                 <th className="font-medium px-3 py-2">{isAr ? "Customer" : "Vendor"}</th>
                 <th className="font-medium px-3 py-2">Date</th>
@@ -883,7 +883,7 @@ function DocumentList({ kind, rows, saving, onClassify, clientId }: {
   }, [isAr, saving, onClassify, clientId]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-4 py-3 border-b border-ps-border">
         <p className="text-xs font-semibold text-ps-body">
           {isAr ? "Open invoices" : "Open bills"}
@@ -1006,7 +1006,7 @@ function UnbilledPanel({
         </div>
       </section>
 
-      <section className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <section className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-4 py-3 border-b border-ps-border">
           <p className="text-xs font-semibold text-ps-body">
             Which accounts hold unbilled dues

@@ -429,7 +429,7 @@ export default function CalendarPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-[1fr_300px] gap-6">
         {/* Calendar grid */}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="grid grid-cols-7 border-b border-ps-border">
             {DAY_LABELS.map((d) => (
               <div key={d} className="py-2 text-center text-xs font-medium text-ps-hint">{d}</div>
@@ -502,7 +502,7 @@ export default function CalendarPage() {
         {/* Right side */}
         <div className="space-y-4">
           {selectedDay && (
-            <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+            <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
               <div className="px-4 py-3 border-b border-ps-border flex items-center gap-2">
                 <Calendar className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ps-ink">{formatDate(selectedDay)}</h2>
@@ -597,7 +597,7 @@ export default function CalendarPage() {
           )}
 
           {/* Upcoming */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-4 py-3 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">Upcoming</h2>
               <p className="text-xs text-ps-hint mt-0.5">Next {upcoming.length || 10} with something still to do</p>

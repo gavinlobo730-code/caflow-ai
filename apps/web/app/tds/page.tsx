@@ -588,7 +588,7 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
   }, [clientId, month]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between gap-3 flex-wrap">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Due for deposit</h2>
@@ -629,9 +629,9 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ps-border">
+                  <tr className="border-b border-ps-border bg-ps-bg">
                     {["Section", "Deductees", "Tax deducted", "Deposited", "Still to deposit", "s.201(1A) interest", "Payable now"].map(h => (
-                      <th key={h} className="text-left text-xs font-medium text-ps-hint px-4 py-3">{h}</th>
+                      <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
                     ))}
                   </tr>
                 </thead>
@@ -1452,7 +1452,7 @@ export default function TDSPage() {
             sub: !selectedClientId ? "Choose a client" : !certificateCounts ? (loading ? "Reading" : "Could not be read") : "Form 16/16A", note: null as string | null,
           },
         ].map(c => (
-          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-8 h-8 rounded-lg ${c.bg} flex items-center justify-center`}>{c.icon}</div>
               <span className="text-xs text-ps-label">{c.label}</span>
@@ -1579,7 +1579,7 @@ export default function TDSPage() {
       {activeTab === 1 && (
         <div className="space-y-4">
         <DepositDuePanel clientId={selectedClientId} />
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-ps-ink">Challan 281 Tracker</h2>
@@ -1610,11 +1610,11 @@ export default function TDSPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-ps-border">
+                  <tr className="border-b border-ps-border bg-ps-bg">
                     {["BSR Code", "Payment Date", "Challan No.", "Amount", "Period", "FY", "Section", "Minor head", "Ledger"].map(h => (
-                      <th key={h} className="text-left text-xs font-medium text-ps-hint px-4 py-3">{h}</th>
+                      <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
                     ))}
-                    {canRetract && <th className="text-left text-xs font-medium text-ps-hint px-4 py-3"><span className="sr-only">Actions</span></th>}
+                    {canRetract && <th className="text-left text-xs font-medium text-ps-label px-4 py-3"><span className="sr-only">Actions</span></th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ps-border">
@@ -1671,7 +1671,7 @@ export default function TDSPage() {
             <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
             <p className="text-sm text-state-attention">File 24Q/26Q returns manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (Form 16/16A, defaults, corrections). PracticeSync does not auto-submit to any government portal.</p>
           </div>
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-semibold text-ps-ink">TDS Returns (24Q / 26Q / 27Q)</h2>
@@ -1706,7 +1706,7 @@ export default function TDSPage() {
 
       {/* Tab: Certificates */}
       {activeTab === 3 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border">
             <h2 className="text-sm font-semibold text-ps-ink">Form 16A Certificates</h2>
             <p className="text-xs text-ps-hint mt-0.5">TDS certificates issued to deductees — IT Act Section 203</p>
@@ -1716,9 +1716,9 @@ export default function TDSPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border">
+                <tr className="border-b border-ps-border bg-ps-bg">
                   {["Form", "Deductee Name", "PAN", "Period", "TDS Amount", "Issue Date", "Status"].map(h => (
-                    <th key={h} className="text-left text-xs font-medium text-ps-hint px-4 py-3">{h}</th>
+                    <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
                   ))}
                 </tr>
               </thead>

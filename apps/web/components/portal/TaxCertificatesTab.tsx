@@ -45,7 +45,7 @@ export function TaxCertificatesTab({ onToast }: { onToast: (m: string) => void }
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
           <FileCheck2 size={15} className="text-ps-label" />

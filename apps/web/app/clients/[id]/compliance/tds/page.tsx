@@ -1678,7 +1678,7 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
         <div className="ps-table-scroll">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-ps-label border-b">
+              <tr className="text-left text-xs text-ps-label border-b bg-ps-bg">
                 <th className="py-2">Vendor</th><th>Section</th><th>Certificate</th>
                 <th className="text-right">Rate</th><th>Valid</th>
                 <th className="text-right">Up to</th>

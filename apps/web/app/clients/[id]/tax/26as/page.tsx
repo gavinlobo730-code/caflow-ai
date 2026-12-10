@@ -298,7 +298,7 @@ export default function Form26ASPage() {
 
       {/* Reconciliation Summary */}
       {recon && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">Reconciliation Summary</p>
             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${
@@ -451,7 +451,7 @@ export default function Form26ASPage() {
 
       {/* Upload Form */}
       {showUpload && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">Upload 26AS Text</p>
           <p className="text-2xs text-ps-label">
             Download Form 26AS from the TRACES portal (tdscpc.gov.in) or via the e-filing portal login, convert PDF to text, and paste below.
@@ -509,7 +509,7 @@ export default function Form26ASPage() {
 
       {/* Upload History */}
       {uploads.length > 0 && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">Upload History</p>
           <div className="space-y-2">
             {uploads.map(u => (

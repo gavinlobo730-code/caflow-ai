@@ -11,7 +11,7 @@ import type { CFSection } from "@/lib/accounting/cashFlowMatrix";
 export default function CashFlowSectionBlock({ title, section }: { title: string; section: CFSection }) {
   const pos = section.total_paise >= 0;
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between bg-ps-bg">
         <h3 className="text-xs font-semibold text-ps-body">{title}</h3>
         <span className={`text-sm font-bold max-lg:whitespace-nowrap max-lg:pl-3 ${pos ? "text-money-in" : "text-money-out"}`}>{formatPaise(section.total_paise)}</span>

@@ -301,7 +301,7 @@ export default function ClientHealthPage() {
     return (
       <LoadingRegion label="Loading the client's health" className="p-6 space-y-6">
         {/* Score hero */}
-        <div className="rounded-xl border border-ps-border bg-white p-6">
+        <div className="rounded-xl border border-ps-border bg-white p-6 shadow-sm">
           <div className="flex items-center gap-6">
             <div className="text-center space-y-2">
               <Skeleton className="h-10 w-16 mx-auto" />
@@ -323,7 +323,7 @@ export default function ClientHealthPage() {
         {/* Dimension scores */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {[1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <div key={i} className="rounded-xl border border-ps-border bg-white p-4 space-y-3">
+            <div key={i} className="rounded-xl border border-ps-border bg-white p-4 space-y-3 shadow-sm">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-2.5 w-20" />
                 <Skeleton className="h-3.5 w-6" />
@@ -487,7 +487,7 @@ export default function ClientHealthPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-3 text-left font-medium">Calculated At</th>
                       <th className="px-3 py-3 text-left font-medium">Score</th>
                       <th className="px-3 py-3 text-left font-medium">Grade</th>
@@ -543,7 +543,7 @@ export default function ClientHealthPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-3 text-left font-medium">Dimension</th>
                       <th className="px-3 py-3 text-left font-medium">Score</th>
                       <th className="px-3 py-3 text-left font-medium">Reason</th>

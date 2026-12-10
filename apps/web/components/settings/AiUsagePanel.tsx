@@ -265,7 +265,7 @@ export function AiUsagePanel() {
             ))}
           </dl>
 
-          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="min-w-full divide-y divide-ps-border">
               <caption className="sr-only">Use by feature</caption>
               <thead className="bg-ps-bg">

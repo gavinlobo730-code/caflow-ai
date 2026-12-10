@@ -347,7 +347,7 @@ export default function EmailTemplatesPage() {
           </div>
         )}
 
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           {/* Tabs */}
           <div className="border-b border-ps-border overflow-x-auto">
             <div className="flex px-2 pt-2 gap-1 min-w-max">

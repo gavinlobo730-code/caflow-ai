@@ -1066,7 +1066,7 @@ export function InvoiceEditor({
   const outstanding = isEdit && existing ? totals.grand_total_paise - (existing.paid_paise ?? 0) : null;
   const summary = (
     <>
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
       <p className="font-semibold text-ps-body">Summary{isForeign ? ` (${currency})` : ""}</p>
       {/* CGST §15(3)(a): the discount is EXCLUDED from the value of supply, so
           the gross and the deduction are both shown and the taxable value is
@@ -1180,7 +1180,7 @@ export function InvoiceEditor({
     >
       <div className="space-y-5">
         {/* Party + metadata */}
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
             <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Customer *</label>
@@ -1446,7 +1446,7 @@ export function InvoiceEditor({
             cell. "Add line" and end-of-row Tab both create a new row whose
             first field is the Product/Service selector, never a blank
             Description box. */}
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
@@ -1469,7 +1469,7 @@ export function InvoiceEditor({
           <div className="overflow-x-auto">
             <table className="ps-stack w-full text-xs min-w-[900px]">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-40">Product/Service *</th>
                   <th className="pb-2 text-left font-semibold">Description</th>
                   <th className="pb-2 text-left font-semibold w-28">HSN/SAC</th>
@@ -1714,7 +1714,7 @@ export function InvoiceEditor({
         </section>
 
         {/* Notes */}
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
           <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
             placeholder="Optional notes shown on the invoice (terms, PO reference…)"

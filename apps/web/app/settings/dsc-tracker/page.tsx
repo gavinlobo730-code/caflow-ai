@@ -503,7 +503,7 @@ export default function DSCTrackerPage() {
           { icon: <AlertCircle className="w-4 h-4 text-sev-high" />,  bg: "bg-sev-high-surface",  label: "Expiring (30 days)", value: String(expiringIn30), sub: "Renew Now" },
           { icon: <CheckCircle className="w-4 h-4 text-sev-medium" />,  bg: "bg-sev-medium-surface",  label: "Expiring (90 days)", value: String(expiringIn90), sub: "Renew Soon" },
         ].map(c => (
-          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-8 h-8 rounded-lg ${c.bg} flex items-center justify-center`}>{c.icon}</div>
               <span className="text-xs text-ps-label">{c.label}</span>
@@ -515,7 +515,7 @@ export default function DSCTrackerPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <h2 className="text-sm font-semibold text-ps-ink">DSC Records</h2>
           <p className="text-xs text-ps-hint mt-0.5">Class 2/3 digital signatures for GST, MCA, Income Tax filings</p>
@@ -524,9 +524,9 @@ export default function DSCTrackerPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border">
+                <tr className="border-b border-ps-border bg-ps-bg">
                   {["Name", "PAN", "Type", "Purpose", "Issuing CA", "Issue Date", "Expiry Date", "Days Remaining", "Status", ""].map(h => (
-                    <th key={h} className="text-left text-xs font-medium text-ps-hint px-4 py-3">{h}</th>
+                    <th key={h} className="text-left text-xs font-medium text-ps-label px-4 py-3">{h}</th>
                   ))}
                 </tr>
               </thead>

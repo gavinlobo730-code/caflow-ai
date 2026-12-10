@@ -716,7 +716,7 @@ function Table({ head, rows, empty, onRow }: {
   return (
     <div className="overflow-x-auto rounded border border-ps-border">
       <table className="w-full text-sm">
-        <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+        <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
           <tr>{head.map((h) => <th key={h} className="px-3 py-2">{h}</th>)}</tr>
         </thead>
         <tbody>

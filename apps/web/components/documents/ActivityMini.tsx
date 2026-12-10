@@ -55,7 +55,7 @@ export function ActivityMini({ clientId, entityType, entityId }: { clientId: str
 
   const { shown, more } = miniActivity(items, status);
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs mt-3" data-testid="activity-mini">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs mt-3 shadow-sm" data-testid="activity-mini">
       <h4 className="font-semibold text-ps-body flex items-center gap-1"><Clock size={11} /> Recent activity</h4>
       {loading ? (
         <LoadingRegion label="Loading recent activity"><SkeletonText lines={3} /></LoadingRegion>

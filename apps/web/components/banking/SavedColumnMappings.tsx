@@ -96,7 +96,7 @@ export function SavedColumnMappings({
   }
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border p-4" aria-label="Saved statement layouts">
+    <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm" aria-label="Saved statement layouts">
       <h3 className="text-sm font-semibold text-ps-ink">Statement layouts saved for this client</h3>
       <p className="mt-0.5 text-xs text-ps-hint">
         When a bank&apos;s file is mapped by hand, the mapping is kept for that account and that exact set of column headings.
