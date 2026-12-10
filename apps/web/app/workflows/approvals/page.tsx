@@ -106,7 +106,7 @@ export default function ApprovalsPage() {
           subtitle="Review and respond to pending workflow approval requests"
           meta={
             pendingCount > 0 ? (
-              <span className="bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full">
+              <span className="bg-state-attention text-white text-xs font-bold px-2 py-0.5 rounded-full">
                 {pendingCount}
               </span>
             ) : undefined
@@ -120,11 +120,11 @@ export default function ApprovalsPage() {
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-white border border-ps-border rounded-xl p-4">
             <p className="text-xs text-ps-label uppercase tracking-wide font-medium">Pending</p>
-            <p className="text-2xl font-bold text-orange-600 mt-1">{pendingCount}{win?.hasMore ? "+" : ""}</p>
+            <p className="text-2xl font-bold text-state-attention mt-1">{pendingCount}{win?.hasMore ? "+" : ""}</p>
           </div>
           <div className="bg-white border border-ps-border rounded-xl p-4">
             <p className="text-xs text-ps-label uppercase tracking-wide font-medium">Overdue</p>
-            <p className="text-2xl font-bold text-red-600 mt-1">{overdueCount}{win?.hasMore ? "+" : ""}</p>
+            <p className="text-2xl font-bold text-state-problem mt-1">{overdueCount}{win?.hasMore ? "+" : ""}</p>
           </div>
           <div className="bg-white border border-ps-border rounded-xl p-4">
             <p className="text-xs text-ps-label uppercase tracking-wide font-medium">All Today</p>
@@ -175,13 +175,13 @@ export default function ApprovalsPage() {
           <SectionPlaceholder label="Loading approvals" shape="list" rows={4} />
         ) : loadError ? (
           <div className="text-center py-16">
-            <AlertTriangle size={40} className="mx-auto text-red-300 mb-3" />
-            <p className="text-sm text-red-600 font-medium">{loadError}</p>
+            <AlertTriangle size={40} className="mx-auto text-state-problem mb-3" />
+            <p className="text-sm text-state-problem font-medium">{loadError}</p>
             <button onClick={() => load()} className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">Retry</button>
           </div>
         ) : approvals.length === 0 ? (
           <div className="text-center py-16">
-            <CheckCircle2 size={40} className="mx-auto text-green-300 mb-3" />
+            <CheckCircle2 size={40} className="mx-auto text-state-ready mb-3" />
             <p className="text-ps-label">No {status === "all" ? "" : status} approvals</p>
           </div>
         ) : (
@@ -226,7 +226,7 @@ export default function ApprovalsPage() {
                       <div className="flex items-center gap-4 mt-2 text-xs text-ps-hint">
                         <span className="flex items-center gap-1">
                           <Clock size={10} />
-                          Due: <strong className={overdue ? "text-red-600" : "text-ps-label"}>{formatDateTime(approval.due_at)}</strong>
+                          Due: <strong className={overdue ? "text-state-problem" : "text-ps-label"}>{formatDateTime(approval.due_at)}</strong>
                         </span>
                         <span>Created: {formatDateTime(approval.created_at)}</span>
                       </div>
@@ -235,7 +235,7 @@ export default function ApprovalsPage() {
                     {/* Status badge */}
                     <div className="flex-shrink-0">
                       {approval.status === "approved" && (
-                        <span className="flex items-center gap-1 text-xs bg-green-100 text-green-700 px-3 py-1.5 rounded-lg font-medium">
+                        <span className="flex items-center gap-1 text-xs bg-state-ready-surface text-state-ready px-3 py-1.5 rounded-lg font-medium">
                           <CheckCircle2 size={12} /> Approved
                         </span>
                       )}
@@ -245,7 +245,7 @@ export default function ApprovalsPage() {
                         </span>
                       )}
                       {approval.status === "escalated" && (
-                        <span className="flex items-center gap-1 text-xs bg-orange-100 text-orange-700 px-3 py-1.5 rounded-lg font-medium">
+                        <span className="flex items-center gap-1 text-xs bg-state-attention-surface text-state-attention px-3 py-1.5 rounded-lg font-medium">
                           <AlertTriangle size={12} /> Escalated
                         </span>
                       )}
@@ -266,7 +266,7 @@ export default function ApprovalsPage() {
                         <Button variant="plain" size="none"
                           onClick={() => respond(approval.id, "approved")}
                           disabled={responding === approval.id}
-                          className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+                          className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-state-ready text-white hover:bg-state-ready/90 disabled:opacity-50"
                         >
                           <CheckCircle2 size={12} />
                           {responding === approval.id ? "Processing..." : "Approve"}

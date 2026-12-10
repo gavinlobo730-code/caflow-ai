@@ -284,7 +284,7 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
                     ? "text-ps-disabled cursor-not-allowed"
                     : active
                       ? c.key === "block"
-                        ? "bg-red-600 text-white"
+                        ? "bg-state-problem text-white"
                         : c.key === "allow"
                           ? "bg-state-ready text-white"
                           : "bg-ps-muted text-ps-ink"

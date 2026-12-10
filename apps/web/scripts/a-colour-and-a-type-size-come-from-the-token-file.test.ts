@@ -284,7 +284,14 @@ const HEX_BUDGET = 0;
 // and every information panel is the brand surface with body text; TDS deducted is the brand and TDS deposited `ready`; the
 // prepared JSON is light brand text on the brand's dark (not Tailwind's green on its near-black); Download, Approve and
 // Record as Filed are `ready` with white, the green-button guard's rule.
-const NAMED_COLOUR_BUDGET = 1428;
+// 1,428 → 1,317 ON 10-12-2026, the workflow screens (the list, its analytics and approvals, 56 sites) and the Team screens
+// (members, the access grid, workload, login history, assignments, 55 sites), POST-A-143. A workflow's category and a
+// member's role are categories written in words, one quiet chip, not eleven and three colours; a success rate and a
+// workload bar are a LADDER on `sev.*`; a count of approvals waiting is the attention fill with white (white on orange-500
+// was 2.8:1); the access grid's "set for this person" cell is the attention fill, so its white tick reads (3:1 is the
+// floor for a mark that is not text, and orange-500 was under it) and the legend's word "amber" stays true; the stat tiles'
+// icon boxes and a member's avatar are the brand, not four gradients; a destructive action is `problem`.
+const NAMED_COLOUR_BUDGET = 1317;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

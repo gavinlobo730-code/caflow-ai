@@ -101,7 +101,7 @@ export default function LoginHistoryPage() {
         actions={
           canForceLogout ? (
             <Button variant="plain" size="none" onClick={forceLogoutAll} disabled={busy}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-state-problem-hover disabled:opacity-60">
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-state-problem-border text-state-problem hover:bg-state-problem-hover disabled:opacity-60">
               {busy ? <Loader2 size={13} className="animate-spin" /> : <LogOut size={13} />} Sign out all users
             </Button>
           ) : undefined
@@ -115,7 +115,7 @@ export default function LoginHistoryPage() {
         </div>
       )}
       {canViewHistory && <SignedInNow canEnd={canForceLogout} />}
-      {error && <div className="text-xs text-red-600 mb-2">{error}</div>}
+      {error && <div className="text-xs text-state-problem mb-2">{error}</div>}
       {win && !loading && (
         <ListWindowNotice
           hasMore={win.hasMore}
@@ -125,14 +125,14 @@ export default function LoginHistoryPage() {
           onShowMore={setLimit}
         />
       )}
-      {notice && <div className="text-xs text-emerald-700 mb-2">{notice}</div>}
+      {notice && <div className="text-xs text-state-ready mb-2">{notice}</div>}
 
       {loading ? (
         <SectionPlaceholder label="Loading the login history" shape="table" onRetry={() => { void load(); }} />
       ) : events.length === 0 ? (
         <div className="py-12 text-center text-xs text-ps-hint">No login events recorded yet.</div>
       ) : (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden">
+        <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
           {events.map((e) => (
             <div key={e.id} className="flex items-center justify-between px-4 py-2.5 border-b border-ps-border text-xs">
               <div className="min-w-0">
@@ -142,7 +142,7 @@ export default function LoginHistoryPage() {
                 {e.browser ? <span className="text-ps-hint"> · {e.browser}</span> : null}
               </div>
               <div className="flex items-center gap-3 shrink-0">
-                <span className={`px-2 py-0.5 rounded-full font-medium ${EVENT_STYLE[e.event] ?? "bg-gray-100 text-gray-500"}`}>
+                <span className={`px-2 py-0.5 rounded-full font-medium ${EVENT_STYLE[e.event] ?? "bg-ps-muted text-ps-label"}`}>
                   {e.event}
                 </span>
                 <span className="text-ps-hint">{formatDateTime(e.created_at, "")}</span>
