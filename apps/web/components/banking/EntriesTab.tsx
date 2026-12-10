@@ -829,7 +829,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
     <div className="space-y-3">
       {/* The three filters, setup on the right, and the one primary action. */}
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex flex-wrap gap-1 bg-ps-bg rounded-lg p-1" role="tablist" aria-label="Entry state">
+        <div className="flex flex-wrap gap-1 bg-ps-muted rounded-lg p-1" role="tablist" aria-label="Entry state">
           {CHIPS.map((c) => (
             <button key={c.id} role="tab" aria-selected={filter === c.id}
               onClick={() => { setState(c.id); setPage(0); }}

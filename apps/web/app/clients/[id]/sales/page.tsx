@@ -1,5 +1,6 @@
 "use client";
 
+import { FigureTile } from "@/components/ui/figure-tile";
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
@@ -241,7 +242,7 @@ export default function SalesPage() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
-        <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+        <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
               key={t.id} data-active={tab === t.id}
@@ -1737,24 +1738,7 @@ function SummaryCard({
   value: string;
   color: "amber" | "blue" | "green" | "red" | "gray";
 }) {
-  const colors = {
-    amber: "bg-state-attention-surface border-state-attention-border",
-    blue: "bg-brand-surface border-brand-light",
-    green: "bg-state-ready-surface border-state-ready-border",
-    red: "bg-state-problem-surface border-state-problem-border",
-    gray: "bg-white border-ps-border",
-  };
-  const text = {
-    amber: "text-state-attention",
-    blue: "text-state-working",
-    green: "text-state-ready",
-    red: "text-state-problem",
-    gray: "text-ps-ink",
-  };
-  return (
-    <div className={`rounded-xl border p-4 ${colors[color]}`}>
-      <p className="text-3xs font-medium text-ps-label mb-1">{label}</p>
-      <p className={`text-lg font-bold tabular-nums ${text[color]}`}>{value}</p>
-    </div>
-  );
+  // Design E1d's tile (POST-A-679): the colour word names the bar under the figure, and the figure keeps the one ink.
+  const tone = { amber: "attention", blue: "working", green: "ready", red: "problem", gray: undefined } as const;
+  return <FigureTile label={label} value={value} tone={tone[color]} />;
 }

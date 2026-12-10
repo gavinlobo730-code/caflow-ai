@@ -168,7 +168,7 @@ export default function SchedulesPage() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Tab bar */}
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
-        <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+        <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {SCHEDULE_TABS.map((t) => (
             <button
               key={t.id} data-active={tab === t.id}
