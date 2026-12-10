@@ -154,7 +154,7 @@ function UploadModal({ onClose, onUploaded, clientId }: UploadModalProps) {
       <div>
         <label className="text-xs font-medium text-ps-body block mb-1">File</label>
         <div onClick={() => fileRef.current?.click()}
-          className="border-2 border-dashed border-ps-border rounded-lg px-4 py-6 text-center cursor-pointer hover:border-blue-400 transition-colors">
+          className="border-2 border-dashed border-ps-border rounded-lg px-4 py-6 text-center cursor-pointer hover:border-brand-light transition-colors">
           {file ? (
             <p className="text-sm text-ps-body">{file.name} ({formatBytes(file.size)})</p>
           ) : (
@@ -273,12 +273,12 @@ export default function ClientDocumentsPage() {
       {/* Expiry alert banner */}
       {expiringDocs.length > 0 && (
         <div className="flex items-start gap-3 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">
-          <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
+          <AlertTriangle size={16} className="text-state-attention shrink-0 mt-0.5" />
           <div>
-            <p className="text-sm font-medium text-amber-800">
+            <p className="text-sm font-medium text-state-attention">
               {expiringDocs.length} document{expiringDocs.length > 1 ? "s" : ""} expiring within 60 days
             </p>
-            <p className="text-xs text-amber-600 mt-0.5">
+            <p className="text-xs text-state-attention mt-0.5">
               {expiringDocs.map(d => `${d.description ?? d.file_name} (${formatDate(d.expiry_date)})`).join(", ")}
             </p>
           </div>
@@ -286,7 +286,7 @@ export default function ClientDocumentsPage() {
       )}
 
       {error && (
-        <div className="rounded-lg bg-state-attention-surface border border-state-attention-border px-4 py-3 text-sm text-amber-800">{error}</div>
+        <div className="rounded-lg bg-state-attention-surface border border-state-attention-border px-4 py-3 text-sm text-state-attention">{error}</div>
       )}
 
       {/* Category tabs */}
@@ -331,14 +331,14 @@ export default function ClientDocumentsPage() {
                   <p className="text-xs text-ps-hint mt-0.5">{formatBytes(doc.file_size)}</p>
                 </div>
                 {(isExpiringSoon || isExpired) && (
-                  <AlertTriangle size={14} className={isExpired ? "text-state-problem" : "text-amber-500"} />
+                  <AlertTriangle size={14} className={isExpired ? "text-state-problem" : "text-state-attention"} />
                 )}
               </div>
 
               <div className="text-xs text-ps-label space-y-1">
                 <div>Uploaded: {formatDate(doc.created_at)}</div>
                 {doc.expiry_date && (
-                  <div className={isExpired ? "text-red-600 font-medium" : isExpiringSoon ? "text-amber-600 font-medium" : ""}>
+                  <div className={isExpired ? "text-state-problem font-medium" : isExpiringSoon ? "text-state-attention font-medium" : ""}>
                     Expires: {formatDate(doc.expiry_date)}
                     {daysLeft !== null && daysLeft >= 0 && ` (${daysLeft} days)`}
                     {isExpired && " (EXPIRED)"}
@@ -354,7 +354,7 @@ export default function ClientDocumentsPage() {
                   </a>
                 )}
                 <Button variant="plain" size="none" spinner={false} onClick={() => handleDelete(doc)} disabled={deleting}
-                  className="flex items-center justify-center gap-1 px-3 py-1.5 border border-red-100 rounded-lg text-xs text-red-600 hover:bg-state-problem-hover disabled:opacity-50">
+                  className="flex items-center justify-center gap-1 px-3 py-1.5 border border-state-problem-border rounded-lg text-xs text-state-problem hover:bg-state-problem-hover disabled:opacity-50">
                   <Trash2 size={12} /> Delete
                 </Button>
               </div>

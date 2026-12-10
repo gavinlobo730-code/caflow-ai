@@ -62,8 +62,8 @@ interface ApiResponse<T> {
 
 const STATUS_CONFIG: Record<StepStatus, { label: string; color: string; icon: React.ReactNode }> = {
   pending:     { label: "Pending",     color: "text-ps-hint", icon: <Circle size={18} className="text-ps-disabled" /> },
-  in_progress: { label: "In Progress", color: "text-blue-600",  icon: <Clock size={18} className="text-blue-500" /> },
-  done:        { label: "Done",        color: "text-green-700", icon: <CheckCircle2 size={18} className="text-green-600" /> },
+  in_progress: { label: "In Progress", color: "text-state-working",  icon: <Clock size={18} className="text-state-working" /> },
+  done:        { label: "Done",        color: "text-state-ready", icon: <CheckCircle2 size={18} className="text-state-ready" /> },
   skipped:     { label: "Skipped",     color: "text-ps-hint", icon: <SkipForward size={18} className="text-ps-hint" /> },
 };
 
@@ -74,13 +74,13 @@ function ProgressBar({ pct, stalled }: { pct: number; stalled: boolean }) {
     <div className="w-full">
       <div className="flex justify-between items-center mb-1">
         <span className="text-xs font-medium text-ps-label">Progress</span>
-        <span className={`text-xs font-bold ${stalled ? "text-orange-600" : "text-brand"}`}>
+        <span className={`text-xs font-bold ${stalled ? "text-state-attention" : "text-brand"}`}>
           {pct}%
         </span>
       </div>
       <div className="h-2 rounded-full bg-ps-border overflow-hidden">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${stalled ? "bg-orange-400" : "bg-brand"}`}
+          className={`h-full rounded-full transition-all duration-500 ${stalled ? "bg-state-attention" : "bg-brand"}`}
           style={{ width: `${pct}%` }}
         />
       </div>
@@ -115,14 +115,14 @@ function WorkflowCard({
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {stalled && (
-            <span className="flex items-center gap-1 text-xs font-medium text-orange-600 bg-orange-50 border border-orange-200 rounded-full px-2 py-0.5">
+            <span className="flex items-center gap-1 text-xs font-medium text-state-attention bg-state-attention-surface border border-state-attention-border rounded-full px-2 py-0.5">
               <AlertTriangle size={11} /> Stalled
             </span>
           )}
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${
             wf.status === "completed"
-              ? "bg-green-50 text-green-700 border-green-200"
-              : "bg-blue-50 text-blue-700 border-blue-200"
+              ? "bg-state-ready-surface text-state-ready border-state-ready-border"
+              : "bg-state-working-surface text-state-working border-state-working-border"
           }`}>
             {wf.status === "completed" ? "Completed" : "In Progress"}
           </span>
@@ -159,9 +159,9 @@ function StepRow({
     <div
       className={`flex items-start gap-3 p-4 rounded-xl border transition-colors ${
         step.status === "done"
-          ? "bg-green-50 border-green-200"
+          ? "bg-state-ready-surface border-state-ready-border"
           : step.status === "in_progress"
-          ? "bg-blue-50 border-blue-200"
+          ? "bg-state-working-surface border-state-working-border"
           : step.status === "skipped"
           ? "bg-ps-bg border-ps-border opacity-60"
           : "bg-white border-ps-border"
@@ -178,7 +178,7 @@ function StepRow({
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className={`text-sm font-semibold ${step.status === "done" ? "text-green-800 line-through" : "text-ps-ink"}`}>
+            <p className={`text-sm font-semibold ${step.status === "done" ? "text-state-ready line-through" : "text-ps-ink"}`}>
               {step.title}
             </p>
             <p className="text-xs text-ps-label mt-0.5 leading-relaxed">{step.description}</p>
@@ -186,7 +186,7 @@ function StepRow({
               <p className="text-xs italic text-ps-hint mt-1">{step.notes}</p>
             )}
             {step.completed_at && (
-              <p className="text-xs text-green-600 mt-1">
+              <p className="text-xs text-state-ready mt-1">
                 Completed {formatDate(step.completed_at)}
               </p>
             )}
@@ -201,7 +201,7 @@ function StepRow({
               <button
                 onClick={() => onMarkInProgress(step.step_number)}
                 disabled={isSaving}
-                className="text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-1.5 hover:bg-blue-100 disabled:opacity-50 transition-colors"
+                className="text-xs font-medium border border-brand-light bg-white text-brand hover:bg-brand-surface rounded-lg px-3 py-1.5 disabled:opacity-50 transition-colors"
               >
                 {isSaving ? <Loader2 size={12} className="animate-spin" /> : "Start"}
               </button>
@@ -209,7 +209,7 @@ function StepRow({
             <button
               onClick={() => onMarkDone(step.step_number)}
               disabled={isSaving}
-              className="text-xs font-medium text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-1.5 hover:bg-green-100 disabled:opacity-50 transition-colors"
+              className="text-xs font-medium text-state-ready bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-1.5 hover:bg-state-ready-hover disabled:opacity-50 transition-colors"
             >
               {isSaving ? <Loader2 size={12} className="animate-spin" /> : "Mark Done"}
             </button>
@@ -355,13 +355,13 @@ export default function OnboardingChecklistPage() {
           <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2">
             <ProgressBar pct={selected.progress_pct} stalled={stalled} />
             {stalled && (
-              <div className="flex items-center gap-2 text-sm text-orange-700 bg-orange-50 border border-orange-200 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-sm text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
                 <AlertTriangle size={14} />
                 Onboarding is taking longer than usual ({selected.days_in_progress} days vs ~{selected.avg_days_for_entity_type} avg). Consider following up.
               </div>
             )}
             {selected.status === "completed" && (
-              <div className="flex items-center gap-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+              <div className="flex items-center gap-2 text-sm text-state-ready bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2">
                 <CheckCircle2 size={14} />
                 Client successfully onboarded and activated.
               </div>

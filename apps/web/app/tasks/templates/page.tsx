@@ -237,7 +237,7 @@ export default function TaskTemplatesPage() {
                     <button
                       onClick={() => openInstantiate(t.id)}
                       title="Create task from template"
-                      className="p-1.5 rounded text-ps-hint hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                      className="p-1.5 rounded text-ps-hint hover:text-brand hover:bg-brand-surface transition-colors"
                     >
                       <Copy size={14} />
                     </button>
@@ -248,14 +248,14 @@ export default function TaskTemplatesPage() {
                       <Edit2 size={14} />
                     </button>
                     {!t.firm_id && (
-                      <span title="System template — cannot delete" className="p-1.5 text-gray-200">
+                      <span title="System template — cannot delete" className="p-1.5 text-ps-disabled">
                         <Trash2 size={14} />
                       </span>
                     )}
                     {t.firm_id && (
                       <Button variant="plain" size="none"
                         onClick={() => handleDelete(t.id)}
-                        className="p-1.5 rounded text-ps-hint hover:text-red-600 hover:bg-state-problem-hover transition-colors"
+                        className="p-1.5 rounded text-ps-hint hover:text-state-problem hover:bg-state-problem-hover transition-colors"
                       >
                         <Trash2 size={14} />
                       </Button>
@@ -279,7 +279,7 @@ export default function TaskTemplatesPage() {
                     </span>
                   )}
                   {!t.firm_id && (
-                    <Badge className="text-2xs px-2 py-0.5 bg-violet-100 text-violet-700">System</Badge>
+                    <Badge className="text-2xs px-2 py-0.5 bg-brand-surface text-brand">System</Badge>
                   )}
                 </div>
                 {(t.tags?.length ?? 0) > 0 && (
@@ -382,7 +382,7 @@ export default function TaskTemplatesPage() {
       {instantiateId && (
         <Modal title="Create Task from Template" onClose={() => { if (!instantiating) setInstantiateId(null); }}>
             {instSuccess ? (
-              <div className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-center">
+              <div className="text-sm text-state-ready bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 text-center">
                 {instSuccess}
               </div>
             ) : (
@@ -406,7 +406,7 @@ export default function TaskTemplatesPage() {
                   />
                 </div>
                 {instError && (
-                  <p className="text-xs text-red-600">{instError}</p>
+                  <p className="text-xs text-state-problem">{instError}</p>
                 )}
                 <div className="flex gap-2 justify-end pt-1">
                   <Button variant="outline" size="sm" onClick={() => setInstantiateId(null)}>Cancel</Button>
