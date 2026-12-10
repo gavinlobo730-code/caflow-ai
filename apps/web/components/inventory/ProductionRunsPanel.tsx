@@ -185,9 +185,9 @@ export function ProductionRunsPanel({ clientId, goods, onPosted, openRunId }: {
 
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden" aria-labelledby="production-heading">
-      <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2">
+      <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
         <Factory size={14} className="text-ps-label" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.5rem)]">
           <h3 id="production-heading" className="font-semibold text-ps-ink text-sm">Production runs</h3>
           <p className="text-xs text-ps-label">
             Goods made from their components, at the components&apos; cost plus the conversion costs recorded.

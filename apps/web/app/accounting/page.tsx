@@ -131,7 +131,8 @@ export default function AccountingHubPage() {
       </Card>
 
       {/* Firm administration registers (no duplicate accounting data-entry/reporting) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+      {/* A phone shows one tile per row: two side by side left each description about sixty pixels wide (POST-B-280). */}
+      <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-sm:grid-cols-1">
         {ADMIN_CARDS.map((card) => (
           <Link key={card.href} href={card.href}>
             <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
@@ -160,7 +161,7 @@ export default function AccountingHubPage() {
       {extraGroups.map((group) => (
         <div key={group.heading}>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-ps-hint mb-2">{group.heading}</h2>
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 max-sm:grid-cols-1">
             {group.items.map((item) => (
               <Link key={item.href} href={item.href}>
                 <Card className="hover:shadow-md transition-shadow cursor-pointer h-full">
