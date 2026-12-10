@@ -124,6 +124,6 @@ test("the other screens that read a list through the pager say a failed read", (
   assert.match(read("app/clients/[id]/fixed-assets/page.tsx"), /setVendorBillsUnread\(!!error\)/);
   assert.match(read("app/clients/[id]/year-end/[engagementId]/adjustments/_page.tsx"), /setAccountsUnread\(!!error\)/);
   assert.match(read("components/purchases/BillsOfEntryTab.tsx"), /setAccountsUnread\(!!error\)/);
-  assert.match(read("app/accounting/recurring/page.tsx"), /setAccountsUnread\(!!error\)/);
+  assert.match(read("components/accounting/RecurringJournals.tsx"), /setAccountsUnread\(!!error\)/);
   assert.match(read("app/clients/[id]/knowledge/page.tsx"), /if \(error\) throw new Error\("The articles could not be read\."\)/);
 });

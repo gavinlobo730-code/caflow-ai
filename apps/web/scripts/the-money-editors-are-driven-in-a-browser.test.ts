@@ -311,7 +311,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/sales/SalesDebitNoteEditor.tsx": ["#sales-dn-date"],
   "components/purchases/DebitNoteEditor.tsx": ["#purchase-dn-date"],
   "components/purchases/PurchaseCreditNoteEditor.tsx": ["#purchase-cn-date"],
-  "app/accounting/loans/page.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
+  "components/accounting/LoansAndDeposits.tsx": ["[Disbursement date]", "[Loan maturity date]", "[Fixed deposit start date]", "[Fixed deposit maturity date]"],
   "components/ClientFormModal.tsx": ["#client-gst-registration-date"],
   "app/practice/profitability/page.tsx": ["#profitability-from", "#profitability-to"],
   "app/clients/[id]/inventory/page.tsx": ["#stock-adjust-date", "#writedown-date", "#stock-as-at", "[Stock ledger from]", "[Stock ledger to]"],
@@ -351,7 +351,7 @@ const DRIVEN: Record<string, string[]> = {
   "app/income-tax/capital-gains/page.tsx": ["#cg-calc-purchase-date", "#cg-calc-sale-date", "#cg-reg-purchase-date", "#cg-reg-sale-date", "[Acquisition date]", "[CGAS deposit date]"],
   // The eleventh slice (5-11-2026): the two recurring templates, the trial-balance import and a payment to a vendor.
   "components/purchases/RecurringBills.tsx": ["#rec-bill-start", "#rec-bill-end"],
-  "app/accounting/recurring/page.tsx": ["#rj-start", "#rj-end"],
+  "components/accounting/RecurringJournals.tsx": ["#rj-start", "#rj-end"],
   "app/accounting/trial-balance-import/page.tsx": ["#tb-opening-date"],
   "components/purchases/PurchasePayments.tsx": ["#vendor-payment-date"],
   "components/purchases/PurchaseVendors.tsx": ["#no-pe-on"],

@@ -117,7 +117,7 @@ KNOWN: dict[str, set[str]] = {
     # recurring_invoice_runs and recurring_invoice_templates values, and the component is recorded in UNMEASURED below.
     # loans.status ('active', 'closed', 'overdue', migration 026), read through the API since POST-B-014 (4-12-2026), when the
     # screen stopped reading `loans` itself and its only remaining direct read is `clients`.
-    "app/accounting/loans/page.tsx": {"closed", "overdue"},
+    "components/accounting/LoansAndDeposits.tsx": {"closed", "overdue"},
     "app/mca/page.tsx": {"Filed", "Not applicable", "Overdue", "Pending"},
     "app/payroll/declarations/page.tsx": {"rejected", "verified"},
     "app/payroll/reports/page.tsx": {"due-soon", "overdue"},
@@ -153,7 +153,7 @@ UNMEASURED: dict[str, set[str]] = {
     # recurring_journal_runs.status ('generated'|'skipped'|'failed'), migration
     # 377. The screen reads both through GET /api/recurring-journals and touches
     # only chart_of_accounts directly, which has no status column.
-    "app/accounting/recurring/page.tsx": {"active", "generated"},
+    "components/accounting/RecurringJournals.tsx": {"active", "generated"},
     # recurring_purchase_bill_templates.status ('active'|'paused'|'archived')
     # and recurring_purchase_bill_runs.status ('generated'|'skipped'|'failed'),
     # migration 379 — the same shape as the recurring-journal screen above, and

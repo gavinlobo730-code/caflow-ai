@@ -64,7 +64,7 @@ def test_the_route_answers_and_refuses():
 
 
 def test_the_browser_no_longer_works_out_an_emi():
-    page = (WEB / "app/accounting/loans/page.tsx").read_text(encoding="utf-8")
+    page = (WEB / "components/accounting/LoansAndDeposits.tsx").read_text(encoding="utf-8")
     assert "calculateEMIPaise" not in page
     assert "Math.pow" not in page
     assert "/api/accounting/emi" in (WEB / "lib/api/index.ts").read_text(encoding="utf-8")

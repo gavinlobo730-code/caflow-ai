@@ -82,7 +82,7 @@ test("each door is called by the screen that used the table", () => {
   for (const door of Object.values(BEHIND_THE_SERVER)) assert.ok(api.includes(door), `lib/api does not call ${door}`);
   const audit = readFileSync(join(WEB, "app/income-tax/tax-audit/page.tsx"), "utf8");
   assert.match(audit, /api\.taxAudits\.list\(/);
-  const loans = readFileSync(join(WEB, "app/accounting/loans/page.tsx"), "utf8");
+  const loans = readFileSync(join(WEB, "components/accounting/LoansAndDeposits.tsx"), "utf8");
   assert.match(loans, /api\.loansAndDeposits\.recordLoan\(/);
   assert.match(loans, /api\.loansAndDeposits\.recordDeposit\(/);
   const planner = readFileSync(join(WEB, "lib/data/income-tax.ts"), "utf8");

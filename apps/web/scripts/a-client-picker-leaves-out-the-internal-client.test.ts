@@ -167,7 +167,7 @@ const NAMED_SCREENS = [
   "app/settings/scheduled-reports/page.tsx",
   "app/gst/gstr1/page.tsx",
   "app/gst/gstr3b/page.tsx",
-  "app/accounting/loans/page.tsx",
+  "components/accounting/LoansAndDeposits.tsx",
   "app/accounting/receivables/page.tsx",
   "app/accounting/schedule-iii/page.tsx",
 ];

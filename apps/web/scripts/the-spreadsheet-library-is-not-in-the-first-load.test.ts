@@ -162,7 +162,7 @@ test("the scan reads the tree it claims to, and the lazy imports are there", () 
   for (const expected of [
     "components/CsvImportModal.tsx",
     "app/accounting/msme-tracker/page.tsx",
-    "app/accounting/budget/page.tsx",
+    "components/accounting/BudgetVsActuals.tsx",
     "app/accounting/schedule-iii/page.tsx",
     "app/clients/[id]/reports/trend/page.tsx",
     "app/income-tax/ais/page.tsx",
