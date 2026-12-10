@@ -1,5 +1,6 @@
 "use client";
 
+import { FigureTile } from "@/components/ui/figure-tile";
 import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -186,7 +187,7 @@ export default function PurchasesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
-        <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+        <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
               key={t.id} data-active={tab === t.id}
@@ -924,20 +925,13 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
 
       {/* Summary strip */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
-          <p className="text-3xs text-ps-label mb-1">Outstanding Payable (Selected Period)</p>
-          <p className="text-lg font-bold text-state-attention tabular-nums">{loadFailed ? "—" : fmt(totalPayable)}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
-          <p className="text-3xs text-ps-label mb-1">Total Bills (Selected Period)</p>
-          <p className="text-lg font-bold text-ps-ink tabular-nums">{loadFailed ? "—" : fmt(totalThisFy)}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
-          <p className="text-3xs text-ps-label mb-1">
-            Bills in Selected Period{cancelledCount > 0 ? ` (+${cancelledCount} cancelled)` : ""}
-          </p>
-          <p className="text-lg font-bold text-ps-ink tabular-nums">{loadFailed ? "—" : live.length}</p>
-        </div>
+        {/* Design E1d's tile (POST-A-679): what is still owed carries the amber bar, the totals and the count carry none. */}
+        <FigureTile label="Outstanding Payable (Selected Period)" value={loadFailed ? "—" : fmt(totalPayable)} tone="attention" />
+        <FigureTile label="Total Bills (Selected Period)" value={loadFailed ? "—" : fmt(totalThisFy)} />
+        <FigureTile
+          label={`Bills in Selected Period${cancelledCount > 0 ? ` (+${cancelledCount} cancelled)` : ""}`}
+          value={loadFailed ? "—" : live.length}
+        />
       </div>
 
       <div className="flex justify-between items-center">

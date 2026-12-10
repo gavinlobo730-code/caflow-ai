@@ -380,7 +380,7 @@ export default function AccountingPage() {
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0 print:hidden">
-        <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+        <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.filter((t) => !t.requires || !tabsResolved || tabsCan(t.requires[0], t.requires[1])).map((t) => (
             <button
               key={t.id}

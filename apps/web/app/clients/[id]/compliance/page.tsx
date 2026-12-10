@@ -715,7 +715,7 @@ export default function CompliancePage() {
           MCA Workspace card above uses — a Proprietorship or Partnership can
           never have MCA/ROC obligations (lib/entityObligations.ts), and this
           pill used to show for every entity type regardless. */}
-      <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+      <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
         {([
           "all", "gst", "tds", "income_tax",
           ...(offerMcaWorkspace ? ["mca"] : []),

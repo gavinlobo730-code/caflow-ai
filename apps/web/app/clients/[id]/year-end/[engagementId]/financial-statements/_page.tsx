@@ -491,7 +491,7 @@ export default function FinancialStatementsPage() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
+      <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
         {(["balance_sheet", "profit_loss"] as FinTab[]).map((t) => (
           <button
             key={t}

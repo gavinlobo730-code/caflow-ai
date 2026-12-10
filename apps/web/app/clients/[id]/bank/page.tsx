@@ -110,7 +110,7 @@ export default function BankPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
-        <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit" role="tablist" aria-label="Bank">
+        <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit" role="tablist" aria-label="Bank">
           {TABS.map((t) => (
             <button key={t.id} data-active={tab === t.id} role="tab" aria-selected={tab === t.id} title={t.title}
               onClick={() => setTab(t.id)}
