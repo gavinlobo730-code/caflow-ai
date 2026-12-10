@@ -48,6 +48,7 @@ import {
   COPIED,
   COPILOT_DISCLOSURE,
   FROM,
+  WAITING,
   fill,
   type ClientModule,
   type Source,
@@ -152,8 +153,23 @@ test("the module grid renders CLIENT_MODULES and keeps no list of its own", () =
 test("every copied word is still in the product file it was copied from", () => {
   assert.ok(COPIED.length >= 8, "the groups of copied words have gone missing — this would check nothing");
   const stale: string[] = [];
+  const websiteGroup = fs.readFileSync(path.join(REPO, "docs", "open-items", "marketing-website-later.md"), "utf8");
   for (const [source, group] of COPIED) {
-    for (const miss of missingFrom(read(source), group)) stale.push(`${FROM[source]}  ${miss}`);
+    const missing = missingFrom(read(source), group);
+    const waiting = WAITING[source];
+    if (waiting) {
+      // A word the product dropped while the website waits (the owner's rule of 4-12-2026): it must still be missing, its
+      // item must still be open, and it excuses that word alone.
+      assert.ok(websiteGroup.includes(`**${waiting.item}**`), `${waiting.item} is closed: redraw the screen and empty WAITING.${source}`);
+      for (const word of waiting.words) {
+        assert.ok(missing.some((m) => m.endsWith(`: ${JSON.stringify(word)}`)),
+          `${JSON.stringify(word)} is in ${FROM[source]} again: take it out of WAITING.${source}`);
+      }
+    }
+    for (const miss of missing) {
+      if (waiting?.words.some((word) => miss.endsWith(`: ${JSON.stringify(word)}`))) continue;
+      stale.push(`${FROM[source]}  ${miss}`);
+    }
   }
   assert.deepEqual(
     stale,

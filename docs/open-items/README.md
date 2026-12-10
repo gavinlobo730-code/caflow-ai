@@ -49,7 +49,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [post-demo-C-yours.md](post-demo-C-yours.md) | 162 | after the demo: only the owner or outsiders can do |
 | [new-findings.md](new-findings.md) | 82 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [money-later.md](money-later.md) | 20 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
-| [marketing-website-later.md](marketing-website-later.md) | 15 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
+| [marketing-website-later.md](marketing-website-later.md) | 16 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [lawyer-later.md](lawyer-later.md) | 13 | SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
 | [decisions-and-strategy.md](decisions-and-strategy.md) | — | the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap |
@@ -71,11 +71,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | set aside by the owner, for later, when he says | items |
 |---|---:|
 | Money | 20 |
-| Marketing and website | 15 |
+| Marketing and website | 16 |
 | With a lawyer | 13 |
-| **all three groups** | 48 |
+| **all three groups** | 49 |
 
-**All together the ledger holds 556 items**: 508 active (the table above) and 48 set aside in the three groups.
+**All together the ledger holds 557 items**: 508 active (the table above) and 49 set aside in the three groups.
 
 **NEW FINDINGS: 82 open** (9 before the demo, 73 after; 8 `high` priority; 4 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
