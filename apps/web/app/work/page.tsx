@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile } from "@/components/ui/figure-tile";
 
 import { useState, useEffect, useCallback } from "react";
 import {
@@ -286,46 +287,12 @@ export default function WorkPage() {
 
           {/* Stat cards — sourced from COUNT(*) queries, accurate even beyond the 50-row fetch window */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <Card>
-              <CardContent className="py-4">
-                <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
-                  <CheckSquare size={11} /> My Tasks
-                </div>
-                <p className="text-2xl font-bold text-ps-ink">{counts?.active ?? 0}</p>
-                <p className="text-2xs text-ps-hint">active</p>
-              </CardContent>
-            </Card>
-            <Card className={(counts?.due_today ?? 0) > 0 ? "border-state-attention-border bg-state-attention-surface/30" : ""}>
-              <CardContent className="py-4">
-                <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
-                  <Clock size={11} /> Due Today
-                </div>
-                <p className={`text-2xl font-bold ${(counts?.due_today ?? 0) > 0 ? "text-state-attention" : "text-ps-ink"}`}>
-                  {counts?.due_today ?? 0}
-                </p>
-                <p className="text-2xs text-ps-hint">tasks</p>
-              </CardContent>
-            </Card>
-            <Card className={(counts?.overdue ?? 0) > 0 ? "border-state-problem-border bg-state-problem-surface/20" : ""}>
-              <CardContent className="py-4">
-                <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
-                  <AlertTriangle size={11} /> Overdue
-                </div>
-                <p className={`text-2xl font-bold ${(counts?.overdue ?? 0) > 0 ? "text-state-problem" : "text-ps-ink"}`}>
-                  {counts?.overdue ?? 0}
-                </p>
-                <p className="text-2xs text-ps-hint">tasks</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-4">
-                <div className="flex items-center gap-1.5 text-xs text-ps-label mb-1">
-                  <CheckCircle2 size={11} /> Done
-                </div>
-                <p className="text-2xl font-bold text-state-ready">{counts?.completed_recent ?? 0}</p>
-                <p className="text-2xs text-ps-hint">last 7 days</p>
-              </CardContent>
-            </Card>
+            <FigureTile icon={<CheckSquare size={11} className="text-ps-label" />} label="My Tasks" value={counts?.active ?? 0} note="active" />
+            <FigureTile icon={<Clock size={11} className="text-ps-label" />} label="Due Today" value={counts?.due_today ?? 0} note="tasks"
+              tone={(counts?.due_today ?? 0) > 0 ? "attention" : undefined} />
+            <FigureTile icon={<AlertTriangle size={11} className="text-ps-label" />} label="Overdue" value={counts?.overdue ?? 0} note="tasks"
+              tone={(counts?.overdue ?? 0) > 0 ? "problem" : undefined} />
+            <FigureTile icon={<CheckCircle2 size={11} className="text-ps-label" />} label="Done" value={counts?.completed_recent ?? 0} note="last 7 days" tone="ready" />
           </div>
 
           {mayReadObligations && <MyObligationsCard data={myObligations} error={obligationsError} />}

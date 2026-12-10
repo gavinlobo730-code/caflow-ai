@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile } from "@/components/ui/figure-tile";
 
 /**
  * Billable time that has not been invoiced (practice_management-11) — what it is
@@ -99,27 +100,10 @@ export function UnbilledWorkPanel({ clients, canEdit }: { clients: Client[]; can
       {work && (
         <>
           <div className="grid grid-cols-3 gap-4">
-            <Card>
-              <CardContent className="py-4">
-                <p className="text-xs text-ps-label">Unbilled value</p>
-                <p className="text-2xl font-bold text-ps-ink mt-1">{formatPaise(work.total_value_paise)}</p>
-                <p className="text-xs text-ps-hint">time that has a rate, not yet invoiced</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-4">
-                <p className="text-xs text-ps-label">Hours with a rate</p>
-                <p className="text-2xl font-bold text-brand mt-1">{formatDuration(work.priced_minutes)}</p>
-                <p className="text-xs text-ps-hint">{formatDuration(work.total_minutes)} unbilled in all</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="py-4">
-                <p className="text-xs text-ps-label">Hours with no rate</p>
-                <p className="text-2xl font-bold text-state-problem mt-1">{formatDuration(noRate?.minutes ?? 0)}</p>
-                <p className="text-xs text-ps-hint">{noRate?.count ?? 0} entries — not in the value</p>
-              </CardContent>
-            </Card>
+            <FigureTile label="Unbilled value" value={formatPaise(work.total_value_paise)} note="time that has a rate, not yet invoiced" />
+            <FigureTile label="Hours with a rate" value={formatDuration(work.priced_minutes)} note={`${formatDuration(work.total_minutes)} unbilled in all`} tone="brand" />
+            <FigureTile label="Hours with no rate" value={formatDuration(noRate?.minutes ?? 0)} note={`${noRate?.count ?? 0} entries — not in the value`}
+              tone={(noRate?.minutes ?? 0) > 0 ? "problem" : undefined} />
           </div>
 
           {nothingUnbilled(work) && (

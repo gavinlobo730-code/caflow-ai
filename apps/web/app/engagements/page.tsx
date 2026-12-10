@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -182,13 +183,8 @@ const SERVICE_TYPES = [
 // Stat Card
 // ---------------------------------------------------------------------------
 
-function StatCard({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="bg-white rounded-lg border border-ps-border px-4 py-3">
-      <p className="text-xs text-ps-label">{label}</p>
-      <p className={`text-2xl font-bold mt-0.5 ${color}`}>{value}</p>
-    </div>
-  );
+function StatCard({ label, value, tone }: { label: string; value: number; tone?: FigureTone }) {
+  return <FigureTile label={label} value={value} tone={tone} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -1504,10 +1500,10 @@ function EngagementsPageInner() {
 
       {/* Summary bar */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label="Draft" value={draftCount} color="text-ps-ink" />
-        <StatCard label="Awaiting Signature" value={awaitingCount} color="text-state-working" />
-        <StatCard label="Signed This Month" value={signedThisMonth} color="text-state-ready" />
-        <StatCard label="Expiring (7 days)" value={expiringCount} color="text-state-attention" />
+        <StatCard label="Draft" value={draftCount} />
+        <StatCard label="Awaiting Signature" value={awaitingCount} tone="working" />
+        <StatCard label="Signed This Month" value={signedThisMonth} tone="ready" />
+        <StatCard label="Expiring (7 days)" value={expiringCount} tone="attention" />
       </div>
 
       {/* Error banner */}

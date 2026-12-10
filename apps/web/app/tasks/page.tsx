@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
@@ -69,13 +70,8 @@ function fmt(date?: string) {
 
 // ── Summary Card ──────────────────────────────────────────────────────────
 
-function SummaryCard({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className={`rounded-xl border px-4 py-3 flex flex-col gap-0.5 ${color}`}>
-      <span className="text-2xl font-bold">{value}</span>
-      <span className="text-xs font-medium">{label}</span>
-    </div>
-  );
+function SummaryCard({ label, value, tone }: { label: string; value: number; tone?: FigureTone }) {
+  return <FigureTile label={label} value={value} tone={tone} />;
 }
 
 // ── Dependencies Section ──────────────────────────────────────────────────
@@ -733,11 +729,11 @@ export default function TasksPage() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
-        <SummaryCard label="Total" value={stats.total} color="bg-ps-bg border-ps-border text-ps-body" />
-        <SummaryCard label="Pending" value={stats.pending} color="bg-ps-bg border-ps-border text-ps-body" />
-        <SummaryCard label="In Progress" value={stats.in_progress} color="bg-state-working-surface border-state-working-border text-state-working" />
-        <SummaryCard label="Completed" value={stats.completed} color="bg-state-ready-surface border-state-ready-border text-state-ready" />
-        <SummaryCard label="Overdue" value={stats.overdue} color="bg-state-problem-surface border-state-problem-border text-state-problem" />
+        <SummaryCard label="Total" value={stats.total} />
+        <SummaryCard label="Pending" value={stats.pending} />
+        <SummaryCard label="In Progress" value={stats.in_progress} tone="working" />
+        <SummaryCard label="Completed" value={stats.completed} tone="ready" />
+        <SummaryCard label="Overdue" value={stats.overdue} tone="problem" />
       </div>
 
       {/* The ceiling was reached, so the table below is a PREFIX of the tasks

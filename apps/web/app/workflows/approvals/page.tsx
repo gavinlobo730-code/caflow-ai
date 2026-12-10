@@ -1,4 +1,5 @@
 "use client";
+import { FigureTile } from "@/components/ui/figure-tile";
 
 import React, { useEffect, useState, useCallback } from "react";
 import {
@@ -118,18 +119,9 @@ export default function ApprovalsPage() {
 
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-4">
-          <div className="bg-white border border-ps-border rounded-xl p-4 shadow-sm">
-            <p className="text-xs text-ps-label uppercase tracking-wide font-medium">Pending</p>
-            <p className="text-2xl font-bold text-state-attention mt-1">{pendingCount}{win?.hasMore ? "+" : ""}</p>
-          </div>
-          <div className="bg-white border border-ps-border rounded-xl p-4 shadow-sm">
-            <p className="text-xs text-ps-label uppercase tracking-wide font-medium">Overdue</p>
-            <p className="text-2xl font-bold text-state-problem mt-1">{overdueCount}{win?.hasMore ? "+" : ""}</p>
-          </div>
-          <div className="bg-white border border-ps-border rounded-xl p-4 shadow-sm">
-            <p className="text-xs text-ps-label uppercase tracking-wide font-medium">All Today</p>
-            <p className="text-2xl font-bold text-brand mt-1">{approvals.length}{win?.hasMore ? "+" : ""}</p>
-          </div>
+          <FigureTile label="Pending" value={`${pendingCount}${win?.hasMore ? "+" : ""}`} tone="attention" />
+          <FigureTile label="Overdue" value={`${overdueCount}${win?.hasMore ? "+" : ""}`} tone="problem" />
+          <FigureTile label="All Today" value={`${approvals.length}${win?.hasMore ? "+" : ""}`} tone="brand" />
         </div>
 
         {/* Filter */}
