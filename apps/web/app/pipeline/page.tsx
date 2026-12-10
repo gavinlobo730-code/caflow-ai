@@ -146,32 +146,32 @@ const STAGE_COLORS: Record<Stage, { bg: string; header: string; badge: string }>
   Lead: {
     bg: "bg-ps-bg",
     header: "bg-ps-muted border-ps-border",
-    badge: "bg-gray-100 text-ps-body",
+    badge: "bg-ps-border text-ps-body",
   },
   "Engagement Drafted": {
-    bg: "bg-violet-50",
-    header: "bg-violet-100 border-violet-200",
-    badge: "bg-violet-200 text-violet-800",
+    bg: "bg-ps-bg",
+    header: "bg-ps-muted border-ps-border",
+    badge: "bg-ps-border text-ps-body",
   },
   "Engagement Sent": {
-    bg: "bg-brand-surface",
+    bg: "bg-ps-bg",
     header: "bg-brand-surface border-brand-light",
     badge: "bg-brand-light text-brand-dark",
   },
   "Engagement Signed": {
-    bg: "bg-teal-50",
-    header: "bg-teal-100 border-teal-200",
-    badge: "bg-teal-200 text-teal-800",
+    bg: "bg-ps-bg",
+    header: "bg-state-working-surface border-state-working-border",
+    badge: "bg-state-working-hover text-state-working",
   },
   "Proposal Accepted": {
-    bg: "bg-yellow-50",
-    header: "bg-yellow-100 border-yellow-200",
-    badge: "bg-yellow-200 text-yellow-800",
+    bg: "bg-ps-bg",
+    header: "bg-state-working-surface border-state-working-border",
+    badge: "bg-state-working-hover text-state-working",
   },
   Onboarding: {
-    bg: "bg-green-50",
-    header: "bg-green-100 border-green-200",
-    badge: "bg-green-200 text-green-800",
+    bg: "bg-ps-bg",
+    header: "bg-state-ready-surface border-state-ready-border",
+    badge: "bg-state-ready-hover text-state-ready",
   },
 };
 
@@ -660,7 +660,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
       {/* Meta */}
       <div className="space-y-1.5">
         <div className="flex items-center gap-1.5 text-xs text-ps-label">
-          <span className="px-1.5 py-0.5 bg-purple-50 text-purple-700 rounded text-3xs font-medium">
+          <span className="px-1.5 py-0.5 bg-ps-muted text-ps-body rounded text-3xs font-medium">
             {lead.entityType}
           </span>
           <span className="px-1.5 py-0.5 bg-ps-bg text-ps-label rounded text-3xs font-medium">
@@ -683,7 +683,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         )}
 
         {lead.estimatedMonthlyFee > 0 && (
-          <div className="flex items-center gap-1.5 text-xs text-green-700 font-medium">
+          <div className="flex items-center gap-1.5 text-xs text-ps-ink font-medium">
             <TrendingUp size={11} className="shrink-0" />
             {formatPaise(lead.estimatedMonthlyFee)}/mo
           </div>
@@ -697,7 +697,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         {lead.nextFollowUpDate && (
           <div
             className={`flex items-center gap-1.5 text-xs font-medium ${
-              overdue ? "text-red-600" : "text-ps-label"
+              overdue ? "text-state-problem" : "text-ps-label"
             }`}
           >
             <AlertCircle size={11} className="shrink-0" />
@@ -714,7 +714,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         {lead.stage === "Onboarding" ? (
           <button
             onClick={() => onConvert(lead)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-green-700 transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-state-ready px-3 py-1.5 text-xs font-semibold text-white hover:bg-state-ready/90 transition-colors"
           >
             <UserCheck size={12} />
             Convert to Client
@@ -723,7 +723,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
           <>
             <Link
               href={`/engagements?new=1&lead_id=${lead.id}&name=${encodeURIComponent(lead.businessName || lead.name || "")}&fee_paise=${lead.estimatedMonthlyFee}&email=${encodeURIComponent(lead.email || "")}`}
-              className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-violet-50 px-3 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-100 transition-colors border border-violet-200"
+              className="w-full flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium bg-white text-brand hover:bg-brand-surface transition-colors border border-brand-light"
             >
               <FileText size={12} />
               Draft Engagement
@@ -732,7 +732,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         ) : lead.stage === "Engagement Signed" ? (
           <button
             onClick={() => onMoveNext(lead)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700 transition-colors"
+            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-brand px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-dark transition-colors"
           >
             Start Onboarding
             <ArrowRight size={12} />
@@ -740,7 +740,7 @@ function LeadCard({ lead, onEdit, onMoveNext, onConvert, onDelete }: LeadCardPro
         ) : next ? (
           <button
             onClick={() => onMoveNext(lead)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors border border-blue-200"
+            className="w-full flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium bg-white text-brand hover:bg-brand-surface transition-colors border border-brand-light"
           >
             Move to {next}
             <ArrowRight size={12} />
@@ -814,11 +814,11 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
       onClose={() => { if (!converting) onClose(); }}>
         {done ? (
           <div className="space-y-4">
-            <div className="bg-green-50 border border-green-200 rounded-lg px-4 py-3 text-sm text-green-700">
+            <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-4 py-3 text-sm text-state-ready">
               ✓ Client created successfully. Onboarding workflow started.
             </div>
             {warnings.length > 0 && (
-              <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 text-xs text-amber-800 space-y-1">
+              <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 text-xs text-state-attention space-y-1">
                 <p className="font-semibold">Completed with warnings:</p>
                 <ul className="list-disc list-inside space-y-0.5">
                   {warnings.map((w, i) => (
@@ -848,7 +848,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
               <Link
                 href={`/clients/${done}/lifecycle/`}
                 onClick={onClose}
-                className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 text-center"
+                className="flex-1 rounded-lg bg-state-ready px-4 py-2 text-sm font-semibold text-white hover:bg-state-ready/90 text-center"
               >
                 View Onboarding
               </Link>
@@ -866,7 +866,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
                   value={pan}
                   onChange={(e) => setPan(e.target.value.toUpperCase())}
                   maxLength={10}
-                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-green-500 uppercase"
+                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-brand uppercase"
                   placeholder="AAAAA9999A"
                 />
               </div>
@@ -876,7 +876,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   maxLength={15}
-                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-green-500 uppercase"
+                  className="w-full mt-1 px-3 py-2 text-sm border border-ps-border rounded-lg text-ps-ink font-mono focus:outline-none focus:ring-2 focus:ring-brand uppercase"
                   placeholder="22AAAAA0000A1ZC"
                 />
               </div>
@@ -893,7 +893,7 @@ function ConvertModal({ lead, onClose, onConverted }: ConvertModalProps) {
               <Button variant="plain" size="none" spinner={false}
                 onClick={handleConvert}
                 disabled={converting}
-                className="flex-1 rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+                className="flex-1 rounded-lg bg-state-ready px-4 py-2 text-sm font-semibold text-white hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
               >
                 {converting ? "Converting…" : "Convert to Client"}
               </Button>
@@ -1041,13 +1041,13 @@ export default function PipelinePage() {
         <div className="bg-white rounded-lg border border-ps-border px-4 py-3">
           <p className="text-xs text-ps-label">Total Leads</p>
           <p className="text-xl font-bold text-ps-ink mt-0.5">
-            <Users size={14} className="inline mr-1 text-blue-500" />
+            <Users size={14} className="inline mr-1 text-brand" />
             {totalLeads}{leadsCapped ? "+" : ""}
           </p>
         </div>
         <div className="bg-white rounded-lg border border-ps-border px-4 py-3">
           <p className="text-xs text-ps-label">Est. MRR (if all convert)</p>
-          <p className="text-xl font-bold text-green-700 mt-0.5">
+          <p className="text-xl font-bold text-ps-ink mt-0.5">
             {formatPaise(estimatedMRRPaise)}
           </p>
         </div>
@@ -1089,7 +1089,7 @@ export default function PipelinePage() {
           </div>
           <button
             onClick={() => setLoadError(null)}
-            className="text-red-400 hover:text-red-600 shrink-0"
+            className="text-state-problem shrink-0"
             aria-label="Dismiss"
           >
             <X size={14} />

@@ -291,7 +291,14 @@ const HEX_BUDGET = 0;
 // was 2.8:1); the access grid's "set for this person" cell is the attention fill, so its white tick reads (3:1 is the
 // floor for a mark that is not text, and orange-500 was under it) and the legend's word "amber" stays true; the stat tiles'
 // icon boxes and a member's avatar are the brand, not four gradients; a destructive action is `problem`.
-const NAMED_COLOUR_BUDGET = 1317;
+// 1,317 → 1,214 ON 10-12-2026, the pipeline board (51 sites) and a client's Lifecycle tab (52 sites), POST-A-143. The
+// pipeline's six stage columns were six unrelated colours; a stage is now said once on one ladder, a lead and a draft grey,
+// sent the brand, signed and accepted `working`, onboarding `ready`, and every column body is the page's own grey so only
+// the header carries the stage; an entity type is a category in one quiet chip; "Convert to Client" is `ready` with white,
+// "Start Onboarding" the brand fill, and the two quiet actions the brand outline; an estimated fee is ink, because a figure
+// nobody has billed is not a colour of money arriving. A lifecycle task goes pending (grey), in progress (`working`), done
+// (`ready`), skipped (`done`'s settled grey), and its progress bar is the solid green with no words on it.
+const NAMED_COLOUR_BUDGET = 1214;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

@@ -78,10 +78,10 @@ interface ApiResponse<T> {
 }
 
 const TASK_STATUS_COLORS: Record<string, string> = {
-  pending:     "bg-gray-100 text-gray-600",
-  in_progress: "bg-blue-100 text-blue-700",
-  done:        "bg-green-100 text-green-700",
-  skipped:     "bg-gray-100 text-gray-500",
+  pending:     "bg-ps-muted text-ps-label",
+  in_progress: "bg-state-working-surface text-state-working",
+  done:        "bg-state-ready-surface text-state-ready",
+  skipped:     "bg-state-done-surface text-state-done",
 };
 
 const RENEWAL_STATUS_COLORS: Record<string, string> = {
@@ -323,10 +323,10 @@ export default function ClientLifecyclePage() {
       <div>
         <h2 className="text-sm font-semibold text-brand mb-3">
           Onboarding Workflows
-          <span className="ml-2 text-xs text-gray-500 font-normal">({workflows.length})</span>
+          <span className="ml-2 text-xs text-ps-hint font-normal">({workflows.length})</span>
         </h2>
         {workflows.length === 0 ? (
-          <Card className="bg-white border border-gray-200">
+          <Card className="bg-white border border-ps-border">
             <EmptyState
               title="No onboarding workflows yet"
               description="Start the standard 10-step onboarding checklist for this client and tick the steps off as they are done."
@@ -344,16 +344,16 @@ export default function ClientLifecyclePage() {
             const done = tasks.filter((t) => t.status === "done" || t.status === "skipped").length;
             const pct = tasks.length > 0 ? Math.round((done / tasks.length) * 100) : 0;
             return (
-              <Card key={wf.id} className="bg-white border border-gray-200 mb-3">
+              <Card key={wf.id} className="bg-white border border-ps-border mb-3">
                 <CardContent className="p-5">
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       {wf.status === "completed"
-                        ? <CheckCircle size={16} className="text-green-400" />
+                        ? <CheckCircle size={16} className="text-state-ready" />
                         : wf.status === "cancelled"
-                        ? <X size={16} className="text-gray-400" />
-                        : <Clock size={16} className="text-amber-400" />}
-                      <span className={`text-sm font-medium ${wf.status === "cancelled" ? "text-gray-500" : "text-gray-800"}`}>
+                        ? <X size={16} className="text-ps-hint" />
+                        : <Clock size={16} className="text-state-attention" />}
+                      <span className={`text-sm font-medium ${wf.status === "cancelled" ? "text-ps-hint" : "text-ps-ink"}`}>
                         {wf.status === "completed"
                           ? "Onboarding Completed"
                           : wf.status === "cancelled"
@@ -362,9 +362,9 @@ export default function ClientLifecyclePage() {
                       </span>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-xs text-gray-500">{done}/{tasks.length} tasks</span>
-                      <div className="w-24 h-1.5 bg-gray-200 rounded-full overflow-hidden">
-                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${pct}%` }} />
+                      <span className="text-xs text-ps-hint">{done}/{tasks.length} tasks</span>
+                      <div className="w-24 h-1.5 bg-ps-border rounded-full overflow-hidden">
+                        <div className="h-full bg-state-ready-solid rounded-full" style={{ width: `${pct}%` }} />
                       </div>
                       {wf.status === "in_progress" && (
                         <Button variant="plain" size="none" spinner={false}
@@ -382,8 +382,8 @@ export default function ClientLifecyclePage() {
                       {tasks
                         .sort((a, b) => a.sort_order - b.sort_order)
                         .map((task) => (
-                          <div key={task.id} className="flex items-center justify-between px-3 py-2 rounded-md bg-gray-50">
-                            <span className={`text-xs ${task.status === "done" || task.status === "skipped" ? "text-gray-400 line-through" : "text-gray-700"}`}>
+                          <div key={task.id} className="flex items-center justify-between px-3 py-2 rounded-md bg-ps-bg">
+                            <span className={`text-xs ${task.status === "done" || task.status === "skipped" ? "text-ps-hint line-through" : "text-ps-body"}`}>
                               {task.task_name}
                             </span>
                             {task.status !== "done" && task.status !== "skipped" ? (
@@ -394,7 +394,7 @@ export default function ClientLifecyclePage() {
                                 Mark Done
                               </Button>
                             ) : (
-                              <Badge className={`text-3xs ${TASK_STATUS_COLORS[task.status] ?? "bg-gray-100 text-gray-600"}`}>
+                              <Badge className={`text-3xs ${TASK_STATUS_COLORS[task.status] ?? "bg-ps-muted text-ps-label"}`}>
                                 {task.status}
                               </Badge>
                             )}
@@ -402,7 +402,7 @@ export default function ClientLifecyclePage() {
                         ))}
                     </div>
                   )}
-                  <p className="text-2xs text-gray-500 mt-3">Started {formatDate(wf.created_at)}</p>
+                  <p className="text-2xs text-ps-hint mt-3">Started {formatDate(wf.created_at)}</p>
                 </CardContent>
               </Card>
             );
@@ -415,7 +415,7 @@ export default function ClientLifecyclePage() {
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-sm font-semibold text-brand">
             Renewals
-            <span className="ml-2 text-xs text-gray-500 font-normal">({renewals.length})</span>
+            <span className="ml-2 text-xs text-ps-hint font-normal">({renewals.length})</span>
           </h2>
           <button
             onClick={() => { renewalRefusal.clear(); setRenewalModal(true); }}
@@ -424,17 +424,17 @@ export default function ClientLifecyclePage() {
             <Plus size={12} /> Add Renewal
           </button>
         </div>
-        <Card className="bg-white border border-gray-200">
+        <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">
             {renewals.length === 0 ? (
               <div className="py-10 text-center">
-                <p className="text-sm text-gray-500">No renewals tracked</p>
+                <p className="text-sm text-ps-hint">No renewals tracked</p>
               </div>
             ) : (
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-gray-500 border-b border-gray-200">
+                    <tr className="text-xs text-ps-hint border-b border-ps-border">
                       <th className="px-5 py-3 text-left font-medium">Service</th>
                       <th className="px-3 py-3 text-left font-medium">FY</th>
                       <th className="px-3 py-3 text-left font-medium">Renewal Date</th>
@@ -444,13 +444,13 @@ export default function ClientLifecyclePage() {
                   </thead>
                   <tbody className="divide-y divide-ps-border">
                     {renewals.map((r) => (
-                      <tr key={r.id} className="hover:bg-gray-50">
-                        <td className="px-5 py-3 text-gray-800 text-xs font-medium">{r.service_type ?? "—"}</td>
-                        <td className="px-3 py-3 text-gray-500 text-xs">{r.financial_year}</td>
-                        <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(r.renewal_date)}</td>
-                        <td className="px-3 py-3 text-gray-700 text-xs">{paiseToCurrency(r.fee_paise ?? 0)}</td>
+                      <tr key={r.id} className="hover:bg-ps-bg">
+                        <td className="px-5 py-3 text-ps-ink text-xs font-medium">{r.service_type ?? "—"}</td>
+                        <td className="px-3 py-3 text-ps-hint text-xs">{r.financial_year}</td>
+                        <td className="px-3 py-3 text-ps-hint text-xs">{formatDate(r.renewal_date)}</td>
+                        <td className="px-3 py-3 text-ps-body text-xs">{paiseToCurrency(r.fee_paise ?? 0)}</td>
                         <td className="px-3 py-3">
-                          <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-gray-100 text-gray-600"}`}>
+                          <Badge className={`text-3xs ${RENEWAL_STATUS_COLORS[r.status] ?? "bg-ps-muted text-ps-label"}`}>
                             {r.status}
                           </Badge>
                         </td>
@@ -470,7 +470,7 @@ export default function ClientLifecyclePage() {
         // Cancel are held while its own request is out.
         <Modal title="Add Renewal" maxWidthClass="max-w-md" onClose={() => { if (!actionInFlight) setRenewalModal(false); }}
           footer={<>
-            <button disabled={actionInFlight} onClick={() => setRenewalModal(false)} className="flex-1 text-sm text-gray-600 border border-gray-200 py-2 rounded-md hover:bg-gray-50 disabled:opacity-50">Cancel</button>
+            <button disabled={actionInFlight} onClick={() => setRenewalModal(false)} className="flex-1 text-sm text-ps-label border border-ps-border py-2 rounded-md hover:bg-ps-bg disabled:opacity-50">Cancel</button>
             <Button variant="plain" size="none" spinner={false}
               onClick={handleSaveRenewal}
               disabled={actionInFlight || !renewalForm.service_type || !renewalForm.financial_year}
@@ -481,42 +481,42 @@ export default function ClientLifecyclePage() {
           </>}>
         <div className="space-y-3">
           <div>
-            <label className="text-xs text-gray-600">Service Type *</label>
+            <label className="text-xs text-ps-label">Service Type *</label>
             <input aria-label="Service Type"
               value={renewalForm.service_type}
               onChange={(e) => setRenewalForm({ ...renewalForm, service_type: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="e.g. GST Filing, ITR, Audit"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600">Financial Year *</label>
+            <label className="text-xs text-ps-label">Financial Year *</label>
             <input aria-label="Financial Year"
               value={renewalForm.financial_year}
               onChange={(e) => setRenewalForm({ ...renewalForm, financial_year: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="e.g. 2025-26"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600">Renewal Date</label>
+            <label className="text-xs text-ps-label">Renewal Date</label>
             <DateInput
               aria-label="Renewal date"
               value={renewalForm.renewal_date}
               financialYear={renewalForm.financial_year || undefined}
               onChange={(v) => setRenewalForm({ ...renewalForm, renewal_date: v })}
               onStateChange={renewalDates.watch("renewal", "Renewal date")}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
             />
           </div>
           <div>
-            <label className="text-xs text-gray-600">Value (₹)</label>
+            <label className="text-xs text-ps-label">Value (₹)</label>
             <input aria-label="Value (₹)"
               type="text"
               inputMode="decimal"
               value={renewalForm.value_paise}
               onChange={(e) => setRenewalForm({ ...renewalForm, value_paise: e.target.value })}
-              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-gray-300 rounded-md text-gray-900 focus:outline-none focus:ring-2 focus:ring-brand"
+              className="w-full mt-1 px-3 py-2 text-sm bg-white border border-ps-border-strong rounded-md text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
               placeholder="e.g. 15000"
             />
           </div>
