@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { useTabInView } from "@/lib/ui/tabInView";
 import { RefreshCw } from "lucide-react";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { useEngagementId } from "../_engagementId";
@@ -118,6 +119,9 @@ export default function SchedulesPage() {
   const engagementId = useEngagementId();
 
   const [tab, setTab] = useState<ScheduleType>("cash_bank");
+  // On a phone the tab strip scrolls; keep the open tab in view (the strip moves, never the page).
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useTabInView(tabStrip, tab);
   const [scheduleData, setScheduleData] = useState<Record<ScheduleType, ScheduleData | null>>({
     cash_bank: null,
     receivables: null,
@@ -163,11 +167,11 @@ export default function SchedulesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Tab bar */}
-      <div className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit">
           {SCHEDULE_TABS.map((t) => (
             <button
-              key={t.id}
+              key={t.id} data-active={tab === t.id}
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"

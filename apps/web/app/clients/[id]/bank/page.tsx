@@ -20,7 +20,8 @@
  * is its own file under components/banking/. The chart of accounts is loaded
  * once here because Entries and Rules both read it.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTabInView } from "@/lib/ui/tabInView";
 import { useSearchParams } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -45,6 +46,9 @@ const TABS: { id: BankTab; label: string; title: string }[] = [
 export default function BankPage() {
   const { clientId } = useClientNav();
   const [tab, setTab] = useState<BankTab>("entries");
+  // On a phone the tab strip scrolls; keep the open tab in view (the strip moves, never the page).
+  const tabStrip = useRef<HTMLDivElement>(null);
+  useTabInView(tabStrip, tab);
   const [accounts, setAccounts] = useState<Account[]>([]);
   // BANK-23. The Reconcile tab's "Not yet passed" bucket names lines that are on
   // the statement and not in the books; the work to clear them is on Entries, so
@@ -105,10 +109,10 @@ export default function BankPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-bg rounded-lg p-1 w-fit" role="tablist" aria-label="Bank">
           {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} title={t.title}
+            <button key={t.id} data-active={tab === t.id} role="tab" aria-selected={tab === t.id} title={t.title}
               onClick={() => setTab(t.id)}
               className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                 tab === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"}`}>

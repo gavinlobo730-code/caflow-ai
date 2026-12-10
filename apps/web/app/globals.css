@@ -188,7 +188,21 @@ body {
       and leaves it zoomed, so every 12-pixel box in the product (most of
       them) threw the page off the screen at the first tap. `pointer: coarse`
       as well as the width, so a narrow window on a laptop is not affected;
-      `!important` because the size it replaces is a class on every box. */
+      `!important` because the size it replaces is a class on every box.
+
+   3. A LIST IS ONE CARD PER ROW ON A PHONE (`table.ps-cards`, the shared list
+      table). Below 640px a list of invoices, bills, entries or tasks was a
+      table cut off at the right, its amount and status a swipe away. Each row
+      is now a card: its title is the row's first column, or the column the
+      list marks `cardTitle`; every other column sits under its own heading
+      (the cell's `data-label`, the column heading's words) two to a line; the
+      row's tick box is in the card's corner and its buttons along the foot,
+      each at least 32 pixels square for a finger. The headings become a row of
+      "Sort by" buttons, the same buttons as before (only a sortable heading is
+      shown), with "Select all" at the end where the list has ticks. A tablet
+      keeps the table. The DOM is the one the laptop gets, so a click, a key
+      and what a screen reader says are unchanged.
+      `the-long-lists-fit-a-phone.test.ts` holds the marks the rules read. */
 @media screen and (max-width: 1023.98px) {
   table.ps-stack { display: block; min-width: 0; }
   table.ps-stack > thead {
@@ -216,6 +230,57 @@ body {
   }
   table.ps-stack > tbody > tr > td[data-stack="remove"]:empty { display: none; }
   table.ps-stack > tbody > tr > td[data-stack="remove"] button { padding: 0.5rem; margin: -0.5rem; }
+}
+@media screen and (max-width: 639.98px) {
+  table.ps-cards { display: block; }
+  table.ps-cards > thead { display: block; position: static; }
+  table.ps-cards:not([data-sortable]):not([data-bulk]) > thead { display: none; }
+  table.ps-cards > thead > tr {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; padding: 0.625rem 0.75rem;
+  }
+  table.ps-cards[data-sortable] > thead > tr::before {
+    content: "Sort by"; margin-right: 0.125rem;
+    @apply text-2xs font-semibold text-ps-hint;
+  }
+  table.ps-cards > thead > tr > th { display: none; }
+  table.ps-cards > thead > tr > th[data-sortable] {
+    display: inline-flex; position: static; width: auto !important; min-width: 0 !important;
+    padding: 0.375rem 0.625rem; border-width: 1px; border-radius: 9999px;
+    @apply border-ps-border bg-white text-ps-label;
+  }
+  table.ps-cards > thead > tr > th[data-sortable][aria-sort="ascending"],
+  table.ps-cards > thead > tr > th[data-sortable][aria-sort="descending"] { @apply border-ps-hint text-ps-ink; }
+  table.ps-cards > thead > tr > th[data-card="select"] {
+    display: inline-flex; align-items: center; gap: 0.5rem; width: auto; padding: 0.375rem 0;
+    order: 99; margin-left: auto; @apply text-ps-label;
+  }
+  table.ps-cards > tbody { display: block; }
+  table.ps-cards > tbody > tr {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 0.75rem; row-gap: 0.5rem; padding: 0.75rem; position: relative;
+  }
+  table.ps-cards[data-bulk] > tbody > tr:not([data-card="detail"]) { padding-left: 2.5rem; }
+  table.ps-cards > tbody > tr > td { display: block; position: static; min-width: 0; padding: 0; text-align: left; }
+  table.ps-cards > tbody > tr > td[data-card="select"] { position: absolute; left: 0.75rem; top: 0.75rem; }
+  table.ps-cards input[type="checkbox"] { width: 1.125rem; height: 1.125rem; }
+  table.ps-cards > tbody > tr > td[data-card="title"] {
+    grid-column: 1 / -1; order: -1; @apply text-sm font-semibold text-ps-ink;
+  }
+  table.ps-cards > thead > tr > th[data-sortable] > span { flex-direction: row; }
+  table.ps-cards > tbody > tr > td[data-label]::before {
+    content: attr(data-label); display: block; margin-bottom: 0.125rem;
+    @apply text-2xs font-semibold text-ps-hint;
+  }
+  table.ps-cards > tbody > tr > td[data-card="actions"] {
+    grid-column: 1 / -1; text-align: right; padding-top: 0.5rem; border-top-width: 1px;
+    @apply border-ps-border;
+  }
+  table.ps-cards > tbody > tr > td[data-card="actions"]:empty { display: none; }
+  table.ps-cards > tbody > tr > td[data-card="actions"] :is(button, a):not([data-row-menu] *) {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 2rem; min-height: 2rem;
+  }
+  table.ps-cards > tbody > tr[data-card="detail"] { display: block; padding: 0 0.75rem 0.75rem; }
+  table.ps-cards > tbody > tr[data-card="detail"] > td { display: block; padding: 0; }
 }
 @media screen and (min-width: 640px) and (max-width: 1023.98px) {
   table.ps-stack > tbody > tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
