@@ -298,12 +298,12 @@ function AuditLogContent() {
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
+      {/* Header. On a phone the two buttons go below the title, which they squeezed to a word or two a line (POST-B-280). */}
+      <div className="flex items-center gap-3 max-md:flex-wrap">
         <Link href="/settings" aria-label="Back to settings" className="text-ps-hint hover:text-ps-label">
           <ChevronLeft size={18} />
         </Link>
-        <div className="flex-1">
+        <div className="flex-1 max-md:min-w-[12rem]">
           <PageHeader
             icon={<ShieldCheck size={16} className="text-blue-600" />}
             title="Audit Log"

@@ -134,9 +134,9 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
     <div className="space-y-4">
       {/* ── Against last month ─────────────────────────────────────────── */}
       <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden">
-        <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2">
+        <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
           <TrendingUp size={14} className="text-ps-label" />
-          <div className="min-w-0">
+          <div className="min-w-0 max-sm:basis-[calc(100%-1.5rem)]">
             <h3 className="font-semibold text-ps-ink text-sm">Against last month</h3>
             <p className="text-xs text-ps-label">
               {variance?.comparable
@@ -255,9 +255,9 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
       {/* ── What each department costs ─────────────────────────────────── */}
       {departments && (departments.rows ?? []).length > 0 && (
         <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden">
-          <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2">
+          <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
             <Building2 size={14} className="text-ps-label" />
-            <div className="min-w-0">
+            <div className="min-w-0 max-sm:basis-[calc(100%-1.5rem)]">
               <h3 className="font-semibold text-ps-ink text-sm">Cost by department</h3>
               <p className="text-xs text-ps-label">
                 Gross plus the employer&apos;s own contributions — two debits, shown apart
@@ -322,9 +322,9 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
       )}
       {advice && (
         <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden">
-          <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2">
+          <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
             <Banknote size={14} className="text-ps-label" />
-            <div className="min-w-0">
+            <div className="min-w-0 max-sm:basis-[calc(100%-1.5rem)]">
               <h3 className="font-semibold text-ps-ink text-sm">Bank payment advice</h3>
               <p className="text-xs text-ps-label">
                 {advice.payable_count} employee{advice.payable_count === 1 ? "" : "s"}

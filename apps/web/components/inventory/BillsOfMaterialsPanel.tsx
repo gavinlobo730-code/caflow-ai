@@ -116,9 +116,9 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
 
   return (
     <section className="bg-ps-surface border border-ps-border rounded-xl overflow-hidden" aria-labelledby="recipes-heading">
-      <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2">
+      <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center gap-2 max-sm:flex-wrap">
         <ListTree size={14} className="text-ps-label" />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.5rem)]">
           <h3 id="recipes-heading" className="font-semibold text-ps-ink text-sm">Recipes (bills of materials)</h3>
           <p className="text-xs text-ps-label">
             What each finished good is made of. A recipe values nothing and posts nothing.
