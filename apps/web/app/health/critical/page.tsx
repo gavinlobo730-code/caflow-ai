@@ -63,26 +63,28 @@ export default function CriticalClientsPage() {
       ) : (
         <Card className="bg-white border-gray-200 shadow-sm">
           <CardContent className="p-0">
-            <table className="w-full text-sm">
-              <thead><tr className="text-xs text-gray-500 border-b border-gray-200">
-                <th className="px-5 py-3 text-left font-medium">Client</th>
-                <th className="px-3 py-3 text-left font-medium">Score</th>
-                <th className="px-3 py-3 text-left font-medium">Grade</th>
-                <th className="px-3 py-3 text-left font-medium">Last Calculated</th>
-                <th className="px-3 py-3 text-left font-medium"></th>
-              </tr></thead>
-              <tbody className="divide-y divide-ps-border">
-                {clients.map((c) => (
-                  <tr key={c.id} className="hover:bg-brand-light/10">
-                    <td className="px-5 py-3 text-gray-800 text-xs font-medium">{c.client_name ?? c.client_id.slice(0,12)}</td>
-                    <td className="px-3 py-3"><span className={`font-bold ${scoreTextClass(c.overall_score)}`}>{c.overall_score}</span><span className="text-xs text-gray-400">/100</span></td>
-                    <td className="px-3 py-3"><Badge className={`text-3xs ${gradeBadgeClass(gradeOf(c.health_grade, c.overall_score))}`}>{gradeOf(c.health_grade, c.overall_score)}</Badge></td>
-                    <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(c.last_calculated_at)}</td>
-                    <td className="px-3 py-3"><Link href={`/health/${c.client_id}`} className="text-xs text-brand hover:text-brand/70 hover:underline">View →</Link></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ps-table-scroll">
+              <table className="w-full text-sm">
+                <thead><tr className="text-xs text-gray-500 border-b border-gray-200">
+                  <th className="px-5 py-3 text-left font-medium">Client</th>
+                  <th className="px-3 py-3 text-left font-medium">Score</th>
+                  <th className="px-3 py-3 text-left font-medium">Grade</th>
+                  <th className="px-3 py-3 text-left font-medium">Last Calculated</th>
+                  <th className="px-3 py-3 text-left font-medium"></th>
+                </tr></thead>
+                <tbody className="divide-y divide-ps-border">
+                  {clients.map((c) => (
+                    <tr key={c.id} className="hover:bg-brand-light/10">
+                      <td className="px-5 py-3 text-gray-800 text-xs font-medium">{c.client_name ?? c.client_id.slice(0,12)}</td>
+                      <td className="px-3 py-3"><span className={`font-bold ${scoreTextClass(c.overall_score)}`}>{c.overall_score}</span><span className="text-xs text-gray-400">/100</span></td>
+                      <td className="px-3 py-3"><Badge className={`text-3xs ${gradeBadgeClass(gradeOf(c.health_grade, c.overall_score))}`}>{gradeOf(c.health_grade, c.overall_score)}</Badge></td>
+                      <td className="px-3 py-3 text-gray-500 text-xs">{formatDate(c.last_calculated_at)}</td>
+                      <td className="px-3 py-3"><Link href={`/health/${c.client_id}`} className="text-xs text-brand hover:text-brand/70 hover:underline">View →</Link></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </CardContent>
         </Card>
       )}

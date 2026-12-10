@@ -363,49 +363,51 @@ export default function ClientRelatedPartiesPage() {
                 }
               />
             ) : (
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
-                    <th className="px-5 py-2.5 font-medium">Entity</th>
-                    <th className="px-3 py-2.5 font-medium">PAN</th>
-                    <th className="px-3 py-2.5 font-medium">Role</th>
-                    <th className="px-3 py-2.5 font-medium text-right">Holding</th>
-                    <th className="px-3 py-2.5 font-medium">From</th>
-                    <th className="px-3 py-2.5 font-medium" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {roles.map((r) => (
-                    <tr key={r.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3 text-ps-ink font-medium">
-                        {r.entity_name ?? "(unnamed entity)"}
-                        {r.entity_type && (
-                          <span className="ml-2 text-3xs text-gray-500">{r.entity_type}</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-3 font-mono text-gray-600">{r.pan ?? "—"}</td>
-                      <td className="px-3 py-3">
-                        <Badge className="bg-gray-100 text-gray-700 text-3xs">{r.role}</Badge>
-                      </td>
-                      <td className="px-3 py-3 text-right tabular-nums text-gray-700">
-                        {r.ownership_percent === null ? "—" : `${r.ownership_percent}%`}
-                      </td>
-                      <td className="px-3 py-3 text-gray-500">{formatDate(r.effective_from)}</td>
-                      <td className="px-3 py-3 text-right">
-                        <Button variant="plain" size="none"
-                          onClick={() => handleRemoveRole(r.id)}
-                          disabled={actionInFlight}
-                          title="Remove this role"
-                          aria-label={`Remove ${r.entity_name ?? "entity"} as ${r.role}`}
-                          className="text-ps-hint hover:text-state-problem transition-colors disabled:opacity-40"
-                        >
-                          <Trash2 size={13} />
-                        </Button>
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                      <th className="px-5 py-2.5 font-medium">Entity</th>
+                      <th className="px-3 py-2.5 font-medium">PAN</th>
+                      <th className="px-3 py-2.5 font-medium">Role</th>
+                      <th className="px-3 py-2.5 font-medium text-right">Holding</th>
+                      <th className="px-3 py-2.5 font-medium">From</th>
+                      <th className="px-3 py-2.5 font-medium" />
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {roles.map((r) => (
+                      <tr key={r.id} className="hover:bg-gray-50">
+                        <td className="px-5 py-3 text-ps-ink font-medium">
+                          {r.entity_name ?? "(unnamed entity)"}
+                          {r.entity_type && (
+                            <span className="ml-2 text-3xs text-gray-500">{r.entity_type}</span>
+                          )}
+                        </td>
+                        <td className="px-3 py-3 font-mono text-gray-600">{r.pan ?? "—"}</td>
+                        <td className="px-3 py-3">
+                          <Badge className="bg-gray-100 text-gray-700 text-3xs">{r.role}</Badge>
+                        </td>
+                        <td className="px-3 py-3 text-right tabular-nums text-gray-700">
+                          {r.ownership_percent === null ? "—" : `${r.ownership_percent}%`}
+                        </td>
+                        <td className="px-3 py-3 text-gray-500">{formatDate(r.effective_from)}</td>
+                        <td className="px-3 py-3 text-right">
+                          <Button variant="plain" size="none"
+                            onClick={() => handleRemoveRole(r.id)}
+                            disabled={actionInFlight}
+                            title="Remove this role"
+                            aria-label={`Remove ${r.entity_name ?? "entity"} as ${r.role}`}
+                            className="text-ps-hint hover:text-state-problem transition-colors disabled:opacity-40"
+                          >
+                            <Trash2 size={13} />
+                          </Button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -420,38 +422,40 @@ export default function ClientRelatedPartiesPage() {
           </h2>
           <Card>
             <CardContent className="p-0">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
-                    <th className="px-5 py-2.5 font-medium">Match</th>
-                    {/* Not "PAN": the match may be on a GSTIN, a name or an
-                        email, and the Match column beside it says which. */}
-                    <th className="px-3 py-2.5 font-medium">Matched on</th>
-                    <th className="px-3 py-2.5 font-medium">Other client</th>
-                    <th className="px-3 py-2.5 font-medium">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {matches.map((m) => (
-                    <tr key={m.id} className="hover:bg-gray-50">
-                      <td className="px-5 py-3">
-                        <Badge className="bg-state-attention-surface text-state-attention text-3xs">
-                          {m.match_type.toUpperCase()}
-                        </Badge>
-                      </td>
-                      <td className="px-3 py-3 text-gray-700 font-mono">{m.match_value ?? "—"}</td>
-                      <td className="px-3 py-3 text-gray-500">
-                        {(m.client_id_a === clientId ? m.client_id_b : m.client_id_a).slice(0, 8)}…
-                      </td>
-                      <td className="px-3 py-3">
-                        <Badge className="bg-state-attention-surface text-state-attention text-3xs">
-                          {m.reviewed ? (m.is_confirmed ? "Confirmed" : "Dismissed") : "Pending"}
-                        </Badge>
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs">
+                  <thead>
+                    <tr className="text-left text-3xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
+                      <th className="px-5 py-2.5 font-medium">Match</th>
+                      {/* Not "PAN": the match may be on a GSTIN, a name or an
+                          email, and the Match column beside it says which. */}
+                      <th className="px-3 py-2.5 font-medium">Matched on</th>
+                      <th className="px-3 py-2.5 font-medium">Other client</th>
+                      <th className="px-3 py-2.5 font-medium">Status</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {matches.map((m) => (
+                      <tr key={m.id} className="hover:bg-gray-50">
+                        <td className="px-5 py-3">
+                          <Badge className="bg-state-attention-surface text-state-attention text-3xs">
+                            {m.match_type.toUpperCase()}
+                          </Badge>
+                        </td>
+                        <td className="px-3 py-3 text-gray-700 font-mono">{m.match_value ?? "—"}</td>
+                        <td className="px-3 py-3 text-gray-500">
+                          {(m.client_id_a === clientId ? m.client_id_b : m.client_id_a).slice(0, 8)}…
+                        </td>
+                        <td className="px-3 py-3">
+                          <Badge className="bg-state-attention-surface text-state-attention text-3xs">
+                            {m.reviewed ? (m.is_confirmed ? "Confirmed" : "Dismissed") : "Pending"}
+                          </Badge>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </CardContent>
           </Card>
         </div>

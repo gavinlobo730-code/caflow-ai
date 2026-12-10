@@ -541,61 +541,63 @@ function DirectorsTab({ clientId }: { clientId: string }) {
       {kycError && <p role="alert" className="text-xs text-state-problem">{kycError}</p>}
 
       {loading ? <TableSkeleton cols={6} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">DIN</th>
-              <th className="px-3 py-2 border-b">Name</th>
-              <th className="px-3 py-2 border-b">Designation</th>
-              <th className="px-3 py-2 border-b">Appointment</th>
-              <th className="px-3 py-2 border-b">KYC</th>
-              <th className="px-3 py-2 border-b">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                <td className="px-3 py-2 font-mono text-xs">{r.din as string}</td>
-                <td className="px-3 py-2">{r.director_name as string}</td>
-                <td className="px-3 py-2 text-xs">{r.designation as string}</td>
-                <td className="px-3 py-2 text-xs">{formatDate(r.date_of_appointment as string | null)}</td>
-                <td className="px-3 py-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS[r.kyc_status as string] ?? ""}`}>
-                    {r.kyc_status as string}
-                  </span>
-                </td>
-                <td className="px-3 py-2">
-                  {r.kyc_status !== "active" && mayWrite && (
-                    <Button variant="plain" size="none" onClick={() => updateKYC(r.id as string, "active")}
-                      className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
-                      Mark KYC Active
-                    </Button>
-                  )}
-                </td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">DIN</th>
+                <th className="px-3 py-2 border-b">Name</th>
+                <th className="px-3 py-2 border-b">Designation</th>
+                <th className="px-3 py-2 border-b">Appointment</th>
+                <th className="px-3 py-2 border-b">KYC</th>
+                <th className="px-3 py-2 border-b">Actions</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={6}>
-                <EmptyState
-                  className="py-8"
-                  title="No directors added"
-                  description="Record each director with their DIN, PAN and KYC status."
-                  action={
-                    <EmptyStateActions>
-                      <EmptyStateAction requires={["mca", "write"]} label="Add Director"
-                        onClick={openForm} />
-                    </EmptyStateActions>
-                  }
-                />
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  <td className="px-3 py-2 font-mono text-xs">{r.din as string}</td>
+                  <td className="px-3 py-2">{r.director_name as string}</td>
+                  <td className="px-3 py-2 text-xs">{r.designation as string}</td>
+                  <td className="px-3 py-2 text-xs">{formatDate(r.date_of_appointment as string | null)}</td>
+                  <td className="px-3 py-2">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS[r.kyc_status as string] ?? ""}`}>
+                      {r.kyc_status as string}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2">
+                    {r.kyc_status !== "active" && mayWrite && (
+                      <Button variant="plain" size="none" onClick={() => updateKYC(r.id as string, "active")}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
+                        Mark KYC Active
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={6}>
+                  <EmptyState
+                    className="py-8"
+                    title="No directors added"
+                    description="Record each director with their DIN, PAN and KYC status."
+                    action={
+                      <EmptyStateActions>
+                        <EmptyStateAction requires={["mca", "write"]} label="Add Director"
+                          onClick={openForm} />
+                      </EmptyStateActions>
+                    }
+                  />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -914,63 +916,65 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
       {statusError && <p role="alert" className="text-xs text-state-problem">{statusError}</p>}
 
       {loading ? <TableSkeleton cols={5} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Form</th>
-              <th className="px-3 py-2 border-b">FY</th>
-              <th className="px-3 py-2 border-b">Due Date</th>
-              <th className="px-3 py-2 border-b">Status</th>
-              <th className="px-3 py-2 border-b">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                <td className="px-3 py-2 font-medium">{r.form_type as string}</td>
-                <td className="px-3 py-2">{r.financial_year as string ?? "—"}</td>
-                <td className="px-3 py-2 text-xs">{formatDate(r.due_date as string | null)}</td>
-                <td className="px-3 py-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${FILING_STATUS_COLORS[r.status as string] ?? ""}`}>
-                    {(r.status as string)?.replace("_", " ")}
-                  </span>
-                </td>
-                <td className="px-3 py-2 space-x-2">
-                  {r.status === "not_started" && mayWrite && (
-                    <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "in_progress")}
-                      className="text-xs px-2 py-0.5 border rounded hover:bg-ps-muted">Start</Button>
-                  )}
-                  {r.status === "in_progress" && permissionsRead && !mayApprove && (
-                    <span className="text-xs text-ps-label">Recording the filing needs permission to approve MCA filings, so the button is not shown to you</span>
-                  )}
-                  {r.status === "in_progress" && mayApprove && (
-                    <button onClick={() => openConfirmFiling(r)}
-                      className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
-                      Mark Filed (CA)
-                    </button>
-                  )}
-                  {/* Annual forms not yet filed, and only where the server
-                      says the walk-through exists — the dead-control rule. */}
-                  {category === "annual" && r.status !== "filed" &&
-                    demoFlows.includes("mca") && demoForms.includes(r.form_type as string) && (
-                    <button onClick={() => setDemo({ id: r.id as string })}
-                      className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                      File (demo)
-                    </button>
-                  )}
-                </td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Form</th>
+                <th className="px-3 py-2 border-b">FY</th>
+                <th className="px-3 py-2 border-b">Due Date</th>
+                <th className="px-3 py-2 border-b">Status</th>
+                <th className="px-3 py-2 border-b">Actions</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={5} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No {category} filings.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  <td className="px-3 py-2 font-medium">{r.form_type as string}</td>
+                  <td className="px-3 py-2">{r.financial_year as string ?? "—"}</td>
+                  <td className="px-3 py-2 text-xs">{formatDate(r.due_date as string | null)}</td>
+                  <td className="px-3 py-2">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${FILING_STATUS_COLORS[r.status as string] ?? ""}`}>
+                      {(r.status as string)?.replace("_", " ")}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 space-x-2">
+                    {r.status === "not_started" && mayWrite && (
+                      <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "in_progress")}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-ps-muted">Start</Button>
+                    )}
+                    {r.status === "in_progress" && permissionsRead && !mayApprove && (
+                      <span className="text-xs text-ps-label">Recording the filing needs permission to approve MCA filings, so the button is not shown to you</span>
+                    )}
+                    {r.status === "in_progress" && mayApprove && (
+                      <button onClick={() => openConfirmFiling(r)}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
+                        Mark Filed (CA)
+                      </button>
+                    )}
+                    {/* Annual forms not yet filed, and only where the server
+                        says the walk-through exists — the dead-control rule. */}
+                    {category === "annual" && r.status !== "filed" &&
+                      demoFlows.includes("mca") && demoForms.includes(r.form_type as string) && (
+                      <button onClick={() => setDemo({ id: r.id as string })}
+                        className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
+                        File (demo)
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={5} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No {category} filings.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {confirmFiling && (
@@ -1032,40 +1036,42 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
     <div className="space-y-4">
       <h3 className="font-medium">Filing History</h3>
       {loading ? <TableSkeleton cols={5} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Form</th>
-              <th className="px-3 py-2 border-b">FY</th>
-              <th className="px-3 py-2 border-b">SRN</th>
-              <th className="px-3 py-2 border-b">Filed Date</th>
-              <th className="px-3 py-2 border-b">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                <td className="px-3 py-2 font-medium">{r.form_type as string}</td>
-                <td className="px-3 py-2">{r.financial_year as string ?? "—"}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.srn as string ?? "—"}</td>
-                <td className="px-3 py-2 text-xs">{formatDate(r.filed_date as string | null)}</td>
-                <td className="px-3 py-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${FILING_STATUS_COLORS[r.status as string] ?? ""}`}>
-                    {r.status as string}
-                  </span>
-                </td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Form</th>
+                <th className="px-3 py-2 border-b">FY</th>
+                <th className="px-3 py-2 border-b">SRN</th>
+                <th className="px-3 py-2 border-b">Filed Date</th>
+                <th className="px-3 py-2 border-b">Status</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={5} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No filed records.</td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  <td className="px-3 py-2 font-medium">{r.form_type as string}</td>
+                  <td className="px-3 py-2">{r.financial_year as string ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.srn as string ?? "—"}</td>
+                  <td className="px-3 py-2 text-xs">{formatDate(r.filed_date as string | null)}</td>
+                  <td className="px-3 py-2">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${FILING_STATUS_COLORS[r.status as string] ?? ""}`}>
+                      {r.status as string}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={5} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={5} className="px-3 py-4 text-center text-ps-hint">No filed records.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

@@ -302,38 +302,40 @@ export function AmortisationReclassification({ clientId, onChanged }: {
             </p>
           )}
           {preview.assets.length > 0 && (
-            <table className="w-full text-2xs">
-              <thead>
-                <tr className="text-left text-ps-hint border-b border-ps-border">
-                  <th className="py-1 pr-2 font-medium">Asset</th>
-                  <th className="py-1 px-2 font-medium text-right">Register</th>
-                  <th className="py-1 px-2 font-medium text-right">From its depreciation entries</th>
-                  <th className="py-1 px-2 font-medium text-right">Brought over</th>
-                  <th className="py-1 px-2 font-medium text-right">Moves as at {formatDate(preview.as_at)}</th>
-                  <th className="py-1 pl-2 font-medium text-right">Moves later</th>
-                </tr>
-              </thead>
-              <tbody>
-                {preview.assets.map((a) => (
-                  <tr key={a.asset_id} className="border-b border-ps-border/60">
-                    <td className="py-1 pr-2 text-ps-ink">{a.asset_code} {a.asset_name}{a.outcome === "pointed_only" ? " (nothing depreciated yet)" : ""}</td>
-                    <td className="py-1 px-2 text-right">{formatPaise(a.register_paise)}</td>
-                    <td className="py-1 px-2 text-right">{formatPaise(a.posted_by_depreciation_paise)}</td>
-                    <td className="py-1 px-2 text-right">{formatPaise(a.carried_over_paise)}</td>
-                    <td className="py-1 px-2 text-right">{formatPaise(a.moves_as_at_paise)}</td>
-                    <td className="py-1 pl-2 text-right">{formatPaise(a.moves_later_paise)}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs">
+                <thead>
+                  <tr className="text-left text-ps-hint border-b border-ps-border">
+                    <th className="py-1 pr-2 font-medium">Asset</th>
+                    <th className="py-1 px-2 font-medium text-right">Register</th>
+                    <th className="py-1 px-2 font-medium text-right">From its depreciation entries</th>
+                    <th className="py-1 px-2 font-medium text-right">Brought over</th>
+                    <th className="py-1 px-2 font-medium text-right">Moves as at {formatDate(preview.as_at)}</th>
+                    <th className="py-1 pl-2 font-medium text-right">Moves later</th>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td className="pt-1.5 font-semibold text-ps-ink" colSpan={5}>
-                    Total moved into {preview.own_ledger?.name ?? "the new ledger"}, as at {formatDate(preview.as_at)} and later
-                  </td>
-                  <td className="pt-1.5 text-right font-semibold text-ps-ink">{formatPaise(preview.total_to_move_paise)}</td>
-                </tr>
-              </tfoot>
-            </table>
+                </thead>
+                <tbody>
+                  {preview.assets.map((a) => (
+                    <tr key={a.asset_id} className="border-b border-ps-border/60">
+                      <td className="py-1 pr-2 text-ps-ink">{a.asset_code} {a.asset_name}{a.outcome === "pointed_only" ? " (nothing depreciated yet)" : ""}</td>
+                      <td className="py-1 px-2 text-right">{formatPaise(a.register_paise)}</td>
+                      <td className="py-1 px-2 text-right">{formatPaise(a.posted_by_depreciation_paise)}</td>
+                      <td className="py-1 px-2 text-right">{formatPaise(a.carried_over_paise)}</td>
+                      <td className="py-1 px-2 text-right">{formatPaise(a.moves_as_at_paise)}</td>
+                      <td className="py-1 pl-2 text-right">{formatPaise(a.moves_later_paise)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td className="pt-1.5 font-semibold text-ps-ink" colSpan={5}>
+                      Total moved into {preview.own_ledger?.name ?? "the new ledger"}, as at {formatDate(preview.as_at)} and later
+                    </td>
+                    <td className="pt-1.5 text-right font-semibold text-ps-ink">{formatPaise(preview.total_to_move_paise)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
           )}
           {preview.excluded.length > 0 && (
             <Callout tone="attention" title="Left where they are">

@@ -617,39 +617,41 @@ function SettlementSection({ employee, clientId, canFinalize, onRecorded, onDirt
 
       {result && (
         <div className="space-y-3">
-          <table className="w-full text-2xs">
-            <thead>
-              <tr className="text-left text-ps-label border-b border-ps-border">
-                <th className="py-1.5 pr-2">Component</th>
-                <th className="py-1.5 pr-2">Statute</th>
-                <th className="py-1.5 pr-2 text-right">Gross</th>
-                <th className="py-1.5 pr-2 text-right">Exempt</th>
-                <th className="py-1.5 text-right">Taxable</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.components.map((c, i) => (
-                <tr key={i} className="border-b border-ps-border">
-                  <td className="py-1.5 pr-2 text-ps-ink">{c.label}</td>
-                  <td className="py-1.5 pr-2 text-ps-hint">
-                    {c.statute}{c.exempt_section ? ` / ${c.exempt_section}` : ""}
-                  </td>
-                  <td className="py-1.5 pr-2 text-right">{fmt(c.gross_paise)}</td>
-                  <td className="py-1.5 pr-2 text-right">{fmt(c.exempt_paise)}</td>
-                  <td className="py-1.5 text-right">{fmt(c.taxable_paise)}</td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-2xs">
+              <thead>
+                <tr className="text-left text-ps-label border-b border-ps-border">
+                  <th className="py-1.5 pr-2">Component</th>
+                  <th className="py-1.5 pr-2">Statute</th>
+                  <th className="py-1.5 pr-2 text-right">Gross</th>
+                  <th className="py-1.5 pr-2 text-right">Exempt</th>
+                  <th className="py-1.5 text-right">Taxable</th>
                 </tr>
-              ))}
-              {result.deductions.map((d, i) => (
-                <tr key={`d${i}`} className="border-b border-ps-border text-state-attention">
-                  <td className="py-1.5 pr-2">{d.label}</td>
-                  <td className="py-1.5 pr-2 text-ps-hint">{d.statute}</td>
-                  <td className="py-1.5 pr-2 text-right">− {fmt(d.gross_paise)}</td>
-                  <td className="py-1.5 pr-2 text-right">—</td>
-                  <td className="py-1.5 text-right">—</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {result.components.map((c, i) => (
+                  <tr key={i} className="border-b border-ps-border">
+                    <td className="py-1.5 pr-2 text-ps-ink">{c.label}</td>
+                    <td className="py-1.5 pr-2 text-ps-hint">
+                      {c.statute}{c.exempt_section ? ` / ${c.exempt_section}` : ""}
+                    </td>
+                    <td className="py-1.5 pr-2 text-right">{fmt(c.gross_paise)}</td>
+                    <td className="py-1.5 pr-2 text-right">{fmt(c.exempt_paise)}</td>
+                    <td className="py-1.5 text-right">{fmt(c.taxable_paise)}</td>
+                  </tr>
+                ))}
+                {result.deductions.map((d, i) => (
+                  <tr key={`d${i}`} className="border-b border-ps-border text-state-attention">
+                    <td className="py-1.5 pr-2">{d.label}</td>
+                    <td className="py-1.5 pr-2 text-ps-hint">{d.statute}</td>
+                    <td className="py-1.5 pr-2 text-right">− {fmt(d.gross_paise)}</td>
+                    <td className="py-1.5 pr-2 text-right">—</td>
+                    <td className="py-1.5 text-right">—</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
 
           <div className="grid grid-cols-3 gap-3">
             {[["Gross", result.totals.gross_paise],
@@ -834,28 +836,30 @@ function RevisionsSection({ employee, clientId, onSaved, onDirtyChange }: {
         : rows.length === 0
           ? <EmptyState className="py-4" title="No revisions recorded" description="The employee master's own figures apply. Record a revision with the form above when the pay changes from a date." />
           : (
-            <table className="w-full text-2xs">
-              <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
-                  <th className="py-1.5 pr-2">Effective from</th>
-                  <th className="py-1.5 pr-2 text-right">Basic</th>
-                  <th className="py-1.5 pr-2 text-right">HRA %</th>
-                  <th className="py-1.5 pr-2 text-right">DA %</th>
-                  <th className="py-1.5">Reason</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-ps-border">
-                    <td className="py-1.5 pr-2 text-ps-ink">{r.effective_from}</td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(r.basic_paise)}</td>
-                    <td className="py-1.5 pr-2 text-right">{r.hra_percent ?? 0}</td>
-                    <td className="py-1.5 pr-2 text-right">{r.da_percent ?? 0}</td>
-                    <td className="py-1.5 text-ps-label">{r.reason || "—"}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs">
+                <thead>
+                  <tr className="text-left text-ps-label border-b border-ps-border">
+                    <th className="py-1.5 pr-2">Effective from</th>
+                    <th className="py-1.5 pr-2 text-right">Basic</th>
+                    <th className="py-1.5 pr-2 text-right">HRA %</th>
+                    <th className="py-1.5 pr-2 text-right">DA %</th>
+                    <th className="py-1.5">Reason</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id} className="border-b border-ps-border">
+                      <td className="py-1.5 pr-2 text-ps-ink">{r.effective_from}</td>
+                      <td className="py-1.5 pr-2 text-right">{fmt(r.basic_paise)}</td>
+                      <td className="py-1.5 pr-2 text-right">{r.hra_percent ?? 0}</td>
+                      <td className="py-1.5 pr-2 text-right">{r.da_percent ?? 0}</td>
+                      <td className="py-1.5 text-ps-label">{r.reason || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
     </div>
   );
@@ -963,28 +967,30 @@ function LoansSection({ employee, clientId, onDirtyChange }: {
         : rows.length === 0
           ? <EmptyState className="py-4" title="No loans or advances recorded" description="Record a loan or salary advance with the form above; its recovery is then deducted from the payslips." />
           : (
-            <table className="w-full text-2xs">
-              <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
-                  <th className="py-1.5 pr-2">Purpose</th>
-                  <th className="py-1.5 pr-2 text-right">Principal</th>
-                  <th className="py-1.5 pr-2 text-right">Instalment</th>
-                  <th className="py-1.5 pr-2 text-right">Outstanding</th>
-                  <th className="py-1.5">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-ps-border">
-                    <td className="py-1.5 pr-2 text-ps-ink">{r.purpose || "—"}</td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(r.principal_paise)}</td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(r.monthly_instalment_paise)}</td>
-                    <td className="py-1.5 pr-2 text-right">{fmt(r.outstanding_paise)}</td>
-                    <td className="py-1.5 text-ps-label">{r.status || "—"}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs">
+                <thead>
+                  <tr className="text-left text-ps-label border-b border-ps-border">
+                    <th className="py-1.5 pr-2">Purpose</th>
+                    <th className="py-1.5 pr-2 text-right">Principal</th>
+                    <th className="py-1.5 pr-2 text-right">Instalment</th>
+                    <th className="py-1.5 pr-2 text-right">Outstanding</th>
+                    <th className="py-1.5">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id} className="border-b border-ps-border">
+                      <td className="py-1.5 pr-2 text-ps-ink">{r.purpose || "—"}</td>
+                      <td className="py-1.5 pr-2 text-right">{fmt(r.principal_paise)}</td>
+                      <td className="py-1.5 pr-2 text-right">{fmt(r.monthly_instalment_paise)}</td>
+                      <td className="py-1.5 pr-2 text-right">{fmt(r.outstanding_paise)}</td>
+                      <td className="py-1.5 text-ps-label">{r.status || "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
     </div>
   );
@@ -1193,29 +1199,31 @@ function PerquisitesSection({ employee, clientId, onDirtyChange }: {
       {result && (
         <div className="space-y-3">
           {result.items?.length ? (
-            <table className="w-full text-2xs">
-              <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
-                  <th className="py-1.5 pr-2">Perquisite</th>
-                  <th className="py-1.5 pr-2">Rule</th>
-                  <th className="py-1.5 text-right">Value</th>
-                </tr>
-              </thead>
-              <tbody>
-                {result.items.map((i, n) => (
-                  <tr key={n} className="border-b border-ps-border">
-                    <td className="py-1.5 pr-2 text-ps-ink">{i.label}
-                      {i.note && <span className="block text-3xs text-ps-hint">{i.note}</span>}</td>
-                    <td className="py-1.5 pr-2 text-ps-hint">{i.rule}</td>
-                    <td className="py-1.5 text-right">{fmt(i.value_paise)}</td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs">
+                <thead>
+                  <tr className="text-left text-ps-label border-b border-ps-border">
+                    <th className="py-1.5 pr-2">Perquisite</th>
+                    <th className="py-1.5 pr-2">Rule</th>
+                    <th className="py-1.5 text-right">Value</th>
                   </tr>
-                ))}
-                <tr className="font-semibold text-ps-ink">
-                  <td className="py-1.5 pr-2" colSpan={2}>Total §17(2)</td>
-                  <td className="py-1.5 text-right">{fmt(result.total_paise)}</td>
-                </tr>
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {result.items.map((i, n) => (
+                    <tr key={n} className="border-b border-ps-border">
+                      <td className="py-1.5 pr-2 text-ps-ink">{i.label}
+                        {i.note && <span className="block text-3xs text-ps-hint">{i.note}</span>}</td>
+                      <td className="py-1.5 pr-2 text-ps-hint">{i.rule}</td>
+                      <td className="py-1.5 text-right">{fmt(i.value_paise)}</td>
+                    </tr>
+                  ))}
+                  <tr className="font-semibold text-ps-ink">
+                    <td className="py-1.5 pr-2" colSpan={2}>Total §17(2)</td>
+                    <td className="py-1.5 text-right">{fmt(result.total_paise)}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           ) : (
             <p className="text-xs text-ps-hint">Nothing valued — no benefit was described.</p>
           )}

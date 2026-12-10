@@ -193,36 +193,38 @@ export function OpeningPositionsTab({ clientId }: { clientId: string }) {
             <EmptyState icon={<History size={28} />} className="py-10" title="No employees on this client's payroll yet"
               description="Add the employees on the People tab, then record what each had been paid before this product ran the payroll." />
           ) : (
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-ps-label">
-                <th className="py-1.5">Employee</th><th>First month here</th><th>Months paid</th>
-                <th className="text-right">Gross</th><th className="text-right">Tax withheld</th><th />
-              </tr>
-            </thead>
-            <tbody>
-              {(data.rows ?? []).map((r) => (
-                <tr key={r.id} className="border-t">
-                  <td className="py-1.5">{r.employee_name ?? r.employee_id}</td>
-                  <td>{r.first_month_here.slice(0, 7)}</td><td>{r.months_paid}</td>
-                  <td className="text-right">{rupees(r.gross_paise)}</td><td className="text-right">{rupees(r.tds_paise)}</td>
-                  <td className="text-right whitespace-nowrap">
-                    {mayWrite && (<>
-                      <Button size="sm" variant="ghost" onClick={() => open(r.employee_id)}>Edit</Button>
-                      <Button size="sm" variant="ghost" disabled={saving} onClick={() => remove(r.employee_id)}>Take back</Button>
-                    </>)}
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-ps-label">
+                  <th className="py-1.5">Employee</th><th>First month here</th><th>Months paid</th>
+                  <th className="text-right">Gross</th><th className="text-right">Tax withheld</th><th />
                 </tr>
-              ))}
-              {(data.without ?? []).map((w) => (
-                <tr key={w.employee_id} className="border-t text-ps-label">
-                  <td className="py-1.5">{w.employee_name ?? w.employee_id}</td>
-                  <td colSpan={4}>Nothing entered yet; that is not the same as nothing paid earlier</td>
-                  <td className="text-right">{mayWrite && <Button size="sm" variant="ghost" onClick={() => open(w.employee_id)}>Record</Button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {(data.rows ?? []).map((r) => (
+                  <tr key={r.id} className="border-t">
+                    <td className="py-1.5">{r.employee_name ?? r.employee_id}</td>
+                    <td>{r.first_month_here.slice(0, 7)}</td><td>{r.months_paid}</td>
+                    <td className="text-right">{rupees(r.gross_paise)}</td><td className="text-right">{rupees(r.tds_paise)}</td>
+                    <td className="text-right whitespace-nowrap">
+                      {mayWrite && (<>
+                        <Button size="sm" variant="ghost" onClick={() => open(r.employee_id)}>Edit</Button>
+                        <Button size="sm" variant="ghost" disabled={saving} onClick={() => remove(r.employee_id)}>Take back</Button>
+                      </>)}
+                    </td>
+                  </tr>
+                ))}
+                {(data.without ?? []).map((w) => (
+                  <tr key={w.employee_id} className="border-t text-ps-label">
+                    <td className="py-1.5">{w.employee_name ?? w.employee_id}</td>
+                    <td colSpan={4}>Nothing entered yet; that is not the same as nothing paid earlier</td>
+                    <td className="text-right">{mayWrite && <Button size="sm" variant="ghost" onClick={() => open(w.employee_id)}>Record</Button>}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           )
       )}
 

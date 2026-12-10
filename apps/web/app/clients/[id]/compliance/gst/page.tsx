@@ -949,7 +949,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
       )}
 
       {loading && returns.length === 0 ? <TableSkeleton cols={5} bare /> : (
-        <table className="w-full text-sm border-collapse">
+        <div className="ps-table-scroll"><table className="w-full text-sm border-collapse">
           <thead>
             <tr className="bg-ps-bg text-left">
               <th className="px-3 py-2 border-b">Period</th>
@@ -1038,7 +1038,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
               </td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );
@@ -1673,7 +1673,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
       )}
 
       {loading && returns.length === 0 ? <TableSkeleton cols={8} bare /> : (
-        <table className="w-full text-sm border-collapse">
+        <div className="ps-table-scroll"><table className="w-full text-sm border-collapse">
           <thead>
             <tr className="bg-ps-bg text-left">
               <th className="px-3 py-2 border-b">Period</th>
@@ -1829,7 +1829,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
               </td></tr>
             )}
           </tbody>
-        </table>
+        </table></div>
       )}
     </div>
   );
@@ -2348,7 +2348,7 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4">
       <h3 className="font-medium">Filing History</h3>
-      <table className="w-full text-sm border-collapse">
+      <div className="ps-table-scroll"><table className="w-full text-sm border-collapse">
         <thead>
           <tr className="bg-ps-bg text-left">
             <th className="px-3 py-2 border-b">Type</th>
@@ -2374,7 +2374,7 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
             <tr><td colSpan={4} className="px-3 py-4 text-center text-ps-hint">No filed returns yet.</td></tr>
           )}
         </tbody>
-      </table>
+      </table></div>
     </div>
   );
 }

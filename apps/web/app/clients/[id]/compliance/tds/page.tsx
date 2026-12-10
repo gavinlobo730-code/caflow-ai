@@ -239,51 +239,53 @@ function DeductionsTab({ clientId }: { clientId: string }) {
       <h3 className="font-medium">TDS Deductions Register</h3>
       <ListWindowNotice hasMore={more} what={`the latest ${rows.length} deductions`} limit={rows.length} maxLimit={rows.length} />
       {loading ? <TableSkeleton cols={6} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Date</th>
-              <th className="px-3 py-2 border-b">Party</th>
-              <th className="px-3 py-2 border-b">Section</th>
-              <th className="px-3 py-2 border-b">Taxable</th>
-              <th className="px-3 py-2 border-b">TDS</th>
-              <th className="px-3 py-2 border-b">Quarter</th>
-            </tr>
-          </thead>
-          <tbody>
-            {/* The COLUMNS OF `tds_deductions` (migration 014), which is what
-                GET /api/tds-workspace/deductions returns with select("*").
-                This read `deduction_date`, `taxable_amount_paise` and
-                `tds_amount_paise`, none of which exist, so every row showed a
-                blank date and ₹0.00 twice — a register of real deductions
-                reading as a register of nothing. PostgREST returns a bigint as
-                a string, hence Number(). */}
-            {rows.map((r, i) => (
-              <tr key={(r.id as string) ?? i} className="border-b hover:bg-ps-bg">
-                <td className="px-3 py-2">{(r.transaction_date as string | null | undefined) ?? "—"}</td>
-                <td className="px-3 py-2">{(r.deductee_name as string | null | undefined) ?? "—"}</td>
-                <td className="px-3 py-2 font-mono text-xs">§{r.section as string}</td>
-                <td className="px-3 py-2">{rupees(Number(r.payment_amount_paise ?? 0))}</td>
-                <td className="px-3 py-2">{rupees(Number(r.tds_paise ?? 0))}</td>
-                <td className="px-3 py-2">{(r.quarter as string | null | undefined) ?? "—"}</td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Date</th>
+                <th className="px-3 py-2 border-b">Party</th>
+                <th className="px-3 py-2 border-b">Section</th>
+                <th className="px-3 py-2 border-b">Taxable</th>
+                <th className="px-3 py-2 border-b">TDS</th>
+                <th className="px-3 py-2 border-b">Quarter</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={6}>
-                <EmptyState
-                  className="py-6"
-                  title="No deductions recorded"
-                  description="A deduction is listed here when a purchase bill or vendor payment of this client carries TDS, or when one is typed on the firm's TDS screen against this client."
-                />
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {/* The COLUMNS OF `tds_deductions` (migration 014), which is what
+                  GET /api/tds-workspace/deductions returns with select("*").
+                  This read `deduction_date`, `taxable_amount_paise` and
+                  `tds_amount_paise`, none of which exist, so every row showed a
+                  blank date and ₹0.00 twice — a register of real deductions
+                  reading as a register of nothing. PostgREST returns a bigint as
+                  a string, hence Number(). */}
+              {rows.map((r, i) => (
+                <tr key={(r.id as string) ?? i} className="border-b hover:bg-ps-bg">
+                  <td className="px-3 py-2">{(r.transaction_date as string | null | undefined) ?? "—"}</td>
+                  <td className="px-3 py-2">{(r.deductee_name as string | null | undefined) ?? "—"}</td>
+                  <td className="px-3 py-2 font-mono text-xs">§{r.section as string}</td>
+                  <td className="px-3 py-2">{rupees(Number(r.payment_amount_paise ?? 0))}</td>
+                  <td className="px-3 py-2">{rupees(Number(r.tds_paise ?? 0))}</td>
+                  <td className="px-3 py-2">{(r.quarter as string | null | undefined) ?? "—"}</td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={6}>
+                  <EmptyState
+                    className="py-6"
+                    title="No deductions recorded"
+                    description="A deduction is listed here when a purchase bill or vendor payment of this client carries TDS, or when one is typed on the firm's TDS screen against this client."
+                  />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -457,52 +459,54 @@ function ChallansTab({ clientId }: { clientId: string }) {
 
       <ListWindowNotice hasMore={more} what={`the latest ${rows.length} challans`} limit={rows.length} maxLimit={rows.length} />
       {loading ? <TableSkeleton cols={7} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Challan No.</th>
-              <th className="px-3 py-2 border-b">Date</th>
-              <th className="px-3 py-2 border-b">BSR Code</th>
-              <th className="px-3 py-2 border-b">Section</th>
-              <th className="px-3 py-2 border-b">Amount</th>
-              <th className="px-3 py-2 border-b">Quarter</th>
-              <th className="px-3 py-2 border-b">Minor head</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                <td className="px-3 py-2 font-mono text-xs">{r.challan_no as string}</td>
-                <td className="px-3 py-2">{r.payment_date as string}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.bsr_code as string}</td>
-                <td className="px-3 py-2">§{r.section as string}</td>
-                <td className="px-3 py-2">{rupees((r.total_paise as number) ?? 0)}</td>
-                <td className="px-3 py-2">{r.quarter as string}</td>
-                <td className="px-3 py-2 text-xs text-ps-label">{minorHeadLabel(r.minor_head)}</td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Challan No.</th>
+                <th className="px-3 py-2 border-b">Date</th>
+                <th className="px-3 py-2 border-b">BSR Code</th>
+                <th className="px-3 py-2 border-b">Section</th>
+                <th className="px-3 py-2 border-b">Amount</th>
+                <th className="px-3 py-2 border-b">Quarter</th>
+                <th className="px-3 py-2 border-b">Minor head</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={7} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={7}>
-                <EmptyState
-                  className="py-8"
-                  title="No challans yet"
-                  description="A challan is one deposit of tax withheld, with its BSR code, date and serial number. Record each deposit so a quarter's statement can be matched to it."
-                  action={
-                    <EmptyStateActions>
-                      <EmptyStateAction requires={["tds", "compute"]} label="New Challan"
-                        onClick={openForm} />
-                    </EmptyStateActions>
-                  }
-                />
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  <td className="px-3 py-2 font-mono text-xs">{r.challan_no as string}</td>
+                  <td className="px-3 py-2">{r.payment_date as string}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.bsr_code as string}</td>
+                  <td className="px-3 py-2">§{r.section as string}</td>
+                  <td className="px-3 py-2">{rupees((r.total_paise as number) ?? 0)}</td>
+                  <td className="px-3 py-2">{r.quarter as string}</td>
+                  <td className="px-3 py-2 text-xs text-ps-label">{minorHeadLabel(r.minor_head)}</td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={7} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={7}>
+                  <EmptyState
+                    className="py-8"
+                    title="No challans yet"
+                    description="A challan is one deposit of tax withheld, with its BSR code, date and serial number. Record each deposit so a quarter's statement can be matched to it."
+                    action={
+                      <EmptyStateActions>
+                        <EmptyStateAction requires={["tds", "compute"]} label="New Challan"
+                          onClick={openForm} />
+                      </EmptyStateActions>
+                    }
+                  />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -973,84 +977,86 @@ function ReturnsTab({ clientId }: { clientId: string }) {
       )}
       <ListWindowNotice hasMore={more} what={`the latest ${rows.length} returns`} limit={rows.length} maxLimit={rows.length} />
       {loading ? <TableSkeleton cols={6} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Type</th>
-              <th className="px-3 py-2 border-b">Quarter</th>
-              <th className="px-3 py-2 border-b">FY</th>
-              <th className="px-3 py-2 border-b">Due Date</th>
-              <th className="px-3 py-2 border-b">Status</th>
-              <th className="px-3 py-2 border-b">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                {/* statement_form is the Act's own vocabulary translated at
-                    the boundary (e.g. "Form 140 (26Q)" for an FY2026-27+
-                    period under the Income-tax Act 2025 renumbering) —
-                    return_type stays the stored routing key underneath and is
-                    never itself what a CA should read off this screen. Falls
-                    back to the raw key only for a row saved before this field
-                    existed on the response. */}
-                <td className="px-3 py-2 font-medium">
-                  {(r.statement_form as string) ?? (r.return_type as string)}
-                </td>
-                <td className="px-3 py-2">{r.quarter as string}</td>
-                <td className="px-3 py-2">{r.financial_year as string}</td>
-                <td className="px-3 py-2 text-xs">{r.due_date as string ?? "—"}</td>
-                <td className="px-3 py-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[r.status as string] ?? ""}`}>
-                    {STATUS_LABEL[r.status as string] ?? (r.status as string)}
-                  </span>
-                </td>
-                <td className="px-3 py-2 space-x-2">
-                  {r.status === "pending" && mayCompute && (
-                    <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "prepared")}
-                      className="text-xs px-2 py-0.5 border rounded hover:bg-ps-muted">Prepare</Button>
-                  )}
-                  {r.status === "prepared" && mayApprove && (
-                    <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "ca_approved")}
-                      className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">CA Approve</Button>
-                  )}
-                  {r.status === "prepared" && permissionsRead && !mayApprove && (
-                    <span className="text-xs text-ps-label">Approving it needs permission to approve TDS statements, so the button is not shown to you</span>
-                  )}
-                  {/* Only on an approved statement, and only where the server says the walk-through exists — the dead-control rule. */}
-                  {r.status === "ca_approved" && demoFlows.includes("tds") && (
-                    <button onClick={() => setDemo({ id: r.id as string })}
-                      className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                      File (demo)
-                    </button>
-                  )}
-                </td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Type</th>
+                <th className="px-3 py-2 border-b">Quarter</th>
+                <th className="px-3 py-2 border-b">FY</th>
+                <th className="px-3 py-2 border-b">Due Date</th>
+                <th className="px-3 py-2 border-b">Status</th>
+                <th className="px-3 py-2 border-b">Actions</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={6} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={6}>
-                <EmptyState
-                  className="py-8"
-                  title="No TDS returns yet"
-                  description="A return is one quarter's statement of tax deducted. Compute it from the books, then take the prepared figures to the portal; nothing is filed from here."
-                  action={
-                    <EmptyStateActions>
-                      <EmptyStateAction requires={["tds", "compute"]} label="Compute from Books"
-                        onClick={() => { setShowCompute(true); loadDeductor(); }} />
-                      <EmptyStateAction requires={["tds", "compute"]} variant="secondary" label="New Return"
-                        onClick={() => setShowNew(true)} />
-                    </EmptyStateActions>
-                  }
-                />
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  {/* statement_form is the Act's own vocabulary translated at
+                      the boundary (e.g. "Form 140 (26Q)" for an FY2026-27+
+                      period under the Income-tax Act 2025 renumbering) —
+                      return_type stays the stored routing key underneath and is
+                      never itself what a CA should read off this screen. Falls
+                      back to the raw key only for a row saved before this field
+                      existed on the response. */}
+                  <td className="px-3 py-2 font-medium">
+                    {(r.statement_form as string) ?? (r.return_type as string)}
+                  </td>
+                  <td className="px-3 py-2">{r.quarter as string}</td>
+                  <td className="px-3 py-2">{r.financial_year as string}</td>
+                  <td className="px-3 py-2 text-xs">{r.due_date as string ?? "—"}</td>
+                  <td className="px-3 py-2">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[r.status as string] ?? ""}`}>
+                      {STATUS_LABEL[r.status as string] ?? (r.status as string)}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2 space-x-2">
+                    {r.status === "pending" && mayCompute && (
+                      <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "prepared")}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-ps-muted">Prepare</Button>
+                    )}
+                    {r.status === "prepared" && mayApprove && (
+                      <Button variant="plain" size="none" onClick={() => updateStatus(r.id as string, "ca_approved")}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">CA Approve</Button>
+                    )}
+                    {r.status === "prepared" && permissionsRead && !mayApprove && (
+                      <span className="text-xs text-ps-label">Approving it needs permission to approve TDS statements, so the button is not shown to you</span>
+                    )}
+                    {/* Only on an approved statement, and only where the server says the walk-through exists — the dead-control rule. */}
+                    {r.status === "ca_approved" && demoFlows.includes("tds") && (
+                      <button onClick={() => setDemo({ id: r.id as string })}
+                        className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
+                        File (demo)
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={6} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={6}>
+                  <EmptyState
+                    className="py-8"
+                    title="No TDS returns yet"
+                    description="A return is one quarter's statement of tax deducted. Compute it from the books, then take the prepared figures to the portal; nothing is filed from here."
+                    action={
+                      <EmptyStateActions>
+                        <EmptyStateAction requires={["tds", "compute"]} label="Compute from Books"
+                          onClick={() => { setShowCompute(true); loadDeductor(); }} />
+                        <EmptyStateAction requires={["tds", "compute"]} variant="secondary" label="New Return"
+                          onClick={() => setShowNew(true)} />
+                      </EmptyStateActions>
+                    }
+                  />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -1319,66 +1325,68 @@ function CertificatesTab({ clientId }: { clientId: string }) {
 
       <ListWindowNotice hasMore={more} what={`the latest ${rows.length} certificates`} limit={rows.length} maxLimit={rows.length} />
       {loading ? <TableSkeleton cols={7} bare /> : (
-        <table className="w-full text-sm border-collapse">
-          <thead>
-            <tr className="bg-ps-bg text-left">
-              <th className="px-3 py-2 border-b">Type</th>
-              <th className="px-3 py-2 border-b">Deductee</th>
-              <th className="px-3 py-2 border-b">PAN</th>
-              <th className="px-3 py-2 border-b">FY</th>
-              <th className="px-3 py-2 border-b">Quarter</th>
-              <th className="px-3 py-2 border-b">TDS</th>
-              <th className="px-3 py-2 border-b">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.id as string} className="border-b hover:bg-ps-bg">
-                {/* The form's name in ITS OWN period. The register holds
-                    several years at once and the stored '16A' is Form 16A for
-                    2025-26 and Form 131 for 2026-27; the server derives it per
-                    row from domain/tds/vocabulary.py. The note says what ELSE
-                    changed — Form 130's three parts; 131 is quarterly as 16A was. */}
-                <td className="px-3 py-2">
-                  Form {(r.certificate_form as string) ?? (r.certificate_type as string)}
-                  {r.certificate_note ? (
-                    <span className="block text-2xs text-state-attention">{r.certificate_note as string}</span>
-                  ) : null}
-                </td>
-                <td className="px-3 py-2">{r.deductee_name as string}</td>
-                <td className="px-3 py-2 font-mono text-xs">{r.deductee_pan as string}</td>
-                <td className="px-3 py-2">{r.financial_year as string}</td>
-                <td className="px-3 py-2">{(r.quarter as string | null | undefined) ?? "Year"}</td>
-                <td className="px-3 py-2">{rupees((r.tds_deducted_paise as number) ?? 0)}</td>
-                <td className="px-3 py-2">
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS["pending"]}`}>
-                    Recorded — issue from TRACES
-                  </span>
-                </td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="bg-ps-bg text-left">
+                <th className="px-3 py-2 border-b">Type</th>
+                <th className="px-3 py-2 border-b">Deductee</th>
+                <th className="px-3 py-2 border-b">PAN</th>
+                <th className="px-3 py-2 border-b">FY</th>
+                <th className="px-3 py-2 border-b">Quarter</th>
+                <th className="px-3 py-2 border-b">TDS</th>
+                <th className="px-3 py-2 border-b">Status</th>
               </tr>
-            ))}
-            {loadError ? (
-              <tr><td colSpan={7} className="px-3 py-6 text-center">
-                <p className="text-sm text-state-problem font-medium">{loadError}</p>
-                <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
-              </td></tr>
-            ) : rows.length === 0 && (
-              <tr><td colSpan={7}>
-                <EmptyState
-                  className="py-8"
-                  title="No certificates recorded"
-                  description="This register records the Form 16 and 16A certificates issued to deductees. The certificate itself is generated on TRACES; here you record that it was issued."
-                  action={
-                    <EmptyStateActions>
-                      <EmptyStateAction requires={["tds", "compute"]} label="Record Certificate"
-                        onClick={() => setShowNew(true)} />
-                    </EmptyStateActions>
-                  }
-                />
-              </td></tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                  {/* The form's name in ITS OWN period. The register holds
+                      several years at once and the stored '16A' is Form 16A for
+                      2025-26 and Form 131 for 2026-27; the server derives it per
+                      row from domain/tds/vocabulary.py. The note says what ELSE
+                      changed — Form 130's three parts; 131 is quarterly as 16A was. */}
+                  <td className="px-3 py-2">
+                    Form {(r.certificate_form as string) ?? (r.certificate_type as string)}
+                    {r.certificate_note ? (
+                      <span className="block text-2xs text-state-attention">{r.certificate_note as string}</span>
+                    ) : null}
+                  </td>
+                  <td className="px-3 py-2">{r.deductee_name as string}</td>
+                  <td className="px-3 py-2 font-mono text-xs">{r.deductee_pan as string}</td>
+                  <td className="px-3 py-2">{r.financial_year as string}</td>
+                  <td className="px-3 py-2">{(r.quarter as string | null | undefined) ?? "Year"}</td>
+                  <td className="px-3 py-2">{rupees((r.tds_deducted_paise as number) ?? 0)}</td>
+                  <td className="px-3 py-2">
+                    <span className={`text-xs px-2 py-0.5 rounded-full ${KYC_COLORS["pending"]}`}>
+                      Recorded — issue from TRACES
+                    </span>
+                  </td>
+                </tr>
+              ))}
+              {loadError ? (
+                <tr><td colSpan={7} className="px-3 py-6 text-center">
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
+                  <button onClick={load} className="mt-2 text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
+                </td></tr>
+              ) : rows.length === 0 && (
+                <tr><td colSpan={7}>
+                  <EmptyState
+                    className="py-8"
+                    title="No certificates recorded"
+                    description="This register records the Form 16 and 16A certificates issued to deductees. The certificate itself is generated on TRACES; here you record that it was issued."
+                    action={
+                      <EmptyStateActions>
+                        <EmptyStateAction requires={["tds", "compute"]} label="Record Certificate"
+                          onClick={() => setShowNew(true)} />
+                      </EmptyStateActions>
+                    }
+                  />
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );
@@ -1667,29 +1675,31 @@ function LowerDeductionTab({ clientId }: { clientId: string }) {
           section rate — which is right unless a vendor has produced a certificate.
         </p>
       ) : (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="text-left text-xs text-ps-label border-b">
-              <th className="py-2">Vendor</th><th>Section</th><th>Certificate</th>
-              <th className="text-right">Rate</th><th>Valid</th>
-              <th className="text-right">Up to</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((c) => (
-              <tr key={c.id} className="border-b last:border-0">
-                <td className="py-2">{vendorName(c.vendor_id)}</td>
-                <td>§{c.section}</td>
-                <td className="font-mono text-2xs">{c.certificate_no}</td>
-                <td className="text-right tabular-nums">
-                  {Number(c.rate_bps) === 0 ? "Nil" : `${Number(c.rate_bps) / 100}%`}
-                </td>
-                <td className="text-xs">{c.valid_from} → {c.valid_to}</td>
-                <td className="text-right tabular-nums">{rupees(Number(c.ceiling_paise ?? 0))}</td>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs text-ps-label border-b">
+                <th className="py-2">Vendor</th><th>Section</th><th>Certificate</th>
+                <th className="text-right">Rate</th><th>Valid</th>
+                <th className="text-right">Up to</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((c) => (
+                <tr key={c.id} className="border-b last:border-0">
+                  <td className="py-2">{vendorName(c.vendor_id)}</td>
+                  <td>§{c.section}</td>
+                  <td className="font-mono text-2xs">{c.certificate_no}</td>
+                  <td className="text-right tabular-nums">
+                    {Number(c.rate_bps) === 0 ? "Nil" : `${Number(c.rate_bps) / 100}%`}
+                  </td>
+                  <td className="text-xs">{c.valid_from} → {c.valid_to}</td>
+                  <td className="text-right tabular-nums">{rupees(Number(c.ceiling_paise ?? 0))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

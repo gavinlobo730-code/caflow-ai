@@ -459,15 +459,17 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
 
             <details className="text-2xs">
               <summary className="cursor-pointer text-ps-hint">Reference — when this return is required (never decided by this screen)</summary>
-              <table className="w-full text-2xs mt-1.5">
-                <tbody>
-                  {statement.threshold_table.map((t, i) => (
-                    <tr key={i} className="border-b border-ps-border last:border-0">
-                      <td className="py-1 pr-3">{t.label}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="ps-table-scroll">
+                <table className="w-full text-2xs mt-1.5">
+                  <tbody>
+                    {statement.threshold_table.map((t, i) => (
+                      <tr key={i} className="border-b border-ps-border last:border-0">
+                        <td className="py-1 pr-3">{t.label}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
               <p className="text-3xs text-ps-hint mt-1">
                 Self-certification (no CA/CMA sign-off recorded in the return) applies from
                 FY {statement.self_certification_from_fy} onward.

@@ -480,49 +480,51 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
 
         <div>
           <span className="block text-xs text-ps-hint mb-1">Components used, each in its own stock unit</span>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-ps-label">
-                <th scope="col" className="py-1 pr-2 font-medium w-8">#</th>
-                <th scope="col" className="py-1 pr-2 font-medium">Item</th>
-                <th scope="col" className="py-1 pr-2 font-medium w-28">Quantity</th>
-                {run && run.output_value_paise !== null && <th scope="col" className="py-1 pr-2 font-medium w-28 text-right">Value</th>}
-                <th scope="col" className="py-1 w-8"><span className="sr-only">Remove</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l, i) => (
-                <tr key={l.key}>
-                  <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
-                  <td className="py-1 pr-2">
-                    <select value={l.itemId} disabled={readOnly} aria-label={`Component line ${i + 1} item`} className={INPUT}
-                      onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))}>
-                      <option value="">Choose…</option>
-                      {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input value={l.quantity} disabled={readOnly} inputMode="decimal" aria-label={`Component line ${i + 1} quantity`}
-                      className={`${INPUT} font-mono`}
-                      onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, quantity: e.target.value } : x)))} />
-                  </td>
-                  {run && run.output_value_paise !== null && (
-                    <td className="py-1 pr-2 text-right font-mono tabular-nums">
-                      {run.components?.[i]?.value_paise == null ? "—" : formatPaise(run.components[i].value_paise as number)}
-                    </td>
-                  )}
-                  <td className="py-1">
-                    {!readOnly && lines.length > 1 && (
-                      <button type="button" aria-label={`Remove component line ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg"
-                        onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}>
-                        <Trash2 size={12} />
-                      </button>
-                    )}
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-ps-label">
+                  <th scope="col" className="py-1 pr-2 font-medium w-8">#</th>
+                  <th scope="col" className="py-1 pr-2 font-medium">Item</th>
+                  <th scope="col" className="py-1 pr-2 font-medium w-28">Quantity</th>
+                  {run && run.output_value_paise !== null && <th scope="col" className="py-1 pr-2 font-medium w-28 text-right">Value</th>}
+                  <th scope="col" className="py-1 w-8"><span className="sr-only">Remove</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => (
+                  <tr key={l.key}>
+                    <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
+                    <td className="py-1 pr-2">
+                      <select value={l.itemId} disabled={readOnly} aria-label={`Component line ${i + 1} item`} className={INPUT}
+                        onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, itemId: e.target.value } : x)))}>
+                        <option value="">Choose…</option>
+                        {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </td>
+                    <td className="py-1 pr-2">
+                      <input value={l.quantity} disabled={readOnly} inputMode="decimal" aria-label={`Component line ${i + 1} quantity`}
+                        className={`${INPUT} font-mono`}
+                        onChange={(e) => setLines((prev) => prev.map((x) => (x.key === l.key ? { ...x, quantity: e.target.value } : x)))} />
+                    </td>
+                    {run && run.output_value_paise !== null && (
+                      <td className="py-1 pr-2 text-right font-mono tabular-nums">
+                        {run.components?.[i]?.value_paise == null ? "—" : formatPaise(run.components[i].value_paise as number)}
+                      </td>
+                    )}
+                    <td className="py-1">
+                      {!readOnly && lines.length > 1 && (
+                        <button type="button" aria-label={`Remove component line ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg"
+                          onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}>
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!readOnly && (
             <button type="button" onClick={() => setLines((prev) => [...prev, { key: nextKey++, itemId: "", quantity: "" }])}
               className="mt-2 text-xs text-brand underline">

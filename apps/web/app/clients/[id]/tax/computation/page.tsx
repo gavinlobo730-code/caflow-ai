@@ -1473,7 +1473,7 @@ export default function TaxComputationPage() {
                         <summary className="text-3xs text-blue-700 cursor-pointer">
                           Per deductor ({(claim.by_deductor ?? []).length})
                         </summary>
-                        <table className="w-full text-3xs mt-1">
+                        <div className="ps-table-scroll"><table className="w-full text-3xs mt-1">
                           <tbody>
                             {(claim.by_deductor ?? []).map((d, i) => (
                               <tr key={i} className="border-t border-blue-100">
@@ -1489,7 +1489,7 @@ export default function TaxComputationPage() {
                               </tr>
                             ))}
                           </tbody>
-                        </table>
+                        </table></div>
                       </details>
                     )}
                   </>

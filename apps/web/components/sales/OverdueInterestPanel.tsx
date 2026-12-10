@@ -542,51 +542,53 @@ function PartyRows({
         <tr className="bg-ps-bg/40">
           <td />
           <td colSpan={5} className="px-3 py-2">
-            <table className="w-full text-xs">
-              <thead className="text-left text-2xs uppercase text-ps-hint">
-                <tr>
-                  <th className="py-1 pr-3">Invoice</th>
-                  <th className="py-1 pr-3">Due</th>
-                  <th className="py-1 pr-3 text-right">Open balance</th>
-                  <th className="py-1 pr-3 text-right">Days late</th>
-                  <th className="py-1 pr-3 text-right">Days charged</th>
-                  <th className="py-1 pr-3 text-right">Interest</th>
-                  <th className="py-1">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {docs.map((d) => (
-                  <tr key={d.invoice_id} className="border-t border-ps-border align-top">
-                    <td className="py-1 pr-3 font-mono">{d.invoice_no ?? "—"}</td>
-                    <td className="py-1 pr-3">{dayLabel(d.due_date ?? d.invoice_date)}</td>
-                    <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.outstanding_paise)}</td>
-                    <td className="py-1 pr-3 text-right tabular-nums">{d.days_late}</td>
-                    <td className="py-1 pr-3 text-right tabular-nums">{d.days_charged}</td>
-                    <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.interest_paise)}</td>
-                    <td className="py-1">
-                      {statusLabel(d.status)}
-                      {d.period_from && d.period_to && d.status === "charge" && (
-                        <span className="block text-ps-hint">
-                          after {dayLabel(d.period_from)} to {dayLabel(d.period_to)}
-                        </span>
-                      )}
-                      {d.already_charged_through && (
-                        <span className="block text-ps-hint">
-                          drafted through {dayLabel(d.already_charged_through)}
-                        </span>
-                      )}
-                      {d.start_note && <span className="block text-ps-hint">{d.start_note}</span>}
-                      {d.note && <span className="block text-ps-hint">{d.note}</span>}
-                      {d.balance_note && (
-                        <span className="block text-ps-hint" data-testid={`balance-note-${d.invoice_id}`}>
-                          {d.balance_note}
-                        </span>
-                      )}
-                    </td>
+            <div className="ps-table-scroll">
+              <table className="w-full text-xs">
+                <thead className="text-left text-2xs uppercase text-ps-hint">
+                  <tr>
+                    <th className="py-1 pr-3">Invoice</th>
+                    <th className="py-1 pr-3">Due</th>
+                    <th className="py-1 pr-3 text-right">Open balance</th>
+                    <th className="py-1 pr-3 text-right">Days late</th>
+                    <th className="py-1 pr-3 text-right">Days charged</th>
+                    <th className="py-1 pr-3 text-right">Interest</th>
+                    <th className="py-1">Status</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {docs.map((d) => (
+                    <tr key={d.invoice_id} className="border-t border-ps-border align-top">
+                      <td className="py-1 pr-3 font-mono">{d.invoice_no ?? "—"}</td>
+                      <td className="py-1 pr-3">{dayLabel(d.due_date ?? d.invoice_date)}</td>
+                      <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.outstanding_paise)}</td>
+                      <td className="py-1 pr-3 text-right tabular-nums">{d.days_late}</td>
+                      <td className="py-1 pr-3 text-right tabular-nums">{d.days_charged}</td>
+                      <td className="py-1 pr-3 text-right tabular-nums">{formatPaise(d.interest_paise)}</td>
+                      <td className="py-1">
+                        {statusLabel(d.status)}
+                        {d.period_from && d.period_to && d.status === "charge" && (
+                          <span className="block text-ps-hint">
+                            after {dayLabel(d.period_from)} to {dayLabel(d.period_to)}
+                          </span>
+                        )}
+                        {d.already_charged_through && (
+                          <span className="block text-ps-hint">
+                            drafted through {dayLabel(d.already_charged_through)}
+                          </span>
+                        )}
+                        {d.start_note && <span className="block text-ps-hint">{d.start_note}</span>}
+                        {d.note && <span className="block text-ps-hint">{d.note}</span>}
+                        {d.balance_note && (
+                          <span className="block text-ps-hint" data-testid={`balance-note-${d.invoice_id}`}>
+                            {d.balance_note}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </td>
         </tr>
       )}

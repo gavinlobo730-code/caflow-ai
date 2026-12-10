@@ -323,47 +323,49 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
           <span className="block text-xs text-ps-hint mb-1">
             Components: the quantity of each that goes into the quantity above, in the component&apos;s own unit
           </span>
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-ps-label">
-                <th scope="col" className="py-1 pr-2 font-medium w-8">#</th>
-                <th scope="col" className="py-1 pr-2 font-medium">Item</th>
-                <th scope="col" className="py-1 pr-2 font-medium w-28">Quantity</th>
-                <th scope="col" className="py-1 pr-2 font-medium">Note</th>
-                <th scope="col" className="py-1 w-8"><span className="sr-only">Remove</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lines.map((l, i) => (
-                <tr key={l.key}>
-                  <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
-                  <td className="py-1 pr-2">
-                    <select value={l.itemId} onChange={(e) => setLine(l.key, { itemId: e.target.value })} disabled={readOnly}
-                      aria-label={`Line ${i + 1} item`} className={INPUT}>
-                      <option value="">Choose…</option>
-                      {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} disabled={readOnly}
-                      inputMode="decimal" aria-label={`Line ${i + 1} quantity`} className={`${INPUT} font-mono`} />
-                  </td>
-                  <td className="py-1 pr-2">
-                    <input value={l.notes} onChange={(e) => setLine(l.key, { notes: e.target.value })} disabled={readOnly}
-                      aria-label={`Line ${i + 1} note`} className={INPUT} />
-                  </td>
-                  <td className="py-1">
-                    {!readOnly && lines.length > 1 && (
-                      <button type="button" onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}
-                        aria-label={`Remove line ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg">
-                        <Trash2 size={12} />
-                      </button>
-                    )}
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-ps-label">
+                  <th scope="col" className="py-1 pr-2 font-medium w-8">#</th>
+                  <th scope="col" className="py-1 pr-2 font-medium">Item</th>
+                  <th scope="col" className="py-1 pr-2 font-medium w-28">Quantity</th>
+                  <th scope="col" className="py-1 pr-2 font-medium">Note</th>
+                  <th scope="col" className="py-1 w-8"><span className="sr-only">Remove</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {lines.map((l, i) => (
+                  <tr key={l.key}>
+                    <td className="py-1 pr-2 text-ps-label">{i + 1}</td>
+                    <td className="py-1 pr-2">
+                      <select value={l.itemId} onChange={(e) => setLine(l.key, { itemId: e.target.value })} disabled={readOnly}
+                        aria-label={`Line ${i + 1} item`} className={INPUT}>
+                        <option value="">Choose…</option>
+                        {choices.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </td>
+                    <td className="py-1 pr-2">
+                      <input value={l.quantity} onChange={(e) => setLine(l.key, { quantity: e.target.value })} disabled={readOnly}
+                        inputMode="decimal" aria-label={`Line ${i + 1} quantity`} className={`${INPUT} font-mono`} />
+                    </td>
+                    <td className="py-1 pr-2">
+                      <input value={l.notes} onChange={(e) => setLine(l.key, { notes: e.target.value })} disabled={readOnly}
+                        aria-label={`Line ${i + 1} note`} className={INPUT} />
+                    </td>
+                    <td className="py-1">
+                      {!readOnly && lines.length > 1 && (
+                        <button type="button" onClick={() => setLines((prev) => prev.filter((x) => x.key !== l.key))}
+                          aria-label={`Remove line ${i + 1}`} className="p-1 rounded text-ps-label hover:bg-ps-bg">
+                          <Trash2 size={12} />
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {!readOnly && (
             <button type="button" onClick={() => setLines((prev) => [...prev, blankLine()])}
               className="mt-2 text-xs text-brand underline">

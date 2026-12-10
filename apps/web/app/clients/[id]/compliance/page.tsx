@@ -254,50 +254,52 @@ function NoticesSection({ clientId }: { clientId: string }) {
           {approveError && (
             <p role="alert" className="text-xs text-state-problem">{approveError}</p>
           )}
-          <table className="w-full text-sm border-collapse">
-            <thead>
-              <tr className="bg-ps-bg text-left text-xs">
-                <th className="px-3 py-2 border-b">Authority</th>
-                <th className="px-3 py-2 border-b">Type</th>
-                <th className="px-3 py-2 border-b">Reference</th>
-                <th className="px-3 py-2 border-b">Response Due</th>
-                <th className="px-3 py-2 border-b">Status</th>
-                <th className="px-3 py-2 border-b">CA Approved</th>
-              </tr>
-            </thead>
-            <tbody>
-              {notices.map((n) => (
-                <tr key={n.id as string} className="border-b hover:bg-ps-bg">
-                  <td className="px-3 py-2 font-medium text-xs">{n.authority as string}</td>
-                  <td className="px-3 py-2 text-xs">{(n.notice_type as string)?.replace(/_/g, " ")}</td>
-                  <td className="px-3 py-2 text-xs font-mono">{n.reference_no as string ?? "—"}</td>
-                  <td className="px-3 py-2 text-xs">{n.response_due_date as string ?? "—"}</td>
-                  <td className="px-3 py-2">
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[n.status as string] ?? ""}`}>
-                      {n.status as string}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">
-                    {n.ca_approved ? (
-                      <span className="text-xs text-state-ready">✓ Approved</span>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-state-attention">Pending review</span>
-                        <button onClick={() => { setEditError(null); setEditing(n); }}
-                          className="text-xs px-2 py-0.5 border rounded hover:bg-ps-bg text-ps-body">
-                          Correct
-                        </button>
-                        <Button variant="plain" size="none" spinner={false} onClick={() => approveNotice(n.id as string)}
-                          className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
-                          CA Approve
-                        </Button>
-                      </div>
-                    )}
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-sm border-collapse">
+              <thead>
+                <tr className="bg-ps-bg text-left text-xs">
+                  <th className="px-3 py-2 border-b">Authority</th>
+                  <th className="px-3 py-2 border-b">Type</th>
+                  <th className="px-3 py-2 border-b">Reference</th>
+                  <th className="px-3 py-2 border-b">Response Due</th>
+                  <th className="px-3 py-2 border-b">Status</th>
+                  <th className="px-3 py-2 border-b">CA Approved</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {notices.map((n) => (
+                  <tr key={n.id as string} className="border-b hover:bg-ps-bg">
+                    <td className="px-3 py-2 font-medium text-xs">{n.authority as string}</td>
+                    <td className="px-3 py-2 text-xs">{(n.notice_type as string)?.replace(/_/g, " ")}</td>
+                    <td className="px-3 py-2 text-xs font-mono">{n.reference_no as string ?? "—"}</td>
+                    <td className="px-3 py-2 text-xs">{n.response_due_date as string ?? "—"}</td>
+                    <td className="px-3 py-2">
+                      <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[n.status as string] ?? ""}`}>
+                        {n.status as string}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      {n.ca_approved ? (
+                        <span className="text-xs text-state-ready">✓ Approved</span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs text-state-attention">Pending review</span>
+                          <button onClick={() => { setEditError(null); setEditing(n); }}
+                            className="text-xs px-2 py-0.5 border rounded hover:bg-ps-bg text-ps-body">
+                            Correct
+                          </button>
+                          <Button variant="plain" size="none" spinner={false} onClick={() => approveNotice(n.id as string)}
+                            className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
+                            CA Approve
+                          </Button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           </>
         )}
       </CardContent>

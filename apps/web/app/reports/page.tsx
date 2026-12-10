@@ -177,40 +177,42 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
         <h3 className="text-sm font-semibold text-ps-body mb-3 uppercase tracking-wide">
           GSTR-1 — Outward Supplies
         </h3>
-        <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
-          <tbody className="divide-y divide-ps-border">
-            <tr className="bg-ps-bg">
-              <td className="px-4 py-2.5 text-ps-label">Taxable Value</td>
-              <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
-                {formatPaise(data.gstr1.taxable)}
-              </td>
-            </tr>
-            <tr>
-              <td className="px-4 py-2.5 text-ps-label">CGST</td>
-              <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
-                {formatPaise(data.gstr1.cgst)}
-              </td>
-            </tr>
-            <tr className="bg-ps-bg">
-              <td className="px-4 py-2.5 text-ps-label">SGST</td>
-              <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
-                {formatPaise(data.gstr1.sgst)}
-              </td>
-            </tr>
-            <tr>
-              <td className="px-4 py-2.5 text-ps-label">IGST</td>
-              <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
-                {formatPaise(data.gstr1.igst)}
-              </td>
-            </tr>
-            <tr className="bg-blue-50 font-semibold">
-              <td className="px-4 py-2.5 text-blue-800">Total Invoice Value</td>
-              <td className="px-4 py-2.5 text-right text-blue-900">
-                {formatPaise(data.gstr1.total)}
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
+            <tbody className="divide-y divide-ps-border">
+              <tr className="bg-ps-bg">
+                <td className="px-4 py-2.5 text-ps-label">Taxable Value</td>
+                <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
+                  {formatPaise(data.gstr1.taxable)}
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 text-ps-label">CGST</td>
+                <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
+                  {formatPaise(data.gstr1.cgst)}
+                </td>
+              </tr>
+              <tr className="bg-ps-bg">
+                <td className="px-4 py-2.5 text-ps-label">SGST</td>
+                <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
+                  {formatPaise(data.gstr1.sgst)}
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 text-ps-label">IGST</td>
+                <td className="px-4 py-2.5 text-right font-medium text-ps-ink">
+                  {formatPaise(data.gstr1.igst)}
+                </td>
+              </tr>
+              <tr className="bg-blue-50 font-semibold">
+                <td className="px-4 py-2.5 text-blue-800">Total Invoice Value</td>
+                <td className="px-4 py-2.5 text-right text-blue-900">
+                  {formatPaise(data.gstr1.total)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {/* GSTR-3B Net Liability */}
@@ -218,72 +220,74 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
         <h3 className="text-sm font-semibold text-ps-body mb-3 uppercase tracking-wide">
           GSTR-3B — Net Tax Liability
         </h3>
-        <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
-          <thead className="bg-ps-bg text-xs text-ps-label uppercase">
-            <tr>
-              <th className="px-4 py-2 text-left">Tax Head</th>
-              <th className="px-4 py-2 text-right">Output</th>
-              <th className="px-4 py-2 text-right">ITC</th>
-              <th className="px-4 py-2 text-right">Net Payable</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ps-border">
-            <tr>
-              <td className="px-4 py-2.5 text-ps-label">CGST</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_cgst)}</td>
-              <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_cgst)}</td>
-              <td className="px-4 py-2.5 text-right font-medium">
-                {formatPaise(Math.max(0, data.gstr3b.net_cgst))}
-              </td>
-            </tr>
-            <tr className="bg-ps-bg">
-              <td className="px-4 py-2.5 text-ps-label">SGST</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_sgst)}</td>
-              <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_sgst)}</td>
-              <td className="px-4 py-2.5 text-right font-medium">
-                {formatPaise(Math.max(0, data.gstr3b.net_sgst))}
-              </td>
-            </tr>
-            <tr>
-              <td className="px-4 py-2.5 text-ps-label">IGST</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_igst)}</td>
-              <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_igst)}</td>
-              <td className="px-4 py-2.5 text-right font-medium">
-                {formatPaise(Math.max(0, data.gstr3b.net_igst))}
-              </td>
-            </tr>
-          </tbody>
-          <tfoot>
-            <tr className="bg-orange-50 font-semibold text-orange-900">
-              <td className="px-4 py-2.5">Total</td>
-              <td className="px-4 py-2.5 text-right">
-                {formatPaise(data.gstr3b.output_cgst + data.gstr3b.output_sgst + data.gstr3b.output_igst)}
-              </td>
-              <td className="px-4 py-2.5 text-right text-green-800">{formatPaise(totalITC)}</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(Math.max(0, totalNetLiability))}</td>
-            </tr>
-            {/* Reverse charge is cash on top of the set-off — CGST s.49(4) with
-                s.2(82). Shown only when there is any, because a nil row on
-                every other client's report is noise, but omitting it where
-                there IS one understates the challan. */}
-            {rcmCash > 0 && (
-              <>
-                <tr className="text-ps-label">
-                  <td className="px-4 py-2.5" colSpan={3}>
-                    Reverse charge, payable in cash (Table 3.1(d) — the credit ledger cannot pay this)
-                  </td>
-                  <td className="px-4 py-2.5 text-right font-medium">{formatPaise(rcmCash)}</td>
-                </tr>
-                <tr className="bg-state-problem-surface font-semibold text-red-900">
-                  <td className="px-4 py-2.5" colSpan={3}>Total payable in cash</td>
-                  <td className="px-4 py-2.5 text-right">
-                    {formatPaise(Math.max(0, totalNetLiability) + rcmCash)}
-                  </td>
-                </tr>
-              </>
-            )}
-          </tfoot>
-        </table>
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
+            <thead className="bg-ps-bg text-xs text-ps-label uppercase">
+              <tr>
+                <th className="px-4 py-2 text-left">Tax Head</th>
+                <th className="px-4 py-2 text-right">Output</th>
+                <th className="px-4 py-2 text-right">ITC</th>
+                <th className="px-4 py-2 text-right">Net Payable</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ps-border">
+              <tr>
+                <td className="px-4 py-2.5 text-ps-label">CGST</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_cgst)}</td>
+                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_cgst)}</td>
+                <td className="px-4 py-2.5 text-right font-medium">
+                  {formatPaise(Math.max(0, data.gstr3b.net_cgst))}
+                </td>
+              </tr>
+              <tr className="bg-ps-bg">
+                <td className="px-4 py-2.5 text-ps-label">SGST</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_sgst)}</td>
+                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_sgst)}</td>
+                <td className="px-4 py-2.5 text-right font-medium">
+                  {formatPaise(Math.max(0, data.gstr3b.net_sgst))}
+                </td>
+              </tr>
+              <tr>
+                <td className="px-4 py-2.5 text-ps-label">IGST</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_igst)}</td>
+                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_igst)}</td>
+                <td className="px-4 py-2.5 text-right font-medium">
+                  {formatPaise(Math.max(0, data.gstr3b.net_igst))}
+                </td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr className="bg-orange-50 font-semibold text-orange-900">
+                <td className="px-4 py-2.5">Total</td>
+                <td className="px-4 py-2.5 text-right">
+                  {formatPaise(data.gstr3b.output_cgst + data.gstr3b.output_sgst + data.gstr3b.output_igst)}
+                </td>
+                <td className="px-4 py-2.5 text-right text-green-800">{formatPaise(totalITC)}</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(Math.max(0, totalNetLiability))}</td>
+              </tr>
+              {/* Reverse charge is cash on top of the set-off — CGST s.49(4) with
+                  s.2(82). Shown only when there is any, because a nil row on
+                  every other client's report is noise, but omitting it where
+                  there IS one understates the challan. */}
+              {rcmCash > 0 && (
+                <>
+                  <tr className="text-ps-label">
+                    <td className="px-4 py-2.5" colSpan={3}>
+                      Reverse charge, payable in cash (Table 3.1(d) — the credit ledger cannot pay this)
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-medium">{formatPaise(rcmCash)}</td>
+                  </tr>
+                  <tr className="bg-state-problem-surface font-semibold text-red-900">
+                    <td className="px-4 py-2.5" colSpan={3}>Total payable in cash</td>
+                    <td className="px-4 py-2.5 text-right">
+                      {formatPaise(Math.max(0, totalNetLiability) + rcmCash)}
+                    </td>
+                  </tr>
+                </>
+              )}
+            </tfoot>
+          </table>
+        </div>
       </section>
 
       {/* TDS */}
@@ -322,36 +326,38 @@ function PLStatementReport({ data }: { data: PLData }) {
       {/* Revenue */}
       <section>
         <h3 className="text-sm font-semibold text-ps-body mb-3 uppercase tracking-wide">Revenue</h3>
-        <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
-          <thead className="bg-ps-bg text-xs text-ps-label uppercase">
-            <tr>
-              <th className="px-4 py-2 text-left">Party</th>
-              <th className="px-4 py-2 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ps-border">
-            {t.revenue.length === 0 ? (
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
+            <thead className="bg-ps-bg text-xs text-ps-label uppercase">
               <tr>
-                <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
-                  No revenue transactions in this period
-                </td>
+                <th className="px-4 py-2 text-left">Party</th>
+                <th className="px-4 py-2 text-right">Amount</th>
               </tr>
-            ) : (
-              t.revenue.map((r, i) => (
-                <tr key={r.party_id ?? `none-${i}`}>
-                  <td className="px-4 py-2.5 text-ps-label">{partyLabel(r, "customer")}</td>
-                  <td className="px-4 py-2.5 text-right text-ps-ink">{formatPaise(r.total_paise)}</td>
+            </thead>
+            <tbody className="divide-y divide-ps-border">
+              {t.revenue.length === 0 ? (
+                <tr>
+                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
+                    No revenue transactions in this period
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-          <tfoot>
-            <tr className="bg-green-50 font-semibold text-green-900">
-              <td className="px-4 py-2.5">Total Revenue</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(t.revenue_total_paise)}</td>
-            </tr>
-          </tfoot>
-        </table>
+              ) : (
+                t.revenue.map((r, i) => (
+                  <tr key={r.party_id ?? `none-${i}`}>
+                    <td className="px-4 py-2.5 text-ps-label">{partyLabel(r, "customer")}</td>
+                    <td className="px-4 py-2.5 text-right text-ps-ink">{formatPaise(r.total_paise)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            <tfoot>
+              <tr className="bg-green-50 font-semibold text-green-900">
+                <td className="px-4 py-2.5">Total Revenue</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(t.revenue_total_paise)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
         {typeof t.revenue_notes_paise === "number" && t.revenue_notes_paise !== 0 && (
           <p className="mt-2 text-xs text-ps-label" data-notes-note="revenue">
             Net of the credit and debit notes issued to customers in this period: {formatPaise(t.revenue_notes_paise)}.
@@ -362,36 +368,38 @@ function PLStatementReport({ data }: { data: PLData }) {
       {/* Expenses */}
       <section>
         <h3 className="text-sm font-semibold text-ps-body mb-3 uppercase tracking-wide">Expenses</h3>
-        <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
-          <thead className="bg-ps-bg text-xs text-ps-label uppercase">
-            <tr>
-              <th className="px-4 py-2 text-left">Party</th>
-              <th className="px-4 py-2 text-right">Amount</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ps-border">
-            {t.expenses.length === 0 ? (
+        <div className="ps-table-scroll">
+          <table className="w-full text-sm border border-ps-border rounded-lg overflow-hidden">
+            <thead className="bg-ps-bg text-xs text-ps-label uppercase">
               <tr>
-                <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
-                  No expense transactions in this period
-                </td>
+                <th className="px-4 py-2 text-left">Party</th>
+                <th className="px-4 py-2 text-right">Amount</th>
               </tr>
-            ) : (
-              t.expenses.map((r, i) => (
-                <tr key={r.party_id ?? `none-${i}`}>
-                  <td className="px-4 py-2.5 text-ps-label">{partyLabel(r, "supplier")}</td>
-                  <td className="px-4 py-2.5 text-right text-ps-ink">{formatPaise(r.total_paise)}</td>
+            </thead>
+            <tbody className="divide-y divide-ps-border">
+              {t.expenses.length === 0 ? (
+                <tr>
+                  <td colSpan={2} className="px-4 py-4 text-center text-ps-hint text-xs">
+                    No expense transactions in this period
+                  </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-          <tfoot>
-            <tr className="bg-state-problem-surface font-semibold text-red-900">
-              <td className="px-4 py-2.5">Total Expenses</td>
-              <td className="px-4 py-2.5 text-right">{formatPaise(t.expense_total_paise)}</td>
-            </tr>
-          </tfoot>
-        </table>
+              ) : (
+                t.expenses.map((r, i) => (
+                  <tr key={r.party_id ?? `none-${i}`}>
+                    <td className="px-4 py-2.5 text-ps-label">{partyLabel(r, "supplier")}</td>
+                    <td className="px-4 py-2.5 text-right text-ps-ink">{formatPaise(r.total_paise)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+            <tfoot>
+              <tr className="bg-state-problem-surface font-semibold text-red-900">
+                <td className="px-4 py-2.5">Total Expenses</td>
+                <td className="px-4 py-2.5 text-right">{formatPaise(t.expense_total_paise)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
         {typeof t.expense_notes_paise === "number" && t.expense_notes_paise !== 0 && (
           <p className="mt-2 text-xs text-ps-label" data-notes-note="expenses">
             Net of the debit and credit notes received from suppliers in this period: {formatPaise(t.expense_notes_paise)}.

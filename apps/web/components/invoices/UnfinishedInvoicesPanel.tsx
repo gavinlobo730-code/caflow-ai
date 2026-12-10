@@ -110,40 +110,42 @@ export function UnfinishedInvoicesPanel({
             These drafts have their revenue and tax in the ledger already. Issuing a draft again finishes it when the entry carries the
             very figures the draft has; the server says so in words when it does not.
           </p>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-xs text-ps-label border-b border-ps-border">
-                <th className="text-left font-medium px-5 py-2">Draft</th>
-                <th className="text-left font-medium px-5 py-2">Dated</th>
-                <th className="text-right font-medium px-5 py-2">Value</th>
-                <th className="text-left font-medium px-5 py-2">Entry in the ledger</th>
-                <th className="text-left font-medium px-5 py-2">What stands in the way</th>
-              </tr>
-            </thead>
-            <tbody>
-              {drafts.drafts.map((d: PostedDraftRow) => (
-                <tr key={d.invoice_id} className="border-b border-ps-border last:border-0 align-top">
-                  <td className="px-5 py-2">
-                    <button type="button" className="text-brand hover:underline" onClick={() => onOpenInvoice(d.invoice_id)}>
-                      {d.invoice_no || "—"}
-                    </button>
-                  </td>
-                  <td className="px-5 py-2 text-ps-body">{formatDate(d.invoice_date)}</td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.total_paise)}</td>
-                  <td className="px-5 py-2 text-ps-body">
-                    {d.entry_reference_no || "—"}{d.entry_date ? ` · ${formatDate(d.entry_date)}` : ""}
-                  </td>
-                  <td className="px-5 py-2 text-xs">
-                    {d.blockers === null
-                      ? <span className="text-ps-label">Not checked: the list is long. Open the draft to see.</span>
-                      : d.blockers.length === 0
-                        ? <span className="text-ps-body">Nothing. Open the draft and press Issue to finish it.</span>
-                        : <span className="text-state-attention">{d.blockers.map((b) => b.message).join(" ")}</span>}
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-ps-label border-b border-ps-border">
+                  <th className="text-left font-medium px-5 py-2">Draft</th>
+                  <th className="text-left font-medium px-5 py-2">Dated</th>
+                  <th className="text-right font-medium px-5 py-2">Value</th>
+                  <th className="text-left font-medium px-5 py-2">Entry in the ledger</th>
+                  <th className="text-left font-medium px-5 py-2">What stands in the way</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {drafts.drafts.map((d: PostedDraftRow) => (
+                  <tr key={d.invoice_id} className="border-b border-ps-border last:border-0 align-top">
+                    <td className="px-5 py-2">
+                      <button type="button" className="text-brand hover:underline" onClick={() => onOpenInvoice(d.invoice_id)}>
+                        {d.invoice_no || "—"}
+                      </button>
+                    </td>
+                    <td className="px-5 py-2 text-ps-body">{formatDate(d.invoice_date)}</td>
+                    <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">{formatPaise(d.total_paise)}</td>
+                    <td className="px-5 py-2 text-ps-body">
+                      {d.entry_reference_no || "—"}{d.entry_date ? ` · ${formatDate(d.entry_date)}` : ""}
+                    </td>
+                    <td className="px-5 py-2 text-xs">
+                      {d.blockers === null
+                        ? <span className="text-ps-label">Not checked: the list is long. Open the draft to see.</span>
+                        : d.blockers.length === 0
+                          ? <span className="text-ps-body">Nothing. Open the draft and press Issue to finish it.</span>
+                          : <span className="text-state-attention">{d.blockers.map((b) => b.message).join(" ")}</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {drafts.not_checked > 0 && (
             <p className="px-5 py-2 text-xs text-ps-label">
               {drafts.not_checked} more {drafts.not_checked === 1 ? "draft is" : "drafts are"} listed without the check.
@@ -158,40 +160,42 @@ export function UnfinishedInvoicesPanel({
             These invoices are issued and counted in the invoice list, but no ledger entry is linked to them. Posting the entry puts
             their revenue and tax in the books; the server refuses in words if the year is locked.
           </p>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-xs text-ps-label border-b border-ps-border">
-                <th className="text-left font-medium px-5 py-2">Invoice</th>
-                <th className="text-left font-medium px-5 py-2">Dated</th>
-                <th className="text-right font-medium px-5 py-2">Value</th>
-                <th className="px-5 py-2"><span className="sr-only">Action</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {unposted.unposted.map((u: UnpostedInvoiceRow) => (
-                <tr key={u.id} className="border-b border-ps-border last:border-0 align-top">
-                  <td className="px-5 py-2">
-                    <button type="button" className="text-brand hover:underline" onClick={() => onOpenInvoice(u.id)}>
-                      {u.invoice_no || "—"}
-                    </button>
-                  </td>
-                  <td className="px-5 py-2 text-ps-body">{formatDate(u.invoice_date)}</td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">{formatPaise(u.total_paise)}</td>
-                  <td className="px-5 py-2 text-right">
-                    <Button
-                      variant="plain" size="none" spinner={false} flight={flight} type="button"
-                      onClick={() => repost(u.id)}
-                      disabled={busy !== null}
-                      className="inline-flex items-center gap-1 rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
-                    >
-                      {busy === u.id && <Loader2 size={12} className="animate-spin" />}
-                      Post the entry
-                    </Button>
-                  </td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-xs text-ps-label border-b border-ps-border">
+                  <th className="text-left font-medium px-5 py-2">Invoice</th>
+                  <th className="text-left font-medium px-5 py-2">Dated</th>
+                  <th className="text-right font-medium px-5 py-2">Value</th>
+                  <th className="px-5 py-2"><span className="sr-only">Action</span></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {unposted.unposted.map((u: UnpostedInvoiceRow) => (
+                  <tr key={u.id} className="border-b border-ps-border last:border-0 align-top">
+                    <td className="px-5 py-2">
+                      <button type="button" className="text-brand hover:underline" onClick={() => onOpenInvoice(u.id)}>
+                        {u.invoice_no || "—"}
+                      </button>
+                    </td>
+                    <td className="px-5 py-2 text-ps-body">{formatDate(u.invoice_date)}</td>
+                    <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">{formatPaise(u.total_paise)}</td>
+                    <td className="px-5 py-2 text-right">
+                      <Button
+                        variant="plain" size="none" spinner={false} flight={flight} type="button"
+                        onClick={() => repost(u.id)}
+                        disabled={busy !== null}
+                        className="inline-flex items-center gap-1 rounded-lg border border-ps-border px-2 py-1 text-2xs hover:bg-ps-bg disabled:opacity-50"
+                      >
+                        {busy === u.id && <Loader2 size={12} className="animate-spin" />}
+                        Post the entry
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
     </section>

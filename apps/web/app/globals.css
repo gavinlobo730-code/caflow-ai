@@ -205,11 +205,25 @@ body {
       Such a card now scrolls sideways within itself; a table that fits does
       not move. A hand-built list may instead take `ps-cards` and the marks of
       item 3 (the client payroll employees do), and a row that spans every
-      column there, an empty list's message, spans the whole card. */
+      column there, an empty list's message, spans the whole card.
+
+   6. EVERY OTHER HAND-BUILT TABLE SCROLLS IN ITS OWN BOX (`ps-table-scroll`,
+      10-12-2026). Item 5 caught a table straight inside a box that clips; a
+      table straight inside a box that does NOT clip simply spilled, and the
+      whole page scrolled sideways with it. The phone walks never saw it,
+      because they photographed most screens with no rows in them: Risk
+      Intelligence's loan table went 90 pixels past a 360-pixel phone as soon
+      as two loans were listed. A hand-built table is now wrapped in a box that
+      scrolls sideways below 1024px and is a plain block above it, so a laptop
+      draws exactly what it drew. It is for the screen only, as every rule in
+      this block is: a printed page never scrolls, and `@media print` must not
+      clip a table. `a-hand-built-table-scrolls-in-its-own-box-on-a-phone.test.ts`
+      reads every table in the product and fails one with no such box. */
 @media screen and (max-width: 1023.98px) {
   .ps-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
   .ps-tabs > * { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }
   .overflow-hidden:has(> table) { overflow-x: auto; }
+  .ps-table-scroll { overflow-x: auto; }
   table.ps-stack { display: block; min-width: 0; }
   table.ps-stack > thead {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

@@ -592,38 +592,40 @@ export default function RecurringPage() {
             ) : runs.length === 0 ? (
               <p className="px-5 py-6 text-sm text-ps-hint">Nothing generated yet.</p>
             ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-xs text-ps-hint border-b border-ps-border">
-                    <th className="px-5 py-2 text-left font-medium">Occurrence</th>
-                    <th className="px-3 py-2 text-left font-medium">Result</th>
-                    <th className="px-5 py-2 text-left font-medium">Journal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {runs.map(r => (
-                    <tr key={r.id}>
-                      <td className="px-5 py-2 text-xs text-ps-label">{formatDate(r.occurrence_date)}</td>
-                      <td className="px-3 py-2 text-xs">
-                        {r.status === "generated"
-                          ? <span className="text-state-ready">Draft created</span>
-                          : <span className="text-state-problem">
-                              {r.status}
-                              {r.detail && typeof r.detail.error === "string" ? ` — ${r.detail.error}` : ""}
-                            </span>}
-                      </td>
-                      <td className="px-5 py-2 text-xs">
-                        {/* The entry the occurrence generated, on the journal entry's own screen (a draft opens for editing), and not the client's whole journal list (POST-A-395). */}
-                        {r.journal_entry_id && historyClientId
-                          ? <Link href={journalEntryHref(historyClientId, r.journal_entry_id)} className="text-link hover:underline inline-flex items-center gap-1">
-                              Open <ExternalLink size={11} />
-                            </Link>
-                          : <span className="text-ps-disabled">—</span>}
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                      <th className="px-5 py-2 text-left font-medium">Occurrence</th>
+                      <th className="px-3 py-2 text-left font-medium">Result</th>
+                      <th className="px-5 py-2 text-left font-medium">Journal</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-ps-border">
+                    {runs.map(r => (
+                      <tr key={r.id}>
+                        <td className="px-5 py-2 text-xs text-ps-label">{formatDate(r.occurrence_date)}</td>
+                        <td className="px-3 py-2 text-xs">
+                          {r.status === "generated"
+                            ? <span className="text-state-ready">Draft created</span>
+                            : <span className="text-state-problem">
+                                {r.status}
+                                {r.detail && typeof r.detail.error === "string" ? ` — ${r.detail.error}` : ""}
+                              </span>}
+                        </td>
+                        <td className="px-5 py-2 text-xs">
+                          {/* The entry the occurrence generated, on the journal entry's own screen (a draft opens for editing), and not the client's whole journal list (POST-A-395). */}
+                          {r.journal_entry_id && historyClientId
+                            ? <Link href={journalEntryHref(historyClientId, r.journal_entry_id)} className="text-link hover:underline inline-flex items-center gap-1">
+                                Open <ExternalLink size={11} />
+                              </Link>
+                            : <span className="text-ps-disabled">—</span>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </CardContent>
         </Card>

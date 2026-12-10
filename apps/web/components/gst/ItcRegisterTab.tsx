@@ -425,43 +425,45 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
               No unadjusted advances in {gstPeriodLabel(advances.period)}.
             </p>
           ) : (
-            <table className="w-full text-2xs">
-              <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
-                  <th className="py-1.5 pr-2">Receipt</th>
-                  <th className="py-1.5 pr-2">Date</th>
-                  <th className="py-1.5 pr-2">Customer</th>
-                  <th className="py-1.5 pr-2 text-right">Received</th>
-                  <th className="py-1.5 text-right">Unadjusted</th>
-                </tr>
-              </thead>
-              <tbody>
-                {advances.unadjusted_advances.map((a) => (
-                  <tr key={a.receipt_id} className="border-b border-ps-border">
-                    <td className="py-1.5 pr-2 font-mono text-ps-ink">{a.receipt_no ?? "—"}</td>
-                    <td className="py-1.5 pr-2 text-ps-label">{formatDate(a.receipt_date)}</td>
-                    <td className="py-1.5 pr-2 text-ps-label">
-                      {a.customer_name ?? "—"}
-                      {a.customer_gstin && (
-                        <span className="block text-3xs text-ps-hint font-mono">
-                          {a.customer_gstin}
-                        </span>
-                      )}
-                    </td>
-                    <td className="py-1.5 pr-2 text-right font-mono">{money(a.amount_paise)}</td>
-                    <td className="py-1.5 text-right font-mono text-state-attention">
-                      {money(a.unadjusted_paise)}
+            <div className="ps-table-scroll">
+              <table className="w-full text-2xs">
+                <thead>
+                  <tr className="text-left text-ps-label border-b border-ps-border">
+                    <th className="py-1.5 pr-2">Receipt</th>
+                    <th className="py-1.5 pr-2">Date</th>
+                    <th className="py-1.5 pr-2">Customer</th>
+                    <th className="py-1.5 pr-2 text-right">Received</th>
+                    <th className="py-1.5 text-right">Unadjusted</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {advances.unadjusted_advances.map((a) => (
+                    <tr key={a.receipt_id} className="border-b border-ps-border">
+                      <td className="py-1.5 pr-2 font-mono text-ps-ink">{a.receipt_no ?? "—"}</td>
+                      <td className="py-1.5 pr-2 text-ps-label">{formatDate(a.receipt_date)}</td>
+                      <td className="py-1.5 pr-2 text-ps-label">
+                        {a.customer_name ?? "—"}
+                        {a.customer_gstin && (
+                          <span className="block text-3xs text-ps-hint font-mono">
+                            {a.customer_gstin}
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-1.5 pr-2 text-right font-mono">{money(a.amount_paise)}</td>
+                      <td className="py-1.5 text-right font-mono text-state-attention">
+                        {money(a.unadjusted_paise)}
+                      </td>
+                    </tr>
+                  ))}
+                  <tr className="font-semibold text-ps-ink">
+                    <td className="py-1.5 pr-2" colSpan={4}>Total unadjusted</td>
+                    <td className="py-1.5 text-right font-mono">
+                      {money(advances.total_unadjusted_paise)}
                     </td>
                   </tr>
-                ))}
-                <tr className="font-semibold text-ps-ink">
-                  <td className="py-1.5 pr-2" colSpan={4}>Total unadjusted</td>
-                  <td className="py-1.5 text-right font-mono">
-                    {money(advances.total_unadjusted_paise)}
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           )}
         </div>
       )}

@@ -1370,7 +1370,7 @@ function RemainingLifeTable({ life }: { life: RemainingLife }) {
     <div className="space-y-2">
       {life.start_note && <p className="text-3xs text-state-attention">{life.start_note}</p>}
       {life.years.length > 0 && (
-        <table className="w-full text-3xs">
+        <div className="ps-table-scroll"><table className="w-full text-3xs">
           <caption className="text-left text-3xs text-ps-hint pb-1">
             What the monthly postings will charge from {formatMonthYear(life.starts_at)}, by financial year
           </caption>
@@ -1403,7 +1403,7 @@ function RemainingLifeTable({ life }: { life: RemainingLife }) {
               <td />
             </tr>
           </tfoot>
-        </table>
+        </table></div>
       )}
       {life.end_note && <p className="text-3xs text-ps-label">{life.end_note}</p>}
     </div>
@@ -2169,7 +2169,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
                   <span className="font-mono">{fmt(preview.section_18_6.credit_taken.total_paise)}</span>
                 </div>
               )}
-              <table className="w-full text-2xs text-ps-ink">
+              <div className="ps-table-scroll"><table className="w-full text-2xs text-ps-ink">
                 <tbody>
                   {preview.section_18_6.readings.map(r => (
                     <tr key={r.reading} className="align-top">
@@ -2184,7 +2184,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               {!preview.section_18_6.readings_agree && (
                 <p className="text-2xs text-brand border-t border-brand-light pt-1">
                   The two readings differ. The disposal posts the tax on the

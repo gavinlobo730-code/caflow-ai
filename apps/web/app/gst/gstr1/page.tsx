@@ -504,31 +504,33 @@ export default function GSTR1Page() {
                       </div>
                     ))}
                   </div>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="text-xs text-ps-label border-b border-ps-border">
-                        <th className="text-left py-2 font-medium">Tax Type</th>
-                        <th className="text-right py-2 font-medium">Amount</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-ps-border">
-                      {[
-                        { label: "Taxable Value", value: result.summary.totals_rupees.taxable ?? 0 },
-                        { label: "CGST",  value: result.summary.totals_rupees.cgst ?? 0 },
-                        { label: "SGST",  value: result.summary.totals_rupees.sgst ?? 0 },
-                        { label: "IGST",  value: result.summary.totals_rupees.igst ?? 0 },
-                      ].map(row => (
-                        <tr key={row.label} className="hover:bg-ps-bg">
-                          <td className="py-2.5 text-ps-body">{row.label}</td>
-                          <td className="py-2.5 text-right font-mono text-ps-ink">{r(row.value)}</td>
+                  <div className="ps-table-scroll">
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-xs text-ps-label border-b border-ps-border">
+                          <th className="text-left py-2 font-medium">Tax Type</th>
+                          <th className="text-right py-2 font-medium">Amount</th>
                         </tr>
-                      ))}
-                      <tr className="font-semibold bg-blue-50">
-                        <td className="py-2.5 text-blue-800">Total Tax</td>
-                        <td className="py-2.5 text-right font-mono text-blue-900">{p(result.tax_total_paise)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-ps-border">
+                        {[
+                          { label: "Taxable Value", value: result.summary.totals_rupees.taxable ?? 0 },
+                          { label: "CGST",  value: result.summary.totals_rupees.cgst ?? 0 },
+                          { label: "SGST",  value: result.summary.totals_rupees.sgst ?? 0 },
+                          { label: "IGST",  value: result.summary.totals_rupees.igst ?? 0 },
+                        ].map(row => (
+                          <tr key={row.label} className="hover:bg-ps-bg">
+                            <td className="py-2.5 text-ps-body">{row.label}</td>
+                            <td className="py-2.5 text-right font-mono text-ps-ink">{r(row.value)}</td>
+                          </tr>
+                        ))}
+                        <tr className="font-semibold bg-blue-50">
+                          <td className="py-2.5 text-blue-800">Total Tax</td>
+                          <td className="py-2.5 text-right font-mono text-blue-900">{p(result.tax_total_paise)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
                   {/* WHAT THIS RETURN LEAVES OUT, GETS WRONG, OR IS UNSURE
                       ABOUT — moved into components/gst/Gstr1Findings so the
                       CLIENT workspace's Compute-from-Books panel renders the

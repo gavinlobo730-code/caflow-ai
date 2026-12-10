@@ -123,28 +123,30 @@ export function ReorderPanel({ clientId, asOf }: { clientId: string; asOf?: stri
               <span className="text-xs text-ps-hint"> · {g.below_count} to reorder</span>
             )}
           </div>
-          <table className="w-full text-sm">
-            <tbody>
-              {g.lines.map((ln) => (
-                <tr key={ln.service_catalogue_id}
-                    className="border-b border-ps-border last:border-0">
-                  <td className="px-5 py-2 text-ps-ink">{ln.name}</td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body whitespace-nowrap">
-                    {ln.on_hand_units}{ln.unit ? ` ${ln.unit}` : ""}
-                  </td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-label whitespace-nowrap">
-                    {/* An absent level is a DASH, never a nought — zero is a
-                        real recorded answer and the two must not look alike. */}
-                    {ln.reorder_level_units === null ? "—" : ln.reorder_level_units}
-                  </td>
-                  <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body whitespace-nowrap">
-                    {ln.state === "below" ? `short ${ln.shortfall_units}` : ""}
-                  </td>
-                  <td className="px-5 py-2"><StateCell line={ln} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="ps-table-scroll">
+            <table className="w-full text-sm">
+              <tbody>
+                {g.lines.map((ln) => (
+                  <tr key={ln.service_catalogue_id}
+                      className="border-b border-ps-border last:border-0">
+                    <td className="px-5 py-2 text-ps-ink">{ln.name}</td>
+                    <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body whitespace-nowrap">
+                      {ln.on_hand_units}{ln.unit ? ` ${ln.unit}` : ""}
+                    </td>
+                    <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-label whitespace-nowrap">
+                      {/* An absent level is a DASH, never a nought — zero is a
+                          real recorded answer and the two must not look alike. */}
+                      {ln.reorder_level_units === null ? "—" : ln.reorder_level_units}
+                    </td>
+                    <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body whitespace-nowrap">
+                      {ln.state === "below" ? `short ${ln.shortfall_units}` : ""}
+                    </td>
+                    <td className="px-5 py-2"><StateCell line={ln} /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       ))}
 

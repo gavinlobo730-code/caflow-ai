@@ -304,26 +304,28 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
         )}
 
         {turnover && (turnover.years ?? []).length > 0 && (
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-left text-ps-hint border-b border-ps-border">
-                <th className="py-1.5 font-semibold">Financial year</th>
-                <th className="py-1.5 font-semibold text-right">Aggregate turnover</th>
-                <th className="py-1.5 font-semibold">Source</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-ps-border">
-              {turnover.years.map((y) => (
-                <tr key={y.id}>
-                  <td className="py-1.5 font-mono text-ps-body">{y.financial_year}</td>
-                  <td className="py-1.5 text-right font-mono tabular-nums text-ps-body">
-                    {formatPaise(y.aggregate_turnover_paise)}
-                  </td>
-                  <td className="py-1.5 text-ps-label">{y.source_note || "—"}</td>
+          <div className="ps-table-scroll">
+            <table className="w-full text-xs">
+              <thead>
+                <tr className="text-left text-ps-hint border-b border-ps-border">
+                  <th className="py-1.5 font-semibold">Financial year</th>
+                  <th className="py-1.5 font-semibold text-right">Aggregate turnover</th>
+                  <th className="py-1.5 font-semibold">Source</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-ps-border">
+                {turnover.years.map((y) => (
+                  <tr key={y.id}>
+                    <td className="py-1.5 font-mono text-ps-body">{y.financial_year}</td>
+                    <td className="py-1.5 text-right font-mono tabular-nums text-ps-body">
+                      {formatPaise(y.aggregate_turnover_paise)}
+                    </td>
+                    <td className="py-1.5 text-ps-label">{y.source_note || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
 
         <div className="flex items-end gap-2 flex-wrap">

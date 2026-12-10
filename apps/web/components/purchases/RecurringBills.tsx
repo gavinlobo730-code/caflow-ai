@@ -819,37 +819,39 @@ function RecurringBillHistory({
             ) : runs.length === 0 ? (
               <p className="text-2xs text-ps-hint">Nothing generated yet.</p>
             ) : (
-              <table className="w-full text-xs">
-                <thead className="text-3xs uppercase tracking-wide text-ps-hint">
-                  <tr>
-                    <th className="text-left font-medium py-1">Occurrence</th>
-                    <th className="text-left font-medium py-1">Bill</th>
-                    <th className="text-right font-medium py-1">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {runs.map((r) => (
-                    <tr key={r.id} className="border-t border-ps-border">
-                      <td className="py-1.5 tabular-nums text-ps-label">{formatDate(r.occurrence_date)}</td>
-                      <td className="py-1.5 text-ps-ink">
-                        {r.status === "failed" ? (
-                          <span className="text-state-problem">
-                            Failed{r.detail ? ` — ${String((r.detail as { error?: string })?.error ?? "")}` : ""}
-                          </span>
-                        ) : (
-                          <>
-                            {r.bill?.bill_no || r.bill?.our_reference || "—"}
-                            <span className="ml-1 text-3xs text-ps-hint">{r.bill?.status ?? ""}</span>
-                          </>
-                        )}
-                      </td>
-                      <td className="py-1.5 text-right tabular-nums text-ps-label">
-                        {r.bill?.total_paise ? fmt(Number(r.bill.total_paise)) : "—"}
-                      </td>
+              <div className="ps-table-scroll">
+                <table className="w-full text-xs">
+                  <thead className="text-3xs uppercase tracking-wide text-ps-hint">
+                    <tr>
+                      <th className="text-left font-medium py-1">Occurrence</th>
+                      <th className="text-left font-medium py-1">Bill</th>
+                      <th className="text-right font-medium py-1">Total</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {runs.map((r) => (
+                      <tr key={r.id} className="border-t border-ps-border">
+                        <td className="py-1.5 tabular-nums text-ps-label">{formatDate(r.occurrence_date)}</td>
+                        <td className="py-1.5 text-ps-ink">
+                          {r.status === "failed" ? (
+                            <span className="text-state-problem">
+                              Failed{r.detail ? ` — ${String((r.detail as { error?: string })?.error ?? "")}` : ""}
+                            </span>
+                          ) : (
+                            <>
+                              {r.bill?.bill_no || r.bill?.our_reference || "—"}
+                              <span className="ml-1 text-3xs text-ps-hint">{r.bill?.status ?? ""}</span>
+                            </>
+                          )}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums text-ps-label">
+                          {r.bill?.total_paise ? fmt(Number(r.bill.total_paise)) : "—"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </div>
         </div>

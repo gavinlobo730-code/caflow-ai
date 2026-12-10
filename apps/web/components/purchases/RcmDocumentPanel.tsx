@@ -165,26 +165,28 @@ export function RcmDocumentPanel({
               </div>
 
               {p.lines.length > 0 && (
-                <table className="w-full text-xs">
-                  <thead>
-                    <tr className="border-b border-ps-border text-ps-hint">
-                      <th className="py-1.5 text-left font-semibold">Description</th>
-                      <th className="py-1.5 text-left font-semibold">HSN/SAC</th>
-                      <th className="py-1.5 text-right font-semibold">Taxable</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-ps-border">
-                    {p.lines.map((l, i) => (
-                      <tr key={i}>
-                        <td className="py-1.5 text-ps-ink">{l.description}</td>
-                        <td className="py-1.5 font-mono text-ps-label">{l.hsn_sac ?? "—"}</td>
-                        <td className="py-1.5 text-right tabular-nums">
-                          {formatPaise(l.taxable_paise)}
-                        </td>
+                <div className="ps-table-scroll">
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-ps-border text-ps-hint">
+                        <th className="py-1.5 text-left font-semibold">Description</th>
+                        <th className="py-1.5 text-left font-semibold">HSN/SAC</th>
+                        <th className="py-1.5 text-right font-semibold">Taxable</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-ps-border">
+                      {p.lines.map((l, i) => (
+                        <tr key={i}>
+                          <td className="py-1.5 text-ps-ink">{l.description}</td>
+                          <td className="py-1.5 font-mono text-ps-label">{l.hsn_sac ?? "—"}</td>
+                          <td className="py-1.5 text-right tabular-nums">
+                            {formatPaise(l.taxable_paise)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               )}
 
               <div className="bg-ps-bg rounded-lg px-3 py-2 text-xs space-y-1">
