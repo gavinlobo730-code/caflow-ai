@@ -161,7 +161,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
                 value={form.title}
                 onChange={e => set("title", e.target.value)}
                 placeholder="Describe the task…"
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           )}
@@ -173,7 +173,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
               <select aria-label="Priority"
                 value={form.priority}
                 onChange={e => set("priority", e.target.value)}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               >
                 {PRIORITIES.map(p => (
                   <option key={p} value={p}>{p.charAt(0).toUpperCase() + p.slice(1)}</option>
@@ -187,7 +187,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
                 value={form.due_date ?? ""}
                 onChange={v => set("due_date", v)}
                 onStateChange={dates.watch("due", "Due date")}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+                className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
               />
             </div>
           </div>
@@ -200,7 +200,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
               onChange={e => set("description", e.target.value)}
               rows={2}
               placeholder="Any additional notes…"
-              className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand resize-none"
+              className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand resize-none"
             />
           </div>
 
@@ -209,7 +209,7 @@ export function TaskFormModal({ open, onClose, onSaved, clients, teamMembers = [
           <div className="flex gap-3 pt-1">
             <button disabled={saving}
               type="button" onClick={onClose}
-              className="flex-1 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-ps-body hover:bg-ps-bg"
+              className="flex-1 rounded-lg border border-ps-border-strong px-4 py-2.5 text-sm font-medium text-ps-body hover:bg-ps-bg"
             >
               Cancel
             </button>

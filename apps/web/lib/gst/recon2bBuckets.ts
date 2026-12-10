@@ -30,7 +30,7 @@ export const RECON_2B_BUCKETS: Recon2BBucket[] = [
     hint: "Both exist and the tax differs — one of the two documents is wrong." },
   { status: "missing_in_2b", label: "Supplier has not filed", tone: "text-state-problem",
     hint: "We hold the bill; §16(2)(aa) makes the credit unavailable until the supplier files. Chase the SUPPLIER." },
-  { status: "missing_in_books", label: "No bill in the books", tone: "text-blue-700",
+  { status: "missing_in_books", label: "No bill in the books", tone: "text-state-working",
     hint: "The supplier filed it and we have no bill — credit that may be available and is not being claimed. Chase the DOCUMENT." },
 ];
 

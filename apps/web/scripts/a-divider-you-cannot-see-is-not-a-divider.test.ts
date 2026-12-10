@@ -192,8 +192,14 @@ test("the scan reads files at all", () => {
   assert.ok(files.length > 400, `only ${files.length} sources walked`);
   // Non-vacuity on the REGEX as well as on the file walk: an edge class that
   // passes must still be FOUND, or a broken pattern reads as a clean tree.
-  const seen = files.filter((f) => EDGE.test(code(f))).length;
-  assert.ok(seen > 0, "the edge pattern matched nothing anywhere — it is broken");
+  // Since 10-12-2026 no source spells an edge in Tailwind's own neutral
+  // families at all (POST-A-143 mapped the last), so the tree can no longer
+  // prove that pattern: it is proved on a sample, and the product's own
+  // pattern is proved on the tree, which still holds hundreds of them.
+  assert.equal([..."border-t-gray-100 divide-slate-50 border-ps-border".matchAll(EDGE)].length, 2,
+    "the Tailwind edge pattern is broken");
+  const seen = files.filter((f) => [...code(f).matchAll(PS_EDGE)].length > 0).length;
+  assert.ok(seen > 0, "the product's edge pattern matched nothing anywhere — it is broken");
 });
 
 test("the threshold ranks known values the way the prose says", () => {

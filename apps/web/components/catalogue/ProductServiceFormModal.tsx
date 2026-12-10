@@ -40,7 +40,7 @@ const EMPTY_FORM: ServiceFormInput = {
   alternateUnit: "", unitsPerAlternate: "", reorderLevel: "",
 };
 
-const inputCls = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500";
+const inputCls = "w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
 export function ProductServiceFormModal({
   clientId, existing, seedName, onClose, onSaved, onError, onNotice,
@@ -280,7 +280,7 @@ export function ProductServiceFormModal({
 
         <div className="flex justify-end gap-2 pt-1">
           <button type="button" onClick={onClose} disabled={saving} className="text-sm px-3.5 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
-          <Button variant="plain" size="none" spinner={false} type="button" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 inline-flex items-center gap-1.5">
+          <Button variant="plain" size="none" spinner={false} type="button" onClick={submit} disabled={saving} className="text-sm px-4 py-1.5 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
             {saving && <Loader2 size={14} className="animate-spin" />} {existing ? "Save changes" : "Create"}
           </Button>
         </div>
@@ -293,7 +293,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
     <label className="block space-y-1">
       <span className="block text-xs font-medium text-ps-label">{label}</span>
       {children}
-      {error && <span className="block text-2xs text-red-600">{error}</span>}
+      {error && <span className="block text-2xs text-state-problem">{error}</span>}
     </label>
   );
 }

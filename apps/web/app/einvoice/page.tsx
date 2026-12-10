@@ -118,7 +118,7 @@ export default function EInvoicePage() {
 
       <div className="flex items-center gap-2 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
         <AlertTriangle size={13} className="text-state-problem flex-shrink-0" />
-        <p className="text-xs font-medium text-red-800">
+        <p className="text-xs font-medium text-state-problem">
           CA REVIEW REQUIRED — Generate IRN on IRP portal (einvoice1.gst.gov.in) first, then record it on the invoice.
           DO NOT AUTO-SUBMIT.
         </p>
@@ -153,7 +153,7 @@ export default function EInvoicePage() {
         <TransactionListSkeleton rows={3} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-state-problem-border text-center py-10 space-y-2">
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button onClick={() => setAttempt((n) => n + 1)}
             className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
@@ -191,7 +191,7 @@ export default function EInvoicePage() {
             const treatment = treatmentText(r.gst_treatment);
             return (
               <li key={r.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 flex items-center gap-3">
-                <Zap size={16} className={r.status === "generated" ? "text-green-500" : r.status === "cancelled" ? "text-red-400" : "text-ps-hint"} />
+                <Zap size={16} className={r.status === "generated" ? "text-state-ready" : r.status === "cancelled" ? "text-state-problem" : "text-ps-hint"} />
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-semibold text-ps-ink">{r.invoice_number} — {formatDate(r.invoice_date)}</p>
                   <p className="text-3xs text-ps-hint">

@@ -252,7 +252,7 @@ export default function ResetPasswordPage() {
                 <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                 </div>
-                <p className="text-sm text-red-600 leading-snug">{error}</p>
+                <p className="text-sm text-state-problem leading-snug">{error}</p>
               </div>
             )}
 
@@ -294,7 +294,7 @@ export default function ResetPasswordPage() {
                 <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                   <span className="text-state-problem text-3xs font-bold leading-none">!</span>
                 </div>
-                <p className="text-sm text-red-600 leading-snug">{reauthError}</p>
+                <p className="text-sm text-state-problem leading-snug">{reauthError}</p>
               </div>
             )}
             <button
@@ -313,8 +313,8 @@ export default function ResetPasswordPage() {
 
       {stage === "done" && (
         <div className="text-center">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
-            <ShieldCheck size={22} className="text-emerald-600" />
+          <div className="w-12 h-12 rounded-full bg-state-ready-surface flex items-center justify-center mx-auto mb-4">
+            <ShieldCheck size={22} className="text-state-ready" />
           </div>
           <h2 className="text-xl font-bold text-ps-ink tracking-tight">Password updated</h2>
           <p className="text-sm text-ps-label mt-2">Taking you to your workspace…</p>

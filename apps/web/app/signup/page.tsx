@@ -54,8 +54,8 @@ export default function SignupPage() {
     <FrontDoor>
       {sent ? (
         <div className="text-center space-y-4 py-4">
-          <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 flex items-center justify-center mx-auto">
-            <Mail size={22} className="text-emerald-600" />
+          <div className="w-14 h-14 rounded-2xl bg-state-ready-surface border border-state-ready-border flex items-center justify-center mx-auto">
+            <Mail size={22} className="text-state-ready" />
           </div>
           <div>
             <h2 className="text-lg font-bold text-ps-ink">Check your inbox</h2>
@@ -89,7 +89,7 @@ export default function SignupPage() {
               <div className="w-4 h-4 rounded-full bg-state-problem-surface flex items-center justify-center shrink-0 mt-0.5">
                 <span className="text-state-problem text-3xs font-bold leading-none">!</span>
               </div>
-              <p className="text-sm text-red-600 leading-snug">{error}</p>
+              <p className="text-sm text-state-problem leading-snug">{error}</p>
             </div>
           )}
 

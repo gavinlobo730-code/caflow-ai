@@ -48,7 +48,7 @@ import { cn } from "@/lib/utils";
 const COLLAPSED_KEY = "ps.firstRun.collapsed";
 
 function StepIcon({ done }: { done: boolean | null }) {
-  if (done === true) return <CheckCircle2 size={18} className="text-emerald-600 shrink-0" aria-hidden="true" />;
+  if (done === true) return <CheckCircle2 size={18} className="text-state-ready shrink-0" aria-hidden="true" />;
   if (done === null) return <HelpCircle size={18} className="text-ps-hint shrink-0" aria-hidden="true" />;
   return <Circle size={18} className="text-ps-hint shrink-0" aria-hidden="true" />;
 }
@@ -64,7 +64,7 @@ function Row({ step, isNext, href }: { step: FirstRunStep; isNext: boolean; href
       data-done={step.done === null ? "unknown" : String(step.done)}
       className={cn(
         "flex items-start gap-3 rounded-lg px-3 py-2.5",
-        isNext ? "bg-blue-50/70 ring-1 ring-blue-100" : "",
+        isNext ? "bg-brand-surface ring-1 ring-brand-light" : "",
       )}
     >
       <span className="mt-0.5"><StepIcon done={step.done} /></span>

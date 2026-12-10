@@ -465,8 +465,8 @@ export function InvoiceViewDrawer({
 
 // ── Small presentational helpers ────────────────────────────────────────────
 function Badge({ children, tone, title }: { children: React.ReactNode; tone: "green" | "blue" | "muted"; title?: string }) {
-  const cls = tone === "green" ? "bg-green-50 text-green-700 border-green-200"
-    : tone === "blue" ? "bg-blue-50 text-blue-700 border-blue-200"
+  const cls = tone === "green" ? "bg-state-ready-surface text-state-ready border-state-ready-border"
+    : tone === "blue" ? "bg-brand-surface text-brand border-brand-light"
     : "bg-ps-bg text-ps-hint border-ps-border";
   return <span title={title} className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-3xs font-medium border ${cls}`}>{children}</span>;
 }
@@ -479,7 +479,7 @@ function Action({ children, onClick, icon, primary, danger }: {
   children: React.ReactNode; onClick: () => unknown; icon: React.ReactNode; primary?: boolean; danger?: boolean;
 }) {
   const cls = primary ? "bg-brand text-white hover:bg-brand-dark border-brand"
-    : danger ? "border-ps-border text-red-600 hover:bg-state-problem-hover"
+    : danger ? "border-ps-border text-state-problem hover:bg-state-problem-hover"
     : "border-ps-border text-ps-label hover:bg-ps-bg";
   return (
     <Button variant="plain" size="none" icon={icon} onClick={onClick}

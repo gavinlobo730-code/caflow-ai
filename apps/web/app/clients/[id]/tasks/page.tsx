@@ -123,7 +123,7 @@ export default function TasksPage() {
             <>
               {loadError && (
                 <div className="mb-3 text-center py-3">
-                  <p className="text-sm text-red-600 font-medium">{loadError}</p>
+                  <p className="text-sm text-state-problem font-medium">{loadError}</p>
                   <button onClick={load} className="mt-2 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
                     Retry
                   </button>
@@ -147,7 +147,7 @@ export default function TasksPage() {
                           <p
                             className={`text-xs shrink-0 ${
                               t.due_date < today && t.status !== "completed"
-                                ? "text-red-600 font-medium"
+                                ? "text-state-problem font-medium"
                                 : "text-ps-label"
                             }`}
                           >

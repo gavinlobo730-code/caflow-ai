@@ -490,7 +490,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
           <span
             className={cn(
               "truncate",
-              !triggerLabel && (plain ? "text-3xs font-medium text-blue-600" : "text-ps-hint"),
+              !triggerLabel && (plain ? "text-3xs font-medium text-brand" : "text-ps-hint"),
             )}
           >
             {!multiple && selectedArr[0] && renderTrigger
@@ -569,7 +569,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                 onMouseEnter={() => setHighlighted(createIdx)}
                 onClick={() => void doCreate()}
                 className={cn(
-                  "flex cursor-pointer items-center gap-1.5 border-b border-ps-border px-3 py-1.5 text-xs text-blue-600",
+                  "flex cursor-pointer items-center gap-1.5 border-b border-ps-border px-3 py-1.5 text-xs text-brand",
                   highlighted === createIdx ? "bg-brand-surface" : "hover:bg-ps-bg",
                 )}
               >
@@ -579,7 +579,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
             )}
 
             {displayError ? (
-              <div className="px-3 py-3 text-center text-2xs text-red-600">
+              <div className="px-3 py-3 text-center text-2xs text-state-problem">
                 {displayError}.{" "}
                 <button type="button" onClick={doRetry} className="underline hover:text-state-problem">
                   Retry
@@ -650,7 +650,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                           )}
                         </span>
                       )}
-                      {selected && <Check size={13} className="flex-shrink-0 text-blue-600" />}
+                      {selected && <Check size={13} className="flex-shrink-0 text-brand" />}
                     </div>
                   );
                 })}
@@ -665,7 +665,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
                     onMouseEnter={() => setHighlighted(createIdx)}
                     onClick={() => void doCreate()}
                     className={cn(
-                      "flex cursor-pointer items-center gap-1.5 border-t border-ps-border px-3 py-1.5 text-xs text-blue-600",
+                      "flex cursor-pointer items-center gap-1.5 border-t border-ps-border px-3 py-1.5 text-xs text-brand",
                       highlighted === createIdx ? "bg-brand-surface" : "hover:bg-ps-bg",
                     )}
                   >

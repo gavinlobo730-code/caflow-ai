@@ -256,7 +256,7 @@ export default function ContinueSignupPage() {
                   {sending ? "Sending…" : waitLeft > 0 ? `Email me a new link (wait ${waitLeft}s)` : "Email me a new link"}
                 </Button>
                 {note && (
-                  <p role={note.tone === "problem" ? "alert" : "status"} className={`text-xs ${note.tone === "problem" ? "text-state-problem" : "text-green-700"}`}>
+                  <p role={note.tone === "problem" ? "alert" : "status"} className={`text-xs ${note.tone === "problem" ? "text-state-problem" : "text-state-ready"}`}>
                     {note.text}
                   </p>
                 )}

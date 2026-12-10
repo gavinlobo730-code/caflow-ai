@@ -316,7 +316,7 @@ export function CustomerFormModal({
           <input aria-label="GSTIN"
             value={gstin} onChange={(e) => handleGstinChange(e.target.value)}
             placeholder="27AABCU9603R1ZN" maxLength={15}
-            className={`${inputCls} font-mono ${gstinProblem(gstin) ? "border-red-300" : ""}`}
+            className={`${inputCls} font-mono ${gstinProblem(gstin) ? "border-state-problem" : ""}`}
           />
           {gstinProblem(gstin) && (
             <p className="text-3xs text-state-problem mt-0.5">{gstinProblem(gstin)}</p>
@@ -331,7 +331,7 @@ export function CustomerFormModal({
           <input aria-label="PAN"
             value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
             placeholder="ABCDE1234F" maxLength={10}
-            className={`${inputCls} font-mono ${pan && !isValidPan(pan) ? "border-red-300" : ""}`}
+            className={`${inputCls} font-mono ${pan && !isValidPan(pan) ? "border-state-problem" : ""}`}
           />
         </div>
         {/* Only needed when this customer DEDUCTS TDS on what it pays the
@@ -345,7 +345,7 @@ export function CustomerFormModal({
           <input aria-label="TAN (if they deduct TDS)"
             value={tan} onChange={(e) => setTan(e.target.value.toUpperCase())}
             placeholder="MUMA12345B" maxLength={10}
-            className={`${inputCls} font-mono ${tan && !isValidTan(tan) ? "border-red-300" : ""}`}
+            className={`${inputCls} font-mono ${tan && !isValidTan(tan) ? "border-state-problem" : ""}`}
           />
           {tan && !isValidTan(tan) && <p className="text-3xs text-state-problem mt-0.5">Invalid TAN</p>}
         </div>
@@ -400,7 +400,7 @@ export function CustomerFormModal({
         </div>
       </div>
 
-      {localError && !onError && <p className="text-xs text-red-600 bg-state-problem-surface rounded px-3 py-2">{localError}</p>}
+      {localError && !onError && <p className="text-xs text-state-problem bg-state-problem-surface rounded px-3 py-2">{localError}</p>}
       <div className="flex gap-3 justify-end">
         <button onClick={onClose} disabled={saving} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
         <Button variant="plain" size="none" spinner={false} onClick={handleSave} disabled={saving} className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-50 inline-flex items-center gap-1.5">
