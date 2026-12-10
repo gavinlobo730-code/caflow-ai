@@ -196,6 +196,37 @@ def list_portal_memberships(auth_user_id: Optional[str], email: Optional[str], d
     return memberships
 
 
+def membership_labels(memberships: list[dict], db=None) -> list[dict]:
+    """Each membership as the client chooser names it (POST-A-702): the COMPANY and the FIRM that keeps its books, for example
+    "Sharma Textiles Pvt Ltd (Mehta & Co)". The chooser used to show the contact's own name as the firm typed it
+    (`client_portal_users.name`), so a person with two companies saw their own name twice, or a long code where a firm left the
+    name blank. The company is the client's legal name, or its name in the practice where no legal name is recorded; the firm
+    is the firm's own name. Read only for the clients and firms the login's own memberships name, each client by its firm and
+    id together. A name that cannot be read is None, and the screen says "a company" rather than show a code."""
+    db = db or (None if _USE_MOCK else _db())
+    ids = sorted({str(m["client_id"]) for m in memberships if m.get("client_id")})
+    firm_ids = sorted({str(m["firm_id"]) for m in memberships if m.get("firm_id")})
+    companies: dict[tuple[str, str], Optional[str]] = {}
+    firms: dict[str, Optional[str]] = {}
+    if _USE_MOCK:
+        try:
+            from mock_data import CLIENT_INDEX
+        except ImportError:  # a mock store that cannot be imported names nothing
+            CLIENT_INDEX = {}
+        for m in memberships:
+            row = CLIENT_INDEX.get(m.get("client_id")) or {}
+            companies[(str(m.get("client_id")), str(m.get("firm_id")))] = row.get("legal_name") or row.get("client_name")
+    elif ids and firm_ids:
+        for r in (db.table("clients").select("id,firm_id,client_name,legal_name")
+                  .in_("firm_id", firm_ids).in_("id", ids).execute().data or []):
+            companies[(str(r["id"]), str(r.get("firm_id")))] = (r.get("legal_name") or r.get("client_name") or "").strip() or None
+        for r in (db.table("firms").select("id,name").in_("id", firm_ids).execute().data or []):
+            firms[str(r["id"])] = (r.get("name") or "").strip() or None
+    return [{"client_id": m["client_id"],
+             "company": companies.get((str(m.get("client_id")), str(m.get("firm_id")))),
+             "firm": firms.get(str(m.get("firm_id")))} for m in memberships]
+
+
 def select_active_membership(memberships: list[dict], requested_client_id: Optional[str] = None):
     """Deterministic, explicit active-client selection (pure). Returns
     (active_context_or_None, needs_selection: bool):
