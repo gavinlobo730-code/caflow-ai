@@ -70,12 +70,14 @@ export interface PageHeaderProps {
 
 // The one `<h1>` class string in the product's screens. It is a constant rather
 // than a literal at the element so that a census of literal `<h1 className="…">`
-// in the tree counts the screens that still write their own.
-const TITLE_CLASS = "text-xl font-semibold text-ps-ink";
+// in the tree counts the screens that still write their own. Design E1d (POST-A-679,
+// the owner's choice of 10-12-2026, IST) sets a screen's name at 24 pixels in bold; on a phone it
+// stays at 20, bold, because a long name such as "Section 80 Deductions Planner" would wrap at 24.
+const TITLE_CLASS = "text-xl font-bold tracking-tight text-ps-ink sm:text-2xl";
 const SUBTITLE_CLASS = "mt-0.5 max-w-3xl text-sm text-ps-label";
 
 const BACK_CLASS =
-  "mb-1 inline-flex items-center gap-1 text-xs text-ps-hint transition-colors hover:text-ps-label";
+  "mb-1 inline-flex items-center gap-1 text-xs text-ps-label transition-colors hover:text-ps-ink";
 
 export function PageHeader({
   title,
@@ -93,12 +95,12 @@ export function PageHeader({
     <div className={cn("flex flex-wrap items-start justify-between gap-x-4 gap-y-3", className)}>
       <div className="min-w-0 flex-1 basis-64">
         {hasCrumbs ? (
-          <nav aria-label="Breadcrumb" className="mb-1 flex flex-wrap items-center gap-1 text-xs text-ps-hint">
+          <nav aria-label="Breadcrumb" className="mb-1 flex flex-wrap items-center gap-1 text-xs text-ps-label">
             {breadcrumbs.map((crumb, i) => (
               <React.Fragment key={`${i}-${crumb.label}`}>
                 {i > 0 && <ChevronRight size={12} aria-hidden="true" />}
                 {crumb.href ? (
-                  <Link href={crumb.href} className="transition-colors hover:text-ps-label">
+                  <Link href={crumb.href} className="transition-colors hover:text-ps-ink">
                     {crumb.label}
                   </Link>
                 ) : (

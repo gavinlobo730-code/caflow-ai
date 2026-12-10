@@ -286,7 +286,7 @@ export default function ProfitabilityPage() {
       {period === CUSTOM_WINDOW_ID && (
         <div role="status">
           {customProblem && (
-            <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+            <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
               <p className="text-xs text-ps-label leading-relaxed">{customProblem}</p>
             </div>
           )}
@@ -296,13 +296,13 @@ export default function ProfitabilityPage() {
       {loading && <LoadingRegion label="Loading profitability"><TableSkeleton rows={6} cols={6} /></LoadingRegion>}
 
       {!loading && error && (
-        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+        <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">{error}</p>
         </div>
       )}
 
       {!loading && !error && !m && !customProblem && (
-        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+        <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             The profitability figures could not be read for this period. The
             realization read {realization ? "answered" : "did not answer"}{" "}

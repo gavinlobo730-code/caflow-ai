@@ -233,7 +233,7 @@ function YearEndWorkspaceInner() {
           ) : engagementId === "_placeholder" ? (
             // Not transient: the address itself names no engagement. Say so
             // rather than animate a skeleton that will never fill.
-            <div className="p-6 max-w-4xl mx-auto text-sm text-ps-label">
+            <div className="p-4 sm:p-6 max-w-4xl mx-auto text-sm text-ps-label">
               This address does not name a year-end engagement.{" "}
               <Link href={`/clients/${clientId}/year-end/`}
                 className="underline text-brand">
@@ -241,7 +241,7 @@ function YearEndWorkspaceInner() {
               </Link>
             </div>
           ) : (
-            <div className="p-6 space-y-4 max-w-4xl mx-auto">
+            <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto">
               <Skeleton className="h-16 rounded-xl" />
               <Skeleton className="h-32 rounded-xl" />
             </div>
@@ -255,7 +255,7 @@ function YearEndWorkspaceInner() {
 export default function YearEndWorkspace() {
   // useSearchParams needs a Suspense boundary to be statically rendered.
   return (
-    <Suspense fallback={<div className="p-6"><Skeleton className="h-8 w-48" /></div>}>
+    <Suspense fallback={<div className="p-4 sm:p-6"><Skeleton className="h-8 w-48" /></div>}>
       <YearEndWorkspaceInner />
     </Suspense>
   );

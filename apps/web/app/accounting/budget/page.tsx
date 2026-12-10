@@ -210,7 +210,7 @@ export default function BudgetPage() {
   // ─── Render ──────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       {/* Header */}
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}

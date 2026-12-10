@@ -127,7 +127,7 @@ export default function MultiCurrencyPage() {
 
   return (
     <>
-      <div className="max-w-ps-data mx-auto space-y-4 p-6">
+      <div className="max-w-ps-data mx-auto space-y-4 p-4 sm:p-6">
         <Link href="/settings" className="inline-flex items-center gap-1 text-xs text-ps-label hover:text-ps-body">
           <ChevronLeft size={13} /> Settings
         </Link>

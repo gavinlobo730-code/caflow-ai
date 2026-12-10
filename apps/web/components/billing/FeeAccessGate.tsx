@@ -24,7 +24,7 @@ export default function FeeAccessGate({ children }: { children: ReactNode }) {
   const { can, resolved } = usePermissions();
   if (resolved && !can("billing", "read")) {
     return (
-      <div className="mx-auto max-w-2xl p-6" role="status">
+      <div className="mx-auto max-w-2xl p-4 sm:p-6" role="status">
         <PageHeader
           title="You do not have access to the practice's fees"
           subtitle="Fee invoices, receipts and engagements are the practice's own economics, so they are shown only to people your Partner has given billing access."

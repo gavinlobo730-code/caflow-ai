@@ -133,10 +133,10 @@ function isOverdueForUi(inv: SalesInvoice): boolean {
 function LoadingSkeleton() {
   return (
     <LoadingRegion label="Loading sales" className="flex flex-col h-full overflow-hidden" noticeClassName="px-6">
-      <div className="flex-shrink-0 px-6 pt-5 pb-0">
+      <div className="flex-shrink-0 px-4 sm:px-6 pt-5 pb-0">
         <Skeleton className="h-8 w-96 rounded-lg" />
       </div>
-      <div className="flex-1 px-6 pb-6 pt-4">
+      <div className="flex-1 px-4 sm:px-6 pb-6 pt-4">
         <TableSkeleton cols={6} rows={5} />
       </div>
     </LoadingRegion>
@@ -241,7 +241,7 @@ export default function SalesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.map((t) => (
             <button
@@ -259,7 +259,7 @@ export default function SalesPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 pt-4 min-h-0">
         {tab === "sales-cycle" && (
           <SalesCycleTab clientId={clientId} />
         )}

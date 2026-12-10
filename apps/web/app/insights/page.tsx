@@ -150,7 +150,7 @@ export default function InsightsPage() {
     .sort((x, y) => x.health_score - y.health_score);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         title="Insights"
         subtitle="What needs attention across the clients you can see — computed from their own records, never estimated."
@@ -172,7 +172,7 @@ export default function InsightsPage() {
       {loading && <SectionPlaceholder label="Loading insights" shape="table" rows={4} />}
 
       {!loading && unread.length === 3 && (
-        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+        <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             None of the three intelligence reads answered. Nothing here is
             wrong — there is simply no answer to show, and a blank page would

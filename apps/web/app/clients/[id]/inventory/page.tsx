@@ -337,7 +337,7 @@ export default function InventoryPage() {
 
   if (!clientId || clientId === "_placeholder") {
     return (
-      <div className="px-6 py-4">
+      <div className="px-4 sm:px-6 py-4">
         <TableSkeleton cols={7} rows={4} />
       </div>
     );
@@ -445,7 +445,7 @@ export default function InventoryPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-shrink-0 px-6 pt-5 pb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
+      <div className="flex-shrink-0 px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
         <div>
           <p className="text-sm font-semibold text-ps-ink">Inventory</p>
           <p className="text-xs text-ps-hint mt-0.5">
@@ -485,7 +485,7 @@ export default function InventoryPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 min-h-0">
         {/* INV-02 — AS-2 par. 16's cost formula. Above the register because
             it is what every value in it was computed on, and a CA reading a
             closing stock figure needs to know which formula produced it. */}

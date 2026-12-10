@@ -48,7 +48,7 @@ const WIDTH: Record<PageWidth, string> = {
 
 /** The classes of the frame, for the rare caller that cannot render the component (a `LoadingRegion` of its own shape). */
 export function pageFrameClass(width: PageWidth = "data", className?: string): string {
-  return cn("mx-auto w-full p-6", WIDTH[width], className);
+  return cn("mx-auto w-full p-4 sm:p-6", WIDTH[width], className);
 }
 
 export function PageFrame({

@@ -91,7 +91,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
   const rows = data?.rows ?? [];
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
       <PageHeader
         title={heading}
         subtitle={
@@ -107,7 +107,7 @@ export function ModuleWorklist({ tile, heading }: { tile: string; heading: strin
       )}
 
       {!loading && (error || !data) && (
-        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+        <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             {error ??
               "This worklist could not be read. The figures on the hub are " +

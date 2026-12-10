@@ -117,7 +117,7 @@ export default function CashFlowForecastPage() {
     : 1;
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         back={{ href: "/reports", label: "Reports" }}
         title="Cash Flow Forecast"

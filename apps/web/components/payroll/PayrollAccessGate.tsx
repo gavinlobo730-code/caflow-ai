@@ -23,7 +23,7 @@ export default function PayrollAccessGate({ children }: { children: ReactNode })
   const { can, resolved } = usePermissions();
   if (resolved && !can("payroll", "read")) {
     return (
-      <div className="mx-auto max-w-2xl p-6" role="status">
+      <div className="mx-auto max-w-2xl p-4 sm:p-6" role="status">
         <PageHeader
           title="You do not have access to payroll"
           subtitle="Payroll holds salaries, bank accounts and tax identifiers, so it is shown only to people your Partner has given payroll access."

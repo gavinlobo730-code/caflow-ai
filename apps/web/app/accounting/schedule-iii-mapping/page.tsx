@@ -186,13 +186,13 @@ export default function ScheduleIIIMappingPage() {
     a => a.schedule_iii_mapping && !allCaptions.includes(a.schedule_iii_mapping));
 
   if (loading) return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
       <TableSkeleton cols={4} rows={4} />
       <TableSkeleton cols={4} rows={4} />
       <TableSkeleton cols={4} rows={4} />
     </div>
   );
-  if (error) return <div className="p-6"><div className="bg-state-problem-surface text-state-problem rounded-lg px-5 py-4 text-sm">{error}</div></div>;
+  if (error) return <div className="p-4 sm:p-6"><div className="bg-state-problem-surface text-state-problem rounded-lg px-5 py-4 text-sm">{error}</div></div>;
 
   // A mapping is changed through PATCH /api/accounting/accounts/{id}, which asks `accounting` `write` (Manager and
   // above by role). Somebody who may read the books and not change them was offered fifty pickers, each refused by
@@ -246,7 +246,7 @@ export default function ScheduleIIIMappingPage() {
   );
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}
         icon={<GitBranch size={18} className="text-brand" />}

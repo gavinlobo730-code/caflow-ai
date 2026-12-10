@@ -219,13 +219,13 @@ export default function AccountGroupsPage() {
   }, [reloadKey]);
 
   if (loading) return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
       <TableSkeleton cols={4} rows={4} />
       <TableSkeleton cols={4} rows={4} />
       <TableSkeleton cols={4} rows={4} />
     </div>
   );
-  if (error) return <div className="p-6"><div className="bg-state-problem-surface text-state-problem rounded-lg px-5 py-4 text-sm">{error}</div></div>;
+  if (error) return <div className="p-4 sm:p-6"><div className="bg-state-problem-surface text-state-problem rounded-lg px-5 py-4 text-sm">{error}</div></div>;
 
   // Group by parent_group → sub_group, DERIVING both where the CA has not said
   // (ACC-24).
@@ -267,7 +267,7 @@ export default function AccountGroupsPage() {
   const parentGroups = Object.keys(grouped).sort();
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}
         icon={<Layers size={18} className="text-brand" />}

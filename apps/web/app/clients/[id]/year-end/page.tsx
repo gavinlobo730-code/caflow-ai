@@ -164,7 +164,7 @@ export default function YearEndPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
       {opening && (
         opening.problem
           ? <p role="alert" className="text-xs text-state-problem">{opening.problem}</p>

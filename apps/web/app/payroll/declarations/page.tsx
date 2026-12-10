@@ -151,7 +151,7 @@ export default function DeclarationsPage() {
   const outstanding = rows.filter((r) => !r.proofs_verified).length;
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5">
       <PageHeader
         back={{ href: "/payroll", label: "Payroll" }}
         title="Tax declarations"

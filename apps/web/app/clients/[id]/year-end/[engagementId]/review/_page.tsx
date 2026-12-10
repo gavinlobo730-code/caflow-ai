@@ -107,7 +107,7 @@ export default function ReviewPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the review" className="p-6 space-y-5 max-w-2xl mx-auto">
+      <LoadingRegion label="Loading the review" className="p-4 sm:p-6 space-y-5 max-w-2xl mx-auto">
         {/* Three-step timeline placeholder */}
         <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">
           <Skeleton className="h-3 w-32 mb-4" />
@@ -130,7 +130,7 @@ export default function ReviewPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -148,7 +148,7 @@ export default function ReviewPage() {
   const currentStatus: ReviewStatus = (latestHistory?.to_status ?? "draft") as ReviewStatus;
 
   return (
-    <div className="p-6 space-y-5 max-w-2xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-2xl mx-auto">
 
       {/* Three-step timeline */}
       <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">

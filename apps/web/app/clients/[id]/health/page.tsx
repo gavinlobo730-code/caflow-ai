@@ -299,9 +299,9 @@ export default function ClientHealthPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the client's health" className="p-6 space-y-6">
+      <LoadingRegion label="Loading the client's health" className="p-4 sm:p-6 space-y-6">
         {/* Score hero */}
-        <div className="rounded-xl border border-ps-border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-ps-border bg-white p-4 sm:p-6 shadow-sm">
           <div className="flex items-center gap-6">
             <div className="text-center space-y-2">
               <Skeleton className="h-10 w-16 mx-auto" />
@@ -338,7 +338,7 @@ export default function ClientHealthPage() {
 
   if (!score) {
     return (
-      <div className="p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         {error && <Callout tone="problem">{error}</Callout>}
         <Card className="bg-white border border-ps-border">
           <CardContent className="p-0">
@@ -366,7 +366,7 @@ export default function ClientHealthPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <PageHeader
         title="Client Health"
         actions={
@@ -402,7 +402,7 @@ export default function ClientHealthPage() {
 
       {/* Score hero */}
       <Card className="bg-white border border-ps-border">
-        <CardContent className="p-6">
+        <CardContent className="p-4 sm:p-6">
           <div className="flex items-center gap-6">
             <div className="text-center">
               <p className={`text-6xl font-black ${scoreTextClass(score.overall_score)}`}>{score.overall_score}</p>

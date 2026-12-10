@@ -387,7 +387,7 @@ export default function ITNoticesPage() {
   const totalDemand = filtered.reduce((s, n) => s + n.amount_demanded_paise, 0);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
         back={{ href: "/income-tax", label: "Income Tax" }}
         title="IT Notices Tracker"

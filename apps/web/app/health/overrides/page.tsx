@@ -8,14 +8,14 @@ export default function OverrideControlsPage() {
 
   // Overrides are per-client — this page shows a brief explanation and links to health dashboard
   return (
-    <div className="p-6 space-y-5 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-5 bg-ps-bg min-h-full">
       <PageHeader
         icon={<SlidersHorizontal size={20} className="text-brand" />}
         title="Override Controls"
         subtitle="Manage health score overrides per client"
       />
       <Card className="bg-white border-ps-border shadow-sm">
-        <CardContent className="p-6 space-y-4">
+        <CardContent className="p-4 sm:p-6 space-y-4">
           <p className="text-sm text-ps-body">
             Health score overrides are managed at the individual client level.
             Navigate to a client&apos;s Health tab to add or remove overrides for specific dimensions.

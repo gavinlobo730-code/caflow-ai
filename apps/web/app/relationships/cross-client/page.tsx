@@ -125,7 +125,7 @@ export default function CrossClientMatchesPage() {
   };
 
   return (
-    <div className="p-6 space-y-6 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-6 bg-ps-bg min-h-full">
       <PageHeader
         icon={<Copy className="w-6 h-6 text-brand" />}
         title="Cross-Client Matches"

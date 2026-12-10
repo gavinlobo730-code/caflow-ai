@@ -48,7 +48,7 @@ export function FigureTile({
       ) : (
         <p className="text-xs text-ps-label">{label}</p>
       )}
-      <p className="mt-1 text-lg font-bold tabular-nums text-ps-ink sm:text-xl">{value}</p>
+      <p className="mt-1 text-lg font-bold tabular-nums text-ps-ink sm:text-2xl">{value}</p>
       {note && <p className="text-2xs text-ps-hint">{note}</p>}
       {tone && <span aria-hidden="true" data-tone={tone} className={cn("mt-2 block h-1 w-9 rounded-full", BAR[tone])} />}
     </div>

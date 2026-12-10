@@ -1413,11 +1413,11 @@ export default function TDSWorkspacePage() {
   const [tab, setTab] = useState<TDSTab>("dashboard");
 
   if (!clientId || clientId === "_placeholder") {
-    return <p className="text-sm text-ps-label p-6">Select a client to view TDS workspace.</p>;
+    return <p className="text-sm text-ps-label p-4 sm:p-6">Select a client to view TDS workspace.</p>;
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">TDS Compliance Workspace</h2>
         <Badge variant="outline" className="text-state-attention border-state-attention-border bg-state-attention-surface text-xs">

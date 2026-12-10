@@ -235,7 +235,7 @@ export default function DashboardContent() {
   const dateLabel = formatWeekdayDate(toLocalISO(today));
 
   return (
-    <div className="p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-6">
 
       {/* ── Load-failure banner (M17) ─────────────────────────────────── */}
       {/* A failed load must never read as "0 Clients / All caught up". Keep the

@@ -312,10 +312,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     setMatched(objectWithLists<ThreeWayMatch>(res.data, "caveats", "differences", "gaps", "lines") ?? null);
   }
 
-  if (loading) return <LoadingRegion label="Loading the purchase cycle" className="p-6"><SkeletonText lines={4} /></LoadingRegion>;
+  if (loading) return <LoadingRegion label="Loading the purchase cycle" className="p-4 sm:p-6"><SkeletonText lines={4} /></LoadingRegion>;
   if (loadFailed) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="rounded border border-state-problem-border bg-state-problem-surface p-4 text-sm text-state-problem">
           The purchase cycle could not be loaded.{" "}
           <button onClick={() => void load()} className="underline">Try again</button>

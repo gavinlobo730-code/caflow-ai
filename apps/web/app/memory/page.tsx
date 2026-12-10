@@ -552,7 +552,7 @@ export default function MemoryPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-ps-bg p-6">
+    <div className="min-h-screen bg-ps-bg p-4 sm:p-6">
       {/* Header */}
       {/* Rule-based, and said so (ai-10). These profiles are aggregates of
           the firm's own records and the triggers and anomalies are

@@ -599,7 +599,7 @@ function PermissionsMatrix({ members, firmId }: PermissionsMatrixProps) {
 
   if (matrixError) {
     return (
-      <div className="bg-white rounded-xl border border-ps-border p-6 text-center shadow-sm">
+      <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 text-center shadow-sm">
         <p className="text-sm text-state-problem">{matrixError}</p>
       </div>
     );
@@ -999,7 +999,7 @@ export default function TeamPage() {
   ];
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {/* Header */}
       <PageHeader
         title="Team"

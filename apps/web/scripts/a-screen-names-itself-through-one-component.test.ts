@@ -125,7 +125,7 @@ test("each frozen entry still says why", () => {
 test("PageHeader is the only h1 written from an expression, exactly once", () => {
   const own = h1s(code(COMPONENT));
   assert.deepEqual(own, [null], "page-header.tsx must render exactly one <h1>, with its class from a constant");
-  assert.match(code(COMPONENT), /const TITLE_CLASS = "text-xl font-semibold text-ps-ink"/);
+  assert.match(code(COMPONENT), /const TITLE_CLASS = "text-xl font-bold tracking-tight text-ps-ink sm:text-2xl"/);
 });
 
 test("the distinct raw h1 class strings fell from 28 to the frozen few", () => {

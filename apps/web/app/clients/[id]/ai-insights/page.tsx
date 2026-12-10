@@ -104,7 +104,7 @@ export default function AiInsightsPage() {
   };
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-4">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">

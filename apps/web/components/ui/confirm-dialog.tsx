@@ -131,7 +131,7 @@ function dismiss() {
 function PromptChoice({ choice }: { choice: NonNullable<PromptOptions["choice"]> }) {
   const [value, setValue] = React.useState(choice.value);
   return (
-    <div className="px-6 pb-3 space-y-1">
+    <div className="px-4 sm:px-6 pb-3 space-y-1">
       <label htmlFor="confirm-dialog-choice" className="block text-xs font-semibold text-ps-ink">{choice.label}</label>
       <select
         id="confirm-dialog-choice"
@@ -166,7 +166,7 @@ function PromptField({ state }: { state: PendingPrompt }) {
   return (
     <>
       {state.choice && <PromptChoice choice={state.choice} />}
-      <div className="px-6 pb-5">
+      <div className="px-4 sm:px-6 pb-5">
         {state.multiline ? (
           <textarea
             {...common}
@@ -183,7 +183,7 @@ function PromptField({ state }: { state: PendingPrompt }) {
           />
         )}
       </div>
-      <div className="px-6 py-4 border-t border-ps-border flex justify-end gap-2">
+      <div className="px-4 sm:px-6 py-4 border-t border-ps-border flex justify-end gap-2">
         <button
           onClick={() => settlePrompt(null)}
           className="px-4 py-2 text-sm text-ps-label rounded-lg border border-ps-border hover:bg-ps-bg"
@@ -237,7 +237,7 @@ export function ConfirmDialogHost() {
         aria-describedby="confirm-dialog-message"
         className="bg-white rounded-2xl shadow-xl w-full max-w-md"
       >
-        <div className="px-6 py-5 border-b border-ps-border flex items-center gap-2">
+        <div className="px-4 sm:px-6 py-5 border-b border-ps-border flex items-center gap-2">
           {state.danger && <AlertTriangle size={18} className="text-state-attention shrink-0" />}
           <h2 id="confirm-dialog-title" className="text-base font-semibold text-ps-ink">
             {state.title ?? (state.danger ? "Are you sure?" : state.kind === "prompt" ? "Please answer" : "Confirm")}
@@ -252,7 +252,7 @@ export function ConfirmDialogHost() {
           // Keyed on the question so a second prompt starts with an empty box.
           <PromptField key={state.id} state={state} />
         ) : (
-          <div className="px-6 py-4 border-t border-ps-border flex justify-end gap-2">
+          <div className="px-4 sm:px-6 py-4 border-t border-ps-border flex justify-end gap-2">
             <button
               onClick={() => settleConfirm(false)}
               autoFocus={!state.danger}

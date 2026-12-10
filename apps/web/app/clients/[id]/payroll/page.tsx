@@ -293,7 +293,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
   useEffect(() => { load(); }, [load]);
 
   if (loading) return (
-    <LoadingRegion label="Loading payroll" className="p-6 space-y-3">
+    <LoadingRegion label="Loading payroll" className="p-4 sm:p-6 space-y-3">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[...Array(4)].map((_, i) => <MetricCardSkeleton key={i} />)}
       </div>
@@ -487,10 +487,10 @@ function EmployeesTab({ clientId }: { clientId: string }) {
   // the form above it had no boxes for them. AddEmployeeModal saves through
   // `api.payroll.createEmployee` with the full set.
 
-  if (loading) return <div className="p-6"><TableSkeleton cols={7} rows={5} /></div>;
+  if (loading) return <div className="p-4 sm:p-6"><TableSkeleton cols={7} rows={5} /></div>;
 
   if (loadFailed) return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
         <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load employees — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
@@ -873,14 +873,14 @@ function RunsTab({ clientId, firmId, openDoc }:
       )}
       <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <p className="text-xs font-semibold text-ps-ink mb-3">Create New Run</p>
-        <div className="flex items-end gap-3">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
           <div>
             <label className="block text-2xs text-ps-label mb-1">Month</label>
             <input aria-label="Month" type="month" value={month} onChange={e => setMonth(e.target.value)}
-              className="border border-ps-border rounded-lg px-3 py-1.5 text-sm text-ps-ink outline-none focus:border-brand" />
+              className="w-full border border-ps-border rounded-lg px-3 py-1.5 text-sm text-ps-ink outline-none focus:border-brand sm:w-auto" />
           </div>
           <Button variant="plain" size="none" onClick={createRun} disabled={creating}
-            className="flex items-center gap-1.5 px-4 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50">
+            className="flex items-center justify-center gap-1.5 px-4 py-1.5 bg-gold text-brand-dark text-xs font-medium rounded-lg hover:bg-gold-hover disabled:opacity-50">
             <Play size={12} /> {creating ? "Computing…" : "Compute & Draft"}
           </Button>
         </div>
@@ -2552,10 +2552,10 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
     }
   }
 
-  if (loading) return <div className="p-6"><CardGridSkeleton count={4} /></div>;
+  if (loading) return <div className="p-4 sm:p-6"><CardGridSkeleton count={4} /></div>;
 
   if (loadFailed) return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
         <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load salary structures — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>

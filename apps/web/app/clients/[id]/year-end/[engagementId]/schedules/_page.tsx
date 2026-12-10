@@ -167,7 +167,7 @@ export default function SchedulesPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Tab bar */}
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {SCHEDULE_TABS.map((t) => (
             <button
@@ -183,7 +183,7 @@ export default function SchedulesPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 pt-4 min-h-0">
         <div className="max-w-5xl mx-auto space-y-3">
           {/* Header */}
           <div className="flex items-center justify-between">

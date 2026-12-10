@@ -48,7 +48,7 @@ export default function AtRiskClientsPage() {
   }, []);
 
   return (
-    <div className="p-6 space-y-5 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-5 bg-ps-bg min-h-full">
       <PageHeader
         icon={<AlertTriangle size={20} className="text-state-attention" />}
         title="At-Risk Clients"

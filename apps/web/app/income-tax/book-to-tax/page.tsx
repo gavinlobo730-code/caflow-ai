@@ -142,7 +142,7 @@ export default function BookToTaxBridgePage() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
         back={{ href: "/income-tax", label: "Income Tax" }}
         title="Book-to-tax bridge"

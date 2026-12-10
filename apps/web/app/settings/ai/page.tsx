@@ -244,7 +244,7 @@ export default function AiStatusPage() {
 
   return (
     <>
-      <div className="mx-auto max-w-ps-data space-y-4 p-6">
+      <div className="mx-auto max-w-ps-data space-y-4 p-4 sm:p-6">
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
           icon={<Cpu size={17} className="text-brand" />}

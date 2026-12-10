@@ -458,7 +458,7 @@ export default function DocumentsPage() {
   ], [handleBulkDelete, columns]);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto">
       {/* ── Header ── */}
       <PageHeader
         title="Documents"

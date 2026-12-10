@@ -308,8 +308,8 @@ export default function PlatformAdminPage() {
   if (gate !== "ok") {
     if (gate === "error") {
       return (
-        <div className="flex h-screen items-center justify-center bg-ps-bg p-6">
-          <div className="bg-white rounded-2xl border border-ps-border shadow-sm max-w-md w-full p-6 text-center space-y-4">
+        <div className="flex h-screen items-center justify-center bg-ps-bg p-4 sm:p-6">
+          <div className="bg-white rounded-2xl border border-ps-border shadow-sm max-w-md w-full p-4 sm:p-6 text-center space-y-4">
             <div className="w-10 h-10 rounded-full bg-state-attention-surface flex items-center justify-center mx-auto"><AlertCircle size={18} className="text-state-attention" /></div>
             <div>
               <h2 className="text-base font-semibold text-ps-ink">Couldn’t verify access</h2>
@@ -343,7 +343,7 @@ export default function PlatformAdminPage() {
   ] : [];
 
   return (
-    <div className="min-h-screen bg-ps-bg p-6 lg:p-8 max-w-ps-data mx-auto space-y-6">
+    <div className="min-h-screen bg-ps-bg p-4 sm:p-6 lg:p-8 max-w-ps-data mx-auto space-y-6">
       <PageHeader
         icon={<div className="w-8 h-8 rounded-lg bg-brand-dark flex items-center justify-center"><ShieldCheck size={16} className="text-white" /></div>}
         title="Platform Admin"

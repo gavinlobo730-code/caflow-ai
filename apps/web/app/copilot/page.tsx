@@ -343,7 +343,7 @@ export default function CopilotPage() {
   return (
     <div className="h-screen flex flex-col bg-ps-bg">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-6 py-4 flex-shrink-0 max-sm:px-4">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4 flex-shrink-0 max-sm:px-4">
         <PageHeader
           icon={
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: BRAND }}>
@@ -442,7 +442,7 @@ export default function CopilotPage() {
               every firm and said "All insights have been actioned" (ai-10). */}
           <>
               {/* Messages area */}
-              <div className="flex-1 overflow-y-auto px-6 py-4 max-sm:px-4">
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 max-sm:px-4">
                 {messages.length === 0 ? (
                   <div className="flex flex-col items-center justify-center h-full text-center">
                     <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
@@ -493,7 +493,7 @@ export default function CopilotPage() {
 
               {/* Suggested questions (contextual) */}
               {messages.length > 0 && suggestions.length > 0 && (
-                <div className="px-6 py-2 border-t border-ps-border bg-white">
+                <div className="px-4 sm:px-6 py-2 border-t border-ps-border bg-white">
                   <div className="flex gap-2 overflow-x-auto pb-1 max-w-3xl mx-auto">
                     {suggestions.slice(0,4).map((q: string, i: number) => (
                       <Button variant="plain" size="none" disabled={actionInFlight}
@@ -509,7 +509,7 @@ export default function CopilotPage() {
               )}
 
               {/* Input */}
-              <div className="px-6 py-4 border-t border-ps-border bg-white flex-shrink-0 max-sm:px-4">
+              <div className="px-4 sm:px-6 py-4 border-t border-ps-border bg-white flex-shrink-0 max-sm:px-4">
                 {chatError && (
                   <div role="alert" className="max-w-3xl mx-auto mb-2 flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-lg px-3 py-2">
                     <p className="text-xs text-state-problem">{chatError}</p>

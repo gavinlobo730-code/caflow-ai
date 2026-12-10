@@ -491,7 +491,7 @@ export function ProductServiceManagerPanel({
   const close = () => { if (!rowBusy) onClose(); };
   return (
     <Drawer open onClose={close} ariaLabel="Products and Services" widthClass="sm:max-w-3xl">
-      <div className="relative min-h-full bg-ps-bg p-6 pt-14">
+      <div className="relative min-h-full bg-ps-bg p-4 sm:p-6 pt-14">
         <button
           type="button"
           onClick={close}

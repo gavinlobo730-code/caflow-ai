@@ -90,7 +90,7 @@ test("a client screen's tab strip that scrolls on a phone keeps its open tab in 
     for (const e of fs.readdirSync(path.join(WEB, dir), { withFileTypes: true })) {
       const rel = path.join(dir, e.name);
       if (e.isDirectory()) walk(rel);
-      else if (rel.endsWith(".tsx") && read(rel).includes('overflow-x-auto px-6 pt-5 pb-0')) files.push(rel);
+      else if (rel.endsWith(".tsx") && read(rel).includes('overflow-x-auto px-4 sm:px-6 pt-5 pb-0')) files.push(rel);
     }
   };
   walk("app");
@@ -98,7 +98,7 @@ test("a client screen's tab strip that scrolls on a phone keeps its open tab in 
   assert.ok(files.length >= 5, `only ${files.length} tab strips were found, so this judged next to nothing`);
   for (const rel of files) {
     const text = read(rel);
-    assert.match(text, /<div ref=\{tabStrip\} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0/, `${rel}: the strip is not the box that is scrolled`);
+    assert.match(text, /<div ref=\{tabStrip\} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0/, `${rel}: the strip is not the box that is scrolled`);
     assert.match(text, /useTabInView\(tabStrip, tab\);/, `${rel}: nothing keeps the open tab in view`);
     assert.match(text, /data-active=\{tab === t\.id\}/, `${rel}: no tab says it is the open one`);
   }

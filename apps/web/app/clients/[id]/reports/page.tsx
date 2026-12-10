@@ -160,7 +160,7 @@ export default function ClientReportsPage() {
   const { clientId } = useClientNav();
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">Reports</h2>
         <p className="text-xs text-ps-hint mt-0.5">

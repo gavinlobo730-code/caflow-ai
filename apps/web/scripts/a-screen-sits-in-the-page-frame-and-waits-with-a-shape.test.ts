@@ -100,7 +100,7 @@ test("the Practice menu's screens use the one frame and are on neither list", ()
 
 test("the frame centres whatever it caps, and the placeholder is a loading region in the frame", () => {
   const src = fs.readFileSync(path.join(web, "components/ui/page-frame.tsx"), "utf8");
-  assert.match(src, /cn\("mx-auto w-full p-6", WIDTH\[width\], className\)/);
+  assert.match(src, /cn\("mx-auto w-full p-4 sm:p-6", WIDTH\[width\], className\)/);
   assert.match(src, /data: "max-w-ps-data"/);
   assert.match(src, /<LoadingRegion label=\{label\} className=\{pageFrameClass\(width,/);
 });

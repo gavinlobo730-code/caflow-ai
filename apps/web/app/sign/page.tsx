@@ -147,13 +147,13 @@ export default function SignPage() {
       {!loading && letter && (
         <div className="rounded-xl border border-ps-border bg-white shadow-sm">
           {/* Card header */}
-          <div className="border-b border-ps-border px-6 py-4">
+          <div className="border-b border-ps-border px-4 sm:px-6 py-4">
             <p className="font-mono text-2xs text-ps-hint">{letter.engagement_number}</p>
             <h1 className="text-lg font-semibold text-ps-ink">{letter.title}</h1>
             <p className="mt-0.5 text-sm text-ps-hint">from {letter.firm_name}</p>
           </div>
 
-          <div className="space-y-5 p-6">
+          <div className="space-y-5 p-4 sm:p-6">
             {/* Signed / rejected banners */}
             {letter.status === "Signed" && (
               <div className="flex items-start gap-3 rounded-lg border border-state-ready-border bg-state-ready-surface px-4 py-3">

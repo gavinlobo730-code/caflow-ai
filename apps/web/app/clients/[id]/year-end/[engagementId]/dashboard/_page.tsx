@@ -284,7 +284,7 @@ export default function YearEndDashboardPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the year-end dashboard" className="p-6 space-y-5 max-w-4xl mx-auto">
+      <LoadingRegion label="Loading the year-end dashboard" className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
         <Skeleton className="h-16 rounded-xl" />
         <DashboardSkeleton cards={3} className="grid-cols-1 sm:grid-cols-3" />
       </LoadingRegion>
@@ -293,7 +293,7 @@ export default function YearEndDashboardPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -318,7 +318,7 @@ export default function YearEndDashboardPage() {
   const StatusIcon = STATUS_ICON[engagement.status];
 
   return (
-    <div className="p-6 space-y-5 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
 
       {/* Status card */}
       <div className={`rounded-xl px-5 py-4 flex items-center gap-4 ${STATUS_COLOR[engagement.status]}`}>

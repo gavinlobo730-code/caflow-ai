@@ -230,18 +230,18 @@ export default function JournalEntryPageClient() {
 
   if (loadError) {
     return (
-      <div className="p-6 max-w-3xl mx-auto">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto">
         <ErrorState message={loadError} onRetry={() => setReloadKey((k) => k + 1)} />
       </div>
     );
   }
 
   if (!ready) {
-    return <div className="p-6 max-w-3xl mx-auto"><TableSkeleton rows={6} /></div>;
+    return <div className="p-4 sm:p-6 max-w-3xl mx-auto"><TableSkeleton rows={6} /></div>;
   }
 
   return (
-    <div className="p-6 space-y-4">
+    <div className="p-4 sm:p-6 space-y-4">
       <JournalEditor
         accounts={accounts ?? []}
         clientId={clientId}

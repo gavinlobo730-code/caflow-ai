@@ -1019,7 +1019,7 @@ export default function PipelinePage() {
   );
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-[1400px] mx-auto space-y-4">
       {/* Header */}
       <PageHeader
         breadcrumbs={[{ label: "Clients", href: "/clients" }, { label: "Pipeline" }]}

@@ -231,7 +231,7 @@ export function PurchaseBillViewDrawer({
   return (
     <Drawer open onClose={onClose} title={bill ? (bill.bill_no || "Purchase Bill") : "Purchase Bill"} widthClass="sm:max-w-lg">
       {loading ? (
-        <div className="p-6 space-y-5">
+        <div className="p-4 sm:p-6 space-y-5">
           {/* Header detail fields, then the line-items table */}
           <FormSkeleton fields={6} />
           <TableSkeleton cols={7} rows={4} />

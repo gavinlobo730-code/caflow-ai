@@ -426,7 +426,7 @@ export default function WorkloadPage() {
   const healthy = workload?.members?.filter(m => !m.is_overloaded && !m.is_underutilised) ?? [];
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-6 max-w-6xl mx-auto">
       <PageHeader
         title="Team Workload"
         subtitle="Capacity and task distribution across the team"

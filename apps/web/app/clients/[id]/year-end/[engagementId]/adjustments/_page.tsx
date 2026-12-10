@@ -181,7 +181,7 @@ export default function AdjustmentsPage() {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-4 max-w-4xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto">
         <TableSkeleton cols={8} rows={4} />
       </div>
     );
@@ -189,7 +189,7 @@ export default function AdjustmentsPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -199,7 +199,7 @@ export default function AdjustmentsPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
       {toast && (
         <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-state-ready-surface border-state-ready-border text-state-ready" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
           {toast.msg}

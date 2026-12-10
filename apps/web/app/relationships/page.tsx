@@ -375,7 +375,7 @@ export default function RelationshipsPage() {
   ], []);
 
   return (
-    <div className="p-6 space-y-5 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-5 bg-ps-bg min-h-full">
       {/* Toast */}
       {detectToast && (
         <div className="fixed top-4 right-4 z-50 bg-white border border-ps-border text-ps-ink text-sm px-4 py-3 rounded-lg shadow-xl max-w-sm">

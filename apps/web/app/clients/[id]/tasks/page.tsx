@@ -103,7 +103,7 @@ export default function TasksPage() {
   const open = tasks.filter((t) => t.status !== "completed").length;
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto">
       <Card>
         <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm">

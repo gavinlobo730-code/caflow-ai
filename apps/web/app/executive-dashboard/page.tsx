@@ -285,7 +285,7 @@ export default function ExecutiveDashboardPage() {
   return (
     <div className="min-h-screen bg-ps-bg">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-6 py-4">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4">
         <PageHeader
           icon={
             <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ backgroundColor: BRAND }}>
@@ -303,7 +303,7 @@ export default function ExecutiveDashboardPage() {
         />
       </div>
 
-      <div className="px-6 py-6 max-w-[1400px] mx-auto space-y-6">
+      <div className="px-4 sm:px-6 py-6 max-w-[1400px] mx-auto space-y-6">
 
         {/* A narrowed view says so, once, at the top. */}
         {data.scoped && (
