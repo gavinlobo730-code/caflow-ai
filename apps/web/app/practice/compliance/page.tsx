@@ -28,7 +28,7 @@ const NEXT_STATUS: Record<string, string[]> = {
   "Not Required": [],
 };
 const STATUS_BADGE: Record<string, string> = {
-  "Not Started": "bg-gray-100 text-gray-600",
+  "Not Started": "bg-ps-muted text-ps-label",
   "Awaiting Documents": "bg-state-attention-surface text-state-attention",
   "In Progress": "bg-state-working-surface text-state-working",
   "Ready For Review": "bg-state-attention-surface text-state-attention",
@@ -170,7 +170,7 @@ function ComplianceDashboard() {
             <button onClick={() => act(() => api.complianceOps.generate(), (r) => {
               const d = (r as ApiResp<{ generated: number }>).data; return `${d?.generated ?? 0} obligation(s) generated.`;
             })} disabled={busy}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-brand hover:bg-ps-bg disabled:opacity-50">
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-ps-border text-brand hover:bg-ps-bg disabled:opacity-50">
               <PlayCircle size={13} /> Generate obligations
             </button>
             <button onClick={() => act(() => api.complianceOps.runEscalations(), (r) => {
@@ -179,7 +179,7 @@ function ComplianceDashboard() {
               className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-brand text-white disabled:opacity-50">
               <Bell size={13} /> Run escalations
             </button>
-            <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+            <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
               <RefreshCw size={13} /> Refresh
             </button>
           </div>
@@ -187,32 +187,32 @@ function ComplianceDashboard() {
         className="mb-5"
       />
 
-      {msg && <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-blue-50 text-blue-700">{msg}</div>}
+      {msg && <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-brand-surface text-brand">{msg}</div>}
 
       {/* Summary */}
-      <div className="grid grid-cols-5 gap-3 mb-6">
+      <div className="grid grid-cols-5 max-sm:grid-cols-2 gap-3 mb-6">
         {[
           { label: "Total", value: s?.total_obligations ?? 0, cls: "text-brand" },
           { label: "Open", value: s?.open_obligations ?? 0, cls: "text-brand" },
           { label: "Due this week", value: s?.due_this_week ?? 0, cls: "text-state-attention" },
-          { label: "Due this month", value: s?.due_this_month ?? 0, cls: "text-blue-600" },
-          { label: "Overdue", value: s?.overdue ?? 0, cls: "text-red-600" },
+          { label: "Due this month", value: s?.due_this_month ?? 0, cls: "text-state-working" },
+          { label: "Overdue", value: s?.overdue ?? 0, cls: "text-state-problem" },
         ].map((t) => (
-          <div key={t.label} className="bg-white rounded-xl border border-gray-200 p-4">
-            <p className="text-2xs text-gray-500 uppercase">{t.label}</p>
+          <div key={t.label} className="bg-white rounded-xl border border-ps-border p-4">
+            <p className="text-2xs text-ps-hint uppercase">{t.label}</p>
             <p className={`text-2xl font-semibold tabular-nums mt-1 ${t.cls}`}>{t.value}</p>
           </div>
         ))}
       </div>
 
       {/* Workload */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className="grid grid-cols-2 max-sm:grid-cols-1 gap-4 mb-6">
         <WorkloadCard title="Workload by staff" rows={dash?.by_staff ?? []} emptyLabel="No assigned obligations" />
         <WorkloadCard title="Workload by client" rows={dash?.by_client ?? []} emptyLabel="No open obligations" />
       </div>
 
       {/* Queue */}
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <div className="flex items-center justify-between px-4 py-3 border-b border-ps-border max-md:flex-wrap max-md:gap-2">
           <div className="flex items-center gap-2">
             <CalendarClock size={15} className="text-brand" />
@@ -221,19 +221,19 @@ function ComplianceDashboard() {
           </div>
           <div className="flex gap-2 max-md:flex-wrap">
             <select aria-label="Filter by status" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}
-              className="text-xs border border-gray-200 rounded-lg px-2 py-1 text-gray-600">
+              className="text-xs border border-ps-border rounded-lg px-2 py-1 text-ps-label">
               <option value="all">All statuses</option>
               <option value={OVERDUE_FILTER}>Overdue (past its due date)</option>
               {Object.keys(NEXT_STATUS).filter((st) => st !== "Overdue").map((st) => <option key={st} value={st}>{st}</option>)}
             </select>
             <select aria-label="Filter by type" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}
-              className="text-xs border border-gray-200 rounded-lg px-2 py-1 text-gray-600">
+              className="text-xs border border-ps-border rounded-lg px-2 py-1 text-ps-label">
               <option value="all">All types</option>
               {types.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
             <button onClick={() => downloadCsv("compliance-queue.csv", toCsv(queue, QUEUE_EXPORT_COLUMNS))}
               disabled={queue.length === 0}
-              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-gray-200 text-brand hover:bg-ps-bg disabled:opacity-50">
+              className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border border-ps-border text-brand hover:bg-ps-bg disabled:opacity-50">
               <Download size={13} /> Export
             </button>
           </div>
@@ -262,21 +262,21 @@ function ComplianceDashboard() {
                       {o.client_name ?? "—"}
                     </td>
                     <td className="px-3 py-2.5 font-medium text-ps-ink">{o.period_label ?? o.obligation_type ?? "—"}</td>
-                    <td className="px-3 py-2.5 text-gray-500">{o.compliance_type}</td>
-                    <td className={`px-3 py-2.5 whitespace-nowrap ${overdue ? "text-red-600 font-medium" : "text-gray-600"}`}>
+                    <td className="px-3 py-2.5 text-ps-hint">{o.compliance_type}</td>
+                    <td className={`px-3 py-2.5 whitespace-nowrap ${overdue ? "text-state-problem font-medium" : "text-ps-label"}`}>
                       {overdue && <AlertTriangle size={11} className="inline mr-1 -mt-0.5" />}{formatDate(o.due_date)}
                     </td>
                     <td className="px-3 py-2.5">
-                      <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[o.status] ?? "bg-gray-100 text-gray-600"}`}>{o.status}</span>
+                      <span className={`px-1.5 py-0.5 rounded-full text-3xs font-medium ${STATUS_BADGE[o.status] ?? "bg-ps-muted text-ps-label"}`}>{o.status}</span>
                     </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums text-gray-500">{o.risk_score ?? "—"}</td>
+                    <td className="px-3 py-2.5 text-right tabular-nums text-ps-hint">{o.risk_score ?? "—"}</td>
                     <td className="px-4 py-2.5 text-right">
                       {(NEXT_STATUS[o.status] ?? []).length === 0 ? (
-                        <span className="text-gray-300">—</span>
+                        <span className="text-ps-hint">—</span>
                       ) : (
                         <select aria-label={`Move ${o.client_name ?? "this client"}: ${o.period_label ?? o.obligation_type ?? "obligation"} to another status`} disabled={busy} defaultValue=""
                           onChange={(e) => { if (e.target.value) transition(o, e.target.value); }}
-                          className="text-2xs border border-gray-200 rounded px-1.5 py-1 text-brand">
+                          className="text-2xs border border-ps-border rounded px-1.5 py-1 text-brand">
                           <option value="">→ move to…</option>
                           {(NEXT_STATUS[o.status] ?? []).map((st) => <option key={st} value={st}>{st}</option>)}
                         </select>
@@ -310,7 +310,7 @@ function ComplianceDashboard() {
 
 function WorkloadCard({ title, rows, emptyLabel }: { title: string; rows: WorkloadRow[]; emptyLabel: string }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
       <div className="px-4 py-3 border-b border-ps-border">
         <h2 className="text-sm font-semibold text-brand">{title}</h2>
       </div>
@@ -327,11 +327,11 @@ function WorkloadCard({ title, rows, emptyLabel }: { title: string; rows: Worklo
                 >
                   {r.label ?? r.key}
                 </td>
-                <td className="px-3 py-2.5 text-right text-gray-500">{r.obligations} open</td>
+                <td className="px-3 py-2.5 text-right text-ps-hint">{r.obligations} open</td>
                 <td className="px-4 py-2.5 text-right">
                   {r.overdue > 0
-                    ? <span className="text-red-600 font-medium">{r.overdue} overdue</span>
-                    : <span className="text-gray-300">0 overdue</span>}
+                    ? <span className="text-state-problem font-medium">{r.overdue} overdue</span>
+                    : <span className="text-ps-hint">0 overdue</span>}
                 </td>
               </tr>
             ))}

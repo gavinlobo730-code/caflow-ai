@@ -97,11 +97,11 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 p-4 mt-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 mt-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-brand">Your firm&apos;s tax identity</h2>
-          <p className="text-2xs text-gray-500 mt-0.5">
+          <p className="text-2xs text-ps-hint mt-0.5">
             What goes on the fee invoices you raise to your own clients — CGST
             Rule 46(a). Separate from the firm profile in Settings, which is
             what the product itself is registered under.
@@ -109,7 +109,7 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
         </div>
         {!open && (
           <button onClick={start}
-            className="shrink-0 text-2xs px-2.5 py-1 rounded-md border border-gray-200 text-gray-600 hover:bg-gray-50">
+            className="shrink-0 text-2xs px-2.5 py-1 rounded-md border border-ps-border text-ps-label hover:bg-ps-bg">
             Edit
           </button>
         )}
@@ -117,16 +117,16 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
 
       {!open ? (
         <dl className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-3 text-2xs">
-          <div><dt className="text-gray-400">PAN</dt>
+          <div><dt className="text-ps-hint">PAN</dt>
             <dd className="text-brand font-mono">{identity?.pan || "Not recorded"}</dd></div>
-          <div><dt className="text-gray-400">GSTIN</dt>
+          <div><dt className="text-ps-hint">GSTIN</dt>
             <dd className="text-brand font-mono">{identity?.gstin || "Not recorded"}</dd></div>
-          <div><dt className="text-gray-400">State</dt>
+          <div><dt className="text-ps-hint">State</dt>
             <dd className="text-brand">{identity?.state || "Not recorded"}</dd></div>
-          <div><dt className="text-gray-400">State code</dt>
+          <div><dt className="text-ps-hint">State code</dt>
             <dd className="text-brand font-mono">{identity?.state_code || "—"}</dd></div>
           {identity?.entity_type !== undefined && (
-            <div><dt className="text-gray-400">Legal form</dt>
+            <div><dt className="text-ps-hint">Legal form</dt>
               <dd className="text-brand">{identity.entity_type || "Not recorded"}</dd></div>
           )}
         </dl>
@@ -134,50 +134,50 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
         <div className="mt-3 space-y-2">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label className="block">
-              <span className="text-2xs text-gray-400">PAN</span>
+              <span className="text-2xs text-ps-hint">PAN</span>
               <input value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())}
                 placeholder="AAAAA9999A" maxLength={10}
-                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-gray-200" />
+                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-ps-border" />
             </label>
             <label className="block">
-              <span className="text-2xs text-gray-400">GSTIN</span>
+              <span className="text-2xs text-ps-hint">GSTIN</span>
               <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())}
                 placeholder="27AAAAA9999A1ZK" maxLength={15}
-                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-gray-200" />
+                className="w-full text-2xs font-mono px-2 py-1 rounded-md border border-ps-border" />
             </label>
             <label className="block">
-              <span className="text-2xs text-gray-400">State</span>
+              <span className="text-2xs text-ps-hint">State</span>
               <input value={state} onChange={(e) => setState(e.target.value)}
                 placeholder="Maharashtra"
-                className="w-full text-2xs px-2 py-1 rounded-md border border-gray-200" />
+                className="w-full text-2xs px-2 py-1 rounded-md border border-ps-border" />
             </label>
           </div>
           {entityTypes.length > 0 && (
             <label className="block sm:max-w-[16rem]">
-              <span className="text-2xs text-gray-400">Legal form of your firm</span>
+              <span className="text-2xs text-ps-hint">Legal form of your firm</span>
               <select value={entityType} onChange={(e) => setEntityType(e.target.value)}
-                className="w-full text-2xs px-2 py-1 rounded-md border border-gray-200 bg-white">
+                className="w-full text-2xs px-2 py-1 rounded-md border border-ps-border bg-white">
                 {!entityTypes.includes(entityType) && <option value="">Not recorded</option>}
                 {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
-              <span className="block text-2xs text-gray-400 mt-0.5">
+              <span className="block text-2xs text-ps-hint mt-0.5">
                 A practice is first recorded as a Partnership, because sign-up does not ask.
                 Choose what your firm really is: your own books and tax workings treat it that way.
               </span>
             </label>
           )}
-          <p className="text-2xs text-gray-400">
+          <p className="text-2xs text-ps-hint">
             The state code is derived from the GSTIN or the state; leave a field
             blank to leave it as it is.
           </p>
-          {error && <p className="text-2xs text-red-600">{error}</p>}
+          {error && <p className="text-2xs text-state-problem">{error}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" spinner={false} onClick={save} disabled={saving}
               className="text-2xs px-3 py-1 rounded-md bg-brand text-white font-medium disabled:opacity-50 inline-flex items-center gap-1">
               {saving && <Loader2 size={11} className="animate-spin" />}Save
             </Button>
             <button onClick={() => { setOpen(false); setError(null); }}
-              className="text-2xs px-3 py-1 rounded-md border border-gray-200 text-gray-600">
+              className="text-2xs px-3 py-1 rounded-md border border-ps-border text-ps-label">
               Cancel
             </button>
           </div>
@@ -291,7 +291,7 @@ function PracticeOverview() {
           <Building2 size={20} className="text-brand" />
         </div>
         <h2 className="text-base font-semibold text-brand">Set up your Practice</h2>
-        <p className="text-sm text-gray-500 mt-1 max-w-sm">
+        <p className="text-sm text-ps-hint mt-1 max-w-sm">
           Provision the firm-as-internal-client to start Revenue Operations
           (billing, collections, AR) for your own firm.
         </p>
@@ -333,7 +333,7 @@ function PracticeOverview() {
         icon={<Building2 size={18} className="text-brand" />}
         title="Practice Overview"
         actions={
-          <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+          <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
             <RefreshCw size={13} /> Refresh
           </button>
         }
@@ -356,7 +356,7 @@ function PracticeOverview() {
         </Link>
       </div>
       <TaxIdentity identity={identity} entityTypes={entityTypes} onSaved={load} />
-      <p className="text-2xs text-gray-400 mt-4">
+      <p className="text-2xs text-ps-hint mt-4">
         All figures computed server-side from the internal client&apos;s books. Partner-only.
       </p>
     </div>

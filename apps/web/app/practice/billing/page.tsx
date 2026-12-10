@@ -145,11 +145,11 @@ function Billing() {
               <Plus size={13} /> New schedule
             </button>
             {practiceInvoicesHref && (
-              <Link href={practiceInvoicesHref} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+              <Link href={practiceInvoicesHref} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
                 <FileText size={13} /> Practice invoices
               </Link>
             )}
-            <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+            <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
               <RefreshCw size={13} /> Refresh
             </button>
           </div>
@@ -158,7 +158,7 @@ function Billing() {
       />
 
       {msg && (
-        <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-blue-50 text-blue-700">
+        <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-brand-surface text-brand">
           {msg}
           {draftHref && msgInvoice && (
             <>
@@ -172,7 +172,7 @@ function Billing() {
       )}
 
       {showForm && (
-        <form onSubmit={createSchedule} className="mb-4 bg-white border border-gray-200 rounded-xl p-4 grid grid-cols-2 gap-3 text-sm">
+        <form onSubmit={createSchedule} className="mb-4 bg-white border border-ps-border rounded-xl p-4 grid grid-cols-2 max-sm:grid-cols-1 gap-3 text-sm">
           <ClientLookup
             clients={clients}
             value={form.client_id}
@@ -205,10 +205,10 @@ function Billing() {
         </form>
       )}
 
-      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-2xs uppercase tracking-wide text-gray-500 border-b border-gray-200">
+            <tr className="text-left text-2xs uppercase tracking-wide text-ps-hint border-b border-ps-border">
               <th className="px-4 py-2.5 font-medium">Client</th>
               <th className="px-4 py-2.5 font-medium">Cadence</th>
               <th className="px-4 py-2.5 font-medium text-right">Fee</th>
@@ -235,9 +235,9 @@ function Billing() {
             {schedules.map((s) => (
               <tr key={s.id} className="border-b border-ps-border last:border-0">
                 <td className="px-4 py-2.5 text-brand">{clientName(s.client_id)}</td>
-                <td className="px-4 py-2.5 text-gray-600 capitalize">{s.cadence}</td>
+                <td className="px-4 py-2.5 text-ps-label capitalize">{s.cadence}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(s.amount_paise)}</td>
-                <td className="px-4 py-2.5 text-gray-600">{formatDate(s.next_run_date)}</td>
+                <td className="px-4 py-2.5 text-ps-label">{formatDate(s.next_run_date)}</td>
                 <td className="px-4 py-2.5 text-right">
                   <Button variant="plain" size="none" disabled={rowBusy} onClick={() => generate(s.id)} className="text-xs text-link hover:underline">Generate draft</Button>
                 </td>
@@ -246,8 +246,8 @@ function Billing() {
           </tbody>
         </table>
       </div>
-      <p className="text-xs text-gray-500 mt-3 flex items-center gap-1.5">
-        <CheckCircle2 size={13} className="text-gray-400" />
+      <p className="text-xs text-ps-hint mt-3 flex items-center gap-1.5">
+        <CheckCircle2 size={13} className="text-ps-hint" />
         <span>
           Generation creates a DRAFT only. Confirm &amp; issue each draft from{" "}
           {practiceInvoicesHref

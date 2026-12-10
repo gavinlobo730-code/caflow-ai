@@ -54,7 +54,7 @@ function Revenue() {
         icon={<IndianRupee size={18} className="text-brand" />}
         title="Revenue Dashboard"
         actions={
-          <button onClick={load} className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-brand">
+          <button onClick={load} className="flex items-center gap-1.5 text-xs text-ps-hint hover:text-brand">
             <RefreshCw size={13} /> Refresh
           </button>
         }
@@ -62,8 +62,8 @@ function Revenue() {
       />
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-5">
         {cards.map((c) => (
-          <div key={c.label} className="bg-white rounded-xl border border-gray-200 p-4">
-            <p className="text-2xs text-gray-500 uppercase tracking-wide">{c.label}</p>
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
+            <p className="text-2xs text-ps-hint uppercase tracking-wide">{c.label}</p>
             <p className="text-base font-semibold text-brand tabular-nums mt-1.5">{c.value}</p>
           </div>
         ))}
@@ -71,7 +71,7 @@ function Revenue() {
       {/* The three links wrap on a phone rather than push the third past the edge (POST-B-280). */}
       <div className="flex gap-3 max-sm:flex-wrap">
         {links.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-200 text-sm text-brand hover:bg-ps-bg">
+          <Link key={href} href={href} className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-ps-border text-sm text-brand hover:bg-ps-bg">
             <Icon size={14} /> {label}
           </Link>
         ))}
