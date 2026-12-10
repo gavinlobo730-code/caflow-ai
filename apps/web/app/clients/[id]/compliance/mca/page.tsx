@@ -1000,7 +1000,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
           {confirmError && <p className="text-xs text-state-problem">{confirmError}</p>}
           <div className="flex gap-2">
             <Button variant="plain" size="none" onClick={confirmMarkFiled} disabled={confirming}
-              className="px-3 py-1 bg-state-ready-solid text-white rounded text-sm disabled:opacity-50">
+              className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
               {confirming ? "Saving…" : "Confirm Filing"}
             </Button>
             <button onClick={() => setConfirmFiling(null)} className="px-3 py-1 border rounded text-sm">Cancel</button>

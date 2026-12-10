@@ -82,7 +82,7 @@ export default function GSTR9Working({
       {working && (
         <>
           {working.is_complete ? (
-            <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-xs text-emerald-800 flex gap-2">
+            <div className="bg-state-ready-surface border border-state-ready-border rounded-lg px-3 py-2 text-xs text-state-ready flex gap-2">
               <Check size={13} className="shrink-0 mt-0.5" />
               <span>
                 Every month of FY {working.financial_year} has a filed GSTR-1 and
@@ -90,7 +90,7 @@ export default function GSTR9Working({
               </span>
             </div>
           ) : (
-            <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-amber-900 flex gap-2">
+            <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-xs text-state-attention flex gap-2">
               <AlertTriangle size={13} className="shrink-0 mt-0.5" />
               <span>
                 This is a consolidation of <strong>part</strong> of the year — not
@@ -135,7 +135,7 @@ export default function GSTR9Working({
                                 beside its own figure — a note in a list at the
                                 bottom is read as being about some other row. */}
                             {r.note && (
-                              <span className="block text-3xs text-amber-800 mt-0.5 max-w-xl">
+                              <span className="block text-3xs text-state-attention mt-0.5 max-w-xl">
                                 {r.note}
                               </span>
                             )}

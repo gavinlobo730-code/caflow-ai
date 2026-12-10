@@ -169,7 +169,7 @@ function MarkFiledDialog({ period, saving, error, onCancel, onConfirm }: {
         <button
           onClick={() => onConfirm(arn.trim(), filedDate)}
           disabled={saving || !filedDate || !!dates.first}
-          className="text-sm px-3 py-1 bg-state-ready-solid text-white rounded disabled:opacity-50"
+          className="text-sm px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded disabled:opacity-50"
         >
           {saving ? "Recording…" : "Record as filed"}
         </button>
@@ -896,7 +896,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
                 })()}
                 {saveComputedError && <p role="alert" className="text-xs text-state-problem">{saveComputedError}</p>}
                 <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
-                  className="px-3 py-1 bg-state-ready-solid text-white rounded text-sm disabled:opacity-50">
+                  className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
                   {savingComputed ? "Saving…" : "Save as Draft"}
                 </Button>
               </div>
@@ -1643,7 +1643,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                 </details>
                 {saveComputedError && <p role="alert" className="text-xs text-state-problem">{saveComputedError}</p>}
                 <Button variant="plain" size="none" onClick={saveComputed} disabled={actionInFlight}
-                  className="px-3 py-1 bg-state-ready-solid text-white rounded text-sm disabled:opacity-50">
+                  className="px-3 py-1 bg-state-ready hover:bg-state-ready/90 text-white rounded text-sm disabled:opacity-50">
                   {savingComputed ? "Saving…" : "Save as Draft"}
                 </Button>
               </div>

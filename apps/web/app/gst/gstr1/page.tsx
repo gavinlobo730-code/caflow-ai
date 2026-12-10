@@ -83,9 +83,9 @@ function buildPeriodOptions() {
 
 const STATUS_CONFIG: Record<GSTReturnStatus, { label: string; color: string }> = {
   draft:       { label: "Draft",       color: "bg-ps-muted text-ps-body" },
-  validated:   { label: "Validated",   color: "bg-blue-100 text-blue-700" },
-  ca_approved: { label: "CA Approved", color: "bg-green-100 text-green-700" },
-  submitted:   { label: "Filed",       color: "bg-emerald-100 text-emerald-700" },
+  validated:   { label: "Validated",   color: "bg-state-working-surface text-state-working" },
+  ca_approved: { label: "CA Approved", color: "bg-state-ready-surface text-state-ready" },
+  submitted:   { label: "Filed",       color: "bg-state-ready-surface text-state-ready" },
 };
 
 type ActiveTab = "summary" | "b2b" | "b2cs" | "b2cl" | "cdnr" | "exp" | "hsn" | "json";
@@ -285,8 +285,8 @@ export default function GSTR1Page() {
 
       {/* CA Review Banner */}
       <div className="bg-state-attention-surface border border-state-attention-border rounded-lg p-3 flex items-start gap-2">
-        <Info className="w-4 h-4 text-amber-600 mt-0.5 shrink-0" />
-        <p className="text-sm text-amber-800">
+        <Info className="w-4 h-4 text-state-attention mt-0.5 shrink-0" />
+        <p className="text-sm text-state-attention">
           <strong>CA Review Required.</strong> Verify invoice classifications and tax amounts before downloading.
           Maximum 5 MB / 19,000 line items per JSON upload to gst.gov.in.
         </p>
@@ -313,7 +313,7 @@ export default function GSTR1Page() {
             <select aria-label="Period"
               value={yearMonth}
               onChange={e => { setYearMonth(e.target.value); setResult(null); setError(null); }}
-              className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
+              className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand focus:border-brand"
             >
               {periodOptions.map(o => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -391,19 +391,19 @@ export default function GSTR1Page() {
                 · Tax <strong>{p(result.tax_total_paise)}</strong>
               </span>
               {result.validation_errors.length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-red-600 font-medium">
+                <span className="flex items-center gap-1 text-xs text-state-problem font-medium">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {result.validation_errors.length} error{result.validation_errors.length !== 1 ? "s" : ""}
                 </span>
               )}
               {heldOutGaps(result.payload_gaps).length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-red-600 font-medium">
+                <span className="flex items-center gap-1 text-xs text-state-problem font-medium">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {heldOutGaps(result.payload_gaps).length} not declared
                 </span>
               )}
               {result.validation_warnings.length > 0 && (
-                <span className="flex items-center gap-1 text-xs text-amber-600">
+                <span className="flex items-center gap-1 text-xs text-state-attention">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   {result.validation_warnings.length} warning{result.validation_warnings.length !== 1 ? "s" : ""}
                 </span>
@@ -413,7 +413,7 @@ export default function GSTR1Page() {
               {(filingStatus === "ca_approved" || filingStatus === "submitted") && (
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-dark text-white text-sm font-medium rounded-lg transition-colors"
                 >
                   <Download className="w-4 h-4" />
                   Download JSON
@@ -477,7 +477,7 @@ export default function GSTR1Page() {
                   {tab.label}
                   {tab.count !== undefined && tab.count > 0 && (
                     <span className={`text-xs px-1.5 py-0.5 rounded-full ${
-                      activeTab === tab.key ? "bg-blue-100 text-blue-700" : "bg-ps-muted text-ps-label"
+                      activeTab === tab.key ? "bg-brand-surface text-brand" : "bg-ps-muted text-ps-label"
                     }`}>
                       {tab.count}
                     </span>
@@ -492,10 +492,10 @@ export default function GSTR1Page() {
                 <div className="p-5 space-y-4">
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
                     {[
-                      { icon: Building2, label: "B2B Invoices",    value: result.summary.counts.b2b ?? 0,                    color: "text-blue-600" },
-                      { icon: Users,     label: "B2CS Groups",     value: result.summary.counts.b2cs_rate_groups ?? 0,       color: "text-blue-600" },
-                      { icon: Globe,     label: "B2CL Invoices",   value: result.summary.counts.b2cl ?? 0,                   color: "text-purple-600" },
-                      { icon: ReceiptText, label: "Credit Notes",  value: (result.summary.counts.credit_notes_registered ?? 0) + (result.summary.counts.credit_notes_unregistered ?? 0), color: "text-orange-600" },
+                      { icon: Building2, label: "B2B Invoices",    value: result.summary.counts.b2b ?? 0,                    color: "text-brand" },
+                      { icon: Users,     label: "B2CS Groups",     value: result.summary.counts.b2cs_rate_groups ?? 0,       color: "text-brand" },
+                      { icon: Globe,     label: "B2CL Invoices",   value: result.summary.counts.b2cl ?? 0,                   color: "text-brand" },
+                      { icon: ReceiptText, label: "Credit Notes",  value: (result.summary.counts.credit_notes_registered ?? 0) + (result.summary.counts.credit_notes_unregistered ?? 0), color: "text-brand" },
                     ].map(item => (
                       <div key={item.label} className="bg-ps-bg rounded-lg p-4">
                         <item.icon className={`w-5 h-5 ${item.color} mb-2`} />
@@ -524,9 +524,9 @@ export default function GSTR1Page() {
                             <td className="py-2.5 text-right font-mono text-ps-ink">{r(row.value)}</td>
                           </tr>
                         ))}
-                        <tr className="font-semibold bg-blue-50">
-                          <td className="py-2.5 text-blue-800">Total Tax</td>
-                          <td className="py-2.5 text-right font-mono text-blue-900">{p(result.tax_total_paise)}</td>
+                        <tr className="font-semibold bg-brand-surface">
+                          <td className="py-2.5 text-brand">Total Tax</td>
+                          <td className="py-2.5 text-right font-mono text-brand">{p(result.tax_total_paise)}</td>
                         </tr>
                       </tbody>
                     </table>
@@ -634,7 +634,7 @@ export default function GSTR1Page() {
                           <tr key={i} className="hover:bg-ps-bg">
                             <td className="px-4 py-2.5">
                               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                supplyType === "INTER" ? "bg-blue-100 text-blue-700" : "bg-ps-muted text-ps-label"
+                                supplyType === "INTER" ? "bg-brand-surface text-brand" : "bg-ps-muted text-ps-label"
                               }`}>
                                 {supplyType ?? "—"}
                               </span>
@@ -727,7 +727,7 @@ export default function GSTR1Page() {
                                 <td className="px-4 py-2.5 font-mono text-xs text-ps-label">{g.ctin}</td>
                                 <td className="px-4 py-2.5">
                                   <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                    nt.ntty === "C" ? "bg-state-problem-surface text-state-problem" : "bg-blue-100 text-blue-700"
+                                    nt.ntty === "C" ? "bg-ps-muted text-ps-body" : "bg-brand-surface text-brand"
                                   }`}>
                                     {nt.ntty === "C" ? "Credit" : "Debit"}
                                   </span>
@@ -770,7 +770,7 @@ export default function GSTR1Page() {
                             return (
                               <tr key={`${g.exp_typ}-${i}`} className="hover:bg-ps-bg">
                                 <td className="px-4 py-2.5">
-                                  <span className="text-xs px-2 py-0.5 rounded-full bg-teal-100 text-teal-700 font-medium">
+                                  <span className="text-xs px-2 py-0.5 rounded-full bg-ps-muted text-ps-body font-medium">
                                     {g.exp_typ}
                                   </span>
                                 </td>
@@ -855,14 +855,14 @@ export default function GSTR1Page() {
             <button
               onClick={closeFiledModal}
               disabled={filedSaving}
-              className="px-4 py-2 text-sm text-ps-label hover:text-ps-ink border border-gray-300 rounded-lg disabled:opacity-50"
+              className="px-4 py-2 text-sm text-ps-label hover:text-ps-ink border border-ps-border-strong rounded-lg disabled:opacity-50"
             >
               Cancel
             </button>
             <Button variant="plain" size="none"
               onClick={handleMarkFiled}
               disabled={!arn.trim() || !!dates.first || filedSaving}
-              className="px-4 py-2 text-sm font-medium bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-300 text-white rounded-lg"
+              className="px-4 py-2 text-sm font-medium bg-state-ready hover:bg-state-ready/90 disabled:opacity-50 text-white rounded-lg"
             >
               {filedSaving ? "Saving…" : "Confirm Filed"}
             </Button>
@@ -880,7 +880,7 @@ export default function GSTR1Page() {
                 value={arn}
                 onChange={e => setArn(e.target.value)}
                 placeholder="e.g. AA270525XXXXXXXXXX"
-                className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand"
+                className="w-full border border-ps-border-strong rounded-lg px-3 py-2 text-sm font-mono focus:ring-2 focus:ring-brand"
               />
             </div>
             <div>

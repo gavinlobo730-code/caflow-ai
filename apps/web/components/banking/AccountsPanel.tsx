@@ -252,7 +252,7 @@ export function BankAccounts({ clientId, onChanged }: { clientId: string; onChan
                     <button onClick={() => setAccountModal(a)} className="text-brand hover:text-brand-dark inline-flex items-center gap-1"><Pencil size={11} /> Edit</button>
                     {a.is_active
                       ? <Button variant="plain" size="none" disabled={rowBusy} onClick={() => deactivateAccount(a)} className="ml-3 text-state-problem hover:text-red-800">Deactivate</Button>
-                      : <Button variant="plain" size="none" disabled={rowBusy} onClick={() => reactivateAccount(a)} className="ml-3 text-state-ready-solid hover:text-state-ready">Reactivate</Button>}
+                      : <Button variant="plain" size="none" disabled={rowBusy} onClick={() => reactivateAccount(a)} className="ml-3 text-state-ready hover:underline">Reactivate</Button>}
                     {/* Delete is offered only for an account with no footprint.
                         When it is blocked the button stays, disabled, carrying the
                         reason — "why can't I delete this?" is the question a

@@ -286,7 +286,7 @@ export default function MemberAccessDrawer({ userId, onClose, onSaved }: Props) 
                       ? c.key === "block"
                         ? "bg-red-600 text-white"
                         : c.key === "allow"
-                          ? "bg-state-ready-solid text-white"
+                          ? "bg-state-ready text-white"
                           : "bg-ps-muted text-ps-ink"
                       : "text-ps-label hover:bg-ps-bg",
                 ].join(" ")}

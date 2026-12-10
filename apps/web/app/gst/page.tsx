@@ -113,19 +113,19 @@ function keyDeadlines() {
       label: "GSTR-1",
       date: `11 ${month} ${year}`,
       note: "CGST Act Section 37 — Outward Supplies",
-      color: "bg-blue-50 border-blue-200 text-blue-700",
+      color: "bg-brand-surface border-brand-light text-brand",
     },
     {
       label: "GSTR-3B",
       date: `20 ${month} ${year}`,
       note: "CGST Act Section 39 — Monthly Summary",
-      color: "bg-state-attention-surface border-state-attention-border text-state-attention",
+      color: "bg-brand-surface border-brand-light text-brand",
     },
     {
       label: "GSTR-9",
       date: `31 Dec ${year}`,
       note: "CGST Act Section 44 — Annual Return",
-      color: "bg-purple-50 border-purple-200 text-purple-700",
+      color: "bg-brand-surface border-brand-light text-brand",
     },
   ];
 }
@@ -422,7 +422,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
           </div>
         )}
 
-        <p className="text-3xs text-amber-600 bg-state-attention-surface rounded px-2 py-1.5">
+        <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
           PracticeSync never auto-submits to the GST portal. Always file manually after CA review.
         </p>
@@ -553,14 +553,14 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
         <Button variant="plain" size="none"
           onClick={handleSubmit}
           disabled={!canSubmit}
-          className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+          className="px-4 py-2 text-sm font-medium text-white bg-state-ready rounded-lg hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
         >
           {submitting ? "Saving…" : `Confirm ${rows.length} Filing${rows.length > 1 ? "s" : ""}`}
         </Button>
       </>}>
         <div className="space-y-4">
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-            <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">CA Confirmation Required</p>
+            <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
             <p className="text-xs text-state-attention mt-1">
               This records already-filed returns. PracticeSync does NOT auto-submit to the GST Portal.
               Verify each acknowledgement number before saving.
@@ -601,7 +601,7 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
                     className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono text-ps-ink focus:outline-none focus:ring-2 focus:ring-brand"
                   />
                   {rowErrors[f.id] && (
-                    <p className="text-3xs text-red-600 mt-1">{rowErrors[f.id]}</p>
+                    <p className="text-3xs text-state-problem mt-1">{rowErrors[f.id]}</p>
                   )}
                 </div>
               </div>
@@ -835,7 +835,7 @@ export default function GSTPage() {
     {
       key: "return_type", header: "Return Type", accessor: (f) => f.return_type, sortable: true,
       render: (f) => (
-        <span className="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+        <span className="text-xs font-semibold text-brand bg-brand-surface px-2 py-0.5 rounded">
           {f.return_type}
         </span>
       ),
@@ -957,8 +957,8 @@ export default function GSTPage() {
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Users className="w-4 h-4 text-blue-600" />
+            <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
+              <Users className="w-4 h-4 text-brand" />
             </div>
             <span className="text-xs text-ps-label">Total GST Clients</span>
           </div>
@@ -968,8 +968,8 @@ export default function GSTPage() {
 
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
-            <div className="w-8 h-8 rounded-lg bg-green-50 flex items-center justify-center">
-              <CheckCircle className="w-4 h-4 text-green-600" />
+            <div className="w-8 h-8 rounded-lg bg-state-ready-surface flex items-center justify-center">
+              <CheckCircle className="w-4 h-4 text-state-ready" />
             </div>
             <span className="text-xs text-ps-label">Filed This Month</span>
           </div>
@@ -980,7 +980,7 @@ export default function GSTPage() {
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-attention-surface flex items-center justify-center">
-              <Clock className="w-4 h-4 text-amber-600" />
+              <Clock className="w-4 h-4 text-state-attention" />
             </div>
             <span className="text-xs text-ps-label">Pending This Month</span>
           </div>
@@ -991,7 +991,7 @@ export default function GSTPage() {
         <div className="bg-white rounded-xl border border-ps-border p-4">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-problem-surface flex items-center justify-center">
-              <AlertCircle className="w-4 h-4 text-red-600" />
+              <AlertCircle className="w-4 h-4 text-state-problem" />
             </div>
             <span className="text-xs text-ps-label">Overdue</span>
           </div>
@@ -1043,7 +1043,7 @@ export default function GSTPage() {
                 Mark as Filed
               </button>
             ) : (
-              <div className="flex items-center justify-end gap-1 text-green-600">
+              <div className="flex items-center justify-end gap-1 text-state-ready">
                 <CheckCircle className="w-3.5 h-3.5" />
                 <span className="text-xs">
                   {f.filed_date ? formatDate(f.filed_date) : "Filed"}
@@ -1100,14 +1100,14 @@ export default function GSTPage() {
             <Button variant="plain" size="none"
               onClick={handleMarkFiled}
               disabled={filedLoading}
-              className="px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+              className="px-4 py-2 text-sm font-medium text-white bg-state-ready rounded-lg hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
             >
               {filedLoading ? "Saving…" : "Confirm Filing"}
             </Button>
           </>}>
             <div className="space-y-4">
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
-                <p className="text-xs font-semibold text-amber-800 uppercase tracking-wide">CA Confirmation Required</p>
+                <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
                 <p className="text-xs text-state-attention mt-1">
                   This records an already-filed return. PracticeSync does NOT auto-submit to the GST Portal.
                   Verify the acknowledgement number before saving.

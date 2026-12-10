@@ -248,7 +248,7 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
       </div>
 
       {err && <Callout tone="problem">{err}</Callout>}
-      {ok && <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">{ok}</p>}
+      {ok && <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">{ok}</p>}
 
       {/* A read the Load button starts (POST-A-449): the button keeps its own label, and the place the register will be drawn
           says what is being read, and that the server may be waking up, while the read is out. */}
@@ -363,8 +363,8 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
                   {h.label}
                   <input value={amounts[h.key] ?? ""} type="text" inputMode="decimal"
                     onChange={(e) => setAmounts((a) => ({ ...a, [h.key]: e.target.value }))}
-                    className={`${FIELD} w-full mt-1 text-right ${bad ? "border-red-300" : ""}`} />
-                  {bad && <span className="text-3xs text-red-600">Not an amount.</span>}
+                    className={`${FIELD} w-full mt-1 text-right ${bad ? "border-state-problem" : ""}`} />
+                  {bad && <span className="text-3xs text-state-problem">Not an amount.</span>}
                 </label>
               );
             })}
@@ -403,13 +403,13 @@ export default function ItcRegisterTab({ clientId }: { clientId: string }) {
             ? "rounded-lg border border-ps-border bg-ps-bg p-2.5"
             : "rounded-lg border border-state-attention-border bg-state-attention-surface p-2.5"}>
             <p className={`text-2xs font-semibold ${
-              advances.table_11_computed ? "text-ps-body" : "text-amber-800"}`}>
+              advances.table_11_computed ? "text-ps-body" : "text-state-attention"}`}>
               {advances.table_11_computed
                 ? "Table 11 is computed for this client"
                 : "Table 11 is not computed for this client"}
             </p>
             <p className={`text-2xs mt-0.5 max-w-[90ch] ${
-              advances.table_11_computed ? "text-ps-label" : "text-amber-800"}`}>
+              advances.table_11_computed ? "text-ps-label" : "text-state-attention"}`}>
               {advances.why}
             </p>
             {advances.rule && (

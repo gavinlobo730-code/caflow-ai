@@ -676,7 +676,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
     if (canPass) {
       return <Button variant="plain" size="none" onClick={(e) => { stop(e); return passOne(t); }}
         title={t.entry_state === "proposed" ? "Accept the proposal and pass it" : "Pass this entry into the books"}
-        className={`text-2xs px-2.5 py-1 rounded-md font-medium text-white ${t.entry_state === "ready" ? "bg-state-ready-solid hover:bg-state-ready" : "bg-brand hover:bg-brand-dark"}`}>Pass</Button>;
+        className={`text-2xs px-2.5 py-1 rounded-md font-medium text-white ${t.entry_state === "ready" ? "bg-state-ready hover:bg-state-ready/90" : "bg-brand hover:bg-brand-dark"}`}>Pass</Button>;
     }
     return <button onClick={(e) => { stop(e); setDetailId(t.id); }}
       className="text-2xs px-2.5 py-1 rounded-md font-medium text-state-attention bg-state-attention-surface border border-state-attention-border hover:bg-state-attention-hover">Answer</button>;
@@ -867,7 +867,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
           </Button>
           <Button variant="plain" size="none" onClick={passAllReady} disabled={!!progress || counts.ready === 0}
             title={counts.ready ? "Pass every Ready entry into the books" : "Nothing is ready to pass"}
-            className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-state-ready-solid hover:bg-state-ready disabled:opacity-40 inline-flex items-center gap-1.5">
+            className="text-xs px-3 py-1.5 rounded-lg font-medium text-white bg-state-ready hover:bg-state-ready/90 disabled:opacity-40 inline-flex items-center gap-1.5">
             <CheckCircle size={13} /> Pass {counts.ready} ready
           </Button>
         </div>

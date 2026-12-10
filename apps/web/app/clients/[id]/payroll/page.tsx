@@ -1014,7 +1014,7 @@ function RunsTab({ clientId, firmId, openDoc }:
                 {/* Finalise asks `payroll` `finalize` (Partner only); it was offered to a Manager, who was refused (POST-A-455). */}
                 {r.status !== "finalized" && r.status !== "paid" && mayFinalize && (
                   <Button variant="plain" size="none" onClick={() => finalizeRun(r.id)} disabled={finalizing === r.id}
-                    className="flex items-center gap-1 text-2xs px-3 py-1.5 bg-state-ready-solid text-white rounded-lg hover:bg-state-ready disabled:opacity-50">
+                    className="flex items-center gap-1 text-2xs px-3 py-1.5 bg-state-ready text-white rounded-lg hover:bg-state-ready/90 disabled:opacity-50">
                     <CheckCircle size={11} /> {finalizing === r.id ? "Finalising…" : "Finalise"}
                   </Button>
                 )}

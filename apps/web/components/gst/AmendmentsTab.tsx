@@ -63,8 +63,8 @@ const FIELD =
 function WindowBadge({ window: w }: { window?: { status?: string; closes_on?: string } }) {
   if (!w?.status) return null;
   const tone = w.status === "expired" ? "bg-state-problem-surface text-state-problem border-state-problem-border"
-    : w.status === "closing_soon" ? "bg-state-attention-surface text-amber-800 border-state-attention-border"
-    : "bg-emerald-50 text-emerald-700 border-emerald-200";
+    : w.status === "closing_soon" ? "bg-state-attention-surface text-state-attention border-state-attention-border"
+    : "bg-state-ready-surface text-state-ready border-state-ready-border";
   return (
     <span className={`text-3xs px-1.5 py-0.5 rounded-full border ${tone}`}>
       {w.status === "expired" ? "window closed"
@@ -231,7 +231,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
             exceptions.status === "payload_missing"
               ? "border-state-attention-border bg-state-attention-surface" : "border-ps-border bg-white"}`}>
             <p className={`text-xs ${
-              exceptions.status === "payload_missing" ? "text-amber-800" : "text-ps-label"}`}>
+              exceptions.status === "payload_missing" ? "text-state-attention" : "text-ps-label"}`}>
               {exceptions.message}
             </p>
           </div>
@@ -246,7 +246,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
 
         {exceptions?.status === "ok" && (
           exceptions.clean ? (
-            <p className="text-xs px-3 py-2 rounded-lg bg-green-50 text-green-700">
+            <p className="text-xs px-3 py-2 rounded-lg bg-state-ready-surface text-state-ready">
               The books still agree with the {periodLabel(exceptions.period)} return as filed
               {exceptions.arn ? ` (ARN ${exceptions.arn})` : ""}. Nothing to amend.
             </p>
@@ -385,11 +385,11 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
 
             {!!amendments.closing_soon?.length && (
               <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
-                <p className="text-2xs font-semibold text-amber-800">
+                <p className="text-2xs font-semibold text-state-attention">
                   Still fixable, but not for much longer
                 </p>
                 {amendments.closing_soon.map((e, i) => (
-                  <p key={i} className="text-2xs text-amber-800 mt-0.5">
+                  <p key={i} className="text-2xs text-state-attention mt-0.5">
                     · {periodLabel(e.period)} <WindowBadge window={e.window} />
                   </p>
                 ))}
@@ -398,10 +398,10 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
 
             {!!amendments.needs_decision?.length && (
               <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
-                <p className="text-2xs font-semibold text-amber-800">
+                <p className="text-2xs font-semibold text-state-attention">
                   {amendments.needs_decision.length} need your decision
                 </p>
-                <p className="text-3xs text-amber-800 mt-0.5 max-w-[80ch]">
+                <p className="text-3xs text-state-attention mt-0.5 max-w-[80ch]">
                   Cancelled after the period was filed. There is no single right answer —
                   amend to nil, or raise a credit note — so nothing here chooses one.
                 </p>

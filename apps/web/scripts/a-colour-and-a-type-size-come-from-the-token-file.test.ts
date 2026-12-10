@@ -245,7 +245,14 @@ const HEX_BUDGET = 0;
 // had painted deductions red on one table, a different colour per scheme on the next and the problem red on the totals; PF,
 // ESI, PT and TDS tiles, chips and challan figures are one ink, told apart by their labels; a run that is paid, finalised or a
 // draft wears the tab's own status vocabulary. Two figures that failed contrast (an orange and an amber at about 3.5:1) went.
-const NAMED_COLOUR_BUDGET = 2301;
+// 2,301 → 2,126 ON 10-12-2026, the GST screens, the firm's GST home, GSTR-1 and GSTR-3B and the GST pieces a client's tab
+// shares (175 sites, POST-A-143). A return's state is the compliance tab's own vocabulary (validated `working`, approved and filed
+// `ready`); the totals rows (output tax, 4(C) net credit) are the quiet `brand-surface` panel and the IGST, CGST, SGST and
+// reverse-charge figures one ink, told apart by their labels; the challan figure is `brand`, because tax payable is the return's
+// answer and not a failure, where it was drawn in the problem red; "Download JSON" is the brand primary and every "Confirm
+// filed" button `ready`, both of which were white on a green under 4.5:1 (3.3 and 3.77); a supply, note or export type is a
+// category, so it is the quiet grey or the brand chip and never a status hue.
+const NAMED_COLOUR_BUDGET = 2126;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had
