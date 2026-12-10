@@ -948,7 +948,7 @@ export default function IncomeTaxPage() {
       {activeTab === "ITR Status" && (
         <div className="space-y-4">
           {/* ITR Status Table — shared DataTable (search, sort, filters, pagination, export, prefs) */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">
               <h2 className="text-sm font-semibold text-ps-ink">
                 ITR Status — FY {currentFY}
@@ -1010,7 +1010,7 @@ export default function IncomeTaxPage() {
           </div>
 
           {/* ITR Form Guide — collapsible */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <button
               onClick={() => setShowGuide((v) => !v)}
               className="w-full flex items-center justify-between px-5 py-4 text-sm font-semibold text-ps-ink hover:bg-ps-bg/50 transition-colors"
@@ -1088,7 +1088,7 @@ export default function IncomeTaxPage() {
       {/* ------------------------------------------------------------------ */}
       {activeTab === "Advance Tax" && (
         <div className="space-y-4">
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">
                 Advance Tax Installments{advanceTaxFy ? ` — FY ${advanceTaxFy}` : ""}

@@ -224,7 +224,7 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
       {loading ? (
         <TableSkeleton cols={8} rows={3} />
       ) : templates.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Clock size={32} />}
             title="No recurring templates yet"
@@ -261,11 +261,11 @@ export default function RecurringInvoices({ clientId }: { clientId: string }) {
               </div>
             </div>
           )}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-ps-border text-ps-hint">
+                  <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                     <th className="px-4 py-3 text-left font-semibold w-8">
                       <input
                         type="checkbox"

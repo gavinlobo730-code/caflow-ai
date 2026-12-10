@@ -92,7 +92,7 @@ export function TdsProjectionTab({ onToast }: { onToast: (m: string) => void }) 
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
@@ -133,7 +133,7 @@ export function TdsProjectionTab({ onToast }: { onToast: (m: string) => void }) 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Month</th>
                   <th className="px-5 py-2 text-right font-semibold">Gross</th>
                   <th className="px-5 py-2 text-right font-semibold">Tax deducted</th>

@@ -450,7 +450,7 @@ function ObligationCard({ o, clientId, runId, onChanged }: {
   const recorded = o.recorded as (Remittance & { trrn?: string; return_file_id?: string; return_type?: string; status?: string }) | null;
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
       {/* ── who, where, by when ─────────────────────────────────────────── */}
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">

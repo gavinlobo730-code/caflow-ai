@@ -244,7 +244,7 @@ export default function XBRLPage() {
       </div>
 
       {showCreate && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">New XBRL Package</p>
           <div>
             <label className="text-3xs text-ps-label mb-1 block">Financial Year</label>
@@ -269,7 +269,7 @@ export default function XBRLPage() {
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : packages.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Code size={28} />}
             title="No XBRL packages yet"
@@ -305,7 +305,7 @@ export default function XBRLPage() {
       )}
 
       {selected && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">FY {selected.financial_year} Package</p>
             <button onClick={() => setSelected(null)} className="text-3xs text-ps-hint">Close</button>

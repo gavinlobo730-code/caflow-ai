@@ -261,7 +261,7 @@ export function LandedCostPanel({
                   <div className="ps-table-scroll">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-ps-border text-ps-hint">
+                        <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                           <th className="py-1.5 text-left font-semibold">Charge</th>
                           <th className="py-1.5 text-right font-semibold">Amount</th>
                           <th className="py-1.5 text-right font-semibold w-16"></th>
@@ -341,7 +341,7 @@ export function LandedCostPanel({
                   <div className="ps-table-scroll">
                     <table className="w-full text-xs">
                       <thead>
-                        <tr className="border-b border-ps-border text-ps-hint">
+                        <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                           <th className="py-1.5 text-left font-semibold">Item</th>
                           <th className="py-1.5 text-right font-semibold">Qty</th>
                           <th className="py-1.5 text-right font-semibold">Own cost</th>

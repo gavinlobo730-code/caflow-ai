@@ -244,7 +244,7 @@ export default function Form3cdPage() {
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
-                    <tr className="text-left text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="py-2 pr-3">Clause</th>
                       <th className="py-2 pr-3">Particulars</th>
                       <th className="py-2 pr-3">Source</th>

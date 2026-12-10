@@ -182,7 +182,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-ps-label uppercase border-b border-ps-border">
+                  <tr className="text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                     <th className="text-left py-2 px-5 font-medium">Employee</th>
                     <th className="text-right py-2 px-2 font-medium">Gross now</th>
                     <th className="text-right py-2 px-2 font-medium">Change</th>
@@ -270,7 +270,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-ps-label uppercase border-b border-ps-border">
+                <tr className="text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                   <th className="text-left py-2 px-5 font-medium">Department</th>
                   <th className="text-right py-2 px-2 font-medium">Headcount</th>
                   <th className="text-right py-2 px-2 font-medium">Gross</th>
@@ -364,7 +364,7 @@ export function MonthlyReview({ clientId, month }: { clientId: string; month: st
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-ps-label uppercase border-b border-ps-border">
+                  <tr className="text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                     <th className="text-left py-2 px-5 font-medium">Beneficiary</th>
                     <th className="text-left py-2 px-2 font-medium">Account</th>
                     <th className="text-left py-2 px-2 font-medium">IFSC</th>

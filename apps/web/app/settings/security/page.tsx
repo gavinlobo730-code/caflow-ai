@@ -204,7 +204,7 @@ function ChangePasswordCard() {
   const inputCls = "w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand";
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
         <KeyRound size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Change Password</h2>
@@ -386,7 +386,7 @@ function MfaCard() {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
         <ShieldCheck size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Two-Factor Authentication (TOTP)</h2>

@@ -73,7 +73,7 @@ export function PersonalDataReads() {
   useEffect(() => { if (clientId) void read(clientId, 0); }, [clientId, read]);
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border" aria-labelledby="personal-data-reads-title">
+    <section className="bg-white rounded-xl border border-ps-border shadow-sm" aria-labelledby="personal-data-reads-title">
       <div className="px-5 py-4 border-b border-ps-border space-y-1">
         <h2 id="personal-data-reads-title" className="text-sm font-semibold text-ps-ink">Who opened personal data</h2>
         <p className="text-xs text-ps-label">
@@ -125,7 +125,7 @@ export function PersonalDataReads() {
           <div className="ps-table-scroll">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-xs text-ps-label border-b border-ps-border">
+                <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                   <th scope="col" className="px-5 py-2 font-medium">When</th>
                   <th scope="col" className="px-5 py-2 font-medium">Who</th>
                   <th scope="col" className="px-5 py-2 font-medium">Kind</th>

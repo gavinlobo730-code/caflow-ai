@@ -112,7 +112,7 @@ export function ScheduledReportRuns({
       {runs === null && !loadError ? (
         <SectionPlaceholder label="Loading prepared reports" shape="list" rows={3} />
       ) : loadError ? (
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-8 text-center">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-8 text-center shadow-sm">
           <AlertCircle className="w-6 h-6 text-state-problem mx-auto mb-2" />
           <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <Button variant="plain" size="none" spinner={false} onClick={() => load()}
@@ -121,7 +121,7 @@ export function ScheduledReportRuns({
           </Button>
         </div>
       ) : (runs ?? []).length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<FileText size={28} />}
             title="No report has been prepared yet"
@@ -129,10 +129,10 @@ export function ScheduledReportRuns({
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ps-border text-xs text-ps-hint">
+              <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                 <th className="px-5 py-3 text-left font-semibold">Report</th>
                 <th className="px-4 py-3 text-left font-semibold">Client</th>
                 <th className="px-4 py-3 text-left font-semibold">Period</th>

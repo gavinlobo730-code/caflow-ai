@@ -196,7 +196,7 @@ export function OpeningPositionsTab({ clientId }: { clientId: string }) {
           <div className="ps-table-scroll">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-label">
+                <tr className="text-left text-ps-label bg-ps-bg">
                   <th className="py-1.5">Employee</th><th>First month here</th><th>Months paid</th>
                   <th className="text-right">Gross</th><th className="text-right">Tax withheld</th><th />
                 </tr>

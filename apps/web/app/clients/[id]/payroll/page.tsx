@@ -304,7 +304,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
 
   if (loadFailed) return (
     <div className="p-5">
-      <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+      <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
         <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the payroll dashboard — {loadError ?? "the request failed or timed out."}</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
@@ -323,7 +323,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
       </div>
 
       {latest && (
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-2xs font-semibold uppercase tracking-widest text-ps-hint mb-3">Latest Run — {formatMonthYear(latest.month)}</p>
           <div className="grid grid-cols-3 gap-4">
             <SummaryRow label="Gross Payroll" value={fmt(latest.total_gross_paise)} />
@@ -337,7 +337,7 @@ function DashboardTab({ clientId }: { clientId: string }) {
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <p className="text-2xs font-semibold uppercase tracking-widest text-ps-hint mb-3">Payroll History</p>
         {runs.length === 0 ? (
           <EmptyState
@@ -491,7 +491,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
 
   if (loadFailed) return (
     <div className="p-6">
-      <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+      <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
         <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load employees — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
@@ -549,12 +549,12 @@ function EmployeesTab({ clientId }: { clientId: string }) {
 
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <table className="w-full text-sm ps-cards">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
               {["Name", "Designation", "Department", "Basic", "PF", "ESI", "Status", ""].map(h => (
-                <th key={h} className="px-4 py-2.5 text-left text-3xs font-semibold uppercase tracking-wider text-ps-hint">{h}</th>
+                <th key={h} className="px-4 py-2.5 text-left text-3xs font-semibold uppercase tracking-wider text-ps-label">{h}</th>
               ))}
             </tr>
           </thead>
@@ -850,7 +850,7 @@ function RunsTab({ clientId, firmId, openDoc }:
 
   if (loading) return (
     <LoadingRegion label="Loading the payroll runs" className="p-5 space-y-4">
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <Skeleton className="h-2.5 w-24 mb-3" />
         <div className="flex items-end gap-3">
           <Skeleton className="h-9 w-40 rounded-lg" />
@@ -871,7 +871,7 @@ function RunsTab({ clientId, firmId, openDoc }:
           onClose={() => setDemo(null)}
         />
       )}
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <p className="text-xs font-semibold text-ps-ink mb-3">Create New Run</p>
         <div className="flex items-end gap-3">
           <div>
@@ -973,14 +973,14 @@ function RunsTab({ clientId, firmId, openDoc }:
 
       <div className="space-y-2">
         {loadFailed ? (
-          <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+          <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
             <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load payroll runs — the request failed or timed out.</p>
             <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
           </div>
         ) : (
         <>
         {runs.length === 0 && (
-          <div className="bg-white rounded-xl border border-ps-border">
+          <div className="bg-white rounded-xl border border-ps-border shadow-sm">
             <EmptyState
               icon={<Play size={28} />}
               className="py-10"
@@ -1112,9 +1112,9 @@ function RunsTab({ clientId, firmId, openDoc }:
                     )}
                     <div className="ps-table-scroll"><table className="w-full text-2xs">
                       <thead>
-                        <tr className="border-b border-ps-border">
+                        <tr className="border-b border-ps-border bg-ps-bg">
                           {["Employee", "Gross", "PF (Emp)", "ESI (Emp)", "PT", "TDS", "Net", "Payslip"].map(h => (
-                            <th key={h} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-hint">{h}</th>
+                            <th key={h} className="py-1.5 px-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
                           ))}
                         </tr>
                       </thead>
@@ -1262,7 +1262,7 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
             { label: "PT Challan", amount: data.pt_total_paise, due: "varies by state", tone: "text-ps-ink", detail: "" },
             { label: "TDS — 24Q", amount: data.tds_24q_paise, due: "7th of following month", tone: "text-ps-ink", detail: "" },
           ].map(({ label, amount, due, tone, detail }) => (
-            <div key={label} className="bg-white rounded-xl border border-ps-border p-4">
+            <div key={label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
               <p className="text-2xs font-semibold text-ps-label">{label}</p>
               <p className={`text-2xl font-bold mt-1 ${tone}`}>{fmt(amount ?? 0)}</p>
               {detail && <p className="text-3xs text-ps-hint mt-1 font-mono">{detail}</p>}
@@ -1294,7 +1294,7 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
 
       {!data && !loading && (
         loadFailed ? (
-          <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+          <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
             <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load statutory dues — the request failed or timed out.</p>
             <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
           </div>
@@ -1303,11 +1303,11 @@ function StatutoryTab({ clientId, initialMonth }: { clientId: string; initialMon
           // genuine, loaded answer — this client simply has no payroll run
           // for this month — and it must not read as the pre-Load prompt
           // below, which would tell a CA to do something they already did.
-          <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-ps-hint text-sm">
+          <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-ps-hint text-sm shadow-sm">
             No payroll run recorded for {formatMonthYear(month)}
           </div>
         ) : (
-          <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-ps-hint text-sm">
+          <div className="bg-white rounded-xl border border-ps-border p-8 text-center text-ps-hint text-sm shadow-sm">
             Select a month and click Load to view statutory dues
           </div>
         )
@@ -1433,7 +1433,7 @@ function ReleaseTab({ clientId }: { clientId: string }) {
       )}
 
       {loadFailed ? (
-        <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+        <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
           <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the runs.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
@@ -1451,10 +1451,10 @@ function ReleaseTab({ clientId }: { clientId: string }) {
           }
         />
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="bg-ps-bg border-b border-ps-border text-3xs font-semibold text-ps-hint uppercase">
+              <tr className="bg-ps-bg border-b border-ps-border text-3xs font-semibold text-ps-label uppercase">
                 <th className="px-3 py-2 text-left">Month</th>
                 <th className="px-3 py-2 text-left">State</th>
                 <th className="px-3 py-2 text-right">Net pay</th>
@@ -1683,7 +1683,7 @@ function OutputsTab({ clientId }: { clientId: string }) {
 
       <div className="grid grid-cols-2 gap-3">
         {items.map((it) => (
-          <div key={it.key} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={it.key} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <p className="text-xs font-semibold text-ps-ink">{it.label}</p>
             <p className="text-3xs text-ps-hint mt-1 min-h-[28px]">{it.hint}</p>
             <button onClick={it.run} disabled={!it.ready || busy !== null}
@@ -1776,7 +1776,7 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
   const totals = data?.totals ?? {};
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3 flex-wrap">
         <div className="min-w-0">
           <p className="text-xs font-semibold text-ps-ink">
@@ -1839,7 +1839,7 @@ function AnnexureIIPanel({ clientId, month }: { clientId: string; month?: string
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-label border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-2">Employee</th>
                     <th className="py-1.5 pr-2">PAN</th>
                     <th className="py-1.5 pr-2">Regime</th>
@@ -2035,7 +2035,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
   if (loadFailed) {
     return (
       <div className="p-5">
-        <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+        <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
           <p className="text-sm text-state-problem font-medium mb-2">
             Couldn&apos;t load this client&apos;s registrations — the request failed.
           </p>
@@ -2050,7 +2050,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="p-5 space-y-4">
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <h2 className="text-sm font-semibold text-ps-ink">Statutory registrations</h2>
         <p className="text-2xs text-ps-label mt-0.5">
           The numbers this client&apos;s own returns are filed under. Form 24Q carries the TAN;
@@ -2061,7 +2061,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
 
       {saveError && <Callout tone="problem">{saveError}</Callout>}
 
-      <div className="bg-white rounded-xl border border-ps-border divide-y divide-ps-border">
+      <div className="bg-white rounded-xl border border-ps-border divide-y divide-ps-border shadow-sm">
         {fields.map(f => (
           <IdentityRow
             key={f.name}
@@ -2075,7 +2075,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
       </div>
 
       {/* ── Professional tax, one registration per state ─────────────────── */}
-      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Professional tax registrations</h2>
           <p className="text-2xs text-ps-label mt-0.5">
@@ -2088,7 +2088,7 @@ function StatutoryIdentityTab({ clientId }: { clientId: string }) {
         {pt.length > 0 && (
           <div className="ps-table-scroll"><table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-3xs text-ps-hint border-b border-ps-border">
+              <tr className="text-left text-3xs text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="py-1.5">State</th><th>PTRC</th><th>PTEC</th><th></th>
               </tr>
             </thead>
@@ -2162,7 +2162,7 @@ function IdentityRow({ field, value, saving, justSaved, onSave }: {
 
 function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-center gap-1.5 mb-1">{icon}<span className="text-3xs text-ps-hint">{label}</span></div>
       <p className="text-2xl font-bold text-ps-ink">{value}</p>
     </div>
@@ -2556,7 +2556,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
 
   if (loadFailed) return (
     <div className="p-6">
-      <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+      <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
         <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load salary structures — the request failed or timed out.</p>
         <button onClick={() => load()} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
       </div>
@@ -2595,7 +2595,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
       )}
       <div className="grid grid-cols-2 gap-3">
         {structures.length === 0 && (
-          <div className="col-span-2 bg-white rounded-xl border border-ps-border">
+          <div className="col-span-2 bg-white rounded-xl border border-ps-border shadow-sm">
             <EmptyState
               icon={<FileText size={28} />}
               className="py-10"
@@ -2611,7 +2611,7 @@ function SalaryStructuresTab({ clientId, firmId }: { clientId: string; firmId: s
           </div>
         )}
         {structures.map(s => (
-          <div key={s.id} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={s.id} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <p className="font-semibold text-sm text-ps-ink">{s.name}</p>
             <div className="mt-2 space-y-1 text-2xs text-ps-label">
               <p>Basic {s.basic_percent}% · HRA {s.hra_percent}%</p>
@@ -2714,7 +2714,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
         </LoadingRegion>
       )}
       {(data?.slips?.length ?? 0) > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-ink">Salary Register — {formatMonthYear(month)}</p>
             <span className="text-2xs text-ps-hint">{data!.slips.length} employees</span>
@@ -2723,7 +2723,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
             <thead>
               <tr className="bg-ps-bg border-b border-ps-border">
                 {["Employee", "PAN", "Gross", "PF", "ESI", "PT", "TDS", "Net"].map(h => (
-                  <th key={h} className="px-3 py-2 text-left text-3xs font-semibold text-ps-hint">{h}</th>
+                  <th key={h} className="px-3 py-2 text-left text-3xs font-semibold text-ps-label">{h}</th>
                 ))}
               </tr>
             </thead>
@@ -2751,7 +2751,7 @@ function ReportsTab({ clientId, initialMonth }: { clientId: string; initialMonth
         </div>
       )}
       {loadFailed && !loading && (
-        <div className="bg-white rounded-xl border border-ps-border p-8 text-center">
+        <div className="bg-white rounded-xl border border-ps-border p-8 text-center shadow-sm">
           <p className="text-sm text-state-problem font-medium mb-2">Couldn&apos;t load the salary register — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>

@@ -108,7 +108,7 @@ const STATUS_NOTE: Partial<Record<ProfitabilityStatus, string>> = {
 
 function Figure({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <p className="text-3xs text-ps-hint uppercase tracking-wide">{label}</p>
       <p className="text-xl font-semibold text-ps-ink mt-1 tabular-nums">{value}</p>
       {hint && <p className="text-3xs text-ps-hint mt-0.5">{hint}</p>}
@@ -286,7 +286,7 @@ export default function ProfitabilityPage() {
       {period === CUSTOM_WINDOW_ID && (
         <div role="status">
           {customProblem && (
-            <div className="bg-white rounded-xl border border-ps-border p-6">
+            <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
               <p className="text-xs text-ps-label leading-relaxed">{customProblem}</p>
             </div>
           )}
@@ -296,13 +296,13 @@ export default function ProfitabilityPage() {
       {loading && <LoadingRegion label="Loading profitability"><TableSkeleton rows={6} cols={6} /></LoadingRegion>}
 
       {!loading && error && (
-        <div className="bg-white rounded-xl border border-ps-border p-6">
+        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">{error}</p>
         </div>
       )}
 
       {!loading && !error && !m && !customProblem && (
-        <div className="bg-white rounded-xl border border-ps-border p-6">
+        <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
           <p className="text-xs text-ps-label leading-relaxed">
             The profitability figures could not be read for this period. The
             realization read {realization ? "answered" : "did not answer"}{" "}
@@ -387,7 +387,7 @@ export default function ProfitabilityPage() {
           written from memory on an independence question would hand a firm a
           clean bill of health nobody issued. Served, not decided here. */}
       {!loading && !error && concentration && concentration.clients_billed > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <h2 className="text-sm font-semibold text-ps-ink">Fee concentration</h2>
@@ -463,7 +463,7 @@ export default function ProfitabilityPage() {
       )}
 
       {!loading && !error && m && clients.length === 0 && (
-        <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-2">
+        <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-2 shadow-sm">
           <p className="text-sm font-semibold text-ps-ink">
             {(m?.minutes_without_client ?? 0) > 0
               ? "Nothing billed and no time recorded against a client in this period"
@@ -482,7 +482,7 @@ export default function ProfitabilityPage() {
       )}
 
       {!loading && !error && clients.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>

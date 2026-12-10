@@ -245,7 +245,7 @@ export default function MSME43BHPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm min-w-[980px]">
                   <thead>
-                    <tr className="border-b border-ps-border text-xs text-ps-hint">
+                    <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                       <th className="px-5 py-3 text-left">Supplier</th>
                       <th className="px-3 py-3 text-left">Bill</th>
                       <th className="px-3 py-3 text-left">Bill date</th>

@@ -189,7 +189,7 @@ export default function PortalPage() {
           <p className="text-xs text-state-problem font-medium">{pageLoadError}</p>
         </div>
       )}
-      <div className="bg-white rounded-xl border border-ps-border p-6">
+      <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
         <div className="flex items-start gap-3">
           <Globe className="w-5 h-5 text-brand mt-0.5 shrink-0" />
           <div className="flex-1">

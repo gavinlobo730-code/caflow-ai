@@ -582,7 +582,7 @@ export default function AdvanceTaxPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border text-xs text-ps-hint">
+                <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                   <th className="px-5 py-3 text-left">Installment</th>
                   <th className="px-3 py-3 text-left">Due Date</th>
                   <th className="px-3 py-3 text-right">Required %</th>
@@ -907,7 +907,7 @@ export default function AdvanceTaxPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-ps-label">
+                  <tr className="text-left text-ps-label bg-ps-bg">
                     <th className="py-1.5 pr-3 font-medium">BSR</th>
                     <th className="py-1.5 pr-3 font-medium">Deposited</th>
                     <th className="py-1.5 pr-3 font-medium">Serial</th>

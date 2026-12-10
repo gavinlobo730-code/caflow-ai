@@ -234,7 +234,7 @@ export default function Section32Page() {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {!clientId ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-16">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-16 shadow-sm">
           <p className="text-sm text-ps-hint">Select a client to see its blocks.</p>
         </div>
       ) : loading ? (
@@ -319,7 +319,7 @@ export default function Section32Page() {
             </p>
           )}
 
-          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
             <table className="w-full text-xs">
               <thead className="bg-ps-bg text-ps-label">
                 <tr>

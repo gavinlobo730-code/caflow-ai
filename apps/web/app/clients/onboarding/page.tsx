@@ -352,7 +352,7 @@ export default function OnboardingChecklistPage() {
           </div>
 
           {/* Progress */}
-          <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2">
+          <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 shadow-sm">
             <ProgressBar pct={selected.progress_pct} stalled={stalled} />
             {stalled && (
               <div className="flex items-center gap-2 text-sm text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
@@ -384,7 +384,7 @@ export default function OnboardingChecklistPage() {
 
           {/* Go-Live button */}
           {selected.status !== "completed" && (
-            <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+            <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
               <div>
                 <h3 className="text-sm font-semibold text-ps-ink">Go-Live Verification</h3>
                 <p className="text-xs text-ps-label mt-0.5">

@@ -491,11 +491,11 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-3xs text-ps-label mb-1">Total Paid (FY)</p>
           <p className="text-lg font-bold text-ps-ink tabular-nums">{loadFailed ? "—" : fmt(totalPaid)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-3xs text-ps-label mb-1">Transactions</p>
           <p className="text-lg font-bold text-ps-ink tabular-nums">{loadFailed ? "—" : payments.length}</p>
         </div>
@@ -506,7 +506,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
       </div>
 
       {showForm && (
-        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-ps-ink">Record Payment</h3>
             <button onClick={() => closePaymentForm()}><X size={16} className="text-ps-hint" /></button>
@@ -643,8 +643,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
               ) : (
                 <div className="max-h-56 overflow-y-auto">
                   <table className="w-full text-xs">
-                    <thead className="text-3xs uppercase tracking-wide text-ps-hint">
-                      <tr>
+                    <thead className="text-3xs uppercase tracking-wide text-ps-label">
+                      <tr className="bg-ps-bg">
                         <th className="text-left font-medium px-3 py-1.5">Bill</th>
                         <th className="text-left font-medium px-3 py-1.5">Date</th>
                         <th className="text-right font-medium px-3 py-1.5">Open</th>

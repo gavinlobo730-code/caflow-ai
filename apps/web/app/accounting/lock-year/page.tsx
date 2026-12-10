@@ -295,7 +295,7 @@ function LockYearContent() {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {/* FY list */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border bg-ps-bg">
           <p className="text-xs font-semibold text-ps-label uppercase tracking-wide">Financial Years</p>
         </div>

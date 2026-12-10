@@ -374,7 +374,7 @@ export default function RetainerPage() {
 
       {/* Summary */}
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
               <Users className="w-4 h-4 text-brand" />
@@ -384,7 +384,7 @@ export default function RetainerPage() {
           <p className="text-lg font-semibold text-ps-ink">{loading ? "—" : active.length}</p>
           <p className="text-xs text-ps-hint mt-0.5">of {clients.length} clients</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
               <IndianRupee className="w-4 h-4 text-brand" />
@@ -394,7 +394,7 @@ export default function RetainerPage() {
           <p className="text-lg font-semibold text-ps-ink">{loading ? "—" : formatPaise(totalPerPeriod)}</p>
           <p className="text-xs text-ps-hint mt-0.5">Sum of active retainers, before GST</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-attention-surface flex items-center justify-center">
               <FileText className="w-4 h-4 text-state-attention" />
@@ -407,7 +407,7 @@ export default function RetainerPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <h2 className="text-sm font-semibold text-ps-ink">Retainer clients</h2>
           <p className="text-xs text-ps-hint mt-0.5">
@@ -433,13 +433,13 @@ export default function RetainerPage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border">
-                  <th className="text-left text-xs font-medium text-ps-hint px-5 py-3">Client</th>
-                  <th className="text-right text-xs font-medium text-ps-hint px-3 py-3">Fee</th>
-                  <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Cycle</th>
-                  <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Next due</th>
-                  <th className="text-left text-xs font-medium text-ps-hint px-3 py-3">Compliance</th>
-                  <th className="text-left text-xs font-medium text-ps-hint px-5 py-3">Actions</th>
+                <tr className="border-b border-ps-border bg-ps-bg">
+                  <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Client</th>
+                  <th className="text-right text-xs font-medium text-ps-label px-3 py-3">Fee</th>
+                  <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Cycle</th>
+                  <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Next due</th>
+                  <th className="text-left text-xs font-medium text-ps-label px-3 py-3">Compliance</th>
+                  <th className="text-left text-xs font-medium text-ps-label px-5 py-3">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">

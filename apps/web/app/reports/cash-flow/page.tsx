@@ -124,7 +124,7 @@ export default function CashFlowForecastPage() {
         subtitle="Expected receipts and payments, from the client&rsquo;s own open documents"
       />
 
-      <div className="bg-white rounded-xl border border-ps-border p-5 flex flex-wrap items-end gap-4">
+      <div className="bg-white rounded-xl border border-ps-border p-5 flex flex-wrap items-end gap-4 shadow-sm">
         <div className="flex-1 min-w-[200px]">
           <label className="block text-xs font-medium text-ps-label mb-1">Client *</label>
           <ClientLookup ariaLabel="Client" clients={clients} value={clientId} onChange={setClientId} />
@@ -167,7 +167,7 @@ export default function CashFlowForecastPage() {
       {/* The four states are exhaustive. A 200 with nothing in it used to leave
           a heading over an empty page. */}
       {!loading && !error && !asked && (
-        <div className="bg-white rounded-xl border border-ps-border p-10 text-center">
+        <div className="bg-white rounded-xl border border-ps-border p-10 text-center shadow-sm">
           <p className="text-sm text-ps-hint">Choose a client and build the forecast.</p>
         </div>
       )}
@@ -185,10 +185,10 @@ export default function CashFlowForecastPage() {
             </Callout>
           )}
 
-          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-ps-hint border-b border-ps-border">
+                <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="px-5 py-3 text-left font-medium">Month</th>
                   <th className="px-3 py-3 text-right font-medium">Opening</th>
                   <th className="px-3 py-3 text-right font-medium">In</th>
@@ -222,7 +222,7 @@ export default function CashFlowForecastPage() {
           </div>
 
           {(forecast.overdue_in_paise > 0 || forecast.overdue_out_paise > 0) && (
-            <div className="bg-white rounded-xl border border-ps-border p-5">
+            <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-ps-ink mb-1">Already overdue</h2>
               <p className="text-xs text-ps-hint mb-3">
                 Not in any month above. A document that fell due in the past is not
@@ -243,7 +243,7 @@ export default function CashFlowForecastPage() {
           )}
 
           {forecast.undated.length > 0 && (
-            <div className="bg-white rounded-xl border border-ps-border p-5">
+            <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">
               <h2 className="text-sm font-semibold text-ps-ink mb-1">No due date recorded</h2>
               <p className="text-xs text-ps-hint mb-3">
                 Outstanding, and in no month above — a forecast is read as a claim

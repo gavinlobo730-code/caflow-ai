@@ -170,14 +170,14 @@ export default function ChecklistPage() {
   if (loading) {
     return (
       <LoadingRegion label="Loading the year-end checklist" className="p-6 space-y-4 max-w-3xl mx-auto">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <Skeleton className="h-2.5 w-32" />
             <Skeleton className="h-2.5 w-8" />
           </div>
           <Skeleton className="h-2 w-full rounded-full" />
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <TimelineSkeleton rows={4} />
         </div>
       </LoadingRegion>
@@ -204,7 +204,7 @@ export default function ChecklistPage() {
         </div>
       )}
       {/* Progress bar */}
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <div className="flex items-center justify-between mb-2">
           <p className="text-xs font-semibold text-ps-body">
             {complete} of {total} complete
@@ -221,7 +221,7 @@ export default function ChecklistPage() {
 
       {/* Grouped items */}
       {Object.entries(grouped).map(([category, catItems]) => (
-        <div key={category} className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div key={category} className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-2.5 border-b border-ps-border bg-ps-bg">
             <p className="text-3xs font-semibold uppercase tracking-wide text-ps-label">{category}</p>
           </div>

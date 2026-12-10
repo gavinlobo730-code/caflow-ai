@@ -62,7 +62,7 @@ export function UnlinkedChallansView({ data, onOpenClient }: { data: UnlinkedCha
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-left text-ps-label">
+            <tr className="text-left text-ps-label bg-ps-bg">
               <th scope="col" className="py-1 pr-3 font-medium">Client</th>
               <th scope="col" className="py-1 pr-3 font-medium">Challan</th>
               <th scope="col" className="py-1 pr-3 font-medium">Section</th>

@@ -494,7 +494,7 @@ export default function ClientHealthDetailPage() {
     return (
       <LoadingRegion label="Loading the client's health" className="p-6 space-y-6">
         <Skeleton className="h-5 w-24" />
-        <div className="rounded-xl border border-ps-border bg-white p-6">
+        <div className="rounded-xl border border-ps-border bg-white p-6 shadow-sm">
           <div className="flex items-center gap-6">
             <div className="space-y-2 text-center">
               <Skeleton className="mx-auto h-12 w-16" />
@@ -514,7 +514,7 @@ export default function ClientHealthDetailPage() {
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="space-y-2 rounded-xl border border-ps-border bg-white p-3">
+            <div key={i} className="space-y-2 rounded-xl border border-ps-border bg-white p-3 shadow-sm">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-3 w-24" />
                 <Skeleton className="h-3 w-6" />
@@ -635,7 +635,7 @@ export default function ClientHealthDetailPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-3 text-left font-medium">Calculated At</th>
                       <th className="px-3 py-3 text-left font-medium">Overall Score</th>
                       <th className="px-3 py-3 text-left font-medium">Band</th>
@@ -728,7 +728,7 @@ export default function ClientHealthDetailPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-3 text-left font-medium">Dimension</th>
                       <th className="px-3 py-3 text-left font-medium">Score</th>
                       <th className="px-3 py-3 text-left font-medium">Reason</th>

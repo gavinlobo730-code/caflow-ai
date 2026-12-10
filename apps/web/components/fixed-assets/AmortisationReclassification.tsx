@@ -231,7 +231,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
   const needsCarriedChoice = !!preview && (preview.assets.some((a) => a.carried_over_paise > 0) || carriedId !== "");
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3" data-testid="amortisation-reclassification">
+    <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3 shadow-sm" data-testid="amortisation-reclassification">
       <div className="space-y-1">
         <p className="text-xs font-semibold text-ps-ink">Intangible assets — accumulated amortisation</p>
         <p className="text-2xs text-ps-hint">
@@ -305,7 +305,7 @@ export function AmortisationReclassification({ clientId, onChanged }: {
             <div className="ps-table-scroll">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-left text-ps-hint border-b border-ps-border">
+                  <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="py-1 pr-2 font-medium">Asset</th>
                     <th className="py-1 px-2 font-medium text-right">Register</th>
                     <th className="py-1 px-2 font-medium text-right">From its depreciation entries</th>

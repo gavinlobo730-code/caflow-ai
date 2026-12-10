@@ -141,7 +141,7 @@ export default function NotesPage() {
     return (
       <LoadingRegion label="Loading the notes" className="p-6 space-y-2 max-w-3xl mx-auto">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3">
+          <div key={i} className="bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 shadow-sm">
             <Skeleton className="h-3.5 w-3.5 rounded-sm shrink-0" />
             <Skeleton className="h-3 w-16 shrink-0" />
             <Skeleton className="h-4 w-20 rounded-full shrink-0" />
@@ -187,7 +187,7 @@ export default function NotesPage() {
       </div>
 
       {notes.length === 0 && (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Sparkles size={28} />}
             title="No notes yet"
@@ -210,7 +210,7 @@ export default function NotesPage() {
           const contentValue = isEditing ? editContent[note.id] : (note.content ?? "");
 
           return (
-            <div key={note.id} className="bg-white rounded-xl border border-ps-border overflow-hidden">
+            <div key={note.id} className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
               {/* Header row */}
               <div
                 className="px-4 py-3 flex items-center gap-3 cursor-pointer hover:bg-ps-bg"
@@ -423,7 +423,7 @@ function AutoNoteContent({ content, locked }: { content: string | null; locked: 
           <div className="overflow-x-auto">
             <table className="w-full text-xs border-collapse">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   {parsed.headers.map((h, i) => (
                     <th key={i} className="py-2 px-3 text-left font-semibold text-3xs">{h}</th>
                   ))}

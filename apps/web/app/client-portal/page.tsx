@@ -998,7 +998,7 @@ export default function ClientPortalPage() {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-ps-border text-xs text-ps-hint">
+                        <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                           <th className="px-5 py-3 text-left font-semibold">Form</th>
                           <th className="px-3 py-3 text-left font-semibold">Period</th>
                           <th className="px-3 py-3 text-left font-semibold">Status</th>

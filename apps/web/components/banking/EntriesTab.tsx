@@ -917,7 +917,7 @@ export function EntriesTab({ clientId, accounts, focusBankAccountId, openDoc }: 
       )}
 
       {progress && (
-        <div className="bg-white border border-ps-border rounded-xl px-4 py-2.5 flex items-center gap-3" role="status">
+        <div className="bg-white border border-ps-border rounded-xl px-4 py-2.5 flex items-center gap-3 shadow-sm" role="status">
           <Loader2 size={14} className="animate-spin text-brand" />
           <p className="text-xs text-ps-body">
             {progress.label}… <span className="tabular-nums">{progress.done}{progress.total != null ? ` of ${progress.total}` : ""}</span>

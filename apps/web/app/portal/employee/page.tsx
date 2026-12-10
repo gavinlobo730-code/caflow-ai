@@ -248,7 +248,7 @@ export default function EmployeePortalPage() {
   if (error) {
     return (
       <PortalShell title="Employee Portal">
-        <div className="mx-auto max-w-md space-y-3 rounded-xl border border-ps-border bg-white p-8 text-center">
+        <div className="mx-auto max-w-md space-y-3 rounded-xl border border-ps-border bg-white p-8 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-state-problem-surface">
             <User className="h-6 w-6 text-state-problem" />
           </div>
@@ -300,7 +300,7 @@ export default function EmployeePortalPage() {
             {payslipsLoading ? (
               <LoadingRegion label="Loading payslips" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
             ) : payslipsError ? (
-              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center space-y-3">
+              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center space-y-3 shadow-sm">
                 <p className="text-sm text-state-problem font-medium">Couldn&apos;t load your payslips — the request failed or timed out.</p>
                 <button
                   onClick={() => loadPayslips()}
@@ -310,15 +310,15 @@ export default function EmployeePortalPage() {
                 </button>
               </div>
             ) : payslips.length === 0 ? (
-              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center">
+              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center shadow-sm">
                 <FileText className="w-8 h-8 text-ps-border mx-auto mb-2" />
                 <p className="text-sm text-ps-hint">No payslips found</p>
               </div>
             ) : (
-              <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+              <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
                 <table className="w-full text-sm ps-cards">
                   <thead>
-                    <tr className="border-b border-ps-border text-xs text-ps-hint">
+                    <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                       <th className="px-5 py-3 text-left font-semibold">Period</th>
                       <th className="px-4 py-3 text-right font-semibold">Gross</th>
                       <th className="px-4 py-3 text-right font-semibold">Net Pay</th>
@@ -365,7 +365,7 @@ export default function EmployeePortalPage() {
             {leaveLoading ? (
               <LoadingRegion label="Loading leave balances" noticeClassName="justify-center text-center"><SkeletonText lines={3} /></LoadingRegion>
             ) : leaveError ? (
-              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center space-y-3">
+              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center space-y-3 shadow-sm">
                 <p className="text-sm text-state-problem font-medium">Couldn&apos;t load your leave balances — the request failed or timed out.</p>
                 <button
                   onClick={() => loadLeaveBalances()}
@@ -375,15 +375,15 @@ export default function EmployeePortalPage() {
                 </button>
               </div>
             ) : leaveBalances.length === 0 ? (
-              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center">
+              <div className="bg-white rounded-xl border border-ps-border px-5 py-12 text-center shadow-sm">
                 <Calendar className="w-8 h-8 text-ps-border mx-auto mb-2" />
                 <p className="text-sm text-ps-hint">No leave records found for current year</p>
               </div>
             ) : (
-              <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+              <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b border-ps-border text-xs text-ps-hint">
+                    <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                       <th className="px-5 py-3 text-left font-semibold">Leave Type</th>
                       <th className="px-4 py-3 text-right font-semibold">Days Remaining</th>
                     </tr>
@@ -434,7 +434,7 @@ export default function EmployeePortalPage() {
 
         {/* Profile Tab */}
         {activeTab === "profile" && (
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">Employee Profile</h2>
               <p className="text-xs text-ps-hint mt-0.5">Read-only — contact HR to update your details</p>

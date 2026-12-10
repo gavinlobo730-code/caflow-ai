@@ -293,7 +293,7 @@ export default function GSTR1Page() {
       </div>
 
       {/* Selection */}
-      <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+      <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
         <h2 className="font-semibold text-ps-ink">Select Client & Period</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
@@ -462,7 +462,7 @@ export default function GSTR1Page() {
               result — it surfaces through the page's error banner instead. */}
 
           {/* Tabs */}
-          <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="flex border-b border-ps-border overflow-x-auto ps-tabs">
               {TABS.map(tab => (
                 <button
@@ -507,7 +507,7 @@ export default function GSTR1Page() {
                   <div className="ps-table-scroll">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="text-xs text-ps-label border-b border-ps-border">
+                        <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                           <th className="text-left py-2 font-medium">Tax Type</th>
                           <th className="text-right py-2 font-medium">Amount</th>
                         </tr>

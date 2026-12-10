@@ -115,7 +115,7 @@ export default function GSTR9Working({
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-ps-border text-ps-hint text-left">
+                      <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
                         <th className="py-1.5 font-semibold w-16">Row</th>
                         <th className="py-1.5 font-semibold">Particulars</th>
                         <th className="py-1.5 font-semibold text-right">Taxable value</th>
@@ -164,7 +164,7 @@ export default function GSTR9Working({
               <div className="overflow-x-auto">
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-ps-border text-ps-hint text-left">
+                    <tr className="border-b border-ps-border text-ps-label text-left bg-ps-bg">
                       <th className="py-1.5 font-semibold">HSN / SAC</th>
                       <th className="py-1.5 font-semibold">Description</th>
                       <th className="py-1.5 font-semibold">UQC</th>

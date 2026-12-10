@@ -878,7 +878,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       )}
 
       {showForm && (
-        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-semibold text-ps-ink">{editingVendor ? `Edit ${editingVendor.name}` : "New Vendor"}</h3>
             <button onClick={() => { setShowForm(false); setEditingVendor(null); }} disabled={saving} aria-label="Close" className="disabled:opacity-50"><X size={16} className="text-ps-hint" /></button>

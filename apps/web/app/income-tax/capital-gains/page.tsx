@@ -548,7 +548,7 @@ export default function CapitalGainsPage() {
         <>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-sm:grid-cols-1">
             {/* Input Form */}
-            <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+            <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
                 <Calculator className="w-4 h-4 text-brand" />
                 <h2 className="text-sm font-semibold text-ps-ink">Asset Details</h2>
@@ -668,7 +668,7 @@ export default function CapitalGainsPage() {
             <div className="space-y-4">
               {computeError && <Callout tone="problem">{computeError}</Callout>}
               {!result ? (
-                <div className="bg-white rounded-xl border border-ps-border p-5 flex items-center justify-center h-full min-h-[200px]">
+                <div className="bg-white rounded-xl border border-ps-border p-5 flex items-center justify-center h-full min-h-[200px] shadow-sm">
                   {computing ? (
                     <LoadingRegion label="Computing the capital gain" className="text-center" noticeClassName="justify-center text-center">
                       <Calculator className="w-8 h-8 text-ps-disabled mx-auto mb-2" />
@@ -683,7 +683,7 @@ export default function CapitalGainsPage() {
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <div className="bg-white rounded-xl border border-ps-border p-4">
+                  <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
                     <h3 className="text-xs font-semibold text-ps-label uppercase tracking-wide mb-3">Classification</h3>
                     <div className="grid grid-cols-2 gap-3">
                       <div>
@@ -709,7 +709,7 @@ export default function CapitalGainsPage() {
                     </div>
                   </div>
 
-                  <div className="bg-white rounded-xl border border-ps-border p-4">
+                  <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
                     <h3 className="text-xs font-semibold text-ps-label uppercase tracking-wide mb-3">Tax Computation</h3>
                     <div className="space-y-2">
                       <div className="flex justify-between text-sm">
@@ -854,7 +854,7 @@ export default function CapitalGainsPage() {
           </div>
 
           {/* CII Table */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">Cost Inflation Index (CII) Table</h2>
               <p className="text-xs text-ps-hint mt-0.5">IT Act Section 48 — Base year FY 2001-02 = 100</p>

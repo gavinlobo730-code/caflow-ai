@@ -165,7 +165,7 @@ export function OpeningRegisterImportButton({ clientId, onImported }: {
               <div className="ps-table-scroll">
                 <table className="w-full text-xs border border-ps-border rounded-lg overflow-hidden">
                   <thead>
-                    <tr className="bg-ps-bg text-ps-hint">
+                    <tr className="bg-ps-bg text-ps-label">
                       <th className="px-3 py-2 text-left font-semibold">Class</th>
                       <th className="px-3 py-2 text-right font-semibold">Assets</th>
                       <th className="px-3 py-2 text-right font-semibold">Cost</th>

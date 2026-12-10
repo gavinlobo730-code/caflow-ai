@@ -101,7 +101,7 @@ function DocList({ title, why, docs }: {
       <div className="overflow-x-auto mt-2">
         <table className="w-full text-2xs">
           <thead>
-            <tr className="text-left text-ps-label border-b border-ps-border">
+            <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="py-1.5 pr-2">Document</th>
               <th className="py-1.5 pr-2">Counterparty</th>
               <th className="py-1.5 pr-2">Declare in</th>
@@ -297,7 +297,7 @@ export default function AmendmentsTab({ clientId }: { clientId: string }) {
                   <div className="ps-table-scroll">
                     <table className="w-full text-2xs mt-2">
                       <thead>
-                        <tr className="text-left text-ps-label border-b border-ps-border">
+                        <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                           <th className="py-1.5 pr-2">Place of supply</th>
                           <th className="py-1.5 pr-2">Rate</th>
                           <th className="py-1.5 pr-2">Filed</th>

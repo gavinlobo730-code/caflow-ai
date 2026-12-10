@@ -608,7 +608,7 @@ export default function EntityDetailPage() {
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-ps-label border-b border-ps-border">
+                  <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="px-5 py-3 text-left font-medium">Client</th>
                     <th className="px-3 py-3 text-left font-medium">Role Type</th>
                     <th className="px-3 py-3 text-left font-medium">Ownership %</th>
@@ -648,7 +648,7 @@ export default function EntityDetailPage() {
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-ps-label border-b border-ps-border">
+                  <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="px-5 py-3 text-left font-medium">Related Entity</th>
                     <th className="px-3 py-3 text-left font-medium">Relationship</th>
                     <th className="px-3 py-3 text-left font-medium">Notes</th>
@@ -706,7 +706,7 @@ export default function EntityDetailPage() {
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-ps-label border-b border-ps-border">
+                  <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                     <th className="px-5 py-3 text-left font-medium">Match Type</th>
                     <th className="px-3 py-3 text-left font-medium">Field / Value</th>
                     <th className="px-3 py-3 text-left font-medium">Clients</th>

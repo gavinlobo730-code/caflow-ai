@@ -270,7 +270,7 @@ export function PortalTable({
   return (
     <table ref={table} className="w-full text-left text-sm ps-cards">
       <thead>
-        <tr className="text-2xs uppercase tracking-wide text-ps-hint">
+        <tr className="text-2xs uppercase tracking-wide text-ps-label bg-ps-bg">
           {head.map((h, i) => (
             <th key={i} className="px-3 py-1.5 font-medium">
               {h}

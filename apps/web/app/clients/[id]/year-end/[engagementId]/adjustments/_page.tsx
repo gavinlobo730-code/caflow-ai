@@ -248,11 +248,11 @@ export default function AdjustmentsPage() {
 
       {/* Table */}
       {adjustments.length > 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-4 py-3 text-left font-semibold">Type</th>
                   <th className="px-3 py-3 text-left font-semibold">Description</th>
                   <th className="px-3 py-3 text-left font-semibold">Debit</th>
@@ -303,7 +303,7 @@ export default function AdjustmentsPage() {
           </div>
         </div>
       ) : !showForm ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             title="No adjustments yet"
             description="An adjustment is a year-end entry the ledger does not hold yet: an accrual, a prepayment, a provision, a reclassification. It starts as a draft and is reviewed before it is posted."
@@ -319,7 +319,7 @@ export default function AdjustmentsPage() {
 
       {/* Register totals */}
       {adjustments.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border px-4 py-3">
+        <div className="bg-white rounded-xl border border-ps-border px-4 py-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body mb-2">Adjustment Register — Totals</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             <RegisterTotal label="Total" value={fmt(totalPaise)} />
@@ -448,7 +448,7 @@ function AdjustmentForm({
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+    <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-semibold text-ps-ink">New Year-End Adjustment</h3>
         <button onClick={onCancel} className="text-ps-hint hover:text-ps-label">

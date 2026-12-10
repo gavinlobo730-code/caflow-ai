@@ -187,7 +187,7 @@ export default function ApprovalsPage() {
           {items.map((r) => (
             // On a phone the request's words take the row and its actions wrap under them; side by side the summary was squeezed
             // to its first few letters (POST-A-131).
-            <div key={r.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div key={r.id} className="bg-white border border-ps-border rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
               <div className="min-w-0 flex-1 basis-56">
                 <p className="text-sm font-medium text-brand truncate">
                   {r.request_type === ACCESS_REQUEST && typeof r.payload?.user_name === "string"

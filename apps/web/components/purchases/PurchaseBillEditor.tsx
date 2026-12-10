@@ -1122,7 +1122,7 @@ export function PurchaseBillEditor({
   );
 
   const summary = (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
       <p className="font-semibold text-ps-body">Summary{isForeign ? ` (${currency})` : ""}</p>
       <Row label="Taxable value" value={fmtAmt(totals.taxable_paise)} />
       {isInterstate ? (
@@ -1378,7 +1378,7 @@ export function PurchaseBillEditor({
         )}
 
         {/* Party + metadata */}
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
             <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
@@ -1471,7 +1471,7 @@ export function PurchaseBillEditor({
             incometax.gov.in under the remitter's own login; this is where the
             acknowledgement goes afterwards. CLAUDE.md: never auto-submit. */}
         {form15Drawn && (
-          <section className="bg-white rounded-xl border border-ps-border p-4">
+          <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <h2 className="text-xs font-semibold text-ps-body">
               Foreign remittance — Form 15CA / 15CB (IT Act §195(6), Rule 37BB)
             </h2>
@@ -1560,7 +1560,7 @@ export function PurchaseBillEditor({
         )}
 
         {/* Line items */}
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
             <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
@@ -1588,7 +1588,7 @@ export function PurchaseBillEditor({
           <div className="overflow-x-auto">
             <table className="ps-stack w-full text-xs min-w-[860px]">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-36">Product/Service *</th>
                   <th className="pb-2 text-left font-semibold">Description</th>
                   <th className="pb-2 text-left font-semibold w-24">HSN/SAC</th>

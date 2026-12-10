@@ -1043,7 +1043,7 @@ export default function MCAPage() {
           { icon: <AlertTriangle className="w-4 h-4 text-state-problem" />, bg: "bg-state-problem-surface",    label: "Overdue Filings",       value: loading ? "—" : String(overdueCount), sub: "Past due date" },
           { icon: <Users className="w-4 h-4 text-state-attention" />,      bg: "bg-state-attention-surface", label: "Directors KYC Due",     value: String(kycDueSoon), sub: "Within 30 days" },
         ].map(c => (
-          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <div className={`w-8 h-8 rounded-lg ${c.bg} flex items-center justify-center`}>{c.icon}</div>
               <span className="text-xs text-ps-label">{c.label}</span>
@@ -1183,7 +1183,7 @@ export default function MCAPage() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
             {keyDeadlines().map(d => (
-              <div key={d.label} className="bg-white rounded-xl border border-ps-border p-4">
+              <div key={d.label} className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
                 <div className="flex items-center gap-2 mb-2">
                   <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center"><Calendar className="w-4 h-4 text-brand" /></div>
                   <span className="text-sm font-semibold text-ps-ink">{d.label}</span>

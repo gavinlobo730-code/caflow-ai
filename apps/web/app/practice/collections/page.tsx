@@ -73,16 +73,16 @@ function Collections() {
       {msg && <div className="mb-3 text-xs px-3 py-2 rounded-lg bg-brand-surface text-brand">{msg}</div>}
 
       <div className="grid grid-cols-3 max-sm:grid-cols-1 gap-3 mb-5">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-2xs text-ps-hint uppercase">Overdue</p>
           <p className="text-lg font-semibold text-state-problem tabular-nums mt-1">{formatPaise(dash?.overdue_paise ?? 0)}</p>
           <p className="text-2xs text-ps-hint">{dash?.overdue_count ?? 0} invoice(s)</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-2xs text-ps-hint uppercase">Total receivable</p>
           <p className="text-lg font-semibold text-brand tabular-nums mt-1">{formatPaise(dash?.total_receivable_paise ?? 0)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <p className="text-2xs text-ps-hint uppercase">Collected (cash)</p>
           <p className="text-lg font-semibold text-state-ready tabular-nums mt-1">{formatPaise(dash?.collected_cash_paise ?? 0)}</p>
         </div>

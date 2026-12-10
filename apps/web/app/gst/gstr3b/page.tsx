@@ -324,7 +324,7 @@ export default function GSTR3BPage() {
       </div>
 
       {/* Selection */}
-      <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+      <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
         <h2 className="font-semibold text-ps-ink">Select Client & Period</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
@@ -446,7 +446,7 @@ export default function GSTR3BPage() {
           </div>
 
           {/* Table 3.1 — Outward Taxable Supplies */}
-          <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <h3 className="font-semibold text-ps-ink text-sm">
                 Table 3.1 — Outward Taxable Supplies
@@ -462,7 +462,7 @@ export default function GSTR3BPage() {
                 puts it. */}
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-ps-label uppercase border-b border-ps-border">
+                <tr className="text-xs text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                   <th className="text-left px-5 py-2.5 font-medium">Supply Type</th>
                   <th className="text-right px-5 py-2.5 font-medium">Taxable value</th>
                   <th className="text-right px-5 py-2.5 font-medium">IGST</th>
@@ -616,7 +616,7 @@ export default function GSTR3BPage() {
             }
             if (!rows.length) return null;   // nothing to declare is not a table
             return (
-              <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+              <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
                 <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
                   <h3 className="font-semibold text-ps-ink text-sm">
                     Table 3.2 — Inter-state supplies to unregistered persons, composition dealers and UIN holders
@@ -628,7 +628,7 @@ export default function GSTR3BPage() {
                 </div>
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-label uppercase border-b border-ps-border">
+                    <tr className="text-xs text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                       <th className="text-left px-5 py-2.5 font-medium">Recipient</th>
                       <th className="text-left px-5 py-2.5 font-medium">Place of supply (state code)</th>
                       <th className="text-right px-5 py-2.5 font-medium">Taxable value</th>
@@ -651,7 +651,7 @@ export default function GSTR3BPage() {
           })()}
 
           {/* Table 4 — ITC, in the layout the portal has used since 01-09-2022 */}
-          <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <h3 className="font-semibold text-ps-ink text-sm">Table 4 — Input Tax Credit</h3>
               <p className="text-xs text-ps-label mt-0.5">
@@ -661,7 +661,7 @@ export default function GSTR3BPage() {
             </div>
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-xs text-ps-label uppercase border-b border-ps-border">
+                <tr className="text-xs text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                   <th className="text-left px-5 py-2.5 font-medium">Row</th>
                   <th className="text-right px-5 py-2.5 font-medium">IGST</th>
                   <th className="text-right px-5 py-2.5 font-medium">CGST</th>
@@ -733,7 +733,7 @@ export default function GSTR3BPage() {
               supplier's filing decisive, so this is the difference between a
               credit that is safe and one that is not. */}
           {w.rule_36_4 && (
-            <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+            <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
               <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
                 <h3 className="font-semibold text-ps-ink text-sm">
                   Rule 36(4) — books against GSTR-2B
@@ -782,7 +782,7 @@ export default function GSTR3BPage() {
 
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-xs text-ps-label uppercase border-b border-ps-border">
+                  <tr className="text-xs text-ps-label uppercase border-b border-ps-border bg-ps-bg">
                     <th className="text-left px-5 py-2.5 font-medium">Measured</th>
                     <th className="text-right px-5 py-2.5 font-medium">IGST</th>
                     <th className="text-right px-5 py-2.5 font-medium">CGST</th>
@@ -931,7 +931,7 @@ export default function GSTR3BPage() {
           )}
 
           {/* Table 6 — Net Tax Payable */}
-          <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <h3 className="font-semibold text-ps-ink text-sm">Table 6 — Net Tax Payable</h3>
               <p className="text-xs text-ps-label mt-0.5">CGST Act Section 49(5) with Rule 88A: IGST credit is spent first, then CGST and SGST credit may each be set against IGST — but never against each other.</p>
@@ -1004,7 +1004,7 @@ export default function GSTR3BPage() {
               never folded into it, same as Rule 37 above, and separately from
               it because they are unrelated rules that share one box. */}
           {(rule37a || rule37aError) && (
-            <section className="bg-white border border-ps-border rounded-xl">
+            <section className="bg-white border border-ps-border rounded-xl shadow-sm">
               <header className="px-5 py-3 border-b border-ps-border">
                 <h3 className="text-sm font-semibold text-ps-ink">
                   Rule 37A — credit resting on a supplier&apos;s GSTR-3B
@@ -1038,7 +1038,7 @@ export default function GSTR3BPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead className="text-left text-xs uppercase text-ps-label">
-                          <tr>
+                          <tr className="bg-ps-bg">
                             <th className="py-1">Supplier</th>
                             <th className="py-1">GSTIN</th>
                             <th className="py-1">Documents</th>
@@ -1420,7 +1420,7 @@ export default function GSTR3BPage() {
           )}
 
           {/* JSON preview */}
-          <section className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <section className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <h3 className="font-semibold text-ps-ink text-sm">GSTN Payload Preview</h3>
               <p className="text-xs text-ps-label mt-0.5">

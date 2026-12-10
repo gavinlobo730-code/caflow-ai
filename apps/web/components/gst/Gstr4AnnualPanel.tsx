@@ -358,7 +358,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
           <div className="overflow-x-auto">
             <table className="w-full text-2xs">
               <thead>
-                <tr className="text-ps-hint text-left border-b border-ps-border">
+                <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-2 font-semibold">PAN</th>
                   <th className="py-1.5 pr-2 font-semibold">RC</th>
                   <th className="py-1.5 pr-2 font-semibold text-right">Taxable value</th>
@@ -451,7 +451,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
           <div className="overflow-x-auto">
             <table className="w-full text-2xs">
               <thead>
-                <tr className="text-ps-hint text-left border-b border-ps-border">
+                <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-2 font-semibold">Place of supply</th>
                   <th className="py-1.5 pr-2 font-semibold text-right">Taxable value</th>
                   <th className="py-1.5 pr-2 font-semibold text-right">IGST</th>
@@ -540,7 +540,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
             <div className="overflow-x-auto">
               <table className="w-full text-2xs">
                 <thead>
-                  <tr className="text-ps-hint text-left border-b border-ps-border">
+                  <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                     <th className="py-1.5 pr-3 font-semibold"></th>
                     <th className="py-1.5 font-semibold text-right">Taxable value</th>
                   </tr>
@@ -567,7 +567,7 @@ export function Gstr4AnnualPanel({ clientId, gstin }: { clientId: string; gstin:
               <div className="overflow-x-auto">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-ps-hint text-left border-b border-ps-border">
+                    <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
                       <th className="py-1.5 pr-3 font-semibold"></th>
                       <th className="py-1.5 pr-3 font-semibold text-right">Taxable value</th>
                       <th className="py-1.5 font-semibold text-right">Tax</th>
@@ -612,7 +612,7 @@ function B2BTable({ rows, onRemove }: { rows: Gstr4AnnualB2BSupply[]; onRemove: 
     <div className="overflow-x-auto">
       <table className="w-full text-2xs">
         <thead>
-          <tr className="text-ps-hint text-left border-b border-ps-border">
+          <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
             <th className="py-1.5 pr-2 font-semibold">Supplier GSTIN</th>
             <th className="py-1.5 pr-2 font-semibold">POS</th>
             <th className="py-1.5 pr-2 font-semibold text-right">Rate</th>

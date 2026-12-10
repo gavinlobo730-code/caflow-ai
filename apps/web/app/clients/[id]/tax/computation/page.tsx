@@ -1259,7 +1259,7 @@ export default function TaxComputationPage() {
 
       {/* Overview Card */}
       {latestSnap && (
-        <div className="bg-white border border-ps-border rounded-xl p-5">
+        <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
           <p className="text-xs font-semibold text-ps-body mb-3">Latest Computation (v{latestSnap.version})</p>
           <div className="grid grid-cols-3 gap-4">
             <div>
@@ -1293,7 +1293,7 @@ export default function TaxComputationPage() {
       )}
 
       {/* Computation Input Section */}
-      <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+      <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggle("compute")}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg text-left"
@@ -2377,7 +2377,7 @@ export default function TaxComputationPage() {
           answer to the box the computation already reads — on the CA's click,
           and never over a figure they typed. Nothing here is computed in the
           browser. */}
-      <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+      <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggle("worksheets")}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg text-left"
@@ -2416,7 +2416,7 @@ export default function TaxComputationPage() {
       </div>
 
       {/* Disallowances Section */}
-      <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+      <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggle("disallowances")}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
@@ -2559,7 +2559,7 @@ export default function TaxComputationPage() {
       </div>
 
       {/* Brought Forward Losses */}
-      <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+      <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
           onClick={() => toggle("losses")}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
@@ -2719,7 +2719,7 @@ export default function TaxComputationPage() {
 
       {/* Snapshot History */}
       {snapshots.length > 0 && (
-        <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+        <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
           <button
             onClick={() => toggle("history")}
             className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"

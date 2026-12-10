@@ -839,7 +839,7 @@ export default function CompliancePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-ps-border text-xs text-ps-hint">
+                <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                   <th className="px-5 py-3 text-left font-semibold w-8">
                     <input
                       type="checkbox"

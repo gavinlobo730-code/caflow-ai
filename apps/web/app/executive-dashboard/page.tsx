@@ -106,7 +106,7 @@ function KPICard({ label, value, sub, icon, trend, color = BRAND }: {
   icon: React.ReactNode; trend?: "up" | "down" | "neutral"; color?: string;
 }) {
   return (
-    <div className="bg-white border border-ps-border rounded-xl p-5">
+    <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-xs text-ps-label font-medium uppercase tracking-wide mb-1">{label}</p>
@@ -355,7 +355,7 @@ export default function ExecutiveDashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
           {/* Firm Health */}
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <h3 className="font-semibold text-brand mb-4">Firm Health</h3>
             <div className="flex items-center gap-4 mb-4">
               <HealthRing score={health ? health.overall_score : null} />
@@ -385,7 +385,7 @@ export default function ExecutiveDashboardPage() {
           </div>
 
           {/* Client Risk Breakdown */}
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <h3 className="font-semibold text-brand mb-4">Client Portfolio Risk</h3>
             {!risk ? (
               <p className="text-sm text-ps-hint text-center py-6">{NO_DATA}</p>
@@ -420,7 +420,7 @@ export default function ExecutiveDashboardPage() {
           {/* Capacity — what the tasks themselves say. Utilisation is not
               computed here: it is time logged against a weekly capacity and
               the Workload screen owns it. */}
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <h3 className="font-semibold text-brand mb-4">Team Workload</h3>
             {!capacity ? (
               <p className="text-sm text-ps-hint text-center py-6">{NO_DATA}</p>
@@ -455,7 +455,7 @@ export default function ExecutiveDashboardPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
 
           {/* Churn Signals */}
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
               <TrendingDown size={16} className="text-state-problem" />
               <h3 className="font-semibold text-brand">Churn Signals</h3>
@@ -486,7 +486,7 @@ export default function ExecutiveDashboardPage() {
           {/* Growth Opportunities — counts of clients matching a rule, with the
               rule stated. No rupee value: nothing here measures what a client
               is worth. */}
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
               <TrendingUp size={16} className="text-state-ready" />
               <h3 className="font-semibold text-brand">Worth a Look</h3>
@@ -517,7 +517,7 @@ export default function ExecutiveDashboardPage() {
             figures above carries the AI label; the plain sentence built from
             the same figures does not, because nothing AI wrote it. */}
         {ai_summary && (
-          <div className="bg-white border border-ps-border rounded-xl p-5">
+          <div className="bg-white border border-ps-border rounded-xl p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-3">
               <Sparkles size={16} style={{ color: BRAND }} />
               <h3 className="font-semibold text-brand">

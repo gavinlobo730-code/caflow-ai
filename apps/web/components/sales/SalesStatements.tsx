@@ -222,7 +222,7 @@ export default function Statements({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
-      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="sm:col-span-2">
             <label className="block text-xs font-medium text-ps-label mb-1">Customer</label>
@@ -261,7 +261,7 @@ export default function Statements({ clientId }: { clientId: string }) {
       </div>
 
       {stmt && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-ps-ink">{stmt.customer.name}</p>

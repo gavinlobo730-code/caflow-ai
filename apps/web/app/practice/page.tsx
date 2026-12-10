@@ -97,7 +97,7 @@ function TaxIdentity({ identity, entityTypes, onSaved }: {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 mt-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 mt-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-sm font-semibold text-brand">Your firm&apos;s tax identity</h2>
@@ -339,7 +339,7 @@ function PracticeOverview() {
         }
         className="mb-5"
       />
-      <div className="flex items-center justify-between gap-3 rounded-xl border border-ps-border bg-white p-4 mb-5">
+      <div className="flex items-center justify-between gap-3 rounded-xl border border-ps-border bg-white p-4 mb-5 shadow-sm">
         <p className="text-sm text-ps-body">
           Total receivable{" "}
           <span className="font-semibold text-ps-ink tabular-nums">

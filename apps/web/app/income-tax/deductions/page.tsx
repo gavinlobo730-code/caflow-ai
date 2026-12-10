@@ -175,7 +175,7 @@ function SectionCard({ title, children, eligible, limit, entered }: {
 }) {
   const [open, setOpen] = useState(true);
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
       <button onClick={() => setOpen(o => !o)}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-ps-bg">
         <span className="font-medium text-ps-ink text-sm">{title}</span>
@@ -473,7 +473,7 @@ export default function DeductionsPage() {
       )}
 
       {/* Gross Income */}
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <PaiseInput label="Gross Total Income (₹)" valuePaise={state.grossIncomePaise}
           onChange={v => upd({ grossIncomePaise: v })}
           note="Before any deductions" />
@@ -681,7 +681,7 @@ export default function DeductionsPage() {
       </SectionCard>
 
       {/* Summary */}
-      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3">
+      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
         <h2 className="font-semibold text-ps-ink text-sm">Tax Summary</h2>
         {computeError && <p className="text-xs text-state-problem">{computeError}</p>}
         <div className="space-y-2 text-sm">

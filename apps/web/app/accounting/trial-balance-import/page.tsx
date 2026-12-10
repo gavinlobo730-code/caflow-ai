@@ -357,7 +357,7 @@ export default function TrialBalanceImportPage() {
               <CardContent className="p-0">
                 <div className="overflow-x-auto max-h-96 overflow-y-auto">
                   <table className="w-full text-sm">
-                    <thead className="sticky top-0 bg-white">
+                    <thead className="sticky top-0 bg-ps-bg">
                       <tr className="border-b text-xs font-medium text-ps-label uppercase">
                         <th className="text-left py-2 px-4">Account Name</th>
                         <th className="text-left py-2 px-4">Code</th>

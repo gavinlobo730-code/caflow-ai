@@ -168,7 +168,7 @@ export function RcmDocumentPanel({
                 <div className="ps-table-scroll">
                   <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-ps-border text-ps-hint">
+                      <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                         <th className="py-1.5 text-left font-semibold">Description</th>
                         <th className="py-1.5 text-left font-semibold">HSN/SAC</th>
                         <th className="py-1.5 text-right font-semibold">Taxable</th>

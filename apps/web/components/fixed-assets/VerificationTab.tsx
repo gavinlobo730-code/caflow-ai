@@ -164,7 +164,7 @@ export function VerificationTab({ clientId }: { clientId: string }) {
         </p>
       )}
       {counts.state === "ok" && counts.value.counts.length === 0 && !starting && (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<ClipboardCheck size={32} />}
             title="No physical count recorded yet"
@@ -252,7 +252,7 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 grid grid-cols-3 gap-3 text-xs max-sm:grid-cols-1" data-testid="start-count">
+    <div className="bg-white rounded-xl border border-ps-border p-4 grid grid-cols-3 gap-3 text-xs max-sm:grid-cols-1 shadow-sm" data-testid="start-count">
       <label className="flex flex-col gap-1">
         <span className="text-ps-label">Counted on</span>
         <DateInput id="count-verified-on" value={form.verified_on} notAfter={todayIstISO()}
@@ -306,7 +306,7 @@ function CountPaper({ paper, canWrite, onChanged }: { paper: Paper; canWrite: bo
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden" data-testid={`count-paper-${v.id}`}>
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm" data-testid={`count-paper-${v.id}`}>
       <div className="px-4 py-3 border-b border-ps-border text-xs flex items-start justify-between gap-4">
         <div>
           <p className="font-semibold text-ps-ink">
@@ -340,7 +340,7 @@ function CountPaper({ paper, canWrite, onChanged }: { paper: Paper; canWrite: bo
       ) : (
         <table className="w-full text-xs">
           <thead>
-            <tr className="border-b border-ps-border text-ps-hint">
+            <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
               <th className="px-4 py-2 text-left font-semibold">Asset</th>
               <th className="px-3 py-2 text-left font-semibold">The register, on the day counted</th>
               <th className="px-3 py-2 text-left font-semibold">Finding</th>

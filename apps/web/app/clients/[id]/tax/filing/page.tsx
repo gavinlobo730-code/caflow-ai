@@ -701,7 +701,7 @@ export default function ITRFilingPage() {
 
       {/* Create Form */}
       {showCreate && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3 shadow-sm">
           <p className="text-xs font-semibold text-ps-body">New ITR Filing</p>
           <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div>
@@ -826,7 +826,7 @@ export default function ITRFilingPage() {
           <button onClick={() => load()} className="text-xs px-3 py-1 border border-ps-border rounded hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : filings.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<FileText size={28} />}
             title="No ITR filings yet"
@@ -879,7 +879,7 @@ export default function ITRFilingPage() {
 
       {/* Filing Detail Panel */}
       {selectedFiling && (
-        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4">
+        <div className="bg-white border border-ps-border rounded-xl p-5 space-y-4 shadow-sm">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">
               {selectedFiling.itr_form} — FY {selectedFiling.financial_year}

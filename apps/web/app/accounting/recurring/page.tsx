@@ -448,7 +448,7 @@ export default function RecurringPage() {
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-sm min-w-[860px]">
             <thead>
-              <tr className="text-xs text-ps-hint border-b border-ps-border">
+              <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                 <th className="px-5 py-2.5 text-left font-medium">Template</th>
                 <th className="px-3 py-2.5 text-left font-medium">Client</th>
                 <th className="px-3 py-2.5 text-left font-medium">Posting</th>
@@ -595,7 +595,7 @@ export default function RecurringPage() {
               <div className="ps-table-scroll">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="text-xs text-ps-hint border-b border-ps-border">
+                    <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-5 py-2 text-left font-medium">Occurrence</th>
                       <th className="px-3 py-2 text-left font-medium">Result</th>
                       <th className="px-5 py-2 text-left font-medium">Journal</th>

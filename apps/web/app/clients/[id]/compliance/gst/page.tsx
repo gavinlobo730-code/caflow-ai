@@ -1601,8 +1601,8 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
                     return (
                       <div className="px-3 pb-3 overflow-x-auto">
                         <table className="w-full text-xs">
-                          <thead className="text-ps-hint">
-                            <tr>
+                          <thead className="text-ps-label">
+                            <tr className="bg-ps-bg">
                               <th className="px-3 py-1.5 text-left font-medium">&nbsp;</th>
                               <th className="px-3 py-1.5 text-right font-medium">IGST</th>
                               <th className="px-3 py-1.5 text-right font-medium">CGST</th>
@@ -2209,8 +2209,8 @@ function GSTR2BTab({ clientId }: { clientId: string }) {
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead className="text-ps-hint border-b">
-                <tr>
+              <thead className="text-ps-label border-b">
+                <tr className="bg-ps-bg">
                   <th className="text-left py-1.5 pr-3 font-medium">Supplier</th>
                   <th className="text-left py-1.5 pr-3 font-medium">Document</th>
                   <th className="text-right py-1.5 pr-3 font-medium">Books tax</th>

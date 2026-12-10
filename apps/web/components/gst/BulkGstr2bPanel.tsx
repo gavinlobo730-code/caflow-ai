@@ -208,7 +208,7 @@ export function BulkGstr2bPanel() {
   const attention = done.filter((r) => r.result?.needs_attention).length;
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3"
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm"
       data-testid="bulk-gstr2b">
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">GSTR-2B for many clients</h2>
@@ -289,8 +289,8 @@ function ResultTable({ rows }: { rows: Row[] }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
-        <thead className="text-ps-hint border-b">
-          <tr>
+        <thead className="text-ps-label border-b">
+          <tr className="bg-ps-bg">
             <th className="text-left py-1.5 pr-3 font-medium">File</th>
             <th className="text-left py-1.5 pr-3 font-medium">Client</th>
             <th className="text-left py-1.5 pr-3 font-medium">Month</th>

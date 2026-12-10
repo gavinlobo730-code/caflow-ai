@@ -385,7 +385,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                 </div>
                 <table className="w-full text-xs">
                   <thead>
-                    <tr className="border-b border-ps-border">
+                    <tr className="border-b border-ps-border bg-ps-bg">
                       <th className="px-4 py-2 text-left font-medium text-ps-label">Column</th>
                       <th className="px-4 py-2 text-left font-medium text-ps-label">Required</th>
                       <th className="px-4 py-2 text-left font-medium text-ps-label">Notes</th>

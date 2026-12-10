@@ -69,7 +69,7 @@ export function DigestPanel() {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden" data-testid="digest-panel">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm" data-testid="digest-panel">
       <div className="px-5 py-4 border-b border-ps-border flex items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ps-body flex items-center gap-2">

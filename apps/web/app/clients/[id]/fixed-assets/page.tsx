@@ -440,7 +440,7 @@ function RegisterTab({ clientId, openDoc }:
           { label: "Accumulated Depreciation", value: loading ? "…" : loadFailed ? "—" : fmt(totalAccum), accent: "amber" },
           { label: "Net Block (WDV)", value: loading ? "…" : loadFailed ? "—" : fmt(totalWDV), accent: "green" },
         ].map((c) => (
-          <div key={c.label} className="bg-white rounded-xl border border-ps-border px-5 py-4">
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border px-5 py-4 shadow-sm">
             <p className="text-2xs text-ps-hint font-medium">{c.label}</p>
             <p className="text-lg font-bold text-ps-ink mt-1 font-mono">{c.value}</p>
           </div>
@@ -474,12 +474,12 @@ function RegisterTab({ clientId, openDoc }:
       {loading ? (
         <TableSkeleton cols={11} rows={4} />
       ) : loadFailed ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3 shadow-sm">
           <p className="text-sm text-state-problem font-medium">Couldn&apos;t load the asset register — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : assets.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<TrendingDown size={32} />}
             title="No assets added yet"
@@ -493,10 +493,10 @@ function RegisterTab({ clientId, openDoc }:
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="px-4 py-3 text-left font-semibold w-5"></th>
                 <th className="px-2 py-3 text-left font-semibold">Code</th>
                 <th className="px-3 py-3 text-left font-semibold">Asset Name</th>
@@ -1374,8 +1374,8 @@ function RemainingLifeTable({ life }: { life: RemainingLife }) {
           <caption className="text-left text-3xs text-ps-hint pb-1">
             What the monthly postings will charge from {formatMonthYear(life.starts_at)}, by financial year
           </caption>
-          <thead className="text-left text-ps-hint">
-            <tr>
+          <thead className="text-left text-ps-label">
+            <tr className="bg-ps-bg">
               <th scope="col" className="py-1 pr-3 font-semibold">Year</th>
               <th scope="col" className="py-1 pr-3 font-semibold">Months</th>
               <th scope="col" className="py-1 pr-3 text-right font-semibold">WDV before</th>
@@ -1587,7 +1587,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
       {/* POST-A-345. Hides itself when there is no intangible asset to move and none already moved. */}
       <AmortisationReclassification key={clientId} clientId={clientId} onChanged={load} />
       {/* Period + Post All */}
-      <div className="bg-white rounded-xl border border-ps-border px-5 py-4 flex items-center justify-between">
+      <div className="bg-white rounded-xl border border-ps-border px-5 py-4 flex items-center justify-between shadow-sm">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-ps-ink">Post Depreciation</p>
           <p className="text-2xs text-ps-hint">Posts journal entry: Dr Depreciation Expense / Cr Accumulated Depreciation (an intangible asset on its own ledger: Cr Accumulated Amortisation). Idempotent per period.</p>
@@ -1621,7 +1621,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
         /* What the run DID, per asset. The browser loop reported nothing at
            all; a batch that says only "done" is the same defect with a nicer
            face, because the CA cannot tell which asset stopped and why. */
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-2">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-2 shadow-sm">
           <p className="text-xs font-semibold text-ps-ink">
             {runResult.months_posted === 0
               ? "Nothing left to post in that range."
@@ -1642,11 +1642,11 @@ function DepreciationTab({ clientId }: { clientId: string }) {
 
       {/* Summary */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-4">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 shadow-sm">
           <p className="text-2xs text-ps-hint">Total Annual Depreciation</p>
           <p className="text-lg font-bold text-ps-ink font-mono mt-1">{loadFailed ? "—" : fmt(totalAnnual)}</p>
         </div>
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-4">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 shadow-sm">
           <p className="text-2xs text-ps-hint">Monthly Charge</p>
           <p className="text-lg font-bold text-ps-ink font-mono mt-1">{loadFailed ? "—" : fmt(totalMonthly)}</p>
         </div>
@@ -1656,7 +1656,7 @@ function DepreciationTab({ clientId }: { clientId: string }) {
       {loading ? (
         <TableSkeleton cols={6} rows={3} />
       ) : loadFailed ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3 shadow-sm">
           <p className="text-sm text-state-problem font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
@@ -1664,16 +1664,16 @@ function DepreciationTab({ clientId }: { clientId: string }) {
         // apex-bank-assets-inventory-12b. The sibling Asset Register tab
         // already says this when there is nothing to show; this table had no
         // such branch and rendered a bare header over an empty body instead.
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <p className="px-5 py-8 text-xs text-ps-hint text-center">
             No assets in the register for this client.
           </p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="px-4 py-3 text-left font-semibold">Asset</th>
                 <th className="px-3 py-3 text-left font-semibold">Method</th>
                 <th className="px-3 py-3 text-right font-semibold">Opening WDV</th>
@@ -1993,7 +1993,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
       {lastDisposal && (
-        <div className="bg-white border border-ps-border rounded-xl px-4 py-3 space-y-1">
+        <div className="bg-white border border-ps-border rounded-xl px-4 py-3 space-y-1 shadow-sm">
           <p className="text-xs font-semibold text-ps-ink">
             {lastDisposal.asset} disposed —{" "}
             {lastDisposal.gainLoss >= 0 ? "gain" : "loss"}{" "}
@@ -2030,19 +2030,19 @@ function DisposalTab({ clientId }: { clientId: string }) {
       {loading ? (
         <TableSkeleton cols={5} rows={3} />
       ) : loadFailed ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-12 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-12 space-y-3 shadow-sm">
           <p className="text-sm text-state-problem font-medium">Couldn&apos;t load assets — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
       ) : assets.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border text-center py-12">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-12 shadow-sm">
           <p className="text-sm text-ps-label">No active assets available for disposal.</p>
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="px-4 py-3 text-left font-semibold">Asset</th>
                 <th className="px-3 py-3 text-right font-semibold">Cost</th>
                 <th className="px-3 py-3 text-right font-semibold">Accum Depn</th>
@@ -2324,7 +2324,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
   if (loadFailed) {
     return (
       <div className="space-y-5 max-w-ps-data mx-auto">
-        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3">
+        <div className="bg-white rounded-xl border border-ps-border text-center py-16 space-y-3 shadow-sm">
           <p className="text-sm text-state-problem font-medium">Couldn&apos;t load the fixed-asset report — the request failed or timed out.</p>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">Retry</button>
         </div>
@@ -2342,7 +2342,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
           { label: "Accumulated Depn", value: fmt(totals?.closing_accum_paise ?? 0), sub: `at ${fyEnd}` },
           { label: "Net Block",      value: fmt(totals?.closing_net_paise ?? 0), sub: `FY ${financialYear}` },
         ].map(c => (
-          <div key={c.label} className="bg-white rounded-xl border border-ps-border px-4 py-4">
+          <div key={c.label} className="bg-white rounded-xl border border-ps-border px-4 py-4 shadow-sm">
             <p className="text-2xs text-ps-hint">{c.label}</p>
             <p className="text-base font-bold text-ps-ink mt-1 font-mono">{loading ? "…" : c.value}</p>
             {c.sub && <p className="text-3xs text-ps-hint mt-0.5">{c.sub}</p>}
@@ -2355,7 +2355,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
                title="What this movement does not account for" />
 
       {/* The Schedule III movement */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border">
           <p className="text-xs font-semibold text-ps-body">
             Movement in Fixed Assets — FY {movement?.financial_year ?? financialYear}
@@ -2373,7 +2373,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
-              <thead><tr className="border-b border-ps-border text-ps-hint">
+              <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                 <th className="px-5 py-2.5 text-left font-semibold">Class</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Opening Gross</th>
                 <th className="px-3 py-2.5 text-right font-semibold">Additions</th>
@@ -2422,7 +2422,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
 
       {/* Disposed in the year + fully depreciated */}
       <div className="grid grid-cols-2 gap-4">
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-4">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 shadow-sm">
           <p className="text-xs font-semibold text-ps-body mb-2">Disposed in FY {financialYear} ({disposedThisYear.length})</p>
           {disposedThisYear.length === 0 ? <p className="text-xs text-ps-hint">No disposals in this financial year.</p> : (
             <ul className="space-y-1">{disposedThisYear.slice(0, 5).map(a => (
@@ -2430,7 +2430,7 @@ function ReportsTab({ clientId, financialYear }: { clientId: string; financialYe
             ))}</ul>
           )}
         </div>
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-4">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-4 shadow-sm">
           <p className="text-xs font-semibold text-ps-body mb-2">Fully Depreciated ({fullyDep.length})</p>
           {fullyDep.length === 0 ? <p className="text-xs text-ps-hint">None fully depreciated.</p> : (
             <ul className="space-y-1">{fullyDep.slice(0, 5).map(a => <li key={a.id} className="text-xs text-ps-label">{a.asset_name}</li>)}</ul>
@@ -2525,7 +2525,7 @@ function RegisterIntegrity({ clientId }: { clientId: string }) {
   useEffect(() => { load(); }, [load]);
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3">
+    <div className="bg-white rounded-xl border border-ps-border px-5 py-4 space-y-3 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="text-xs font-semibold text-ps-body">Register integrity</p>

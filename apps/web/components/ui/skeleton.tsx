@@ -231,7 +231,7 @@ export function CardGridSkeleton({ count = 6, className }: { count?: number; cla
       className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3", className)}
     >
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="space-y-3 rounded-xl border border-ps-border bg-white p-4">
+        <div key={i} className="space-y-3 rounded-xl border border-ps-border bg-white p-4 shadow-sm">
           <Skeleton className="h-4 w-2/3" />
           <Skeleton className="h-3 w-1/3" />
           <SkeletonText lines={2} />

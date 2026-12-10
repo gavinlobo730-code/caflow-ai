@@ -183,7 +183,7 @@ export function ExpiringEwayBills() {
 
       <table className="w-full text-sm">
         <thead>
-          <tr className="text-xs text-ps-label border-b border-ps-border">
+          <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
             <th className="text-left font-medium px-5 py-2">Invoice</th>
             <th className="text-left font-medium px-5 py-2">E-way bill</th>
             <th className="text-left font-medium px-5 py-2">Valid upto</th>

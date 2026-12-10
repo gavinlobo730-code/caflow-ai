@@ -681,7 +681,7 @@ function AccountingDashboard({
           would land on "No manual journal entries" however many postings
           this list is showing. */}
       {recentEntries.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-4 py-3 border-b border-ps-border flex items-center justify-between">
             <p className="text-xs font-semibold text-ps-body">Recently Posted</p>
             <button onClick={() => onNavigate("day-book")} className="text-xs text-link hover:underline">View all</button>
@@ -1968,18 +1968,18 @@ function TrialBalance({ clientId, financialYear, onFinancialYearChange, onDrillD
         {/* Below laptop width the box scrolls sideways rather than cutting off what does not fit (POST-B-280), and on a phone the
             one-period view drops the Code and Type columns: each moves under the account's name, so the name, the debit and the
             credit fit across the screen. The period view keeps every column and scrolls. */}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto shadow-sm">
           <table className="w-full text-xs">
             <thead>
               {periodic && (
-                <tr className="text-ps-hint text-3xs">
+                <tr className="text-ps-label text-3xs bg-ps-bg">
                   <th colSpan={3} />
                   <th colSpan={2} className="px-3 pt-2 text-center font-semibold">Opening</th>
                   <th colSpan={2} className="px-3 pt-2 text-center font-semibold">This period</th>
                   <th colSpan={2} className="px-4 pt-2 text-center font-semibold">Closing</th>
                 </tr>
               )}
-              <tr className="border-b border-ps-border text-ps-hint">
+              <tr className="border-b border-ps-border text-ps-label">
                 <th className={`px-4 py-3 text-left font-semibold${periodic ? "" : " max-sm:hidden"}`}>Code</th>
                 <th className="px-3 py-3 text-left font-semibold max-sm:px-2">Account</th>
                 <th className={`px-3 py-3 text-left font-semibold${periodic ? "" : " max-sm:hidden"}`}>Type</th>
@@ -2243,7 +2243,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
     return (
       <div className={wrap}>
         <table className="w-full text-xs">
-          <thead><tr className="border-b border-ps-border text-ps-hint">
+          <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg">
             <th className={th}>Currency</th><th className={thr}>Receivable</th><th className={thr}>Payable</th>
             <th className={thr}>Bank</th><th className={thr}>Net (foreign)</th><th className={thr}>Net (₹ base)</th>
           </tr></thead>
@@ -2277,7 +2277,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
         </div>
         <div className={wrap}>
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-ps-border text-ps-hint"><th className={th}>Date</th><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Settle rate</th><th className={thr}>Gain / (Loss)</th></tr></thead>
+            <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className={th}>Date</th><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Settle rate</th><th className={thr}>Gain / (Loss)</th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {lines.map((l, i) => (
                 <tr key={i} className="hover:bg-ps-bg">
@@ -2313,7 +2313,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
       {panel}
       <div className={wrap}>
         <table className="w-full text-xs">
-          <thead><tr className="border-b border-ps-border text-ps-hint"><th className={th}>Period end</th><th className={th}>Currency</th><th className={th}>Item</th><th className={thr}>Closing rate</th><th className={thr}>Cumulative</th><th className={thr}>Runs</th></tr></thead>
+          <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className={th}>Period end</th><th className={th}>Currency</th><th className={th}>Item</th><th className={thr}>Closing rate</th><th className={thr}>Cumulative</th><th className={thr}>Runs</th></tr></thead>
           <tbody className="divide-y divide-ps-border">
             {lines.map((l, i) => (
               <tr key={i} className="hover:bg-ps-bg">
@@ -2343,7 +2343,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
         <p className="text-xs font-semibold text-ps-body">{title}</p>
         <div className={wrap}>
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-ps-border text-ps-hint"><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Rate</th><th className={thr}>Foreign outstanding</th><th className={thr}>Base (₹)</th></tr></thead>
+            <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Rate</th><th className={thr}>Foreign outstanding</th><th className={thr}>Base (₹)</th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {rows.map((r, i) => (
                 <tr key={i} className="hover:bg-ps-bg">
@@ -2368,7 +2368,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
             <p className="text-xs font-semibold text-ps-body">Bank accounts</p>
             <div className={wrap}>
               <table className="w-full text-xs">
-                <thead><tr className="border-b border-ps-border text-ps-hint"><th className={th}>Account</th><th className={th}>Currency</th><th className={thr}>Foreign balance</th><th className={thr}>Base (₹)</th></tr></thead>
+                <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className={th}>Account</th><th className={th}>Currency</th><th className={thr}>Foreign balance</th><th className={thr}>Base (₹)</th></tr></thead>
                 <tbody className="divide-y divide-ps-border">
                   {banks.map((b, i) => (
                     <tr key={i} className="hover:bg-ps-bg">
@@ -2400,7 +2400,7 @@ function FXReportBody({ view, data, byC, clientId, periodEnd, onPosted }: {
       )}
       <div className={wrap}>
         <table className="w-full text-xs">
-          <thead><tr className="border-b border-ps-border text-ps-hint"><th className={th}>Date</th><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Rate</th><th className={th}>Source</th><th className={th}>Overridden</th></tr></thead>
+          <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className={th}>Date</th><th className={th}>Document</th><th className={th}>Currency</th><th className={thr}>Rate</th><th className={th}>Source</th><th className={th}>Overridden</th></tr></thead>
           <tbody className="divide-y divide-ps-border">
             {docs.map((r, i) => (
               <tr key={i} className="hover:bg-ps-bg">
@@ -2700,7 +2700,7 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
       )}
 
       {!loading && loaded && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-x-auto print:border-0">
+        <div className="bg-white rounded-xl border border-ps-border overflow-x-auto print:border-0 shadow-sm">
           <div className="px-5 py-4 bg-ps-bg border-b border-ps-border print:bg-white">
             <p className="text-xs font-bold text-ps-label uppercase tracking-wide">Statement of Profit & Loss{basis === "cash" ? " (Cash Basis)" : ""}</p>
             <p className="text-3xs text-ps-hint mt-0.5">
@@ -2709,7 +2709,7 @@ function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, onDrill
           </div>
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b border-ps-border text-ps-hint text-3xs">
+              <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
                 <th className="px-5 py-2 text-left font-semibold">Particulars</th>
                 {columns.map((c, i) => <th key={i} className="px-4 py-2 text-right font-semibold whitespace-nowrap">{c.label} (₹)</th>)}
               </tr>
@@ -3077,13 +3077,13 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
               {columns.length} snapshots, each as of the end of its period: {columns[0]?.label} – {columns[columns.length - 1]?.label}
             </p>
           )}
-          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <p className="text-xs font-bold text-ps-label uppercase tracking-wide">I. Equity & Liabilities{basis === "cash" ? " (Cash Basis)" : ""}</p>
             </div>
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint text-3xs">
+                <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Particulars</th>
                   {columns.map((c, i) => <th key={i} className="px-4 py-2 text-right font-semibold whitespace-nowrap">{c.label} (₹)</th>)}
                 </tr>
@@ -3108,13 +3108,13 @@ function BalanceSheet({ clientId, financialYear, onFinancialYearChange, onDrillD
               </tbody>
             </table>
           </div>
-          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+          <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
             <div className="px-5 py-3 bg-ps-bg border-b border-ps-border">
               <p className="text-xs font-bold text-ps-label uppercase tracking-wide">II. Assets{basis === "cash" ? " (Cash Basis)" : ""}</p>
             </div>
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint text-3xs">
+                <tr className="border-b border-ps-border text-ps-label text-3xs bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Particulars</th>
                   {columns.map((c, i) => <th key={i} className="px-4 py-2 text-right font-semibold whitespace-nowrap">{c.label} (₹)</th>)}
                 </tr>
@@ -3235,7 +3235,7 @@ function CFMatrix({ columns }: { columns: CFColumn[] }) {
   return (
     // The table scrolls inside its own box: twelve monthly columns is wider than
     // the page, and a body that scrolls sideways moves the whole app with it.
-    <div className="bg-white rounded-xl border border-ps-border overflow-x-auto">
+    <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
       <table className="w-full text-xs min-w-max">
         <thead>
           <tr className="bg-ps-bg border-b border-ps-border">
@@ -3571,7 +3571,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
               { label: "Financing", paise: agg.financing },
               { label: "Net Change", paise: agg.netChange },
             ].map((s) => (
-              <div key={s.label} className="rounded-xl border border-ps-border bg-white p-3 text-center">
+              <div key={s.label} className="rounded-xl border border-ps-border bg-white p-3 text-center shadow-sm">
                 <p className="text-3xs font-medium text-ps-label mb-1">{s.label}</p>
                 <p className={`text-sm font-bold tabular-nums ${s.paise >= 0 ? "text-money-in" : "text-money-out"}`}>{fmtSigned(s.paise)}</p>
               </div>
@@ -3579,7 +3579,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
           </div>
 
           {/* Opening → Closing */}
-          <div className="bg-white rounded-xl border border-ps-border p-4 flex items-center gap-4 flex-wrap">
+          <div className="bg-white rounded-xl border border-ps-border p-4 flex items-center gap-4 flex-wrap shadow-sm">
             <div>
               <p className="text-3xs text-ps-hint">Opening Cash</p>
               <p className="text-sm font-semibold text-ps-ink">{fmtSigned(agg.opening)}</p>
@@ -3605,7 +3605,7 @@ function CashFlow({ clientId, financialYear, onFinancialYearChange, ledgerSpan }
 
               {/* Operating reconciliation (indirect method) */}
               {r && (
-                <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+                <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
                   <div className="px-5 py-3 border-b border-ps-border bg-ps-bg">
                     <h3 className="text-xs font-semibold text-ps-body">Operating Reconciliation — Indirect Method</h3>
                   </div>
@@ -3719,11 +3719,11 @@ function ApprovalQueue({ clientId }: { clientId: string }) {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {loading ? <TableSkeleton cols={6} rows={5} /> : rows.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border p-10 text-center text-sm text-ps-hint">
+        <div className="bg-white rounded-xl border border-ps-border p-10 text-center text-sm text-ps-hint shadow-sm">
           {status === "draft" ? "No drafts awaiting approval." : "No posted journals yet."}
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-xs">
             <thead className="bg-ps-bg text-ps-label"><tr>
               <th className="px-3 py-2 text-left font-medium">Date</th>
@@ -3920,7 +3920,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-4 max-w-ps-data mx-auto">
-      <div className="bg-white rounded-xl border border-ps-border p-5 flex items-center justify-between gap-4">
+      <div className="bg-white rounded-xl border border-ps-border p-5 flex items-center justify-between gap-4 shadow-sm">
         <div>
           <h3 className="text-sm font-semibold text-ps-ink">Verify Books</h3>
           {/* The blurb was a SECOND copy of the vocabulary and had gone stale
@@ -3954,7 +3954,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {showChecks && catalogue && (
-        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
+        <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4 shadow-sm">
           <ul className="space-y-2">
             {checks.map((c) => (
               <li key={c.check_name} className="flex gap-2.5 text-xs">
@@ -3991,7 +3991,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
       )}
 
       {runs.length > 0 && (
-        <div className="bg-white rounded-xl border border-ps-border p-3 flex items-center gap-2 overflow-x-auto">
+        <div className="bg-white rounded-xl border border-ps-border p-3 flex items-center gap-2 overflow-x-auto shadow-sm">
           <span className="text-3xs text-ps-hint flex-shrink-0 pl-1">Past runs:</span>
           {runs.map((r) => (
             <button
@@ -4011,7 +4011,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
       {loadingRuns || loadingFindings ? (
         <TableSkeleton cols={3} rows={4} />
       ) : !activeRun ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             className="py-10"
             title="No verification has been run for this client yet"
@@ -4029,7 +4029,7 @@ function VerifyBooks({ clientId }: { clientId: string }) {
       ) : (
         <div className="space-y-3">
           {openFindings.map((f) => (
-            <div key={f.id} className="bg-white rounded-xl border border-ps-border p-4 space-y-2">
+            <div key={f.id} className="bg-white rounded-xl border border-ps-border p-4 space-y-2 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
@@ -4356,7 +4356,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
       />
 
       {/* ── Financial statements ── */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <div className="flex items-center justify-between gap-3">
             <p className="text-xs font-semibold text-ps-body">Financial Statements</p>
@@ -4411,7 +4411,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
           INR-only client sees no added complexity (CLAUDE.md). Previously this
           gated a whole top-level tab; now it gates one card. */}
       {mcActive && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-4 border-b border-ps-border">
             <p className="text-xs font-semibold text-ps-body">Foreign Currency</p>
             <p className="text-3xs text-ps-hint mt-0.5">Exposure, realized and unrealized gain/loss, open items, and the rate audit trail.</p>
@@ -4461,7 +4461,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
       </div>
 
       {/* Shared reports history */}
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-4 border-b border-ps-border">
           <p className="text-xs font-semibold text-ps-body">Shared Reports</p>
           <p className="text-3xs text-ps-hint mt-0.5">Reports previously shared with this client via portal.</p>
@@ -4483,7 +4483,7 @@ function FinancialReports({ clientId, financialYear, onFinancialYearChange, mcAc
           />
         ) : (
           <table className="w-full text-xs">
-            <thead><tr className="border-b border-ps-border text-ps-hint"><th className="px-5 py-2 text-left font-semibold">Report</th><th className="px-3 py-2 text-left font-semibold">FY</th><th className="px-3 py-2 text-left font-semibold">File</th><th className="px-4 py-2 text-left font-semibold">Shared On</th><th className="px-3 py-2"></th></tr></thead>
+            <thead><tr className="border-b border-ps-border text-ps-label bg-ps-bg"><th className="px-5 py-2 text-left font-semibold">Report</th><th className="px-3 py-2 text-left font-semibold">FY</th><th className="px-3 py-2 text-left font-semibold">File</th><th className="px-4 py-2 text-left font-semibold">Shared On</th><th className="px-3 py-2"></th></tr></thead>
             <tbody className="divide-y divide-ps-border">
               {sharedReports.map((r) => (
                 <tr key={r.id} className="hover:bg-ps-bg">

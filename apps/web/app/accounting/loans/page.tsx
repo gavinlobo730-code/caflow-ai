@@ -548,7 +548,7 @@ export default function LoansAndFDPage() {
           </div>
 
           {/* Loans table */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">Loan Register</h2>
             </div>
@@ -565,7 +565,7 @@ export default function LoansAndFDPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-ps-bg text-3xs text-ps-hint uppercase tracking-wide">
+                    <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
                       <th className="text-left px-5 py-2.5">Lender</th>
                       <th className="text-left px-4 py-2.5">Client</th>
                       <th className="text-left px-4 py-2.5">Type</th>
@@ -621,7 +621,7 @@ export default function LoansAndFDPage() {
           </div>
 
           {/* EMI Calculator */}
-          <div className="bg-white rounded-xl border border-ps-border p-5">
+          <div className="bg-white rounded-xl border border-ps-border p-5 shadow-sm">
             <div className="flex items-center gap-2 mb-4">
               <Calculator className="w-5 h-5 text-brand" />
               <h2 className="text-sm font-semibold text-ps-ink">EMI Calculator</h2>
@@ -753,7 +753,7 @@ export default function LoansAndFDPage() {
           </div>
 
           {/* FD table */}
-          <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+          <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border">
               <h2 className="text-sm font-semibold text-ps-ink">FD Register</h2>
               <p className="text-xs text-ps-hint mt-0.5">
@@ -774,7 +774,7 @@ export default function LoansAndFDPage() {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="bg-ps-bg text-3xs text-ps-hint uppercase tracking-wide">
+                    <tr className="bg-ps-bg text-3xs text-ps-label uppercase tracking-wide">
                       <th className="text-left px-5 py-2.5">Bank</th>
                       <th className="text-left px-4 py-2.5">Client</th>
                       <th className="text-left px-4 py-2.5">FD No.</th>
@@ -1038,7 +1038,7 @@ function SummaryCard({
   sub: string;
 }) {
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4">
+    <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
       <div className="flex items-center gap-2 mb-3">
         <div className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center`}>{icon}</div>
         <span className="text-xs text-ps-label">{label}</span>

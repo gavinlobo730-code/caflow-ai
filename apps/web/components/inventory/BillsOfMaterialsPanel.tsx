@@ -155,7 +155,7 @@ export function BillsOfMaterialsPanel({ clientId, goods }: { clientId: string; g
         <>
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs text-ps-label border-b border-ps-border">
+              <tr className="text-left text-xs text-ps-label border-b border-ps-border bg-ps-bg">
                 <th scope="col" className="px-5 py-2 font-medium">Recipe</th>
                 <th scope="col" className="px-5 py-2 font-medium">Makes</th>
                 <th scope="col" className="px-5 py-2 font-medium text-right">Quantity made</th>
@@ -326,7 +326,7 @@ function RecipeEditor({ clientId, goods, recipe, onClose, onSaved }: {
           <div className="ps-table-scroll">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-label">
+                <tr className="text-left text-ps-label bg-ps-bg">
                   <th scope="col" className="py-1 pr-2 font-medium w-8">#</th>
                   <th scope="col" className="py-1 pr-2 font-medium">Item</th>
                   <th scope="col" className="py-1 pr-2 font-medium w-28">Quantity</th>

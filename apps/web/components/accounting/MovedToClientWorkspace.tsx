@@ -27,7 +27,7 @@ export default function MovedToClientWorkspace({
         title={feature}
       />
 
-      <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-4">
+      <div className="bg-white rounded-xl border border-ps-border p-8 text-center space-y-4 shadow-sm">
         <div className="w-11 h-11 rounded-full bg-brand-surface flex items-center justify-center mx-auto">
           <Building2 className="w-5 h-5 text-brand" />
         </div>

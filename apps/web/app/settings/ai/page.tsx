@@ -106,7 +106,7 @@ function ProviderCard({
   const firm = p.this_firm;
   return (
     <section aria-label={`${p.label} status`}
-             className="overflow-hidden rounded-xl border border-ps-border bg-white">
+             className="overflow-hidden rounded-xl border border-ps-border bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ps-border px-5 py-4">
         <div className="flex items-center gap-2.5">
           <h2 className="text-sm font-semibold text-ps-ink">{p.label}</h2>

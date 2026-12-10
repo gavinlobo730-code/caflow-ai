@@ -137,7 +137,7 @@ export default function AssignmentsPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-[260px_1fr] gap-4">
           {/* Staff list */}
-          <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
+          <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
             <div className="px-3 py-2 border-b border-ps-border text-2xs font-semibold uppercase tracking-wide text-ps-hint">
               Staff
             </div>
@@ -157,7 +157,7 @@ export default function AssignmentsPage() {
           </div>
 
           {/* Client assignment grid */}
-          <div className="bg-white border border-ps-border rounded-xl">
+          <div className="bg-white border border-ps-border rounded-xl shadow-sm">
             {!selectedUser ? (
               <p className="px-4 py-10 text-center text-xs text-ps-hint">Select a staff member to manage their clients.</p>
             ) : (

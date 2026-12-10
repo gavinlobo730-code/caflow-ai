@@ -46,7 +46,7 @@ export function TypedDeductionsNote({ raw }: { raw: unknown }) {
             <table className="w-full text-xs text-ps-body">
               <caption className="sr-only">Deductions typed on the TDS screen for this quarter that are not on this statement</caption>
               <thead>
-                <tr className="text-left text-ps-label">
+                <tr className="text-left text-ps-label bg-ps-bg">
                   <th scope="col" className="pr-3 py-1 font-medium">Date</th>
                   <th scope="col" className="pr-3 py-1 font-medium">Payee</th>
                   <th scope="col" className="pr-3 py-1 font-medium text-right">Tax withheld</th>

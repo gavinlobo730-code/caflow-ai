@@ -71,7 +71,7 @@ test("a column pinned on a phone is pinned at the left on a background of its ow
 
 test("the trial balance scrolls rather than cutting off, and drops Code and Type only on a phone and only in the one-period view", () => {
   const text = read(ACCOUNTING);
-  assert.match(text, /className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto">\s*<table className="w-full text-xs">\s*<thead>\s*\{periodic &&/,
+  assert.match(text, /className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto shadow-sm">\s*<table className="w-full text-xs">\s*<thead>\s*\{periodic &&/,
     "the trial balance's box hides its overflow on a phone again");
   const hidden = text.match(/\$\{periodic \? "" : " max-sm:hidden"\}/g) ?? [];
   assert.equal(hidden.length, 5, "the Code and Type headings, the Code and Type cells and the three-column Total, hidden on a phone in the one-period view");

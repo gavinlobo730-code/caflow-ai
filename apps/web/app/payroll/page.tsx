@@ -820,7 +820,7 @@ function StatutoryReturnsTab({ clients }: { clients: Client[] }) {
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
-                    <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide">
+                    <tr className="border-b text-xs font-medium text-ps-label uppercase tracking-wide bg-ps-bg">
                       <th className="text-left py-3 px-3">Month</th>
                       <th className="text-center py-3 px-3">Employees</th>
                       <th className="text-right py-3 px-3">Total Gross</th>

@@ -42,7 +42,7 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border overflow-hidden" data-testid="books-export-card">
+    <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm" data-testid="books-export-card">
       <div className="px-5 py-4 border-b border-ps-border">
         <p className="text-xs font-semibold text-ps-body">Take this client&apos;s books with you</p>
         <p className="text-3xs text-ps-hint mt-0.5">A Partner&apos;s download, logged each time. One ZIP of CSV files and a manifest that names every file with its row count and checksum.</p>

@@ -397,7 +397,7 @@ export default function BillingPage() {
           {loading ? (
             <TableSkeleton cols={6} rows={3} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+            <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
               <table className="w-full text-sm min-w-[700px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
@@ -449,7 +449,7 @@ export default function BillingPage() {
           {loading ? (
             <TableSkeleton cols={8} rows={3} />
           ) : (
-            <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+            <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
               <table className="w-full text-sm min-w-[800px]">
                 <thead className="bg-ps-bg border-b border-ps-border">
                   <tr>
@@ -506,7 +506,7 @@ export default function BillingPage() {
       {tab === "outstanding" && (
         <div className="space-y-4">
           <h2 className="text-sm font-semibold text-ps-body">Aged Debtors Report</h2>
-          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-sm min-w-[800px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>
@@ -555,7 +555,7 @@ export default function BillingPage() {
       {/* Receipts */}
       {tab === "receipts" && (
         <div className="space-y-4">
-          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white">
+          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
             <table className="w-full text-sm min-w-[700px]">
               <thead className="bg-ps-bg border-b border-ps-border">
                 <tr>

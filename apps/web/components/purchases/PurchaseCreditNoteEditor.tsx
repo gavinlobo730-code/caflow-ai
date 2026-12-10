@@ -423,7 +423,7 @@ export function PurchaseCreditNoteEditor({
   );
 
   const summary = (
-    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs">
+    <div className="bg-white rounded-xl border border-ps-border p-4 space-y-2 text-xs shadow-sm">
       <p className="font-semibold text-ps-body">Summary</p>
       <Row label="Taxable value" value={fmt(totals.taxable_paise)} />
       {isInterstate ? (
@@ -495,7 +495,7 @@ export function PurchaseCreditNoteEditor({
           )}
         </section>
 
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div className="max-sm:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
@@ -558,7 +558,7 @@ export function PurchaseCreditNoteEditor({
           </div>
         </section>
 
-        <section className="bg-white rounded-xl border border-ps-border p-4">
+        <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
@@ -582,7 +582,7 @@ export function PurchaseCreditNoteEditor({
           <div className="overflow-x-auto">
             <table className={`ps-stack w-full text-xs ${showCess ? "min-w-[920px]" : "min-w-[760px]"}`}>
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="pb-2 text-left font-semibold w-36">Product/Service *</th>
                   <th className="pb-2 text-left font-semibold">Description</th>
                   <th className="pb-2 text-left font-semibold w-24">HSN/SAC</th>

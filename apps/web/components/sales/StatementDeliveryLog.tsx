@@ -74,7 +74,7 @@ export function StatementDeliveryLog({
   }, [clientId, customerId, limit, refreshKey]);
 
   return (
-    <section className="bg-white rounded-xl border border-ps-border p-4" aria-label="Statement emails sent">
+    <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm" aria-label="Statement emails sent">
       <h3 className="text-sm font-semibold text-ps-ink">Emails sent for this customer</h3>
       {state.kind === "loading" && <LoadingRegion label="Loading the delivery log" className="mt-2"><SkeletonText lines={3} /></LoadingRegion>}
       {state.kind === "unreadable" && (
@@ -92,7 +92,7 @@ export function StatementDeliveryLog({
           <div className="mt-2 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
+                <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 pr-3 font-medium">Sent to</th>
                   <th className="py-1.5 pr-3 font-medium">Statement period</th>
                   <th className="py-1.5 pr-3 font-medium">Status</th>

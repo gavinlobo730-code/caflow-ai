@@ -326,7 +326,7 @@ export default function OverdueInterestPanel({
       ) : (
         <div className="overflow-x-auto rounded border border-ps-border">
           <table className="w-full text-sm">
-            <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+            <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
               <tr>
                 <th className="px-3 py-2" aria-label="Invoices" />
                 <th className="px-3 py-2">Customer</th>
@@ -389,7 +389,7 @@ export default function OverdueInterestPanel({
         {showTerms && (
           <div className="mt-2 overflow-x-auto rounded border border-ps-border">
             <table className="w-full text-sm">
-              <thead className="bg-ps-muted text-left text-xs uppercase text-ps-hint">
+              <thead className="bg-ps-muted text-left text-xs uppercase text-ps-label">
                 <tr>
                   <th className="px-3 py-2">Customer</th>
                   <th className="px-3 py-2">Rate a year (%)</th>
@@ -544,8 +544,8 @@ function PartyRows({
           <td colSpan={5} className="px-3 py-2">
             <div className="ps-table-scroll">
               <table className="w-full text-xs">
-                <thead className="text-left text-2xs uppercase text-ps-hint">
-                  <tr>
+                <thead className="text-left text-2xs uppercase text-ps-label">
+                  <tr className="bg-ps-bg">
                     <th className="py-1 pr-3">Invoice</th>
                     <th className="py-1 pr-3">Due</th>
                     <th className="py-1 pr-3 text-right">Open balance</th>

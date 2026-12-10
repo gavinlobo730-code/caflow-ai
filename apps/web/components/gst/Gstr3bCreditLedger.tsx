@@ -164,7 +164,7 @@ export function Gstr3bCreditLedger({
       <div className="overflow-x-auto">
         <table className="w-full text-xs">
           <thead>
-            <tr className="text-ps-label">
+            <tr className="text-ps-label bg-ps-bg">
               <th className="px-3 py-1 text-left font-normal"><span className="sr-only">Balance</span></th>
               {HEADS.map((h) => (
                 <th key={h.key} scope="col" className="px-3 py-1 text-right font-normal">{h.label}</th>

@@ -169,7 +169,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
         </div>
       )}
 
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
         <div className="px-5 py-3 border-b border-ps-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-ps-ink flex items-center gap-2">
             <HardHat size={15} className="text-brand" /> Projects under construction
@@ -187,7 +187,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Project</th>
                   <th className="px-5 py-2 text-left font-semibold">Started</th>
                   <th className="px-5 py-2 text-right font-semibold">Spent</th>
@@ -264,7 +264,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
       </div>
 
       {ag && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-3 border-b border-ps-border">
             <h3 className="text-sm font-semibold text-ps-ink">CWIP ageing schedule</h3>
             <p className="text-2xs text-ps-hint mt-0.5">Schedule III, as at {ag.as_of}</p>
@@ -272,7 +272,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-ps-border text-ps-hint">
+                <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                   <th className="px-5 py-2 text-left font-semibold">Amount in CWIP for a period of</th>
                   {ag.bucket_order.map((b) => (
                     <th key={b} className="px-5 py-2 text-right font-semibold">{ag.bucket_labels[b]}</th>
@@ -322,7 +322,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
       )}
 
       {cs && (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="px-5 py-3 border-b border-ps-border">
             <h3 className="text-sm font-semibold text-ps-ink">
               Completion schedule — overdue or over budget
@@ -336,7 +336,7 @@ export function CwipTab({ clientId, asOf, openDoc }:
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-ps-border text-ps-hint">
+                  <tr className="border-b border-ps-border text-ps-label bg-ps-bg">
                     <th className="px-5 py-2 text-left font-semibold">Project</th>
                     <th className="px-5 py-2 text-left font-semibold">Why it is reported</th>
                     <th className="px-5 py-2 text-right font-semibold">Amount</th>

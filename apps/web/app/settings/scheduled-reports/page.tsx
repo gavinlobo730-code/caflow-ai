@@ -291,7 +291,7 @@ export default function ScheduledReportsPage() {
       {loading ? (
         <SectionPlaceholder label="Loading schedules" shape="list" rows={4} />
       ) : loadError ? (
-        <div className="bg-white rounded-xl border border-ps-border px-5 py-14 text-center">
+        <div className="bg-white rounded-xl border border-ps-border px-5 py-14 text-center shadow-sm">
           <AlertCircle className="w-8 h-8 text-state-problem mx-auto mb-2" />
           <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button
@@ -302,7 +302,7 @@ export default function ScheduledReportsPage() {
           </button>
         </div>
       ) : schedules.length === 0 ? (
-        <div className="bg-white rounded-xl border border-ps-border">
+        <div className="bg-white rounded-xl border border-ps-border shadow-sm">
           <EmptyState
             icon={<Calendar size={32} />}
             title="No schedules yet"
@@ -310,10 +310,10 @@ export default function ScheduledReportsPage() {
           />
         </div>
       ) : (
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ps-border text-xs text-ps-hint">
+              <tr className="border-b border-ps-border text-xs text-ps-label bg-ps-bg">
                 <th className="px-5 py-3 text-left font-semibold">Report</th>
                 <th className="px-4 py-3 text-left font-semibold">Client</th>
                 <th className="px-4 py-3 text-left font-semibold">Frequency</th>

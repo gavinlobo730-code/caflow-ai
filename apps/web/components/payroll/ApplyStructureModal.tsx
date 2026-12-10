@@ -178,7 +178,7 @@ export default function ApplyStructureModal({
               <div className="ps-table-scroll">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-left text-ps-label border-b border-ps-border">
+                    <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="px-3 py-1.5 w-8"></th>
                       <th className="px-3 py-1.5">Employee</th>
                       <th className="px-3 py-1.5 text-right">Current basic</th>
@@ -240,7 +240,7 @@ export default function ApplyStructureModal({
               <div className="ps-table-scroll">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-left text-ps-label border-b border-ps-border">
+                    <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                       <th className="py-1.5 pr-2">Employee</th>
                       <th className="py-1.5 pr-2 text-right">Gross</th>
                       <th className="py-1.5 pr-2 text-right">Basic</th>

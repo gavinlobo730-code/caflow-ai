@@ -196,7 +196,7 @@ export function FxRatesPanel() {
           <div className="ps-table-scroll">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-left text-ps-label border-b border-ps-border">
+                <tr className="text-left text-ps-label border-b border-ps-border bg-ps-bg">
                   <th className="py-1.5 font-medium">Date</th>
                   <th className="py-1.5 font-medium text-right">Rate</th>
                   <th className="py-1.5 font-medium">Source</th>

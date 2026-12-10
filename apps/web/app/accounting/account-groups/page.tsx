@@ -290,7 +290,7 @@ export default function AccountGroupsPage() {
           const subGroups = Object.keys(grouped[pg]).sort();
           const total = subGroups.reduce((n, sg) => n + grouped[pg][sg].length, 0);
           return (
-            <div key={pg} className="bg-white rounded-xl border border-ps-border overflow-hidden">
+            <div key={pg} className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
               <div className="px-5 py-3 bg-ps-bg border-b border-ps-border flex items-center justify-between">
                 <span className="text-sm font-semibold text-ps-body">
                   {pg}

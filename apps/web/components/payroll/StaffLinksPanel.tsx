@@ -54,7 +54,7 @@ export function StaffLinksPanel({ links, side, onChanged }: {
   }
   if (links.state === "unread") {
     return (
-      <section data-staff-links="unread" className="bg-white rounded-xl border border-ps-border p-4 mb-4">
+      <section data-staff-links="unread" className="bg-white rounded-xl border border-ps-border p-4 mb-4 shadow-sm">
         <h2 className="text-sm font-semibold text-ps-ink">Team sign-ins and the firm&apos;s own payroll</h2>
         <p role="alert" className="text-xs text-state-problem mt-1">{links.problem}</p>
       </section>
@@ -108,7 +108,7 @@ export function StaffLinksPanel({ links, side, onChanged }: {
   const small = "text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted disabled:opacity-50";
 
   return (
-    <section data-staff-links="ready" className="bg-white rounded-xl border border-ps-border overflow-hidden mb-4">
+    <section data-staff-links="ready" className="bg-white rounded-xl border border-ps-border overflow-hidden mb-4 shadow-sm">
       <div className="px-4 py-3 border-b border-ps-border">
         <h2 className="text-sm font-semibold text-ps-ink">Team sign-ins and the firm&apos;s own payroll</h2>
         <p className="text-xs text-ps-label mt-0.5">
@@ -150,7 +150,7 @@ export function StaffLinksPanel({ links, side, onChanged }: {
         <thead>
           <tr className="border-b border-ps-border bg-ps-bg">
             {["Team sign-in", "Payroll record", ""].map((h, i) => (
-              <th key={i} className="px-4 py-2 text-left text-3xs font-semibold uppercase tracking-wider text-ps-hint">{h}</th>
+              <th key={i} className="px-4 py-2 text-left text-3xs font-semibold uppercase tracking-wider text-ps-label">{h}</th>
             ))}
           </tr>
         </thead>

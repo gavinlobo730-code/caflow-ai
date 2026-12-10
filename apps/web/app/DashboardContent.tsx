@@ -298,7 +298,7 @@ export default function DashboardContent() {
       <Hub />
 
       {/* ── Stats Strip ─────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-6 py-3 px-5 bg-white rounded-xl border border-ps-border flex-wrap">
+      <div className="flex items-center gap-6 py-3 px-5 bg-white rounded-xl border border-ps-border flex-wrap shadow-sm">
         <Link href="/clients" className="flex items-center gap-2.5 group">
           <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
             <Users size={13} className="text-brand" />
@@ -355,7 +355,7 @@ export default function DashboardContent() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
 
         {/* Column 1: Upcoming Deadlines */}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-state-attention-surface flex items-center justify-center">
@@ -418,7 +418,7 @@ export default function DashboardContent() {
         </div>
 
         {/* Column 2: Recent Clients */}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-brand-surface flex items-center justify-center">
@@ -481,7 +481,7 @@ export default function DashboardContent() {
         </div>
 
         {/* Column 3: Pending Tasks */}
-        <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
+        <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="flex items-center justify-between px-5 py-4 border-b border-ps-border">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-lg bg-state-attention-surface flex items-center justify-center">

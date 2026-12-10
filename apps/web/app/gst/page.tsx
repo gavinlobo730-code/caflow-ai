@@ -932,7 +932,7 @@ export default function GSTPage() {
       {error && <Callout tone="problem">{error}</Callout>}
 
       {/* Key Deadlines Banner — CGST Act Sections 37, 39, 44 */}
-      <div className="bg-white rounded-xl border border-ps-border p-4">
+      <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <div className="flex items-center gap-2 mb-3">
           <Calendar className="w-4 h-4 text-ps-label" />
           <span className="text-xs font-semibold text-ps-body">
@@ -955,7 +955,7 @@ export default function GSTPage() {
 
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-brand-surface flex items-center justify-center">
               <Users className="w-4 h-4 text-brand" />
@@ -966,7 +966,7 @@ export default function GSTPage() {
           <p className="text-xs text-ps-hint mt-0.5">With GST filings tracked</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-ready-surface flex items-center justify-center">
               <CheckCircle className="w-4 h-4 text-state-ready" />
@@ -977,7 +977,7 @@ export default function GSTPage() {
           <p className="text-xs text-ps-hint mt-0.5">{currentPeriod}</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-attention-surface flex items-center justify-center">
               <Clock className="w-4 h-4 text-state-attention" />
@@ -988,7 +988,7 @@ export default function GSTPage() {
           <p className="text-xs text-ps-hint mt-0.5">{currentPeriod}</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-ps-border p-4">
+        <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center gap-2 mb-3">
             <div className="w-8 h-8 rounded-lg bg-state-problem-surface flex items-center justify-center">
               <AlertCircle className="w-4 h-4 text-state-problem" />
