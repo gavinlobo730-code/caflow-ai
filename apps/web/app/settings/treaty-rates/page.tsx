@@ -183,7 +183,7 @@ export default function TreatyRatesPage() {
               <p className="text-sm font-medium text-ps-ink">Record a reading</p>
               <button onClick={() => setShowForm(false)} className="text-ps-hint hover:text-ps-ink"><X size={16} /></button>
             </div>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="tr-country" className="block text-xs font-medium text-ps-label mb-1">Country (ISO code)</label>
                 <input id="tr-country" value={country} onChange={(e) => setCountry(e.target.value.toUpperCase())} maxLength={2} placeholder="AE"
@@ -212,7 +212,7 @@ export default function TreatyRatesPage() {
                 establishment. That is an answer, not a missing rate.
               </span>
             </label>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="tr-article" className="block text-xs font-medium text-ps-label mb-1">Article relied on</label>
                 <input id="tr-article" value={articleRef} onChange={(e) => setArticleRef(e.target.value)} placeholder="Article 12(2)"

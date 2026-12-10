@@ -216,7 +216,7 @@ export function LandedCostPanel({
                 <p className="text-xs font-semibold text-ps-body">
                   How the charges are split — {data.basis_label}
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <label className="text-xs">
                     <span className="block text-ps-hint mb-1">This client&apos;s policy</span>
                     <select value={data.client_basis ?? ""}

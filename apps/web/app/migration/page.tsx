@@ -578,7 +578,7 @@ export default function MigrationPage() {
 
           {step === "create" && (
             <div className="space-y-3">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Job Name</label>
                   <input aria-label="Job Name" value={name} onChange={e => setName(e.target.value)}
@@ -590,7 +590,7 @@ export default function MigrationPage() {
                     className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" placeholder="export.xml" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Financial Year</label>
                   <YearPicker value={fy} onChange={setFy} size="sm" />

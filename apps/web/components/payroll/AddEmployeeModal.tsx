@@ -292,8 +292,8 @@ export function AddEmployeeModal({
             a change to one does not change the other.
           </p>
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="block text-xs font-medium text-ps-body mb-1">Client</label>
             {isEdit || clientLocked ? (
               <div className="w-full border rounded-lg px-3 py-2 text-sm bg-ps-bg text-ps-label">
@@ -387,7 +387,7 @@ export function AddEmployeeModal({
             <input type="checkbox" id="esi" checked={form.esi_applicable} onChange={e => setForm(f => ({ ...f, esi_applicable: e.target.checked }))} />
             <label htmlFor="esi" className="text-sm text-ps-body">ESI Applicable (if &le; Rs 21,000)</label>
           </div>
-          <div className="col-span-2">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="block text-xs font-medium text-ps-body mb-1">Professional Tax (state)</label>
             <select aria-label="Professional Tax (state)" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.pt_state} onChange={e => setForm(f => ({ ...f, pt_state: e.target.value }))}>
               {PT_STATES.map(s => <option key={s.code} value={s.code}>{s.label}</option>)}
@@ -398,7 +398,7 @@ export function AddEmployeeModal({
               tests turn on a fact the master cannot hold: EPS on pay AT
               JOINING, gratuity coverage on the headcount when it first
               applied. */}
-          <div className="col-span-2 flex items-start gap-2">
+          <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
             <input type="checkbox" id="eps" className="mt-0.5"
               checked={form.eps_eligible}
               onChange={e => setForm(f => ({ ...f, eps_eligible: e.target.checked }))} />
@@ -423,7 +423,7 @@ export function AddEmployeeModal({
               the screen says the employer, not this product, has to establish
               the joint option. */}
           {form.pf_applicable && (
-            <div className="col-span-2 rounded-lg border p-3">
+            <div className="col-span-2 max-sm:col-span-1 rounded-lg border p-3">
               <div className="flex items-start gap-2">
                 <input type="checkbox" id="pf-actual" className="mt-0.5"
                   checked={form.pf_on_actual_wages}
@@ -443,7 +443,7 @@ export function AddEmployeeModal({
                 </label>
               </div>
               {form.pf_on_actual_wages && (
-                <div className="grid grid-cols-2 gap-3 mt-3">
+                <div className="grid grid-cols-2 gap-3 mt-3 max-sm:grid-cols-1">
                   <div>
                     <label htmlFor="pf-actual-from" className="block text-xs font-medium text-ps-body mb-1">Takes effect from</label>
                     <DateInput id="pf-actual-from" className="w-full border rounded-lg px-3 py-2 text-sm"
@@ -467,7 +467,7 @@ export function AddEmployeeModal({
               )}
             </div>
           )}
-          <div className="col-span-2 flex items-start gap-2">
+          <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
             <input type="checkbox" id="gratuity" className="mt-0.5"
               checked={form.gratuity_act_covered}
               onChange={e => setForm(f => ({ ...f, gratuity_act_covered: e.target.checked }))} />
@@ -484,7 +484,7 @@ export function AddEmployeeModal({
             </label>
           </div>
           {/* FIXED-TERM EMPLOYMENT (POST-A-526). Recorded by the employer, never inferred from a short service. The server judges the date. */}
-          <div className="col-span-2 flex items-start gap-2">
+          <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
             <input type="checkbox" id="fixed-term" className="mt-0.5"
               checked={form.fixed_term_employment}
               onChange={e => setForm(f => ({ ...f, fixed_term_employment: e.target.checked }))} />
@@ -505,7 +505,7 @@ export function AddEmployeeModal({
             </label>
           </div>
           {form.fixed_term_employment && (
-            <div className="col-span-2">
+            <div className="col-span-2 max-sm:col-span-1">
               <label htmlFor="fixed-term-end" className="block text-xs font-medium text-ps-body mb-1">Contract ends on (optional)</label>
               <DateInput id="fixed-term-end" className="w-full border rounded-lg px-3 py-2 text-sm"
                 value={form.fixed_term_end_date}
@@ -519,7 +519,7 @@ export function AddEmployeeModal({
               the field, rather than "optional" — the ECR, the ESIC return and
               the s.192 projection are all finished and all refuse without
               these, and a blank whose consequence is unstated gets left blank. */}
-          <div className="col-span-2 border-t pt-3 mt-1">
+          <div className="col-span-2 max-sm:col-span-1 border-t pt-3 mt-1">
             <p className="text-xs font-medium text-ps-ink">Statutory identifiers</p>
             <p className="text-2xs text-ps-label">
               Blank is allowed. Each one names what cannot be produced without it.
@@ -566,7 +566,7 @@ export function AddEmployeeModal({
             {removedAt("bank_ifsc") && <p role="alert" className="text-3xs text-state-problem mt-0.5">{removedAt("bank_ifsc")}</p>}
             <p className="text-3xs text-ps-hint mt-0.5">The account and IFSC are what a salary payment file is built from.</p>
           </div>
-          <div className="col-span-2">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="block text-xs font-medium text-ps-body mb-1">Bank name</label>
             <input aria-label="Bank name" className="w-full border rounded-lg px-3 py-2 text-sm" value={form.bank_name}
                    onChange={e => setForm(f => ({ ...f, bank_name: e.target.value }))} />

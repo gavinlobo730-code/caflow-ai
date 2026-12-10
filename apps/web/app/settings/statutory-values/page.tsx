@@ -406,7 +406,7 @@ export default function StatutoryValuesPage() {
             </>}>
 
               <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <Field label="State code" value={state} onChange={v => setState(v.toUpperCase().slice(0, 2))} placeholder="GJ" />
                   <div>
                     <label htmlFor="sv-effective-from" className="block text-2xs text-ps-label mb-1">Effective from</label>

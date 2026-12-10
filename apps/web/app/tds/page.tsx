@@ -395,8 +395,8 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
     <Modal title="Add TDS Deduction" maxWidthClass="max-w-md" onClose={() => { if (!saving) onClose(); }}>
         {err && <Callout tone="problem">{err}</Callout>}
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="col-span-2">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+          <div className="col-span-2 max-sm:col-span-1">
             <label htmlFor="tds-supplier" className="text-xs font-medium text-ps-body block mb-1">Supplier (optional)</label>
             <VendorLookup id="tds-supplier" vendors={vendors} recent={recentVendors} value={vendorId} onChange={setVendorId} onSelect={onPickSupplier}
               ariaLabel="Supplier (optional)" placeholder="Not a supplier, or not chosen" clearable />
@@ -412,7 +412,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
               </p>
             )}
           </div>
-          <div className="col-span-2">
+          <div className="col-span-2 max-sm:col-span-1">
             <label className="text-xs font-medium text-ps-body block mb-1">Party / Vendor Name</label>
             <input aria-label="Party / Vendor Name" className={`w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand ${picked ? "bg-ps-bg" : ""}`} value={partyName} onChange={e => setPartyName(e.target.value)} placeholder="Vendor name" readOnly={!!picked} />
           </div>
@@ -446,7 +446,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
           {(() => {
             const shown = quoting ? null : quote;
             return (
-          <div className="col-span-2 bg-blue-50 rounded-lg px-3 py-2 space-y-1">
+          <div className="col-span-2 max-sm:col-span-1 bg-blue-50 rounded-lg px-3 py-2 space-y-1">
             <div className="flex justify-between items-center">
               <span className="text-xs text-blue-700 font-medium">
                 TDS {shown && shown.explain.applies ? `§${section} @ ${shown.tds_rate_pct}%` : "on this payment"}
@@ -811,7 +811,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
             <label className="text-xs font-medium text-ps-body block mb-1">BSR Code</label>
             <input aria-label="BSR Code" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-brand" value={bsrCode} onChange={e => setBsrCode(e.target.value)} placeholder="7-digit BSR code" />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label htmlFor="tds-challan-date" className="text-xs font-medium text-ps-body block mb-1">Challan Date</label>
               <DateInput id="tds-challan-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={challanDate} notAfter={todayIstISO()} onChange={setChallanDate} onStateChange={dates.watch("challanDate", "Challan date", { afterMax: true })} />
@@ -832,7 +832,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
               tds_challans a surcharge, interest and penalty column in 2025 and
               nothing ever wrote to any of them, so every deposit was recorded
               as pure tax. */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Surcharge (₹)</label>
               <input aria-label="Surcharge (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-2 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={surchargeRupees} onChange={e => { setSurchargeRupees(e.target.value); setError(null); }} placeholder="0" />
@@ -864,7 +864,7 @@ function AddChallanModal({ clientId, choices, onClose, onAdded }: {
               than the coercion it replaced: the CA would press Add and nothing
               would happen. */}
           {(error || refusal.shown) && <Callout tone="problem">{error || refusal.shown}</Callout>}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-xs font-medium text-ps-body block mb-1">Period</label>
               <select aria-label="Period" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={period} onChange={e => setPeriod(e.target.value)}>

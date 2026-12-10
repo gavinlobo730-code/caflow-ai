@@ -692,7 +692,7 @@ export default function TimeTrackingPage() {
                   placeholder="What did you work on?"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1">Start *</label>
                   <input aria-label="Start"

@@ -47,7 +47,7 @@ export function EditNoticeReadingModal({
           <label htmlFor="notice-authority" className="text-xs font-medium text-ps-body block mb-1">Issuing authority</label>
           <input id="notice-authority" value={form.authority} onChange={(e) => set("authority")(e.target.value)} className={FIELD} />
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="notice-type" className="text-xs font-medium text-ps-body block mb-1">Kind of notice</label>
             <select id="notice-type" value={form.notice_type} onChange={(e) => set("notice_type")(e.target.value)} className={FIELD}>
@@ -63,7 +63,7 @@ export function EditNoticeReadingModal({
               placeholder="Leave empty if none is stated" className={FIELD} />
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="notice-issued" className="text-xs font-medium text-ps-body block mb-1">Issued on</label>
             <DateInput id="notice-issued" value={form.issue_date} onChange={set("issue_date")}

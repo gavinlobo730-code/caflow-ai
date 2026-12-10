@@ -142,7 +142,7 @@ export default function ApplyStructureModal({
     // POST-A-130: the shared dialog (named, Escape, Tab kept inside, focus given back). It stays open while the revisions are being written.
     <Modal title={`Apply “${structureName}”`} maxWidthClass="max-w-[720px]" onClose={() => { if (busy !== "apply") onClose(); }}
       note="Writes a salary revision per employee, effective from the date below. Months already released keep the figures they were paid on.">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label htmlFor="apply-structure-effective-from" className="text-2xs text-ps-label block">Effective from
               <DateInput id="apply-structure-effective-from" value={effectiveFrom}
                 onChange={(v) => { setEffectiveFrom(v); setResult(null); }}

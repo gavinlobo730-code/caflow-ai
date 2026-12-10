@@ -883,8 +883,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
             <h3 className="text-sm font-semibold text-ps-ink">{editingVendor ? `Edit ${editingVendor.name}` : "New Vendor"}</h3>
             <button onClick={() => { setShowForm(false); setEditingVendor(null); }} disabled={saving} aria-label="Close" className="disabled:opacity-50"><X size={16} className="text-ps-hint" /></button>
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Name *</label>
               <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Vendor legal name" className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
             </div>
@@ -918,7 +918,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
               non-resident with TDS on will be rejected with an explanation —
               that refusal is the point, not a gap in this form. */}
           <div className="bg-ps-bg border border-ps-border rounded-lg p-3 space-y-2">
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="residential-status" className="block text-xs font-medium text-ps-label mb-1">Residential status (IT Act)</label>
                 <select
@@ -991,7 +991,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                 <p className="text-xs font-medium text-ps-label">
                   §195 withholding — the rate in force keys on the nature of the income
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label htmlFor="nature-of-income" className="block text-xs font-medium text-ps-label mb-1">Nature of income</label>
                     <select
@@ -1072,7 +1072,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
                   </label>
                 </div>
                 {noPeDeclaration && (
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label htmlFor="no-pe-on" className="block text-xs font-medium text-ps-label mb-1">Declaration dated</label>
                       <DateInput
@@ -1144,7 +1144,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
               <label htmlFor="tds-toggle" className="text-xs font-medium text-blue-800">TDS Applicable (IT Act §194C/I/J)</label>
             </div>
             {tdsApplicable && (
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="grid grid-cols-2 gap-3 pt-1 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">TDS Section</label>
                   <Combobox

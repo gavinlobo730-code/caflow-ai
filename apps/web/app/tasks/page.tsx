@@ -323,7 +323,7 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
                   clearable
                 />
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-label mb-1">Priority</label>
                   <select aria-label="Priority"

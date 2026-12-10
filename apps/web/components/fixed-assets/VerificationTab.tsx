@@ -252,7 +252,7 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
   }
 
   return (
-    <div className="bg-white rounded-xl border border-ps-border p-4 grid grid-cols-3 gap-3 text-xs" data-testid="start-count">
+    <div className="bg-white rounded-xl border border-ps-border p-4 grid grid-cols-3 gap-3 text-xs max-sm:grid-cols-1" data-testid="start-count">
       <label className="flex flex-col gap-1">
         <span className="text-ps-label">Counted on</span>
         <DateInput id="count-verified-on" value={form.verified_on} notAfter={todayIstISO()}
@@ -269,8 +269,8 @@ function StartCount({ clientId, onStarted, onCancel }: { clientId: string; onSta
         <input aria-label="Count note" maxLength={500} value={form.note}
           onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} className="border border-ps-border rounded px-2 py-1" />
       </label>
-      {error && <p role="alert" className="col-span-3 text-state-problem">{error}</p>}
-      <div className="col-span-3 flex gap-2">
+      {error && <p role="alert" className="col-span-3 max-sm:col-span-1 text-state-problem">{error}</p>}
+      <div className="col-span-3 max-sm:col-span-1 flex gap-2">
         <Button variant="plain" size="none" onClick={() => start()} disabled={saving}
           className="px-3 py-1.5 bg-brand text-white rounded disabled:opacity-50">{saving ? "Opening…" : "Open the count"}</Button>
         <button type="button" onClick={onCancel} disabled={saving} className="px-3 py-1.5 border rounded disabled:opacity-50">Cancel</button>

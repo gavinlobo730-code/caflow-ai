@@ -235,7 +235,7 @@ export function HousePropertyWorksheet({
             </div>
 
             {!own && (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
                 {([
                   ["Municipal value (₹)", "municipalValue"], ["Fair rent (₹)", "fairRent"],
                   ["Standard rent (₹) — if fixed", "standardRent"],
@@ -273,7 +273,7 @@ export function HousePropertyWorksheet({
               </div>
             )}
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-sm:grid-cols-1">
               <div>
                 <label className="text-3xs text-ps-label block mb-1">Interest — your own share (₹)</label>
                 <input aria-label="Interest — your own share (₹)" className={input} inputMode="decimal" value={r.interest}

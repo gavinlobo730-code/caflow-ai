@@ -441,7 +441,7 @@ function RunEditor({ clientId, goods, run, onClose, onSaved }: {
             {run.unit_cost_paise !== null && <> ({formatPaise(run.unit_cost_paise)} a unit)</>}.
           </Callout>
         )}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
           <label className="block text-xs">
             <span className="block text-ps-hint mb-1">Date made</span>
             <DateInput aria-label="Date made" notAfter={todayIstISO()} value={date} onChange={setDate} disabled={readOnly}

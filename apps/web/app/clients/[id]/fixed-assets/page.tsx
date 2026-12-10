@@ -1050,7 +1050,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
           <Field label="Asset Name *">
             <input className={INPUT} value={form.asset_name} onChange={e => setForm(f => ({ ...f, asset_name: e.target.value }))} placeholder="e.g. Dell Laptop SN12345" />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Asset Code">
               <input className={INPUT} value={form.asset_code} onChange={e => setForm(f => ({ ...f, asset_code: e.target.value }))} placeholder="FA-001" />
             </Field>
@@ -1102,7 +1102,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
           <Field label="Purchase Date">
             <DateInput className={INPUT} value={form.purchase_date} onChange={iso => setForm(f => ({ ...f, purchase_date: iso }))} onStateChange={dates.watch("purchase_date", "Purchase date")} aria-label="Purchase date" />
           </Field>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <Field label="Purchase Cost (₹) *">
               <input type="number" className={INPUT} value={form.purchase_cost_paise} onChange={e => setForm(f => ({ ...f, purchase_cost_paise: e.target.value }))} placeholder="100000" />
             </Field>
@@ -1170,7 +1170,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
             </div>
 
             {form.acquisition_mode === "paid" && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Payment Mode">
                   <select className={INPUT} value={form.payment_mode}
                           onChange={e => setForm(f => ({ ...f, payment_mode: e.target.value }))}>
@@ -1243,7 +1243,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
               depreciation charge the asset will ever take. */}
           <div className="border-t border-ps-border pt-4 space-y-3">
             <p className="text-2xs font-semibold text-ps-body">GST on the purchase</p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
               <Field label="IGST (₹)">
                 <input type="number" className={INPUT} value={form.igst_paise} placeholder="0"
                        onChange={e => setForm(f => ({ ...f, igst_paise: e.target.value }))} />
@@ -2080,7 +2080,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
         <div className="bg-white rounded-xl border border-state-problem-border px-5 py-5 space-y-4">
           <p className="text-xs font-semibold text-ps-ink">Dispose: {selected.asset_name}</p>
           {error && <Callout tone="problem">{error}</Callout>}
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 gap-4 max-sm:grid-cols-1">
             <Field label="Disposal Date">
               <DateInput className={INPUT} value={disposalDate} onChange={setDisposalDate} onStateChange={dates.watch("disposalDate", "Disposal date")} aria-label="Disposal date" />
             </Field>
@@ -2090,7 +2090,7 @@ function DisposalTab({ clientId }: { clientId: string }) {
           </div>
           {/* THE GST TREATMENT. All three are STATED — see the state above for
               why none of them can be inferred from the register. */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-1">
             <Field label="Is this a supply?">
               <select className={INPUT} value={isSupply}
                       onChange={e => setIsSupply(e.target.value as "" | "yes" | "no")}>

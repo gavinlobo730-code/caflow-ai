@@ -882,7 +882,7 @@ export default function LoansAndFDPage() {
               <Field label="Account Number" optional>
                 <input type="text" placeholder="Loan account number" value={loanForm.account_number} onChange={(e) => setLoanForm({ ...loanForm, account_number: e.target.value })} className={inputCls} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Principal Amount (₹)" required>
                   <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.principal} onChange={(e) => setLoanForm({ ...loanForm, principal: e.target.value })} className={inputCls} />
                 </Field>
@@ -890,7 +890,7 @@ export default function LoansAndFDPage() {
                   <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.outstanding} onChange={(e) => setLoanForm({ ...loanForm, outstanding: e.target.value })} className={inputCls} />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Interest Rate (% p.a.)" required>
                   <input type="number" min="0" step="0.01" placeholder="e.g. 10.5" value={loanForm.interest_rate} onChange={(e) => setLoanForm({ ...loanForm, interest_rate: e.target.value })} className={inputCls} />
                 </Field>
@@ -898,7 +898,7 @@ export default function LoansAndFDPage() {
                   <input type="number" min="0" step="0.01" placeholder="0.00" value={loanForm.emi} onChange={(e) => setLoanForm({ ...loanForm, emi: e.target.value })} className={inputCls} />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Disbursement Date" required>
                   <DateInput aria-label="Disbursement date" value={loanForm.disbursement_date} onChange={(v) => setLoanForm({ ...loanForm, disbursement_date: v })} onStateChange={loanDates.watch("disbursed", "Disbursement date")} className={inputCls} />
                 </Field>
@@ -943,7 +943,7 @@ export default function LoansAndFDPage() {
               <Field label="FD Number" optional>
                 <input type="text" placeholder="FD receipt/account number" value={fdForm.fd_number} onChange={(e) => setFDForm({ ...fdForm, fd_number: e.target.value })} className={inputCls} />
               </Field>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Principal (₹)" required>
                   <input type="number" min="0" step="0.01" placeholder="0.00" value={fdForm.principal} onChange={(e) => setFDForm({ ...fdForm, principal: e.target.value })} className={inputCls} />
                 </Field>
@@ -951,7 +951,7 @@ export default function LoansAndFDPage() {
                   <input type="number" min="0" step="0.01" placeholder="e.g. 7.0" value={fdForm.interest_rate} onChange={(e) => setFDForm({ ...fdForm, interest_rate: e.target.value })} className={inputCls} />
                 </Field>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <Field label="Start Date" required>
                   <DateInput aria-label="Fixed deposit start date" value={fdForm.start_date} onChange={(v) => setFDForm({ ...fdForm, start_date: v })} onStateChange={fdDates.watch("fd-start", "Start date")} className={inputCls} />
                 </Field>

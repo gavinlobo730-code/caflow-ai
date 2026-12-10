@@ -153,7 +153,7 @@ function SetRetainerModal({
           <p className="text-3xs text-ps-hint mt-1">Stored as integer paise</p>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <div>
             <label htmlFor="retainer-cadence" className="text-xs font-medium text-ps-body block mb-1">Billing cycle</label>
             <select

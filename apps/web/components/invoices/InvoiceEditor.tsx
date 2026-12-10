@@ -1181,8 +1181,8 @@ export function InvoiceEditor({
       <div className="space-y-5">
         {/* Party + metadata */}
         <section className="bg-white rounded-xl border border-ps-border p-4">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <div className="col-span-2">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Customer *</label>
               <CustomerLookup customers={customers} recent={recentCustomers} value={customerId} onChange={onCustomerChange} ariaLabel="Customer" disabled={isLocked} />
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Customer can&apos;t be changed once issued — issue a Credit Note to correct (CGST Act §34).</p>}
@@ -1309,7 +1309,7 @@ export function InvoiceEditor({
               the return this invoice lands in. Frozen once issued, matching the
               server's _SOFT_UPDATE_FIELDS — changing the table an issued invoice
               belongs to needs a credit note (CGST §34), not a silent edit. */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3 pt-3 border-t border-ps-border">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
             <div>
               <label htmlFor="inv-supply-type" className="block text-xs font-medium text-ps-label mb-1">Supply Type</label>
               <select id="inv-supply-type" value={supplyType} disabled={isLocked}
@@ -1364,7 +1364,7 @@ export function InvoiceEditor({
                   the invoice is issued.
                 </span>
               </p>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label htmlFor="inv-sb-no" className="block text-xs font-medium text-ps-label mb-1">Shipping bill no.</label>
                   <input id="inv-sb-no" type="text" value={shippingBillNo}
@@ -1408,7 +1408,7 @@ export function InvoiceEditor({
 
           {/* Multi-currency (create-only) */}
           {!mode.currencyIsFrozen && mcActive && (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mt-3 pt-3 border-t border-ps-border max-sm:grid-cols-1">
               <div>
                 <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
                 <select aria-label="Currency" value={currency} onChange={(e) => { setCurrency(e.target.value); setExchangeRate(""); }}

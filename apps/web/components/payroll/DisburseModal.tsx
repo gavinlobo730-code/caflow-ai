@@ -106,7 +106,7 @@ export function DisburseModal({ run, onClose, onDone }: {
                 {accounts.map((a) => <option key={a.id} value={a.id}>{a.bank_name} · ····{a.account_no.slice(-4)}</option>)}
               </select>
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label htmlFor="disburse-date" className="block text-xs font-medium text-ps-label mb-1">Payment date</label>
                 <DateInput id="disburse-date" value={payDate} onChange={setPayDate} onStateChange={dates.watch("payDate", "Payment date")} className={inputCls} />

@@ -92,7 +92,7 @@ function CapacityModal({ member, onClose, onSaved }: {
         </Button>
       </>}>
     {error && <Callout tone="problem">{error}</Callout>}
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
       <div>
         <label className="block text-xs font-medium text-ps-body mb-1">Weekly Hours</label>
         <input aria-label="Weekly Hours"

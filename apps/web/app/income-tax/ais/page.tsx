@@ -603,7 +603,7 @@ export default function AISPage() {
               <Plus className="w-3.5 h-3.5" /> {showManual ? "Hide" : "Add a line the statement does not carry"}
             </button>
             {showManual && (
-              <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-3 items-end">
+              <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-3 items-end max-sm:grid-cols-1">
                 <div>
                   <label className="block text-xs font-medium text-ps-body mb-1.5">Type</label>
                   <select aria-label="Type"

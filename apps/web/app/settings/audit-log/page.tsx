@@ -328,7 +328,7 @@ function AuditLogContent() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-ps-border rounded-xl px-5 py-4 grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="bg-white border border-ps-border rounded-xl px-5 py-4 grid grid-cols-2 md:grid-cols-5 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="text-xs text-ps-label">From Date</label>
           <DateInput aria-label="Audit log from date" value={filterDateFrom} onChange={(v) => setFilterDateFrom(v)}

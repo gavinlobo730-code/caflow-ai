@@ -513,7 +513,7 @@ export default function WhatsAppPage() {
       {/* COMPOSE TAB                                                          */}
       {/* ------------------------------------------------------------------ */}
       {activeTab === "compose" && (
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 max-sm:grid-cols-1">
           {/* Left: config */}
           <div className="space-y-4">
             {/* Template selector */}
@@ -660,7 +660,7 @@ export default function WhatsAppPage() {
       {activeTab === "bulk" && (
         <div className="space-y-5">
           {/* Template + variables */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 max-sm:grid-cols-1">
             <div className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-ps-body mb-2">

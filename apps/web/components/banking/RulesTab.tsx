@@ -306,7 +306,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
               className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. HDFC bank charges" />
           </div>
           <p className="text-3xs font-semibold uppercase tracking-wide text-ps-hint pt-1">When</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Look at</label>
               <select aria-label="Look at" value={form.match_field}
@@ -348,7 +348,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
               Matched the same way, against the same field. Three customers, one rule.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Min amount (₹)</label>
               <input aria-label="Min amount (₹)" type="number" min="0" step="0.01" value={form.amount_min} onChange={(e) => setForm((f) => ({ ...f, amount_min: e.target.value }))}
@@ -380,7 +380,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
             </p>
           </div>
           <p className="text-3xs font-semibold uppercase tracking-wide text-ps-hint pt-1">Propose</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Book under</label>
               <AccountLookup accounts={accounts} value={form.suggested_account_id}
@@ -402,7 +402,7 @@ export function RulesTab({ clientId, accounts }: { clientId: string; accounts: A
             <input aria-label="Narration" value={form.suggested_narration} onChange={(e) => setForm((f) => ({ ...f, suggested_narration: e.target.value }))}
               className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="e.g. Bank charges" />
           </div>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">GST inside the amount</label>
               <select aria-label="GST inside the amount" value={form.suggested_gst_rate_bps} onChange={(e) => setForm((f) => ({ ...f, suggested_gst_rate_bps: e.target.value }))}

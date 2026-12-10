@@ -257,7 +257,7 @@ export default function BrandingPage() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 max-sm:grid-cols-1">
           {/* ── Left: Settings ───────────────────────────────────────────── */}
           <ChangePart resource="branding" action="write" className="space-y-4">
 

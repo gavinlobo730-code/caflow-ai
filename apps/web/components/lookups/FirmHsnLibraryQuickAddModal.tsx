@@ -123,7 +123,7 @@ export function FirmHsnLibraryQuickAddModal({
           />
         </label>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
           <label className="block space-y-1">
             <span className="block text-xs font-medium text-ps-label">Type</span>
             <select value={hsnType} onChange={(e) => setHsnType(e.target.value as "goods" | "services")} className={inputCls}>

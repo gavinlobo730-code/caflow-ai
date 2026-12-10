@@ -410,7 +410,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
           onClose={() => { if (!saving) closeForm(); }}>
           <div className="flex min-h-[calc(100%-3rem)] flex-col">
             <div className="flex-1 px-5 py-4 space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <label className="text-xs">
                   <span className="block text-ps-body font-medium mb-1">Bill of Entry number *</span>
                   <input value={form.be_number} onChange={(e) => setForm(f => ({ ...f, be_number: e.target.value }))}
@@ -426,7 +426,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                 </label>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <label className="text-xs">
                   <span className="block text-ps-body font-medium mb-1">Port code</span>
                   <input value={form.port_code}
@@ -459,7 +459,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                 <p className="text-2xs font-semibold text-ps-body mb-2">
                   Input tax — reaches the return
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   {([["igst", "IGST (₹)"], ["cess", "Compensation cess (₹)"],
                      ["ineligible_igst", "of which blocked, s.17(5) (₹)"],
                      ["ineligible_cess", "of which blocked, cess (₹)"]] as const).map(([k, label]) => (
@@ -477,7 +477,7 @@ export function BillsOfEntryTab({ clientId, openDoc }:
                 <p className="text-2xs font-semibold text-ps-body mb-2">
                   Duty — cost, not credit
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   {([["basic_customs_duty", "Basic customs duty (₹)"],
                      ["social_welfare_surcharge", "Social welfare surcharge (₹)"],
                      ["other_duty", "Other levies (₹)"]] as const).map(([k, label]) => (

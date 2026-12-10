@@ -703,7 +703,7 @@ export default function ITRFilingPage() {
       {showCreate && (
         <div className="bg-white border border-ps-border rounded-xl p-5 space-y-3">
           <p className="text-xs font-semibold text-ps-body">New ITR Filing</p>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="text-3xs text-ps-label mb-1 block">Form</label>
               <select aria-label="Form" value={form} onChange={e => setForm(e.target.value)}
@@ -780,7 +780,7 @@ export default function ITRFilingPage() {
           )}
 
           {selectedKind?.needs_the_earlier_receipt && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               <div>
                 <label className="text-3xs text-ps-label mb-1 block">
                   Earlier return&apos;s acknowledgement number
@@ -799,7 +799,7 @@ export default function ITRFilingPage() {
                   onStateChange={createDates.watch("original", "Earlier return's filing date", { afterMax: true })}
                   className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg" />
               </div>
-              <p className="col-span-2 text-3xs text-ps-hint">
+              <p className="col-span-2 max-sm:col-span-1 text-3xs text-ps-hint">
                 Both are fields on the form itself, not bookkeeping: a revised
                 or updated return re-declares a year already declared and quotes
                 the earlier return&apos;s receipt.
@@ -1061,7 +1061,7 @@ export default function ITRFilingPage() {
               <p className="text-3xs text-state-attention bg-state-attention-surface p-2 rounded">
                 CA REVIEW REQUIRED — Only record after manually filing on Income Tax Portal
               </p>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-3xs text-ps-label mb-1 block">Acknowledgement Number</label>
                   <input aria-label="Acknowledgement Number" value={ackNumber} onChange={e => setAckNumber(e.target.value)}

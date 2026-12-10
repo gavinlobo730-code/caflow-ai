@@ -496,7 +496,7 @@ export function PurchaseCreditNoteEditor({
         </section>
 
         <section className="bg-white rounded-xl border border-ps-border p-4">
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div className="max-sm:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
               <VendorLookup vendors={vendors} recent={recentVendors} value={vendorId} onChange={onVendorChange} ariaLabel="Vendor" disabled={isEdit} />
@@ -535,7 +535,7 @@ export function PurchaseCreditNoteEditor({
               value={chosenRegistration} onChange={setRegistrationChoice} disabled={isLocked}
               follows={billId ? "Recorded under the registration of the bill it corrects: the credit it changes was taken in that registration's return." : null}
               note={isLocked ? "Frozen once issued (CGST Act §34)." : null} />
-            <div className="col-span-2">
+            <div className="col-span-2 max-sm:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Reason</label>
               <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Vendor undercharged / rate escalation / additional charges"
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
@@ -550,7 +550,7 @@ export function PurchaseCreditNoteEditor({
                 Reverse Charge (RCM)
               </label>
             </div>
-            <div className="col-span-2 lg:col-span-3">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
               <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
               <textarea aria-label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Internal notes — not shown to the vendor" rows={2}
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />

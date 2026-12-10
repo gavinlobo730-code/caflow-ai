@@ -480,7 +480,7 @@ function RecurringEditor({
   return (
     <Modal title={`${existing ? "Edit" : "New"} Recurring Template`} maxWidthClass="max-w-2xl" onClose={() => { if (!saving) onClose(); }}>
         <form onSubmit={submit} className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Customer</label>
               <CustomerLookup
@@ -507,7 +507,7 @@ function RecurringEditor({
               className="w-full px-3 py-2 border border-ps-border rounded-lg text-xs focus:outline-none focus:ring-1 focus:ring-brand" />
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Frequency</label>
               <select aria-label="Frequency" value={frequency} onChange={(e) => setFrequency(e.target.value)}
@@ -584,7 +584,7 @@ function RecurringEditor({
               every occurrence — an SEZ retainer is an SEZ supply every month.
               Without it the unattended job stamped each generated invoice as a
               plain domestic taxable sale. */}
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Supply type</label>
               <select aria-label="Supply type" value={classification.supplyType}

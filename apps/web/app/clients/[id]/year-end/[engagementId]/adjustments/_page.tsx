@@ -456,7 +456,7 @@ function AdjustmentForm({
         </button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
         <div>
           <label className="block text-xs font-medium text-ps-label mb-1">Type *</label>
           <select aria-label="Type"
@@ -469,7 +469,7 @@ function AdjustmentForm({
             ))}
           </select>
         </div>
-        <div className="col-span-2">
+        <div className="col-span-2 max-sm:col-span-1">
           <label className="block text-xs font-medium text-ps-label mb-1">Description *</label>
           <input aria-label="Description"
             value={description}
@@ -512,7 +512,7 @@ function AdjustmentForm({
             className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
           />
         </div>
-        <div className="col-span-2 lg:col-span-3">
+        <div className="col-span-2 max-sm:col-span-1 lg:col-span-3">
           <label className="block text-xs font-medium text-ps-label mb-1">Notes</label>
           <input aria-label="Notes"
             value={notes}

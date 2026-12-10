@@ -546,7 +546,7 @@ export default function CapitalGainsPage() {
       {/* ── Calculator Tab ── */}
       {activeTab === "calculator" && (
         <>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 max-sm:grid-cols-1">
             {/* Input Form */}
             <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
               <div className="flex items-center gap-2 mb-2">
@@ -626,7 +626,7 @@ export default function CapitalGainsPage() {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label htmlFor="cg-calc-purchase-date" className="text-xs font-medium text-ps-body block mb-1">Purchase Date</label>
                   <DateInput id="cg-calc-purchase-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={purchaseDate} onChange={setPurchaseDate} onStateChange={calcDates.watch("purchase", "Purchase date")} />
@@ -637,7 +637,7 @@ export default function CapitalGainsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 <div>
                   <label className="text-xs font-medium text-ps-body block mb-1">Purchase Price (₹)</label>
                   <input aria-label="Purchase Price (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={purchaseRupees} onChange={e => setPurchaseRupees(e.target.value)} placeholder="0.00" />
@@ -1081,7 +1081,7 @@ export default function CapitalGainsPage() {
                   <div className="border-t pt-4 space-y-3">
                     <p className="text-xs font-semibold text-ps-body">Record a claim</p>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Section</label>
                         <select aria-label="Section" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
@@ -1119,7 +1119,7 @@ export default function CapitalGainsPage() {
                              placeholder="e.g. Flat 402, Prabhat Residency, Pune" />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">Cost (₹)</label>
                         <input aria-label="Cost (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm"
@@ -1136,7 +1136,7 @@ export default function CapitalGainsPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                       <div>
                         <label className="text-xs font-medium text-ps-body block mb-1">
                           Capital Gains Accounts Scheme (₹)
@@ -1284,7 +1284,7 @@ export default function CapitalGainsPage() {
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label htmlFor="cg-reg-purchase-date" className="text-xs font-medium text-ps-body block mb-1">Purchase Date *</label>
                       <DateInput id="cg-reg-purchase-date" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.purchase_date} onChange={v => setRegForm(f => ({ ...f, purchase_date: v }))} onStateChange={regDates.watch("purchase", "Purchase date")} />
@@ -1316,7 +1316,7 @@ export default function CapitalGainsPage() {
                     </div>
                   )}
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div>
                       <label className="text-xs font-medium text-ps-body block mb-1">Purchase Cost (₹)</label>
                       <input aria-label="Purchase Cost (₹)" type="number" min="0" className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" value={regForm.purchase_cost_rs} onChange={e => setRegForm(f => ({ ...f, purchase_cost_rs: e.target.value }))} placeholder="0" />

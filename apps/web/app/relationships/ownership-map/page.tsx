@@ -115,7 +115,7 @@ export default function OwnershipMapPage() {
         subtitle="Visualise ownership and directorship relationships across all entities."
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 max-sm:grid-cols-1">
         {/* Entity list */}
         <div className="lg:col-span-1 space-y-3">
           <div className="relative">

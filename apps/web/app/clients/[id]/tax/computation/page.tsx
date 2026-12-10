@@ -1388,7 +1388,7 @@ export default function TaxComputationPage() {
                 <p className="text-2xs font-semibold text-ps-body">
                   Members of the association — §167B
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
                       Are the members&apos; shares determinate and known?
@@ -1497,7 +1497,7 @@ export default function TaxComputationPage() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
               {[
                 { label: "Gross Salary (₹)", value: salary, set: setSalary, relief: "salary_head" },
                 { label: "Business Income (₹)", value: businessIncome, set: setBusinessIncome },
@@ -1566,7 +1566,7 @@ export default function TaxComputationPage() {
                     every accepted disallowance — §44AD(2), §44ADA(3) and
                     §44AE(6) each deem the deductions already allowed.
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {(presumptiveScheme === "44ad"
                       ? [
                           { label: "Turnover (₹)", value: presTurnover, set: setPresTurnover },
@@ -1702,7 +1702,7 @@ export default function TaxComputationPage() {
                   </span>
                 </label>
                 {offers("s80ccd_2") && (<>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
                       §80CCD(2) — employer NPS contribution (₹)
@@ -1751,7 +1751,7 @@ export default function TaxComputationPage() {
                   Chapter VI-A deductions
                   <span className="font-normal text-ps-hint"> — old regime only</span>
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   {[
                     { label: "Section 80C (₹)", value: s80cTotal, set: setS80cTotal,
                       hint: "PPF, ELSS, LIC, principal, tuition — ceiling ₹1,50,000",
@@ -1815,7 +1815,7 @@ export default function TaxComputationPage() {
                     </span>
                   </p>
 
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     <div hidden={!offers("s80e")}>
                       <label className="text-3xs text-ps-label mb-1 block">
                         §80E — education loan interest (₹)
@@ -1964,7 +1964,7 @@ export default function TaxComputationPage() {
                   <p className="text-2xs font-semibold text-ps-body">
                     House rent allowance — §10(13A)
                   </p>
-                  <div className="grid grid-cols-2 gap-3">
+                  <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                     {[
                       { label: "Basic salary + DA (₹)", value: hraBasic, set: setHraBasic,
                         hint: "Rule 2A reads 'salary' as basic plus dearness allowance" },
@@ -2060,7 +2060,7 @@ export default function TaxComputationPage() {
             )}
 
             {isEntity && (
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                 {isCompany && (
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">
@@ -2093,7 +2093,7 @@ export default function TaxComputationPage() {
                   </p>
                 </div>
                 {!isCompany && (
-                  <label className="flex items-start gap-2 text-2xs text-ps-label col-span-2">
+                  <label className="flex items-start gap-2 text-2xs text-ps-label col-span-2 max-sm:col-span-1">
                     <input type="checkbox" checked={claimedSpecifiedDeduction}
                       onChange={e => setClaimedSpecifiedDeduction(e.target.checked)}
                       className="mt-0.5" />
@@ -2522,7 +2522,7 @@ export default function TaxComputationPage() {
               </button>
             ) : (
               <div className="border border-ps-border rounded-xl p-4 space-y-3">
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
                   <div>
                     <label className="text-3xs text-ps-label mb-1 block">Section</label>
                     <select aria-label="Section" value={disallSection} onChange={e => setDisallSection(e.target.value)}
@@ -2603,7 +2603,7 @@ export default function TaxComputationPage() {
 
             {showAddLoss && (
               <div className="rounded-lg border border-ps-border bg-ps-bg p-3 space-y-2">
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                   <label className="text-2xs text-ps-label">
                     Assessment year the loss was computed in
                     <YearPicker id="bf-loss-ay" kind="ay" count={10} placeholder="Select…" size="sm"
@@ -2637,7 +2637,7 @@ export default function TaxComputationPage() {
                   </p>
                 )}
 
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
                   <label className="text-2xs text-ps-label">
                     Loss amount (₹)
                     <input

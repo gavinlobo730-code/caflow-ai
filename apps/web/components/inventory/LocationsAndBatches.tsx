@@ -573,7 +573,7 @@ function TransferPanel({ clientId, godowns, detail, onDone }: {
       </div>
       <div className="px-5 py-4 space-y-3">
         {(refusal.shown ?? error) && <Callout tone="problem">{refusal.shown ?? error}</Callout>}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 max-sm:grid-cols-1">
           <label className="text-xs">
             <span className="block text-ps-hint mb-1">From</span>
             <select value={from} onChange={(e) => setFrom(e.target.value)} className={INPUT}>
@@ -675,7 +675,7 @@ function GodownModal({ clientId, onClose, onSaved }: {
             <span className="block text-ps-hint mb-1">Name</span>
             <input value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">Reference (optional)</span>
               <input value={code} onChange={(e) => setCode(e.target.value)} className={INPUT} />
@@ -782,7 +782,7 @@ function BatchModal({ clientId, items, onClose, onSaved }: {
             <input value={batchNo} onChange={(e) => setBatchNo(e.target.value)}
               placeholder="As printed on the carton" className={INPUT} />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <label className="block text-xs">
               <span className="block text-ps-hint mb-1">Manufactured (optional)</span>
               {/* A lot is made before it is recorded: a day after today is refused (a lot made tomorrow is not a lot yet). */}

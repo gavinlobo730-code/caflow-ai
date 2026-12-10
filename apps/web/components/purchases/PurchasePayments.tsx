@@ -511,8 +511,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
             <h3 className="text-sm font-semibold text-ps-ink">Record Payment</h3>
             <button onClick={() => closePaymentForm()}><X size={16} className="text-ps-hint" /></button>
           </div>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-            <div className="col-span-2 lg:col-span-1">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
+            <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">
               <label className="block text-xs font-medium text-ps-label mb-1">Vendor *</label>
               <VendorLookup
                 vendors={vendors}

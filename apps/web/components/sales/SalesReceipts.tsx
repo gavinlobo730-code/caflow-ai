@@ -636,8 +636,8 @@ function ReceiptForm({
         <button onClick={onCancel} className="text-ps-hint hover:text-ps-label"><X size={16} /></button>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-        <div className="col-span-2 lg:col-span-1">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 max-sm:grid-cols-1">
+        <div className="col-span-2 max-sm:col-span-1 lg:col-span-1">
           <label className="block text-xs font-medium text-ps-label mb-1">Customer *</label>
           <CustomerLookup
             customers={customers}
@@ -803,7 +803,7 @@ function ReceiptForm({
           picker also drives which open invoices are offered for allocation
           below. */}
       {mcActive && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 max-sm:grid-cols-1">
           <div>
             <label className="block text-xs font-medium text-ps-label mb-1">Currency</label>
             <select aria-label="Currency"

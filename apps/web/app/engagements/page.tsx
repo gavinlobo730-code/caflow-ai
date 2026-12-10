@@ -341,7 +341,7 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Fee Amount (₹)</label>
               <input aria-label="Fee Amount (₹)"
@@ -365,7 +365,7 @@ function CreateEngagementModal({ open, onClose, templates, onCreated, initialLea
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 max-sm:grid-cols-1">
             <div>
               <label className="block text-xs font-medium text-ps-body mb-1">Start Date</label>
               <DateInput
