@@ -339,9 +339,9 @@ export default function PayrollPeoplePage() {
 
           <TabsContent value="roster">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
+              <CardHeader className="flex flex-row items-center justify-between max-md:flex-wrap max-md:gap-2">
                 <CardTitle>Employees</CardTitle>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 max-md:flex-wrap">
                   <Button size="sm" variant="outline" onClick={() => setShowImportEmp(true)} className="flex items-center gap-1.5">
                     <Upload size={14} />Import CSV
                   </Button>

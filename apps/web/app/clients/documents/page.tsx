@@ -290,7 +290,7 @@ export default function ClientDocumentsPage() {
       )}
 
       {/* Category tabs */}
-      <div className="flex gap-1 border-b border-ps-border overflow-x-auto">
+      <div className="flex gap-1 border-b border-ps-border overflow-x-auto ps-tabs">
         {CATEGORIES.map(cat => {
           const count = documents.filter(d => d.doc_type === cat).length;
           return (

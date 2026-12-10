@@ -1153,7 +1153,7 @@ export default function MCAWorkspacePage() {
         </Badge>
       </div>
 
-      <div className="flex gap-1 border-b">
+      <div className="flex gap-1 border-b ps-tabs">
         {TABS.map((t) => (
           <button key={t.id} onClick={() => setTab(t.id)}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${

@@ -445,7 +445,7 @@ export default function InventoryPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-shrink-0 px-6 pt-5 pb-3 flex items-center justify-between">
+      <div className="flex-shrink-0 px-6 pt-5 pb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
         <div>
           <p className="text-sm font-semibold text-ps-ink">Inventory</p>
           <p className="text-xs text-ps-hint mt-0.5">
@@ -454,7 +454,7 @@ export default function InventoryPage() {
               : `${items.length} stock-tracked product${items.length !== 1 ? "s" : ""} · ${asAt ? `Closing value as at ${formatDate(asAt)}` : "Total value"} ${formatServicePrice(totalValue) || "₹0.00"}`}
           </p>
         </div>
-        <div className="flex items-end gap-3">
+        <div className="flex items-end gap-3 max-md:flex-wrap">
           <div>
             <label htmlFor="stock-as-at" className="block text-3xs font-medium text-ps-hint mb-1">
               As at

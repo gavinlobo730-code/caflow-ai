@@ -700,7 +700,7 @@ export default function ClientPortalPage() {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1 border-b border-ps-border overflow-x-auto">
+          <div className="flex gap-1 border-b border-ps-border overflow-x-auto ps-tabs">
             {PORTAL_TABS.map((tab) => (
               <button
                 key={tab.id}

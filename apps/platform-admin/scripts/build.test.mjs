@@ -122,3 +122,21 @@ test("the build reads its own folder without import.meta.dirname, and asks for N
   assert.doesNotMatch(b, /import\.meta\.dirname/);
   assert.equal(fs.readFileSync(path.join(ROOT, ".nvmrc"), "utf8").trim(), "22");
 });
+
+test("on a phone a table row is a card with each cell under its heading, and a laptop sees none of it (POST-B-280)", () => {
+  const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  // Every rule that reads a cell's heading, or makes a row a grid, sits inside the phone's query.
+  const phone = css.indexOf("@media screen and (max-width: 639.98px)");
+  assert.ok(phone > 0, "no phone query");
+  for (const needle of ["attr(data-label)", "grid-template-columns: repeat(2"]) {
+    const at = css.indexOf(needle);
+    assert.ok(at > phone, `${needle} is outside the phone's query`);
+  }
+  assert.match(css, /@media screen and \(pointer: coarse\) \{\s*input \{ font-size: 16px; \}/, "a phone zooms into a box under 16px");
+  // Every table body the page fills has its cells labelled from that table's own headings.
+  const bodies = [...src("index.html").matchAll(/<tbody id="([^"]+)">/g)].map((m) => m[1]);
+  const app = code(src("app.js"));
+  assert.equal(bodies.length, 4);
+  assert.equal((app.match(/^\s*labelCells\(\w+\);$/gm) ?? []).length, bodies.length, "a table body is filled without its labels");
+  assert.match(app, /td\.dataset\.label = heads\[i\] \|\| "";/);
+});

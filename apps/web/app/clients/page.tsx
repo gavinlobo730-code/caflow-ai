@@ -576,7 +576,7 @@ export default function ClientsPage() {
       />
 
       {/* Filter tabs */}
-      <div className="flex border-b border-ps-border">
+      <div className="flex border-b border-ps-border ps-tabs">
         {FILTER_TABS.map(tab => (
           <button
             key={tab.id}
@@ -726,7 +726,7 @@ export default function ClientsPage() {
               return (
                 <div
                   key={c.id}
-                  className="relative flex items-center gap-4 px-6 py-4 hover:bg-ps-bg transition-colors group"
+                  className="relative flex items-center gap-4 px-6 py-4 hover:bg-ps-bg transition-colors group max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4"
                 >
                   {/* Full-row clickable link, behind buttons */}
                   <Link
@@ -754,15 +754,15 @@ export default function ClientsPage() {
                   </div>
 
                   {/* Name + identifier */}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 max-sm:basis-[calc(100%-6rem)]">
                     <p className={`text-sm font-semibold ${isArchived ? "text-ps-hint" : "text-ps-ink"}`}>
                       {c.client_name}
                     </p>
                     <p className="text-xs text-ps-label font-mono mt-0.5">{c.gstin ?? c.pan}</p>
                   </div>
 
-                  {/* Entity + PAN */}
-                  <div className="text-right mr-2">
+                  {/* Entity + PAN. On a phone the identifier is already under the name, and the row has no room. */}
+                  <div className="text-right mr-2 max-sm:hidden">
                     <p className="text-xs text-ps-label">{ENTITY_LABELS[c.entity_type] ?? c.entity_type}</p>
                     <p className="text-xs font-mono text-ps-label">{c.pan}</p>
                   </div>
@@ -790,7 +790,7 @@ export default function ClientsPage() {
                   {/* Edit button */}
                   <button
                     onClick={e => openEdit(e, c)}
-                    className="relative z-10 p-1.5 rounded-md opacity-0 group-hover:opacity-100 hover:bg-ps-muted text-ps-label transition-all"
+                    className="relative z-10 p-1.5 rounded-md opacity-0 group-hover:opacity-100 hover:bg-ps-muted text-ps-label transition-all [@media(pointer:coarse)]:opacity-100"
                     title="Edit client"
                   >
                     <Pencil size={13} />
@@ -808,7 +808,7 @@ export default function ClientsPage() {
                           e.stopPropagation();
                           setMenuOpenId(menuOpenId === c.id ? null : c.id);
                         }}
-                        className="p-1.5 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-ps-muted text-ps-label transition-all"
+                        className="p-1.5 rounded-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-ps-muted text-ps-label transition-all [@media(pointer:coarse)]:opacity-100"
                         title="More actions"
                       >
                         <MoreVertical size={13} />

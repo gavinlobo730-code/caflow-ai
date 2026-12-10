@@ -1049,7 +1049,7 @@ export default function TeamPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-ps-border">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         <button
           onClick={() => setActiveTab("members")}
           className={`px-4 py-2 text-sm font-medium transition-colors border-b-2 -mb-px ${

@@ -328,7 +328,7 @@ export default function TimeTrackingPage() {
       )}
 
       {canSeeBilling && (
-        <div role="tablist" className="flex gap-1 border-b">
+        <div role="tablist" className="flex gap-1 border-b ps-tabs">
           {([["mine", "Time"], ["unbilled", "Unbilled work"], ["rates", "Billing rates"]] as [Tab, string][]).map(([id, label]) => (
             <button
               key={id}

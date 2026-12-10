@@ -48,7 +48,8 @@ function topLevelBlocks(css: string): [string, string][] {
 }
 
 test("every card rule is inside a phone-only screen query, so a tablet and a laptop keep the table", () => {
-  const blocks = topLevelBlocks(read(CSS)).filter(([, body]) => body.includes("ps-cards"));
+  // A rule written outside any screen query names the class in its own selector, so the selector is read as well.
+  const blocks = topLevelBlocks(read(CSS)).filter(([head, body]) => head.includes("ps-cards") || body.includes("ps-cards"));
   assert.ok(blocks.length >= 1, "no card rules were found, so this judged nothing");
   for (const [head] of blocks) assert.equal(head, "@media screen and (max-width: 639.98px)", `a card rule sits under "${head}"`);
 });

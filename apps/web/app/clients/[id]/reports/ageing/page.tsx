@@ -392,7 +392,7 @@ export default function ClientAgeingSchedulePage() {
         </div>
       </div>
 
-      <div className="flex gap-1 border-b border-ps-border">
+      <div className="flex gap-1 border-b border-ps-border ps-tabs">
         {TABS.map((t) => (
           <button
             key={t.id}

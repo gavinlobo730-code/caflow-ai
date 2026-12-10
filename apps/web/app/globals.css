@@ -202,8 +202,28 @@ body {
       shown), with "Select all" at the end where the list has ticks. A tablet
       keeps the table. The DOM is the one the laptop gets, so a click, a key
       and what a screen reader says are unchanged.
-      `the-long-lists-fit-a-phone.test.ts` holds the marks the rules read. */
+      `the-long-lists-fit-a-phone.test.ts` holds the marks the rules read.
+
+   4. A ROW OF TABS SCROLLS WITHIN ITSELF (`.ps-tabs`). Below 1024px a strip of
+      underlined tabs (the GST, TDS and MCA workspaces, Health, Team, Income
+      Tax and the rest) kept every tab on one line and pushed the whole page
+      sideways, the top bar with it. The strip now scrolls in its own box and
+      each tab keeps its words on one line. A tab's own -1px bottom margin is
+      dropped there, because a box that scrolls one way clips the other and
+      would otherwise scroll by a pixel. `the-rest-fits-a-phone.test.ts` holds
+      every such strip to the class.
+
+   5. A TABLE IN A BOX THAT CLIPS SCROLLS INSTEAD. Below 1024px a hand-built
+      table sitting straight inside a rounded card with `overflow-hidden` lost
+      its right-hand columns: they were cut off and nothing could reach them.
+      Such a card now scrolls sideways within itself; a table that fits does
+      not move. A hand-built list may instead take `ps-cards` and the marks of
+      item 3 (the client payroll employees do), and a row that spans every
+      column there, an empty list's message, spans the whole card. */
 @media screen and (max-width: 1023.98px) {
+  .ps-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+  .ps-tabs > * { flex-shrink: 0; white-space: nowrap; margin-bottom: 0; }
+  .overflow-hidden:has(> table) { overflow-x: auto; }
   table.ps-stack { display: block; min-width: 0; }
   table.ps-stack > thead {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -262,6 +282,7 @@ body {
   table.ps-cards[data-bulk] > tbody > tr:not([data-card="detail"]) { padding-left: 2.5rem; }
   table.ps-cards > tbody > tr > td { display: block; position: static; min-width: 0; padding: 0; text-align: left; }
   table.ps-cards > tbody > tr > td[data-card="select"] { position: absolute; left: 0.75rem; top: 0.75rem; }
+  table.ps-cards > tbody > tr > td[colspan] { grid-column: 1 / -1; }
   table.ps-cards input[type="checkbox"] { width: 1.125rem; height: 1.125rem; }
   table.ps-cards > tbody > tr > td[data-card="title"] {
     grid-column: 1 / -1; order: -1; @apply text-sm font-semibold text-ps-ink;

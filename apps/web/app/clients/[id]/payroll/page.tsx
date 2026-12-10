@@ -500,9 +500,9 @@ function EmployeesTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="p-5 space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between max-md:flex-wrap max-md:gap-2">
         <p className="text-sm font-semibold text-ps-ink">{employees.length} active employees</p>
-        <div className="flex gap-2">
+        <div className="flex gap-2 max-md:flex-wrap">
           <button onClick={() => setShowImport(true)} className="flex items-center gap-1.5 px-3 py-1.5 border border-ps-border text-ps-label text-xs font-medium rounded-lg hover:bg-ps-muted transition-colors">
             <Upload size={13} /> Import
           </button>
@@ -550,7 +550,7 @@ function EmployeesTab({ clientId }: { clientId: string }) {
       <StaffLinksPanel links={staffLinks} side="payroll" onChanged={() => { void load(); reloadStaffLinks(); }} />
 
       <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
-        <table className="w-full text-sm">
+        <table className="w-full text-sm ps-cards">
           <thead>
             <tr className="border-b border-ps-border bg-ps-bg">
               {["Name", "Designation", "Department", "Basic", "PF", "ESI", "Status", ""].map(h => (
@@ -578,19 +578,19 @@ function EmployeesTab({ clientId }: { clientId: string }) {
               </td></tr>
             ) : employees.map(e => (
               <tr key={e.id} className="hover:bg-ps-bg transition-colors">
-                <td className="px-4 py-3 font-medium text-ps-ink">
+                <td data-card="title" className="px-4 py-3 font-medium text-ps-ink">
                   {e.name}
                   {teamSignIn(e.staff_user_id) && (
                     <span data-team-sign-in className="block text-2xs font-normal text-ps-hint">Team sign-in: {teamSignIn(e.staff_user_id)}</span>
                   )}
                 </td>
-                <td className="px-4 py-3 text-ps-label">{e.designation || "—"}</td>
-                <td className="px-4 py-3 text-ps-label">{e.department || "—"}</td>
-                <td className="px-4 py-3 font-mono text-ps-ink">{fmt(e.basic_paise)}</td>
-                <td className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
-                <td className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
-                <td className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-emerald-50 text-emerald-600" : "bg-state-problem-surface text-red-600")}>{e.status}</span></td>
-                <td className="px-4 py-3 text-right">
+                <td data-label="Designation" className="px-4 py-3 text-ps-label">{e.designation || "—"}</td>
+                <td data-label="Department" className="px-4 py-3 text-ps-label">{e.department || "—"}</td>
+                <td data-label="Basic" className="px-4 py-3 font-mono text-ps-ink">{fmt(e.basic_paise)}</td>
+                <td data-label="PF" className="px-4 py-3">{e.pf_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
+                <td data-label="ESI" className="px-4 py-3">{e.esi_applicable ? <span className="text-3xs px-1.5 py-0.5 bg-green-50 text-green-600 rounded">Yes</span> : <span className="text-3xs text-ps-hint">No</span>}</td>
+                <td data-label="Status" className="px-4 py-3"><span className={cn("text-3xs px-1.5 py-0.5 rounded font-medium", e.status === "active" ? "bg-emerald-50 text-emerald-600" : "bg-state-problem-surface text-red-600")}>{e.status}</span></td>
+                <td data-card="actions" className="px-4 py-3 text-right">
                   <button onClick={() => setOpenEmployee(e)}
                     className="text-2xs px-2 py-1 border border-ps-border rounded-lg text-ps-body hover:bg-ps-muted">
                     Open
@@ -2413,7 +2413,7 @@ export default function PayrollPage() {
             <Link className="text-brand hover:underline" href={openedForHref("/payroll/reports/", clientId)}>Reports</Link>
           </p>
         )}
-        <div className="flex items-center gap-0.5">
+        <div className="ps-tabs flex items-center gap-0.5">
           {TABS.map(t => (
             <button
               key={t.id}

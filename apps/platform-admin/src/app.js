@@ -52,6 +52,13 @@ function cell(row, text) {
   return td;
 }
 
+// On a phone each row is a card and each cell is shown under its column's heading (style.css reads `data-label`).
+// The headings are this page's own markup, never the server's, and they reach the cell as an attribute's text.
+function labelCells(body) {
+  const heads = [...body.closest("table").querySelectorAll("thead th")].map((th) => th.textContent);
+  for (const row of body.rows) [...row.cells].forEach((td, i) => { td.dataset.label = heads[i] || ""; });
+}
+
 // ── the sign-in service ─────────────────────────────────────────────────────────────────────────────────────────────
 async function auth(path, { method = "GET", body, token } = {}) {
   const res = await fetch(`${CFG.supabaseUrl}/auth/v1${path}`, {
@@ -138,6 +145,7 @@ async function load() {
     if (!asked.has(f.id)) button("Delete permanently", purge);
     body.appendChild(row);
   }
+  labelCells(body);
   // THE PERMANENT DELETES WAITING (POST-B-350): asked for, then 24 hours, then confirmed by an administrator; nothing is
   // deleted by itself. The server decides whether a confirmation is allowed yet and says so in its own words.
   const purgeRows = $("purges");
@@ -156,6 +164,7 @@ async function load() {
     }
     purgeRows.appendChild(row);
   }
+  labelCells(purgeRows);
   $("purges-empty").hidden = waiting.length > 0;
   const log = $("activity");
   log.replaceChildren();
@@ -165,6 +174,7 @@ async function load() {
     cell(row, a.address);
     log.appendChild(row);
   }
+  labelCells(log);
 }
 
 async function run(button, fn) {
@@ -185,6 +195,7 @@ async function showPeople(f) {
     cell(row, p.name); cell(row, p.email); cell(row, p.role); cell(row, p.status);
     rows.appendChild(row);
   }
+  labelCells(rows);
   $("people").hidden = false;
 }
 

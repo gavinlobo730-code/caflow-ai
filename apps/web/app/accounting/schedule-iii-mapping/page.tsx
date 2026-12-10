@@ -207,7 +207,7 @@ export default function ScheduleIIIMappingPage() {
         ? acc.schedule_iii_mapping : UNMAPPED}
       disabled={saving === acc.id}
       onChange={e => setMapping(acc, e.target.value)}
-      className="text-2xs border border-ps-border rounded-md px-2 py-1 bg-white max-w-[210px] disabled:opacity-50"
+      className="text-2xs border border-ps-border rounded-md px-2 py-1 bg-white max-w-[210px] disabled:opacity-50 max-sm:w-full max-sm:max-w-full"
     >
       <option value={UNMAPPED}>— not mapped —</option>
       {sections.map(s => (
@@ -219,12 +219,12 @@ export default function ScheduleIIIMappingPage() {
   );
 
   const row = (acc: CoaRow) => (
-    <tr key={acc.id} className="hover:bg-ps-bg">
-      <td className="px-4 py-2 font-mono text-3xs text-ps-hint w-16">{acc.account_code}</td>
-      <td className="px-3 py-2 font-medium text-ps-ink">{acc.account_name}</td>
-      <td className="px-3 py-2 text-ps-label">{acc.account_type}</td>
-      <td className="px-3 py-2 text-ps-label">{acc.tax_category ?? "—"}</td>
-      <td className="px-4 py-2 text-right">{picker(acc)}</td>
+    <tr key={acc.id} className="hover:bg-ps-bg max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:py-1.5">
+      <td className="px-4 py-2 font-mono text-3xs text-ps-hint w-16 max-sm:w-auto max-sm:py-1 max-sm:pr-0">{acc.account_code}</td>
+      <td className="px-3 py-2 font-medium text-ps-ink max-sm:flex-1 max-sm:py-1">{acc.account_name}</td>
+      <td className="px-3 py-2 text-ps-label max-sm:py-0 max-sm:pl-4">{acc.account_type}</td>
+      <td className="px-3 py-2 text-ps-label max-sm:py-0">{acc.tax_category ?? "—"}</td>
+      <td className="px-4 py-2 text-right max-sm:w-full max-sm:py-1 max-sm:text-left">{picker(acc)}</td>
     </tr>
   );
 

@@ -199,7 +199,7 @@ export default function StatutoryPage() {
                     min={2020} max={2099} />
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 max-md:flex-wrap">
                 <Button variant="outline" onClick={() => setShowChallan((v) => !v)}>
                   {showChallan ? "Hide" : "Generate"} Challan Summary
                 </Button>

@@ -463,7 +463,7 @@ export default function GSTR1Page() {
 
           {/* Tabs */}
           <div className="bg-white border border-ps-border rounded-xl overflow-hidden">
-            <div className="flex border-b border-ps-border overflow-x-auto">
+            <div className="flex border-b border-ps-border overflow-x-auto ps-tabs">
               {TABS.map(tab => (
                 <button
                   key={tab.key}

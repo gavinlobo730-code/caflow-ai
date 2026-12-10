@@ -1525,7 +1525,7 @@ function EngagementsPageInner() {
 
       {/* Tabs */}
       <div className="border-b border-ps-border">
-        <div className="flex gap-6">
+        <div className="flex gap-6 ps-tabs">
           {tabs.map((tab) => (
             <button
               key={tab.id}
