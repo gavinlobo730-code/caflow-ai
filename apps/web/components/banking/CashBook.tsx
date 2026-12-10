@@ -133,15 +133,15 @@ export function CashRegister({ clientId }: { clientId: string }) {
       )}
 
       {book && (book.negative_days?.length ?? 0) > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-state-attention-surface p-3 space-y-2">
+        <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3 space-y-2">
           <div className="flex items-center gap-1.5">
             <AlertTriangle size={13} className="text-state-attention" />
-            <p className="text-2xs font-semibold text-amber-900">
+            <p className="text-2xs font-semibold text-state-attention">
               Cash goes negative, which cannot happen in fact
             </p>
           </div>
           {book.negative_days.map((n) => (
-            <p key={`${n.account_id}-${n.on_date}`} className="text-2xs text-amber-900">
+            <p key={`${n.account_id}-${n.on_date}`} className="text-2xs text-state-attention">
               {n.what_to_check}
             </p>
           ))}

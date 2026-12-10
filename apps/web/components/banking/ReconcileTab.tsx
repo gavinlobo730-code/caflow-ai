@@ -646,7 +646,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                 {showHistory ? "Hide history" : "History"}
               </button>
               {!completed && (
-                <button onClick={() => act(() => api.banking.reconciliations.complete(selectedId))} disabled={busy || !report.ties_out} title={report.ties_out ? "" : "Reconcile until the statement ties out"} className="text-xs px-4 py-1.5 bg-green-600 text-white rounded hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed ml-auto">Complete Reconciliation</button>
+                <button onClick={() => act(() => api.banking.reconciliations.complete(selectedId))} disabled={busy || !report.ties_out} title={report.ties_out ? "" : "Reconcile until the statement ties out"} className="text-xs px-4 py-1.5 bg-state-ready text-white rounded hover:bg-state-ready/90 disabled:opacity-50 disabled:cursor-not-allowed ml-auto">Complete Reconciliation</button>
               )}
               {completed && (
                 <>
@@ -691,7 +691,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
                 <button disabled={busy} onClick={closeReopen}
                   className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">Cancel</button>
                 <Button variant="plain" size="none" onClick={doReopen} disabled={busy || reopenReason.trim().length < 10}
-                  className="text-xs px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-40">
+                  className="text-xs px-4 py-2 bg-state-attention text-white rounded-lg hover:bg-state-attention/90 disabled:opacity-40">
                   {busy ? "Reopening…" : "Reopen"}
                 </Button>
               </>}>
@@ -806,7 +806,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               {projection && (
                 <span className={`text-2xs px-2.5 py-1 rounded-lg border font-mono ${
                   projection.would_tie_out
-                    ? "bg-state-ready-surface border-green-200 text-green-800"
+                    ? "bg-state-ready-surface border-state-ready-border text-state-ready"
                     : "bg-ps-bg border-ps-border text-ps-label"}`}>
                   {projection.would_tie_out
                     ? "Ties out if reconciled ✓"
@@ -830,7 +830,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               reconcile, which is why the bucket has no checkboxes. */}
           {view === "not_passed" && lines.length > 0 && (
             <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 space-y-1">
-              <p className="text-xs font-semibold text-amber-900">
+              <p className="text-xs font-semibold text-state-attention">
                 These lines are on the statement and not yet in the books
               </p>
               <p className="text-2xs text-state-attention">
@@ -842,7 +842,7 @@ export function BankReconciliation({ clientId, onGoToEntries }: {
               {onGoToEntries && report.reconciliation.bank_account_id && (
                 <button
                   onClick={() => onGoToEntries(report.reconciliation.bank_account_id)}
-                  className="text-2xs font-medium text-amber-900 underline underline-offset-2 hover:text-state-attention">
+                  className="text-2xs font-medium text-state-attention underline underline-offset-2 hover:text-state-attention/80">
                   Open Entries for this account →
                 </button>
               )}

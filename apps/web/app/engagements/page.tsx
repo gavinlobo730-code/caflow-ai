@@ -148,7 +148,7 @@ function rupeesToPaise(rupeesStr: string): number | null {
 // ---------------------------------------------------------------------------
 
 const STATUS_COLORS: Record<EngagementLetter["status"], string> = {
-  Draft: "bg-gray-100 text-gray-600",
+  Draft: "bg-ps-muted text-ps-label",
   Generated: "bg-state-working-surface text-state-working",
   Sent: "bg-state-working-surface text-state-working",
   Viewed: "bg-state-working-surface text-state-working",
@@ -822,9 +822,9 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
             <div className="space-y-1">
               <p className="text-xs text-ps-label">Created: {formatDate(letter.created_at)}</p>
               {letter.sent_at && <p className="text-xs text-state-working">Sent: {formatDate(letter.sent_at)}</p>}
-              {letter.signed_at && <p className="text-xs text-green-600">Signed: {formatDate(letter.signed_at)}</p>}
+              {letter.signed_at && <p className="text-xs text-state-ready">Signed: {formatDate(letter.signed_at)}</p>}
               {letter.rejected_at && (
-                <p className="text-xs text-red-600">
+                <p className="text-xs text-state-problem">
                   Rejected: {formatDate(letter.rejected_at)}
                   {letter.rejection_notes && ` — ${letter.rejection_notes}`}
                 </p>
@@ -982,14 +982,14 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                     </button>
                     <button
                       onClick={() => { setShowSignInput(true); }}
-                      className="flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg bg-state-ready px-4 py-2 text-sm font-medium text-white hover:bg-state-ready/90 transition-colors"
                     >
                       <CheckCircle size={13} />
                       Mark as Signed
                     </button>
                     <button
                       onClick={() => { setShowRejectInput(true); }}
-                      className="flex items-center gap-1.5 rounded-lg bg-state-problem-surface px-4 py-2 text-sm font-medium text-red-600 hover:bg-red-100 border border-state-problem-border transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg bg-state-problem-surface px-4 py-2 text-sm font-medium text-state-problem hover:bg-state-problem-hover border border-state-problem-border transition-colors"
                     >
                       <XCircle size={13} />
                       Reject
@@ -1044,7 +1044,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
 
                 {showRegenConfirm && (
                   <div className="w-full space-y-2 rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
-                    <p className="text-sm font-semibold text-amber-800">Generate a new signing link?</p>
+                    <p className="text-sm font-semibold text-state-attention">Generate a new signing link?</p>
                     <p className="text-xs text-state-attention">
                       This will <strong>invalidate every previously shared link</strong> (email and WhatsApp).
                       Anyone opening an old link will see &ldquo;invalid or expired&rdquo;. A fresh link is created.
@@ -1061,7 +1061,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading}
                         onClick={() => doRegenerate(true)}
-                        className="flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-state-attention px-4 py-2 text-sm font-medium text-white hover:bg-state-attention/90 disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
                         Generate &amp; Email
@@ -1080,13 +1080,13 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       value={signedPdfUrl}
                       onChange={(e) => setSignedPdfUrl(e.target.value)}
                       placeholder="https://… (leave blank if none)"
-                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
+                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-ready focus:ring-2 focus:ring-state-ready-border"
                     />
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading}
                         onClick={() => doAction(`/api/engagement-letters/${letter.id}/sign`, { signed_pdf_url: signedPdfUrl || undefined })}
-                        className="flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-state-ready px-4 py-2 text-sm font-medium text-white hover:bg-state-ready/90 disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle size={13} />}
                         Confirm Signed
@@ -1105,13 +1105,13 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
                       value={rejectionNotes}
                       onChange={(e) => setRejectionNotes(e.target.value)}
                       placeholder="Reason for rejection…"
-                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                      className="w-full rounded-lg border border-ps-border px-3 py-2 text-sm outline-none focus:border-state-problem focus:ring-2 focus:ring-state-problem-border"
                     />
                     <div className="flex gap-2">
                       <Button variant="plain" size="none" spinner={false}
                         disabled={actionLoading}
                         onClick={() => doAction(`/api/engagement-letters/${letter.id}/reject`, { rejection_notes: rejectionNotes || undefined })}
-                        className="flex items-center gap-1.5 rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50 transition-colors"
+                        className="flex items-center gap-1.5 rounded-lg bg-state-problem px-4 py-2 text-sm font-medium text-white hover:bg-state-problem/90 disabled:opacity-50 transition-colors"
                       >
                         {actionLoading ? <Loader2 size={13} className="animate-spin" /> : <XCircle size={13} />}
                         Confirm Reject
@@ -1133,7 +1133,7 @@ function DetailModal({ letter, onClose, onUpdated, onDeleted }: DetailModalProps
               <Button variant="plain" size="none" spinner={false}
                 disabled={actionLoading}
                 onClick={doDelete}
-                className="flex items-center gap-1.5 text-xs font-medium text-red-600 hover:text-state-problem disabled:opacity-50"
+                className="flex items-center gap-1.5 text-xs font-medium text-state-problem hover:text-state-problem/80 disabled:opacity-50"
               >
                 <Trash2 size={13} />
                 Delete engagement
@@ -1354,7 +1354,7 @@ function EngagementsPageInner() {
       {letter.status === "Draft" && (
         <button
           onClick={() => handleLetterAction("generate", letter)}
-          className="flex items-center gap-1 rounded-md bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100 transition-colors"
+          className="flex items-center gap-1 rounded-md border border-brand-light bg-white px-2 py-1 text-xs font-medium text-brand hover:bg-brand-surface transition-colors"
         >
           <FileText size={11} />
           Mark Generated
@@ -1373,14 +1373,14 @@ function EngagementsPageInner() {
         <>
           <button
             onClick={() => setDetailLetter(letter)}
-            className="flex items-center gap-1 rounded-md bg-green-50 px-2 py-1 text-xs font-medium text-green-700 hover:bg-green-100 transition-colors"
+            className="flex items-center gap-1 rounded-md bg-state-ready-surface px-2 py-1 text-xs font-medium text-state-ready hover:bg-state-ready-hover transition-colors"
           >
             <CheckCircle size={11} />
             Sign
           </button>
           <button
             onClick={() => setDetailLetter(letter)}
-            className="flex items-center gap-1 rounded-md bg-state-problem-surface px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-100 transition-colors"
+            className="flex items-center gap-1 rounded-md bg-state-problem-surface px-2 py-1 text-xs font-medium text-state-problem hover:bg-state-problem-hover transition-colors"
           >
             <XCircle size={11} />
             Reject
@@ -1506,8 +1506,8 @@ function EngagementsPageInner() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Draft" value={draftCount} color="text-ps-ink" />
         <StatCard label="Awaiting Signature" value={awaitingCount} color="text-state-working" />
-        <StatCard label="Signed This Month" value={signedThisMonth} color="text-green-700" />
-        <StatCard label="Expiring (7 days)" value={expiringCount} color="text-orange-600" />
+        <StatCard label="Signed This Month" value={signedThisMonth} color="text-state-ready" />
+        <StatCard label="Expiring (7 days)" value={expiringCount} color="text-state-attention" />
       </div>
 
       {/* Error banner */}
@@ -1517,7 +1517,7 @@ function EngagementsPageInner() {
           <div className="flex-1 text-sm text-state-problem">
             <span className="font-semibold">Error: </span>{error}
           </div>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600 shrink-0">
+          <button onClick={() => setError(null)} className="text-state-problem/70 hover:text-state-problem shrink-0">
             <X size={14} />
           </button>
         </div>
@@ -1578,12 +1578,12 @@ function EngagementsPageInner() {
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-ps-ink leading-tight">{t.name}</p>
-                      <span className="inline-block mt-1 text-xs bg-blue-50 text-blue-700 rounded-full px-2 py-0.5 font-medium">
+                      <span className="inline-block mt-1 text-xs bg-ps-muted text-ps-body rounded-full px-2 py-0.5 font-medium">
                         {t.service_type}
                       </span>
                     </div>
                     {t.is_default && (
-                      <span className="shrink-0 text-3xs bg-green-50 text-green-600 rounded-full px-1.5 py-0.5 font-medium">
+                      <span className="shrink-0 text-3xs bg-state-ready-surface text-state-ready rounded-full px-1.5 py-0.5 font-medium">
                         Default
                       </span>
                     )}
@@ -1599,7 +1599,7 @@ function EngagementsPageInner() {
                     </button>
                     <button
                       onClick={() => { setShowCreateEngagement(true); }}
-                      className="flex items-center gap-1.5 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-100 border border-blue-200 transition-colors"
+                      className="flex items-center gap-1.5 rounded-lg border border-brand-light bg-white text-brand hover:bg-brand-surface px-3 py-1.5 text-xs font-medium transition-colors"
                     >
                       <Plus size={11} />
                       Use

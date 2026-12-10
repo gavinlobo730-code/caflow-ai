@@ -295,7 +295,7 @@ export function FindMatchModal({ txn, onClose, onPicked, onSettle, onTie }: {
                 settlement modal rather than let one click under-settle. */}
             {r.difference_paise > 0 ? (
               <button onClick={() => onSettle(r)}
-                className="text-3xs px-2 py-0.5 bg-amber-600 text-white rounded hover:bg-amber-700"
+                className="text-3xs px-2 py-0.5 bg-state-attention text-white rounded hover:bg-state-attention/90"
                 title={`Bank line is ${fmt(r.difference_paise)} short of this document`}>
                 {r.tds_rate_bps ? "Settle with TDS" : "Settle difference"}
               </button>
