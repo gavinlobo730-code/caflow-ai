@@ -461,19 +461,21 @@ export default function StatutoryValuesPage() {
                       className="text-2xs text-indigo-600 hover:underline">+ band</button>
                   </div>
                   {/* A phone puts each band on two lines (from and to, then the tax and its remove button): three amount boxes in a
-                      row do not fit a dialog 328 pixels wide, and the dialog scrolled sideways (POST-B-280). */}
+                      row do not fit a dialog 328 pixels wide, and the dialog scrolled sideways (POST-B-280). On any touch screen
+                      the boxes may also shrink below their natural width, which the larger touch type makes wider than a
+                      tablet's dialog. */}
                   <div className="space-y-1.5 max-sm:space-y-3">
                     {bands.map((band, i) => (
                       <div key={i} className="grid grid-cols-[1fr_1fr_1fr_auto] gap-1.5 items-center max-sm:grid-cols-2">
                         <input aria-label={`Band ${i + 1}: from (₹)`} value={band.from} placeholder="From ₹"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, from: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0" />
+                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
                         <input aria-label={`Band ${i + 1}: to (₹), blank for and above`} value={band.to} placeholder="To ₹ (blank = and above)"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, to: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0" />
+                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
                         <input aria-label={`Band ${i + 1}: tax (₹)`} value={band.amount} placeholder="Tax ₹"
                           onChange={e => setBands(b => b.map((x, j) => j === i ? { ...x, amount: e.target.value } : x))}
-                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0" />
+                          className="border border-ps-border rounded-lg px-2.5 py-1.5 text-xs outline-none focus:border-brand max-sm:min-w-0 [@media(pointer:coarse)]:min-w-0" />
                         <button type="button" disabled={bands.length === 1} aria-label={`Remove band ${i + 1}`}
                           onClick={() => setBands(b => b.filter((_, j) => j !== i))}
                           className="text-ps-hint hover:text-red-600 disabled:opacity-30 max-sm:justify-self-start max-sm:p-2">
