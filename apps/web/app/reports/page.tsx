@@ -204,9 +204,9 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                   {formatPaise(data.gstr1.igst)}
                 </td>
               </tr>
-              <tr className="bg-blue-50 font-semibold">
-                <td className="px-4 py-2.5 text-blue-800">Total Invoice Value</td>
-                <td className="px-4 py-2.5 text-right text-blue-900">
+              <tr className="bg-brand-surface font-semibold">
+                <td className="px-4 py-2.5 text-ps-ink">Total Invoice Value</td>
+                <td className="px-4 py-2.5 text-right text-ps-ink">
                   {formatPaise(data.gstr1.total)}
                 </td>
               </tr>
@@ -234,7 +234,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
               <tr>
                 <td className="px-4 py-2.5 text-ps-label">CGST</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_cgst)}</td>
-                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_cgst)}</td>
+                <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_cgst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
                   {formatPaise(Math.max(0, data.gstr3b.net_cgst))}
                 </td>
@@ -242,7 +242,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
               <tr className="bg-ps-bg">
                 <td className="px-4 py-2.5 text-ps-label">SGST</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_sgst)}</td>
-                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_sgst)}</td>
+                <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_sgst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
                   {formatPaise(Math.max(0, data.gstr3b.net_sgst))}
                 </td>
@@ -250,19 +250,19 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
               <tr>
                 <td className="px-4 py-2.5 text-ps-label">IGST</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(data.gstr3b.output_igst)}</td>
-                <td className="px-4 py-2.5 text-right text-green-700">{formatPaise(data.gstr3b.itc_igst)}</td>
+                <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(data.gstr3b.itc_igst)}</td>
                 <td className="px-4 py-2.5 text-right font-medium">
                   {formatPaise(Math.max(0, data.gstr3b.net_igst))}
                 </td>
               </tr>
             </tbody>
             <tfoot>
-              <tr className="bg-orange-50 font-semibold text-orange-900">
+              <tr className="bg-ps-muted font-semibold text-ps-ink">
                 <td className="px-4 py-2.5">Total</td>
                 <td className="px-4 py-2.5 text-right">
                   {formatPaise(data.gstr3b.output_cgst + data.gstr3b.output_sgst + data.gstr3b.output_igst)}
                 </td>
-                <td className="px-4 py-2.5 text-right text-green-800">{formatPaise(totalITC)}</td>
+                <td className="px-4 py-2.5 text-right text-state-ready">{formatPaise(totalITC)}</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(Math.max(0, totalNetLiability))}</td>
               </tr>
               {/* Reverse charge is cash on top of the set-off — CGST s.49(4) with
@@ -277,7 +277,7 @@ function GSTSummaryReport({ data }: { data: GSTSummaryData }) {
                     </td>
                     <td className="px-4 py-2.5 text-right font-medium">{formatPaise(rcmCash)}</td>
                   </tr>
-                  <tr className="bg-state-problem-surface font-semibold text-red-900">
+                  <tr className="bg-state-problem-surface font-semibold text-state-problem">
                     <td className="px-4 py-2.5" colSpan={3}>Total payable in cash</td>
                     <td className="px-4 py-2.5 text-right">
                       {formatPaise(Math.max(0, totalNetLiability) + rcmCash)}
@@ -351,7 +351,7 @@ function PLStatementReport({ data }: { data: PLData }) {
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-green-50 font-semibold text-green-900">
+              <tr className="bg-ps-muted font-semibold text-ps-ink">
                 <td className="px-4 py-2.5">Total Revenue</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(t.revenue_total_paise)}</td>
               </tr>
@@ -393,7 +393,7 @@ function PLStatementReport({ data }: { data: PLData }) {
               )}
             </tbody>
             <tfoot>
-              <tr className="bg-state-problem-surface font-semibold text-red-900">
+              <tr className="bg-ps-muted font-semibold text-ps-ink">
                 <td className="px-4 py-2.5">Total Expenses</td>
                 <td className="px-4 py-2.5 text-right">{formatPaise(t.expense_total_paise)}</td>
               </tr>
@@ -411,8 +411,8 @@ function PLStatementReport({ data }: { data: PLData }) {
       <div
         className={`flex justify-between items-center px-5 py-4 rounded-xl font-bold text-base border-2 ${
           isProfit
-            ? "bg-green-50 border-green-200 text-green-900"
-            : "bg-state-problem-surface border-state-problem-border text-red-900"
+            ? "bg-state-ready-surface border-state-ready-border text-state-ready"
+            : "bg-state-problem-surface border-state-problem-border text-state-problem"
         }`}
       >
         <span>{isProfit ? "Net Profit" : "Net Loss"}</span>
@@ -428,7 +428,7 @@ function PLStatementReport({ data }: { data: PLData }) {
 function ComplianceStatusReport({ data }: { data: ComplianceRow[] }) {
   function trafficLight(filed: number, pending: number, overdue: boolean) {
     if (overdue) return "bg-state-problem-surface text-state-problem";
-    if (pending === 0) return "bg-green-100 text-green-700";
+    if (pending === 0) return "bg-state-ready-surface text-state-ready";
     return "bg-state-attention-surface text-state-attention";
   }
 
@@ -447,13 +447,13 @@ function ComplianceStatusReport({ data }: { data: ComplianceRow[] }) {
       {/* Legend */}
       <div className="flex items-center gap-4 text-xs text-ps-label">
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-green-400 inline-block" /> All filed
+          <span className="w-3 h-3 rounded-full bg-state-ready-solid inline-block" /> All filed
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-amber-400 inline-block" /> Some pending
+          <span className="w-3 h-3 rounded-full bg-state-attention inline-block" /> Some pending
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-3 h-3 rounded-full bg-red-400 inline-block" /> Overdue
+          <span className="w-3 h-3 rounded-full bg-state-problem inline-block" /> Overdue
         </span>
       </div>
 
@@ -560,9 +560,9 @@ function OutstandingInvoicesReport({ data }: { data: OutstandingRow[] }) {
                     <span
                       className={`font-medium ${
                         row.daysOutstanding > 30
-                          ? "text-red-600"
+                          ? "text-state-problem"
                           : row.daysOutstanding > 15
-                          ? "text-amber-600"
+                          ? "text-state-attention"
                           : "text-ps-label"
                       }`}
                     >
@@ -785,7 +785,7 @@ function ReportViewer({ reportId, onClose }: ReportViewerProps) {
                 />
               </div>
               {clientsError && (
-                <p className="text-2xs text-red-600">
+                <p className="text-2xs text-state-problem">
                   {clientsError}{" "}
                   <button onClick={ensureClients} className="underline hover:no-underline">Retry</button>
                 </p>
@@ -916,9 +916,9 @@ export default function ReportsPage() {
           <div className="print:hidden">
             <Link
               href="/reports/cash-flow"
-              className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-blue-200 hover:shadow-sm transition-all text-left w-full"
+              className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-brand-light hover:shadow-sm transition-all text-left w-full"
             >
-              <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-blue-50 transition-colors shrink-0">
+              <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-brand-surface transition-colors shrink-0">
                 <TrendingUp size={18} className="text-ps-label group-hover:text-link transition-colors" />
               </div>
               <div className="flex-1 min-w-0">
@@ -946,9 +946,9 @@ export default function ReportsPage() {
                 <button
                   key={report.id}
                   onClick={() => setActiveReport(report.id)}
-                  className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-blue-200 hover:shadow-sm transition-all text-left"
+                  className="group flex items-start gap-4 p-5 bg-white rounded-xl border border-ps-border hover:border-brand-light hover:shadow-sm transition-all text-left"
                 >
-                  <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-blue-50 transition-colors shrink-0">
+                  <div className="p-2.5 bg-ps-bg rounded-lg group-hover:bg-brand-surface transition-colors shrink-0">
                     <Icon size={18} className="text-ps-label group-hover:text-link transition-colors" />
                   </div>
                   <div className="flex-1 min-w-0">

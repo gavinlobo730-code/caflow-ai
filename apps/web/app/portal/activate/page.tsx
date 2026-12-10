@@ -290,8 +290,8 @@ export default function PortalActivatePage() {
 
       {stage === "done" && (
         <div className="text-center">
-          <div className="w-12 h-12 rounded-full bg-emerald-50 flex items-center justify-center mx-auto mb-4">
-            <ShieldCheck size={22} className="text-emerald-600" />
+          <div className="w-12 h-12 rounded-full bg-state-ready-surface flex items-center justify-center mx-auto mb-4">
+            <ShieldCheck size={22} className="text-state-ready" />
           </div>
           <h2 className="text-xl font-bold text-ps-ink tracking-tight">You&apos;re all set</h2>
           <p className="text-sm text-ps-label mt-2">Taking you to your portal…</p>

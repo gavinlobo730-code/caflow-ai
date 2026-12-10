@@ -909,7 +909,7 @@ function SalesInvoices({
         const bal = i.outstanding_paise ?? 0;
         return (
           <span className={`font-mono ${bal > 0
-            ? (isOverdueForUi(i) ? "text-red-600 font-semibold" : "text-ps-ink")
+            ? (isOverdueForUi(i) ? "text-state-problem font-semibold" : "text-ps-ink")
             : "text-ps-hint"}`}>
             {bal > 0 ? fmt(bal) : "—"}
           </span>
@@ -917,7 +917,7 @@ function SalesInvoices({
       } },
     { key: "due_date", header: "Due", accessor: (i) => i.due_date ?? "", sortable: true,
       render: (i) => (
-        <span className={`whitespace-nowrap ${isOverdueForUi(i) ? "text-red-600 font-medium" : "text-ps-label"}`}>
+        <span className={`whitespace-nowrap ${isOverdueForUi(i) ? "text-state-problem font-medium" : "text-ps-label"}`}>
           {formatDate(i.due_date)}
           {isOverdueForUi(i) && (i.days_overdue ?? 0) > 0 ? <span className="ml-1 text-3xs">({i.days_overdue}d)</span> : null}
         </span>
@@ -1068,7 +1068,7 @@ function SalesInvoices({
                   </button>
                   <div className="my-1 border-t border-ps-border" />
                   <button onClick={() => { setMenu(null); setDeleteTarget(inv); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-red-600">
+                    className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-state-problem-hover text-state-problem">
                     <Trash2 size={13} /> Delete draft
                   </button>
                 </>
@@ -1334,7 +1334,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
         )}
 
         {msg && (
-          <div className={`rounded-lg px-3 py-2 text-xs mb-3 ${msg.type === "success" ? "bg-green-50 text-green-700 border border-green-100" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
+          <div className={`rounded-lg px-3 py-2 text-xs mb-3 ${msg.type === "success" ? "bg-state-ready-surface text-state-ready border border-state-ready-border" : "bg-state-problem-surface text-state-problem border border-state-problem-border"}`}>
             {msg.text}
           </div>
         )}
@@ -1385,7 +1385,7 @@ function PaymentLinkModal({ invoice, onClose }: { invoice: SalesInvoice; onClose
                   {gatewayOn && l.short_url && (l.displayed_status ?? l.status) !== "expired" && (
                     <div className="flex items-center gap-3">
                       <button onClick={() => copy(l.short_url)} className="text-ps-label hover:text-brand flex items-center gap-1"><Copy size={11} /> Copy</button>
-                      <Button variant="plain" size="none" onClick={() => send(l.id)} disabled={busy} className="text-emerald-600 hover:underline flex items-center gap-1 disabled:opacity-50"><Send size={11} /> Email</Button>
+                      <Button variant="plain" size="none" onClick={() => send(l.id)} disabled={busy} className="text-brand hover:underline flex items-center gap-1 disabled:opacity-50"><Send size={11} /> Email</Button>
                     </div>
                   )}
                 </div>
@@ -1468,7 +1468,7 @@ function SendInvoiceModal({
               autoFocus
             />
             {!defaultEmail && (
-              <p className="text-3xs text-amber-600 mt-1">
+              <p className="text-3xs text-state-attention mt-1">
                 No email on the customer record — enter the address to send.
               </p>
             )}
@@ -1488,7 +1488,7 @@ function SendInvoiceModal({
             <button
               type="submit"
               disabled={sending}
-              className="text-xs px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 disabled:opacity-50 flex items-center gap-1.5"
+              className="text-xs px-4 py-2 bg-state-ready text-white rounded-lg hover:bg-state-ready/90 disabled:opacity-50 flex items-center gap-1.5"
             >
               {sending ? "Sending…" : <><Send size={11} /> Send Invoice</>}
             </button>
@@ -1541,7 +1541,7 @@ function RemindInvoiceModal({
             </div>
             <div className="flex justify-between">
               <span className="text-ps-label">Due date</span>
-              <span className="text-red-600 font-medium">
+              <span className="text-state-problem font-medium">
                 {formatDate(invoice.due_date)}{(invoice.days_overdue ?? 0) > 0 ? ` (${invoice.days_overdue}d overdue)` : ""}
               </span>
             </div>
@@ -1556,7 +1556,7 @@ function RemindInvoiceModal({
               <span className="font-medium text-ps-body">{customerEmail}</span>.
             </p>
           ) : (
-            <p className="text-amber-600">
+            <p className="text-state-attention">
               No email on the customer record. Add one to the customer before sending a reminder.
             </p>
           )}
@@ -1578,7 +1578,7 @@ function RemindInvoiceModal({
             type="button" variant="plain" size="none" spinner={false}
             onClick={handleConfirm}
             disabled={sending || !customerEmail}
-            className="text-xs px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 disabled:opacity-50 flex items-center gap-1.5"
+            className="text-xs px-4 py-2 bg-state-attention text-white rounded-lg hover:bg-state-attention/90 disabled:opacity-50 flex items-center gap-1.5"
           >
             {sending ? "Sending…" : <><AlertTriangle size={11} /> Send Reminder</>}
           </Button>
@@ -1640,7 +1640,7 @@ function DeliveryHistoryModal({
                   {d.sent_by_email && <span>by {d.sent_by_email}</span>}
                 </div>
                 {d.error_message && (
-                  <p className="mt-1 text-red-600 text-3xs">{d.error_message}</p>
+                  <p className="mt-1 text-state-problem text-3xs">{d.error_message}</p>
                 )}
               </div>
             ))}
@@ -1649,7 +1649,7 @@ function DeliveryHistoryModal({
         <div className="flex items-center justify-between mt-4 pt-4 border-t border-ps-border">
           <button
             onClick={() => onResend(lastEmail)}
-            className="text-xs text-emerald-600 hover:underline flex items-center gap-1"
+            className="text-xs text-brand hover:underline flex items-center gap-1"
           >
             <Send size={11} /> Resend Invoice
           </button>
@@ -1699,7 +1699,7 @@ function DeleteInvoiceModal({
   return (
     <Modal title="Delete draft invoice?" maxWidthClass="max-w-md" onClose={() => { if (!deleting) onClose(); }}>
         <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-full bg-state-problem-surface text-red-600 flex-shrink-0"><AlertTriangle size={16} /></div>
+          <div className="p-2 rounded-full bg-state-problem-surface text-state-problem flex-shrink-0"><AlertTriangle size={16} /></div>
           <div>
             <p className="text-xs text-ps-label mt-1">
               <span className="font-mono">{invoice.invoice_no}</span> will be removed from your invoice
@@ -1717,7 +1717,7 @@ function DeleteInvoiceModal({
             variant="plain" size="none" spinner={false}
             onClick={handle}
             disabled={deleting}
-            className="text-xs px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50 flex items-center gap-1.5"
+            className="text-xs px-4 py-2 bg-state-problem text-white rounded-lg hover:bg-state-problem/90 disabled:opacity-50 flex items-center gap-1.5"
           >
             {deleting ? "Deleting…" : <><Trash2 size={12} /> Delete Draft</>}
           </Button>
@@ -1738,17 +1738,17 @@ function SummaryCard({
   color: "amber" | "blue" | "green" | "red" | "gray";
 }) {
   const colors = {
-    amber: "bg-state-attention-surface border-amber-100",
-    blue: "bg-blue-50 border-blue-100",
-    green: "bg-green-50 border-green-100",
-    red: "bg-state-problem-surface border-red-100",
+    amber: "bg-state-attention-surface border-state-attention-border",
+    blue: "bg-brand-surface border-brand-light",
+    green: "bg-state-ready-surface border-state-ready-border",
+    red: "bg-state-problem-surface border-state-problem-border",
     gray: "bg-white border-ps-border",
   };
   const text = {
-    amber: "text-amber-800",
-    blue: "text-blue-800",
-    green: "text-green-800",
-    red: "text-red-800",
+    amber: "text-state-attention",
+    blue: "text-state-working",
+    green: "text-state-ready",
+    red: "text-state-problem",
     gray: "text-ps-ink",
   };
   return (
