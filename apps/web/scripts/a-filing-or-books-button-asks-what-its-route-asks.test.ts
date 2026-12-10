@@ -267,7 +267,8 @@ test("the journal editor draws its saving and posting only for someone who may w
   const editor = read(WEB, "components", "journal", "JournalEditor.tsx");
   // POST-A-456 adds a third reason: an entry on the books, to someone the firm's approval rule does not let change one.
   assert.match(editor, /const readOnly = locked \|\| !mayWrite \|\| postedHeldForApproval;/);
-  const footer = editor.indexOf(`{!readOnly && (\n          <div className="flex gap-3 justify-end pt-1">`);
+  // The row may carry phone-only classes after these (POST-B-280); what matters is that it opens under !readOnly.
+  const footer = editor.indexOf(`{!readOnly && (\n          <div className="flex gap-3 justify-end pt-1`);
   assert.ok(footer >= 0, "the footer is no longer drawn under !readOnly");
   for (const mode of ["correct", "draft", "post"]) assert.ok(editor.indexOf(`handleSave("${mode}")`) > footer, `${mode} is above the gated footer`);
   assert.match(editor, /\{!mayWrite && !locked && \(/, "a read-only reader is told why");

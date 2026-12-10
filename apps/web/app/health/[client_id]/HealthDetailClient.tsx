@@ -562,8 +562,10 @@ export default function ClientHealthDetailPage() {
 
       {/* Hero — overall score */}
       <Card className="bg-white border border-gray-200">
-        <CardContent className="p-6">
-          <div className="flex items-center gap-6">
+        {/* On a phone the score and its band share the top row and the client's name runs underneath at full width: three columns
+            squeezed the name into a strip a word wide and pushed the At Risk mark out of the card (POST-B-280). */}
+        <CardContent className="p-6 max-sm:p-4">
+          <div className="flex items-center gap-6 max-sm:flex-wrap max-sm:gap-4">
             <div className="text-center">
               <p className={`text-6xl font-black ${scoreTextClass(health.overall_score)}`}>
                 {health.overall_score}
@@ -582,8 +584,8 @@ export default function ClientHealthDetailPage() {
                 {health.grade}
               </Badge>
             </div>
-            <div className="w-px h-16 bg-gray-200" />
-            <div>
+            <div className="w-px h-16 bg-gray-200 max-sm:hidden" />
+            <div className="max-sm:basis-full">
               <h2 className="text-lg font-semibold text-brand">{health.client_name}</h2>
               <p className="text-xs text-gray-500 mt-1">
                 Last calculated: {formatDate(health.last_calculated_at)}
@@ -601,7 +603,7 @@ export default function ClientHealthDetailPage() {
 
       {/* 7 dimension cards — Product Bible Chapter 16 */}
       <div>
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center justify-between mb-3 max-sm:flex-col max-sm:items-start max-sm:gap-1">
           <h3 className="text-sm font-semibold text-brand">Health Dimensions</h3>
           <p className="text-xs text-gray-400">Click a dimension to see dragging factors</p>
         </div>

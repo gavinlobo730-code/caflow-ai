@@ -112,3 +112,18 @@ test("the Accounting hub is one tile a row, and the audit log and new-article fo
   assert.match(read("app/settings/audit-log/page.tsx"), /className="flex items-center gap-3 max-md:flex-wrap"/);
   assert.match(read("app/knowledge/page.tsx"), /aria-label="Department \(optional\)"[^\n]*max-sm:min-w-0/);
 });
+
+test("a client's health score card puts the name under the score on a phone, and the journal's totals and buttons fit one", () => {
+  const health = read("app/health/[client_id]/HealthDetailClient.tsx");
+  assert.match(health, /className="flex items-center gap-6 max-sm:flex-wrap max-sm:gap-4"/);
+  assert.match(health, /<div className="w-px h-16 bg-gray-200 max-sm:hidden" \/>\s*<div className="max-sm:basis-full">\s*<h2[^>]*>\{health\.client_name\}/);
+
+  const journal = read("components/journal/JournalEditor.tsx");
+  const foot = journal.slice(journal.indexOf("<tfoot>"), journal.indexOf("</tfoot>"));
+  // The headings are hidden below a laptop, so each total says whose it is there, and only there.
+  assert.match(foot, /<span className="lg:hidden[^"]*">Debit <\/span>/);
+  assert.match(foot, /<span className="lg:hidden[^"]*">Credit <\/span>/);
+  const buttons = journal.slice(journal.indexOf('<div className="flex gap-3 justify-end pt-1'), journal.indexOf("</Button>", journal.indexOf('"Post Entry"')));
+  assert.match(buttons, /justify-end pt-1 max-sm:gap-2"/);
+  assert.equal((buttons.match(/max-sm:px-3/g) ?? []).length, 4, "Cancel, Save Correction, Save Draft and Post Entry each narrow on a phone");
+});

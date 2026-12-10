@@ -11,7 +11,7 @@
 //   1. every cell of such a table carries a label, or says it is the remove button: a cell with no label on a phone is a box with no name
 //      above it, which is worse than the table it replaced;
 //   2. a label says what its column heading says, in the same order, so the card and the laptop's table name a box the same way;
-//   3. the six document editors' line tables are such tables;
+//   3. the six document editors' line tables, and the manual journal's, are such tables;
 //   4. every rule of `globals.css` that names `ps-stack`, and the touch-screen rule for the size of a typed box, is inside a
 //      `screen and (max-width: …)` query, so at a laptop's width (or on paper) not one of them applies.
 //
@@ -32,7 +32,13 @@ const EDITORS = [
   "components/sales/SalesDebitNoteEditor.tsx",
   "components/purchases/DebitNoteEditor.tsx",
   "components/purchases/PurchaseCreditNoteEditor.tsx",
+  // A manual journal's lines (account, debit, credit, narration) are the same shape of problem: four boxes in a row that a phone cut off.
+  "components/journal/JournalEditor.tsx",
 ];
+
+/** The cells that run across the card: the line's own name and its words, which are what a narrow box cuts off first. */
+const WIDE: Record<string, string[]> = { "components/journal/JournalEditor.tsx": ["Account", "Narration"] };
+const WIDE_DEFAULT = ["Product/Service *", "Description"];
 
 function walk(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(path.join(WEB, dir), { withFileTypes: true })) {
@@ -67,7 +73,9 @@ function headings(table: string): (string | null)[] {
 
 /** A cell's label as written: a string literal, or a template literal read back as the JSX it stands for; "remove" for the remove cell. */
 function cells(table: string): (string | "remove" | undefined)[] {
-  const body = table.slice(table.indexOf("<tbody"));
+  // The lines only: a totals row in a `<tfoot>` (the journal's) is not a line and is not laid out as a card.
+  const close = table.indexOf("</tbody>");
+  const body = table.slice(table.indexOf("<tbody"), close > 0 ? close : undefined);
   const out: (string | "remove" | undefined)[] = [];
   const re = /<td\b([^>]*)>/g;
   for (let m = re.exec(body); m; m = re.exec(body)) {
@@ -86,7 +94,7 @@ test("there are stacked tables to judge, so a rename of the class cannot pass th
   assert.ok(tables.length >= EDITORS.length, `found ${tables.length} ps-stack tables`);
 });
 
-test("each of the six document editors lays its lines out as a stacked table", () => {
+test("each of the six document editors, and the manual journal, lays its lines out as a stacked table", () => {
   for (const rel of EDITORS) assert.equal(stackedTables(read(rel)).length, 1, `${rel} has no ps-stack line table`);
 });
 
@@ -110,10 +118,10 @@ test("a cell's label says what its column heading says, in the same order", () =
   }
 });
 
-test("the product and the description run across the card, and nothing else does", () => {
+test("the product and the description (a journal's account and narration) run across the card, and nothing else does", () => {
   for (const { rel, t } of tables) {
     const wide = [...t.matchAll(/<td\b[^>]*data-stack="wide"[^>]*>/g)].map((m) => m[0].match(/data-label="([^"]*)"/)?.[1]);
-    assert.deepEqual(wide, ["Product/Service *", "Description"], `${rel}: the cells across the card are ${JSON.stringify(wide)}`);
+    assert.deepEqual(wide, WIDE[rel] ?? WIDE_DEFAULT, `${rel}: the cells across the card are ${JSON.stringify(wide)}`);
   }
 });
 

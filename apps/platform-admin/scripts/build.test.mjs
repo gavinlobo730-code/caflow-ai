@@ -140,3 +140,15 @@ test("on a phone a table row is a card with each cell under its heading, and a l
   assert.equal((app.match(/^\s*labelCells\(\w+\);$/gm) ?? []).length, bodies.length, "a table body is filled without its labels");
   assert.match(app, /td\.dataset\.label = heads\[i\] \|\| "";/);
 });
+
+test("a part marked hidden stays hidden, so a confirmation shows only the boxes its action reads (POST-B-280)", () => {
+  // `label { display: grid }` outranked the browser's own `[hidden]` rule: the suspend box showed "Type the firm's name exactly"
+  // and the permanent-delete box "Reason", each a box nothing read. The page toggles `hidden` on both, on the people list and
+  // on the authenticator set-up, so the attribute has to win over every display a rule gives an element.
+  const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(css, /\[hidden\]\s*\{\s*display:\s*none\s*!important;\s*\}/);
+  const html = src("index.html");
+  for (const id of ["confirm-reason-label", "confirm-name-label"]) {
+    assert.match(html, new RegExp(`<label id="${id}" hidden>`), `${id} is not a label the page hides`);
+  }
+});

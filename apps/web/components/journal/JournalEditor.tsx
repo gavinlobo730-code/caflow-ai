@@ -480,7 +480,9 @@ export function JournalEditor({
       )}
 
       <div className="bg-white rounded-xl border border-ps-border p-5 space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        {/* A phone shows the date and type side by side and the reference under them: three boxes in a row cut each one's
+            words off (POST-B-280). */}
+        <div className="grid grid-cols-3 gap-3 max-sm:grid-cols-2">
           <div>
             <label htmlFor="je-date" className="block text-xs font-medium text-ps-label mb-1">Date *</label>
             <DateInput id="je-date" value={entryDate} disabled={readOnly}
@@ -493,7 +495,7 @@ export function JournalEditor({
               {ENTRY_TYPES.map((t) => <option key={t}>{t}</option>)}
             </select>
           </div>
-          <div>
+          <div className="max-sm:col-span-2">
             <label htmlFor="je-ref" className="block text-xs font-medium text-ps-label mb-1">Reference No.</label>
             {/* JNL-, not INV-: this is the journal editor, and an invoice
                 number here invites a CA to type one, which then collides with
@@ -547,15 +549,15 @@ export function JournalEditor({
             </ul>
           )}
           {!attachmentsReadOnly && (
-            <div className="flex gap-2">
+            <div className="flex gap-2 max-sm:flex-wrap">
               <input value={attachName} aria-label="Document name"
                      placeholder="Receipt from ABC Ltd"
                      onChange={(e) => setAttachName(e.target.value)}
-                     className={`${field} flex-1`} />
+                     className={`${field} flex-1 max-sm:basis-full`} />
               <input value={attachUrl} aria-label="Document link"
                      placeholder="https://…"
                      onChange={(e) => setAttachUrl(e.target.value)}
-                     className={`${field} flex-1`} />
+                     className={`${field} flex-1 max-sm:basis-full`} />
               <button
                 type="button"
                 disabled={!attachName.trim() || !attachUrl.trim()}
@@ -582,8 +584,10 @@ export function JournalEditor({
           </p>
         </div>
 
+        {/* Below 1024 pixels each line is a card, each box under its column's words (POST-B-280, the rule of the
+            sales and purchase editors' lines in globals.css). */}
         <div className="overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="ps-stack w-full text-xs">
             <thead>
               <tr className="border-b border-ps-border text-ps-hint">
                 <th className="pb-2 text-left font-semibold">Account</th>
@@ -601,7 +605,7 @@ export function JournalEditor({
                     bad(side) ? "border-red-400 focus:ring-red-500 bg-state-problem-surface" : "border-ps-border focus:ring-brand"}`;
                 return (
                   <tr key={line.key} onKeyDown={(e) => onRowKeyDown(e, idx)}>
-                    <td className="py-1.5 pr-2">
+                    <td className="py-1.5 pr-2" data-stack="wide" data-label="Account">
                       <AccountLookup
                         accounts={allAccounts}
                         recent={recentAccounts}
@@ -618,7 +622,7 @@ export function JournalEditor({
                         createLabel={(q) => `Create ledger “${q}”…`}
                       />
                     </td>
-                    <td className="py-1.5 px-2">
+                    <td className="py-1.5 px-2" data-label="Debit (₹)">
                       <input inputMode="decimal" value={line.debit} disabled={readOnly}
                              aria-invalid={bad("debit")} aria-label="Debit"
                              onChange={(e) => setAmount(idx, "debit", e.target.value)}
@@ -626,7 +630,7 @@ export function JournalEditor({
                              onKeyDown={(e) => onLineEnter(e, idx)}
                              placeholder="0.00" className={amountCls("debit")} />
                     </td>
-                    <td className="py-1.5 px-2">
+                    <td className="py-1.5 px-2" data-label="Credit (₹)">
                       <input inputMode="decimal" value={line.credit} disabled={readOnly}
                              aria-invalid={bad("credit")} aria-label="Credit"
                              onChange={(e) => setAmount(idx, "credit", e.target.value)}
@@ -634,14 +638,14 @@ export function JournalEditor({
                              onKeyDown={(e) => onLineEnter(e, idx)}
                              placeholder="0.00" className={amountCls("credit")} />
                     </td>
-                    <td className="py-1.5 pl-3">
+                    <td className="py-1.5 pl-3" data-stack="wide" data-label="Narration">
                       <input value={line.narration} disabled={readOnly} placeholder="optional"
                              aria-label="Line narration"
                              onChange={(e) => setLine(idx, { narration: e.target.value })}
                              onKeyDown={(e) => onNarrationKeyDown(e, idx)}
                              className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs disabled:bg-ps-bg" />
                     </td>
-                    <td className="py-1.5 pl-1">
+                    <td className="py-1.5 pl-1" data-stack="remove">
                       {!readOnly && lines.length > 2 && (
                         <button onClick={() => setLines((p) => p.filter((_, i) => i !== idx))}
                                 aria-label="Remove line"
@@ -656,9 +660,12 @@ export function JournalEditor({
               <tr className="border-t border-ps-border text-xs font-semibold">
                 <td className="pt-2 text-ps-label">Total</td>
                 <td className="pt-2 text-right text-ps-body px-2">
+                  {/* The headings are hidden below a laptop, so the total names its column there itself (POST-B-280). */}
+                  <span className="lg:hidden font-normal text-ps-label">Debit </span>
                   {totalDebit > 0 ? formatPaise(totalDebit) : "—"}
                 </td>
                 <td className="pt-2 text-right text-ps-body px-2">
+                  <span className="lg:hidden font-normal text-ps-label">Credit </span>
                   {totalCredit > 0 ? formatPaise(totalCredit) : "—"}
                 </td>
                 <td colSpan={2} className="pt-2 pl-3">
@@ -708,28 +715,28 @@ export function JournalEditor({
         )}
 
         {!readOnly && (
-          <div className="flex gap-3 justify-end pt-1">
+          <div className="flex gap-3 justify-end pt-1 max-sm:gap-2">
             <button onClick={handleLeave}
-                    className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg">
+                    className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg max-sm:px-3">
               Cancel
             </button>
             {isPosted ? (
               <Button variant="plain" size="none" flight={flight}
                       onClick={() => handleSave("correct")} disabled={saving || !isBalanced}
-                      className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+                      className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 max-sm:px-3">
                 {saving ? "Saving…" : "Save Correction"}
               </Button>
             ) : (
               <>
                 <Button variant="plain" size="none" flight={flight}
                         onClick={() => handleSave("draft")} disabled={saving || !isBalanced}
-                        className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40">
+                        className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-40 max-sm:px-3">
                   Save Draft
                 </Button>
                 {mayPost ? (
                   <Button variant="plain" size="none" flight={flight}
                           onClick={() => handleSave("post")} disabled={saving || !isBalanced}
-                          className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40">
+                          className="text-xs px-4 py-2 bg-brand text-white rounded-lg hover:bg-brand-dark disabled:opacity-40 max-sm:px-3">
                     {saving ? "Saving…" : "Post Entry"}
                   </Button>
                 ) : (
