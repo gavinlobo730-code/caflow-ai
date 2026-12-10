@@ -85,10 +85,10 @@ interface DSCStatus {
 
 function getDSCStatus(expiryDate: string): DSCStatus {
   const days = getDaysRemaining(expiryDate);
-  if (days < 0)  return { label: "Expired",      style: "bg-state-problem-surface text-state-problem" };
-  if (days <= 30) return { label: "Renew Now",    style: "bg-state-attention-surface text-state-attention" };
-  if (days <= 90) return { label: "Renew Soon",   style: "bg-yellow-100 text-yellow-700" };
-  return              { label: "Valid",          style: "bg-green-100 text-green-700" };
+  if (days < 0)  return { label: "Expired",      style: "bg-sev-critical-surface text-sev-critical" };
+  if (days <= 30) return { label: "Renew Now",    style: "bg-sev-high-surface text-sev-high" };
+  if (days <= 90) return { label: "Renew Soon",   style: "bg-sev-medium-surface text-sev-medium" };
+  return              { label: "Valid",          style: "bg-sev-ok-surface text-sev-ok" };
 }
 
 // Seed data
@@ -475,8 +475,8 @@ export default function DSCTrackerPage() {
       {/* Alert banner */}
       {expiringIn30 > 0 && (
         <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-          <p className="text-sm font-medium text-amber-800">
+          <AlertTriangle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
+          <p className="text-sm font-medium text-state-attention">
             {expiringIn30} DSC{expiringIn30 > 1 ? "s" : ""} expiring within 30 days — renew immediately to avoid disruption to GST / MCA filings.
           </p>
         </div>
@@ -487,7 +487,7 @@ export default function DSCTrackerPage() {
           <AlertCircle className="w-4 h-4 text-state-problem shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm text-state-problem font-medium">Couldn&apos;t load DSC records.</p>
-            <p className="text-xs text-red-600 mt-0.5">{tableError}</p>
+            <p className="text-xs text-state-problem mt-0.5">{tableError}</p>
           </div>
           <button onClick={load} className="text-xs px-3 py-1.5 border border-state-problem-border rounded-lg hover:bg-state-problem-hover text-state-problem shrink-0">
             Retry
@@ -498,10 +498,10 @@ export default function DSCTrackerPage() {
       {/* Summary Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {[
-          { icon: <Shield className="w-4 h-4 text-blue-600" />,    bg: "bg-blue-50",   label: "Total DSCs",         value: String(dscs.length), sub: "Tracked" },
-          { icon: <AlertTriangle className="w-4 h-4 text-red-600" />,   bg: "bg-state-problem-surface",   label: "Expired",            value: String(expired),       sub: "Immediate action" },
-          { icon: <AlertCircle className="w-4 h-4 text-amber-600" />,  bg: "bg-state-attention-surface",  label: "Expiring (30 days)", value: String(expiringIn30), sub: "Renew Now" },
-          { icon: <CheckCircle className="w-4 h-4 text-green-600" />,  bg: "bg-green-50",  label: "Expiring (90 days)", value: String(expiringIn90), sub: "Renew Soon" },
+          { icon: <Shield className="w-4 h-4 text-brand" />,    bg: "bg-brand-surface",   label: "Total DSCs",         value: String(dscs.length), sub: "Tracked" },
+          { icon: <AlertTriangle className="w-4 h-4 text-sev-critical" />,   bg: "bg-sev-critical-surface",   label: "Expired",            value: String(expired),       sub: "Immediate action" },
+          { icon: <AlertCircle className="w-4 h-4 text-sev-high" />,  bg: "bg-sev-high-surface",  label: "Expiring (30 days)", value: String(expiringIn30), sub: "Renew Now" },
+          { icon: <CheckCircle className="w-4 h-4 text-sev-medium" />,  bg: "bg-sev-medium-surface",  label: "Expiring (90 days)", value: String(expiringIn90), sub: "Renew Soon" },
         ].map(c => (
           <div key={c.label} className="bg-white rounded-xl border border-ps-border p-4">
             <div className="flex items-center gap-2 mb-3">
@@ -548,7 +548,7 @@ export default function DSCTrackerPage() {
                       <td className="px-4 py-3 text-xs text-ps-label">{formatDate(d.issued_date)}</td>
                       <td className="px-4 py-3 text-xs text-ps-label font-medium">{formatDate(d.expiry_date)}</td>
                       <td className="px-4 py-3 text-xs font-medium">
-                        <span className={days < 0 ? "text-red-600" : days <= 30 ? "text-amber-600" : days <= 90 ? "text-yellow-600" : "text-green-600"}>
+                        <span className={days < 0 ? "text-sev-critical" : days <= 30 ? "text-sev-high" : days <= 90 ? "text-sev-medium" : "text-sev-ok"}>
                           {days < 0 ? `${Math.abs(days)}d overdue` : `${days} days`}
                         </span>
                       </td>

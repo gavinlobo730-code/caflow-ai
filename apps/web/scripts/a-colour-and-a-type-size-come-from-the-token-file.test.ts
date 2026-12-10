@@ -258,7 +258,13 @@ const HEX_BUDGET = 0;
 // (Critical `problem`, At Risk `attention`, Healthy `ready`), the At Risk badge beside the Critical one is `attention` as
 // GRADE_TONE says and no longer orange, a trend arrow up is `ready` and down `problem`, and Recalculate and Acknowledge are
 // the quiet brand outline, not a green that said "done" about a button.
-const NAMED_COLOUR_BUDGET = 1946;
+// 1,946 → 1,839 ON 10-12-2026, the Settings screens (107 sites, POST-A-143). Every saved and failed message is `ready` and
+// `problem` (white on the old green-600 was 3.3:1); a DSC's expiry is a LADDER and wears `sev.*` as receivables ageing does
+// (expired critical, renew now high, renew soon medium, valid ok), where the 90-day tile showed a green tick beside "Renew
+// Soon"; an invoice template's style is a category written in words and is one quiet chip; the audit log's action chips say
+// added (`ready`), changed (`working`), removed (`problem`), approved (`brand`) and suspended (`attention`); a page's icon is
+// the brand's.
+const NAMED_COLOUR_BUDGET = 1839;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

@@ -247,7 +247,7 @@ export default function AiStatusPage() {
       <div className="mx-auto max-w-ps-data space-y-4 p-6">
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
-          icon={<Cpu size={17} className="text-blue-600" />}
+          icon={<Cpu size={17} className="text-brand" />}
           title="PracticeSync AI status"
           subtitle={
             <>

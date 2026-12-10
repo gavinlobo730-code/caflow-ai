@@ -53,7 +53,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
   }, [onClose]);
   return (
     <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${
-      type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
+      type === "success" ? "bg-state-ready text-white" : "bg-state-problem text-white"
     }`}>
       <span>{message}</span>
       <button onClick={onClose} className="opacity-70 hover:opacity-100 text-lg leading-none">×</button>
@@ -191,7 +191,7 @@ export default function InvoiceSettingsPage() {
         <ReadOnlyNotice resource="branding" action="write" page="Invoice Settings" />
 
         {loadError && !loading && (
-          <div className="flex items-center justify-between gap-3 bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
             <p className="text-xs text-state-problem">
               Couldn&apos;t load your saved invoice settings — showing defaults. {loadError}
             </p>

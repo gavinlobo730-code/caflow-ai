@@ -133,7 +133,7 @@ export default function MultiCurrencyPage() {
         </Link>
 
         <PageHeader
-          icon={<Globe size={17} className="text-blue-600" />}
+          icon={<Globe size={17} className="text-brand" />}
           title="Multi-currency"
           subtitle="Lets a client raise invoices, receive payments and hold bank accounts in a foreign currency, with the realized and unrealized exchange difference computed and posted. The books stay in rupees."
         />
@@ -147,7 +147,7 @@ export default function MultiCurrencyPage() {
             {/* THE PLATFORM GATE — shown, never offered. It is an environment
                 variable so it can be turned off without a database. */}
             {!platformOn && (
-              <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 text-xs text-amber-900 space-y-1 max-w-2xl">
+              <div className="bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3 text-xs text-state-attention space-y-1 max-w-2xl">
                 <p className="font-semibold">Multi-currency is off for this deployment.</p>
                 <p>{firmGates?.platform?.why
                   ?? (firmGates?.platform ? "MULTI_CURRENCY_ENABLED is not set." : "The deployment's switch could not be read, so it is treated as off.")}</p>
@@ -225,7 +225,7 @@ export default function MultiCurrencyPage() {
                                 ticked on under a firm that is off is exactly the
                                 inert control this screen exists to end. */}
                             {policy?.active ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-700">
+                              <span className="inline-flex items-center gap-1 text-state-ready">
                                 <Check size={12} /> Active
                               </span>
                             ) : !supported ? (

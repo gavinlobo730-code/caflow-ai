@@ -206,7 +206,7 @@ function ChangePasswordCard() {
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
-        <KeyRound size={15} className="text-blue-600" />
+        <KeyRound size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Change Password</h2>
       </div>
 
@@ -388,10 +388,10 @@ function MfaCard() {
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden">
       <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
-        <ShieldCheck size={15} className="text-blue-600" />
+        <ShieldCheck size={15} className="text-brand" />
         <h2 className="text-sm font-semibold text-ps-ink">Two-Factor Authentication (TOTP)</h2>
         {mfaEnabled && (
-          <span className="ml-auto inline-flex items-center gap-1 text-2xs font-medium text-green-700 bg-green-50 px-2 py-0.5 rounded-full">
+          <span className="ml-auto inline-flex items-center gap-1 text-2xs font-medium text-state-ready bg-state-ready-surface px-2 py-0.5 rounded-full">
             <CheckCircle2 size={11} /> Enabled
           </span>
         )}
@@ -399,10 +399,10 @@ function MfaCard() {
 
         <div className="px-5 py-4 space-y-4">
           {error && (
-            <p className="text-xs text-red-600 flex items-start gap-1.5"><AlertCircle size={13} className="mt-0.5 shrink-0" /> {error}</p>
+            <p className="text-xs text-state-problem flex items-start gap-1.5"><AlertCircle size={13} className="mt-0.5 shrink-0" /> {error}</p>
           )}
           {notice && (
-            <p className="text-xs text-green-700 flex items-start gap-1.5"><CheckCircle2 size={13} className="mt-0.5 shrink-0" /> {notice}</p>
+            <p className="text-xs text-state-ready flex items-start gap-1.5"><CheckCircle2 size={13} className="mt-0.5 shrink-0" /> {notice}</p>
           )}
 
           {loading ? (
@@ -467,7 +467,7 @@ function MfaCard() {
                   <button
                     onClick={() => removeFactor(f.id)}
                     disabled={busy}
-                    className="flex items-center gap-1 text-xs text-red-600 hover:text-state-problem disabled:opacity-50"
+                    className="flex items-center gap-1 text-xs text-state-problem hover:underline disabled:opacity-50"
                   >
                     <Trash2 size={12} /> Remove
                   </button>

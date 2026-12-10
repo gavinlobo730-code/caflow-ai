@@ -67,7 +67,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
   }, [onClose]);
   return (
     <div className={`fixed bottom-4 right-4 z-50 max-w-md text-white text-sm px-4 py-2.5 rounded-lg shadow-lg flex items-center gap-3 ${
-      type === "success" ? "bg-green-700" : "bg-red-700"
+      type === "success" ? "bg-state-ready" : "bg-state-problem"
     }`}>
       <span>{message}</span>
       <button onClick={onClose} aria-label="Close" className="text-white/70 hover:text-white">×</button>
@@ -281,9 +281,9 @@ export default function ScheduledReportsPage() {
 
       {/* How it works, in the server's words */}
       {kinds?.how_it_works && (
-        <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-xl px-4 py-3">
-          <AlertCircle size={15} className="text-blue-500 mt-0.5 shrink-0" />
-          <p className="text-xs text-blue-700 leading-relaxed">{kinds.how_it_works}</p>
+        <div className="flex items-start gap-3 bg-brand-surface border border-brand-light rounded-xl px-4 py-3">
+          <AlertCircle size={15} className="text-brand mt-0.5 shrink-0" />
+          <p className="text-xs text-ps-body leading-relaxed">{kinds.how_it_works}</p>
         </div>
       )}
 
@@ -292,8 +292,8 @@ export default function ScheduledReportsPage() {
         <SectionPlaceholder label="Loading schedules" shape="list" rows={4} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-ps-border px-5 py-14 text-center">
-          <AlertCircle className="w-8 h-8 text-red-300 mx-auto mb-2" />
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <AlertCircle className="w-8 h-8 text-state-problem mx-auto mb-2" />
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <button
             onClick={() => loadData()}
             className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body"
@@ -351,11 +351,11 @@ export default function ScheduledReportsPage() {
                     <Button variant="plain" size="none" spinner={false} disabled={actionInFlight}
                       onClick={() => handleToggle(s.id, s.is_active)}
                       className={`flex items-center gap-1 text-xs font-medium ${
-                        s.is_active ? "text-green-600" : "text-ps-hint"
+                        s.is_active ? "text-state-ready" : "text-ps-hint"
                       }`}
                     >
                       {s.is_active
-                        ? <ToggleRight size={16} className="text-green-500" />
+                        ? <ToggleRight size={16} className="text-state-ready" />
                         : <ToggleLeft size={16} />
                       }
                       {s.is_active ? "Active" : "Inactive"}

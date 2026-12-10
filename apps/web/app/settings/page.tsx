@@ -147,8 +147,8 @@ function Toast({
     <div
       className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all ${
         type === "success"
-          ? "bg-green-600 text-white"
-          : "bg-red-600 text-white"
+          ? "bg-state-ready text-white"
+          : "bg-state-problem text-white"
       }`}
     >
       <span><RefusalText message={message} /></span>
@@ -198,7 +198,7 @@ function Field({
         placeholder={placeholder}
         maxLength={maxLength}
         className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${
-          errors[field] ? "border-red-400 bg-state-problem-surface" : "border-ps-border"
+          errors[field] ? "border-state-problem bg-state-problem-surface" : "border-ps-border"
         }`}
       />
       {hint && !errors[field] && (
@@ -500,7 +500,7 @@ function SettingsHome() {
             )}
 
             {loadError && !profileLocked && !loading && (
-              <div className="mx-5 mt-4 flex items-center justify-between gap-3 bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3">
+              <div className="mx-5 mt-4 flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
                 <p className="text-xs text-state-problem">
                   Couldn&apos;t load your saved firm profile — the form below may not reflect what&apos;s saved. {loadError}
                 </p>

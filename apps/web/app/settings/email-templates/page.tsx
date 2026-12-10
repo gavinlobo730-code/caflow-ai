@@ -141,7 +141,7 @@ function Toast({ message, type, onClose }: { message: string; type: "success" | 
   }, [onClose]);
   return (
     <div className={`fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${
-      type === "success" ? "bg-green-600 text-white" : "bg-red-600 text-white"
+      type === "success" ? "bg-state-ready text-white" : "bg-state-problem text-white"
     }`}>
       <span>{message}</span>
       <button onClick={onClose} className="opacity-70 hover:opacity-100 text-lg leading-none">×</button>
@@ -232,7 +232,7 @@ function TemplateEditor({
               key={field}
               onClick={() => insertMergeField(field)}
               title={`Insert ${field}`}
-              className="px-2.5 py-1 text-xs bg-ps-muted text-ps-label rounded-md hover:bg-blue-50 hover:text-blue-700 border border-transparent hover:border-blue-200 transition-colors font-mono"
+              className="px-2.5 py-1 text-xs bg-ps-muted text-ps-label rounded-md hover:bg-brand-surface hover:text-brand border border-transparent hover:border-brand-light transition-colors font-mono"
             >
               {field}
             </button>
@@ -337,7 +337,7 @@ export default function EmailTemplatesPage() {
         <ReadOnlyNotice resource="branding" action="write" page="Email Templates" />
 
         {loadError && !loading && (
-          <div className="flex items-center justify-between gap-3 bg-state-problem-surface border border-red-100 rounded-xl px-4 py-3">
+          <div className="flex items-center justify-between gap-3 bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-3">
             <p className="text-xs text-state-problem">
               Couldn&apos;t load your saved templates — showing defaults. {loadError}
             </p>
@@ -364,7 +364,7 @@ export default function EmailTemplatesPage() {
                   <Mail size={13} />
                   {tab.label}
                   {templates[tab.type] ? (
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 ml-0.5" title="Saved" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-state-ready-solid ml-0.5" title="Saved" />
                   ) : (
                     <span className="w-1.5 h-1.5 rounded-full bg-ps-border-strong ml-0.5" title="Using default" />
                   )}

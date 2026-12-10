@@ -113,8 +113,8 @@ export function ScheduledReportRuns({
         <SectionPlaceholder label="Loading prepared reports" shape="list" rows={3} />
       ) : loadError ? (
         <div className="bg-white rounded-xl border border-ps-border px-5 py-8 text-center">
-          <AlertCircle className="w-6 h-6 text-red-300 mx-auto mb-2" />
-          <p className="text-sm text-red-600 font-medium">{loadError}</p>
+          <AlertCircle className="w-6 h-6 text-state-problem mx-auto mb-2" />
+          <p className="text-sm text-state-problem font-medium">{loadError}</p>
           <Button variant="plain" size="none" spinner={false} onClick={() => load()}
             className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
             Retry

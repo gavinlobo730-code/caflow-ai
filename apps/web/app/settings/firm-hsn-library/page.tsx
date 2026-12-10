@@ -245,14 +245,14 @@ export default function FirmHsnLibraryPage() {
     <>
       <div className="p-6 max-w-ps-data mx-auto space-y-5">
         {toast && (
-          <div className={`fixed top-4 right-4 z-[70] px-4 py-2 rounded-lg text-sm shadow-lg ${toast.kind === "success" ? "bg-emerald-600 text-white" : "bg-red-600 text-white"}`}>
+          <div className={`fixed top-4 right-4 z-[70] px-4 py-2 rounded-lg text-sm shadow-lg ${toast.kind === "success" ? "bg-state-ready text-white" : "bg-state-problem text-white"}`}>
             {toast.msg}
           </div>
         )}
 
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
-          icon={<Hash size={18} className="text-violet-600" />}
+          icon={<Hash size={18} className="text-brand" />}
           title="Firm HSN/SAC Library"
           meta={
             !loading && !error ? (
@@ -390,7 +390,7 @@ export default function FirmHsnLibraryPage() {
                         checked={items.length > 0 && selected.size === items.length}
                         ref={(el) => { if (el) el.indeterminate = selected.size > 0 && selected.size < items.length; }}
                         onChange={toggleSelectAll}
-                        className="cursor-pointer accent-violet-600"
+                        className="cursor-pointer accent-brand"
                       />
                     </th>
                     <th className="px-4 py-2 text-left font-semibold">Code</th>
@@ -411,7 +411,7 @@ export default function FirmHsnLibraryPage() {
                             aria-label={`Select ${r.hsn_code}`}
                             checked={selected.has(r.id)}
                             onChange={() => toggleRow(r.id)}
-                            className="cursor-pointer accent-violet-600"
+                            className="cursor-pointer accent-brand"
                           />
                         </td>
                         <td className="px-4 py-2.5 font-mono text-ps-ink">{r.hsn_code}</td>
@@ -424,13 +424,13 @@ export default function FirmHsnLibraryPage() {
                         </td>
                         <td className="px-4 py-2.5">
                           <div className="flex items-center justify-end gap-1">
-                            <button onClick={() => setEditing(r)} className="p-1.5 text-ps-label hover:text-violet-600 hover:bg-violet-50 rounded" aria-label="Edit"><Pencil size={14} /></button>
+                            <button onClick={() => setEditing(r)} className="p-1.5 text-ps-label hover:text-brand hover:bg-brand-surface rounded" aria-label="Edit"><Pencil size={14} /></button>
                             {active ? (
-                              <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => retire(r)} className="p-1.5 text-ps-label hover:text-amber-600 hover:bg-state-attention-hover rounded" aria-label="Retire"><Archive size={14} /></Button>
+                              <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => retire(r)} className="p-1.5 text-ps-label hover:text-state-attention hover:bg-state-attention-hover rounded" aria-label="Retire"><Archive size={14} /></Button>
                             ) : (
-                              <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => restore(r)} className="p-1.5 text-ps-label hover:text-violet-600 hover:bg-violet-50 rounded" aria-label="Restore"><RotateCcw size={14} /></Button>
+                              <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => restore(r)} className="p-1.5 text-ps-label hover:text-brand hover:bg-brand-surface rounded" aria-label="Restore"><RotateCcw size={14} /></Button>
                             )}
-                            <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => purgeSingle(r)} className="p-1.5 text-ps-label hover:text-red-600 hover:bg-state-problem-hover rounded" aria-label="Delete permanently"><Trash2 size={14} /></Button>
+                            <Button variant="plain" size="none" disabled={actionInFlight} onClick={() => purgeSingle(r)} className="p-1.5 text-ps-label hover:text-state-problem hover:bg-state-problem-hover rounded" aria-label="Delete permanently"><Trash2 size={14} /></Button>
                           </div>
                         </td>
                       </tr>
