@@ -328,7 +328,15 @@ const HEX_BUDGET = 0;
 // customer statement's debit closing balance is ink and a credit one `attention`, because money held for a customer is
 // something to apply or refund; Pause is `attention` and Resume `ready`; a reversed receipt is `problem`. A cancelled
 // credit note's badge stays raw, as its own note says.
-const NAMED_COLOUR_BUDGET = 760;
+// 760 → 639 ON 10-12-2026, a client's Compliance tab (GST, TDS and MCA, 31 sites), the firm's MCA screen (30), the CSV import
+// dialog (30) and the filing walk-through (30), POST-A-143. A validated return is `working`; the monthly-or-QRMP chip and a
+// company's category or form type are categories in one quiet chip; the summary panels and the "download the template" step
+// are the brand surface; a credit carried forward is `ready`; the MCA "file" buttons are the `ready` fill, where green-600
+// put white at 3.3:1; directors' KYC due is `attention`; an import's new, existing and failed counts are `ready`, `attention`
+// and `problem`. The walk-through's DEMO and SPECIMEN badges are the `attention` fill with white, its banner keeps the amber
+// it always had through `attention-hover` (the same #FEF3C7) with a solid `attention` rule beneath and its words in ink, and
+// "Filing successful" sits on the `ready` surface with the "nothing was sent" lines in `attention`.
+const NAMED_COLOUR_BUDGET = 639;
 // 3,712 → 3,585 ON 28-10-2026. NINE OF THE 127 ARE THE CONVERSION AND 118 WERE SLACK. The `waiting` state (POST-A-137) took the
 // five purple "waiting on somebody outside the firm" sites onto tokens (3,594 → 3,585, measured on the same tree before and after),
 // and the budget is set to what is actually there, which is what the paragraph below it says every change does: the tree had

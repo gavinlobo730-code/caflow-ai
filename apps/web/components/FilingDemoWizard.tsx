@@ -126,7 +126,7 @@ function cell(c: Cell) {
 }
 
 const DemoBadge = () => (
-  <span className="ml-2 align-middle text-3xs font-bold px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">DEMO</span>
+  <span className="ml-2 align-middle text-3xs font-bold px-1.5 py-0.5 rounded bg-state-attention text-white">DEMO</span>
 );
 
 export default function FilingDemoWizard({
@@ -248,9 +248,9 @@ export default function FilingDemoWizard({
             `-top-4 -mx-4`: the shared dialog's scrolling panel has 16px of padding and a sticky box is held inside its CONTENT edge, so
             minus the padding puts the banner on the panel's own edge, at rest and while the body scrolls beneath it (the dialog's own
             footer does the same at the bottom). */}
-        <div className="sticky -top-4 -mx-4 px-5 py-3 bg-amber-100 border-b-2 border-amber-400 z-10">
-          <p className="text-sm font-bold text-amber-900">{posture.headline}</p>
-          <p className="text-xs text-amber-900 mt-0.5">{posture.body}</p>
+        <div className="sticky -top-4 -mx-4 px-5 py-3 bg-state-attention-hover border-b-2 border-state-attention z-10">
+          <p className="text-sm font-bold text-ps-ink">{posture.headline}</p>
+          <p className="text-xs text-ps-ink mt-0.5">{posture.body}</p>
           {/* The one forward-looking sentence, and the reason it is in the
               banner rather than only at the end: a CA deciding whether to
               trial this product asks "can it file?" before they finish the
@@ -258,11 +258,11 @@ export default function FilingDemoWizard({
               read is an answer most of them never see. It states what is
               planned and what gates it, and deliberately claims no
               registration this product does not hold. */}
-          <p className="text-2xs text-amber-900/90 mt-1">{posture.roadmap}</p>
+          <p className="text-2xs text-ps-body mt-1">{posture.roadmap}</p>
         </div>
 
         <div className="space-y-4">
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-state-problem">{error}</p>}
           {!script && !error && <TableSkeleton rows={5} />}
 
           {script && (
@@ -336,8 +336,8 @@ export default function FilingDemoWizard({
 
               {stage?.kind === "warning" && (
                 <>
-                  <div className="border-2 border-amber-400 bg-state-attention-surface rounded p-3">
-                    <p className="text-sm font-semibold text-amber-900">{stage.text}</p>
+                  <div className="border-2 border-state-attention bg-state-attention-surface rounded p-3">
+                    <p className="text-sm font-semibold text-ps-ink">{stage.text}</p>
                   </div>
                   <div className="flex gap-2">
                     <button onClick={advance}
@@ -365,7 +365,7 @@ export default function FilingDemoWizard({
                         <option key={o} value={o}>{o}</option>
                       ))}
                     </select>
-                    {stage.note && <p className="text-2xs text-amber-800 mt-1">{stage.note}</p>}
+                    {stage.note && <p className="text-2xs text-state-attention mt-1">{stage.note}</p>}
                   </div>
                   <div className="flex gap-2">
                     <button
@@ -434,7 +434,7 @@ export default function FilingDemoWizard({
                       Entered on the authority&apos;s own site.
                     </p>
                   </div>
-                  {stage.note && <p className="text-2xs text-amber-800">{stage.note}</p>}
+                  {stage.note && <p className="text-2xs text-state-attention">{stage.note}</p>}
                   <div className="flex gap-2">
                     <button onClick={advance}
                       className="px-4 py-2 bg-brand text-white rounded text-sm hover:bg-brand-dark">
@@ -450,7 +450,7 @@ export default function FilingDemoWizard({
                   <ul className="space-y-2">
                     {(stage.steps ?? []).map((st, i) => (
                       <li key={st.key} className="flex items-center gap-2 text-sm">
-                        <span className={`w-4 text-center ${i <= done ? "text-green-600" : "text-ps-disabled"}`}>
+                        <span className={`w-4 text-center ${i <= done ? "text-state-ready" : "text-ps-disabled"}`}>
                           {i <= done ? "✓" : "○"}
                         </span>
                         <span className={i <= done ? "text-ps-body" : "text-ps-hint"}>{st.label}</span>
@@ -462,7 +462,7 @@ export default function FilingDemoWizard({
                       one — and the one most likely to be screenshotted
                       mid-play. The banner above says it too; this says it
                       inside the frame the ticks are in. */}
-                  <p className="text-xs font-semibold text-amber-800 border-t pt-2">
+                  <p className="text-xs font-semibold text-state-attention border-t pt-2">
                     Nothing is being sent. These steps are played on a timer to
                     show the portal&apos;s sequence; there is no connection to any
                     government system behind them.
@@ -472,7 +472,7 @@ export default function FilingDemoWizard({
 
               {stage?.kind === "result" && (
                 <div className="space-y-3">
-                  <div className="rounded border-2 border-green-300 bg-green-50 p-4 space-y-2">
+                  <div className="rounded border-2 border-state-ready-border bg-state-ready-surface p-4 space-y-2">
                     {/* The portal's own words, and then immediately whose
                         words they are. "✓ Filing successful" is the single
                         most dangerous string in this product: it is what
@@ -481,27 +481,27 @@ export default function FilingDemoWizard({
                         it always had, and now cannot appear without the line
                         below it — which is rendered here, not supplied by a
                         flow, so no flow can leave it out. */}
-                    <p className="text-sm font-bold text-green-800">✓ Filing successful<DemoBadge /></p>
-                    <p className="text-xs font-semibold text-amber-800">
+                    <p className="text-sm font-bold text-state-ready">✓ Filing successful<DemoBadge /></p>
+                    <p className="text-xs font-semibold text-state-attention">
                       That is what the portal would say. This is PracticeSync,
                       nothing was sent, and no return has been filed.
                     </p>
                     <div>
-                      <p className="text-2xs text-green-800">{stage.reference_label}</p>
-                      <p className="text-lg font-mono font-semibold tracking-wider text-green-900">
+                      <p className="text-2xs text-state-ready">{stage.reference_label}</p>
+                      <p className="text-lg font-mono font-semibold tracking-wider text-ps-ink">
                         {stage.specimen}
-                        <span className="ml-2 align-middle text-3xs font-bold px-1.5 py-0.5 rounded bg-amber-400 text-amber-950">SPECIMEN</span>
+                        <span className="ml-2 align-middle text-3xs font-bold px-1.5 py-0.5 rounded bg-state-attention text-white">SPECIMEN</span>
                       </p>
-                      <p className="text-2xs text-amber-800">{stage.specimen_note}</p>
+                      <p className="text-2xs text-state-attention">{stage.specimen_note}</p>
                     </div>
-                    <p className="text-xs text-green-800">{stage.filed_line}</p>
+                    <p className="text-xs text-state-ready">{stage.filed_line}</p>
                   </div>
-                  <div className="rounded border border-amber-300 bg-state-attention-surface p-3 space-y-1">
+                  <div className="rounded border border-state-attention-border bg-state-attention-surface p-3 space-y-1">
                     {(stage.truth ?? []).map((t) => (
-                      <p key={t} className="text-xs text-amber-900">{t}</p>
+                      <p key={t} className="text-xs text-ps-ink">{t}</p>
                     ))}
-                    <p className="text-xs font-mono text-amber-900 break-all">{script.acknowledgement}</p>
-                    <p className="text-xs text-amber-900">{script.disclaimer}</p>
+                    <p className="text-xs font-mono text-ps-ink break-all">{script.acknowledgement}</p>
+                    <p className="text-xs text-ps-ink">{script.disclaimer}</p>
                   </div>
                   <div className="rounded border border-ps-border bg-ps-bg p-3">
                     <p className="text-2xs font-semibold text-ps-body">How this is really filed today</p>
@@ -541,14 +541,14 @@ export default function FilingDemoWizard({
                       the server says this walk-through may record. It marks the return filed IN PRACTICESYNC through the same
                       door a filing recorded after the portal uses, under the SIM-NOT-FILED reference, and transmits nothing. */}
                   {script.recordable && (
-                    <div className="rounded border border-amber-300 bg-white p-3 space-y-2">
+                    <div className="rounded border border-state-attention-border bg-white p-3 space-y-2">
                       <p className="text-2xs font-semibold text-ps-body">Record this return as filed in PracticeSync</p>
                       <p className="text-2xs text-ps-label">
                         This marks the return filed here, as a simulation: its month is locked and its deadline closed,
                         under the reference {script.acknowledgement}. Nothing is sent to the portal.
                       </p>
                       {recorded ? (
-                        <p className="text-xs font-semibold text-green-800" role="status">
+                        <p className="text-xs font-semibold text-state-ready" role="status">
                           {recorded.sentence} Reference: <span className="font-mono">{recorded.reference}</span>
                         </p>
                       ) : (

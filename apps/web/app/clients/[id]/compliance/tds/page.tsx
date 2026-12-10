@@ -193,7 +193,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
         nothing about November's deposit falling due on 7 December. */}
     <NextDuePanel clientId={clientId} area="tds" />
     <div className="grid grid-cols-2 gap-4">
-      <div className="rounded border p-4 bg-blue-50">
+      <div className="rounded border p-4 bg-brand-surface">
         <p className="text-xs text-ps-label">Total Challans</p>
         <p className="text-2xl font-bold">{summary.total_challans}</p>
       </div>
@@ -205,7 +205,7 @@ function TDSDashboard({ clientId }: { clientId: string }) {
         <p className="text-xs text-ps-label">TDS Returns</p>
         <p className="text-2xl font-bold">{summary.total_returns}</p>
       </div>
-      <div className="rounded border p-4 bg-purple-50">
+      <div className="rounded border p-4 bg-ps-bg">
         <p className="text-xs text-ps-label">Certificates</p>
         <p className="text-2xl font-bold">{summary.total_certificates}</p>
       </div>
@@ -764,7 +764,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
         {mayCompute && (
           <div className="flex gap-2">
             <button onClick={() => { setShowCompute(true); loadDeductor(); }}
-              className="text-sm px-3 py-1 border border-blue-300 text-blue-700 rounded hover:bg-blue-50">
+              className="text-sm px-3 py-1 border border-brand-light text-brand rounded hover:bg-brand-surface">
               Compute from Books
             </button>
             <button onClick={() => setShowNew(true)}
@@ -907,7 +907,7 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     { bill_count?: number; tds_paise?: number; reason?: string } | undefined;
                   if (!ex?.bill_count) return null;
                   return (
-                    <p className="text-xs text-blue-800 bg-blue-50 border border-blue-200 rounded px-3 py-2">
+                    <p className="text-xs text-ps-body bg-brand-surface border border-brand-light rounded px-3 py-2">
                       {ex.bill_count} payment{ex.bill_count === 1 ? "" : "s"} to a
                       non-resident, withholding {rupees(ex.tds_paise ?? 0)}, {" "}
                       {ex.bill_count === 1 ? "is" : "are"} not on this return. {ex.reason}
