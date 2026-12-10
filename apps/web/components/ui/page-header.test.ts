@@ -63,7 +63,7 @@ function html(props: Record<string, unknown>): string {
 test("a screen's name is one h1 in one style, whatever else is passed", () => {
   const out = html({ title: "Fee Billing", subtitle: "Manage fee engagements", actions: "x" });
   assert.equal((out.match(/<h1/g) ?? []).length, 1);
-  assert.match(out, /<h1 class="text-xl font-semibold text-ps-ink">Fee Billing<\/h1>/);
+  assert.match(out, /<h1 class="text-xl font-bold tracking-tight text-ps-ink sm:text-2xl">Fee Billing<\/h1>/);
 });
 
 test("a string subtitle is a paragraph and a rich one is not nested in a paragraph", () => {

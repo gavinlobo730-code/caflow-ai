@@ -379,7 +379,7 @@ export default function AccountingPage() {
   return (
     <div className="flex flex-col h-full overflow-hidden">
       {/* Sub-tab bar */}
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0 print:hidden">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0 print:hidden">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit">
           {TABS.filter((t) => !t.requires || !tabsResolved || tabsCan(t.requires[0], t.requires[1])).map((t) => (
             <button
@@ -396,7 +396,7 @@ export default function AccountingPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 pt-4 min-h-0">
         {tab === "dashboard" && (
           <AccountingDashboard clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} accounts={accounts} onNavigate={setTab} />
         )}
@@ -873,7 +873,7 @@ function AddAccountModal({ clientId, onClose, onSaved }: {
     // held while the save is out.
     <Drawer open title={<span className="font-sans">Add Account</span>} ariaLabel="Add Account" widthClass="sm:max-w-[440px]" onClose={() => { if (!saving) onClose(); }}>
       <div className="flex min-h-[calc(100%-3rem)] flex-col">
-        <div className="flex-1 px-6 py-5 space-y-4 text-xs">
+        <div className="flex-1 px-4 sm:px-6 py-5 space-y-4 text-xs">
           {error && <Callout tone="problem">{error}</Callout>}
 
           <Field label="Account Name" required>
@@ -909,7 +909,7 @@ function AddAccountModal({ clientId, onClose, onSaved }: {
           </label>
         </div>
 
-        <div className="sticky bottom-0 bg-white px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
+        <div className="sticky bottom-0 bg-white px-4 sm:px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
           <button disabled={saving} onClick={onClose} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
           <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Account"}

@@ -274,7 +274,7 @@ function LockYearContent() {
   }
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
       {/* Header */}
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}

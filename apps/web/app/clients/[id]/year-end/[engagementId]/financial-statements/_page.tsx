@@ -415,7 +415,7 @@ export default function FinancialStatementsPage() {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-4 max-w-4xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <StatementSkeleton sections={3} rowsPerSection={3} />
           <StatementSkeleton sections={2} rowsPerSection={4} />
@@ -426,7 +426,7 @@ export default function FinancialStatementsPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -436,7 +436,7 @@ export default function FinancialStatementsPage() {
   }
 
   return (
-    <div className="p-6 space-y-4 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto">
       {/* Top bar */}
       <div className="flex items-center gap-3 flex-wrap">
         <button

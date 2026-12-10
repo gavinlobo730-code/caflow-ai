@@ -492,7 +492,7 @@ function AddFilingModal({ clients, onClose, onAdded }: {
           </div>
         </div>
         {/* Pinned to the foot of the card while it scrolls, so Add Filing is in view on a short window (POST-A-395). */}
-        <div className="sticky -bottom-6 -mx-6 px-6 py-3 bg-white border-t border-ps-border flex gap-2">
+        <div className="sticky -bottom-6 -mx-6 px-4 sm:px-6 py-3 bg-white border-t border-ps-border flex gap-2">
           <button onClick={onClose} disabled={saving} className="flex-1 border border-ps-border text-ps-label text-sm py-2 rounded-lg disabled:opacity-50">Cancel</button>
           <Button variant="plain" size="none" onClick={handleSubmit} disabled={saving || choices.kind === "loading"} className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Filing"}
@@ -1006,7 +1006,7 @@ export default function MCAPage() {
   ], []);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {demo && (
         <FilingDemoWizard flow="mca" clientId={demo.clientId} refData={{ filing_id: demo.filingId }} onClose={() => setDemo(null)} />
       )}

@@ -271,7 +271,7 @@ export default function GSTR1Page() {
   ];
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {demo && (
         <FilingDemoWizard flow="gstr1" clientId={clientId} refData={{ return_id: demo.id }} onClose={() => setDemo(null)} />
       )}
@@ -565,7 +565,7 @@ export default function GSTR1Page() {
               {activeTab === "b2b" && (
                 <div className="overflow-x-auto">
                   {(b2b as { ctin: string; inv: Record<string, unknown>[] }[]).length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">No B2B invoices for this period.</p>
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">No B2B invoices for this period.</p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead className="bg-ps-bg border-b border-ps-border">
@@ -609,7 +609,7 @@ export default function GSTR1Page() {
               {activeTab === "b2cs" && (
                 <div className="overflow-x-auto">
                   {b2cs.length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">No B2CS entries for this period.</p>
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">No B2CS entries for this period.</p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead className="bg-ps-bg border-b border-ps-border">
@@ -658,7 +658,7 @@ export default function GSTR1Page() {
               {activeTab === "b2cl" && (
                 <div className="overflow-x-auto">
                   {(b2cl as { pos: string; inv: Record<string, unknown>[] }[]).length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">
                       No B2CL invoices. B2CL applies to inter-state supplies to unregistered
                       persons where the INVOICE VALUE exceeds ₹1 lakh — CGST Rule 59(4), as
                       substituted by Notification 12/2024-Central Tax with effect from
@@ -705,7 +705,7 @@ export default function GSTR1Page() {
               {activeTab === "cdnr" && (
                 <div className="overflow-x-auto">
                   {(cdnr as { ctin: string; nt: Record<string, unknown>[] }[]).length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">No credit/debit notes to registered buyers.</p>
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">No credit/debit notes to registered buyers.</p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead className="bg-ps-bg border-b border-ps-border">
@@ -750,7 +750,7 @@ export default function GSTR1Page() {
               {activeTab === "exp" && (
                 <div className="overflow-x-auto">
                   {(exp as { exp_typ: string; inv: Record<string, unknown>[] }[]).length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">No export invoices for this period.</p>
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">No export invoices for this period.</p>
                   ) : (
                     <table className="w-full text-sm">
                       <thead className="bg-ps-bg border-b border-ps-border">
@@ -793,7 +793,7 @@ export default function GSTR1Page() {
               {activeTab === "hsn" && (
                 <div className="overflow-x-auto">
                   {hsn.length === 0 ? (
-                    <p className="p-6 text-sm text-ps-hint text-center">
+                    <p className="p-4 sm:p-6 text-sm text-ps-hint text-center">
                       No HSN summary. Add HSN/SAC codes to invoice line items for Table 12.
                     </p>
                   ) : (

@@ -43,7 +43,7 @@ export function InvoiceWorkspaceLayout({
   children,
 }: InvoiceWorkspaceLayoutProps) {
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 pt-4 pb-24 lg:pt-5 lg:pb-6">
+    <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 pt-4 pb-24 lg:pt-5 lg:pb-6">
       {/* Breadcrumbs, title, status pill and unsaved hint — the one screen heading. */}
       <PageHeader
         breadcrumbs={breadcrumbs}

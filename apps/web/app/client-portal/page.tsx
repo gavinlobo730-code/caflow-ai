@@ -562,7 +562,7 @@ export default function ClientPortalPage() {
   const recentFilings = compliance.filter((c) => c.filing_status === "filed").slice(0, 8);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {/* Page Header */}
       <PageHeader
         title="Client Portal Preview"

@@ -423,11 +423,11 @@ export default function SalesCycleTab({ clientId }: { clientId: string }) {
   }
 
   if (loading) {
-    return <LoadingRegion label="Loading the sales cycle" className="p-6"><SkeletonText lines={4} /></LoadingRegion>;
+    return <LoadingRegion label="Loading the sales cycle" className="p-4 sm:p-6"><SkeletonText lines={4} /></LoadingRegion>;
   }
   if (loadFailed) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="rounded border border-state-problem-border bg-state-problem-surface p-4 text-sm text-state-problem">
           The sales cycle could not be loaded.{" "}
           <button onClick={() => void load()} className="underline">Try again</button>

@@ -34,7 +34,7 @@ export default function BankBookReportPage() {
   const { clientId } = useClientNav();
 
   return (
-    <div className="p-6 max-w-6xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5">
       <div className="min-w-0">
         <Link href={`/clients/${clientId}/reports`}
           className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">

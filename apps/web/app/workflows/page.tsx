@@ -187,7 +187,7 @@ export default function WorkflowsPage() {
   return (
     <div className="min-h-screen bg-ps-bg">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-6 py-4">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4">
         <PageHeader
           title="Workflow Automation"
           subtitle="Automate firm operations across compliance, onboarding, and more"
@@ -219,7 +219,7 @@ export default function WorkflowsPage() {
         />
       </div>
 
-      <div className="px-6 py-6 max-w-ps-data mx-auto space-y-6">
+      <div className="px-4 sm:px-6 py-6 max-w-ps-data mx-auto space-y-6">
 
         {/* Summary stats: the firm's own counts, for whoever may read them; a dash until they have been read, never a 0. */}
         {mayReadStats && (

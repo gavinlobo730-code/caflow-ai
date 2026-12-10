@@ -196,12 +196,12 @@ export default function XBRLPage() {
   // make. On a failed entity read we fall through — the gate is an affordance,
   // not an access control.
   if (entity.loading) {
-    return <div className="p-6 max-w-3xl mx-auto"><ListSkeleton rows={3} /></div>;
+    return <div className="p-4 sm:p-6 max-w-3xl mx-auto"><ListSkeleton rows={3} /></div>;
   }
   if (entity.error === null && !isCompaniesActCompany(entity.entityType)) {
     const name = (entity.entityType ?? "").trim();
     return (
-      <div className="p-6 max-w-3xl mx-auto space-y-4">
+      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
         <h2 className="text-sm font-semibold text-ps-ink">XBRL Engine</h2>
         <div className="space-y-3 rounded-xl border border-ps-border bg-ps-bg p-5">
           <p className="text-sm font-medium text-ps-ink">XBRL filing does not apply to this client.</p>
@@ -224,7 +224,7 @@ export default function XBRLPage() {
   }
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">XBRL Engine</h2>

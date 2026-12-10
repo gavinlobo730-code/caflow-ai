@@ -99,7 +99,7 @@ export default function OwnershipMapPage() {
   const OWNERSHIP_TYPES = ["Director", "Partner", "Trustee", "Proprietor", "Karta", "Member", "Shareholder"];
 
   return (
-    <div className="p-6 space-y-6 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-6 bg-ps-bg min-h-full">
       <PageHeader
         icon={<PieChart className="w-6 h-6 text-brand" />}
         title="Ownership Map"

@@ -38,7 +38,7 @@ export default function ScreenAccessGate({ pathname, children }: { pathname: str
   const areaName = answer.area ? AREA_NAMES[answer.area] : undefined;
   const what = answer.byArea ? (areaName ?? "This area") : (screen?.name ?? areaName ?? "This screen");
   return (
-    <div className="mx-auto max-w-2xl p-6" role="status" data-tick-gate={`${answer.ask[0]}:${answer.ask[1]}`}>
+    <div className="mx-auto max-w-2xl p-4 sm:p-6" role="status" data-tick-gate={`${answer.ask[0]}:${answer.ask[1]}`}>
       <PageHeader
         title={`${what} is not part of your access`}
         subtitle="Your Partner decides which parts of PracticeSync each person can open."

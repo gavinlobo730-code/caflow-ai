@@ -295,7 +295,7 @@ function GrandTotal({ label, paise, prior, showPrior }: {
  */
 function LoadingSpinner({ allClients }: { allClients: boolean }) {
   return (
-    <LoadingRegion label="Loading the statements" className="p-6 max-w-5xl mx-auto space-y-4">
+    <LoadingRegion label="Loading the statements" className="p-4 sm:p-6 max-w-5xl mx-auto space-y-4">
       <div className="h-6 bg-white/[0.08] rounded w-64 animate-pulse" />
       <div className="h-10 bg-ps-muted rounded w-64 animate-pulse" />
       {allClients && (
@@ -388,7 +388,7 @@ export default function ScheduleIIIPage() {
   if (loading) return <LoadingSpinner allClients={clientId === "all"} />;
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-6 print:p-2 print:space-y-4">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-6 print:p-2 print:space-y-4">
       {/* Header */}
       <PageHeader
         back={{ href: "/accounting", label: "Accounting" }}

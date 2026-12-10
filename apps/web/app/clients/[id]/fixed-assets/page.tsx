@@ -303,11 +303,11 @@ export default function FixedAssetsPage() {
         actions={
           <FinancialYearPicker value={financialYear} onChange={setFinancialYear} />
         }
-        className="bg-white border-b border-ps-border px-6 py-4 shrink-0"
+        className="bg-white border-b border-ps-border px-4 sm:px-6 py-4 shrink-0"
       />
 
       {/* Tabs */}
-      <div className="bg-white border-b border-ps-border px-6 shrink-0">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 shrink-0">
         <nav className="flex gap-0 ps-tabs">
           {TABS.map((t) => (
             <button
@@ -326,7 +326,7 @@ export default function FixedAssetsPage() {
       </div>
 
       {/* Body */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {tab === "register"     && <RegisterTab    clientId={clientId} openDoc={openDoc} />}
         {/* Capital work-in-progress (FA-11a). The schedules are AS AT the end
             of the selected financial year — Schedule III's ageing is a
@@ -675,7 +675,7 @@ function CorrectAssetDrawer({ asset, onClose, onSaved }: { asset: Asset; onClose
 
   return (
     <Drawer open onClose={() => { if (!saving) (leave)(); }} ariaLabel={`Correct ${asset.asset_code ?? asset.asset_name}`} widthClass="sm:max-w-md">
-      <div className="p-6 space-y-4">
+      <div className="p-4 sm:p-6 space-y-4">
         <div>
           <h3 className="text-sm font-semibold text-ps-ink">Correct {asset.asset_code ?? asset.asset_name}</h3>
           <p className="text-2xs text-ps-hint mt-1">
@@ -1039,12 +1039,12 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
   return (
     <Drawer open onClose={() => { if (!saving) (leave)(); }} ariaLabel="Add fixed asset" widthClass="sm:max-w-[440px]">
       <div className="flex min-h-full flex-col">
-        <div className="px-6 py-4 border-b border-ps-border flex items-center justify-between shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-b border-ps-border flex items-center justify-between shrink-0">
           <h2 className="text-sm font-semibold text-ps-ink">Add Fixed Asset</h2>
           <button onClick={leave} disabled={saving} aria-label="Close" className="text-ps-hint hover:text-ps-ink disabled:opacity-50"><span className="text-lg">×</span></button>
         </div>
 
-        <div className="flex-1 px-6 py-5 space-y-4 text-xs">
+        <div className="flex-1 px-4 sm:px-6 py-5 space-y-4 text-xs">
           {error && <Callout tone="problem">{error}</Callout>}
 
           <Field label="Asset Name *">
@@ -1343,7 +1343,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
           </Field>
         </div>
 
-        <div className="px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
+        <div className="px-4 sm:px-6 py-4 border-t border-ps-border flex gap-3 shrink-0">
           <button disabled={saving} onClick={leave} className="flex-1 py-2 rounded-lg border border-ps-border text-xs text-ps-label hover:bg-ps-bg">Cancel</button>
           <Button variant="plain" size="none" onClick={save} disabled={saving} className="flex-1 py-2 rounded-lg bg-gold text-brand-dark text-xs font-medium hover:bg-gold-hover disabled:opacity-50">
             {saving ? "Saving…" : "Add Asset"}

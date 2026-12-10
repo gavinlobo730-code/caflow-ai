@@ -310,7 +310,7 @@ export default function HealthPage() {
   ], []);
 
   return (
-    <div className="p-6 space-y-5 bg-ps-bg min-h-full">
+    <div className="p-4 sm:p-6 space-y-5 bg-ps-bg min-h-full">
       {/* Header */}
       <PageHeader
         title="Client Health Monitor"

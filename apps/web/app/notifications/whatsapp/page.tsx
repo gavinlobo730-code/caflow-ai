@@ -467,7 +467,7 @@ export default function WhatsAppPage() {
   const selectedClient = clients.find((c) => c.id === selectedClientId);
 
   return (
-    <div className="p-6 max-w-5xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
       {/* Header */}
       <PageHeader
         breadcrumbs={[{ label: "Notifications", href: "/notifications" }, { label: "WhatsApp Quick-Compose" }]}

@@ -243,7 +243,7 @@ export default function WorkPage() {
   const isEmpty = !loadingTasks && counts !== null && counts.active === 0;
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       <PageHeader
         title="My Work"
         subtitle="Your personal task view"

@@ -904,7 +904,7 @@ export default function ReportsPage() {
           so /reports printed a blank page. The shell prints as itself now
           (ClientShell / WorkspaceShell carry the `print:` resets) and this
           page's own controls are `print:hidden`. PRE-A-016. */}
-      <div className="p-6 max-w-ps-data mx-auto space-y-6 report-print-root">
+      <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6 report-print-root">
         <PageHeader
           title="Reports"
           subtitle="Generate and export practice reports"

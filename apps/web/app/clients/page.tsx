@@ -521,7 +521,7 @@ export default function ClientsPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
-    <div className="p-6 max-w-4xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-4">
 
       {/* Header */}
       <PageHeader
@@ -626,7 +626,7 @@ export default function ClientsPage() {
           <LoadingRegion label="Loading clients" noticeClassName="px-6">
             <div className="divide-y divide-ps-border">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="flex items-center gap-4 px-6 py-4">
+                <div key={i} className="flex items-center gap-4 px-4 sm:px-6 py-4">
                   <div className="w-10 h-10 rounded-full bg-ps-muted animate-pulse shrink-0" />
                   <div className="flex-1 space-y-2">
                     <div className="h-3 bg-ps-muted rounded animate-pulse w-48" />
@@ -726,7 +726,7 @@ export default function ClientsPage() {
               return (
                 <div
                   key={c.id}
-                  className="relative flex items-center gap-4 px-6 py-4 hover:bg-ps-bg transition-colors group max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4"
+                  className="relative flex items-center gap-4 px-4 sm:px-6 py-4 hover:bg-ps-bg transition-colors group max-sm:flex-wrap max-sm:gap-x-3 max-sm:gap-y-2 max-sm:px-4"
                 >
                   {/* Full-row clickable link, behind buttons */}
                   <Link

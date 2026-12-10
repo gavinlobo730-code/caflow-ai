@@ -338,7 +338,7 @@ export default function CalendarPage() {
   const nameOf = (id: string) => clientMap.get(id) ?? "Unknown client";
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-7xl mx-auto space-y-6">
       {/* A company with no AGM date recorded has no AOC-4 or MGT-7 here, and
           silence looks exactly like "nothing due". Named, for the same reason a
           payroll run names its statutory gaps. */}

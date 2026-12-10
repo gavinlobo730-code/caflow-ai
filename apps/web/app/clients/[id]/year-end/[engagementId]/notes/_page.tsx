@@ -139,7 +139,7 @@ export default function NotesPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the notes" className="p-6 space-y-2 max-w-3xl mx-auto">
+      <LoadingRegion label="Loading the notes" className="p-4 sm:p-6 space-y-2 max-w-3xl mx-auto">
         {[...Array(4)].map((_, i) => (
           <div key={i} className="bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 shadow-sm">
             <Skeleton className="h-3.5 w-3.5 rounded-sm shrink-0" />
@@ -154,7 +154,7 @@ export default function NotesPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -164,7 +164,7 @@ export default function NotesPage() {
   }
 
   return (
-    <div className="p-6 space-y-4 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-4 max-w-3xl mx-auto">
       {toast && (
         <div className={`rounded-lg px-4 py-3 text-xs font-medium border ${toast.ok ? "bg-state-ready-surface border-state-ready-border text-state-ready" : "bg-state-problem-surface border-state-problem-border text-state-problem"}`}>
           {toast.msg}

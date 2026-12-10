@@ -169,7 +169,7 @@ export default function ChecklistPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the year-end checklist" className="p-6 space-y-4 max-w-3xl mx-auto">
+      <LoadingRegion label="Loading the year-end checklist" className="p-4 sm:p-6 space-y-4 max-w-3xl mx-auto">
         <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="flex items-center justify-between mb-2">
             <Skeleton className="h-2.5 w-32" />
@@ -186,7 +186,7 @@ export default function ChecklistPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -196,7 +196,7 @@ export default function ChecklistPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-3xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-3xl mx-auto">
       {actionError && (
         <div role="alert" className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5 text-sm text-state-problem flex items-center justify-between gap-3">
           <span>{actionError}</span>

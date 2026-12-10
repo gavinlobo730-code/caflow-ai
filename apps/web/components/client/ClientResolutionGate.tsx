@@ -79,7 +79,7 @@ function ReadOnlyClientNotice({ clientId }: { clientId: string | null | undefine
   const readOnly = useReadOnlyClient(clientId);
   if (!readOnly) return null;
   return (
-    <div className="px-6 pt-4">
+    <div className="px-4 sm:px-6 pt-4">
       <Callout tone="attention">
         You can view this client but not change anything in it: your access to it has been made read-only. Someone who may change
         client assignments can change that on the Team screen, under Client Assignments.
@@ -102,7 +102,7 @@ export function ClientResolutionGate({ children }: { children: React.ReactNode }
 
   if (verdict === "unavailable") {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <ErrorState
           title={`${where} — could not check this client`}
           message={`The lookup for ${address} failed, so whether this client exists is not known. This is a problem with the request, not with your data.`}
@@ -113,7 +113,7 @@ export function ClientResolutionGate({ children }: { children: React.ReactNode }
   }
 
   return (
-    <div className="p-6">
+    <div className="p-4 sm:p-6">
       <EmptyState
         icon={<SearchX size={32} />}
         title={

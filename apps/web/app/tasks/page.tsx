@@ -702,7 +702,7 @@ export default function TasksPage() {
   ], [handleBulkComplete, handleBulkDelete]);
 
   return (
-    <div className="p-6 h-full flex flex-col min-h-0">
+    <div className="p-4 sm:p-6 h-full flex flex-col min-h-0">
       {/* Header */}
       <PageHeader
         title="Tasks"

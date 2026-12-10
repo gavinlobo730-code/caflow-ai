@@ -100,7 +100,7 @@ export default function ApprovalsPage() {
   return (
     <div className="min-h-screen bg-ps-bg">
       {/* Header */}
-      <div className="bg-white border-b border-ps-border px-6 py-4">
+      <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4">
         <PageHeader
           back={{ href: "/workflows", label: "Workflows" }}
           title="Workflow Approvals"
@@ -115,7 +115,7 @@ export default function ApprovalsPage() {
         />
       </div>
 
-      <div className="px-6 py-6 max-w-4xl mx-auto space-y-6">
+      <div className="px-4 sm:px-6 py-6 max-w-4xl mx-auto space-y-6">
 
         {/* Summary cards */}
         <div className="grid grid-cols-3 gap-4">

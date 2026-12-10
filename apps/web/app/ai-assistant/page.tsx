@@ -226,7 +226,7 @@ export default function AIAssistantPage() {
             )}
           </>
         }
-        className="px-6 py-4 border-b border-ps-border shrink-0"
+        className="px-4 sm:px-6 py-4 border-b border-ps-border shrink-0"
       />
 
       {/* ⚠️ THE CA IS TOLD WHAT LEAVES THE BUILDING. The note above about chat
@@ -236,7 +236,7 @@ export default function AIAssistantPage() {
           goes (the hub's outstanding-work figures) and, as importantly, what
           does not. */}
       {clientId && (
-        <div className="px-6 py-2 border-b border-ps-border bg-ps-bg shrink-0">
+        <div className="px-4 sm:px-6 py-2 border-b border-ps-border bg-ps-bg shrink-0">
           <p className="text-3xs text-ps-hint">
             Answers for this client are given the figures the hub computes —
             how much is outstanding in each module — and those figures go to
@@ -247,7 +247,7 @@ export default function AIAssistantPage() {
       )}
 
       {/* ── Message area ────────────────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
         {messages.length === 0 && !loading && (
           <div className="flex flex-col items-center justify-center h-full text-center gap-6 py-16">
             <div className="flex items-center justify-center w-14 h-14 rounded-2xl bg-brand-surface border border-brand-light">
@@ -345,7 +345,7 @@ export default function AIAssistantPage() {
       </div>
 
       {/* ── Input bar ───────────────────────────────────────────────────────── */}
-      <div className="shrink-0 px-6 py-4 border-t border-ps-border bg-white">
+      <div className="shrink-0 px-4 sm:px-6 py-4 border-t border-ps-border bg-white">
         {/* WHO RECEIVES WHAT IS TYPED HERE, said every time, whether or not a client
             is chosen (PRE-A-006). */}
         <AiDisclosure surface="assistant" className="max-w-4xl mx-auto mb-2" />

@@ -288,7 +288,7 @@ export default function NotificationsPage() {
   ], [tab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="p-6 space-y-5 max-w-ps-data mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-ps-data mx-auto">
       <PageHeader
         icon={<Bell size={18} className="text-ps-body" />}
         title="Notifications"

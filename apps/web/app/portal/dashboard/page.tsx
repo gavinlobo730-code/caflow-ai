@@ -778,7 +778,7 @@ function Loading() { return <PageLoader className="min-h-[20vh]" />; }
 
 function ErrorRetry({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="space-y-2 p-6 text-center">
+    <div className="space-y-2 p-4 sm:p-6 text-center">
       <p className="text-sm text-state-problem">Couldn&apos;t load this section.</p>
       <Button variant="outline" size="sm" onClick={onRetry}>Retry</Button>
     </div>

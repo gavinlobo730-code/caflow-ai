@@ -65,7 +65,7 @@ export default function SecuritySettingsPage() {
   const { mustEnrolMfa, mfaLockedSentence } = useAuth();
   const lead = setupPageLead(setup, mustEnrolMfa);
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-5">
       <PageHeader
         title="Security"
         subtitle="Manage your password and two-factor authentication"

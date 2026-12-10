@@ -1100,7 +1100,7 @@ function McaOutOfScope({ clientId, entityType }: { clientId: string; entityType:
   const regime = mcaRegime(entityType);
   const note = mcaScopeNote(entityType);
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <h2 className="text-xl font-semibold">MCA / ROC Compliance</h2>
       <div className="max-w-2xl space-y-3 rounded-lg border border-ps-border bg-ps-bg p-5">
         <p className="text-sm font-medium text-ps-ink">
@@ -1136,7 +1136,7 @@ export default function MCAWorkspacePage() {
   const [tab, setTab] = useState<MCATab>("companies");
 
   if (!clientId || clientId === "_placeholder") {
-    return <p className="text-sm text-ps-label p-6">Select a client to view MCA workspace.</p>;
+    return <p className="text-sm text-ps-label p-4 sm:p-6">Select a client to view MCA workspace.</p>;
   }
 
   // Never flash the company workspace at a client that will not keep it: wait
@@ -1144,14 +1144,14 @@ export default function MCAWorkspacePage() {
   // the workspace — the gate is an affordance, not an access control, and a
   // transient failure must not lock a company's CA out of its own filings.
   if (entity.loading) {
-    return <div className="p-6"><ListSkeleton rows={4} /></div>;
+    return <div className="p-4 sm:p-6"><ListSkeleton rows={4} /></div>;
   }
   if (entity.error === null && !isCompaniesActCompany(entity.entityType)) {
     return <McaOutOfScope clientId={clientId} entityType={entity.entityType} />;
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-semibold">MCA Compliance Workspace</h2>
         <Badge variant="outline" className="text-state-attention border-state-attention-border bg-state-attention-surface text-xs">

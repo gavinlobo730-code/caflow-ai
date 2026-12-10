@@ -302,7 +302,7 @@ export default function GSTR3BPage() {
   const statusCfg = filingStatus ? STATUS_CONFIG[filingStatus] : null;
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {demo && (
         <FilingDemoWizard flow="gstr3b" clientId={clientId} refData={{ return_id: demo.id }} onClose={() => setDemo(null)} />
       )}

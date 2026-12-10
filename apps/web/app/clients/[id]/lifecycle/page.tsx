@@ -292,7 +292,7 @@ export default function ClientLifecyclePage() {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         {/* Onboarding Workflows — cards (status + progress + task list) */}
         <CardGridSkeleton count={2} className="sm:grid-cols-1 lg:grid-cols-1" />
         {/* Renewals — table (Service, FY, Renewal Date, Value, Status) */}
@@ -302,7 +302,7 @@ export default function ClientLifecyclePage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <PageHeader
         title="Lifecycle"
         subtitle="Onboarding workflows and renewals"

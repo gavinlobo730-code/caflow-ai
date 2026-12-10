@@ -884,7 +884,7 @@ export default function GSTPage() {
   ], [uniquePeriods]);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       {/* Header */}
       <PageHeader
         title="GST"

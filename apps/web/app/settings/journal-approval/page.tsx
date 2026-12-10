@@ -65,7 +65,7 @@ export default function JournalApprovalPage() {
   const on = rule?.approval_required ?? false;
   return (
     <>
-      <div className="max-w-2xl mx-auto space-y-4 p-6">
+      <div className="max-w-2xl mx-auto space-y-4 p-4 sm:p-6">
         <Link href="/settings" className="inline-flex items-center gap-1 text-xs text-ps-label hover:text-ps-body">
           <ChevronLeft size={13} /> Settings
         </Link>

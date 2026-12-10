@@ -273,7 +273,7 @@ export default function Form26ASPage() {
   const parsedUploads = uploads.filter(u => u.parse_status === "parsed");
 
   return (
-    <div className="p-6 max-w-3xl mx-auto space-y-4">
+    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ps-ink">Form 26AS Reconciliation</h2>

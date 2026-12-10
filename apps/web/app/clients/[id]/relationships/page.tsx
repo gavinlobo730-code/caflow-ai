@@ -230,7 +230,7 @@ export default function ClientRelatedPartiesPage() {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-6">
+      <div className="p-4 sm:p-6 space-y-6">
         <TableSkeleton cols={5} rows={4} />
         <TableSkeleton cols={4} rows={3} />
       </div>
@@ -238,7 +238,7 @@ export default function ClientRelatedPartiesPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       <PageHeader
         title="Related Parties"
         subtitle="Directors, shareholders and related parties, and the AS 18 note built from them"

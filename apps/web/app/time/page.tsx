@@ -295,7 +295,7 @@ export default function TimeTrackingPage() {
 
 
   return (
-    <div className="p-6 space-y-6 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-6 max-w-5xl mx-auto">
       <PageHeader
         title="Time Tracking"
         subtitle="Track billable and non-billable hours"

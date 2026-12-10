@@ -492,9 +492,9 @@ export default function ClientHealthDetailPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the client's health" className="p-6 space-y-6">
+      <LoadingRegion label="Loading the client's health" className="p-4 sm:p-6 space-y-6">
         <Skeleton className="h-5 w-24" />
-        <div className="rounded-xl border border-ps-border bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-ps-border bg-white p-4 sm:p-6 shadow-sm">
           <div className="flex items-center gap-6">
             <div className="space-y-2 text-center">
               <Skeleton className="mx-auto h-12 w-16" />
@@ -529,7 +529,7 @@ export default function ClientHealthDetailPage() {
 
   if (error || !health) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Link href="/health" className="flex items-center gap-1 text-xs text-ps-hint hover:text-brand mb-4">
           <ChevronLeft size={14} /> Back
         </Link>
@@ -541,7 +541,7 @@ export default function ClientHealthDetailPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="p-4 sm:p-6 space-y-6">
       {/* Back nav */}
       <Link href="/health" className="flex items-center gap-1 text-xs text-ps-hint hover:text-brand">
         <ChevronLeft size={14} /> Health Monitor
@@ -564,7 +564,7 @@ export default function ClientHealthDetailPage() {
       <Card className="bg-white border border-ps-border">
         {/* On a phone the score and its band share the top row and the client's name runs underneath at full width: three columns
             squeezed the name into a strip a word wide and pushed the At Risk mark out of the card (POST-B-280). */}
-        <CardContent className="p-6 max-sm:p-4">
+        <CardContent className="p-4 sm:p-6 max-sm:p-4">
           <div className="flex items-center gap-6 max-sm:flex-wrap max-sm:gap-4">
             <div className="text-center">
               <p className={`text-6xl font-black ${scoreTextClass(health.overall_score)}`}>

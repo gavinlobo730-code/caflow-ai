@@ -115,7 +115,7 @@ const ALL_STATUSES = ["pending", "in_progress", "filed", "na"];
 
 function LoadingSpinner() {
   return (
-    <LoadingRegion label="Loading deadlines" className="p-6 max-w-ps-data mx-auto space-y-6">
+    <LoadingRegion label="Loading deadlines" className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <div className="space-y-2">
         <Skeleton className="h-5 w-48" />
         <Skeleton className="h-3 w-72" />
@@ -527,14 +527,14 @@ function DeadlinesContent() {
   if (loading) return <LoadingSpinner />;
   if (error) {
     return (
-      <div className="p-6 max-w-ps-data mx-auto">
+      <div className="p-4 sm:p-6 max-w-ps-data mx-auto">
         <div className="bg-state-problem-surface text-state-problem rounded-lg px-5 py-4 text-sm">{error}</div>
       </div>
     );
   }
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
       <PageHeader
         title={pageTitle}
         subtitle="Cross-client compliance calendar — triage here, file inside each client"

@@ -109,7 +109,7 @@ export default function BankPage() {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-6 pt-5 pb-0">
+      <div ref={tabStrip} className="flex-shrink-0 overflow-x-auto px-4 sm:px-6 pt-5 pb-0">
         <div className="flex gap-0.5 bg-ps-muted rounded-lg p-1 w-fit" role="tablist" aria-label="Bank">
           {TABS.map((t) => (
             <button key={t.id} data-active={tab === t.id} role="tab" aria-selected={tab === t.id} title={t.title}
@@ -122,7 +122,7 @@ export default function BankPage() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pb-6 pt-4 min-h-0">
+      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 pt-4 min-h-0">
         {tab === "entries"   && <EntriesTab clientId={clientId} accounts={accounts} focusBankAccountId={entriesFocus} openDoc={openDoc} />}
         {tab === "reconcile" && <BankReconciliation clientId={clientId}
                                   onGoToEntries={(id) => { setEntriesFocus(id); setTab("entries"); }} />}

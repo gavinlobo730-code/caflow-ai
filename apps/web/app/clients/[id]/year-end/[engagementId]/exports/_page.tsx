@@ -188,7 +188,7 @@ export default function ExportsPage() {
 
   if (loading) {
     return (
-      <div className="p-6 space-y-4 max-w-4xl mx-auto">
+      <div className="p-4 sm:p-6 space-y-4 max-w-4xl mx-auto">
         <CardGridSkeleton count={3} className="grid-cols-1 sm:grid-cols-3" />
       </div>
     );
@@ -196,7 +196,7 @@ export default function ExportsPage() {
 
   if (error) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <div className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-4 text-sm text-state-problem">
           {error}
           <button onClick={load} className="ml-3 underline text-xs">Retry</button>
@@ -206,7 +206,7 @@ export default function ExportsPage() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-4xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-4xl mx-auto">
       {/* Draft warning banner */}
       {isDraft && (
         <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-3">

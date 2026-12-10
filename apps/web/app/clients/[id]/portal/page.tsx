@@ -183,13 +183,13 @@ export default function PortalPage() {
   )[0];
 
   return (
-    <div className="p-6 max-w-2xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
       {pageLoadError && (
         <div role="alert" className="bg-state-problem-surface border border-state-problem-border rounded-xl px-4 py-2.5">
           <p className="text-xs text-state-problem font-medium">{pageLoadError}</p>
         </div>
       )}
-      <div className="bg-white rounded-xl border border-ps-border p-6 shadow-sm">
+      <div className="bg-white rounded-xl border border-ps-border p-4 sm:p-6 shadow-sm">
         <div className="flex items-start gap-3">
           <Globe className="w-5 h-5 text-brand mt-0.5 shrink-0" />
           <div className="flex-1">

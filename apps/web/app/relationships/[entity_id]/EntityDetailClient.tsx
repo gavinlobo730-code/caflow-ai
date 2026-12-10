@@ -469,7 +469,7 @@ export default function EntityDetailPage() {
 
   if (loading) {
     return (
-      <LoadingRegion label="Loading the entity" className="p-6 space-y-5">
+      <LoadingRegion label="Loading the entity" className="p-4 sm:p-6 space-y-5">
         <Skeleton className="h-3 w-32 bg-ps-muted" />
         <div className="space-y-2">
           <Skeleton className="h-5 w-56 bg-ps-muted" />
@@ -496,7 +496,7 @@ export default function EntityDetailPage() {
 
   if (error || !entity) {
     return (
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <Link href="/relationships" className="flex items-center gap-1 text-xs text-ps-hint hover:text-ps-ink mb-4">
           <ChevronLeft size={14} /> Back
         </Link>
@@ -518,7 +518,7 @@ export default function EntityDetailPage() {
   const isInactive = entity.is_active === false;
 
   return (
-    <div className="p-6 space-y-5">
+    <div className="p-4 sm:p-6 space-y-5">
       {/* Entity header — the back link, the name, the inactive badge and the
           entity type. This was written in white and slate-400 for a dark
           surface the shell does not provide, so the name read white on the

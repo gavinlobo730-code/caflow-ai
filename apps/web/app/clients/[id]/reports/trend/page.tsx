@@ -163,7 +163,7 @@ export default function ClientTrendPage() {
   }, [trend]);
 
   return (
-    <div className="p-6 max-w-ps-data mx-auto space-y-5">
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
           <Link href={`/clients/${clientId}/reports`}
