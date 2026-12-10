@@ -424,20 +424,20 @@ export function SalesDebitNoteEditor({
         {/* Party + metadata */}
         <section className="bg-white rounded-xl border border-ps-border p-4">
           <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Customer *</label>
               <CustomerLookup customers={customers} recent={recentCustomers} value={customerId} onChange={onCustomerChange} ariaLabel="Customer" disabled={isEdit} />
               {isEdit && <p className="mt-1 text-3xs text-ps-hint">Customer can&apos;t be changed once a debit note exists.</p>}
               {fieldErr(validation.errors.customer)}
             </div>
-            <div>
+            <div className="max-sm:col-span-2">
               <label htmlFor="sales-dn-date" className="block text-xs font-medium text-ps-label mb-1">DN Date *</label>
               <DateInput id="sales-dn-date" value={dnDate} onChange={setDnDate} onStateChange={dates.watch("dnDate", "Debit note date")} disabled={isLocked}
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
               {!dates.problems.dnDate && fieldErr(validation.errors.debitNoteDate)}
               {isLocked && <p className="mt-1 text-3xs text-ps-hint">Frozen once issued — issue a fresh debit note to correct (CGST Act §34).</p>}
             </div>
-            <div>
+            <div className="max-sm:col-span-2">
               <label className="block text-xs font-medium text-ps-label mb-1">Against Invoice (optional)</label>
               <EntityLookup
                 items={openInvoices}
@@ -467,7 +467,7 @@ export function SalesDebitNoteEditor({
               <input aria-label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={isLocked} placeholder="Undercharged / rate correction / additional charges"
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
             </div>
-            <div className="flex items-end pb-1.5">
+            <div className="max-sm:col-span-2 flex items-end pb-1.5">
               <label className={`flex items-center gap-2 text-xs text-ps-label ${isLocked ? "opacity-50" : "cursor-pointer"}`}>
                 <input type="checkbox" checked={isInterstate} disabled={isLocked} onChange={(e) => setIsInterstate(e.target.checked)} className="rounded" />
                 Interstate (IGST)
@@ -504,7 +504,7 @@ export function SalesDebitNoteEditor({
           )}
           <fieldset disabled={isLocked} className="border-0 p-0 m-0 min-w-0">
           <div className="overflow-x-auto">
-            <table className={`w-full text-xs ${showCess ? "min-w-[920px]" : "min-w-[760px]"}`}>
+            <table className={`ps-stack w-full text-xs ${showCess ? "min-w-[920px]" : "min-w-[760px]"}`}>
               <thead>
                 <tr className="border-b border-ps-border text-ps-hint">
                   <th className="pb-2 text-left font-semibold w-36">Product/Service *</th>
@@ -532,34 +532,34 @@ export function SalesDebitNoteEditor({
                   const invalid = !isLocked && attempted && !isValidLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
                         <ServiceCataloguePicker clientId={clientId} value={line.product} onPick={(item) => onPickProduct(idx, item)} size="sm" ariaLabel={`Line ${idx + 1} product or service`} />
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         <input value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="HSN/SAC" className="py-1.5 px-1">
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}
                           onPick={(p) => { if (p.gst_rate_bps != null) setLine(idx, { gst_rate: p.gst_rate_bps / 100 }); }}
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Qty" className="py-1.5 px-1">
                         <input type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Unit" className="py-1.5 px-1">
                         <select value={line.unit || ""} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
                           <option value="">— no unit —</option>
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Rate (₹)" className="py-1.5 px-1">
                         <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="GST %" className="py-1.5 px-1">
                         <select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           className="w-full px-1 py-1 border border-ps-border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs">
                           {gstRateOptions(line.gst_rate).map((r) => <option key={r} value={r}>{r}%</option>)}
@@ -567,13 +567,13 @@ export function SalesDebitNoteEditor({
                       </td>
                       {showCess && (
                         <>
-                          <td className="py-1.5 px-1">
+                          <td data-label="Cess %" className="py-1.5 px-1">
                             <input type="number" min="0" step="0.01" value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                           </td>
-                          <td className="py-1.5 px-1">
+                          <td data-label="Cess/unit" className="py-1.5 px-1">
                             <input type="number" min="0" step="0.01" value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
                               placeholder="0.00" aria-label={`Line ${idx + 1} compensation cess per unit`}
@@ -581,8 +581,8 @@ export function SalesDebitNoteEditor({
                           </td>
                         </>
                       )}
-                      <td className="py-1.5 px-2 text-right font-mono text-ps-body">{g.grand_total_paise > 0 ? fmt(g.grand_total_paise) : "—"}</td>
-                      <td className="py-1.5">
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmt(g.grand_total_paise) : "—"}</span></td>
+                      <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
@@ -595,7 +595,7 @@ export function SalesDebitNoteEditor({
               </tbody>
             </table>
           </div>
-          <button type="button" onClick={addLine} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed">
+          <button type="button" onClick={addLine} className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
             <Plus size={13} /> Add line
           </button>
           </fieldset>

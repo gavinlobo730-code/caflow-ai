@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { LIST_EDGE, ROW_MENU_GAP, ROW_MENU_ROOM, listPosition, rowMenuPosition, type RowMenuPlace } from "./rowMenuPosition.ts";
+import { LIST_EDGE, ROW_MENU_GAP, ROW_MENU_ROOM, listPosition, listWidth, rowMenuPosition, type RowMenuPlace } from "./rowMenuPosition.ts";
 
 const VIEW = { width: 1440, height: 900 };
 
@@ -81,4 +81,24 @@ test("the shared picker places its list through listPosition and nowhere by hand
   const text = fs.readFileSync(path.join(root, "components", "ui", "combobox.tsx"), "utf8");
   assert.match(text, /listPosition\(/, "the combobox no longer places its list through listPosition");
   assert.doesNotMatch(text, /top:\s*r\.bottom\s*\+/, "the combobox places its list under the box by hand again");
+});
+
+test("a picker's list is never wider than a phone's window, and a laptop's list keeps its width", () => {
+  // The wide list is 416 pixels; a 360-pixel phone gives it 344, a 390-pixel one 374.
+  assert.equal(listWidth(278, 416, 360), 360 - 2 * LIST_EDGE);
+  assert.equal(listWidth(308, 416, 390), 390 - 2 * LIST_EDGE);
+  // On a laptop nothing changes: the minimum, or the box when the box is wider.
+  assert.equal(listWidth(120, 416, 1024), 416);
+  assert.equal(listWidth(500, 256, 1440), 500);
+  assert.equal(listWidth(120, 256, 1440), 256);
+  // And the capped list, placed by listPosition, sits wholly inside the window.
+  const w = listWidth(278, 416, 360);
+  const place = listPosition({ top: 300, bottom: 336, left: 41 }, w, { width: 360, height: 800 }, 448);
+  assert.ok(place.left >= LIST_EDGE && place.left + w <= 360 - LIST_EDGE, `list runs from ${place.left} to ${place.left + w}`);
+});
+
+test("the shared picker sizes its list through listWidth", () => {
+  const root = path.join(import.meta.dirname, "..", "..");
+  const text = fs.readFileSync(path.join(root, "components", "ui", "combobox.tsx"), "utf8");
+  assert.match(text, /listWidth\(r\.width, DENSITY_MIN_WIDTH_PX\[panelDensity\], window\.innerWidth\)/, "the combobox no longer caps its list at the window's width");
 });

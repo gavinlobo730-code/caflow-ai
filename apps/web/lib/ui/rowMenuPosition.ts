@@ -54,6 +54,16 @@ export function listPosition(
   return { bottom: viewport.height - rect.top + ROW_MENU_GAP, left, maxHeight: Math.max(0, rect.top - ROW_MENU_GAP - LIST_EDGE) };
 }
 
+/**
+ * How wide a picker's list is: as wide as its box, or the list's own minimum if the box is narrower, and never wider than the window
+ * less a margin on each side (POST-B-280). The wide list (416 pixels, for a code search) is wider than a 360- or 390-pixel phone, so
+ * on a phone it ran off the window's right edge and the end of every row was cut off. On a laptop the window is always wider than the
+ * list, so the cap never applies there.
+ */
+export function listWidth(boxWidth: number, minWidth: number, viewportWidth: number): number {
+  return Math.min(Math.max(boxWidth, minWidth), Math.max(0, viewportWidth - 2 * LIST_EDGE));
+}
+
 /** The same, read off the click's button and the window. */
 export function rowMenuAt(e: { currentTarget: EventTarget }, width: number): RowMenuPlace {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect();

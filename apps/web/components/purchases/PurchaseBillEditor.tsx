@@ -1586,7 +1586,7 @@ export function PurchaseBillEditor({
               through any wrapper markup. */}
           <fieldset disabled={isLocked} className="border-0 p-0 m-0 min-w-0">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs min-w-[860px]">
+            <table className="ps-stack w-full text-xs min-w-[860px]">
               <thead>
                 <tr className="border-b border-ps-border text-ps-hint">
                   <th className="pb-2 text-left font-semibold w-36">Product/Service *</th>
@@ -1617,7 +1617,7 @@ export function PurchaseBillEditor({
                   const invalid = !isLocked && attempted && !isValidBillLine(line) && (line.description.trim() || line.rate || line.hsn_sac);
                   return (
                     <tr key={line._k} className={invalid ? "bg-state-problem-surface/40" : undefined}>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Product/Service *" data-stack="wide" className="py-1.5 pr-2">
                         <ServiceCataloguePicker clientId={clientId} value={line.product} onPick={(item) => onPickProduct(idx, item)} size="sm" ariaLabel={`Line ${idx + 1} product or service`} />
                         {/* HSN-based catalogue hints (see matchLinesByHsn) — only
                             relevant right after AI extraction; a manually-added
@@ -1646,7 +1646,7 @@ export function PurchaseBillEditor({
                           <p className="mt-1 text-3xs text-state-ready">✓ Auto-linked from catalogue</p>
                         )}
                       </td>
-                      <td className="py-1.5 pr-2">
+                      <td data-label="Description" data-stack="wide" className="py-1.5 pr-2">
                         <input data-cell="description" value={line.description} onChange={(e) => setLine(idx, { description: e.target.value })} placeholder="Item description" aria-label={`Line ${idx + 1} description`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-xs" />
                         {/* CGST ACT §17(5), UNDER THE DESCRIPTION AND NOT IN A
@@ -1705,12 +1705,12 @@ export function PurchaseBillEditor({
                           </>
                         )}
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="HSN/SAC" className="py-1.5 px-1">
                         <HsnLookup clientId={clientId} value={line.hsn_sac} onChange={(v) => setLine(idx, { hsn_sac: v })}
                           onPick={(p) => { if (p.gst_rate_bps != null) setLine(idx, { gst_rate: p.gst_rate_bps / 100 }); }}
                           size="sm" chrome="plain" placeholder="Set HSN/SAC" ariaLabel="HSN or SAC code" />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Expense Account" className="py-1.5 px-1">
                         <AccountLookup accounts={accounts} recent={recentAccounts} value={line.expense_account_id} onChange={(id) => setLine(idx, { expense_account_id: id })} size="sm" placeholder="— Account —" ariaLabel="Expense account" />
                         {/* ai-23. A PROPOSAL from this supplier's earlier bills,
                             with its evidence, shown only while the account is
@@ -1733,13 +1733,13 @@ export function PurchaseBillEditor({
                           );
                         })()}
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Qty" className="py-1.5 px-1">
                         <input data-cell="qty" type="number" min="0" step="0.001" value={line.qty} onChange={(e) => setLine(idx, { qty: e.target.value })} aria-label={`Line ${idx + 1} quantity`}
                           placeholder={unreadOn(line, "quantity") ? "?" : undefined}
                           title={unreadOn(line, "quantity") ? NOT_STATED_TITLE : undefined}
                           className={`w-full px-2 py-1 border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs ${unreadOn(line, "quantity") ? UNREAD_CLASS : "border-ps-border"}`} />
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="Unit" className="py-1.5 px-1">
                         <select value={unreadOn(line, "unit") ? "" : (line.unit || "")} onChange={(e) => setLine(idx, { unit: e.target.value })} aria-label={`Line ${idx + 1} unit`}
                           title={unreadOn(line, "unit")
                             ? (line.unitAsPrinted
@@ -1751,7 +1751,7 @@ export function PurchaseBillEditor({
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label={`Rate (${isForeign ? currency : "₹"})`} className="py-1.5 px-1">
                         <div className="flex items-center gap-1">
                           <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
                             title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
@@ -1764,13 +1764,13 @@ export function PurchaseBillEditor({
                             <button type="button" onClick={() => setInclusiveFor(line._k)} tabIndex={-1}
                               aria-label={`Line ${idx + 1}: work out the rate from a price including GST`}
                               title="Work out the rate from a price including GST" data-inclusive-open=""
-                              className="shrink-0 rounded p-1 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
+                              className="shrink-0 rounded p-1 max-lg:p-1.5 text-ps-hint hover:bg-ps-bg hover:text-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand">
                               <Calculator size={13} aria-hidden />
                             </button>
                           )}
                         </div>
                       </td>
-                      <td className="py-1.5 px-1">
+                      <td data-label="GST %" className="py-1.5 px-1">
                         <select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
                           title={unreadOn(line, "gst_rate") ? NOT_STATED_TITLE : undefined}
                           className={`w-full px-1 py-1 border rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-brand text-xs ${unreadOn(line, "gst_rate") ? UNREAD_CLASS : "border-ps-border"}`}>
@@ -1780,14 +1780,14 @@ export function PurchaseBillEditor({
                       </td>
                       {showCess && (
                         <>
-                          <td className="py-1.5 px-1">
+                          <td data-label="Cess %" className="py-1.5 px-1">
                             <input data-cell="cessPercent" type="number" min="0" step="0.01"
                               value={line.cessPercent ?? ""}
                               onChange={(e) => setLine(idx, { cessPercent: e.target.value })}
                               placeholder="0" aria-label={`Line ${idx + 1} compensation cess percent`}
                               className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
                           </td>
-                          <td className="py-1.5 px-1">
+                          <td data-label="Cess/unit" className="py-1.5 px-1">
                             <input data-cell="cessPerUnit" type="number" min="0" step="0.01"
                               value={line.cessPerUnit ?? ""}
                               onChange={(e) => setLine(idx, { cessPerUnit: e.target.value })}
@@ -1796,8 +1796,8 @@ export function PurchaseBillEditor({
                           </td>
                         </>
                       )}
-                      <td className="py-1.5 px-2 text-right font-mono text-ps-body">{g.grand_total_paise > 0 ? fmtAmt(g.grand_total_paise) : "—"}</td>
-                      <td className="py-1.5">
+                      <td data-label="Amount" className="py-1.5 px-2 text-right text-ps-body"><span className="block font-mono">{g.grand_total_paise > 0 ? fmtAmt(g.grand_total_paise) : "—"}</span></td>
+                      <td data-stack="remove" className="py-1.5">
                         {lines.length > 1 && (
                           <button onClick={() => removeLine(idx)} className="text-ps-disabled hover:text-state-problem" aria-label="Remove line">
                             <Trash2 size={13} />
@@ -1811,7 +1811,7 @@ export function PurchaseBillEditor({
             </table>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1">
-            <button type="button" onClick={addLine} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed">
+            <button type="button" onClick={addLine} className="inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:text-blue-700 disabled:opacity-40 disabled:cursor-not-allowed max-lg:py-1.5">
               <Plus size={13} /> Add line
             </button>
             {!isLocked && <span className="text-3xs text-ps-hint print:hidden">Ctrl+D (⌘D on a Mac) copies the line you are on.</span>}

@@ -4,7 +4,7 @@ import { Check, ChevronsUpDown, Loader2, Plus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCombobox } from "@/lib/combobox/useCombobox";
 import type { ComboboxCore } from "@/lib/combobox/types";
-import { listPosition, type ListPlace } from "@/lib/ui/rowMenuPosition";
+import { listPosition, listWidth, type ListPlace } from "@/lib/ui/rowMenuPosition";
 
 /**
  * Shared searchable combobox — a drop-in, accessible replacement for a long
@@ -310,7 +310,7 @@ function ComboboxInner<T>(props: ComboboxProps<T>, ref: React.ForwardedRef<Combo
   const updateCoords = React.useCallback(() => {
     const r = wrapRef.current?.getBoundingClientRect();
     if (!r) return;
-    const width = Math.max(r.width, DENSITY_MIN_WIDTH_PX[panelDensity]);
+    const width = listWidth(r.width, DENSITY_MIN_WIDTH_PX[panelDensity], window.innerWidth);
     const room = DENSITY_LIST_MAX_PX[panelDensity] + (plain ? PLAIN_SEARCH_PX : 0);
     setCoords({ ...listPosition(r, width, { width: window.innerWidth, height: window.innerHeight }, room), width });
   }, [panelDensity, plain]);
