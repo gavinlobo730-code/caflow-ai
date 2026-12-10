@@ -335,9 +335,9 @@ export default function HealthPage() {
             <p className="text-xs text-ps-hint mt-1">Avg Score</p>
           </CardContent>
         </Card>
-        <FigureTile label={`Critical (${gradeRangeLabel("Critical")})`} value={criticalCount} tone="problem" />
-        <FigureTile label={`At Risk (${gradeRangeLabel("At Risk")})`} value={atRiskCount} tone="attention" />
-        <FigureTile label={`Healthy (${gradeRangeLabel("Healthy")})`} value={healthyCount} tone="ready" />
+        <FigureTile label={<>Critical ({gradeRangeLabel("Critical")})</>} value={criticalCount} tone="problem" />
+        <FigureTile label={<>At Risk ({gradeRangeLabel("At Risk")})</>} value={atRiskCount} tone="attention" />
+        <FigureTile label={<>Healthy ({gradeRangeLabel("Healthy")})</>} value={healthyCount} tone="ready" />
       </div>
 
       {/* Score distribution bar chart */}
