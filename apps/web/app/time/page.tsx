@@ -305,7 +305,7 @@ export default function TimeTrackingPage() {
               <Plus size={14} /> Manual Entry
             </Button>
             {!isRunning && (
-              <Button size="sm" onClick={() => setShowStart(true)} className="gap-1.5 bg-green-700 hover:bg-green-800">
+              <Button size="sm" onClick={() => setShowStart(true)} className="gap-1.5 bg-state-ready hover:bg-state-ready/90">
                 <Play size={14} /> Start Timer
               </Button>
             )}
@@ -351,12 +351,12 @@ export default function TimeTrackingPage() {
       {(tab === "mine" || !canSeeBilling) && (<>
       {/* Live Timer */}
       {isRunning && runningEntry && (
-        <Card className="border-green-200 bg-green-50">
+        <Card className="border-state-ready-border bg-state-ready-surface">
           <CardContent className="py-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse" />
+              <div className="w-3 h-3 rounded-full bg-state-ready-solid animate-pulse" />
               <div>
-                <p className="text-sm font-semibold text-green-800">Timer Running</p>
+                <p className="text-sm font-semibold text-state-ready">Timer Running</p>
                 <p className="text-xs text-state-ready">
                   {runningEntry.client_id ? (clientMap.get(runningEntry.client_id) ?? "Unknown client") : "No client"}
                   {runningEntry.description ? ` — ${runningEntry.description}` : ""}
@@ -364,12 +364,12 @@ export default function TimeTrackingPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <span className="font-mono text-2xl font-bold text-green-800">{formatElapsed(elapsed)}</span>
+              <span className="font-mono text-2xl font-bold text-state-ready">{formatElapsed(elapsed)}</span>
               <Button
                 size="sm"
                 variant="outline"
                 onClick={handleStopTimer}
-                className="gap-1.5 border-green-400 text-green-700 hover:bg-green-100"
+                className="gap-1.5 border-state-ready text-state-ready hover:bg-state-ready-hover"
               >
                 <Square size={13} /> Stop
               </Button>
@@ -457,7 +457,7 @@ export default function TimeTrackingPage() {
         <Card>
           <CardContent className="py-4">
             <p className="text-xs text-ps-label">Billable Hours</p>
-            <p className="text-2xl font-bold text-blue-600 mt-1" data-testid="time-billable">{summary ? formatDuration(summary.billable_minutes) : "—"}</p>
+            <p className="text-2xl font-bold text-brand mt-1" data-testid="time-billable">{summary ? formatDuration(summary.billable_minutes) : "—"}</p>
             <p className="text-xs text-ps-hint">
               {summary && summary.total_minutes > 0 ? `${Math.round((summary.billable_minutes / summary.total_minutes) * 100)}% of total` : "—"}
             </p>
@@ -542,11 +542,11 @@ export default function TimeTrackingPage() {
                 <div key={e.id} className="flex items-center gap-4 px-5 py-3 hover:bg-ps-bg">
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-gray-800 truncate">
+                      <span className="text-sm font-medium text-ps-ink truncate">
                         {e.client_id ? (clientMap.get(e.client_id) ?? "Unknown") : "No client"}
                       </span>
                       {e.is_billable ? (
-                        <Badge className="text-3xs px-1.5 py-0 bg-green-100 text-green-700">Billable</Badge>
+                        <Badge className="text-3xs px-1.5 py-0 bg-brand-surface text-brand">Billable</Badge>
                       ) : (
                         <Badge className="text-3xs px-1.5 py-0 bg-ps-muted text-ps-label">Non-billable</Badge>
                       )}
@@ -561,7 +561,7 @@ export default function TimeTrackingPage() {
                   </div>
                   <div className="text-right shrink-0 flex items-center gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-gray-800">
+                      <p className="text-sm font-semibold text-ps-ink">
                         {e.duration_minutes ? formatDuration(e.duration_minutes) : "—"}
                       </p>
                       {/* What the SERVER says this time is worth. It used to be multiplied
@@ -654,7 +654,7 @@ export default function TimeTrackingPage() {
                 size="sm"
                 onClick={handleStartTimer}
                 disabled={starting}
-                className="bg-green-700 hover:bg-green-800 gap-1.5"
+                className="bg-state-ready hover:bg-state-ready/90 gap-1.5"
               >
                 {starting ? <Loader2 className="animate-spin" size={13} /> : <Play size={13} />}
                 Start

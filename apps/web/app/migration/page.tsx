@@ -555,8 +555,8 @@ export default function MigrationPage() {
       </div>
 
       <div className="flex items-center gap-2 bg-state-attention-surface border border-state-attention-border rounded-xl px-4 py-2.5">
-        <AlertTriangle size={13} className="text-amber-600 flex-shrink-0" />
-        <p className="text-xs text-amber-800 font-medium">
+        <AlertTriangle size={13} className="text-state-attention flex-shrink-0" />
+        <p className="text-xs text-state-attention font-medium">
           Always run dry-run first. Review preview before importing. Rollback available if needed.
         </p>
       </div>
@@ -689,8 +689,8 @@ export default function MigrationPage() {
               {(preview.withheld_identifiers ?? []).length > 0 && (
                 <div className="bg-state-attention-surface border border-state-attention-border rounded-lg p-3 space-y-2">
                   <div className="flex items-center gap-2">
-                    <AlertTriangle size={13} className="text-amber-600 shrink-0" />
-                    <p className="text-xs font-medium text-amber-900">
+                    <AlertTriangle size={13} className="text-state-attention shrink-0" />
+                    <p className="text-xs font-medium text-ps-ink">
                       {preview.withheld_identifiers!.length} part
                       {preview.withheld_identifiers!.length === 1 ? "y" : "ies"} will
                       be imported without an identifier
@@ -698,11 +698,11 @@ export default function MigrationPage() {
                   </div>
                   <ul className="space-y-1.5 max-h-56 overflow-y-auto">
                     {preview.withheld_identifiers!.map((w, i) => (
-                      <li key={i} className="text-3xs text-amber-900">
+                      <li key={i} className="text-3xs text-ps-ink">
                         <span className="font-medium">{w.name || "(unnamed)"}</span>
                         <span className="text-state-attention"> · {w.item_type}</span>
                         {w.reasons.map((r, j) => (
-                          <p key={j} className="text-amber-800 pl-2">{r}</p>
+                          <p key={j} className="text-state-attention pl-2">{r}</p>
                         ))}
                       </li>
                     ))}
@@ -731,7 +731,7 @@ export default function MigrationPage() {
                 </p>
               }>
                 <button onClick={handleImport} disabled={working || (preview.error_count > 0 && !isDryRun)}
-                  className={`text-xs px-4 py-2 text-white rounded-lg disabled:opacity-50 flex items-center gap-1 ${isDryRun ? "bg-brand hover:bg-brand-dark" : "bg-red-600 hover:bg-red-700"}`}>
+                  className={`text-xs px-4 py-2 text-white rounded-lg disabled:opacity-50 flex items-center gap-1 ${isDryRun ? "bg-brand hover:bg-brand-dark" : "bg-state-problem hover:bg-state-problem/90"}`}>
                   {working && <Loader2 size={10} className="animate-spin" />}
                   {isDryRun ? "Run Dry Run →" : "Execute Import →"}
                 </button>
@@ -763,13 +763,13 @@ export default function MigrationPage() {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-center gap-2 bg-green-50 border border-green-100 rounded-lg p-4">
-                  <CheckCircle size={16} className="text-green-500" />
+                <div className="flex items-center gap-2 bg-state-ready-surface border border-state-ready-border rounded-lg p-4">
+                  <CheckCircle size={16} className="text-state-ready" />
                   <div>
-                    <p className="text-xs font-semibold text-green-800">
+                    <p className="text-xs font-semibold text-state-ready">
                       {importResult.is_dry_run ? "Dry Run Completed" : "Import Completed"}
                     </p>
-                    <p className="text-3xs text-green-600">
+                    <p className="text-3xs text-state-ready">
                       {importResult.imported ?? 0} imported · {importResult.failed ?? 0} failed
                       {importResult.skipped !== undefined && ` · ${importResult.skipped} skipped`}
                     </p>
@@ -789,7 +789,7 @@ export default function MigrationPage() {
               {importResult.is_dry_run && (
                 <Can resource="accounting" action="approve">
                   <button onClick={() => { setIsDryRun(false); setStep("preview"); }}
-                    className="text-xs px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    className="text-xs px-4 py-2 bg-state-problem text-white rounded-lg hover:bg-state-problem/90">
                     Proceed with Live Import →
                   </button>
                 </Can>
@@ -805,7 +805,7 @@ export default function MigrationPage() {
         <div role="alert" className="bg-state-problem-surface border border-state-problem-border rounded-lg px-4 py-3 flex items-start gap-2 text-xs text-state-problem">
           <AlertTriangle size={14} className="shrink-0 mt-0.5" />
           <span className="flex-1">{error}</span>
-          <button onClick={() => setError(null)} className="text-red-400 hover:text-red-600">Dismiss</button>
+          <button onClick={() => setError(null)} className="text-state-problem hover:text-ps-ink">Dismiss</button>
         </div>
       )}
 
@@ -813,8 +813,8 @@ export default function MigrationPage() {
       {loading ? (
         <TransactionListSkeleton rows={3} />
       ) : loadFailed ? (
-        <div className="bg-white rounded-xl border border-red-100 text-center py-16 space-y-2">
-          <Database size={28} className="text-red-200 mx-auto" />
+        <div className="bg-white rounded-xl border border-state-problem-border text-center py-16 space-y-2">
+          <Database size={28} className="text-ps-border-strong mx-auto" />
           <p className="text-sm text-ps-label">Couldn&apos;t load your migration jobs.</p>
           <button onClick={load} className="text-xs text-link hover:underline">Try again</button>
         </div>
@@ -839,7 +839,7 @@ export default function MigrationPage() {
               onClick={() => resumeJob(j)}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); resumeJob(j); } }}
               className="bg-white border border-ps-border rounded-xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-brand/40 focus:outline-none focus:ring-2 focus:ring-brand">
-              <Database size={16} className="text-blue-500 flex-shrink-0" />
+              <Database size={16} className="text-brand flex-shrink-0" />
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-ps-ink">{j.name}</p>
                 <p className="text-3xs text-ps-hint">
@@ -865,7 +865,7 @@ export default function MigrationPage() {
                   not be reached. */}
               {j.status === "completed" && !j.is_dry_run && j.imported_items > 0 && (
                 <button onClick={(e) => { e.stopPropagation(); rollback(j); }} disabled={busyJob === j.id}
-                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-red-600 hover:bg-red-50 disabled:opacity-40 flex-shrink-0">
+                  className="text-3xs px-2 py-1 rounded-lg border border-ps-border text-state-problem hover:bg-state-problem-surface disabled:opacity-40 flex-shrink-0">
                   {busyJob === j.id ? "Rolling back…" : "Roll back"}
                 </button>
               )}

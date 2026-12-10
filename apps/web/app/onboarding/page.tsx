@@ -240,7 +240,7 @@ function Field<T extends Record<string, string>>({
         placeholder={placeholder}
         maxLength={maxLength}
         className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${
-          errors[field] ? "border-red-400 bg-state-problem-surface" : "border-ps-border"
+          errors[field] ? "border-state-problem bg-state-problem-surface" : "border-ps-border"
         }`}
       />
       {hint && !errors[field] && <p className="text-xs text-ps-hint mt-1">{hint}</p>}
@@ -274,7 +274,7 @@ function ProgressBar({ step }: { step: number }) {
                 </div>
                 <span
                   className={`text-sm font-medium hidden sm:block ${
-                    active ? "text-blue-700" : done ? "text-ps-body" : "text-ps-hint"
+                    active ? "text-brand" : done ? "text-ps-body" : "text-ps-hint"
                   }`}
                 >
                   {s.label}
@@ -811,7 +811,7 @@ export default function OnboardingPage() {
                 {linkSending ? "Sending…" : linkWait > 0 ? `Email me a new link (wait ${linkWait}s)` : "Email me a new link"}
               </Button>
               {linkNote && (
-                <p role={linkNote.tone === "problem" ? "alert" : "status"} className={`text-xs ${linkNote.tone === "problem" ? "text-state-problem" : "text-green-700"}`}>
+                <p role={linkNote.tone === "problem" ? "alert" : "status"} className={`text-xs ${linkNote.tone === "problem" ? "text-state-problem" : "text-state-ready"}`}>
                   {linkNote.text}
                 </p>
               )}
@@ -892,7 +892,7 @@ export default function OnboardingPage() {
         {error && <Callout tone="problem">{error}</Callout>}
 
         {provisionNote && (
-          <div className="mb-4 px-4 py-3 bg-state-attention-surface border border-state-attention-border rounded-lg text-sm text-amber-800">
+          <div className="mb-4 px-4 py-3 bg-state-attention-surface border border-state-attention-border rounded-lg text-sm text-state-attention">
             {provisionNote}
           </div>
         )}
@@ -901,7 +901,7 @@ export default function OnboardingPage() {
         {step === 1 && (
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <KeyRound size={18} className="text-blue-600" />
+              <KeyRound size={18} className="text-brand" />
               <h2 className="text-base font-semibold text-ps-ink">Create your password</h2>
             </div>
             <p className="text-sm text-ps-label mb-5">
@@ -931,7 +931,7 @@ export default function OnboardingPage() {
                     onChange={(e) => setPw(e.target.value)}
                     placeholder="Create a password"
                     autoComplete="new-password"
-                    className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-red-400 bg-state-problem-surface" : "border-ps-border"}`}
+                    className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 pr-10 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
                   />
                   <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-3 top-1/2 -translate-y-1/2 text-ps-hint hover:text-ps-label">
                     {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -946,18 +946,18 @@ export default function OnboardingPage() {
                   onChange={(e) => setPw2(e.target.value)}
                   placeholder="Re-enter your password"
                   autoComplete="new-password"
-                  className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-red-400 bg-state-problem-surface" : "border-ps-border"}`}
+                  className={`w-full text-sm text-ps-ink border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-brand bg-ps-bg ${pwError ? "border-state-problem bg-state-problem-surface" : "border-ps-border"}`}
                 />
               </div>
               {pwError && <p className="text-xs text-state-problem">{pwError}</p>}
               {pwSet && (
-                <div className="flex items-center gap-2 text-sm text-green-700"><CheckCircle size={15} /> Password set</div>
+                <div className="flex items-center gap-2 text-sm text-state-ready"><CheckCircle size={15} /> Password set</div>
               )}
 
               {needsReauth && (
-                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg space-y-3">
-                  <p className="text-sm font-medium text-blue-900">Check your email for a verification code</p>
-                  <p className="text-sm text-blue-700">
+                <div className="p-4 bg-brand-surface border border-brand-light rounded-lg space-y-3">
+                  <p className="text-sm font-medium text-ps-ink">Check your email for a verification code</p>
+                  <p className="text-sm text-ps-body">
                     We sent an 8-digit code to <span className="font-medium">{user?.email}</span>. Enter it below to set your password.
                   </p>
                   <input aria-label="Email verification code"
@@ -968,7 +968,7 @@ export default function OnboardingPage() {
                     onChange={(e) => { setReauthError(null); setReauthOtp(e.target.value.replace(/\D/g, "")); }}
                     placeholder="8-digit code"
                     autoComplete="one-time-code"
-                    className="w-full text-sm border border-blue-300 rounded-lg px-3 py-2 tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-brand bg-white"
+                    className="w-full text-sm border border-brand-light rounded-lg px-3 py-2 tracking-widest text-center focus:outline-none focus:ring-2 focus:ring-brand bg-white"
                   />
                   {reauthError && <p className="text-xs text-state-problem">{reauthError}</p>}
                   <div className="flex items-center gap-3">
@@ -1017,7 +1017,7 @@ export default function OnboardingPage() {
         {step === 2 && (
           <div>
             <div className="flex items-center gap-2 mb-5">
-              <Building2 size={18} className="text-blue-600" />
+              <Building2 size={18} className="text-brand" />
               <h2 className="text-base font-semibold text-ps-ink">Firm Profile</h2>
             </div>
 
@@ -1139,7 +1139,7 @@ export default function OnboardingPage() {
         {step === 3 && (
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Hash size={18} className="text-violet-600" />
+              <Hash size={18} className="text-brand" />
               <h2 className="text-base font-semibold text-ps-ink">Import your HSN/SAC library</h2>
             </div>
             <p className="text-sm text-ps-label mb-5">
@@ -1148,7 +1148,7 @@ export default function OnboardingPage() {
             </p>
 
             {hsnAddedCount > 0 && (
-              <div className="mb-4 flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2 text-sm text-emerald-700">
+              <div className="mb-4 flex items-center gap-2 rounded-lg bg-state-ready-surface border border-state-ready-border px-3 py-2 text-sm text-state-ready">
                 <CheckCircle size={15} /> {hsnAddedCount} code{hsnAddedCount === 1 ? "" : "s"} in your library so far.
               </div>
             )}
@@ -1157,9 +1157,9 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => setHsnQuickAddOpen(true)}
-                className="flex items-start gap-3 rounded-xl border border-ps-border p-4 text-left hover:border-violet-300 hover:bg-violet-50/30 transition-colors"
+                className="flex items-start gap-3 rounded-xl border border-ps-border p-4 text-left hover:border-brand-light hover:bg-brand-surface transition-colors"
               >
-                <Plus size={18} className="text-violet-600 shrink-0 mt-0.5" />
+                <Plus size={18} className="text-brand shrink-0 mt-0.5" />
                 <span>
                   <span className="block text-sm font-medium text-ps-ink">Add codes one at a time</span>
                   <span className="block text-xs text-ps-hint mt-0.5">Quick for a handful of codes you already know.</span>
@@ -1168,9 +1168,9 @@ export default function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => setHsnImportOpen(true)}
-                className="flex items-start gap-3 rounded-xl border border-ps-border p-4 text-left hover:border-violet-300 hover:bg-violet-50/30 transition-colors"
+                className="flex items-start gap-3 rounded-xl border border-ps-border p-4 text-left hover:border-brand-light hover:bg-brand-surface transition-colors"
               >
-                <Upload size={18} className="text-violet-600 shrink-0 mt-0.5" />
+                <Upload size={18} className="text-brand shrink-0 mt-0.5" />
                 <span>
                   <span className="block text-sm font-medium text-ps-ink">Import a list</span>
                   <span className="block text-xs text-ps-hint mt-0.5">Download a blank template, fill it from your own records, upload it back.</span>
@@ -1182,7 +1182,7 @@ export default function OnboardingPage() {
               href={GST_PORTAL_HSN_SEARCH_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-3 inline-flex items-center gap-1.5 text-xs text-ps-label hover:text-violet-700 transition-colors"
+              className="mt-3 inline-flex items-center gap-1.5 text-xs text-ps-label hover:text-link transition-colors"
             >
               <ExternalLink size={12} /> Get the official HSN/SAC list from the GST portal
             </a>

@@ -97,20 +97,6 @@ function docTypeLabel(value: string): string {
   return DOCUMENT_TYPES.find((t) => t.value === value)?.label ?? value;
 }
 
-function docTypeBadgeColor(value: string): string {
-  const map: Record<string, string> = {
-    FORM16: "bg-blue-100 text-blue-700",
-    GST_INVOICE: "bg-green-100 text-green-700",
-    BANK_STATEMENT: "bg-yellow-100 text-yellow-700",
-    AIS: "bg-purple-100 text-purple-700",
-    FORM26AS: "bg-blue-50 text-blue-600",
-    TDS_CERTIFICATE: "bg-purple-100 text-purple-700",
-    RENTAL_AGREEMENT: "bg-state-attention-surface text-state-attention",
-    CAPITAL_GAINS_STATEMENT: "bg-state-problem-surface text-state-problem",
-    OTHER: "bg-ps-muted text-ps-label",
-  };
-  return map[value] ?? "bg-ps-muted text-ps-label";
-}
 
 // ─── Upload Modal ─────────────────────────────────────────────────────────────
 
@@ -173,7 +159,7 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
         <button
           onClick={onClose}
           disabled={uploading}
-          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50"
+          className="rounded-lg border border-ps-border-strong px-4 py-2 text-sm font-medium text-ps-body hover:bg-ps-bg disabled:opacity-50"
         >
           Cancel
         </button>
@@ -223,7 +209,7 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
         <select aria-label="Document type"
           value={docType}
           onChange={(e) => setDocType(e.target.value as DocTypeValue)}
-          className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm outline-none focus:border-brand"
+          className="w-full rounded-lg border border-ps-border-strong px-3 py-2 text-sm outline-none focus:border-brand"
           disabled={uploading}
         >
           {DOCUMENT_TYPES.map((t) => (
@@ -252,8 +238,8 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
           onClick={() => !uploading && fileRef.current?.click()}
           className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 transition-colors ${
             file
-              ? "border-blue-400 bg-blue-50"
-              : "border-ps-border hover:border-blue-300 hover:bg-ps-bg"
+              ? "border-brand bg-brand-surface"
+              : "border-ps-border hover:border-brand-light hover:bg-ps-bg"
           } ${uploading ? "pointer-events-none opacity-60" : ""}`}
         >
           <input aria-label="File to upload"
@@ -265,8 +251,8 @@ function UploadModal({ clients, onClose, onUploaded }: UploadModalProps) {
           />
           {file ? (
             <>
-              <FileText className="h-6 w-6 text-blue-500" />
-              <p className="text-sm font-medium text-blue-700">{file.name}</p>
+              <FileText className="h-6 w-6 text-brand" />
+              <p className="text-sm font-medium text-brand">{file.name}</p>
               <p className="text-xs text-ps-label">{formatBytes(file.size)}</p>
             </>
           ) : (
@@ -418,8 +404,10 @@ export default function DocumentsPage() {
     {
       key: "document_type", header: "Type", accessor: (d) => docTypeLabel(d.document_type),
       sortable: true,
+      // A document's type is a category, not a state: one quiet chip for every type. The eight colours this used to carry made a
+      // capital-gains statement red and a rental agreement amber, as if each were a fault.
       render: (d) => (
-        <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${docTypeBadgeColor(d.document_type)}`}>
+        <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-ps-muted text-ps-body">
           {docTypeLabel(d.document_type)}
         </span>
       ),
@@ -528,7 +516,7 @@ export default function DocumentsPage() {
               onClick={() => handleDelete(doc)}
               disabled={deleting === doc.id}
               title="Delete"
-              className="rounded p-1.5 text-ps-hint hover:bg-state-problem-hover hover:text-red-600 disabled:opacity-40"
+              className="rounded p-1.5 text-ps-hint hover:bg-state-problem-hover hover:text-state-problem disabled:opacity-40"
             >
               {deleting === doc.id ? (
                 <Loader2 size={15} className="animate-spin" />
