@@ -16,9 +16,15 @@ import { PageHeader } from "@/components/ui/page-header";
 export default function MovedToClientWorkspace({
   feature,
   tab,
+  section = "Accounting",
+  note = "Each client's figures are worked out by the server from that client's own books; the firm's own books are the practice client.",
 }: {
   feature: string;
   tab?: string;
+  /** The client section the feature is a tab of (POST-A-678 moved MSME §43B(h) to Purchases). */
+  section?: string;
+  /** What the client's copy does, said after the way to it. */
+  note?: string;
 }) {
   return (
     <div className="p-4 sm:p-6 max-w-2xl mx-auto space-y-6">
@@ -34,9 +40,7 @@ export default function MovedToClientWorkspace({
         <div className="space-y-1.5">
           <h2 className="text-sm font-semibold text-ps-ink">{feature} moved to the client workspace</h2>
           <p className="text-xs text-ps-hint max-w-md mx-auto">
-            Accounting now runs through each client&apos;s workspace{tab ? ` → Accounting → ${tab}` : " → Accounting"},
-            powered entirely by the backend reporting engine. The firm&apos;s own books appear there
-            as the practice client — no separate firm-level path.
+            Open a client, then {section}{tab ? `, then ${tab}` : ""}. {note}
           </p>
         </div>
         <Link

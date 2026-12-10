@@ -16,7 +16,9 @@
  */
 
 /** The fixed addresses drawn in the My practice frame: the address itself and everything under it. */
-export const PRACTICE_PREFIXES: readonly string[] = ["/practice", "/billing", "/accounting/receivables"];
+// `/accounting/retainer` joined on 11-12-2026 (POST-A-678, the owner's decision of 7-12-2026): the retainers are the practice's own
+// billing schedules, on the same Partner-only billing endpoints as Billing Schedules, at the address they already had.
+export const PRACTICE_PREFIXES: readonly string[] = ["/practice", "/billing", "/accounting/receivables", "/accounting/retainer"];
 
 function withoutTrailingSlash(path: string): string {
   return path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
@@ -55,6 +57,7 @@ export const PRACTICE_SECTIONS: readonly PracticeSection[] = [
   { id: "earlier-bills", label: "Earlier fee bills",     href: "/billing/" },
   // What is still owed on those earlier bills, by age. The practice's receivables on the new engine are AR Aging above.
   { id: "earlier-receivables", label: "Earlier fee receivables", href: "/accounting/receivables/" },
+  { id: "retainers",     label: "Retainers",             href: "/accounting/retainer/" },
 ];
 
 export interface PeopleSection extends PracticeSection {

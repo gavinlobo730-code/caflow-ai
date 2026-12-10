@@ -352,7 +352,7 @@ const DRIVEN: Record<string, string[]> = {
   // The eleventh slice (5-11-2026): the two recurring templates, the trial-balance import and a payment to a vendor.
   "components/purchases/RecurringBills.tsx": ["#rec-bill-start", "#rec-bill-end"],
   "components/accounting/RecurringJournals.tsx": ["#rj-start", "#rj-end"],
-  "app/accounting/trial-balance-import/page.tsx": ["#tb-opening-date"],
+  "components/accounting/TrialBalanceImport.tsx": ["#tb-opening-date"],
   "components/purchases/PurchasePayments.tsx": ["#vendor-payment-date"],
   "components/purchases/PurchaseVendors.tsx": ["#no-pe-on"],
   // The twelfth slice (5-11-2026): the filing prompts that record a return as filed and lock its period, the loan-claim date and a year-end adjustment.

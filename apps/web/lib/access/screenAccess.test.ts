@@ -40,9 +40,12 @@ test("an address is opened by its AREA's rule and then its own: a screen is neve
   const noBooks = mayOpen("/accounting/banking", holding(["client:read"]));
   assert.deepEqual([noBooks.allowed, noBooks.byArea, noBooks.area, noBooks.ask], [false, true, "accounting", ["accounting", "read"]]);
   // The area is theirs and the screen asks something more.
-  const noBilling = mayOpen("/accounting/retainer", holding(["accounting:read"]));
-  assert.deepEqual([noBilling.allowed, noBilling.byArea, noBilling.ask], [false, false, ["billing", "read"]]);
-  assert.equal(mayOpen("/accounting/retainer", holding(["accounting:read", "billing:read"])).allowed, true);
+  const noApprove = mayOpen("/accounting/lock-year", holding(["accounting:read"]));
+  assert.deepEqual([noApprove.allowed, noApprove.byArea, noApprove.ask], [false, false, ["accounting", "approve"]]);
+  assert.equal(mayOpen("/accounting/lock-year", holding(["accounting:read", "accounting:approve"])).allowed, true);
+  // The retainers are My practice's since POST-A-678, so the practice's Partner-only rule decides, before any tick.
+  const retainers = mayOpen("/accounting/retainer", holding(["accounting:read", "billing:read"]));
+  assert.deepEqual([retainers.allowed, retainers.area, retainers.partnerOnly], [false, "practice", true]);
   // A screen with no rule of its own is its area's.
   assert.equal(mayOpen("/accounting/budget", holding(["accounting:read"])).allowed, true);
   assert.equal(mayOpen("/relationships/explorer", holding(["client:read"])).allowed, true);

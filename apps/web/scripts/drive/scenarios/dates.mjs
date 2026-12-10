@@ -1603,8 +1603,9 @@ async function openTrialBalanceImport(env) {
   stub.route({ method: "POST", re: /api\/accounting\/trial-balance\/import$/, reply: (_req, raw) => ok({
     posted: true, journal_entry_id: "j-tb", opening_date: JSON.parse(raw).opening_date ?? "2026-04-01", accounts: 2, adjustment_lines: 2,
     total_debit_paise: 10000000, total_credit_paise: 10000000 }) });
-  await page.goto(`${env.base}/accounting/trial-balance-import/`, { waitUntil: "networkidle" });
-  await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders Pvt Ltd");
+  // A client's Accounting > Opening Balances, where the importer lives since POST-A-678 (it was a firm page with a client picker).
+  await page.goto(env.at("/accounting/?tab=opening-balances"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Import a trial balance", exact: true }).click();
   await page.locator('input[aria-label="Trial balance CSV file to upload"]').setInputFiles({
     name: "tb.csv", mimeType: "text/csv", buffer: Buffer.from("Account name,Debit,Credit\nCash at bank,100000,\nShare capital,,100000\n") });
   await page.getByRole("button", { name: "Next: Review", exact: true }).click();
@@ -2704,7 +2705,7 @@ const EDITORS = [
     save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
   },
   {
-    id: "trial-balance-import-opening-date", title: "Accounting > Trial balance import: the opening date the balances are posted as at", open: openTrialBalanceImport,
+    id: "trial-balance-import-opening-date", title: "A client's Accounting > Opening Balances > Import a trial balance: the opening date the balances are posted as at", open: openTrialBalanceImport,
     fields: [{ box: (p) => p.locator("#tb-opening-date"), label: "Opening date", key: "opening_date", full: "01/04/2026", iso: "2026-04-01" }],
     save: (p) => p.getByRole("button", { name: /^Import \d+ Accounts$/ }), write: /api\/accounting\/trial-balance\/import$/,
   },

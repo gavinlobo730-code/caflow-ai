@@ -76,3 +76,54 @@ test("the firm no longer offers Budget vs Actuals, and its old address says wher
   assert.match(read("app/accounting/budget/page.tsx"),
     /<MovedToClientWorkspace feature="Budget vs Actuals" tab="Budget vs Actuals" \/>/);
 });
+
+test("the §43B(h) working is a tab of the client's Purchases, offered only to someone whose computation it is", () => {
+  // It reads the client's purchase ledger, so it sits with the bills, not in the firm's Accounting.
+  const page = read("app/clients/[id]/purchases/page.tsx");
+  assert.match(page, /\{ id: "msme", label: "MSME §43B\(h\)", requires: \["income_tax", "compute"\] \}/);
+  assert.match(page, /TABS\.filter\(\(t\) => !t\.requires \|\| !tabsResolved \|\| tabsCan\(t\.requires\[0\], t\.requires\[1\]\)\)/,
+    "a person the working's read would refuse is still offered the tab");
+  assert.match(page, /<Msme43bh clientId=\{clientId\} financialYear=\{financialYear\} onFinancialYearChange=\{setFinancialYear\} \/>/);
+  assert.doesNotMatch(read("components/panels/AccountingPanel.tsx"), /href: "\/accounting\/msme-tracker"/);
+  assert.doesNotMatch(read("app/accounting/page.tsx"), /href: "\/accounting\/msme-tracker"/);
+  assert.doesNotMatch(read("lib/navigation/screens.ts"), /firm\("\/accounting\/msme-tracker"/);
+  assert.match(read("lib/navigation/screens.ts"), /client\("purchases", "Purchases", "Client", \[[^\]]*"43bh"/);
+  assert.match(read("app/accounting/msme-tracker/page.tsx"),
+    /<MovedToClientWorkspace feature="MSME §43B\(h\)" section="Purchases" tab="MSME §43B\(h\)" \/>/);
+});
+
+test("a company's Schedule III statements are a view of its Reports, drawn by the firm page's component for that client", () => {
+  const reports = read("app/clients/[id]/reports/page.tsx");
+  assert.match(reports, /if \(view === "schedule-iii"\) return <ScheduleIIIView clientId=\{clientId\} \/>;/);
+  assert.match(reports, /usesScheduleIII\(entity\.entityType\) \? \(\s*<ScheduleIIIStatements clientId=\{clientId\} \/>/,
+    "the view draws Schedule III for a client it does not bind");
+  const src = read("components/accounting/ScheduleIIIStatements.tsx");
+  assert.match(src, /export default function ScheduleIIIStatements\(\{ clientId: fixedClientId \}: \{ clientId\?: string \} = \{\}\)/);
+  assert.match(src, /useState<string>\(fixedClientId \?\? "all"\)/);
+  assert.match(src, /\{!inClient && \(<div>\s*<label className="block text-xs text-ps-label mb-1">Client<\/label>/,
+    "inside a client the statements still offer a client picker");
+  assert.match(src, /if \(inClient\) return;/, "inside a client the statements still read the firm's client list");
+  // The firm page stays for the firm's other clients and its all-clients view.
+  assert.match(read("app/accounting/schedule-iii/page.tsx"), /return <ScheduleIIIStatements \/>;/);
+});
+
+test("a trial balance is imported from the client's Opening Balances, for that client, by someone who may write the books", () => {
+  const tab = read("components/accounting/OpeningBalancesTab.tsx");
+  assert.match(tab, /const canImportTb = !permsResolved \|\| can\("accounting", "write"\);/);
+  assert.match(tab, /\{showTb && canImportTb && \(\s*<div[^>]*>\s*<TrialBalanceImport clientId=\{clientId\} \/>/);
+  const importer = read("components/accounting/TrialBalanceImport.tsx");
+  assert.match(importer, /export default function TrialBalanceImport\(\{ clientId: selectedClientId \}: \{ clientId: string \}\)/);
+  assert.doesNotMatch(importer, /ClientLookup|useClientPicker/, "the importer still chooses its own client");
+  assert.doesNotMatch(read("components/panels/AccountingPanel.tsx"), /href: "\/accounting\/trial-balance-import"/);
+  assert.doesNotMatch(read("app/accounting/page.tsx"), /href: "\/accounting\/trial-balance-import"/);
+  assert.match(read("app/accounting/trial-balance-import/page.tsx"), /<MovedToClientWorkspace feature="Trial Balance Import" tab="Opening Balances"/);
+});
+
+test("the retainers are the practice's own billing, so they are in My practice at the address they had", () => {
+  assert.match(read("components/panels/PracticePanel.tsx"), /\{ label: "Retainers",\s+href: "\/accounting\/retainer",/);
+  assert.doesNotMatch(read("components/panels/AccountingPanel.tsx"), /href: "\/accounting\/retainer"/);
+  assert.doesNotMatch(read("app/accounting/page.tsx"), /href: "\/accounting\/retainer"/);
+  assert.match(read("lib/workspace/practiceWorkspace.ts"), /PRACTICE_PREFIXES: readonly string\[\] = \[[^\]]*"\/accounting\/retainer"\]/);
+  assert.match(read("lib/workspace/routeOwnership.ts"), /pathname\.startsWith\("\/accounting\/retainer"\)\) return "practice";/);
+  assert.match(read("app/accounting/retainer/page.tsx"), /back=\{\{ href: "\/practice", label: "My practice" \}\}/);
+});

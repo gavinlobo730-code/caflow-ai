@@ -125,11 +125,11 @@ test("the Shared Reports list reads its error and says it", () => {
 });
 
 test("the four client pickers read the pager's error, and three of them say it", () => {
-  for (const rel of ["app/payroll/declarations/page.tsx", "app/payroll/statutory/page.tsx", "app/accounting/schedule-iii/page.tsx", "app/accounting/receivables/page.tsx"]) {
+  for (const rel of ["app/payroll/declarations/page.tsx", "app/payroll/statutory/page.tsx", "components/accounting/ScheduleIIIStatements.tsx", "app/accounting/receivables/page.tsx"]) {
     const src = read(rel);
     assert.match(src, /if \((error|readError)\) throw (error|readError);/, `${rel} drops the pager's error again`);
   }
-  for (const rel of ["app/payroll/declarations/page.tsx", "app/payroll/statutory/page.tsx", "app/accounting/schedule-iii/page.tsx"]) {
+  for (const rel of ["app/payroll/declarations/page.tsx", "app/payroll/statutory/page.tsx", "components/accounting/ScheduleIIIStatements.tsx"]) {
     const src = read(rel);
     assert.match(src, /setClientsFailed\(true\)/, `${rel} does not say a client list that could not be read`);
     assert.match(src, /CLIENT_LIST_UNREAD/);

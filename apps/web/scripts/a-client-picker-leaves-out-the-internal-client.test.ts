@@ -169,7 +169,7 @@ const NAMED_SCREENS = [
   "app/gst/gstr3b/page.tsx",
   "components/accounting/LoansAndDeposits.tsx",
   "app/accounting/receivables/page.tsx",
-  "app/accounting/schedule-iii/page.tsx",
+  "components/accounting/ScheduleIIIStatements.tsx",
 ];
 // app/notifications/whatsapp/page.tsx is the eleventh: it reads through getClients() now,
 // which carries the filter, so it has no direct read to assert here (asserted separately).

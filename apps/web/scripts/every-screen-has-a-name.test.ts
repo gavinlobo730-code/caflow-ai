@@ -103,7 +103,9 @@ test("a client screen without a client resolves to nothing, not to a broken path
 test("the statutory vocabulary is what finds these screens", () => {
   // The whole reason for `synonyms`: none of these words is in its route.
   const cases: [string, string][] = [
-    ["43bh", "MSME payments"],
+    // §43B(h) is a tab of the client's Purchases since POST-A-678, so a CA
+    // inside a client who types the section is taken there.
+    ["43bh", "Purchases"],
     ["gstr1", "GSTR-1"],
     ["24q", "TDS returns"],
     ["44ab", "Tax audit"],
@@ -113,7 +115,7 @@ test("the statutory vocabulary is what finds these screens", () => {
     ["12bb", "Investment declarations"],
   ];
   for (const [typed, expected] of cases) {
-    const hits = matchScreens(typed, null).map((s) => s.name);
+    const hits = [...matchScreens(typed, null), ...matchScreens(typed, "abc")].map((s) => s.name);
     assert.ok(hits.includes(expected),
       `typing "${typed}" should find "${expected}" — got ${JSON.stringify(hits)}`);
   }

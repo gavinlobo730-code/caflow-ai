@@ -32,7 +32,7 @@ test("an empty search is every group, and a search keeps only the reports with e
   assert.deepEqual(searchGroups(REPORT_GROUPS, "   "), REPORT_GROUPS);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "gstr-3b")), ["gstr3b"]);
   // A description counts as well as a name: the analysis and the export both work from the balance sheet.
-  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "BALANCE sheet")), ["bs", "statement-analysis", "export-share"]);
+  assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "BALANCE sheet")), ["bs", "schedule-iii", "statement-analysis", "export-share"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "debtors")), ["ar-ageing", "customer-statements"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "pdc")), ["pdc-received", "pdc-issued"]);
   assert.deepEqual(ids(searchGroups(REPORT_GROUPS, "ageing payables")), ["ap-ageing"]);
@@ -47,7 +47,16 @@ test("a group's heading finds its reports, and a statute finds the report it gov
 test("the foreign-currency report is listed only for a client with those books switched on", () => {
   assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("fx"));
   assert.ok(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true })).includes("fx"));
-  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).length, ids(REPORT_GROUPS).length - 1);
+  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).length, ids(REPORT_GROUPS).length - 1);
+});
+
+test("the Schedule III statements are listed only for a Companies Act company, and not before that is known", () => {
+  // Schedule III binds companies (Companies Act 2013 §129(1)); offering it as a firm's or a proprietor's format would
+  // claim a layout that does not bind them, the claim the year-end screens already gate.
+  assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("schedule-iii"));
+  assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: false })).includes("schedule-iii"));
+  assert.ok(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).includes("schedule-iii"));
+  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true, company: false })).length, ids(REPORT_GROUPS).length - 1);
 });
 
 test("the starred reports come back in the directory's order, and a star toggles", () => {

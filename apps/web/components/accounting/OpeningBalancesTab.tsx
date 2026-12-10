@@ -43,6 +43,8 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { usePermissions } from "@/lib/auth/AuthContext";
+import TrialBalanceImport from "@/components/accounting/TrialBalanceImport";
 
 type Kind = "receivable" | "payable";
 type Msg = { type: "ok" | "err"; text: string } | null;
@@ -74,6 +76,11 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
   // The spreadsheet import (accounting-05). A trading client has hundreds of open
   // bills, and one drawer per bill is a week of typing.
   const [showImport, setShowImport] = useState(false);
+  // The trial-balance importer posts this client's opening journal (POST-A-678: it was a firm page with a client picker).
+  // Offered to someone who may write the books, which is what its import asks (screenAccess: accounting, write).
+  const { can, resolved: permsResolved } = usePermissions();
+  const canImportTb = !permsResolved || can("accounting", "write");
+  const [showTb, setShowTb] = useState(false);
   const [form, setForm] = useState(BLANK);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -248,7 +255,13 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
             balance the ledger already has.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {canImportTb && (
+            <button type="button" onClick={() => setShowTb((v) => !v)} aria-expanded={showTb}
+              className="px-3 py-1.5 text-xs border border-ps-border text-ps-body rounded-lg hover:bg-ps-bg flex items-center gap-1.5">
+              <Upload size={13} /> {showTb ? "Close the trial balance import" : "Import a trial balance"}
+            </button>
+          )}
           <button onClick={() => setShowImport(true)} disabled={busy}
             className="px-3 py-1.5 text-xs border border-ps-border text-ps-body rounded-lg hover:bg-ps-bg disabled:opacity-50 flex items-center gap-1.5">
             <Upload size={13} /> Import from CSV / Excel
@@ -259,6 +272,12 @@ export default function OpeningBalancesTab({ clientId }: { clientId: string }) {
           </button>
         </div>
       </div>
+
+      {showTb && canImportTb && (
+        <div className="rounded-lg border border-ps-border bg-white p-4">
+          <TrialBalanceImport clientId={clientId} />
+        </div>
+      )}
 
       <div className="inline-flex rounded-lg bg-ps-muted p-0.5">
         {(["receivable", "payable"] as Kind[]).map((k) => (

@@ -31,7 +31,7 @@ const code = (src: string) =>
      .replace(/\/\*[\s\S]*?\*\//g, " ")
      .replace(/^\s*\/\/.*$/gm, " ");
 
-const PAGE = code(read("app/accounting/msme-tracker/page.tsx"));
+const PAGE = code(read("components/tax/Msme43bh.tsx"));
 
 test("the screen no longer writes the hand-keyed side table", () => {
   assert.doesNotMatch(PAGE, /msme_payments/,
@@ -116,12 +116,21 @@ test("the caveats travel with the figure", () => {
 });
 
 test("the financial year comes from the clock", () => {
-  assert.match(PAGE, /financialYearChoicesAround\(\)/);
+  // It is the year the client's Purchases shows (POST-A-678), which starts at the current year by the clock.
+  assert.match(code(read("app/clients/[id]/purchases/page.tsx")), /useState\(getCurrentFinancialYear\(\)\)/);
+  assert.match(PAGE, /financialYear: fy, onFinancialYearChange: setFy/);
   assert.doesNotMatch(PAGE, /const FY_OPTIONS/);
 });
 
-test("it is per client, and says why when none is picked", () => {
-  assert.match(PAGE, /§43B\(h\) is a figure in one client&apos;s tax computation/);
+test("it is per client: a tab of the client's Purchases, never a firm page with a picker", () => {
+  // §43B(h) is a figure in one client's tax computation, so since POST-A-678
+  // it is drawn for the client whose Purchases are open and the old firm
+  // address only says where it went.
+  assert.match(PAGE, /export default function Msme43bh\(\{ clientId, financialYear: fy, onFinancialYearChange: setFy \}: \{\s*clientId: string;/);
+  assert.doesNotMatch(PAGE, /getClients|ClientLookup|<select[^>]*client/i);
+  const purchases = code(read("app/clients/[id]/purchases/page.tsx"));
+  assert.match(purchases, /<Msme43bh clientId=\{clientId\} financialYear=\{financialYear\} onFinancialYearChange=\{setFinancialYear\} \/>/);
+  assert.match(code(read("app/accounting/msme-tracker/page.tsx")), /<MovedToClientWorkspace\b/);
 });
 
 test("the export carries the working, not a re-keyed list", () => {

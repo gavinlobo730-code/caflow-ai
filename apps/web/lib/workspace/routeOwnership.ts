@@ -85,6 +85,8 @@ export function getActiveWorkspaceForPathname(pathname: string): WorkspaceId | n
   // Asked BEFORE the `/accounting` prefix below, which would otherwise take it: the ageing of the practice's earlier fee
   // bills is a My practice screen at an address it has had since it was on the Accounting menu (POST-B-193).
   if (pathname.startsWith("/accounting/receivables")) return "practice";
+  // The same for the retainers, the practice's own billing schedules, since POST-A-678 (11-12-2026).
+  if (pathname.startsWith("/accounting/retainer")) return "practice";
 
   if (
     pathname.startsWith("/accounting") ||

@@ -344,7 +344,7 @@ type How = "page" | "region" | "statement" | "unreachable";
 const PRINT_SITES: Record<string, { count: number; how: How; reason: string }> = {
   "app/reports/page.tsx": { count: 1, how: "page",
     reason: "the generated report is the page; its controls and the card header are print:hidden, each report carries its own title" },
-  "app/accounting/schedule-iii/page.tsx": { count: 1, how: "page",
+  "components/accounting/ScheduleIIIStatements.tsx": { count: 1, how: "page",
     reason: "the statements are the page; a print-only heading names the client and the year" },
   "app/clients/[id]/tax/filing/page.tsx": { count: 1, how: "region",
     reason: "prints the keying sheet only (data-print-scope), under the client's name" },

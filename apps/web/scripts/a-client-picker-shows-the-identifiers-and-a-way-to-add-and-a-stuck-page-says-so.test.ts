@@ -32,7 +32,7 @@ test("the switcher shows each client's PAN and GSTIN, searches them, and lists t
 });
 
 test("the two firm-level pickers that read `id, client_name` now read the PAN and the GSTIN the lookup shows", () => {
-  for (const f of ["app/accounting/receivables/page.tsx", "app/accounting/schedule-iii/page.tsx"]) {
+  for (const f of ["app/accounting/receivables/page.tsx", "components/accounting/ScheduleIIIStatements.tsx"]) {
     const s = read(f);
     assert.match(s, /\.select\("id, client_name, pan, gstin"\)/, `${f} reads the identifiers`);
     assert.doesNotMatch(s, /\.from\("clients"\)\s*\.select\("id, client_name"\)/, `${f} no longer reads the name alone`);

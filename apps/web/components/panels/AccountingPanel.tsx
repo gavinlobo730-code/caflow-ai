@@ -12,11 +12,8 @@ import {
   LayoutDashboard,
   Users,
   Landmark,
-  FileText,
-  IndianRupee,
   RefreshCw,
   ClipboardCheck,
-  Scale,
   Lock,
   Landmark as LandmarkIcon,
   ShoppingCart,
@@ -121,14 +118,9 @@ export const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
       // 21-11-2026 with Fee Billing (POST-B-193): the firm's own billing and what it is owed are in My practice, where the
       // page is now listed as Earlier fee receivables.
       { label: "Loans & FD", href: "/accounting/loans", icon: Landmark },
-      // income_tax.py msme_section_43bh → rbac("income_tax", "compute").
-      { label: "MSME §43B(h)", href: "/accounting/msme-tracker", icon: FileText,
-        requires: ["income_tax", "compute"] },
+      // "MSME §43B(h)" left on 11-12-2026 (POST-A-678): it is a tab of the client's Purchases, where its ledger is.
       // "Budget vs Actuals" left on 11-12-2026 (POST-A-678): it is a tab of the client's Accounting, where its one client is.
-      // billing.py is Partner-only throughout ("exposes fee economics"); the
-      // retainer screen's first call is api.billing.listSchedules.
-      { label: "Retainers", href: "/accounting/retainer", icon: IndianRupee,
-        requires: ["billing", "read"] },
+      // "Retainers" left on 11-12-2026 (POST-A-678): they are the practice's own billing schedules, so they are in My practice.
       // recurring_journals.py list → rbac("accounting", "read").
       { label: "Recurring Journals", href: "/accounting/recurring", icon: RefreshCw,
         requires: ["accounting", "read"] },
@@ -166,11 +158,7 @@ export const NAV_GROUPS: Array<{ heading: string | null; items: NavItem[] }> = [
       // accounting.py get_schedule_iii → rbac("accounting", "read").
       { label: "Schedule III Statements", href: "/accounting/schedule-iii", icon: ClipboardCheck,
         requires: ["accounting", "read"] },
-      // accounting.py import_trial_balance_endpoint → rbac("accounting", "write").
-      // The call is on submit rather than on load, so the gate is the write one:
-      // a Reviewer offered this link could only fill the form in and be refused.
-      { label: "Trial Balance Import", href: "/accounting/trial-balance-import", icon: Scale,
-        requires: ["accounting", "write"] },
+      // "Trial Balance Import" left on 11-12-2026 (POST-A-678): it is a button on the client's Opening Balances.
       // accounting.py set_year_lock → rbac("accounting", "approve").
       { label: "Lock Financial Year", href: "/accounting/lock-year", icon: Lock,
         requires: ["accounting", "approve"] },

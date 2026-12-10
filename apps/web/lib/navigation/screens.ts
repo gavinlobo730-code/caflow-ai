@@ -2,8 +2,8 @@
  * Every screen in this product, named the way a CA would look for it.
  *
  * WHY A HAND-WRITTEN INVENTORY AND NOT THE ROUTE TABLE. The route is the worst
- * possible name. `/accounting/msme-tracker` is the §43B(h) screen and nobody
- * types "tracker"; `/settings/statutory-values` is where the PT slabs live and
+ * possible name. The §43B(h) working was `/accounting/msme-tracker` and nobody
+ * typed "tracker"; `/settings/statutory-values` is where the PT slabs live and
  * nobody types "values". A CA types the FORM NUMBER, the SECTION, or the word
  * their firm has always used — "gstr1", "24Q", "43bh", "26AS", "form 16",
  * "BRS", "pass book". Almost none of that appears in a path.
@@ -102,7 +102,6 @@ export const SCREENS: Screen[] = [
   firm("/accounting/coa-import", "Import chart of accounts", "Accounting", ["coa import", "upload coa"]),
   firm("/accounting/loans", "Loans", "Accounting", ["borrowings", "related party loans"]),
   firm("/accounting/lock-year", "Lock financial year", "Accounting", ["close year", "freeze", "year end lock"]),
-  firm("/accounting/msme-tracker", "MSME payments", "Accounting", ["43b(h)", "43bh", "micro small", "msmed", "section 43b"]),
   // The PRACTICE's own fee receivables — what clients owe the CA firm, read
   // off `fee_invoices`. NOT "Receivables" with "debtors" and "ar" beside it:
   // that name sent the Sales hub tile here for a client's CUSTOMER
@@ -127,7 +126,7 @@ export const SCREENS: Screen[] = [
   firm("/accounting/year-end", "Year-end worklist", "Accounting",
     ["finalisation", "which clients", "closing", "statements", "schedule iii"]),
   firm("/accounting/recurring", "Recurring journals", "Accounting", ["repeating entry", "standing journal"]),
-  firm("/accounting/retainer", "Retainers", "Accounting", ["retainer billing", "fixed fee"]),
+  firm("/accounting/retainer", "Retainers", "Practice", ["retainer billing", "fixed fee"]),
   // NOT "Schedule III captions" — that was wrong, and wrong in the way this
   // list exists to prevent. This route renders the STATEMENTS (its own header:
   // "Formats Balance Sheet and P&L as per Companies Act 2013, Schedule III");
@@ -138,7 +137,6 @@ export const SCREENS: Screen[] = [
     ["schedule 3", "balance sheet", "profit and loss", "p&l", "section 129", "statements"]),
   firm("/accounting/schedule-iii-mapping", "Schedule III account mapping", "Accounting", ["map accounts", "schedule 3 mapping"]),
   firm("/accounting/suppliers", "Suppliers (firm)", "Accounting", ["vendors", "creditors"]),
-  firm("/accounting/trial-balance-import", "Import trial balance", "Accounting", ["tb import", "opening tb"]),
 
   // ── GST ───────────────────────────────────────────────────────────────────
   firm("/gst", "GST", "GST", ["goods and services tax"]),
@@ -243,10 +241,11 @@ export const SCREENS: Screen[] = [
   // ── Client workspace ──────────────────────────────────────────────────────
   client("overview", "Overview", "Client", ["summary", "home"]),
   // Budget vs Actuals is a tab here since POST-A-678, so the words a CA types for it find the client's Accounting.
-  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books", "budget vs actual", "variance"]),
+  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books", "budget vs actual", "variance", "import trial balance", "tb import", "opening tb"]),
   client("bank", "Bank", "Client", ["statement", "reconciliation", "brs", "pass book"]),
   client("sales", "Sales", "Client", ["invoices", "customers", "receipts"]),
-  client("purchases", "Purchases", "Client", ["bills", "vendors", "payments"]),
+  // The MSME §43B(h) working is a tab here since POST-A-678, so the words a CA types for it find the client's Purchases.
+  client("purchases", "Purchases", "Client", ["bills", "vendors", "payments", "43b(h)", "43bh", "msme", "micro small", "msmed", "section 43b"]),
   client("inventory", "Inventory", "Client", ["stock", "godown", "batch", "reorder"]),
   client("fixed-assets", "Fixed assets", "Client", ["depreciation", "schedule ii", "wdv", "block"]),
   client("payroll", "Payroll", "Client", ["salary", "pf", "esi", "payslip"]),
@@ -262,7 +261,7 @@ export const SCREENS: Screen[] = [
   client("relationships", "Relationships", "Client", ["group", "related parties"]),
   client("tax", "Income tax", "Client", ["itr", "computation"]),
   client("year-end", "Year end", "Client", ["finalisation", "closing", "statements"]),
-  client("reports", "Reports", "Client", ["statements", "registers"]),
+  client("reports", "Reports", "Client", ["statements", "registers", "schedule iii", "schedule 3"]),
 ];
 
 /**
@@ -327,6 +326,12 @@ export const UNLISTED: Record<string, string> = {
   "/accounting/budget":
     "it only says where Budget vs Actuals went (a tab of the client's Accounting since POST-A-678), for an old link; " +
     "the words a CA types for it are on the client's Accounting above",
+  "/accounting/trial-balance-import":
+    "it only says where Trial Balance Import went (a button on the client's Opening Balances since POST-A-678), for an old link; " +
+    "the words a CA types for it are on the client's Accounting above",
+  "/accounting/msme-tracker":
+    "it only says where MSME §43B(h) went (a tab of the client's Purchases since POST-A-678), for an old link; " +
+    "the words a CA types for it are on the client's Purchases above",
 };
 
 /** Where a screen goes. A client screen needs an open client; without one the
