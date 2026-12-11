@@ -10,7 +10,7 @@ import { FigureTile } from "@/components/ui/figure-tile";
  * - Bulk insert via callback
  */
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import { Download, Upload, AlertCircle, CheckCircle, Plus } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { Button } from "@/components/ui/button";
@@ -65,6 +65,9 @@ export interface ImportResult {
   errors: string[];
   skipped?: number;
   skippedDetail?: string[];
+  /** Things the import did that the person should read but that are not errors, such as a rate worked back from a price
+   *  including GST that no rate reaches exactly (POST-A-587). */
+  notes?: string[];
 }
 
 /**
@@ -120,6 +123,9 @@ interface Props {
    *  speaks of a customer list because that is the importer that wrote it; an
    *  importer of something else says what it skipped. */
   skippedHeading?: string;
+  /** A choice the importer offers before the file is read, drawn in the upload step (POST-A-587: whether the file's rates
+   *  include GST). The importer keeps the value; this only places it. */
+  uploadOptions?: ReactNode;
 }
 
 /** Distinct, non-blank values per resolver's column that fail isKnown, in
@@ -143,7 +149,7 @@ function computeMissing(
     .filter((g) => g.missing.length > 0);
 }
 
-export default function CsvImportModal({ title, columns, templateFilename, onImport, onClose, validateRow, resolvers, skippedHeading }: Props) {
+export default function CsvImportModal({ title, columns, templateFilename, onImport, onClose, validateRow, resolvers, skippedHeading, uploadOptions }: Props) {
   const [step, setStep] = useState<"upload" | "resolve" | "preview" | "importing" | "done">("upload");
   const { flight } = useSingleFlight();
   const [rows, setRows] = useState<ParsedRow[]>([]);
@@ -356,6 +362,7 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
           {/* Step 1 — Upload */}
           {step === "upload" && (
             <div className="space-y-4">
+              {uploadOptions}
               {/* Template download */}
               <div className="bg-brand-surface border border-brand-light rounded-xl p-4 flex items-start gap-3">
                 <Download className="w-4 h-4 text-brand shrink-0 mt-0.5" />
@@ -582,6 +589,15 @@ export default function CsvImportModal({ title, columns, templateFilename, onImp
                   </p>
                   {result.skippedDetail.map((s, i) => (
                     <p key={i} className="text-xs text-state-attention">{s}</p>
+                  ))}
+                </div>
+              )}
+
+              {result.notes && result.notes.length > 0 && (
+                <div className="bg-ps-bg border border-ps-border rounded-xl px-4 py-3 space-y-1 max-h-40 overflow-y-auto" data-import-notes="">
+                  <p className="text-xs font-semibold text-ps-body mb-1">Worth checking:</p>
+                  {result.notes.map((n, i) => (
+                    <p key={i} className="text-xs text-ps-body">{n}</p>
                   ))}
                 </div>
               )}

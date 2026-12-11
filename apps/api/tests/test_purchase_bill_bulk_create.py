@@ -95,7 +95,7 @@ def test_bulk_create_empty_batch(monkeypatch):
     pb, db = _setup(monkeypatch)
     resp = pb.bulk_create_purchase_bills(_BulkPayload([]), CALLER)
     assert resp["success"] is True
-    assert resp["data"] == {"created": [], "errors": [], "skipped": []}
+    assert resp["data"] == {"created": [], "errors": [], "skipped": [], "notes": []}   # notes: POST-A-587
 
 
 def test_bulk_create_skips_duplicate_vendor_bill_no_already_in_db(monkeypatch):

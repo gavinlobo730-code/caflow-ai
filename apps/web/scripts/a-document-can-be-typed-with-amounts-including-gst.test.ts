@@ -71,3 +71,19 @@ test("the switch is not stored: no editor sends it", () => {
     assert.doesNotMatch(src, /amounts_are|amountsAre:/, "the document stores the rate before GST and nothing about how it was typed");
   }
 });
+
+// The imports (POST-A-587 (3)): a choice before the file is read, Before GST by default so every existing file reads as
+// before, sent to the bulk route, whose notes (a line no rate reaches exactly) are shown after the import.
+test("the invoice and bill imports ask whether the file's rates include GST, before GST by default, and show the notes", () => {
+  for (const [file, route, kind] of [["app/clients/[id]/sales/page.tsx", "sales-invoices", "invoice"],
+                                     ["app/clients/[id]/purchases/page.tsx", "purchase-bills", "bill"]] as const) {
+    const src = read(file);
+    assert.match(src, /const \[importRatesIncludeGst, setImportRatesIncludeGst\] = useState\(false\);/, `${file}: the default must be before GST`);
+    assert.match(src, new RegExp(`apiCall\\("/api/${route}/bulk", "POST", \\{ [a-z]+(: [a-z]+)?, rates_include_gst: importRatesIncludeGst \\}`), file);
+    assert.match(src, new RegExp(`uploadOptions=\\{<RatesIncludeGstChoice [^>]*kind="${kind}" />\\}`), file);
+    assert.match(src, /for \(const n of data\.notes \?\? \[\]\) notes\.push\(n\.note\);/, `${file}: the server's notes are not shown`);
+  }
+  const modal = read("components/CsvImportModal.tsx");
+  assert.match(modal, /\{uploadOptions\}/);
+  assert.match(modal, /result\.notes && result\.notes\.length > 0/);
+});

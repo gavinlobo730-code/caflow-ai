@@ -17,6 +17,7 @@ import { bulkStockSentence, issuedMessage, stockEffectSummary } from "@/lib/docu
 import { mapWithConcurrency } from "@/lib/table/concurrency";
 import { CustomerLookup } from "@/components/lookups/CustomerLookup";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
 import type { ImportRow, ReferenceResolver } from "@/components/CsvImportModal";
 import SalesCycleTab from "@/components/sales/SalesCycleTab";
 import OverdueInterestPanel from "@/components/sales/OverdueInterestPanel";
@@ -329,6 +330,8 @@ function SalesInvoices({
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const [showImport, setShowImport] = useState(false);
+  // Whether the file's rates include GST (POST-A-587). Before GST unless the person says otherwise.
+  const [importRatesIncludeGst, setImportRatesIncludeGst] = useState(false);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" | "warning" } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [sendModal, setSendModal] = useState<{ invoice: SalesInvoice; customerEmail: string | null } | null>(null);
@@ -821,18 +824,21 @@ function SalesInvoices({
    * single-create endpoint uses — no parallel invoice logic, just no per-row network
    * round-trip). Returns a per-invoice success/error report.
    */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; notes?: string[] }> {
     const { invoices: built, errors } = buildSalesInvoices(rows, clientId, customers, services);
     if (built.length === 0) return { imported: 0, errors };
     const token = await getAuthToken();
 
     let imported = 0;
-    const result = await apiCall("/api/sales-invoices/bulk", "POST", { invoices: built }, token);
+    const notes: string[] = [];
+    const result = await apiCall("/api/sales-invoices/bulk", "POST", { invoices: built, rates_include_gst: importRatesIncludeGst }, token);
     if (result.success) {
       const data = result.data as {
         created: { invoice_no: string; lines?: unknown[] }[];
         errors: { invoice_no: string; error: string }[];
+        notes?: { invoice_no: string; note: string }[];
       };
+      for (const n of data.notes ?? []) notes.push(n.note);
       for (const inv of data.created) {
         imported += Array.isArray(inv.lines) ? inv.lines.length : 0; // count line-rows so the totals match the upload
       }
@@ -844,7 +850,7 @@ function SalesInvoices({
     }
 
     if (imported > 0) load();
-    return { imported, errors };
+    return { imported, errors, notes };
   }
 
   // "Resolve missing references" step (Sales Invoice Import Alignment) — a row
@@ -1050,6 +1056,7 @@ function SalesInvoices({
           onImport={handleImport}
           onClose={() => setShowImport(false)}
           resolvers={importResolvers}
+          uploadOptions={<RatesIncludeGstChoice id="sales-import-rates" value={importRatesIncludeGst} onChange={setImportRatesIncludeGst} kind="invoice" />}
         />
       )}
 

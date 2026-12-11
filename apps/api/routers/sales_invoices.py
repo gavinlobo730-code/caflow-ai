@@ -1384,6 +1384,9 @@ def _create_invoice_core(data: dict, current_user: dict, bulk_cache: Optional[di
 
 class _BulkInvoicesIn(BaseModel):
     invoices: list[dict]
+    #: The file's rates are the price of one unit INCLUDING GST (POST-A-587 (3)). Off unless the importer says so, so every
+    #: existing file reads exactly as before.
+    rates_include_gst: bool = False
 
 
 class InclusiveRateIn(BaseModel):
@@ -1455,8 +1458,12 @@ def bulk_create_invoices(
     # Parse/validate every row up front so the pre-fetch below only has to
     # cover rows that will actually reach _create_invoice_core.
     parsed: list[tuple[int, str, SalesInvoiceIn]] = []
-    for i, raw in enumerate(items):
-        invoice_no = raw.get("invoice_no", "") if isinstance(raw, dict) else ""
+    # Each rate worked back to the rate before GST by the editors' own rule, before the row is read, when the file's rates
+    # include GST (POST-A-587); otherwise every row passes through as before. Read with a default, so a caller that builds
+    # its own payload object and says nothing (a direct call) means before GST.
+    rows, errors, notes = inclusive_price.prepare_imported_rows(
+        items, rates_include_gst=getattr(payload, "rates_include_gst", False), number_key="invoice_no", label_word="Invoice")
+    for i, invoice_no, raw in rows:
         try:
             parsed.append((i, invoice_no, SalesInvoiceIn(**raw)))
         except PydanticValidationError as e:
@@ -1567,7 +1574,7 @@ def bulk_create_invoices(
                 entity_type="sales_invoice", amount_paise=total,
                 actor_id=current_user.get("auth_user_id"),
             )
-    return api_response(True, {"created": created, "errors": errors})
+    return api_response(True, {"created": created, "errors": errors, "notes": notes})
 
 
 

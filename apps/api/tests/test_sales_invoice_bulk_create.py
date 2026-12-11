@@ -106,7 +106,7 @@ def test_bulk_create_empty_batch(monkeypatch):
     si, db = _setup(monkeypatch)
     resp = si.bulk_create_invoices(_BulkPayload([]), CALLER)
     assert resp["success"] is True
-    assert resp["data"] == {"created": [], "errors": []}
+    assert resp["data"] == {"created": [], "errors": [], "notes": []}   # notes: lines worked back from a price including GST (POST-A-587)
 
 
 def test_bulk_create_prefetches_once_not_per_invoice(monkeypatch):

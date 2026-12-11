@@ -220,3 +220,73 @@ def _sentence(a: InclusiveAnswer, gst_rate_bps: int) -> str:
                     f"{rupee_text(a.discount_paise)} the line is {rupee_text(a.taxable_paise)} and "
                     f"{rupee_text(a.tax_paise)} of GST, {rupee_text(a.total_paise)} in all.")
     return opening
+
+
+# ── An imported document whose rates include GST (POST-A-587 (3)) ─────────────────────────────────────────────────────
+
+def _gst_bps(percent) -> int:
+    """A line's GST rate as typed on an import (a percentage) in basis points, refused where it is not a whole number of them."""
+    try:
+        bps = Decimal(str(percent)) * BPS / 100
+    except (InvalidOperation, ValueError):
+        raise CannotWorkBack("The line's GST rate is not a number.") from None
+    if bps != bps.to_integral_value():
+        raise CannotWorkBack("The line's GST rate is not a whole number of basis points.")
+    return int(bps)
+
+
+def work_back_imported_lines(document: dict, *, label: str) -> tuple[dict, list[str]]:
+    """An imported invoice or bill whose line rates are the price of one unit INCLUDING GST, with each rate worked back to the
+    rate before GST by the rule the editors' route uses (`rate_for_inclusive`, per unit). Returns (the document with its lines'
+    rates before GST, a sentence for each line no rate reaches exactly). Raises `CannotWorkBack`, naming the line, where one
+    cannot be worked back; the caller reports that row and imports the rest.
+
+    A document in a foreign currency, or a bill under reverse charge, is refused: an export or an import of goods carries no
+    GST in its price, and under reverse charge the supplier charges none, the per-line helper's own terms. The document is
+    copied, never changed in place.
+    """
+    if (document.get("currency") or "INR").upper() != "INR":
+        raise CannotWorkBack(f"{label} is in {document.get('currency')}, and a price in a foreign currency carries no GST to "
+                             "work back. Import it with its rates before GST.")
+    if document.get("is_reverse_charge"):
+        raise CannotWorkBack(f"{label} is under reverse charge, so the supplier charged no GST and its rates cannot include "
+                             "any. Import it with its rates before GST.")
+    lines = document.get("lines")
+    if not isinstance(lines, list):
+        return dict(document), []
+    out, notes = [], []
+    for n, line in enumerate(lines, start=1):
+        if not isinstance(line, dict):
+            out.append(line)
+            continue
+        try:
+            answer = rate_for_inclusive(
+                inclusive_paise=line.get("rate_paise"), basis="unit", quantity=line.get("quantity", 1),
+                gst_rate_bps=_gst_bps(line.get("gst_rate_percent", 18)),
+                discount_percent_bps=line.get("discount_percent_bps"), discount_paise=line.get("discount_paise"),
+                has_cess=bool(line.get("cess_rate_bps") or line.get("cess_specific_paise_per_unit")))
+        except CannotWorkBack as exc:
+            raise CannotWorkBack(f"{label}, line {n}: {exc}") from None
+        out.append({**line, "rate_paise": answer.rate_paise})
+        if not answer.exact:
+            notes.append(f"{label}, line {n}: {answer.sentence}")
+    return {**document, "lines": out}, notes
+
+
+def prepare_imported_rows(items: list, *, rates_include_gst: bool, number_key: str,
+                          label_word: str) -> tuple[list[tuple[int, str, object]], list[dict], list[dict]]:
+    """The rows of a bulk import, each with its rates worked back when the file's rates include GST: (index, document number,
+    row) for every row to read, an error per row that could not be worked back, and a note per line no rate reaches exactly.
+    With `rates_include_gst` off every row passes through unchanged, so an existing file reads exactly as before."""
+    rows, errors, notes = [], [], []
+    for i, raw in enumerate(items):
+        number = raw.get(number_key, "") if isinstance(raw, dict) else ""
+        if rates_include_gst and isinstance(raw, dict):
+            try:
+                raw, worked = work_back_imported_lines(raw, label=f"{label_word} {number or i + 1}")
+            except CannotWorkBack as exc:
+                errors.append({"index": i, number_key: number, "error": str(exc)})
+                continue
+            notes.extend({"index": i, number_key: number, "note": w} for w in worked)
+        rows.append((i, number, raw))
+    return rows, errors, notes
