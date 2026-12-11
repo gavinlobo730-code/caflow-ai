@@ -73,3 +73,16 @@ def test_the_rule_sees_the_shape_it_is_about(tmp_path):
     texts = [t for _, t in _strings(probe)]
     assert [bool(OLD_ACT.search(t)) and "before 21-11-2025" not in t for t in texts] == [True, False, False]
     assert [bool(BARE_SECTION.search(t)) for t in texts] == [False, True, False]
+
+
+def test_the_two_bonus_figures_are_the_notified_ones_under_section_26():
+    """POST-A-633: S.O. 4711(E) owes bonus to an employee drawing up to Rs 21,000 a month, and S.O. 4710(E) calculates it as if
+    a wage above Rs 7,000 (or the minimum wage, whichever is higher) were that figure, both under s. 26 of the Code on Wages.
+    The constants are held to the stored notifications, and the reasons a person reads cite both."""
+    from domain.payroll import bonus
+    ceiling = " ".join((SOURCES / "bonus-eligibility-so-4711e-2026-08-25.txt").read_text(encoding="utf-8").split())
+    floor = " ".join((SOURCES / "bonus-calculation-ceiling-so-4710e-2026-08-25.txt").read_text(encoding="utf-8").split())
+    assert "twenty-one thousand rupees" in ceiling and bonus.ELIGIBILITY_CEILING_PAISE == 21_000 * 100
+    assert "seven thousand rupees" in floor and bonus.CALCULATION_FLOOR_PAISE == 7_000 * 100
+    src = (API / "domain" / "payroll" / "bonus.py").read_text(encoding="utf-8")
+    assert "S.O. 4711(E)" in src and "S.O. 4710(E)" in src and "section 26" in src
