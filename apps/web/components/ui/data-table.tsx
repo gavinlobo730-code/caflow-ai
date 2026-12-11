@@ -5,6 +5,7 @@ import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
   ChevronsUpDown,
   Columns3,
   Download,
@@ -21,7 +22,7 @@ import { emptyKind, FILTERED_EMPTY } from "@/lib/table/emptyKind";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { DateInput } from "@/components/ui/date-input";
 import { toCsv } from "@/lib/table/process";
-import { cardTitleKey } from "@/lib/table/cardTitle";
+import { cardRoles, cardTitleKey } from "@/lib/table/cardTitle";
 import { isFromInteractiveControl, rowKeyAction, stepIndex } from "@/lib/table/rowKeyboard";
 import type { BulkAction, Column, FilterDef, SortState } from "@/lib/table/types";
 // The CSV writer MOVED to `lib/export/csv.ts`, which is now the one place a
@@ -306,6 +307,16 @@ export function DataTable<T>({
   const colSpan = t.visibleColumns.length + (hasBulk ? 1 : 0) + (rowActions ? 1 : 0);
   // The column a phone's card is titled with (`table.ps-cards` in globals.css).
   const titleKey = cardTitleKey(t.visibleColumns);
+  // What every other column is on that card: the main figure beside the title, a short line under it, or behind Details
+  // (lib/table/cardTitle's cardRoles; the owner's phone check, 11-12-2026 IST). Rows whose Details are open, by id.
+  const roles = cardRoles(t.visibleColumns);
+  const hasMore = [...roles.values()].includes("more");
+  const [cardsOpen, setCardsOpen] = React.useState<ReadonlySet<string>>(() => new Set());
+  const toggleCard = (id: string) => setCardsOpen((prev) => {
+    const next = new Set(prev);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    return next;
+  });
   const start = page.total === 0 ? 0 : (page.page - 1) * t.prefs.pageSize + 1;
   const end = t.prefs.pageSize <= 0 ? page.total : Math.min(page.page * t.prefs.pageSize, page.total);
 
@@ -358,7 +369,9 @@ export function DataTable<T>({
             you narrow. min-w so it still looks like a field when filters and
             buttons crowd the row on a laptop. */}
         {hasSearch && (
-          <div className="relative min-w-[14rem] flex-1">
+          // On a phone the box may be narrower, so Columns, Export and Refresh (icons only there) share its line (the
+          // owner's phone check, 11-12-2026 IST: the list's controls stacked one under another).
+          <div className="relative min-w-[14rem] flex-1 max-sm:min-w-[9rem]">
             <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-ps-hint" />
             <input
               value={q}
@@ -407,7 +420,7 @@ export function DataTable<T>({
               disabled={page.total === 0 || !!error}
               title="Export the current filtered view to CSV"
             >
-              <Download size={13} /> Export
+              <Download size={13} /> <span className="max-sm:sr-only">Export</span>
             </button>
           )}
           {onRefresh && (
@@ -557,6 +570,7 @@ export function DataTable<T>({
               buttons (`table.ps-cards` in globals.css); the data-* marks say which cell
               is which. Nothing here applies at a wider width. */}
           <table className="w-full text-xs ps-cards"
+            data-compact=""
             data-bulk={hasBulk || undefined}
             data-sortable={t.visibleColumns.some((c) => c.sortable) || undefined}>
             <thead className={cn(stickyHeader && "sticky top-0 z-10", "bg-ps-bg")}>
@@ -622,6 +636,7 @@ export function DataTable<T>({
                 return (
                   <React.Fragment key={id}>
                   <tr
+                    data-open={cardsOpen.has(id) || undefined}
                     ref={lit ? highlightRef : undefined}
                     className={cn("hover:bg-ps-bg", rowClassName?.(row),
                                   sel && "bg-brand-surface", clickable && "cursor-pointer",
@@ -652,10 +667,11 @@ export function DataTable<T>({
                       const content = c.render ? c.render(row) : String(c.accessor(row) ?? "");
                       const href = i === 0 ? rowHref?.(row) : null;
                       const title = c.key === titleKey;
+                      const role = roles.get(c.key);
                       return (
                         <td
                           key={c.key}
-                          data-card={title ? "title" : undefined}
+                          data-card={title ? "title" : role}
                           data-label={title ? undefined : c.header || undefined}
                           className={cn("px-3 py-2 text-ps-body", align(c.align), c.sticky && "sticky left-0 bg-white", c.className)}
                         >
@@ -672,6 +688,16 @@ export function DataTable<T>({
                               {content}
                             </Link>
                           ) : content}
+                          {title && hasMore && (
+                            // A phone's card shows its title, main figure and three details; the rest is one tap away. Below
+                            // 640 pixels only (`sm:hidden`), so a laptop's table has no extra control in it.
+                            <button type="button" className="ps-card-more sm:hidden" aria-expanded={cardsOpen.has(id)}
+                              onClick={(e) => { e.stopPropagation(); toggleCard(id); }}
+                              onKeyDown={(e) => e.stopPropagation()}>
+                              <span className="sr-only">{cardsOpen.has(id) ? "Hide details" : "Show details"}</span>
+                              <ChevronDown size={15} aria-hidden className={cardsOpen.has(id) ? "rotate-180" : undefined} />
+                            </button>
+                          )}
                         </td>
                       );
                     })}
@@ -862,7 +888,7 @@ function ColumnVisibility<T>({
   return (
     <details className="relative">
       <summary className={cn(btn, "cursor-pointer list-none")}>
-        <Columns3 size={13} /> Columns
+        <Columns3 size={13} /> <span className="max-sm:sr-only">Columns</span>
       </summary>
       {/* Under the button's right edge; on a phone, across the window, because right-aligned to a button near the left it opened
           past the window's left edge (POST-A-131). */}

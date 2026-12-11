@@ -278,6 +278,10 @@ body {
   table.ps-cards > thead > tr {
     display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; padding: 0.625rem 0.75rem;
   }
+  /* The sort buttons are one line that slides sideways rather than two or three lines of buttons (the owner's phone check,
+     11-12-2026 IST); a list with a Select all keeps wrapping, so Select all is never slid out of sight. */
+  table.ps-cards:not([data-bulk]) > thead > tr { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; }
+  table.ps-cards:not([data-bulk]) > thead > tr > * { flex-shrink: 0; }
   table.ps-cards[data-sortable] > thead > tr::before {
     content: "Sort by"; margin-right: 0.125rem;
     @apply text-2xs font-semibold text-ps-hint;
@@ -322,6 +326,40 @@ body {
   }
   table.ps-cards > tbody > tr[data-card="detail"] { display: block; padding: 0 0.75rem 0.75rem; }
   table.ps-cards > tbody > tr[data-card="detail"] > td { display: block; padding: 0; }
+
+  /* THE SHARED LIST'S CARD IS TWO SHORT LINES (the owner's phone check, 11-12-2026 IST: a stock register drew each product
+     as a tall card, every column a block of its own, so the list was one long column). `data-compact` is the shared list's
+     (components/ui/data-table); each cell says its place (lib/table/cardTitle's cardRoles): the title and the main figure
+     share the first line, three short "heading value" details make the second, and the rest waits behind the card's
+     Details button. A hand-built `ps-cards` table keeps the grid above. */
+  table.ps-cards[data-compact] > tbody > tr:not([data-card="detail"]) {
+    display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.875rem; row-gap: 0.25rem; padding: 0.625rem 0.75rem;
+  }
+  table.ps-cards[data-compact][data-bulk] > tbody > tr:not([data-card="detail"]) { padding-left: 2.5rem; }
+  table.ps-cards[data-compact] > tbody > tr:not([data-card="detail"])::after { content: ""; order: -1; flex-basis: 100%; height: 0; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="title"] {
+    order: -3; flex: 1 1 0; display: flex; align-items: baseline; gap: 0.375rem; min-width: 0;
+  }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="title"] > :first-child { min-width: 0; overflow-wrap: anywhere; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="lead"] {
+    order: -2; flex: 0 0 auto; max-width: 55%; text-align: right; @apply text-sm font-semibold text-ps-ink;
+  }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="lead"]::before { display: none; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="line"] { flex: 0 1 auto; max-width: 100%; @apply text-xs text-ps-body; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="line"]::before { display: inline; margin: 0 0.25rem 0 0; font-weight: 400; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="more"] { display: none; }
+  table.ps-cards[data-compact] > tbody > tr[data-open] > td[data-card="more"] { display: block; flex: 1 1 40%; min-width: 0; margin-top: 0.25rem; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="tools"] { order: 1; flex: 0 0 auto; margin-left: auto; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="tools"]::before { display: none; }
+  table.ps-cards[data-compact] > tbody > tr > td[data-card="actions"] {
+    flex: 1 0 100%; order: 2; padding-top: 0.25rem; border-top-width: 0;
+  }
+  .ps-card-more {
+    display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem;
+    margin-left: auto; border-radius: 0.375rem; @apply text-ps-label;
+  }
+  .ps-card-more:hover { @apply bg-ps-muted text-ps-ink; }
+  .ps-card-more:focus-visible { outline: 2px solid; @apply outline-brand; }
 }
 @media screen and (min-width: 640px) and (max-width: 1023.98px) {
   table.ps-stack > tbody > tr { grid-template-columns: repeat(4, minmax(0, 1fr)); }
