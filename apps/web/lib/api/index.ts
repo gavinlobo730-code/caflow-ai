@@ -9511,6 +9511,8 @@ export const api = {
       request(`/api/identity/users/${userId}/role`, { method: "PATCH", body: JSON.stringify({ role }) }),
     suspend: (userId: string) => request(`/api/identity/users/${userId}/suspend`, { method: "POST" }),
     reactivate: (userId: string) => request(`/api/identity/users/${userId}/reactivate`, { method: "POST" }),
+    /** Removes a member who never signed in (POST-A-705); the server refuses one who did, in words. */
+    removeNeverJoined: (userId: string) => request(`/api/identity/users/${userId}`, { method: "DELETE" }),
     forceLogout: (userId: string) => request(`/api/identity/users/${userId}/force-logout`, { method: "POST" }),
     forceLogoutAll: () => request("/api/identity/force-logout-all", { method: "POST" }),
     /** The firm's latest login events as a WINDOW (`{events, has_more, limit, max_limit}`; read it through
