@@ -1190,7 +1190,7 @@ a guess to a verified figure.**
 | `domain/tds/section_rates.py` | TDS rates AND per-section thresholds (`LATEST_VERIFIED_TDS_FY`) | Finance Act, and mid-year CBDT notifications |
 | `domain/tds/section_195_rates.py` | §195 rates on payments to non-residents, by NATURE of income, plus the Part II surcharge ladders and cess | Finance Act. FY 2026-27 is read and verified; FY 2025-26 was reconciled only |
 | `domain/income_tax/capital_gains_engine.py` | `CII_BY_FY` + `LATEST_CII_FY` | one CBDT notification, usually around June |
-| `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds and the proviso's ₹10 crore limb (`LATEST_VERIFIED_FY` is `None` — **no year has been confirmed**) | Finance Act |
+| `domain/income_tax/tax_audit.py` | §44AB(a)/(b) thresholds and the proviso's ₹10 crore limb (`LATEST_VERIFIED_FY` is `"2025-26"`, read 12-12-2026; 2026-27, s. 63 of the 2025 Act, is not) | Finance Act |
 
 CII is the odd one out: it is notified *partway through* the year it applies to,
 so at 1 April the entry legitimately does not exist yet. Check again mid-year.

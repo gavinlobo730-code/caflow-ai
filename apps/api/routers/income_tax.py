@@ -229,6 +229,13 @@ class BroughtForwardLossInput(BaseModel):
         return t
 
 
+class MatCreditIn(BaseModel):
+    """One year's credit carried forward under §115JAA, as on 31-03-2026 (POST-A-637)."""
+    amount_paise: int = Field(ge=0)
+    #: The last tax year it may be set off in, as the CA's §115JAA working states it.
+    last_tax_year: FYLabel
+
+
 class ComputeITRRequest(BaseModel):
     # WHO IS BEING ASSESSED.
     #
@@ -293,6 +300,9 @@ class ComputeITRRequest(BaseModel):
     claimed_specified_deduction: bool = False
     # For the fifteen-year expiry of the MAT/AMT credit (§115JAA, §115JD).
     assessment_year_end: Optional[int] = None
+    # Credit carried forward under §115JAA as on 31-03-2026, each with the last tax year it may be set off in, as the
+    # CA's working states it (POST-A-637). Set off from tax year 2026-27 by s. 206(3) or (4) of the 2025 Act.
+    mat_credit_brought_forward: list[MatCreditIn] = []
 
     # THE CLIENT BEING COMPUTED, needed only to name a brought-forward loss by its record (POST-A-073): a record is accepted only if it is
     # THIS client's, so a stale tab or a hand-made request cannot take another client's relief into this computation. Everything else on
@@ -409,6 +419,7 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
         book_profit_paise=req.book_profit_paise,
         claimed_specified_deduction=req.claimed_specified_deduction,
         assessment_year_end=req.assessment_year_end,
+        mat_credit_brought_forward=[c.model_dump() for c in req.mat_credit_brought_forward],
         gross_salary_paise=req.gross_salary_paise,
         other_income_paise=req.other_income_paise,
         house_property_income_paise=req.house_property_income_paise,
@@ -510,6 +521,15 @@ def compute_itr(req: ComputeITRRequest, current_user: dict = Depends(rbac("incom
             "credit_paise": result.minimum_tax_credit_paise,
             "credit_expires_after_ay": result.minimum_tax_credit_expires_after_ay,
             "reasons": result.minimum_tax_reasons,
+            # §115JAA credit brought forward (POST-A-637): set off this year by s. 206(3) of the 2025 Act, carried
+            # forward, or lapsed, with the limb that applied and why. Reduces what is left to pay, not the charge.
+            "brought_forward_credit": {
+                "set_off_paise": result.mat_credit_set_off_paise,
+                "carried_forward_paise": result.mat_credit_carried_forward_paise,
+                "lapsed_paise": result.mat_credit_lapsed_paise,
+                "limb": result.mat_credit_limb,
+                "reasons": result.mat_credit_reasons,
+            },
         },
         "income": {
             "gross_total_paise": result.gross_total_income_paise,

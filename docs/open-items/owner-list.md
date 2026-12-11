@@ -15,6 +15,11 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0s. 12 DECEMBER 2026 (IST): questions for a CA from the hours and days items (nothing is blocked; each is said on the screen meanwhile)
+
+1. **Company MAT credit, the fifteen-year limit** (POST-A-637 built without it). The Income-tax Act 2025's s. 206(3)(b)(iii), as the Finance Act 2026 substituted it, stops the set-off after "the fifteenth tax year immediately succeeding the tax year in which the tax credit first became allowable under section 115JAA". The 1961 Act made the credit allowable in an assessment year. Question for a CA: is that "tax year" the financial year whose profits bore the MAT, or the year matching the assessment year? Meanwhile the CA types the last tax year from their own working and the screen says the product does not convert it.
+2. **Company MAT credit, a company that has not opted** (POST-A-637). s. 206(3) applies "only to" a domestic company that has exercised the option under s. 200(5) or s. 201(2), and the clauses of s. 206(1) that held the old set-off are omitted. Question for a CA: may a domestic company that has not exercised either option set off its credit carried forward under §115JAA from tax year 2026-27, and under what provision? Meanwhile nothing is set off for it and the computation says why.
+
 ## 0r. 11 DECEMBER 2026 (IST): your look on the phone, and what is still yours
 
 1. **Your fourteen points are written down** (the phone item POST-B-280, the reports item POST-A-681 and three new ones); the first batch of fixes is the keyboard, the locked phone, the cut-off boxes, the platform site's sign-in and People, and the GST screen.

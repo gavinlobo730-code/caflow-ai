@@ -25,7 +25,7 @@ const LIMIT = 2000;
 /** The files over the limit on 5-12-2026 and the most lines each may have. Lower an entry when its file shrinks; delete it under 2,000.
  *  (The client Sales screen, 5,308 lines, and the Purchases screen, 4,254, left the list the same day, their later tabs moved out.) */
 const OVER: Record<string, number> = {
-  "app/clients/[id]/tax/computation/page.tsx": 2789,
+  "app/clients/[id]/tax/computation/page.tsx": 2760,
   "components/payroll/PayrollWorkspace.tsx": 2762,
   "components/gst/GstWorkspace.tsx": 2500,
   "components/fixed-assets/FixedAssetsWorkspace.tsx": 2625,

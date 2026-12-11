@@ -76,22 +76,16 @@ _SECTION_115BAC_ASSESSEES = frozenset({
 def _amt_is_disapplied_by_the_new_regime(
     assessee: MinimumTaxAssessee, regime: Regime,
 ) -> bool:
-    """Chapter XII-BA does not apply to a person taxed under §115BAC.
+    """§115JC does not apply to a person taxed under §115BAC(1A): §115JC(5)(ii).
 
-    The EFFECT is settled and universally applied: an assessee on the new
-    regime pays no alternate minimum tax, and earns no §115JD credit for that
-    year either. It is why the regime choice for a professional claiming
-    §10AA, §35AD or a Chapter VI-A Part C deduction is not simply a slab
-    comparison.
-
-    ⚠️ `[S]`-graded on the CITATION, not the effect. The disapplying provision
-    is §115JEE — inserted with a cross-reference to the option under §115BAC —
-    and the Finance Act 2023 restructured §115BAC so that the new regime became
-    the default and the OPTION became the one to leave it (§115BAC(6)). Which
-    sub-section the cross-reference now names could not be read: direct egress
-    is refused at this environment's proxy. So the rule is written as the
-    effect, with the section named and the sub-section deliberately not
-    guessed.
+    READ on 12-12-2026 (IST) in docs/compliance/sources/income-tax/ita-1961-s115JC.txt (POST-A-628): "(5) The
+    provisions of this section shall not apply to a person, where— (i) such person has exercised the option referred
+    to in sub-section (5) of section 115BAC [or 115BAD(5) or 115BAE(5)]; or (ii) income-tax payable in respect of the
+    total income of such person is computed under sub-section (1A) of section 115BAC." So the disapplying provision is
+    §115JC's own sub-section (5), not a sub-section of §115BAC (which the stored text of §115BAC never mentions) and
+    not §115JEE, as this docstring used to guess. An assessee on the new regime pays no alternate minimum tax and earns
+    no §115JD credit for that year. It is why the regime choice for a professional claiming §10AA, §35AD or a Chapter
+    VI-A Part C deduction is not simply a slab comparison.
 
     A firm or LLP is outside §115BAC entirely, so `regime` cannot disapply AMT
     for them however it is set — the safe direction, since it charges the tax
@@ -272,8 +266,8 @@ def compute_amt(
     §115JEE's 20 lakh cushion is available only to an individual, HUF, AOP, BOI
     or artificial juridical person. A firm or LLP has none.
 
-    `regime` — IT-21. §115BAC disapplies the whole of Chapter XII-BA for the
-    assessees it reaches, and this had no way to say so. See
+    `regime` — IT-21. §115JC(5)(ii) disapplies the alternate minimum tax for a
+    person taxed under §115BAC(1A), and this had no way to say so. See
     `_amt_is_disapplied_by_the_new_regime` for the reasoning and its grade;
     the default is "old" because that is the only regime in which AMT can
     arise at all for those assessees, and because a firm or LLP — the only
@@ -294,8 +288,8 @@ def compute_amt(
     if _amt_is_disapplied_by_the_new_regime(assessee, regime):
         return _not_applicable(
             "115JC",
-            "§115BAC's regime disapplies Chapter XII-BA: an assessee taxed "
-            "under it pays no alternate minimum tax, and carries forward no "
+            "§115JC(5) disapplies the alternate minimum tax for an assessee taxed "
+            "under §115BAC(1A): such an assessee pays no alternate minimum tax, and carries forward no "
             "§115JD credit for the year either. Since AY 2024-25 that regime "
             "is the DEFAULT, so this is the ordinary case and the old regime "
             "is what has to be elected. A firm or LLP is unaffected — §115BAC "
@@ -330,7 +324,7 @@ def compute_amt(
     # adjusted total income the difference is 25 percentage points of the tax.
     #
     # NO NEW-REGIME CAP, and that falls out of the branch above rather than
-    # being a second decision: §115BAC disapplies Chapter XII-BA for exactly
+    # being a second decision: §115JC(5) disapplies the minimum tax for exactly
     # the assessees the cap is about, so an individual who reaches this line
     # is on the OLD regime by construction and the full ladder is theirs.
     surcharge_brackets = (
@@ -431,3 +425,124 @@ def apply_minimum_tax(
         credit_generated_paise=credit, credit_expires_after_ay=expiry,
         reasons=tuple(reasons + list(minimum.reasons)),
     )
+
+
+# ── Credit carried forward under the 1961 Act's §115JAA, from tax year 2026-27 (POST-A-637) ─────────────────────────────
+#
+# READ on 12-12-2026 (IST), docs/compliance/sources/income-tax/finance-act-2026-part-1.txt, s. 59(b), which substitutes
+# s. 206(3), (4) and (5) of the Income-tax Act 2025 from 01-04-2026. Credit "allowed to be carried forward ... under the
+# provisions of section 115JAA of the Income-tax Act, 1961, as on 31st March, 2026":
+#   * s. 206(3), a DOMESTIC company that has exercised the option under s. 200(5) or s. 201(2) (the 1961 Act's §115BAA and
+#     §115BAB, by the Department's navigator) for a tax year beginning on or after 01-04-2026: set off in any tax year "to
+#     the extent of 25% of the tax payable on the total income computed as per the other provisions of this Act", the rest
+#     carried forward, and not "beyond the fifteenth tax year immediately succeeding the tax year in which the tax credit
+#     first became allowable under section 115JAA";
+#   * s. 206(4), a FOREIGN company: set off in a tax year "when tax payable on the total income ... exceeds the minimum
+#     alternate tax computed as per provisions of sub-section (1)", to the extent of the difference, with the same limit;
+#   * s. 206(3)(d) and (4)(d): a private or unlisted public company converted into an LLP under the LLP Act 2008 carries
+#     neither clause to the successor LLP.
+#
+# WHAT THIS DOES NOT DECIDE, AND SAYS SO (both on the owner's list):
+#   * the fifteenth year. The credit first became allowable under §115JAA in an ASSESSMENT year; s. 206 counts TAX years,
+#     and which tax year an assessment year becomes is not settled by the text read. So the CA states the last tax year
+#     each credit may be set off in (their §115JAA working names it), and a credit whose last year has passed has lapsed;
+#   * a domestic company that has NOT exercised either option. s. 206(3) is "applicable only to" one that has, and
+#     clauses (m) to (p) of s. 206(1), which held the old set-off, are omitted. Nothing is set off for it, and the
+#     computation says why in words rather than guessing a rule.
+# The base of the 25% is the tax on total income as this engine computes it, the same figure `apply_minimum_tax`
+# compares the minimum with. The credits are used in the order the CA lists them: the section names no order.
+
+MAT_CREDIT_SET_OFF_FROM_FY = "2026-27"
+MAT_CREDIT_SET_OFF_SHARE_PERCENT = 25
+
+
+@dataclass(frozen=True)
+class MatCreditBroughtForward:
+    """One year's credit carried forward under §115JAA as on 31-03-2026, as the CA's working states it."""
+    amount_paise: int
+    #: The last tax year it may be set off in (a financial-year label such as "2035-36"), stated by the CA.
+    last_tax_year: str
+
+
+@dataclass(frozen=True)
+class MatCreditSetOff:
+    set_off_paise: int
+    carried_forward_paise: int
+    lapsed_paise: int
+    #: "s. 206(3)", "s. 206(4)" or "" where nothing could be set off.
+    limb: str
+    reasons: tuple[str, ...]
+    #: What could not be decided here, in words, for the computation's own list of gaps.
+    gaps: tuple[str, ...]
+
+
+_NOTHING = MatCreditSetOff(0, 0, 0, "", (), ())
+
+
+def set_off_brought_forward_mat_credit(
+    *,
+    fy: str,
+    assessee_kind: str,
+    company_regime: str,
+    tax_on_total_income_paise: int,
+    minimum_alternate_tax_paise: Optional[int],
+    credits,
+) -> MatCreditSetOff:
+    """How much §115JAA credit carried forward is set off this tax year, by s. 206(3) or (4) of the 2025 Act as the
+    Finance Act 2026 substituted them, and what is carried forward or has lapsed. Every figure is integer paise."""
+    listed = [c for c in (credits or []) if int(c.amount_paise) > 0]
+    total = sum(int(c.amount_paise) for c in listed)
+    if total == 0:
+        return _NOTHING
+    if fy < MAT_CREDIT_SET_OFF_FROM_FY:
+        return MatCreditSetOff(0, total, 0, "", (), (
+            f"Credit of {rupee_text(total)} brought forward under §115JAA is not set off for a year before tax year "
+            f"{MAT_CREDIT_SET_OFF_FROM_FY}: the 1961 Act's set-off is not computed here, so enter what the return claims "
+            "by hand.",))
+    if assessee_kind == "llp":
+        return MatCreditSetOff(0, 0, 0, "", (
+            f"Credit of {rupee_text(total)} carried forward by the company before it became this LLP is not available to "
+            "the LLP: s. 206(3)(d) and (4)(d) of the Income-tax Act 2025 do not carry it to a successor LLP.",), ())
+    if assessee_kind not in ("domestic_company", "foreign_company"):
+        return MatCreditSetOff(0, 0, 0, "", (
+            "Credit under §115JAA is a company's; nothing is set off for this assessee.",), ())
+    if assessee_kind == "domestic_company" and company_regime not in ("115BAA", "115BAB"):
+        return MatCreditSetOff(0, total, 0, "", (), (
+            f"Credit of {rupee_text(total)} brought forward under §115JAA is not set off: s. 206(3) of the Income-tax Act "
+            "2025 applies only to a domestic company that has exercised the option under s. 200(5) or s. 201(2), and "
+            "the text read does not say what becomes of the credit of one that has not. A CA's reading is needed.",))
+    if assessee_kind == "foreign_company" and minimum_alternate_tax_paise is None:
+        return MatCreditSetOff(0, total, 0, "", (), (
+            f"Credit of {rupee_text(total)} brought forward under §115JAA is not set off: s. 206(4) allows it only to the "
+            "extent the tax on total income exceeds the minimum alternate tax under s. 206(1), and that minimum is not "
+            "computed here for a foreign company.",))
+
+    tax = max(0, int(tax_on_total_income_paise))
+    if assessee_kind == "domestic_company":
+        limb = "s. 206(3)"
+        room = tax * MAT_CREDIT_SET_OFF_SHARE_PERCENT // 100
+        room_words = (f"{MAT_CREDIT_SET_OFF_SHARE_PERCENT}% of the tax on total income of {rupee_text(tax)}, "
+                      f"{rupee_text(room)}")
+    else:
+        limb = "s. 206(4)"
+        mat = max(0, int(minimum_alternate_tax_paise or 0))
+        room = max(0, tax - mat)
+        room_words = (f"the excess of the tax on total income, {rupee_text(tax)}, over the minimum alternate tax, "
+                      f"{rupee_text(mat)}, which is {rupee_text(room)}")
+
+    set_off = carried = lapsed = 0
+    reasons: list[str] = []
+    for c in listed:
+        amount = int(c.amount_paise)
+        if c.last_tax_year < fy:
+            lapsed += amount
+            reasons.append(f"Credit of {rupee_text(amount)} whose last year was tax year {c.last_tax_year} has lapsed "
+                           f"and is not set off ({limb}(b)(iii)).")
+            continue
+        used = min(amount, room - set_off)
+        set_off += used
+        carried += amount - used
+    reasons.insert(0, f"Under {limb} of the Income-tax Act 2025 the credit brought forward may be set off up to "
+                      f"{room_words}; {rupee_text(set_off)} is set off this year, in the order the credits were listed, "
+                      f"and {rupee_text(carried)} is carried forward.")
+    return MatCreditSetOff(set_off, carried, lapsed, limb, tuple(reasons), ())

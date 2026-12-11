@@ -150,43 +150,43 @@ class InstallmentPayment:
     paid_date: Optional[date] = None
 
 
-#: What the proviso reaches (IT-21). §234C(1)'s own text names capital gains and
-#: income of the nature in §2(24)(ix) — winnings from lotteries, crossword
-#: puzzles, races, card games and betting — and the Finance Act 2020 added
-#: dividend income when it abolished dividend distribution tax. A kind outside
-#: this list is REFUSED rather than treated as one of them: "casual income" in
-#: the loose sense is not §2(24)(ix), and widening the proviso is a way of
-#: showing a client less interest than they owe.
-UNFORESEEN_KINDS = ("capital_gain", "winnings", "dividend")
+#: What the proviso reaches (IT-21). §234C(1)'s first proviso, read on 12-12-2026 (IST) in
+#: docs/compliance/sources/income-tax/ita-1961-s234C.txt (POST-A-628), names four: (a) capital gains, (b) income of the
+#: nature in §2(24)(ix) — winnings from lotteries, crossword puzzles, races, card games and betting —, (c) income under
+#: the head "Profits and gains of business or profession" where it accrues or arises under that head for the FIRST
+#: TIME, and (d) dividend income (Explanation 2: as §2(22) defines it, but not sub-clause (e)). The fourth was missing
+#: until that reading. A kind outside this list is REFUSED rather than treated as one of them: "casual income" in the
+#: loose sense is not §2(24)(ix), and widening the proviso is a way of showing a client less interest than they owe.
+UNFORESEEN_KINDS = ("capital_gain", "winnings", "first_business_income", "dividend")
 
 #: The words a screen shows for each, served so no screen spells them.
 UNFORESEEN_KIND_LABELS = {
     "capital_gain": "Capital gain",
     "winnings": "Winnings — lottery, crossword, races, cards, betting (§2(24)(ix))",
+    "first_business_income": "Business or profession income arising under that head for the first time",
     "dividend": "Dividend",
 }
 
-#: `[S]`-GRADED, AND SAID SO ON THE CONSTANT. The proviso's shape — measure each
-#: instalment against the tax due LESS the tax on income that arose after it,
-#: and only where that tax is then paid in the remaining instalments or, where
-#: none remains, by 31 March — is the section's own, but egress is refused in
-#: this environment so neither §234C(1) nor the Finance Act 2020 amendment could
-#: be opened. The dividend limb is the least certain of the three. Pinned by
-#: tests/test_a_234c_proviso_excuses_the_shortfall_unforeseen_income_caused.py.
-UNFORESEEN_PROVISO_VERIFIED = False
+#: READ, 12-12-2026 (IST; POST-A-628). The proviso's shape — no interest on a shortfall "on account of under-estimate or
+#: failure to estimate" one of the four incomes, where "the whole of the amount of tax payable in respect of" it is paid
+#: "as part of the remaining instalments of advance tax which are due or where no such instalments are due, by the 31st
+#: day of March" — is the section's own text, and the dividend limb's exclusion of §2(22)(e) is its Explanation 2.
+#: How a payment is taken against each income (in the order it arose, from the day it arose) is this product's
+#: method, said on every answer. Pinned by tests/test_a_234c_proviso_excuses_the_shortfall_unforeseen_income_caused.py.
+UNFORESEEN_PROVISO_VERIFIED = True
 
 _DIVIDEND_CAVEAT = (
     "The dividend limb of the proviso reaches dividend income and not a deemed "
-    "dividend under §2(22)(e); nothing recorded here can tell the two apart, so "
-    "confirm the dividend is a real one.")
+    "dividend under §2(22)(e) (Explanation 2 to §234C); nothing recorded here can "
+    "tell the two apart, so confirm the dividend is a real one.")
 _PROVISO_CAVEAT = (
     "§234C(1)'s proviso is applied as written: each instalment is measured "
     "against the tax due on the returned income LESS the tax on income that "
     "arose AFTER that instalment's date, and only where the tax on that income "
     "is then paid in the instalments that remain — or, where none remains, by "
     "31 March. Payments are taken against each such income in the order it "
-    "arose, from the day it arose. The figures behind it have not been read "
-    "against the Act itself; check them before relying on the interest.")
+    "arose, from the day it arose; that order is PracticeSync's method, as the "
+    "section names none.")
 
 
 @dataclass(frozen=True)
@@ -399,7 +399,8 @@ def _apply_proviso(
         if it.kind not in UNFORESEEN_KINDS:
             raise ValueError(
                 f"'{it.kind}' is not an income §234C(1)'s proviso reaches. It names "
-                f"capital gains, winnings under §2(24)(ix) and dividend income: "
+                f"capital gains, winnings under §2(24)(ix), business or profession income "
+                f"arising under that head for the first time, and dividend income: "
                 f"{', '.join(UNFORESEEN_KINDS)}.")
         if not isinstance(it.arose_on, date):
             raise ValueError("The date an unforeseen income arose must be a date.")

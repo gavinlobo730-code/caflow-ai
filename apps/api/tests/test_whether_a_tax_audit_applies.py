@@ -190,11 +190,19 @@ def test_every_answer_names_the_three_limbs_it_does_not_test():
         assert len(a.limbs_not_tested) == 3
 
 
-def test_no_year_claims_to_be_verified_against_a_finance_act():
-    """Egress is refused here, so nothing was read off one. The same contract
-    as domain/tds/section_195_rates.py."""
-    assert ta.LATEST_VERIFIED_FY is None
-    assert all(not t.verified for t in ta.THRESHOLDS_BY_FY.values())
+def test_only_the_year_read_against_the_acts_text_claims_to_be_verified():
+    """FY 2025-26 was read against §44AB as amended to 2026 (POST-A-628, 12-12-2026); FY 2026-27 is the 2025 Act's s. 63,
+    not read here, so it stays unverified and its answers say so."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+            / "ita-1961-s44AB.txt").read_text(encoding="utf-8")
+    assert "one crore rupees" in text and "ten crore rupees" in text and "fifty lakh rupees" in text
+    assert "five per cent" in text
+    assert ta.LATEST_VERIFIED_FY == "2025-26"
+    t = ta.THRESHOLDS_BY_FY["2025-26"]
+    assert t.verified and (t.business_limit_paise, t.business_enhanced_limit_paise, t.profession_limit_paise,
+                           t.enhanced_limit_cash_percent) == (1 * CRORE, 10 * CRORE, 50 * 100_000_00, 5)
+    assert not ta.THRESHOLDS_BY_FY["2026-27"].verified
 
 
 def test_an_unverified_year_says_so_on_the_answer():

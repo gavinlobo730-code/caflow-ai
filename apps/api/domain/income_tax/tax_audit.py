@@ -40,14 +40,17 @@ WHAT IS DECIDED AND WHAT IS REFUSED
     is deliberate: assuming the cash test is met is the assumption that
     produces a missed audit.
 
-THE FIGURES ARE `[S]`-GRADED
-    Egress is refused at this environment's proxy, so none of them was read
-    off the Act or a Finance Act. They are written from knowledge and
-    reconciled against `domain/income_tax/presumptive.py`, which holds the
-    same 5% cash test for §44AD/§44ADA's enhanced limits. Every year is
-    therefore `verified=False` — the same contract as
-    `domain/tds/section_195_rates.py`, which is reconciled rather than
-    confirmed line by line.
+FY 2025-26 IS READ; FY 2026-27 IS NOT (POST-A-628)
+    §44AB as amended to 2026 was read on 12-12-2026 (IST) in
+    docs/compliance/sources/income-tax/ita-1961-s44AB.txt: clause (a) "one crore
+    rupees", its proviso substituting "ten crore rupees" where cash received and
+    cash paid each do not exceed five per cent, and clause (b) "fifty lakh
+    rupees" for a profession. Every figure below matches, so FY 2025-26 (the
+    last previous year under the 1961 Act) is `verified=True`. The proviso's
+    second limb deems a cheque or draft that is not account payee to be cash;
+    the cash percentages are the caller's, so a caller must count those in.
+    FY 2026-27 is taxed under the Income-tax Act 2025, whose audit section (63)
+    has not been read here, so its row is carried forward and stays unverified.
 
     One reconciliation is worth stating because it is the easy mistake: the
     Finance Act 2023 raised §44ADA's PRESUMPTIVE receipts limit from 50 lakh
@@ -90,25 +93,23 @@ class TaxAuditThresholds:
 
 _FY_2025_26 = TaxAuditThresholds(
     fy="2025-26",
-    verified=False,
+    verified=True,
     business_limit_paise=1 * CRORE_PAISE,
     business_enhanced_limit_paise=10 * CRORE_PAISE,
     profession_limit_paise=50 * LAKH_PAISE,
     enhanced_limit_cash_percent=5,
 )
 
-# Carried forward, not guessed — the same convention as presumptive.py.
-_FY_2026_27 = TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": "2026-27"})
+# Carried forward, not guessed — the same convention as presumptive.py. The 2025 Act's s. 63 is not read, so unverified.
+_FY_2026_27 = TaxAuditThresholds(**{**_FY_2025_26.__dict__, "fy": "2026-27", "verified": False})
 
 THRESHOLDS_BY_FY: dict[str, TaxAuditThresholds] = {
     "2025-26": _FY_2025_26,
     "2026-27": _FY_2026_27,
 }
 
-#: No year has been confirmed against a Finance Act — see the module docstring.
-#: Named rather than omitted so the annual sweep in CLAUDE.md has something to
-#: move once somebody reads one.
-LATEST_VERIFIED_FY: Optional[str] = None
+#: The last year read against the Act's own text (§44AB, 12-12-2026) — see the module docstring.
+LATEST_VERIFIED_FY: Optional[str] = "2025-26"
 
 _FALLBACK_FY = "2025-26"
 
