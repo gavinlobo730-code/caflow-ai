@@ -250,7 +250,7 @@ Drawn for every client the person may open (a Partner every client, everyone els
 | Documents | nothing of its own | yes | yes | yes | yes |
 | Tasks | nothing of its own | yes | yes | yes | yes |
 | Portal | nothing of its own | yes | yes | yes | yes |
-| Insights | nothing of its own | yes | yes | yes | yes |
+| AI | nothing of its own | yes | yes | yes | yes |
 | Lifecycle | nothing of its own | yes | yes | yes | yes |
 | Related Parties | nothing of its own | yes | yes | yes | yes |
 | Health | nothing of its own | yes | yes | yes | yes |

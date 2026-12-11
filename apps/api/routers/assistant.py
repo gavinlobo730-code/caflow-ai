@@ -349,12 +349,12 @@ def _books_brief(client_id: str, current_user: dict) -> str:
     (POST-A-677). A statement that cannot be read is said so in the brief, never left out silently."""
     from core.ist_clock import fy_bounds, ist_fy_label, ist_today
     from domain.ai.client_brief import build_books_brief
-    from routers.accounting import _reporting_service
+    from services.reporting_engine import scoped_reporting_service
 
     fy = ist_fy_label()
     start, _fy_end = fy_bounds(fy)
     end = ist_today().isoformat()
-    svc = _reporting_service(current_user)
+    svc = scoped_reporting_service(current_user)
     firm_id = current_user.get("firm_id")
     pl = bs = None
     try:
