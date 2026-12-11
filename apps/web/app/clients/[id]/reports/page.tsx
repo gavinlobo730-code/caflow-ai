@@ -112,6 +112,13 @@ const RelatedPartyReport = dynamic(() => import("@/components/related-parties/Re
 const DocumentRegisterReport = dynamic(() => import("@/components/reports/DocumentRegisterReport"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the register"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// Profit and loss by cost centre and the e-way bill register (11-12-2026, IST), loaded only when one is opened.
+const CostCentresReport = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const EwayBillRegister = dynamic(() => import("@/components/gst/EwayBillRegister"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the e-way bills"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -428,6 +435,18 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
       break;
     case "sales-register": body = <DocumentRegisterReport clientId={clientId} kind="sales" {...fy} />; break;
     case "purchase-register": body = <DocumentRegisterReport clientId={clientId} kind="purchases" {...fy} />; break;
+    case "cost-centres":
+      body = (
+        <ReadOnlyHere before="To add, retire or reinstate a cost centre," link="open Cost Centres in Accounting"
+          href={`/clients/${clientId}/accounting?tab=cost-centres`}>
+          <div className="space-y-4">
+            <FinancialYearPicker value={financialYear} onChange={setFinancialYear} ariaLabel="Cost centre financial year" />
+            <CostCentresReport clientId={clientId} financialYear={financialYear} />
+          </div>
+        </ReadOnlyHere>
+      );
+      break;
+    case "eway-bills": body = <EwayBillRegister clientId={clientId} />; break;
     case "ledger": body = <AccountLedger clientId={clientId} financialYear={financialYear} />; break;
     case "related-parties":
       body = (

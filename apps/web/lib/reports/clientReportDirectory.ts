@@ -73,6 +73,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
         href: "reports?report=sales-register", keywords: "sales book outward supplies month wise party wise customer wise" },
       { id: "purchase-register", title: "Purchase register", desc: "The year's bills by month and by supplier, with the tax on each",
         href: "reports?report=purchase-register", keywords: "purchase book inward supplies month wise party wise supplier wise vendor" },
+      { id: "cost-centres", title: "Profit and loss by cost centre", desc: "Each cost centre's income and expenses for the year, from the lines that name it",
+        href: "reports?report=cost-centres", keywords: "departmental result cost center profit centre division branch" },
       { id: "ledger", title: "Ledger of an account", desc: "Every entry to one account over a range of dates, with its running balance",
         href: "reports?report=ledger", keywords: "general ledger account statement gl ledger account" },
       { id: "journal", title: "Journal", desc: "Entries written by hand; entries the product posts are on the Day Book",
@@ -140,6 +142,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
         href: "reports?report=rule37", statute: "CGST Rule 37", keywords: "180 days unpaid supplier reversal interest" },
       { id: "missing-irn", title: "Invoices that owe an IRN", desc: "Issued invoices that need an e-invoice number and have none",
         href: "reports?report=missing-irn", statute: "CGST Rule 48(4)", keywords: "e-invoice irn einvoice" },
+      { id: "eway-bills", title: "E-way bill register", desc: "Each e-way bill prepared or recorded: its invoice, vehicle, distance and validity",
+        href: "reports?report=eway-bills", statute: "CGST Rule 138", keywords: "ewb eway e way bill transport vehicle validity" },
     ],
   },
   {

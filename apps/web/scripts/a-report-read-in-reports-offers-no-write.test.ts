@@ -197,3 +197,23 @@ test("the ledger of an account, the related party transactions and the s.185 loa
   assert.match(card, /onLinkEntity \? \(/, "the Link Entity action is drawn without the page's say-so");
   assert.doesNotMatch(card, /method: "(POST|PUT|PATCH|DELETE)"/);
 });
+
+test("profit and loss by cost centre is drawn read only, its writes gated, and the e-way bill register only reads", () => {
+  const page = read("app/clients/[id]/reports/page.tsx");
+  const at = page.indexOf('case "cost-centres":');
+  assert.ok(at > 0, "Reports draws no cost-centre report");
+  const body = page.slice(at, page.indexOf("break;", at));
+  assert.match(body, /<ReadOnlyHere /);
+  assert.ok(body.includes("<CostCentresReport clientId={clientId} financialYear={financialYear} />"));
+  assert.ok(body.includes("/clients/${clientId}/accounting?tab=cost-centres"));
+  const centres = read("components/accounting/CostCentresTab.tsx");
+  assert.match(centres, /const mayWrite = usePermissions\(\)\.can\("accounting", "write"\);/);
+  assert.match(centres, /\{mayWrite && \(\n\s*<button\n\s*onClick=\{\(\) => setAdding/, "New cost centre is drawn without its gate");
+  assert.match(centres, /\{adding && mayWrite && \(/);
+  assert.match(centres, /\{mayWrite && \(\n\s*<Button variant="plain" size="none" spinner=\{false\}\n\s*onClick=\{\(\) => retire\(c\)\}/, "Retire is drawn without its gate");
+  assert.match(page, /case "eway-bills": body = <EwayBillRegister clientId=\{clientId\} \/>; break;/);
+  const eway = read("components/gst/EwayBillRegister.tsx");
+  assert.match(eway, /api\.ewayBill\.records\(clientId, limit\)/);
+  assert.match(eway, /<ListWindowNotice hasMore=\{win\.has_more\}/, "a register that stops at a number must say it stopped");
+  assert.doesNotMatch(eway, /method: "(POST|PUT|PATCH|DELETE)"/);
+});

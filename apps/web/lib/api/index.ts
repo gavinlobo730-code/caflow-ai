@@ -2674,6 +2674,25 @@ export type AgeingPayablesTable = AgeingTable & {
 };
 
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
+/** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
+export type EwayBillRecordRow = {
+  id: string;
+  status: "draft" | "generated" | "extended" | "cancelled" | string;
+  ewb_number: string | null;
+  ewb_date: string | null;
+  ewb_valid_upto: string | null;
+  invoice_number: string | null;
+  vehicle_number: string | null;
+  transport_mode: string | null;
+  distance_km: number | null;
+  taxable_value_paise: number | null;
+  ship_to: string | null;
+  created_at: string | null;
+};
+export type EwayBillRecordWindow = {
+  records: EwayBillRecordRow[]; returned: number; has_more: boolean; limit: number; max_limit: number;
+};
+
 export type DocumentRegisterRow = {
   documents: number; taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; cess_paise: number;
   total_paise: number;
@@ -6067,6 +6086,10 @@ export const api = {
      *  NIC portal under the proviso to Rule 138(10). Which bills appear, which
      *  bucket each is in, whether the date was recorded off the portal or
      *  computed from the distance, and both caveats are all the server's. */
+    /** A client's e-way bill records, newest first, as a window (`{records, returned, has_more, limit, max_limit}`): what was
+     *  prepared here and what the CA recorded from the NIC portal. Reports' e-way bill register reads it. */
+    records: (clientId: string, limit?: number) =>
+      request<ApiResp<EwayBillRecordWindow>>(recordsUrl("eway-bill", clientId, { limit })),
     expiring: (withinDays = 2) =>
       request<ApiResp<ExpiringEwayBills>>(
         `/api/eway-bill/expiring?within_days=${withinDays}`),
