@@ -97,6 +97,10 @@ export function TaxDeclarationTab({ onToast }: {
   onToast: (message: string) => void;
 }) {
   const fy = currentFy();
+  // The statement's name for this year, as the server names it (Form 12BB to 2025-26, Form 124 from 2026-27). Until it
+  // has said, the screen says "the statement" rather than a form number of its own.
+  const [formName, setFormName] = useState<string | null>(null);
+  const form = formName ?? "the statement";
   const [decl, setDecl] = useState<Declaration | null>(null);
   const [items, setItems] = useState<Record<string, string>>({});
   const [money, setMoney] = useState<Record<string, string>>({});
@@ -115,6 +119,7 @@ export function TaxDeclarationTab({ onToast }: {
       const res = await api.portalSelf.employeeTaxDeclaration(fy);
       const body = res?.success ? objectWithLists<EmployeeTaxDeclaration>(res.data, "items") : null;
       if (!body) throw new Error(res?.error ?? "The declaration came back in a shape this screen cannot read.");
+      setFormName(typeof body.form_name === "string" && body.form_name ? body.form_name : null);
 
       if (body.declaration) {
         const existing: Declaration = body.declaration;
@@ -238,7 +243,7 @@ export function TaxDeclarationTab({ onToast }: {
             Tax declaration — {fy}
           </h2>
           <p className="text-xs text-ps-hint mt-0.5">
-            Form 12BB. What you tell your employer here decides how much tax is
+            {formName ?? "Your statement of claims"}. What you tell your employer here decides how much tax is
             deducted from your salary each month.
           </p>
         </div>
@@ -291,7 +296,7 @@ export function TaxDeclarationTab({ onToast }: {
           </fieldset>
 
           {/* House rent — §10(13A) */}
-          <Section title="House rent" note="Form 12BB asks for your landlord's details alongside the rent.">
+          <Section title="House rent" note={`${form[0].toUpperCase()}${form.slice(1)} asks for your landlord's details alongside the rent.`}>
             <Money label="Rent paid in the year" disabled={locked}
               value={money.rent_paid_declared_paise ?? ""}
               onChange={(v) => setMoney((m) => ({ ...m, rent_paid_declared_paise: v }))} />
@@ -302,7 +307,7 @@ export function TaxDeclarationTab({ onToast }: {
               value={decl.landlord_address}
               onChange={(v) => set("landlord_address", v)} />
             <Text label="Landlord's PAN" disabled={locked} maxLength={10}
-              hint="Form 12BB requires this once the year's rent passes ₹1,00,000 (Rule 26C)."
+              hint={`${form[0].toUpperCase()}${form.slice(1)} requires this once the year's rent passes ₹1,00,000.`}
               value={decl.landlord_pan}
               onChange={(v) => set("landlord_pan", v.toUpperCase())} />
             <label className="flex items-center gap-2 text-sm text-ps-body">
@@ -321,7 +326,7 @@ export function TaxDeclarationTab({ onToast }: {
 
           {/* §24(b) */}
           <Section title="Home loan interest"
-                   note="Form 12BB asks for the lender's details alongside the interest.">
+                   note={`${form[0].toUpperCase()}${form.slice(1)} asks for the lender's details alongside the interest.`}>
             <Money label="Interest paid in the year" disabled={locked}
               value={money.home_loan_interest_declared_paise ?? ""}
               onChange={(v) => setMoney((m) => ({ ...m, home_loan_interest_declared_paise: v }))} />
