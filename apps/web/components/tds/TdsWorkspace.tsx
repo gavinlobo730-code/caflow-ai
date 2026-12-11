@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { readWindow } from "@/lib/lists/readWindow";
 import { TDS_REGISTER_WINDOW_MAX } from "@/lib/lists/window";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
-import { paiseFromRupeeInput, bpsFromPercentInput } from "@/lib/money/rupeeInput";
+import { paiseFromRupeeInput, bpsFromPercentInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 // The year picker comes from the clock, never a literal list (CLAUDE.md).
 import { currentFinancialYearLabel } from "@/lib/dateMath";
@@ -1070,7 +1070,8 @@ function Form26ASTab({ clientId }: { clientId: string }) {
   // Reconciling a 26AS and recording a §197 certificate ask `tds` `compute`; a Reviewer's access is read only (POST-A-455).
   const mayCompute = usePermissions().can("tds", "compute");
   const [fy, setFy] = useState(currentFinancialYearLabel());
-  const [jsonText, setJsonText] = useState("");
+  // One row per deductee line of Form 26AS, as the CA reads it off the portal (POST-A-668): PAN, section, amount in rupees.
+  const [rows26as, setRows26as] = useState<{ pan: string; section: string; amount: string }[]>([{ pan: "", section: "", amount: "" }]);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1082,16 +1083,14 @@ function Form26ASTab({ clientId }: { clientId: string }) {
   // and the response says so.
   async function upload() {
     setError(null);
-    // What was pasted is read first, on its own. One catch served the paste and the request, so a request that failed outright (a dropped connection, a gateway's page) was told to the CA as
-    // "Invalid JSON" and sent them to look for a mistake in a file that was fine.
-    let raw_data: unknown;
-    try {
-      const parsed = JSON.parse(jsonText);
-      raw_data = Array.isArray(parsed) ? { tds_entries: parsed } : parsed;
-    } catch {
-      setError("Invalid JSON. Paste the 26AS entries as a JSON array or object.");
-      return;
-    }
+    // The rows a CA typed, read before anything is sent: an amount the one reader cannot read is named and refused, never sent
+    // as nothing (POST-A-668). A row with nothing in it is left out.
+    const filled = rows26as.filter((r) => r.pan.trim() || r.section.trim() || r.amount.trim());
+    const unreadable = unreadableBoxesSentence(filled.map((r, i): TypedBox => [`Row ${i + 1} amount`, r.amount]));
+    if (unreadable) { setError(unreadable); return; }
+    if (filled.length === 0) { setError("Add at least one row from Form 26AS: the deductee's PAN, the section and the amount."); return; }
+    const raw_data = { tds_entries: filled.map((r) => ({ pan: r.pan.trim().toUpperCase(), section: r.section.trim(),
+      amount_paise: paiseFromRupeeInput(r.amount) })) };
     setLoading(true);
     try {
       const resp = await apiFetch("/api/tds-workspace/form26as/upload", {
@@ -1142,25 +1141,36 @@ function Form26ASTab({ clientId }: { clientId: string }) {
       <h3 className="font-medium">Form 26AS Reconciliation</h3>
       <p className="text-xs text-ps-label max-w-[80ch]">
         The TDS this client withheld from its own vendors, as the portal shows it
-        against this firm&apos;s register. Paste the 26AS entries only — the register
+        against this firm&apos;s register. Type each deductee line from Form 26AS — the register
         is read from the client&apos;s own TDS deductions for the year, not from what
-        you paste. IT Act s.285BB with Rule 114-I.
+        you type. IT Act s.285BB with Rule 114-I.
       </p>
       <div className="space-y-3">
         <YearPicker value={fy} onChange={setFy} />
-        {/* NO SPECIMEN PAN, even as a placeholder. A screen must not carry a
-            statutory identifier it could send —
-            scripts/no-screen-invents-a-statutory-identifier.test.ts holds that
-            line, and it cannot tell a placeholder from a default. The shape is
-            described instead. */}
-        <textarea
-          aria-label="Deductee rows as JSON"
-          placeholder={'[{"pan": "<deductee PAN>", "section": "194C", "amount_paise": 10000}]'}
-          value={jsonText} onChange={(e) => setJsonText(e.target.value)}
-          rows={8} className="w-full border rounded px-3 py-2 text-sm font-mono" />
+        {/* NO SPECIMEN PAN, even as a placeholder: a screen must not carry a statutory identifier it could send
+            (scripts/no-screen-invents-a-statutory-identifier.test.ts). The rows are what Form 26AS shows per deductee. */}
+        <div className="space-y-2" data-form26as-rows="">
+          {rows26as.map((r, i) => (
+            <div key={i} className="grid grid-cols-[1fr_8rem_9rem_auto] gap-2 max-sm:grid-cols-1">
+              <input aria-label={`Row ${i + 1} deductee PAN`} value={r.pan} placeholder="Deductee PAN" autoCapitalize="characters"
+                onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, pan: e.target.value } : x)))}
+                className="w-full border rounded px-3 py-2 text-sm font-mono" />
+              <input aria-label={`Row ${i + 1} section`} value={r.section} placeholder="Section, e.g. 194C"
+                onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, section: e.target.value } : x)))}
+                className="w-full border rounded px-3 py-2 text-sm" />
+              <input aria-label={`Row ${i + 1} amount (₹)`} value={r.amount} placeholder="Amount (₹)" inputMode="decimal"
+                onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))}
+                className="w-full border rounded px-3 py-2 text-sm text-right" />
+              <button type="button" onClick={() => setRows26as((rs) => (rs.length > 1 ? rs.filter((_, j) => j !== i) : rs))}
+                className="text-xs text-ps-label hover:text-ps-ink">Remove</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => setRows26as((rs) => [...rs, { pan: "", section: "", amount: "" }])}
+            className="text-xs text-link">+ Add a row</button>
+        </div>
         {error && <p className="text-state-problem text-sm">{error}</p>}
         {mayCompute && (
-          <Button variant="plain" size="none" onClick={upload} disabled={loading || !fy || !jsonText}
+          <Button variant="plain" size="none" onClick={upload} disabled={loading || !fy}
             className="px-4 py-2 bg-gold text-brand-dark rounded text-sm disabled:opacity-50">
             {loading ? "Reconciling…" : "Reconcile"}
           </Button>
