@@ -122,6 +122,10 @@ const OPENS_IN_REPORTS = [
   "statement-analysis", "ratios", "budget", "trend", "fx", "export-share",
   // Who owes you, what you owe and the bank (the second batch, 11-12-2026, IST).
   "customer-statements", "overdue-interest", "pdc-received", "supplier-statements", "pdc-issued", "bank-rec",
+  // How old the stock is (11-12-2026, IST): as at today here, and as at any day in Inventory.
+  "stock-ageing",
+  // The ITC register and the GST amendments, worked on the GST screen and drawn here too.
+  "itc", "gst-amendments",
 ];
 
 test("the statements, the books, ageing and the analysis open inside Reports", () => {

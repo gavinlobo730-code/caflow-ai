@@ -32,7 +32,9 @@ function code(rel: string): string {
 }
 
 test("the ITR Filing badge no longer names only four of the seven forms", () => {
-  const src = code(PAGE);
+  // The tool lists moved out of the page into one file the page and the list beside every Income Tax screen read
+  // (11-12-2026, IST).
+  const src = code("lib/tax/clientTaxDirectory.ts");
   assert.match(src, /badge:\s*"ITR-1 to ITR-7"/,
     "the badge must not enumerate a subset that omits ITR-1, ITR-2 and ITR-4");
   // NEGATIVE CONTROL: the old, incomplete badge string.

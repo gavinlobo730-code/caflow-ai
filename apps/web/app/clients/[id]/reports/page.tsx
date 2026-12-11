@@ -26,6 +26,11 @@ import OverdueInterestPanel from "@/components/sales/OverdueInterestPanel";
 import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
 import { VendorStatementsTab } from "@/components/purchases/VendorStatementsTab";
 import { BankReconciliation } from "@/components/banking/ReconcileTab";
+import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
+import AmendmentsTab from "@/components/gst/AmendmentsTab";
+import ItcRegisterTab from "@/components/gst/ItcRegisterTab";
+import { ItcTimeBarRadar } from "@/components/gst/ItcTimeBarRadar";
+import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 // The customer statements carry a PDF builder, so they load on demand, as they did on the Sales tab.
@@ -205,6 +210,29 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
     case "pdc-received": body = <PostDatedChequesPanel clientId={clientId} direction="received" />; break;
     case "supplier-statements": body = <VendorStatementsTab clientId={clientId} />; break;
     case "pdc-issued": body = <PostDatedChequesPanel clientId={clientId} direction="issued" />; break;
+    case "stock-ageing":
+      body = (
+        <>
+          <p className="text-xs text-ps-label">
+            As at today. To read it as at another day, open{" "}
+            <Link href={`/clients/${clientId}/inventory?tab=ageing`} className="text-link underline hover:text-link-hover">Stock ageing in Inventory</Link>,
+            which has the date.
+          </p>
+          <StockAgeingPanel clientId={clientId} asOf={todayIstISO()} />
+        </>
+      );
+      break;
+    // The ITC register and the amendments the filed returns owe (11-12-2026, IST): worked on the GST screen, where they stay,
+    // and drawn here by the same components, the §16(4) radar above the register as it is there.
+    case "itc":
+      body = (
+        <>
+          <ItcTimeBarRadar clientId={clientId} />
+          <ItcRegisterTab clientId={clientId} />
+        </>
+      );
+      break;
+    case "gst-amendments": body = <AmendmentsTab clientId={clientId} />; break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;

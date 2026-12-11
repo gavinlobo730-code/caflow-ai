@@ -23,7 +23,7 @@
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { useState, useCallback, useEffect, useMemo } from "react";
-import { Save, ChevronDown, ChevronUp } from "lucide-react";
+import { Save, ChevronDown, ChevronUp, PiggyBank, HeartPulse, HandHeart, Home } from "lucide-react";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import { computeITR, saveTaxPlanningRecord, type ITRComputeResult } from "@/lib/data/income-tax";
@@ -169,19 +169,33 @@ function PaiseInput({ label, valuePaise, onChange, note }: {
   );
 }
 
+/** A heading over the sections that belong together. */
+function SectionHeading({ icon: Icon, children }: { icon: typeof PiggyBank; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-2.5 pt-1 text-sm font-bold text-ps-ink">
+      <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-brand-light bg-brand-surface">
+        <Icon size={15} className="text-brand" aria-hidden />
+      </span>
+      {children}
+    </h2>
+  );
+}
+
 function SectionCard({ title, children, eligible, limit, entered }: {
   title: string; children: React.ReactNode;
   eligible?: number; limit?: number; entered?: number;
 }) {
-  const [open, setOpen] = useState(true);
+  // A section starts closed and says what it is worth in its header (POST-A-681, the owner's choice of 11-12-2026, IST), so the
+  // planner reads as its headings and the person opens the ones the client claims.
+  const [open, setOpen] = useState(false);
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
-      <button onClick={() => setOpen(o => !o)}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-ps-bg">
+      <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open}
+        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left hover:bg-ps-bg">
         <span className="font-medium text-ps-ink text-sm">{title}</span>
-        <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center gap-3">
           {eligible !== undefined && (
-            <span className="text-xs text-state-ready font-medium">Eligible: {fmtP(eligible)}</span>
+            <span className="whitespace-nowrap text-xs text-state-ready font-medium">Eligible: {fmtP(eligible)}</span>
           )}
           {open ? <ChevronUp size={15} className="text-ps-hint" /> : <ChevronDown size={15} className="text-ps-hint" />}
         </div>
@@ -435,7 +449,7 @@ export default function DeductionsPage() {
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-4xl mx-auto space-y-5">
+    <div className="p-4 md:p-6 max-w-6xl mx-auto space-y-5">
       <PageHeader
         title="Section 80 Deductions Planner"
         subtitle="IT Act — Compute deductions and compare tax regimes"
@@ -472,6 +486,11 @@ export default function DeductionsPage() {
         </div>
       )}
 
+      {/* The sections on the left under four headings and the tax they add up to beside them, kept in view while a figure is
+          typed (POST-A-681, 11-12-2026, IST); on a phone the summary follows the sections and a bar at the bottom keeps the two
+          regimes' tax in view. */}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5">
+      <div className="space-y-5">
       {/* Gross Income */}
       <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <PaiseInput label="Gross Total Income (₹)" valuePaise={state.grossIncomePaise}
@@ -492,6 +511,7 @@ export default function DeductionsPage() {
         <span className="font-semibold text-brand-dark">{fmtP(standardDed)}</span>
       </div>
 
+      <SectionHeading icon={PiggyBank}>Investments and pension</SectionHeading>
       {/* 80C */}
       <SectionCard title="Section 80C — Investments & Payments" eligible={elig80c} limit={LIMIT_80C} entered={total80cRaw}>
         {(Object.keys(state.s80c) as (keyof S80CItems)[]).map(k => {
@@ -532,6 +552,7 @@ export default function DeductionsPage() {
         </p>
       </SectionCard>
 
+      <SectionHeading icon={HeartPulse}>Health insurance</SectionHeading>
       {/* 80D */}
       <SectionCard title="Section 80D — Health Insurance" eligible={elig80d}>
         <div className="space-y-3">
@@ -562,6 +583,7 @@ export default function DeductionsPage() {
         </div>
       </SectionCard>
 
+      <SectionHeading icon={HandHeart}>Donations and interest</SectionHeading>
       {/* 80G */}
       <SectionCard title="Section 80G — Donations" eligible={elig80g}>
         <div className="space-y-2">
@@ -651,6 +673,7 @@ export default function DeductionsPage() {
           onChange={v => upd({ savingsInterestPaise: v })} />
       </SectionCard>
 
+      <SectionHeading icon={Home}>Housing</SectionHeading>
       {/* HRA — IT Act Section 10(13A) */}
       <SectionCard title="HRA Exemption — Section 10(13A) (Old Regime Only)" eligible={hraExemption}>
         <div className="space-y-1">
@@ -680,8 +703,10 @@ export default function DeductionsPage() {
           onChange={v => upd({ homeLoanInterestPaise: v })} />
       </SectionCard>
 
+      </div>
+
       {/* Summary */}
-      <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
+      <div className="mt-5 lg:mt-0 lg:sticky lg:top-4 bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
         <h2 className="font-semibold text-ps-ink text-sm">Tax Summary</h2>
         {computeError && <p className="text-xs text-state-problem">{computeError}</p>}
         <div className="space-y-2 text-sm">
@@ -711,7 +736,10 @@ export default function DeductionsPage() {
           </LoadingRegion>
         ) : (
           <div className="rounded-lg px-4 py-3 text-sm font-medium bg-state-ready-surface text-state-ready">
-            Recommendation: <strong>{recommended === "new" ? "New Regime" : "Old Regime"}</strong> saves {fmtP(Math.abs(newRegimeTax - oldRegimeTax))} more in taxes.
+            {/* Equal tax is not a saving: "saves ₹0.00 more" read as a recommendation where there is none. */}
+            {newRegimeTax === oldRegimeTax
+              ? <>Both regimes come to the same tax.</>
+              : <>Recommendation: <strong>{recommended === "new" ? "New Regime" : "Old Regime"}</strong> saves {fmtP(Math.abs(newRegimeTax - oldRegimeTax))} more in taxes.</>}
           </div>
         )}
 
@@ -730,6 +758,21 @@ export default function DeductionsPage() {
           ? <p role="alert" className="text-xs text-state-problem">{saveMsg.text}</p>
           : <p role="status" className="text-xs text-state-ready">{saveMsg.text}</p>)}
       </div>
+      </div>
+
+      {/* On a phone the summary is below the sections, so the two regimes' tax stays in view at the bottom of the screen. */}
+      {/* Only once both regimes are computed: a figure not yet worked out is never shown as one. */}
+      {oldResult && newResult && !computing && (
+        <div className="sticky bottom-0 z-10 -mx-4 border-t border-ps-border bg-white px-4 py-2.5 lg:hidden print:hidden">
+          <div className="flex items-center justify-between gap-3 text-xs">
+            <span className="text-ps-label">New regime <strong className="font-mono text-ps-ink">{fmtP(newRegimeTax)}</strong></span>
+            <span className="text-ps-label">Old regime <strong className="font-mono text-ps-ink">{fmtP(oldRegimeTax)}</strong></span>
+            <span className="font-semibold text-state-ready">
+              {newRegimeTax === oldRegimeTax ? "The same under both" : `${newRegimeTax < oldRegimeTax ? "New" : "Old"} is lower`}
+            </span>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
