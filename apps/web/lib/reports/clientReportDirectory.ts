@@ -56,6 +56,10 @@ export const REPORT_GROUPS: ReportGroup[] = [
         href: "reports?report=tb", keywords: "tb" },
       { id: "year-end", title: "Year-end close", desc: "Each year's close: its adjustments, review and approval",
         href: "reports?report=year-end", keywords: "year end finalisation" },
+      { id: "related-parties", title: "Related party transactions", desc: "The AS 18 disclosure: each related party, what was sold to and bought from it, and what is open",
+        href: "reports?report=related-parties", statute: "AS 18, Companies Act §188", keywords: "related party disclosure directors relatives" },
+      { id: "section-185", title: "Loans under section 185", desc: "Loans to directors and the parties section 185 reaches, as recorded and flagged",
+        href: "reports?report=section-185", statute: "Companies Act §185", keywords: "loans to directors related party loan" },
     ],
   },
   {
@@ -65,6 +69,8 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "day-book", title: "Day Book", desc: "Every posted entry, day by day", href: "reports?report=day-book",
         keywords: "daybook vouchers" },
+      { id: "ledger", title: "Ledger of an account", desc: "Every entry to one account over a range of dates, with its running balance",
+        href: "reports?report=ledger", keywords: "general ledger account statement gl ledger account" },
       { id: "journal", title: "Journal", desc: "Entries written by hand; entries the product posts are on the Day Book",
         href: "reports?report=journal", keywords: "journal entries jv" },
       { id: "bank-book", title: "Cash & Bank Book",

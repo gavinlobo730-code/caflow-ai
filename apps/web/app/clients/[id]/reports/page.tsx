@@ -103,6 +103,11 @@ const AssetVerification = dynamic(() => import("@/components/fixed-assets/Verifi
 const YearEndEngagements = dynamic(() => import("@/components/year-end/YearEndEngagements"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the year-end engagements"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// The ledger of an account and the related party disclosure (11-12-2026, IST): the ledger the drill-down opens, drawn in
+// the page, and the disclosure the client's Related Parties page draws, loaded only when one is opened.
+const RelatedPartyReport = dynamic(() => import("@/components/related-parties/RelatedPartyDisclosure"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the related party disclosure"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -417,6 +422,23 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
         </ReadOnlyHere>
       );
       break;
+    case "ledger": body = <AccountLedger clientId={clientId} financialYear={financialYear} />; break;
+    case "related-parties":
+      body = (
+        <ReadOnlyHere before="To link a director, partner or shareholder, or record a loan," link="open Related Parties"
+          href={`/clients/${clientId}/relationships`}>
+          <RelatedPartyReport clientId={clientId} part="transactions" />
+        </ReadOnlyHere>
+      );
+      break;
+    case "section-185":
+      body = (
+        <ReadOnlyHere before="To record a loan or link the party it was made to," link="open Related Parties"
+          href={`/clients/${clientId}/relationships`}>
+          <RelatedPartyReport clientId={clientId} part="section-185" />
+        </ReadOnlyHere>
+      );
+      break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;
@@ -441,6 +463,15 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
 
 /** An account's ledger over a statement. The chart of accounts is read only when a ledger is opened, for the account's name
  *  and its Edit action. */
+/** The ledger of any account, chosen in the report: the drill-down's own ledger, drawn in the page and reading only. */
+function AccountLedger({ clientId, financialYear }: { clientId: string; financialYear: string }) {
+  const { accounts, reload } = useClientAccounts(clientId);
+  return (
+    <LedgerDrillDown inline accounts={accounts} clientId={clientId} financialYear={financialYear}
+      initialAccountId="" onClose={() => {}} onAccountUpdated={reload} />
+  );
+}
+
 function DrillDown({ clientId, financialYear, accountId, onClose }: {
   clientId: string; financialYear: string; accountId: string; onClose: () => void;
 }) {
