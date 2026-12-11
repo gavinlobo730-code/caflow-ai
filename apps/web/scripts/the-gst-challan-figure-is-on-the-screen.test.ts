@@ -24,7 +24,7 @@ import path from "node:path";
 const ROOT = path.join(import.meta.dirname, "..");
 const GSTR3B = "app/gst/gstr3b/page.tsx";
 const REPORTS = "app/reports/page.tsx";
-const CLIENT_GST = "app/clients/[id]/compliance/gst/page.tsx";
+const CLIENT_GST = "components/gst/GstWorkspace.tsx";
 
 /** Source with comments stripped — the assertions are about what RENDERS, and
  *  the notes beside this code explain the very figures they replaced. */

@@ -56,8 +56,9 @@ function sources(): { rel: string; body: string }[] {
 const COMPUTES = /gstr3b\/from-books|computeGSTR3B\s*\(/;
 
 test("every screen that computes a GSTR-3B renders the findings", () => {
+  // The client GST screen is a component since 11-12-2026 (IST), so Reports can draw its returns read only; it is still a screen.
   const screens = sources().filter(({ rel, body }) =>
-    rel.startsWith("app" + path.sep) && COMPUTES.test(body));
+    (rel.startsWith("app" + path.sep) || rel === path.join("components", "gst", "GstWorkspace.tsx")) && COMPUTES.test(body));
   assert.ok(screens.length >= 2,
     `expected both GSTR-3B screens, found ${screens.length} — this guard has gone vacuous`);
   for (const { rel } of screens) {

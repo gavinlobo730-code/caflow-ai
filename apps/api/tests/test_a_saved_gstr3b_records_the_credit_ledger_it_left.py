@@ -192,7 +192,7 @@ def test_the_firm_level_save_never_computes_a_ledger_figure():
 
 
 def test_the_client_workspace_save_sends_the_block_it_was_served():
-    src = (WEB / "app" / "clients" / "[id]" / "compliance" / "gst" / "page.tsx").read_text(encoding="utf-8")
+    src = (WEB / "components" / "gst" / "GstWorkspace.tsx").read_text(encoding="utf-8")
     # The page holds a saveComputed for GSTR-1 and one for GSTR-3B; the 3B one is
     # the one that sends `rcm_cash_paise`.
     fns = [part[:part.index("setSavingComputed(false)")]

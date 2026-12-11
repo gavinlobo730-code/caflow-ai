@@ -97,7 +97,7 @@ test("Verify Books asks what the reconciliation checks ask, and says so to someo
 test("the GSTR-9 tab asks what GSTR-9 and GSTR-9C compute ask", () => {
   assert.equal(routePair("gst_workspace.py", "/gstr9/compute"), "gst:compute");
   assert.equal(routePair("gst_workspace.py", "/gstr9c/compute"), "gst:compute");
-  const page = read(WEB, "app", "clients", "[id]", "compliance", "gst", "page.tsx");
+  const page = read(WEB, "components", "gst", "GstWorkspace.tsx");
   assert.match(page, /\{ id: "gstr9", label: "GSTR-9", requires: \["gst", "compute"\] \}/);
   assert.match(page, /TABS\.filter\(\(t\) => !t\.requires \|\| !resolved \|\| can\(t\.requires\[0\], t\.requires\[1\]\)\)/);
   assert.doesNotMatch(page, /\{TABS\.map\(/, "the GST tabs are drawn from the whole list again");

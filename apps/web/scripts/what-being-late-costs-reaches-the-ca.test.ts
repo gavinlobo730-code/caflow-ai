@@ -22,7 +22,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // `components/gst/Gstr3bFindings.tsx` when the firm-level GSTR-3B screen needed
 // the same three panels (GST-22), so it is resolved by what it SAYS: a path
 // written in here would have to move with it, and did not.
-const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "compliance", "gst", "page.tsx");
+const PAGE = path.join(__dirname, "..", "components", "gst", "GstWorkspace.tsx");
 const code = stripComments(fs.readFileSync(PAGE, "utf8"));
 const panel = stripComments(panelSource("interest at 18% on the cash payable"));
 

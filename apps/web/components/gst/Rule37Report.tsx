@@ -1,0 +1,109 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { fetchRule37Report, type Rule37Report as Rule37Data } from "@/lib/data/gst";
+import { gstPeriodLabel } from "@/lib/gst/period";
+import { formatDate } from "@/lib/dates/format";
+import { buildMonthOptions, periodBounds } from "@/lib/gst/filingPeriod";
+import { formatPaise } from "@/lib/money/format";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { failureSentence } from "@/lib/api/failureSentence";
+
+/**
+ * A client's purchase bills unpaid 180 days after their date, and the input tax credit CGST Rule 37 takes back with each,
+ * for a month's return, read as at the month's last day as the firm's GSTR-3B screen asks it (11-12-2026, IST: a report
+ * the product already worked out, on the firm's GSTR-3B screen only, listed in Reports for one client). Every figure is the server's (`GET /api/gst-workspace/itc/rule37`): the bills, the return
+ * each reversal belongs in, the totals and both readings of the section 50 interest with the server's own caveat. It
+ * reports and posts nothing; the reversal is made in the return.
+ */
+export default function Rule37Report({ clientId }: { clientId: string }) {
+  const months = useMemo(() => buildMonthOptions(), []);
+  const [month, setMonth] = useState(months[months.length - 1]?.value ?? "");
+  // The month's last day: a bill that crosses 180 days next week belongs in next month's answer, not this one.
+  const asOf = periodBounds(month)?.end ?? "";
+  const [report, setReport] = useState<Rule37Data | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!asOf) return;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    setReport(null);
+    fetchRule37Report(clientId, asOf)
+      .then((r) => { if (!cancelled) setReport(r); })
+      .catch((e: unknown) => { if (!cancelled) setError(failureSentence(e, "The 180-day check could not be read.", "read")); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [clientId, asOf]);
+
+  const bills = Array.isArray(report?.bills) ? report!.bills : [];
+  return (
+    <div className="space-y-3">
+      <label className="flex flex-wrap items-center gap-2 text-xs text-ps-label">
+        The return for
+        <select value={month} onChange={(e) => setMonth(e.target.value)}
+          className="rounded-lg border border-ps-border bg-white px-2.5 py-1.5 text-xs text-ps-body">
+          {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+        </select>
+        {asOf && <span className="text-ps-hint">as at {formatDate(asOf)}</span>}
+      </label>
+      {loading ? (
+        <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>
+      ) : error ? (
+        <p role="alert" className="text-sm text-state-problem">{error}</p>
+      ) : report && bills.length === 0 ? (
+        <p role="status" className="text-sm text-ps-label">
+          No purchase bill of this client is unpaid 180 days after its date as at {formatDate(report.as_of || asOf)}, so Rule 37 takes no credit back.
+        </p>
+      ) : report ? (
+        <>
+          <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+            <table className="w-full text-xs">
+              <thead className="bg-ps-bg text-ps-label">
+                <tr>
+                  <th className="px-3 py-2 text-left font-semibold">Bill</th>
+                  <th className="px-3 py-2 text-left font-semibold">Dated</th>
+                  <th className="px-3 py-2 text-right font-semibold">Unpaid</th>
+                  <th className="px-3 py-2 text-right font-semibold">Days</th>
+                  <th className="px-3 py-2 text-left font-semibold">Reversed in</th>
+                  <th className="px-3 py-2 text-right font-semibold">Credit reversed</th>
+                  <th className="px-3 py-2 text-right font-semibold">Interest (from availing)</th>
+                  <th className="px-3 py-2 text-right font-semibold">Interest (from the 180th day)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-ps-border">
+                {bills.map((b) => (
+                  <tr key={b.bill_id}>
+                    <td className="px-3 py-2 font-mono text-ps-ink">{b.bill_no ?? "—"}</td>
+                    <td className="px-3 py-2">{formatDate(b.bill_date)}</td>
+                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.unpaid_paise)}</td>
+                    <td className="px-3 py-2 text-right">{b.days_outstanding}</td>
+                    <td className="px-3 py-2">{gstPeriodLabel(b.reverse_in_period)}</td>
+                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.reversal.total_paise)}</td>
+                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.interest.from_availment.interest_paise)}</td>
+                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.interest.from_expiry.interest_paise)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot className="border-t border-ps-border font-semibold text-ps-ink">
+                <tr>
+                  <td className="px-3 py-2" colSpan={5}>{report.bill_count} bill{report.bill_count === 1 ? "" : "s"}</td>
+                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.totals.total_paise)}</td>
+                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.interest_totals.from_availment_paise)}</td>
+                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.interest_totals.from_expiry_paise)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          {(report.interest_caveats ?? []).map((c, i) => <p key={i} className="text-2xs text-ps-label">{c}</p>)}
+          <p className="text-2xs text-ps-hint">
+            A CA reviews this before any return carries it. It reports and posts nothing; the reversal is made in the return
+            for the month shown.
+          </p>
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -25,7 +25,7 @@ import path from "node:path";
 import { panelSource } from "./panelSource.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const SCREEN = "app/clients/[id]/compliance/gst/page.tsx";
+const SCREEN = "components/gst/GstWorkspace.tsx";
 
 function strip(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");

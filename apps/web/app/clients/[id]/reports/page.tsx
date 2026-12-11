@@ -29,11 +29,20 @@ import { BankReconciliation } from "@/components/banking/ReconcileTab";
 import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
 import AmendmentsTab from "@/components/gst/AmendmentsTab";
 import ItcRegisterTab from "@/components/gst/ItcRegisterTab";
+import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
 import { ItcTimeBarRadar } from "@/components/gst/ItcTimeBarRadar";
 import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
 // The customer statements carry a PDF builder, so they load on demand, as they did on the Sales tab.
+// The GST returns, read only (11-12-2026, IST): the GST screen's own tabs, loaded only when one is opened, because they are
+// most of that screen.
+const GstReturnReport = dynamic(() => import("@/components/gst/GstReturnReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the return"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
+  ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const CustomerStatements = dynamic(() => import("@/components/sales/SalesStatements"), {
   ssr: false, loading: () => <LoadingRegion label="Opening statements"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -228,6 +237,14 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
       );
       break;
     case "gst-amendments": body = <AmendmentsTab clientId={clientId} />; break;
+    // The returns, read only (the owner's rule of 11-12-2026, IST): approved, filed and worked on the GST screen, read here.
+    case "gstr1": body = <GstReturnReport clientId={clientId} kind="gstr1" />; break;
+    case "gstr3b": body = <GstReturnReport clientId={clientId} kind="gstr3b" />; break;
+    case "gstr2b": body = <GstReturnReport clientId={clientId} kind="gstr2b" />; break;
+    case "gstr9": body = <GstReturnReport clientId={clientId} kind="gstr9" />; break;
+    case "gst-history": body = <GstReturnReport clientId={clientId} kind="history" />; break;
+    case "rule37": body = <Rule37Report clientId={clientId} />; break;
+    case "missing-irn": body = <MissingIrnPanel clientId={clientId} />; break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;

@@ -1,5 +1,5 @@
 // The client GST tab's GSTR-3B list and its QRMP PMT-06 card, checked
-// against the source of app/clients/[id]/compliance/gst/page.tsx.
+// against the source of components/gst/GstWorkspace.tsx.
 //
 // Run with:
 //   node --experimental-strip-types --test scripts/the-gstr3b-list-and-pmt06-card-tell-the-truth.test.ts
@@ -30,7 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const PAGE = "app/clients/[id]/compliance/gst/page.tsx";
+const PAGE = "components/gst/GstWorkspace.tsx";
 
 function code(rel: string): string {
   return fs.readFileSync(path.join(ROOT, rel), "utf8")

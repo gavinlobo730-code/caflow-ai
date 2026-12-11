@@ -47,7 +47,7 @@ const AS26 = "app/clients/[id]/tax/26as/page.tsx";
 const COMPLIANCE = "app/clients/[id]/compliance/page.tsx";
 const TDS = "app/clients/[id]/compliance/tds/page.tsx";
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
-const GST = "app/clients/[id]/compliance/gst/page.tsx";
+const GST = "components/gst/GstWorkspace.tsx";
 const REGISTRATIONS = "components/gst/RegistrationsTab.tsx";
 
 test("a page's own apiFetch hands a refusal back as the server's sentence", () => {

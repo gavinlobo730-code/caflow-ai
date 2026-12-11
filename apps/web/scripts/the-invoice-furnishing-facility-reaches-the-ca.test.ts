@@ -27,7 +27,7 @@ const read = (p: string) => fs.readFileSync(path.join(WEB, p), "utf8");
 
 const SCREENS = [
   "app/gst/gstr1/page.tsx",
-  "app/clients/[id]/compliance/gst/page.tsx",
+  "components/gst/GstWorkspace.tsx",
 ];
 
 test("one panel renders the facility, and it is not a page", () => {

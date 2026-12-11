@@ -40,7 +40,7 @@
 //     It reads source. It cannot see a request assembled somewhere this reader
 //     does not look, and it cannot prove the server refuses a missing date,
 //     which is the Python suite's job. The per-client GST tab
-//     (app/clients/[id]/compliance/gst/page.tsx) already sent a date; it is held
+//     (components/gst/GstWorkspace.tsx) already sent a date; it is held
 //     by rule 3.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -305,7 +305,7 @@ test("nothing in the app asks a GST status route to mark a return submitted with
 });
 
 test("the per-client GST tab is among the files the rule reads, and sends its date", () => {
-  const tab = FILES.find((f) => f.rel.replace(/\\/g, "/") === "app/clients/[id]/compliance/gst/page.tsx");
+  const tab = FILES.find((f) => f.rel.replace(/\\/g, "/") === "components/gst/GstWorkspace.tsx");
   assert.ok(tab, "the per-client GST tab moved — update this guard, do not drop it");
   assert.ok(talksToAGstStatusRoute(tab.src), "the tab no longer talks to a GST status route");
   assert.match(tab.src, /updateStatus\(id,\s*"submitted",\s*\{[^}]*filed_date/);

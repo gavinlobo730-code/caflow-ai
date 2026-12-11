@@ -173,8 +173,8 @@ def test_the_gstr3b_breakdown_lives_in_the_gstr3b_tab():
     """
     from pathlib import Path
 
-    src = (Path(__file__).resolve().parents[2] / "web" / "app" / "clients" / "[id]"
-           / "compliance" / "gst" / "page.tsx").read_text()
+    src = (Path(__file__).resolve().parents[2] / "web" / "components" / "gst"
+           / "GstWorkspace.tsx").read_text()
 
     def body_of(name: str) -> str:
         start = src.index(f"function {name}(")
@@ -200,8 +200,8 @@ def test_the_gstr3b_breakdown_lives_in_the_gstr3b_tab():
 def test_that_placement_detector_can_tell_the_panels_apart():
     """A guard on absence passes when it cannot find either function."""
     from pathlib import Path
-    src = (Path(__file__).resolve().parents[2] / "web" / "app" / "clients" / "[id]"
-           / "compliance" / "gst" / "page.tsx").read_text()
+    src = (Path(__file__).resolve().parents[2] / "web" / "components" / "gst"
+           / "GstWorkspace.tsx").read_text()
     assert "function GSTR1Tab(" in src
     assert "function GSTR3BTab(" in src
     assert src.index("function GSTR1Tab(") < src.index("function GSTR3BTab("), (

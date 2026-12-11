@@ -17,7 +17,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const GST_TAB = "app/clients/[id]/compliance/gst/page.tsx";
+const GST_TAB = "components/gst/GstWorkspace.tsx";
 const BUCKETS = "lib/gst/recon2bBuckets.ts";
 const PURCHASES = "app/clients/[id]/purchases/page.tsx";
 const OLD_SCREEN = "app/gst/reconciliation/page.tsx";

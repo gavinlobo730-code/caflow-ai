@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const GST = fs.readFileSync(path.join(WEB, "app/clients/[id]/compliance/gst/page.tsx"), "utf8");
+const GST = fs.readFileSync(path.join(WEB, "components/gst/GstWorkspace.tsx"), "utf8");
 const ATT = fs.readFileSync(path.join(WEB, "app/payroll/attendance/page.tsx"), "utf8");
 
 /** Source with comments stripped — what actually runs and renders. */

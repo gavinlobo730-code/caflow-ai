@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = path.join("app", "clients", "[id]", "compliance", "gst", "page.tsx");
+const PAGE = path.join("components", "gst", "GstWorkspace.tsx");
 
 function code(rel: string): string {
   return fs.readFileSync(path.join(WEB, rel), "utf8")

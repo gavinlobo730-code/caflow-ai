@@ -31,7 +31,7 @@ const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/
 const panelRaw = read("components/gst/Gstr1Findings.tsx");
 const panel = strip(panelRaw);
 const firmPage = strip(read("app/gst/gstr1/page.tsx"));
-const clientPage = strip(read("app/clients/[id]/compliance/gst/page.tsx"));
+const clientPage = strip(read("components/gst/GstWorkspace.tsx"));
 const dataRaw = read("lib/data/gst.ts");
 const data = strip(dataRaw);
 

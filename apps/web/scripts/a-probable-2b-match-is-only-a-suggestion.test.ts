@@ -25,7 +25,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
-const PAGE = read("app/clients/[id]/compliance/gst/page.tsx");
+const PAGE = read("components/gst/GstWorkspace.tsx");
 const PROBABLE = read("components/gst/Probable2BMatches.tsx");
 
 function tab(): string {

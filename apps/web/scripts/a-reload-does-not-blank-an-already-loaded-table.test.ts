@@ -31,12 +31,12 @@ function read(rel: string): string {
 }
 
 test("the GSTR-1 tab only shows the skeleton on the first load", () => {
-  const src = read("app/clients/[id]/compliance/gst/page.tsx");
+  const src = read("components/gst/GstWorkspace.tsx");
   assert.match(src, /\{loading && returns\.length === 0 \? <TableSkeleton cols=\{5\} bare \/> : \(/);
 });
 
 test("the GSTR-3B tab only shows the skeleton on the first load", () => {
-  const src = read("app/clients/[id]/compliance/gst/page.tsx");
+  const src = read("components/gst/GstWorkspace.tsx");
   // cols=8 since the GSTIN column was added (a registration a return was
   // filed under is a fact worth showing beside it, not the column count this
   // test is actually about) — the property under test is unchanged: the
@@ -46,6 +46,6 @@ test("the GSTR-3B tab only shows the skeleton on the first load", () => {
 });
 
 test("neither tab swaps the whole table out on every reload any more", () => {
-  const src = read("app/clients/[id]/compliance/gst/page.tsx");
+  const src = read("components/gst/GstWorkspace.tsx");
   assert.doesNotMatch(src, /\{loading \? <TableSkeleton/);
 });

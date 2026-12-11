@@ -30,12 +30,12 @@ const PAGES = [
   "app/clients/[id]/compliance/page.tsx",
   "app/clients/[id]/compliance/mca/page.tsx",
   "app/clients/[id]/compliance/tds/page.tsx",
-  "app/clients/[id]/compliance/gst/page.tsx",
+  "components/gst/GstWorkspace.tsx",
 ];
 /** Other files whose every caught request is said through the helper too: the public page a CLIENT opens to sign an engagement letter, and the vendor statement tab. */
 const ALSO_NO_RAW_MESSAGE = ["app/sign/page.tsx", "components/purchases/VendorStatementsTab.tsx"];
 const PAYROLL = "app/clients/[id]/payroll/page.tsx";
-const GST_PAGE = "app/clients/[id]/compliance/gst/page.tsx";
+const GST_PAGE = "components/gst/GstWorkspace.tsx";
 const TDS_PAGE = "app/clients/[id]/compliance/tds/page.tsx";
 
 /** The four files that must call `fetch` themselves, and why. */
@@ -603,7 +603,7 @@ test("every request a compliance page makes inside a `try` is caught", () => {
 });
 
 test("the GSTR-3B tab's five row actions each catch a request that throws (POST-A-405)", () => {
-  const rel = "app/clients/[id]/compliance/gst/page.tsx";
+  const rel = "components/gst/GstWorkspace.tsx";
   const sf = parse(rel, read(rel));
   const wanted = new Map<string, boolean>([["updateStatus", false], ["recheck", false], ["recompute", false], ["deleteReturn", false]]);
   walk(sf, (node) => {
@@ -692,7 +692,7 @@ test("the payroll page reads a body that is not JSON as what it is, and the four
 });
 
 test("what a refused or failed GST row action says is announced to a screen reader, on both tabs (POST-A-411)", () => {
-  const gst = read("app/clients/[id]/compliance/gst/page.tsx");
+  const gst = read("components/gst/GstWorkspace.tsx");
   assert.match(gst, /\{rowError && !filingRow && \(\s*\/\/[^\n]*\n\s*<p role="alert" className="text-sm text-state-problem/, "the GSTR-1 tab's row sentence is a plain paragraph again");
   assert.match(gst, /\{rowError && !filingRow && \(\s*\/\/[^\n]*\n\s*<div role="alert" className="text-sm px-3 py-2 rounded bg-state-attention-surface/, "the GSTR-3B tab's row sentence is a plain box again");
 });
