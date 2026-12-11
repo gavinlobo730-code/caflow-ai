@@ -25,7 +25,7 @@ const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel),
 const PANEL = read("components/gst/Gstr1Amendments.tsx");
 const DATA = read("lib/data/gst.ts");
 const FIRM_SCREEN = read("app/gst/gstr1/page.tsx");
-const CLIENT_SCREEN = read("app/clients/[id]/compliance/gst/page.tsx");
+const CLIENT_SCREEN = read("components/gst/GstWorkspace.tsx");
 
 test("the shaper carries the block through instead of dropping it", () => {
   assert.match(DATA, /amendments: result\.amendments/);

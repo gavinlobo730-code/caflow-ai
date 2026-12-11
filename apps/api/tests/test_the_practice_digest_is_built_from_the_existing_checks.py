@@ -621,7 +621,8 @@ def test_each_route_names_a_screen_that_exists():
     assert 'id: "journal"' in accounting, "the recurring-journals link opens a tab that exists"
     purchases = (app / "clients/[id]/purchases/page.tsx").read_text(encoding="utf-8")
     assert 'id: "bills"' in purchases, "the duplicate-bill link opens a tab that exists"
-    gst = (app / "clients/[id]/compliance/gst/page.tsx").read_text(encoding="utf-8")
+    # The GST screen's tabs live in components/gst/GstWorkspace since 11-12-2026 (IST), so Reports can draw its returns.
+    gst = (app.parent / "components/gst/GstWorkspace.tsx").read_text(encoding="utf-8")
     assert '{ id: "itc", label: "ITC Register" }' in gst, "the 2B link opens a tab that exists"
     assert 'useSearchParams().get("tab")' in gst, "and the GST screen opens the tab a link names"
 

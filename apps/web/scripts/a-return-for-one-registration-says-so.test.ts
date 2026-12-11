@@ -24,7 +24,7 @@ const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel),
 const FINDINGS = read("components/gst/Gstr3bFindings.tsx");
 const DATA = read("lib/data/gst.ts");
 const FIRM_SCREEN = read("app/gst/gstr3b/page.tsx");
-const CLIENT_SCREEN = read("app/clients/[id]/compliance/gst/page.tsx");
+const CLIENT_SCREEN = read("components/gst/GstWorkspace.tsx");
 const AMENDMENTS = read("components/gst/AmendmentsTab.tsx");
 
 test("the component renders the caveat and renders nothing when there is none", () => {

@@ -39,7 +39,7 @@ test("the GSTR-2B section opens the radar it counts, behind the permission its s
   // The section is gated on GST read; the bill list asks accounting read, which a Reviewer
   // lacks, so the link opens the GST screen's ITC tab, where the §16(4) radar is drawn.
   assert.equal(digestClientHref("itc_not_furnished", "c1"), "/clients/c1/compliance/gst?tab=itc");
-  const gst = code(read("app/clients/[id]/compliance/gst/page.tsx"));
+  const gst = code(read("components/gst/GstWorkspace.tsx"));
   assert.match(gst, /\{ id: "itc", label: "ITC Register" \}/, "the tab exists and asks no further permission");
   assert.match(gst, /useSearchParams\(\)\.get\("tab"\)/, "the screen opens the tab a link names");
   const itc = gst.slice(gst.indexOf('{tab === "itc" && ('));

@@ -107,7 +107,7 @@ test("both status values are ones the table's CHECK accepts", () => {
 // SCREENS THAT COMPUTE rather than about one file's JSX.
 const COMPUTES_A_GSTR1 = [
   "app/gst/gstr1/page.tsx",
-  "app/clients/[id]/compliance/gst/page.tsx",
+  "components/gst/GstWorkspace.tsx",
 ];
 
 test("every screen that computes a GSTR-1 renders what the validator said", () => {

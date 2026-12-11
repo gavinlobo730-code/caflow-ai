@@ -19,7 +19,7 @@ import path from "node:path";
 import { panelSource } from "./panelSource.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = path.join(WEB, "app/clients/[id]/compliance/gst/page.tsx");
+const PAGE = path.join(WEB, "components/gst/GstWorkspace.tsx");
 
 function withoutComments(src: string): string {
   return src

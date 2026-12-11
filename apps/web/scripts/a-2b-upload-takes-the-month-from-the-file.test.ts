@@ -27,7 +27,7 @@ import { stripComments } from "./stripComments.ts";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const PAGE = stripComments(fs.readFileSync(
-  path.join(WEB, "app/clients/[id]/compliance/gst/page.tsx"), "utf8"));
+  path.join(WEB, "components/gst/GstWorkspace.tsx"), "utf8"));
 
 /** The GSTR-2B tab's own source — from its function to the next top-level one. */
 function tab(): string {

@@ -22,7 +22,7 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const page = readFileSync(resolve(WEB, "app/clients/[id]/compliance/gst/page.tsx"), "utf8");
+const page = readFileSync(resolve(WEB, "components/gst/GstWorkspace.tsx"), "utf8");
 
 /** The source of one top-level function component, from its `function Name(` to the next top-level `function `. */
 function component(name: string): string {

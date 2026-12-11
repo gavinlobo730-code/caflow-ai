@@ -57,7 +57,7 @@ function sources(dir: string): string[] {
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
 const TDS = "app/clients/[id]/compliance/tds/page.tsx";
-const GST = "app/clients/[id]/compliance/gst/page.tsx";
+const GST = "components/gst/GstWorkspace.tsx";
 const PAYROLL = "app/clients/[id]/payroll/page.tsx";
 
 /** The text between the opener at `open` (a `(`, `{` or `[`) and its match, string and template literals skipped. */

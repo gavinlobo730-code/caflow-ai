@@ -14,7 +14,7 @@ import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const TAB = "components/gst/RegistrationsTab.tsx";
-const PAGE = "app/clients/[id]/compliance/gst/page.tsx";
+const PAGE = "components/gst/GstWorkspace.tsx";
 const API = "lib/api/index.ts";
 
 function code(rel: string): string {

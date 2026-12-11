@@ -635,7 +635,7 @@ test("the detector finds an inline Clear that empties a date box, and whether th
 test("a Clear that empties a date box remounts it with a key, or is listed with why it need not", () => {
   // file#value -> why the box cannot be holding unreadable text when it is emptied, or is mounted afresh after.
   const SAFE: Record<string, string> = {
-    "app/clients/[id]/compliance/gst/page.tsx#filedOn":
+    "components/gst/GstWorkspace.tsx#filedOn":
       "Cancel closes the compute panel the box is drawn in (`showCompute`), so the box is unmounted with its text",
     "app/clients/[id]/inventory/page.tsx#asAt":
       "the 'back to now' button is offered only while the box holds a date, and a date replaced by \"\" is a value the box did not hand up, so its text is replaced",

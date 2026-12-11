@@ -126,6 +126,10 @@ const OPENS_IN_REPORTS = [
   "stock-ageing",
   // The ITC register and the GST amendments, worked on the GST screen and drawn here too.
   "itc", "gst-amendments",
+  // The GST returns, read only (the owner's rule of 11-12-2026, IST): approved, filed and worked on the GST screen.
+  "gstr1", "gstr3b", "gstr2b", "gstr9", "gst-history",
+  // Two the product worked out for the firm only, listed for one client (11-12-2026, IST).
+  "rule37", "missing-irn",
 ];
 
 test("the statements, the books, ageing and the analysis open inside Reports", () => {
@@ -182,4 +186,20 @@ test("a report whose own read asks a permission is not offered to someone withou
   assert.ok(all(groupsFor(REPORT_GROUPS, { multiCurrency: false, may: () => false })).every((id) => id !== "verify"));
   assert.ok(all(groupsFor(REPORT_GROUPS, { multiCurrency: false, may: () => true })).includes("verify"));
   assert.ok(all(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("verify"));
+});
+
+test("a GST return read in Reports is the GST screen's own tab, read only, with one link to where it is worked", async () => {
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const web = path.join(import.meta.dirname, "..", "..");
+  const view = fs.readFileSync(path.join(web, "components/gst/GstReturnReport.tsx"), "utf8");
+  assert.match(view, /<GstReadOnly\.Provider value=\{true\}>/, "the tabs are not drawn read only");
+  for (const tab of ["GSTR1Tab", "GSTR3BTab", "GSTR9Tab", "FilingHistoryTab"]) assert.match(view, new RegExp(`<${tab} clientId=\\{clientId\\} />`));
+  assert.match(view, /href=\{`\/clients\/\$\{clientId\}\/compliance\/gst\?tab=\$\{worked\.tab\}`\}/, "no link to where it is worked");
+  const ws = fs.readFileSync(path.join(web, "components/gst/GstWorkspace.tsx"), "utf8");
+  // Read only means every may-do answer is no, and the "not shown to you" sentences are not said.
+  assert.equal((ws.match(/const canDo = \(resource: string, action: string\) => !readOnly && canPermission\(resource, action\);/g) ?? []).length, 3);
+  assert.equal((ws.match(/const permissionsRead = permissionsResolved && !readOnly;/g) ?? []).length, 3);
+  assert.equal((ws.match(/!readOnly && demoFlows\.includes\("/g) ?? []).length, 3, "a demo filing is offered in Reports");
+  assert.equal((ws.match(/action=\{readOnly \? undefined : \(/g) ?? []).length, 2, "an empty list offers a write in Reports");
 });

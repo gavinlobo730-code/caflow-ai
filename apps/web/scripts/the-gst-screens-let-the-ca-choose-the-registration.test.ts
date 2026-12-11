@@ -35,7 +35,7 @@ function code(rel: string): string {
     .replace(/^\s*\/\/.*$/gm, " ");
 }
 
-const CLIENT_PAGE = path.join("app", "clients", "[id]", "compliance", "gst", "page.tsx");
+const CLIENT_PAGE = path.join("components", "gst", "GstWorkspace.tsx");
 const FIRM_GSTR1 = path.join("app", "gst", "gstr1", "page.tsx");
 const FIRM_GSTR3B = path.join("app", "gst", "gstr3b", "page.tsx");
 const PICKER = path.join("components", "gst", "RegistrationPicker.tsx");

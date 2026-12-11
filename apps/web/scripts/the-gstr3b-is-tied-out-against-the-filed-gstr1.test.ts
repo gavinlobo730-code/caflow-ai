@@ -35,7 +35,7 @@ function code(rel: string): string {
 
 const SCREENS = [
   path.join("app", "gst", "gstr3b", "page.tsx"),
-  path.join("app", "clients", "[id]", "compliance", "gst", "page.tsx"),
+  path.join("components", "gst", "GstWorkspace.tsx"),
 ];
 
 test("both GSTR-3B screens hand the tie-out to the findings component", () => {

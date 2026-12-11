@@ -196,7 +196,7 @@ const FIXED: [string, string][] = [
   ["app/settings/firm-hsn-library/page.tsx", "FirmHsnLibraryPage"],
   ["app/risks/page.tsx", "RisksPage"],
   ["app/clients/[id]/compliance/page.tsx", "CompliancePage"],
-  ["app/clients/[id]/compliance/gst/page.tsx", "GSTR3BDetailDrawer"],
+  ["components/gst/Gstr3bDetailDrawer.tsx", "GSTR3BDetailDrawer"],
   ["components/accounting/RecurringJournals.tsx", "RecurringJournals"],
   ["components/accounting/ScheduleIIIStatements.tsx", "ScheduleIIIStatements"],
 ];
@@ -213,6 +213,7 @@ test("C: the receivables ageing and the trend sheet clear their result when a re
   assert.match(rec, /async function generateAging\(\) \{[\s\S]{0,400}setRows\(\[\]\);\s*setGenerated\(false\);/);
   const trend = readFileSync(join(WEB, "app", "clients", "[id]", "reports", "trend", "page.tsx"), "utf8");
   assert.match(trend, /const load = useCallback\(async \(\) => \{[\s\S]{0,300}setTrend\(null\);/);
-  const gst = readFileSync(join(WEB, "app", "clients", "[id]", "compliance", "gst", "page.tsx"), "utf8");
+  // The GSTR-3B detail drawer, in a file of its own since 11-12-2026 (IST), when the GST screen became a component.
+  const gst = readFileSync(join(WEB, "components", "gst", "Gstr3bDetailDrawer.tsx"), "utf8");
   assert.match(gst, /let cancelled = false;\s*\/\/[^\n]*\n\s*setRows\(null\);/);
 });

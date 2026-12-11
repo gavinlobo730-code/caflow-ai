@@ -27,7 +27,7 @@ from domain.gst.itc_matching import BookBill, PortalDocument, defaulters, reconc
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB = API_ROOT.parent / "web"
 BUCKETS = WEB / "lib" / "gst" / "recon2bBuckets.ts"
-PAGE = WEB / "app" / "clients" / "[id]" / "compliance" / "gst" / "page.tsx"
+PAGE = WEB / "components" / "gst" / "GstWorkspace.tsx"
 
 GSTIN_A = "29AAAAA1111A1Z5"
 GSTIN_B = "29BBBBB2222B1Z5"

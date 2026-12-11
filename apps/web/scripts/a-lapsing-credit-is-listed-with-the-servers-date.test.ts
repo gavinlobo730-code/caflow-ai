@@ -27,7 +27,7 @@ const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
 const RADAR = read("components/gst/ItcTimeBarRadar.tsx");
-const PAGE = read("app/clients/[id]/compliance/gst/page.tsx");
+const PAGE = read("components/gst/GstWorkspace.tsx");
 const API = read("lib/api/index.ts");
 
 test("the radar sits above the ITC register on the client GST tab", () => {
