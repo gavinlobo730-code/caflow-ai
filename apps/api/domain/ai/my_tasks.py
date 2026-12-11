@@ -84,6 +84,7 @@ def _due_words(due: Optional[str], today: date) -> str:
     try:
         d = date.fromisoformat(str(due)[:10])
     except ValueError:
+        # A stored due day that is not a calendar day is told to the model as no due day, never guessed into one.
         return "no due day"
     days = (d - today).days
     when = "today" if days == 0 else "tomorrow" if days == 1 else (
@@ -198,6 +199,7 @@ def parse_proposal(reply: str, brief: TaskBrief, allowed_moves: dict[str, list[s
     try:
         was_words = date.fromisoformat(str(was)[:10]).strftime("%d %b %Y") if was else "no due day"
     except ValueError:
+        # The task's stored day cannot be read; the sentence says so rather than inventing one.
         was_words = "no readable due day"
     return text, {"task_id": task["id"], "ref": task["ref"], "label": label, "field": "due_date", "from": was,
                   "to": day.isoformat(), "sentence": f"Move {label} to be due on {day.strftime('%d %b %Y')} (it is {was_words} now)."}, None
