@@ -18,6 +18,8 @@ import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import type { Column, FilterDef } from "@/lib/table/types";
 import { mapWithConcurrency } from "@/lib/table/concurrency";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
+import { importNotesOf, noteCreatePath } from "@/lib/imports/noteImport";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { buildSalesDebitNotes, SALES_DEBIT_NOTE_IMPORT_COLUMNS, type SalesServiceRef } from "@/lib/imports/mappers";
 import { SalesDebitNoteViewDrawer } from "@/components/sales/SalesDebitNoteViewDrawer";
@@ -159,19 +161,24 @@ export default function SalesDebitNotes({
 
   /** Bulk-import handler — mirrors CreditNotes.handleImport, pointed at Sales
    * Debit Notes (POST /api/sales-debit-notes/). */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+  // Whether the file's rates include GST (POST-A-587 (2)); each note's route works them back on the server when they do.
+  const [importRatesIncludeGst, setImportRatesIncludeGst] = useState(false);
+
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; notes: string[] }> {
     const originalInvoices = await lookupOriginalInvoices(clientId, rows);
     const { notes, errors } = buildSalesDebitNotes(rows, clientId, customers, originalInvoices, services as SalesServiceRef[]);
-    if (notes.length === 0) return { imported: 0, errors };
+    if (notes.length === 0) return { imported: 0, errors, notes: [] };
     const token = await getAuthToken();
     let imported = 0;
+    const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall("/api/sales-debit-notes/", "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/sales-debit-notes/", importRatesIncludeGst), "POST", note, token);
+      if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");
     }
     if (imported > 0) load();
-    return { imported, errors };
+    return { imported, errors, notes: workedBack };
   }
 
   function openMenuFor(e: React.MouseEvent, dn: SalesDebitNote) {
@@ -379,6 +386,7 @@ export default function SalesDebitNotes({
           templateFilename="sales_debit_notes_template"
           onImport={handleImport}
           onClose={() => setShowImport(false)}
+          uploadOptions={<RatesIncludeGstChoice id="sales-debit-note-import-rates" value={importRatesIncludeGst} onChange={setImportRatesIncludeGst} kind="sales-note" />}
         />
       )}
 

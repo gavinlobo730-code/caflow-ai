@@ -65,6 +65,27 @@ def _gstin(v):
     return str(v).strip().upper()
 
 
+class CycleInclusiveRateIn(BaseModel):
+    """A price including GST typed on a quotation, order or delivery challan line, to be worked back to the rate before GST
+    (POST-A-587 (2)). The cycle form's lines carry no discount and no cess, so neither is asked; a price of one unit only."""
+    client_id: str
+    inclusive_paise: int
+    quantity: float = 1.0
+    gst_rate_bps: int
+
+    @field_validator("quantity")
+    @classmethod
+    def _qty(cls, v: float) -> float:
+        # The line this answers is saved in a NUMERIC(10,3) quantity column, so the question is asked of the same rule
+        # the line's own door asks (INV-09): a fourth decimal would answer for a line that cannot be stored.
+        if v <= 0:
+            raise ValueError("quantity must be positive.")
+        problem = quantity_violation(v)
+        if problem:
+            raise ValueError(problem)
+        return v
+
+
 class PreInvoiceLineIn(BaseModel):
     """One line of a quotation, proforma, order or challan."""
     model_config = ConfigDict(from_attributes=True)
