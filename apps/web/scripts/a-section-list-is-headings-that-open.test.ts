@@ -103,3 +103,16 @@ test("a client's Income Tax lists every tool under a heading, its own pages besi
   const listed = [...frame.slice(frame.indexOf("const HEADINGS"), frame.indexOf("];", frame.indexOf("const HEADINGS"))).matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
   for (const id of ids) assert.equal(listed.filter((x) => x === id).length, 1, `${id} is under ${listed.filter((x) => x === id).length} headings`);
 });
+
+test("on a phone, Reports with nothing chosen is its headings, closed, under its name, not every report one under another", () => {
+  // The owner's phone check, 11-12-2026 (IST): the Reports home listed every group's every report before one was chosen.
+  assert.match(LIST, /homeOnPhone\?: \{ subtitle: string; note\?: ReactNode \};/);
+  assert.match(LIST, /\{homeOnPhone && !activeEntry \? \(\s*<div className="[^"]*lg:hidden print:hidden">\s*<PageHeader title=\{title\} subtitle=\{homeOnPhone\.subtitle\}>/);
+  // Nothing is open when nothing is chosen, so every heading starts closed.
+  assert.match(LIST, /useState<Set<string>>\(\(\) => new Set\(activeGroup \? \[activeGroup\.id\] : \[\]\)\)/);
+  const frame = read("components/reports/ReportsFrame.tsx");
+  assert.match(frame, /homeOnPhone=\{\{ subtitle: REPORTS_HOME_SUBTITLE,/);
+  const page = read("app/clients/[id]/reports/page.tsx");
+  assert.match(page, /<div className="hidden p-4 sm:p-6 max-w-5xl space-y-6 lg:block">/, "the laptop's group cards still show on a phone");
+  assert.match(page, /<PageHeader title="Reports" subtitle=\{REPORTS_HOME_SUBTITLE\}>/, "the two homes say different things");
+});

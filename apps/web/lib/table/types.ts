@@ -35,6 +35,10 @@ export interface Column<T> {
    *  Default: the first visible column. For a list whose first column is often
    *  blank (an optional reference), so a card is not titled with a dash. */
   cardTitle?: boolean;
+  /** On a phone's card (lib/table/cardTitle's cardRoles): "lead", the main figure at the right of the first line; "line",
+   *  one of the short details on the second line; "more", behind the card's Details button. Default: worked out from the
+   *  column's place and alignment. */
+  card?: "lead" | "line" | "more";
   /** Override the CSV export value (default: String(accessor(row))). */
   exportValue?: (row: T) => string | number;
   className?: string;

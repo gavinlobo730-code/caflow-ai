@@ -370,7 +370,9 @@ export default function InventoryPage() {
   const allColumns: Column<StockItem>[] = [
     { key: "name", header: "Product", accessor: (i) => i.name, searchable: true, sortable: true, sticky: true, hideable: false,
       render: (i) => <span className="font-medium text-ps-ink">{i.name}</span> },
-    { key: "hsn_sac", header: "HSN", accessor: (i) => i.hsn_sac ?? "", searchable: true,
+    // On a phone's card: the product and its stock value on the first line, on hand, unit and average cost on the second,
+    // the HSN and the status behind Details (the owner's phone check, 11-12-2026 IST).
+    { key: "hsn_sac", header: "HSN", accessor: (i) => i.hsn_sac ?? "", searchable: true, card: "more",
       render: (i) => <span className="font-mono text-ps-label">{i.hsn_sac ?? "—"}</span> },
     { key: "unit", header: "Unit", accessor: (i) => i.unit ?? "",
       render: (i) => <span className="text-ps-label">{i.unit ?? "—"}</span> },
@@ -390,7 +392,7 @@ export default function InventoryPage() {
     { key: "avg_cost_paise", header: "Avg Cost", accessor: (i) => i.avg_cost_paise ?? 0, sortable: true, align: "right",
       exportValue: (i) => (i.avg_cost_paise ?? 0) / 100,
       render: (i) => <span className="font-mono text-ps-label">{formatServicePrice(i.avg_cost_paise) || "—"}</span> },
-    { key: "stock_value_paise", header: "Stock Value", accessor: (i) => i.stock_value_paise ?? 0, sortable: true, align: "right",
+    { key: "stock_value_paise", header: "Stock Value", accessor: (i) => i.stock_value_paise ?? 0, sortable: true, align: "right", card: "lead",
       exportValue: (i) => (i.stock_value_paise ?? 0) / 100,
       render: (i) => isUntrackedOversold(i) ? (
         <span className="text-3xs px-1.5 py-0.5 rounded-full font-medium bg-state-attention-surface text-state-attention"
@@ -400,7 +402,7 @@ export default function InventoryPage() {
       ) : (
         <span className="font-mono font-semibold text-ps-ink">{formatServicePrice(i.stock_value_paise) || "₹0.00"}</span>
       ) },
-    { key: "is_active", header: "Status", accessor: (i) => (i.is_active ? "active" : "archived"),
+    { key: "is_active", header: "Status", accessor: (i) => (i.is_active ? "active" : "archived"), card: "more",
       render: (i) => (
         <span className={`text-3xs px-1.5 py-0.5 rounded-full font-medium ${i.is_active ? "bg-state-ready-surface text-state-ready" : "bg-ps-muted text-ps-label"}`}>
           {i.is_active ? "Active" : "Archived"}
@@ -485,8 +487,10 @@ export default function InventoryPage() {
               : `${items.length} stock-tracked product${items.length !== 1 ? "s" : ""} · ${asAt ? `Closing value as at ${formatDate(asAt)}` : "Total value"} ${formatServicePrice(totalValue) || "₹0.00"}`}
           </p>
         </div>
-        {datedSection && <div className="flex items-end gap-3 max-md:flex-wrap">
-          <div>
+        {/* On a phone: the date and Reload on one line, Physical count and NRV review side by side on the next (the owner's
+            phone check, 11-12-2026 IST: four controls stacked one under another). A laptop keeps one row. */}
+        {datedSection && <div className="flex items-end gap-3 max-md:flex-wrap max-sm:w-full max-sm:gap-2">
+          <div className="max-sm:order-1 max-sm:min-w-0 max-sm:flex-1 max-sm:basis-[60%]">
             <label htmlFor="stock-as-at" className="block text-3xs font-medium text-ps-hint mb-1">
               As at
             </label>
@@ -494,23 +498,23 @@ export default function InventoryPage() {
               className="px-2.5 py-[7px] text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
           </div>
           {asAt ? (
-            <button onClick={() => setAsAt("")} className="text-xs text-link hover:underline pb-2">
+            <button onClick={() => setAsAt("")} className="text-xs text-link hover:underline pb-2 max-sm:order-2">
               Show today
             </button>
           ) : null}
           {section === "register" && mayWriteBooks && <Button variant="plain" size="none" onClick={startCount} disabled={openingCount}
-                  className="px-3 py-[7px] text-xs border border-brand-light text-brand hover:bg-brand-surface rounded-lg whitespace-nowrap disabled:opacity-50">
+                  className="px-3 py-[7px] text-xs border border-brand-light text-brand hover:bg-brand-surface rounded-lg whitespace-nowrap disabled:opacity-50 max-sm:order-3 max-sm:flex-1">
             {openingCount ? "Opening…" : "Physical count"}
           </Button>}
           {/* The review measures each item on the stock held now, so it is offered only on the current register, as the row actions are. */}
           {/* POST-A-111: the review's Post is `rbac("accounting", "write")`, the pair `mayWriteBooks` asks. */}
           {section === "register" && !asAt && mayWriteBooks && (
             <Button variant="plain" size="none" onClick={() => setNrvReviewOpen(true)}
-                    className="px-3 py-[7px] text-xs border border-ps-border text-ps-body rounded-lg hover:bg-ps-bg whitespace-nowrap">
+                    className="px-3 py-[7px] text-xs border border-ps-border text-ps-body rounded-lg hover:bg-ps-bg whitespace-nowrap max-sm:order-4 max-sm:flex-1">
               <TrendingDown size={12} className="inline mr-1" />NRV review
             </Button>
           )}
-          <button onClick={load} aria-label="Reload" title="Reload" className="p-1.5 mb-0.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label">
+          <button onClick={load} aria-label="Reload" title="Reload" className="p-1.5 mb-0.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label max-sm:order-2">
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
         </div>}

@@ -41,7 +41,7 @@ import { useClientEntityType } from "@/lib/clients/useClientEntityType";
 import { usesScheduleIII } from "@/lib/entityObligations";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
 import { PageHeader } from "@/components/ui/page-header";
-import { GROUP_ICONS, ReportHeader, ReportNotHere, useReports } from "@/components/reports/ReportsFrame";
+import { GROUP_ICONS, REPORTS_ACROSS_CLIENTS, REPORTS_HOME_NOTE, REPORTS_HOME_SUBTITLE, ReportHeader, ReportNotHere, useReports } from "@/components/reports/ReportsFrame";
 import {
   favouriteReports, findReport, opensElsewhere, reportAt, type ReportEntry,
 } from "@/lib/reports/clientReportDirectory";
@@ -82,14 +82,11 @@ function ReportsHome({ clientId }: { clientId: string }) {
   const { groups, favourites, toggleStar } = useReports();
   const starred = favouriteReports(groups, favourites);
   return (
-    <div className="p-4 sm:p-6 max-w-5xl space-y-6">
-      <PageHeader
-        title="Reports"
-        subtitle="This client's reports, in one place. Choose one from the list and it opens here, so there is only ever one set of figures."
-      >
-        <p className="mt-1.5 text-3xs text-ps-hint">
-          Star a report to keep it at the top. Your stars are kept in this browser, for you, and apply to every client.
-        </p>
+    // A laptop's home: every group as a card beside the list. A phone draws the headings themselves, closed, instead
+    // (the list's homeOnPhone, the owner's phone check of 11-12-2026 IST), so this is hidden below lg.
+    <div className="hidden p-4 sm:p-6 max-w-5xl space-y-6 lg:block">
+      <PageHeader title="Reports" subtitle={REPORTS_HOME_SUBTITLE}>
+        <p className="mt-1.5 text-3xs text-ps-hint">{REPORTS_HOME_NOTE}</p>
       </PageHeader>
       {starred.length > 0 && (
         <GroupCard id="favourites" title="Favourites" desc="The reports you starred" icon={Star}
@@ -99,9 +96,7 @@ function ReportsHome({ clientId }: { clientId: string }) {
         <GroupCard key={g.id} id={g.id} title={g.title} desc={g.desc} icon={GROUP_ICONS[g.id] ?? Star}
           reports={g.reports} clientId={clientId} favourites={favourites} onToggle={toggleStar} />
       ))}
-      <p className="text-2xs text-ps-label">
-        Reporting across clients (every client you can see) lives outside this workspace, under Reports in the main menu.
-      </p>
+      <p className="text-2xs text-ps-label">{REPORTS_ACROSS_CLIENTS}</p>
     </div>
   );
 }

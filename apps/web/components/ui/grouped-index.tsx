@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, PanelLeftClose, PanelLeftOpen, Search, X, type LucideIcon } from "lucide-react";
 import { Drawer } from "@/components/ui/drawer";
+import { PageHeader } from "@/components/ui/page-header";
 
 export interface IndexEntry {
   id: string;
@@ -52,6 +53,10 @@ export interface GroupedIndexProps {
   search?: { value: string; onChange: (value: string) => void; placeholder: string };
   /** Said in the list when a search matches nothing. */
   noMatch?: ReactNode;
+  /** When nothing is open, a phone draws the headings themselves, closed, under the section's name, instead of a box that
+   *  opens them from the bottom of the screen; the page's own home is then for a laptop only (the owner's phone check,
+   *  11-12-2026 IST: Reports listed every report one under another before one was chosen). */
+  homeOnPhone?: { subtitle: string; note?: ReactNode };
 }
 
 /** The heading holding the open item: the first one, so a starred report opens its Favourites heading. */
@@ -60,7 +65,7 @@ export function groupOf(groups: IndexGroup[], activeId: string | null): IndexGro
   return groups.find((g) => g.entries.some((e) => e.id === activeId)) ?? null;
 }
 
-export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, search, noMatch }: GroupedIndexProps) {
+export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, search, noMatch, homeOnPhone }: GroupedIndexProps) {
   const activeGroup = groupOf(groups, activeId);
   const activeEntry = (activeGroup?.entries ?? []).find((e) => e.id === activeId) ?? null;
   const [open, setOpen] = useState<Set<string>>(() => new Set(activeGroup ? [activeGroup.id] : []));
@@ -143,7 +148,14 @@ export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, s
         </nav>
       )}
 
-      {/* Below lg: where the person is, and the same list from the bottom of the screen. */}
+      {/* Below lg with nothing open, where the section asks for it: the headings themselves, closed, under its name. */}
+      {homeOnPhone && !activeEntry ? (
+        <div className="space-y-4 px-4 pb-6 pt-4 sm:px-6 lg:hidden print:hidden">
+          <PageHeader title={title} subtitle={homeOnPhone.subtitle}>{homeOnPhone.note}</PageHeader>
+          <div>{list()}</div>
+        </div>
+      ) : (
+      /* Below lg: where the person is, and the same list from the bottom of the screen. */
       <div className="px-4 pt-4 sm:px-6 lg:hidden print:hidden">
         <button type="button" onClick={() => setSheet(true)} aria-haspopup="dialog"
           className="flex w-full items-center gap-3 rounded-xl border border-ps-border-strong bg-white px-3 py-2.5 text-left">
@@ -173,6 +185,7 @@ export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, s
           </div>
         </Drawer>
       </div>
+      )}
     </>
   );
 }

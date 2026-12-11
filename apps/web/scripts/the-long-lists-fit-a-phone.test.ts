@@ -59,8 +59,18 @@ test("every mark the card rules read is one the shared table writes", () => {
   const table = read(TABLE);
   assert.match(table, /<table className="w-full text-xs ps-cards"/);
   const kinds = new Set([...css.matchAll(/data-card="(\w+)"/g)].map((m) => m[1]));
-  assert.deepEqual([...kinds].sort(), ["actions", "detail", "select", "title"]);
-  for (const k of kinds) assert.match(table, new RegExp(`data-card=(\\{[^}]*)?"${k}"`), `the table never marks a cell "${k}"`);
+  assert.deepEqual([...kinds].sort(), ["actions", "detail", "lead", "line", "more", "select", "title", "tools"]);
+  // A column's place on the two-line card (the owner's phone check, 11-12-2026 IST) is written from lib/table/cardTitle's
+  // cardRoles, so each of those marks is one that function can give; the others the table writes by name.
+  const ROLES = ["lead", "line", "more", "tools"];
+  assert.match(table, /data-card=\{title \? "title" : role\}/, "the table does not write a column's place on the card");
+  const roleType = /export type CardRole = ([^;]+);/.exec(read("lib/table/cardTitle.ts"))?.[1] ?? "";
+  for (const k of ROLES) assert.ok(roleType.includes(`"${k}"`), `cardRoles never gives "${k}"`);
+  for (const k of kinds) {
+    if (ROLES.includes(k)) continue;
+    assert.match(table, new RegExp(`data-card=(\\{[^}]*)?"${k}"`), `the table never marks a cell "${k}"`);
+  }
+  assert.ok(css.includes("[data-compact]") && table.includes('data-compact=""'), "the two-line card is not the shared table's alone");
   for (const attr of ["data-bulk", "data-sortable", "data-label"]) {
     assert.ok(css.includes(`[${attr}]`), `the card rules no longer read ${attr}`);
     assert.ok(table.includes(`${attr}=`), `the table never writes ${attr}`);
@@ -71,7 +81,7 @@ test("the title cell is the one column without a label, and every other column c
   const table = read(TABLE);
   assert.match(table, /const titleKey = cardTitleKey\(t\.visibleColumns\);/);
   assert.match(table, /const title = c\.key === titleKey;/);
-  assert.match(table, /data-card=\{title \? "title" : undefined\}\s*data-label=\{title \? undefined : c\.header \|\| undefined\}/);
+  assert.match(table, /data-card=\{title \? "title" : role\}\s*data-label=\{title \? undefined : c\.header \|\| undefined\}/);
   // A sortable heading is a Sort by button on a phone; the resize handle has no use on a touch screen.
   assert.match(table, /data-sortable=\{c\.sortable \|\| undefined\}/);
   assert.match(table, /cursor-col-resize select-none\s+hover:bg-brand-light active:bg-brand touch-none max-sm:hidden"/);

@@ -109,6 +109,14 @@ export default function ReportsFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** What the Reports home says under its name, on a laptop and, above the headings, on a phone. */
+export const REPORTS_HOME_SUBTITLE =
+  "This client's reports, in one place. Choose one from the list and it opens here, so there is only ever one set of figures.";
+export const REPORTS_HOME_NOTE =
+  "Star a report to keep it at the top. Your stars are kept in this browser, for you, and apply to every client.";
+export const REPORTS_ACROSS_CLIENTS =
+  "Reporting across clients (every client you can see) lives outside this workspace, under Reports in the main menu.";
+
 function ReportsIndex() {
   const { clientId, groups, favourites } = useReports();
   const active = reportAt(usePathname() ?? "", useSearchParams());
@@ -135,6 +143,12 @@ function ReportsIndex() {
       groups={index}
       activeId={active}
       search={{ value: query, onChange: setQuery, placeholder: "Find a report" }}
+      homeOnPhone={{ subtitle: REPORTS_HOME_SUBTITLE, note: (
+        <>
+          <p className="mt-1.5 text-3xs text-ps-hint">{REPORTS_HOME_NOTE}</p>
+          <p className="mt-1.5 text-3xs text-ps-hint">{REPORTS_ACROSS_CLIENTS}</p>
+        </>
+      ) }}
       noMatch={<p className="px-1 text-sm text-ps-label">No report matches &ldquo;{query.trim()}&rdquo;. Try another word, such as GSTR-3B, ageing or payroll.</p>}
     />
   );
