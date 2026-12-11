@@ -9,6 +9,7 @@ import { api } from "@/lib/api";
 import { cachedReport, reportKey } from "@/lib/accounting/reportCache";
 import PeriodPicker from "@/components/PeriodPicker";
 import { splitPeriodColumns, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
+import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { type TrialRow, type TBApiData } from "@/lib/accounting/statementShapes";
 import { NO_FILTER, accountCounts, filterNotice, filterRows, isFiltering, typeChoices, type TrialBalanceFilter } from "@/lib/accounting/trialBalanceFilter";
@@ -47,10 +48,17 @@ export function TrialBalance({ clientId, financialYear, onFinancialYearChange, o
   // only ever show the financial year end, so "where did the books stand at 30
   // September" was unreachable while the endpoint took any as_of_date.
   //
-  // No granularity: a trial balance is one column of accounts by definition.
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("this_fy");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
+  // No granularity: a trial balance is one column of accounts by definition. The period is held in the address (POST-A-707),
+  // so a trial balance as at a chosen day can be linked and saved under "My reports".
+  const shape = readStatementShape(searchParams);
+  const setShape = (next: StatementShape) =>
+    router.replace(`?${writeStatementShape(new URLSearchParams(searchParams.toString()), { ...next, by: "total", compare: false }).toString()}`, { scroll: false });
+  const periodMode = shape.period;
+  const customFrom = shape.from;
+  const customTo = shape.to;
+  const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
+  const setCustomFrom = (from: string) => setShape({ ...shape, from });
+  const setCustomTo = (to: string) => setShape({ ...shape, to });
   const period = useMemo(
     () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, "total", undefined, ledgerSpan)[0],
     [periodMode, financialYear, customFrom, customTo, ledgerSpan],

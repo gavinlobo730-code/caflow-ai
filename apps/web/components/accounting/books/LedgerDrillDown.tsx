@@ -35,7 +35,7 @@ import { EditAccountModal } from "@/components/accounting/books/AccountModals";
 const LEDGER_PAGE_SIZE = 100;
 
 export function LedgerDrillDown({
-  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated, inline = false,
+  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated, inline = false, onAccountChange,
 }: {
   accounts: Account[];
   clientId: string;
@@ -49,6 +49,9 @@ export function LedgerDrillDown({
   /** Drawn in the page rather than over it: Reports' ledger of any account (the owner's rule of 11-12-2026, IST, that a
    *  report opens inside Reports). It reads only, so the account's Edit is not offered there. */
   inline?: boolean;
+  /** Told the account chosen, so Reports can keep it in the address (POST-A-707): a ledger of one account is then a link,
+   *  a new tab and a report saved under "My reports". */
+  onAccountChange?: (accountId: string) => void;
 }) {
   const router = useRouter();
   const [accountId, setAccountId] = useState(initialAccountId);
@@ -172,7 +175,7 @@ export function LedgerDrillDown({
             <AccountLookup
               accounts={accounts}
               value={accountId}
-              onChange={setAccountId}
+              onChange={(id: string) => { setAccountId(id); onAccountChange?.(id); }}
               placeholder="— Choose account —"
               ariaLabel="Select account"
             />

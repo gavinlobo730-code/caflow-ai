@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test lib/dates/periods.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fyRangeFor, shiftFY, resolvePeriodRange, periodOptionLabel, splitPeriodColumns, periodSplitNotice, formatRangeLabel, financialYearChoices, financialYearOfMonth, financialYearChoicesAround, encodePeriodChoice, decodePeriodChoice, periodChoices, FY_CHOICE_COUNT } from "./periods.ts";
+import { fyRangeFor, shiftFY, resolvePeriodRange, periodOptionLabel, splitPeriodColumns, periodSplitNotice, formatRangeLabel, financialYearChoices, financialYearOfMonth, financialYearChoicesAround, encodePeriodChoice, decodePeriodChoice, periodChoices, FY_CHOICE_COUNT, yearBeforeColumn } from "./periods.ts";
 
 const FY = "2026-27";
 const TODAY = "2026-07-12"; // a Sunday
@@ -323,4 +323,22 @@ test("financialYearChoicesAround always contains the month's own year", () => {
   assert.ok(years.includes("2026-27"), "today's year is still offered");
   assert.deepEqual(years, [...years].sort().reverse(), "newest first");
   assert.equal(new Set(years).size, years.length, "no duplicates");
+});
+
+test("yearBeforeColumn: a financial year's year before is the financial year before it", () => {
+  assert.deepEqual(yearBeforeColumn("this_fy", FY, { from: "", to: "" }, TODAY), { label: "FY 2025-26", start: "2025-04-01", end: "2026-03-31" });
+  assert.deepEqual(yearBeforeColumn("last_fy", FY, { from: "", to: "" }, TODAY), { label: "FY 2024-25", start: "2024-04-01", end: "2025-03-31" });
+});
+
+test("yearBeforeColumn: any other window is the same dates a year earlier, and 29 February becomes the 28th", () => {
+  const custom = yearBeforeColumn("custom", FY, { from: "2028-02-01", to: "2028-02-29" }, TODAY);
+  assert.equal(custom?.start, "2027-02-01");
+  assert.equal(custom?.end, "2027-02-28");
+  assert.deepEqual(yearBeforeColumn("today", FY, { from: "", to: "" }, TODAY), { label: formatRangeLabel("2025-07-12", "2025-07-12"), start: "2025-07-12", end: "2025-07-12" });
+});
+
+test("yearBeforeColumn: no window where there is none to ask for", () => {
+  assert.equal(yearBeforeColumn("all_time", FY, { from: "", to: "" }, TODAY), null);
+  assert.equal(yearBeforeColumn("custom", FY, { from: "2026-04-01", to: "" }, TODAY), null);
+  assert.equal(yearBeforeColumn("custom", FY, { from: "2026-05-01", to: "2026-04-01" }, TODAY), null);
 });

@@ -11,7 +11,9 @@ import { api } from "@/lib/api";
 import { cachedReport, reportKey } from "@/lib/accounting/reportCache";
 import { bsBucket, BS_ASSET_ORDER, BS_LIAB_ORDER, BS_EQ_ORDER } from "@/lib/accounting/scheduleIiiCaptions";
 import PeriodPicker from "@/components/PeriodPicker";
-import { splitPeriodColumns, periodSplitNotice, type PeriodMode, type Granularity, type LedgerSpan } from "@/lib/dates/periods";
+import { splitPeriodColumns, periodSplitNotice, yearBeforeColumn, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
+import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
+import { StatementShapePanel, StatementShapeButton } from "@/components/reports/StatementShapePanel";
 import { StatementSkeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { unreadColumnsSentence } from "@/lib/export/unread";
@@ -43,16 +45,31 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
   // Period + "Display columns by" — see ProfitAndLoss for the shared design.
   // A Balance Sheet is a point-in-time snapshot, so each column fetches "as
   // of" its own END date rather than a flow over [start,end].
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("this_fy");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [granularity, setGranularity] = useState<Granularity>("total");
+  // The period, the columns and the year before are the statement's shape, held in its address (POST-A-707); see
+  // ProfitAndLoss. The year before beside it is the balance as at the same day a year earlier, which is the corresponding
+  // figure Schedule III asks a balance sheet to give.
+  const shape = readStatementShape(searchParams);
+  const setShape = (next: StatementShape) =>
+    router.replace(`?${writeStatementShape(new URLSearchParams(searchParams.toString()), next).toString()}`, { scroll: false });
+  const [shaping, setShaping] = useState(false);
+  const periodMode = shape.period;
+  const customFrom = shape.from;
+  const customTo = shape.to;
+  const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
+  const setCustomFrom = (from: string) => setShape({ ...shape, from });
+  const setCustomTo = (to: string) => setShape({ ...shape, to });
+  const yearBefore = useMemo(() => yearBeforeColumn(periodMode, financialYear, { from: customFrom, to: customTo }), [periodMode, financialYear, customFrom, customTo]);
+  const comparing = shape.compare && yearBefore !== null;
+  const granularity = comparing ? "total" : shape.by;
   // "All Time" means the client's actual posted books, not the 1900-2999
   // placeholder — without this a Monthly/Quarterly split over All Time exceeds
   // the column cap and silently collapses back to a single total.
   const columnDefs = useMemo(
-    () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
-    [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan],
+    () => {
+      const chosen = splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan);
+      return comparing && yearBefore ? [...chosen, yearBefore] : chosen;
+    },
+    [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan, comparing, yearBefore],
   );
   // The whole window as ONE statement for the server-made file, the way the cash flow's export does (POST-B-171): the columns on
   // screen split it, and the file is the period they add up to.
@@ -234,15 +251,17 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
   const bsExportDisabled = !loaded || unionAccounts.length === 0;
 
   return (
-    <div className="space-y-4 max-w-ps-data mx-auto">
+    <div className="max-w-ps-data mx-auto flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
+      <StatementShapePanel idPrefix="bs" shape={shape} onChange={setShape} open={shaping} yearBefore={yearBefore} />
+      <div className="min-w-0 flex-1 space-y-4">
       {/* The report's name is the heading above it in Reports, so the controls stand alone here. */}
       <div className="flex items-center justify-end flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap print:hidden">
+          <StatementShapeButton open={shaping} onToggle={() => setShaping((v) => !v)} shape={shape} yearBefore={yearBefore} />
           <PeriodPicker
             mode={periodMode} onModeChange={setPeriodMode} financialYear={financialYear}
             onFinancialYearChange={onFinancialYearChange}
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
-            granularity={granularity} onGranularityChange={setGranularity}
             ariaLabel="As of / period"
           />
           <BasisToggle />
@@ -291,7 +310,9 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
         <div className="space-y-4">
           {columns.length > 1 && (
             <p className="text-3xs text-ps-hint">
-              {columns.length} snapshots, each as of the end of its period: {columns[0]?.label} – {columns[columns.length - 1]?.label}
+              {comparing
+                ? `As at the end of ${columns[0]?.label}, with the same day a year before (${columns[1]?.label}) beside it`
+                : `${columns.length} snapshots, each as of the end of its period: ${columns[0]?.label} – ${columns[columns.length - 1]?.label}`}
             </p>
           )}
           <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
@@ -364,6 +385,7 @@ export function BalanceSheet({ clientId, financialYear, onFinancialYearChange, o
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }
