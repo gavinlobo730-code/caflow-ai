@@ -427,6 +427,9 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     except groq_text.ProviderFailed as exc:
         raise HTTPException(status_code=exc.http_status, detail=exc.sentence) from exc
 
-    answer, source = split_source(full_answer)
+    # The model's own citation is cut off the answer and NOT returned (POST-A-677, the owner's decision of 7-12-2026,
+    # IST): one reply cited the Companies Act for a figure it never worked out, and a citation the product did not supply
+    # is a claim nobody checked. Only a source the product supplies is shown; this route supplies none.
+    answer, _model_citation = split_source(full_answer)
 
-    return api_response(True, {"answer": answer, "source": source})
+    return api_response(True, {"answer": answer})

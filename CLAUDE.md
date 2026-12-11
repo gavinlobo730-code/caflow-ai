@@ -697,12 +697,11 @@ guard that states the rule rather than a spelling of it:
   their answer apart from a Partner's, which made it look handled. Clients, overdue
   tasks, compliance records and workflow failures/approvals are all narrowed, and the
   payload says `scoped` the way the relationship view does.
-- **A reply shows its citation, and says when there is none.** `/api/assistant` parses
-  the trailing `Source:` line off the answer; the page rendered only the answer. It is
-  shown now, three states kept apart: a citation, none given (`""`, which is also what a
-  marker with nothing after it is — `split_source` no longer returns the truthy
-  `"Source: "`), and unknown (`undefined`, a message saved before the field existed,
-  which is NOT rendered as missing).
+- **A reply shows only a source the product supplied, never the model's own citation**
+  (POST-A-677, the owner, 7-12-2026, reversing ai-18). `/api/assistant` cuts the
+  `Source:` line off (`split_source`) and returns the answer alone: one reply cited the
+  Companies Act for a figure it never worked out. `components/ai/ReplyText` draws a reply
+  (headings, bullets, bold) as text, never HTML, so no `**` shows.
 - **A stored reply names the model that gave it.** `add_message` and
   `create_recommendation` defaulted `model_used` to the retired Llama and the column's
   own default (migration 069) is the same string; they record `groq_text.text_model()`

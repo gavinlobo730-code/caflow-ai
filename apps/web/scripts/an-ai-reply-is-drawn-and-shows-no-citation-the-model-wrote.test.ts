@@ -1,0 +1,33 @@
+// An AI reply is drawn, not shown as typed, and the model's own citation is not shown (POST-A-677, the owner's decision of
+// 7-12-2026, IST). This replaces the ai-18 guard that pinned the opposite: the assistant used to show the "Source:" line the
+// model wrote, and one night it cited "Companies Act 2013, Section 129" for a figure it never worked out. A citation the
+// product did not supply is a claim nobody checked, so only a source the product supplies may be shown; the assistant route
+// supplies none, and its own test holds that it returns the answer alone.
+//
+// Run with: node --experimental-strip-types --test scripts/an-ai-reply-is-drawn-and-shows-no-citation-the-model-wrote.test.ts
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { stripComments } from "./stripComments.ts";
+
+const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p: string) => stripComments(fs.readFileSync(path.join(WEB, p), "utf8"));
+const PAGES = ["app/ai-assistant/page.tsx", "app/copilot/page.tsx"];
+
+for (const page of PAGES) {
+  test(`${page} draws a reply through the one reader, so no bold mark shows as typed`, () => {
+    assert.match(read(page), /<ReplyText text=\{msg\.content\} \/>/);
+  });
+}
+
+test("the assistant neither reads nor shows a citation the model wrote", () => {
+  const src = read("app/ai-assistant/page.tsx");
+  assert.doesNotMatch(src, /json\.data\.source|msg\.source|No citation given/);
+  assert.doesNotMatch(src, /cite relevant sections .* in every answer/i, "the page no longer promises a citation it does not show");
+});
+
+test("the reader hands the page text, never HTML", () => {
+  assert.doesNotMatch(read("components/ai/ReplyText.tsx"), /dangerouslySetInnerHTML/);
+});

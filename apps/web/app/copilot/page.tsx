@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   Send, Plus, Sparkles, ThumbsUp, ThumbsDown,
   Users, Shield, Zap,
-  MessageSquare, Clock, Trash2,
+  MessageSquare, Clock, Trash2, Pencil, Check, X,
 } from "lucide-react";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { api } from "@/lib/api";
 import { BORDER, BRAND, BRAND_SURFACE } from "@/lib/design/tokens";
 import { formatDate } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
+import { ReplyText } from "@/components/ai/ReplyText";
 import { Button } from "@/components/ui/button";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { objectOrNull } from "@/lib/api/shape";
@@ -121,11 +122,8 @@ function MessageBubble({ msg, onRate, clients }: {
             ? "bg-brand text-white rounded-tr-sm"
             : "bg-white border border-ps-border text-ps-ink rounded-tl-sm shadow-sm"
         }`}>
-          {msg.content.split("\n").map((line, i) => (
-            <p key={i} className={line.startsWith("##") ? "font-semibold mt-2" : line.startsWith("- ") ? "pl-3" : ""}>{
-              line.startsWith("## ") ? line.replace("## ", "") : line
-            }</p>
-          ))}
+          {/* A reply's light markdown is drawn, so its bold marks never show as typed (POST-A-677). */}
+          {isUser ? <span className="whitespace-pre-wrap">{msg.content}</span> : <ReplyText text={msg.content} />}
         </div>
         {!isUser && (msg.metadata?.ask_inside_client?.length ?? 0) > 0 && (
           <AskInsideClient named={msg.metadata!.ask_inside_client!} clients={clients} />
@@ -326,6 +324,28 @@ export default function CopilotPage() {
     loadConversations();
   };
 
+  // RENAMING A CONVERSATION (POST-A-677): a chat is named from its first question, and its owner may call it something
+  // else. The name is edited in place in the list; Enter keeps it, Escape leaves it as it was, and a refusal is said in
+  // the chat panel like a failed delete.
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
+  const renameConversation = async () => {
+    if (!renaming) return;
+    const title = renaming.title.trim();
+    const conv = conversations.find((c) => c.id === renaming.id);
+    if (!title || title === conv?.title) { setRenaming(null); return; }
+    setRowBusy(true);
+    try {
+      await api.copilotV2.renameConversation(renaming.id, title);
+      setChatError(null);
+      setRenaming(null);
+    } catch (e) {
+      setChatError(`The conversation was not renamed: ${failureSentence(e, "the request failed.", "write")}`);
+    } finally {
+      setRowBusy(false);
+    }
+    loadConversations();
+  };
+
   const rateMessage = async (messageId: string, rating: number) => {
     // The mark is shown at once and taken back if the server did not keep it: a thumb that stays lit for a rating nobody stored
     // tells the person it was recorded (POST-A-515 (d); the catch here used to be empty).
@@ -395,11 +415,23 @@ export default function CopilotPage() {
             ) : conversations.length === 0 ? (
               <p className="text-xs text-ps-hint text-center py-6">No conversations yet</p>
             ) : (
-              conversations.map((conv: Conversation) => (
+              conversations.map((conv: Conversation) => renaming?.id === conv.id ? (
+                <form key={conv.id} className="flex items-center gap-1 px-2 py-2"
+                  onSubmit={(e) => { e.preventDefault(); renameConversation(); }}>
+                  <input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this conversation"
+                    onChange={(e) => setRenaming({ id: conv.id, title: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === "Escape") setRenaming(null); }}
+                    className="min-w-0 flex-1 rounded border border-ps-border px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-brand" />
+                  <Button type="submit" variant="plain" size="none" disabled={actionInFlight} aria-label="Keep this name" title="Keep this name"
+                    className="p-1 rounded text-ps-label hover:bg-ps-bg"><Check size={13} /></Button>
+                  <Button type="button" variant="plain" size="none" onClick={() => setRenaming(null)} aria-label="Leave the name as it was" title="Leave the name as it was"
+                    className="p-1 rounded text-ps-label hover:bg-ps-bg"><X size={13} /></Button>
+                </form>
+              ) : (
                 <div key={conv.id} className="group relative">
                 <button disabled={actionInFlight}
                   onClick={() => openConversation(conv.id)}
-                  className={`w-full text-left px-3 py-2.5 pr-8 rounded-lg transition-colors ${
+                  className={`w-full text-left px-3 py-2.5 pr-14 rounded-lg transition-colors ${
                     activeConv === conv.id
                       ? "bg-brand-surface text-brand"
                       : "hover:bg-ps-bg text-ps-body"
@@ -420,6 +452,14 @@ export default function CopilotPage() {
                     </div>
                   </div>
                 </button>
+                <Button variant="plain" size="none" disabled={actionInFlight}
+                  onClick={() => setRenaming({ id: conv.id, title: conv.title })}
+                  aria-label={`Rename the conversation "${conv.title}"`}
+                  title="Rename this conversation"
+                  className="absolute right-7 top-2 p-1 rounded text-ps-hint opacity-0 group-hover:opacity-100 focus:opacity-100 hover:text-ps-ink hover:bg-ps-bg [@media(pointer:coarse)]:opacity-100"
+                >
+                  <Pencil size={12} />
+                </Button>
                 <Button variant="plain" size="none" disabled={actionInFlight}
                   onClick={() => deleteConversation(conv)}
                   aria-label={`Delete the conversation "${conv.title}"`}

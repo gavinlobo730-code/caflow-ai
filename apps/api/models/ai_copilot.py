@@ -2,7 +2,7 @@
 from __future__ import annotations
 from datetime import datetime
 from typing import Any, Optional, List, Literal
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 #: The contexts a conversation may be opened in — exactly the ones
@@ -22,6 +22,20 @@ RecommendationStatus = Literal["pending", "accepted", "dismissed", "snoozed"]
 
 
 # ── Conversation models ───────────────────────────────────────────────────────
+
+class ConversationRenameIn(BaseModel):
+    """A person's own name for one of their chats (POST-A-677): spaces at either end dropped, never blank, at most 120
+    characters, one line."""
+    title: str = Field(..., min_length=1, max_length=120)
+
+    @field_validator("title")
+    @classmethod
+    def _one_line_not_blank(cls, v: str) -> str:
+        v = " ".join(v.split())
+        if not v:
+            raise ValueError("Give the chat a name.")
+        return v
+
 
 class ConversationCreateIn(BaseModel):
     title: Optional[str] = None

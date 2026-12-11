@@ -224,24 +224,28 @@ class AICopilotRepository(BaseRepository):
         return {**result.data[0], "messages_deleted": len(messages)}
 
     def update_conversation_title(
-        self, firm_id: str, conversation_id: str, title: str
+        self, firm_id: str, conversation_id: str, title: str, *, user_id: Optional[str] = None
     ) -> Optional[dict]:
+        """Rename a conversation. With `user_id` (a person renaming their own chat, POST-A-677) only that person's row
+        is touched, so a conversation id known to someone else renames nothing."""
         if _USE_MOCK:
             for c in MOCK_CONVERSATIONS:
-                if c["id"] == conversation_id and c["firm_id"] == firm_id:
+                if c["id"] == conversation_id and c["firm_id"] == firm_id and (user_id is None or c.get("user_id") == user_id):
                     c["title"] = title
                     c["updated_at"] = _now()
                     return c
             return None
 
-        result = (
+        q = (
             _write_db()
             .table("ai_conversations")
             .update({"title": title, "updated_at": _now()})
             .eq("id", conversation_id)
             .eq("firm_id", firm_id)
-            .execute()
         )
+        if user_id is not None:
+            q = q.eq("user_id", user_id)
+        result = q.execute()
         return result.data[0] if result.data else None
 
     # ── Messages ──────────────────────────────────────────────────────────────

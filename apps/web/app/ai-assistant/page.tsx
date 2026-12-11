@@ -6,17 +6,11 @@ import { Send, Bot, User, Sparkles, Plus } from "lucide-react";
 import { api } from "@/lib/api";
 import { PageHeader } from "@/components/ui/page-header";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
+import { ReplyText } from "@/components/ai/ReplyText";
 
 interface Message {
   role: "user" | "assistant";
   content: string;
-  /** The statutory citation the server parsed off the end of the reply
-   *  ("Source: CGST Act, Section 39"). THREE states, and they are not the same:
-   *  a string is a citation, "" is a reply that came back with none (or a
-   *  malformed one — the server decides which), and `undefined` is a message
-   *  from before this field existed, whose citation is unknown and so is not
-   *  rendered as missing. */
-  source?: string;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -148,7 +142,7 @@ export default function AIAssistantPage() {
         // the server branches on truthiness and an empty string would take the
         // scoped path with nothing to scope.
         ...(clientId ? { client_id: clientId } : {}),
-      }) as { success: boolean; data: { answer?: string; reply?: string; source?: string } | null; error: string | null };
+      }) as { success: boolean; data: { answer?: string; reply?: string } | null; error: string | null };
 
       if (!json.success || !json.data) {
         throw new Error(json.error ?? "Request failed");
@@ -158,10 +152,7 @@ export default function AIAssistantPage() {
       const reply: string = json.data.answer ?? json.data.reply ?? "";
       if (!reply) throw new Error("Empty response from AI service");
 
-      // `source` is "" when the model gave none; a backend one deploy behind
-      // sends no key at all, which is unknown and stays undefined.
-      const source = typeof json.data.source === "string" ? json.data.source : undefined;
-      const finalHistory: Message[] = [...newHistory, { role: "assistant", content: reply, source }];
+      const finalHistory: Message[] = [...newHistory, { role: "assistant", content: reply }];
       setMessages(finalHistory);
       saveHistory(finalHistory);
     } catch (err) {
@@ -258,7 +249,7 @@ export default function AIAssistantPage() {
                 Ask me anything about Indian tax &amp; compliance
               </p>
               <p className="text-xs text-ps-hint">
-                I cite relevant sections of CGST Act and IT Act in every answer.
+                Where an answer names a section of an Act, confirm it in the Act before you rely on it.
               </p>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-xl">
@@ -293,27 +284,16 @@ export default function AIAssistantPage() {
 
             {/* Bubble */}
             <div
-              className={`max-w-[75%] text-sm rounded-xl px-4 py-3 whitespace-pre-wrap leading-relaxed ${
+              className={`max-w-[75%] text-sm rounded-xl px-4 py-3 leading-relaxed ${
                 msg.role === "user"
                   ? "bg-brand text-white rounded-tr-sm"
                   : "bg-ps-bg text-ps-ink border border-ps-border rounded-tl-sm"
               }`}
             >
-              {msg.content}
-              {msg.role === "assistant" && msg.source !== undefined && (
-                msg.source ? (
-                  // The page tells the CA every answer cites its sections, so the
-                  // citation the server parsed is shown — it used to be parsed,
-                  // stripped from the answer, and thrown away here.
-                  <p className="mt-2 pt-2 border-t border-ps-border text-xs text-ps-label not-italic">
-                    {msg.source}
-                  </p>
-                ) : (
-                  <p className="mt-2 pt-2 border-t border-ps-border text-xs text-state-attention">
-                    No citation given — verify before relying on this.
-                  </p>
-                )
-              )}
+              {/* A reply's light markdown is drawn, so its bold marks never show as typed. The model's own citation is not
+                  shown (POST-A-677): it once cited a section of the Companies Act for a figure it never worked out, and a
+                  citation the product did not supply is a claim nobody checked. */}
+              {msg.role === "assistant" ? <ReplyText text={msg.content} /> : <span className="whitespace-pre-wrap">{msg.content}</span>}
             </div>
           </div>
         ))}
