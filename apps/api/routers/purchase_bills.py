@@ -1255,6 +1255,9 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
 
 class _BulkPurchaseBillsIn(BaseModel):
     bills: list[dict]
+    #: The file's rates are the price of one unit INCLUDING GST (POST-A-587 (3)). Off unless the importer says so, so every
+    #: existing file reads exactly as before.
+    rates_include_gst: bool = False
 
 
 @router.post("/bulk")
@@ -1284,8 +1287,12 @@ def bulk_create_purchase_bills(
     firm_id = current_user.get("firm_id")
 
     parsed: list[tuple[int, str, PurchaseBillIn]] = []
-    for i, raw in enumerate(items):
-        bill_no = raw.get("bill_no", "") if isinstance(raw, dict) else ""
+    # Each rate worked back to the rate before GST by the editors' own rule, before the row is read, when the file's rates
+    # include GST (POST-A-587); otherwise every row passes through as before. Read with a default, so a caller that builds
+    # its own payload object and says nothing (a direct call) means before GST.
+    rows, errors, notes = inclusive_price.prepare_imported_rows(
+        items, rates_include_gst=getattr(payload, "rates_include_gst", False), number_key="bill_no", label_word="Bill")
+    for i, bill_no, raw in rows:
         try:
             parsed.append((i, bill_no, PurchaseBillIn(**raw)))
         except PydanticValidationError as e:
@@ -1419,7 +1426,7 @@ def bulk_create_purchase_bills(
                 entity_type="purchase_bill", amount_paise=total,
                 actor_id=current_user.get("auth_user_id"),
             )
-    return api_response(True, {"created": created, "errors": errors, "skipped": skipped})
+    return api_response(True, {"created": created, "errors": errors, "skipped": skipped, "notes": notes})
 
 
 @router.get("/{bill_id}")

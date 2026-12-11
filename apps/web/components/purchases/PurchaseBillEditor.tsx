@@ -14,6 +14,8 @@ import { fitForExtraction, reducedSentence } from "@/lib/images/fitUpload";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Trash2, Plus, Loader2, AlertCircle, AlertTriangle, Upload, Calculator } from "lucide-react";
 import { InclusivePriceDialog } from "@/components/invoices/InclusivePriceDialog";
+import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
+import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { DocumentRegistrationField, useDocumentRegistrations } from "@/components/invoices/DocumentRegistrationField";
 import { registrationPayload, shownGstin, supplierStateFor } from "@/lib/invoices/documentRegistration";
@@ -349,6 +351,8 @@ export function PurchaseBillEditor({
   const [error, setError] = useState<string | null>(null);
   // The line whose "price including GST" box is open, by its key (POST-A-587); null when none is.
   const [inclusiveFor, setInclusiveFor] = useState<number | null>(null);
+  // "Amounts are" for the whole bill (POST-A-587). Not stored: the bill keeps the rate before GST, as ever.
+  const [amountsAre, setAmountsAre] = useState<AmountsAre>("excluding");
   // PUR-32. A bill the server thinks may already be recorded under a different
   // number. Held HERE rather than passed to onDone, because onDone closes the
   // editor and a warning the CA cannot read is not a warning. The bill IS
@@ -786,6 +790,19 @@ export function PurchaseBillEditor({
     if (lines.length <= 1) return;
     setLines((prev) => prev.filter((_, i) => i !== idx));
   }
+  // Every line's price including GST, worked back by the server (POST-A-587), on the terms of the per-line helper: not on a
+  // bill that is no longer a draft, nor in a foreign currency, nor under reverse charge (the supplier charges no tax, so the
+  // printed total has none in it). A line whose GST rate the document did not state keeps its ordinary rate box, because the
+  // answer turns on that rate.
+  const inclusiveOffered = !isLocked && !isForeign && !isReverseCharge;
+  const inclusiveLines = useMemo(() => lines.filter((l) => !unreadOn(l, "gst_rate")).map((l) => ({ _k: l._k, qty: l.qty,
+    gstRatePercent: l.gst_rate, cessPercent: l.cessPercent, cessPerUnit: l.cessPerUnit })), [lines]);
+  const inclusive = useInclusivePrices({
+    clientId, documentKind: "bill", active: inclusiveOffered && amountsAre === "including", lines: inclusiveLines,
+    writeRate: (key, rate) => setLines((prev) => prev.map((l) => (l._k === key
+      ? { ...l, rate, unread: unreadAfterEdit(l.unread, { rate }) } : l))),
+  });
+  const inclusiveOn = inclusiveOffered && amountsAre === "including";
   function onPickProduct(idx: number, item: ServiceCatalogueItem) {
     setLine(idx, { ...purchaseServiceToLine(item), product: item, service_catalogue_id: item.id });
   }
@@ -989,6 +1006,12 @@ export function PurchaseBillEditor({
   async function save() {
     setAttempted(true);
     if (dates.first) { dates.refuseWith(setError); return; }
+    // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
+    const waiting = inclusive.unresolved();
+    if (waiting.length) {
+      setError(`The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.`);
+      return;
+    }
     // The date on file cannot be emptied (above). Said beside the button as a derived sentence; a server answer left over from an earlier press is not shown next to it.
     if (form15caCleared) { setError(null); form15caRefusal.refuse(); return; }
     if (billEvidenceCleared) { setError(null); billEvidenceRefusal.refuse(); return; }
@@ -1562,19 +1585,23 @@ export function PurchaseBillEditor({
         {/* Line items */}
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
+            <h2 className="whitespace-nowrap text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={showCess}
-                  onChange={(e) => setShowCess(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
-                />
-                <span className="text-2xs text-ps-label">Compensation cess</span>
-              </label>
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                {inclusiveOffered && <AmountsAreSwitch id="bill-amounts-are" value={amountsAre} onChange={setAmountsAre} />}
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showCess}
+                    onChange={(e) => setShowCess(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
+                  />
+                  <span className="text-2xs text-ps-label">Compensation cess</span>
+                </label>
+              </div>
             )}
           </div>
+          {inclusiveOn && <AmountsAreNote />}
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once received — issue a Debit Note to correct a quantity, rate, or item (CGST Act §34).
@@ -1595,7 +1622,7 @@ export function PurchaseBillEditor({
                   <th className="pb-2 text-left font-semibold w-28">Expense Account</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">Rate ({isForeign ? currency : "₹"})</th>
+                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* GST (Compensation to States) Act 2017 s.8(2) — "on the
                       basis of VALUE, QUANTITY or on such basis". Two limbs,
@@ -1750,7 +1777,11 @@ export function PurchaseBillEditor({
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>
-                      <td data-label={`Rate (${isForeign ? currency : "₹"})`} className="py-1.5 px-1">
+                      <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (${isForeign ? currency : "₹"})`} className="py-1.5 px-1">
+                        {inclusiveOn && !unreadOn(line, "gst_rate") ? (
+                          <InclusivePriceCell lineNumber={idx + 1} typed={inclusive.typed[line._k] ?? ""} state={inclusive.states[line._k]}
+                            rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
+                        ) : (
                         <div className="flex items-center gap-1">
                           <input data-cell="rate" type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder={unreadOn(line, "rate") ? "?" : "0.00"} aria-label={`Line ${idx + 1} rate`}
                             title={unreadOn(line, "rate") ? NOT_STATED_TITLE : undefined}
@@ -1768,6 +1799,7 @@ export function PurchaseBillEditor({
                             </button>
                           )}
                         </div>
+                        )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
                         <select value={unreadOn(line, "gst_rate") ? "" : line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}

@@ -30,6 +30,7 @@ import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
 import { ProductServiceFormModal } from "@/components/catalogue/ProductServiceFormModal";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
 import type { ImportRow, ReferenceResolver } from "@/components/CsvImportModal";
 import { buildPurchaseBills, PURCHASE_BILL_IMPORT_COLUMNS, type NameRef, type PurchaseServiceRef } from "@/lib/imports/mappers";
 import PeriodPicker from "@/components/PeriodPicker";
@@ -297,6 +298,8 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
   // ₹0 summary + "No purchase bills" empty state as an actually-empty period.
   const [loadFailed, setLoadFailed] = useState(false);
   const [showImport, setShowImport] = useState(false);
+  // Whether the file's rates include GST (POST-A-587). Before GST unless the person says otherwise.
+  const [importRatesIncludeGst, setImportRatesIncludeGst] = useState(false);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
   // What the TDS register could not establish on the bills just received
   // (PUR-14). Separate state from `msg` because it is not a failure and is
@@ -703,7 +706,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
    * no parallel logic, just no per-row network round-trip). Bills land as drafts.
    * Vendors must already exist (referenced by name).
    */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[] }> {
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; skipped?: number; skippedDetail?: string[]; notes?: string[] }> {
     const vendorRefs: NameRef[] = vendors.map((v) => ({ id: v.id, name: v.name }));
     const serviceRefs: PurchaseServiceRef[] = services.map((s) => ({
       id: s.id, name: s.name, description: s.description, hsn_sac: s.hsn_sac,
@@ -716,13 +719,16 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
     const payloads = built.map(({ ref, ...payload }) => { void ref; return payload; }); // drop the internal grouping key
     let imported = 0;
     const skippedDetail: string[] = [];
-    const result = await apiCall("/api/purchase-bills/bulk", "POST", { bills: payloads }, token);
+    const notes: string[] = [];
+    const result = await apiCall("/api/purchase-bills/bulk", "POST", { bills: payloads, rates_include_gst: importRatesIncludeGst }, token);
     if (result.success) {
       const data = result.data as {
         created: { lines?: unknown[] }[];
         errors: { index: number; bill_no?: string; error: string }[];
         skipped?: { index: number; bill_no?: string; reason: string }[];
+        notes?: { index: number; bill_no?: string; note: string }[];
       };
+      for (const n of data.notes ?? []) notes.push(n.note);
       for (const bill of data.created) {
         imported += Array.isArray(bill.lines) ? bill.lines.length : 0;
       }
@@ -741,7 +747,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
       errors.push(result.error ?? "Bulk import failed");
     }
     if (imported > 0) load();
-    return { imported, errors, skipped: skippedDetail.length, skippedDetail };
+    return { imported, errors, skipped: skippedDetail.length, skippedDetail, notes };
   }
 
   // apex-sales-purchases-07 / sweep-accounting-hub-1-02: the period tiles
@@ -981,6 +987,7 @@ function PurchaseBills({ clientId, financialYear, onFinancialYearChange, openDoc
           onImport={handleImport}
           onClose={() => setShowImport(false)}
           resolvers={importResolvers}
+          uploadOptions={<RatesIncludeGstChoice id="bill-import-rates" value={importRatesIncludeGst} onChange={setImportRatesIncludeGst} kind="bill" />}
         />
       )}
 

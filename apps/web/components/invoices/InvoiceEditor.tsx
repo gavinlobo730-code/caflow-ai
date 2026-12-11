@@ -13,6 +13,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { Trash2, CheckCircle, Send, AlertCircle, Plus, Calculator } from "lucide-react";
 import { InclusivePriceDialog } from "@/components/invoices/InclusivePriceDialog";
+import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
+import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { InvoiceWorkspaceLayout } from "@/components/invoices/InvoiceWorkspaceLayout";
 import { HsnLookup } from "@/components/lookups/HsnLookup";
 import { ServiceCataloguePicker } from "@/components/lookups/ServiceCataloguePicker";
@@ -317,6 +319,8 @@ export function InvoiceEditor({
   // The line (by its key) whose "price including GST" box is open, or null. The key and not the position, so a line added
   // or removed while the box is open cannot make the answer land on a different line.
   const [inclusiveFor, setInclusiveFor] = useState<number | null>(null);
+  // "Amounts are" for the whole invoice (POST-A-587). Not stored: the invoice keeps the rate before GST, as ever.
+  const [amountsAre, setAmountsAre] = useState<AmountsAre>("excluding");
   // Compensation cess reaches a handful of trades — aerated waters, pan
   // masala, tobacco, coal, motor vehicles — so its two columns are revealed
   // rather than always shown; six extra cells on every line of every invoice
@@ -676,6 +680,16 @@ export function InvoiceEditor({
   function setLine(idx: number, patch: Partial<EditorLine>) {
     setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   }
+  // Every line's price including GST, worked back by the server (POST-A-587). Not on a locked invoice, nor a foreign-currency
+  // one: an export carries no GST to be included, the reason the per-line helper is not offered there either.
+  const inclusiveOffered = !isLocked && !isForeign;
+  const inclusiveLines = useMemo(() => lines.map((l) => ({ _k: l._k, qty: l.qty, gstRatePercent: l.gst_rate,
+    discountPercent: l.discountPercent, cessPercent: l.cessPercent, cessPerUnit: l.cessPerUnit })), [lines]);
+  const inclusive = useInclusivePrices({
+    clientId, documentKind: "invoice", active: inclusiveOffered && amountsAre === "including", lines: inclusiveLines,
+    writeRate: (key, rate) => setLines((prev) => prev.map((l) => (l._k === key ? { ...l, rate } : l))),
+  });
+  const inclusiveOn = inclusiveOffered && amountsAre === "including";
   function removeLine(idx: number) {
     if (lines.length <= 1) return;
     setLines((prev) => prev.filter((_, i) => i !== idx));
@@ -810,6 +824,12 @@ export function InvoiceEditor({
     setAttempted(true);
     if (action !== "draft") setIssueTried(true);
     if (dates.first) { dates.refuseWith(setError); return; }
+    // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
+    const waiting = inclusive.unresolved();
+    if (waiting.length) {
+      setError(`The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.`);
+      return;
+    }
     // The date on file cannot be emptied (above). Said beside the button as a derived sentence; a server answer left over from an earlier press is not shown next to it.
     if (shippingBillCleared) { setError(null); shippingBillRefusal.refuse(); return; }
     if (shippingEvidenceCleared) { setError(null); shippingEvidenceRefusal.refuse(); return; }
@@ -1471,19 +1491,23 @@ export function InvoiceEditor({
             Description box. */}
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
+            <h2 className="whitespace-nowrap text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={showCess}
-                  onChange={(e) => setShowCess(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
-                />
-                <span className="text-2xs text-ps-label">Compensation cess</span>
-              </label>
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                {inclusiveOffered && <AmountsAreSwitch id="inv-amounts-are" value={amountsAre} onChange={setAmountsAre} />}
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={showCess}
+                    onChange={(e) => setShowCess(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
+                  />
+                  <span className="text-2xs text-ps-label">Compensation cess</span>
+                </label>
+              </div>
             )}
           </div>
+          {inclusiveOn && <AmountsAreNote />}
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once issued — issue a Credit Note to correct a quantity, rate, or item (CGST Act §34). Units stay editable.
@@ -1498,7 +1522,7 @@ export function InvoiceEditor({
                   <th className="pb-2 text-left font-semibold w-28">HSN/SAC</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">Rate ({isForeign ? currency : "₹"})</th>
+                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} ({isForeign ? currency : "₹"})</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* CGST §15(3)(a) — a discount given before or at the time of
                       supply and RECORDED IN THE INVOICE is excluded from the
@@ -1649,7 +1673,11 @@ export function InvoiceEditor({
                           <span className="text-ps-disabled">—</span>
                         )}
                       </td>
-                      <td data-label={`Rate (${isForeign ? currency : "₹"})`} className="py-1.5 pr-2">
+                      <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (${isForeign ? currency : "₹"})`} className="py-1.5 pr-2">
+                        {inclusiveOn ? (
+                          <InclusivePriceCell lineNumber={idx + 1} typed={inclusive.typed[line._k] ?? ""} state={inclusive.states[line._k]}
+                            rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} onKeyDown={(e) => onLineKeyDown(e, idx)} />
+                        ) : (
                         <div className="flex items-center gap-1">
                           <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })}
                             onKeyDown={(e) => onLineKeyDown(e, idx)} disabled={isLocked} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
@@ -1665,6 +1693,7 @@ export function InvoiceEditor({
                             </button>
                           )}
                         </div>
+                        )}
                       </td>
                       <td data-label="GST %" className="py-1.5 pr-2">
                         {/* Last editable column: spreadsheet-style Tab here
