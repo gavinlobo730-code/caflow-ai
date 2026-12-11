@@ -322,8 +322,11 @@ class VendorStatementService:
         # Schedule III payables note this report feeds.
         advances = self._unapplied_advances(db, firm_id, client_id, vnames, today)
 
+        from domain.reporting.party_ageing import by_party
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "bills": rows,
+               # One line per supplier, the same buckets added up (POST-A-707).
+               "by_vendor": by_party(rows, id_key="vendor_id", name_key="vendor_name"),
                "advances": advances.advances,
                "advance_buckets": advances.buckets,
                "total_advances_paise": advances.total_paise,
