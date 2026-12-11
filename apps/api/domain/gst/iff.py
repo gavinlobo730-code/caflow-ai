@@ -56,15 +56,14 @@ WHAT IS IN IT, DERIVED FROM THE RULE'S OWN WORDS
 
 WHAT IS REFUSED RATHER THAN GUESSED
 
-    * AMENDMENTS. The portal shows amended-B2B and amended-CDNR tiles inside
-      the facility, and whether the facility accepts them could not be checked
-      from this environment — every `.gov.in` is refused at the egress proxy.
-      The direction of the error decides it: an amendment left out of an IFF
-      is furnished in the quarterly return a few weeks later, which is slow;
-      an amendment section the facility does not carry is an upload that fails
-      or, worse, is accepted against the wrong period. So amendments are
-      NAMED, not emitted. `domain/gst/amendments` remains the one place a
-      §37(3) amendment is built.
+    * AMENDMENTS ARE CARRIED NOW (POST-A-601). The portal's IFF FAQ (Q10) and
+      user manual (4.3), read on 30-11-2026, list Table 9A (amended B2B) and
+      Table 9C (amended credit and debit notes) as facility tables beside 4A,
+      4B, 4C, 6B, 6C and 9B. The facility carries the same outstanding
+      corrections the quarterly GSTR-1 would declare, built in one place
+      (`domain/gst/amendments`, gathered by
+      `gst_amendment_service.outstanding_amendments`), only their `b2ba` and
+      `cdnra` sections, and their value counts toward the month's limit.
     * THE PAYLOAD'S OWN ENVELOPE. GST-32's refusal, unchanged and for its own
       reason: a wrong field NAME fails visibly at the portal, while a
       misremembered field MEANING produces a real document with wrong figures.
@@ -80,6 +79,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import Optional, Sequence
+
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
 from domain.gst.classifier import GSTInvoiceCategory, B2B_SECTION_CATEGORIES
 from domain.gst.gstr1_builder import (
@@ -106,8 +107,10 @@ WINDOW_CLOSES_DAY = 13
 #: twice.
 MONTHS_IN_QUARTER_WITH_IFF = (1, 2)
 
-#: What the facility carries, in the GSTN section names `gstr1_builder` emits.
-SECTIONS_IN_IFF = ("b2b", "cdnr")
+#: What the facility carries, in the GSTN section names `gstr1_builder` and `domain/gst/amendments` emit.
+SECTIONS_IN_IFF = ("b2b", "cdnr", "b2ba", "cdnra")
+#: The amendment sections among them: Table 9A and Table 9C (POST-A-601).
+AMENDMENT_SECTIONS_IN_IFF = ("b2ba", "cdnra")
 
 #: What it does not, each with the reason, so a CA comparing this against the
 #: sales register knows the absence is the rule's and not a defect. Keyed on
@@ -136,15 +139,12 @@ SECTIONS_NOT_IN_IFF = {
                  "are not gaps.",
 }
 
-#: Amendments — refused, with the direction of the error stated. See the module
-#: header.
-AMENDMENTS_NOT_BUILT = (
-    "Amendments to a document already furnished are not produced here. "
-    "Whether this facility accepts an amendment section has not been verified "
-    "against the portal, and the safe direction is to leave it out: an "
-    "amendment omitted is furnished a few weeks later in the quarterly "
-    "GSTR-1, while a section the facility does not carry fails at upload or "
-    "is accepted against the wrong period."
+#: Amendments — carried, and said so on every answer. See the module header.
+AMENDMENTS_CARRIED = (
+    "Corrections to documents already declared in a filed return are carried as the quarterly GSTR-1 would declare "
+    "them: amended supplies to registered persons (Table 9A) and amended notes to them (Table 9C), the two the portal's "
+    "facility lists. A correction whose window has closed, or which needs a decision, is not carried; the GSTR-1's "
+    "amendments tab lists those. The corrected value counts toward the month's limit."
 )
 
 #: What the cap is measured on, said out loud because two readings exist and
@@ -216,11 +216,21 @@ class IFFPayload:
     notes: list[str] = field(default_factory=list)
 
 
+def _rupees_to_paise(value) -> int:
+    """An amendment row's `val` (rupees, two decimals) in paise; a value that is not a number counts as nothing and the
+    row is still carried, the caller having built it from the books."""
+    try:
+        return int((Decimal(str(value)) * 100).to_integral_value(rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError, TypeError):  # a malformed row is reported by the amendments build, not here
+        return 0
+
+
 def build_iff(
     invoices: Sequence[InvoiceForGSTR1],
     gstin: str,
     period: str,
     month_in_quarter: Optional[int] = None,
+    amendment_sections: Optional[dict] = None,
 ) -> IFFPayload:
     """Build one month's IFF from the same classified documents GSTR-1 is built
     from.
@@ -268,15 +278,29 @@ def build_iff(
     if cdnr:
         payload["cdnr"] = cdnr
 
+    # Tables 9A and 9C (POST-A-601): the outstanding corrections, in the shape `domain/gst/amendments` built them, with
+    # each corrected document's value counted toward the month's limit.
+    amended_value = amended_count = 0
+    amended_counts: dict[str, int] = {}
+    for section in AMENDMENT_SECTIONS_IN_IFF:
+        groups = [g for g in ((amendment_sections or {}).get(section) or []) if isinstance(g, dict)]
+        if not groups:
+            continue
+        payload[section] = groups
+        docs = [d for g in groups for d in (g.get("nt" if section == "cdnra" else "inv") or []) if isinstance(d, dict)]
+        amended_counts[section] = len(docs)
+        amended_count += len(docs)
+        amended_value += sum(_rupees_to_paise(d.get("val")) for d in docs)
+
     furnished = declarable_b2b + cdnr_invoices
-    cumulative = sum(document_value_paise(i) for i in furnished)
+    cumulative = sum(document_value_paise(i) for i in furnished) + amended_value
     exceeded = cumulative > CUMULATIVE_CAP_PAISE
 
     not_carried: list[dict] = []
     for section, reason in SECTIONS_NOT_IN_IFF.items():
         not_carried.append({"section": section, "reason": reason})
 
-    notes = [AMENDMENTS_NOT_BUILT, CAP_BASIS]
+    notes = [AMENDMENTS_CARRIED, CAP_BASIS]
     if month_in_quarter is None:
         notes.append(
             "Which month of its quarter this is was not established, so "
@@ -307,6 +331,8 @@ def build_iff(
         "counts": {
             "b2b": sum(len(g["inv"]) for g in b2b),
             "credit_notes_registered": len(cdnr_invoices),
+            "amended_b2b": amended_counts.get("b2ba", 0),
+            "amended_notes": amended_counts.get("cdnra", 0),
         },
         "cumulative_value_rupees": _paise_to_rupees(cumulative),
         "cap_rupees": _paise_to_rupees(CUMULATIVE_CAP_PAISE),
@@ -317,7 +343,7 @@ def build_iff(
         period=period,
         payload=payload,
         summary=summary,
-        document_count=len(furnished),
+        document_count=len(furnished) + amended_count,
         cumulative_value_paise=cumulative,
         cap_paise=CUMULATIVE_CAP_PAISE,
         cap_exceeded=exceeded,
