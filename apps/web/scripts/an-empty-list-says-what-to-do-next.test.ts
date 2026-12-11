@@ -175,7 +175,8 @@ test("every frozen entry says why, and none of them is a list a person fills (th
 // ── rule 2: a table that names its empty state offers a next step ───────────
 
 const FROZEN_TABLES: Record<string, { count: number; kind: Kind; reason: string }> = {
-  "app/clients/[id]/accounting/page.tsx": { count: 2, kind: "not-yet-migrated", reason: "'No accounts found' (accounts are seeded from the firm's chart, whose import is an existing route that is not yet offered) and an account's ledger range with no posting" },
+  "app/clients/[id]/accounting/page.tsx": { count: 1, kind: "not-yet-migrated", reason: "'No accounts found' (accounts are seeded from the firm's chart, whose import is an existing route that is not yet offered)" },
+  "components/accounting/books/LedgerDrillDown.tsx": { count: 1, kind: "not-yet-migrated", reason: "an account's ledger range with no posting (moved out of the Accounting page unchanged, 11-12-2026)" },
   "app/clients/[id]/inventory/page.tsx": { count: 1, kind: "not-yet-migrated", reason: "products are marked in the Product/Service catalogue on another tab, and that tab's address has not been confirmed" },
   "app/clients/[id]/reports/ageing/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "'Nothing outstanding' is the good state of an ageing report" },
   "app/health/page.tsx": { count: 1, kind: "nothing-to-do-here", reason: "a score category with no client in it" },

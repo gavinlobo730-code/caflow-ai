@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useState } from "react";
 // xlsx is fetched by the export click below and is NOT imported here: a static
 // `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 // (scripts/a-dynamic-xlsx-import-has-no-default.test.ts); the rule that no file
 // imports it statically is scripts/the-spreadsheet-library-is-not-in-the-first-load.test.ts.
 import {
-  ArrowLeft, RefreshCw, AlertTriangle, Info, Download,
+  RefreshCw, AlertTriangle, Info, Download,
   TrendingUp, TrendingDown, Minus,
 } from "lucide-react";
 import { api, type MultiYearTrend, type TrendSeries, type TrendRatioSeries } from "@/lib/api";
@@ -166,15 +166,7 @@ export default function ClientTrendPage() {
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
-          <Link href={`/clients/${clientId}/reports`}
-            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
-            <ArrowLeft size={12} /> Reports
-          </Link>
-          <h2 className="text-sm font-semibold text-ps-ink">Multi-year trend</h2>
-          <p className="text-2xs text-ps-hint mt-0.5">
-            Schedule III captions and the clause (Q) ratios, year on year, with the
-            movement between them
-          </p>
+          <ReportHeader id="trend" />
         </div>
         <div className="flex items-center gap-2 flex-shrink-0 max-md:flex-wrap">
           <label className="text-2xs text-ps-label">Years</label>

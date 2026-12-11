@@ -308,7 +308,7 @@ test("a filter, a report period and an as-at date are not on the list: they were
     "components/PeriodPicker.tsx", "components/ui/data-table.tsx", "app/reports/page.tsx",
     "app/settings/audit-log/page.tsx", "app/time/page.tsx", "components/purchases/VendorStatementsTab.tsx",
     "components/sales/OverdueInterestPanel.tsx", "app/clients/[id]/reports/ageing/page.tsx",
-    "app/portal/dashboard/page.tsx", "app/clients/[id]/accounting/page.tsx",
+    "app/portal/dashboard/page.tsx", "components/accounting/books/LedgerDrillDown.tsx",
     "components/banking/BankBook.tsx", "components/banking/FindMatchModal.tsx", "components/banking/WorthALookTab.tsx",
   ]) {
     assert.equal(FROZEN[file], undefined, `${file} is a filter or report period and is converted`);
@@ -454,7 +454,7 @@ const ENDS: Record<string, string[]> = {
   "components/inventory/LocationsAndBatches.tsx": ["Expires (optional)"],
   "components/purchases/PurchaseCycleTab.tsx": ["po-expected"],
   "app/settings/dsc-tracker/page.tsx": ["New expiry date"],
-  "app/clients/[id]/accounting/page.tsx": ["Ledger to"],
+  "components/accounting/books/LedgerDrillDown.tsx": ["Ledger to"],
   "app/clients/[id]/inventory/page.tsx": ["Stock ledger to"],
   "components/sales/SalesStatements.tsx": ["Statement to"],
   "app/portal/dashboard/page.tsx": ["Statement to"],
@@ -528,7 +528,7 @@ test("every <DateInput> in the product is named to a screen reader", () => {
  * with `useDateProblems` instead, and a file is never added here.
  */
 const UNGATED: Record<string, { count: number; reason: string }> = {
-  "app/clients/[id]/accounting/page.tsx": { count: 2, reason: "the ledger's from and to; blank is an unbounded ledger, nothing is saved" },
+  "components/accounting/books/LedgerDrillDown.tsx": { count: 2, reason: "the ledger's from and to; blank is an unbounded ledger, nothing is saved" },
   "app/clients/[id]/inventory/page.tsx": { count: 3, reason: "stock as-at date and the stock ledger's range; nothing is saved" },
   "app/portal/dashboard/page.tsx": { count: 2, reason: "the client portal's statement period; nothing is saved" },
   "app/practice/profitability/page.tsx": { count: 2, reason: "the profitability screen's custom window; the screen declines a blank, reversed or future one in words and asks nothing, nothing is saved" },

@@ -87,7 +87,8 @@ test("a year-end adjustment's Approve and Post to Journal are offered only to so
 });
 
 test("the journal list offers Delete and Reverse posted only to someone their routes admit", () => {
-  const src = read(WEB, ...C, "accounting", "page.tsx");
+  // The journal list moved out of the client Accounting page into its own component on 11-12-2026 (IST), unchanged.
+  const src = read(WEB, "components", "accounting", "books", "JournalList.tsx");
   const api = read(API, "routers", "accounting.py");
   assert.equal(gatePair(src, "mayDeleteEntries"), routePair(api, "delete", "/journal/{entry_id}"));
   assert.equal(gatePair(src, "mayReverseEntries"), routePair(api, "post", "/journal/{entry_id}/reverse"));

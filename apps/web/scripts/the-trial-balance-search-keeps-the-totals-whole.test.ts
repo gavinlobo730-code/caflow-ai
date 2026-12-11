@@ -25,7 +25,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
-const PAGE = read("app/clients/[id]/accounting/page.tsx");
+// The Trial Balance moved out of the client Accounting page into its own file, unchanged (11-12-2026, IST).
+const PAGE = read("components/accounting/books/TrialBalance.tsx");
 const FILTER = read("lib/accounting/trialBalanceFilter.ts");
 
 /** The source of the TrialBalance component: from its declaration to the next top-level function. */
@@ -33,12 +34,12 @@ function trialBalance(): string {
   const at = PAGE.indexOf("function TrialBalance(");
   assert.ok(at >= 0, "function TrialBalance was not found");
   const rest = PAGE.slice(at);
-  const next = rest.slice(10).search(/\nfunction [A-Za-z]/);
+  const next = rest.slice(10).search(/\n(?:export )?function [A-Za-z]/);
   return next === -1 ? rest : rest.slice(0, next + 10);
 }
 
 test("the files are where this guard thinks they are", () => {
-  assert.ok(PAGE.length > 100000 && FILTER.length > 1500 && trialBalance().length > 4000, "a file read as nearly empty");
+  assert.ok(PAGE.length > 8000 && FILTER.length > 1500 && trialBalance().length > 4000, "a file read as nearly empty");
 });
 
 test("the rows drawn come from the filter and the table body maps nothing else", () => {

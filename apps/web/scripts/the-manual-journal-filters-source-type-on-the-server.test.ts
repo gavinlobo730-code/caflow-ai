@@ -23,7 +23,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FILE = join(import.meta.dirname, "..", "app/clients/[id]/accounting/page.tsx");
+// The Journal and the Day Book are one component, moved out of the client Accounting page unchanged (11-12-2026, IST).
+const FILES = [join(import.meta.dirname, "..", "components/accounting/books/JournalList.tsx")];
 
 function code(src: string): string {
   return src
@@ -42,7 +43,7 @@ function loadEntriesBody(src: string): string {
 }
 
 test("loadEntries filters source_type='manual' server-side for the Journal tab", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   const body = loadEntriesBody(src);
   const direct = body.slice(body.indexOf('.from("journal_entries")'));
   assert.match(
@@ -57,7 +58,7 @@ test("loadEntries filters source_type='manual' server-side for the Journal tab",
 });
 
 test("the Day Book returns before the browser's read of journal_entries and asks the server", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   const body = loadEntriesBody(src);
   const start = body.indexOf("if (dayBook)");
   assert.ok(start >= 0 && start < body.indexOf('.from("journal_entries")'),

@@ -31,9 +31,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "accounting", "page.tsx");
 // The Accounting tab's Reports part moved to the client's Reports page (POST-A-680): the foreign-currency reports and
 // the export are read where they live now, so a move out of the page is not a way out of this rule.
+// The statements and the ledger left the Accounting page for components/accounting/books/ on 11-12-2026 (IST), unchanged,
+// when every report moved to Reports; they are read there for the same reason.
 const MOVED = [
   path.join(__dirname, "..", "components", "reports", "ClientFxReports.tsx"),
   path.join(__dirname, "..", "components", "reports", "ExportAndShare.tsx"),
+  ...["TrialBalance", "ProfitAndLoss", "BalanceSheet", "CashFlow", "LedgerDrillDown", "JournalList", "VerifyBooks"]
+    .map((name) => path.join(__dirname, "..", "components", "accounting", "books", `${name}.tsx`)),
 ];
 const allReports = (): Report[] =>
   [PAGE, ...MOVED].flatMap((f) => dateScopedReports(fs.readFileSync(f, "utf8")));

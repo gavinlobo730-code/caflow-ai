@@ -46,7 +46,10 @@ function code(file: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 
-const ACCOUNTING = "app/clients/[id]/accounting/page.tsx";
+// The reports left the client Accounting page on 11-12-2026 (IST), the owner's decision that a report opens in Reports
+// only: the Journal and the Day Book, the account dialogs, the ledger drill-down and the statements moved, unchanged, to
+// components/accounting/books/, and Reports lists and draws them. This rule reads them where they are now.
+const ACCOUNTING_FILES = ["app/clients/[id]/accounting/page.tsx", "app/clients/[id]/reports/page.tsx", "lib/reports/clientReportDirectory.ts", "components/accounting/books/JournalList.tsx"];
 const INVENTORY = "app/clients/[id]/inventory/page.tsx";
 const GROUPS = "app/accounting/account-groups/page.tsx";
 const STATEMENTS = "app/clients/[id]/year-end/[engagementId]/financial-statements/_page.tsx";
@@ -54,7 +57,7 @@ const STATEMENTS = "app/clients/[id]/year-end/[engagementId]/financial-statement
 // ── ACC-13: the day book ─────────────────────────────────────────────────────
 
 test("the accounting workspace offers a day book", () => {
-  const page = code(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(code).join("\n");
   assert.match(page, /id:\s*"day-book"/,
     "no Day Book tab — a CA still cannot ask what hit the books on a given day");
   assert.match(page, /mode="day_book"/,
@@ -62,7 +65,7 @@ test("the accounting workspace offers a day book", () => {
 });
 
 test("the day book shows every posting, not the manual ones", () => {
-  const page = code(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(code).join("\n");
   // The filter must be conditional. If `source_type === "manual"` is applied
   // unconditionally the day book is the Journal tab with a different heading.
   assert.match(
@@ -72,7 +75,7 @@ test("the day book shows every posting, not the manual ones", () => {
 });
 
 test("the day book is read-only, because nothing on this screen may act on an auto-posted entry", () => {
-  const page = code(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(code).join("\n");
   assert.match(page, /bulkActions=\{dayBook \? undefined : journalBulkActions\}/,
     "approve, reverse and delete are all manual-entry actions and the server "
     + "refuses each of them for anything else — offering them over a mostly "
@@ -83,7 +86,7 @@ test("the day book is read-only, because nothing on this screen may act on an au
 });
 
 test("the day book names where each voucher came from, and derives the name", () => {
-  const page = code(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(code).join("\n");
   // The derivation MOVED to lib/accounting/sourceDocument.ts when ACC-22 gave
   // the ledger drill-through the same label, so this asserts the page reaches
   // it by name rather than that the function is spelled out here — a move that
@@ -99,7 +102,7 @@ test("the day book names where each voucher came from, and derives the name", ()
 });
 
 test("the two tables do not share their stored column preferences", () => {
-  const page = code(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(code).join("\n");
   assert.match(page, /persistKey=\{dayBook \? "accounting\.dayBook" : "accounting\.journal"\}/,
     "one key across two column sets carries the day book's Source preference "
     + "back to a tab that has no such column");

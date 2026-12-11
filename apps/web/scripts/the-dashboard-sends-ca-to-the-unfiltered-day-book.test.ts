@@ -10,6 +10,9 @@
  *   Both dashboard actions navigate to "day-book" (the tab that renders
  *   JournalList with mode="day_book", which is unfiltered by source_type),
  *   never "journal".
+ *
+ *   Since 11-12-2026 (IST) the Day Book is a report and opens in Reports (the owner's decision that a report opens there
+ *   only), so both are links to `reports?report=day-book`, never to the Journal.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -31,7 +34,7 @@ test('the "Posted Entries (FY)" dashboard card navigates to the Day Book', () =>
   const line = src.split("\n").find((l) => l.includes('label="Posted Entries (FY)"'));
   assert.ok(line, 'expected a DashCard with label="Posted Entries (FY)"');
   assert.match(
-    line!, /onNavigate\("day-book"\)/,
+    line!, /href=\{`\/clients\/\$\{clientId\}\/reports\?report=day-book`\}/,
     'the "Posted Entries (FY)" card must navigate to "day-book" (unfiltered by ' +
     'source_type), not "journal" (which JournalList filters to source_type ' +
     '=== "manual" in the browser, so a client with 0 manual entries but many ' +
@@ -45,7 +48,7 @@ test('the recent-entries "View all" link navigates to the Day Book', () => {
   assert.ok(idx >= 0, 'expected a "View all" link');
   const before = src.slice(Math.max(0, idx - 200), idx);
   assert.match(
-    before, /onNavigate\("day-book"\)/,
+    before, /href=\{`\/clients\/\$\{clientId\}\/reports\?report=day-book`\}/,
     'the "View all" link beside Recently Posted must navigate to "day-book", ' +
     'not "journal", for the same reason as the Posted Entries card above.',
   );

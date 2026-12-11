@@ -1133,8 +1133,6 @@
    "journal",
    "gl",
    "books",
-   "budget vs actual",
-   "variance",
    "import trial balance",
    "tb import",
    "opening tb"
@@ -1334,7 +1332,16 @@
    "statements",
    "registers",
    "schedule iii",
-   "schedule 3"
+   "schedule 3",
+   "profit and loss",
+   "p&l",
+   "balance sheet",
+   "trial balance",
+   "cash flow",
+   "day book",
+   "verify books",
+   "budget vs actual",
+   "variance"
   ]
  },
  {

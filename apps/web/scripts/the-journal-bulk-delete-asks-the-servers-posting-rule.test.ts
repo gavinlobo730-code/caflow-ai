@@ -34,9 +34,10 @@ test("the confirm says posted entries are left alone and why", () => {
 });
 
 test("the journal list's Delete reads the server's answer and holds no copy of the rule", () => {
-  const src = read("app", "clients", "[id]", "accounting", "page.tsx");
+  // The journal list moved out of the client Accounting page into its own component on 11-12-2026 (IST), unchanged.
+  const src = read("components", "accounting", "books", "JournalList.tsx");
   const start = src.indexOf("function JournalList(");
-  const end = src.indexOf("\nfunction ", start + 1);
+  const end = src.indexOf("\nfunction ", start + 1) === -1 ? src.length : src.indexOf("\nfunction ", start + 1);
   const list = src.slice(start, end);
   assert.match(list, /const deleteRule = useJournalApprovalRule\(\);/);
   const discard = list.slice(list.indexOf('id: "discard"'), list.indexOf('id: "reverse-posted"'));

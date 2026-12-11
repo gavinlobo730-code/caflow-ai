@@ -157,8 +157,10 @@ def test_tax_expense_is_the_one_p_and_l_caption_left_out_on_purpose(source):
 # all. The P&L tab had already been fixed the right way; the Balance Sheet was
 # never converted with it.
 
-PAGE = (pathlib.Path(__file__).resolve().parents[3] / "apps" / "web" / "app"
-        / "clients" / "[id]" / "accounting" / "page.tsx")
+# The Balance Sheet moved out of the client Accounting page into its own component on 11-12-2026 (IST), unchanged, when
+# every report moved to the client's Reports.
+PAGE = (pathlib.Path(__file__).resolve().parents[3] / "apps" / "web" / "components"
+        / "accounting" / "books" / "BalanceSheet.tsx")
 
 
 @pytest.fixture(scope="module")

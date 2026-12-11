@@ -427,7 +427,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
                   </p>
                 )}
                 <div className="flex items-center justify-center gap-2 mt-6">
-                  <Link href={`/clients/${selectedClientId}/accounting?tab=trial`}>
+                  <Link href={`/clients/${selectedClientId}/reports?report=tb`}>
                     <Button className="flex items-center gap-1.5">
                       <LinkIcon size={14} />View Trial Balance
                     </Button>

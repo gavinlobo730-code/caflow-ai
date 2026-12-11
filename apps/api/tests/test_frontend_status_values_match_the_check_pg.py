@@ -76,9 +76,9 @@ pytestmark = pytest.mark.skipif(
 # whenever the server's answer was empty. See tests/test_the_client_portal_dues_screen_reads_what_the_server_sends.py.
 # (The mca "Filed" write that the 2026-09-09 note called confirmed-real was fixed earlier: it writes lowercase 'filed'.)
 #
-# THE REMAINING SIX ARE HEURISTIC LIMITS, NOT DEFECTS, and each reason is checked:
-#   accounting     "failed"    reconciliation_runs.status ('running','completed','failed', migration 244), read through the
-#                              API, not a table this file selects from directly.
+# THE REMAINING ONES ARE HEURISTIC LIMITS, NOT DEFECTS, and each reason is checked. (The accounting page's "failed", a
+# reconciliation run's status read through the API, left the list on 11-12-2026, IST: Verify Books moved to its own
+# component when the reports moved to Reports, and that file selects from no table, so nothing reports it.)
 #   lifecycle      "done", "skipped"   onboarding_tasks.status ('pending','in_progress','done','skipped', migration 059).
 #   sales          "failed", "generated", "paused"   recurring invoice template and run statuses (migration 107), read
 #                              through the API.
@@ -97,7 +97,6 @@ pytestmark = pytest.mark.skipif(
 # attribute a value to the table it came from (which needs type inference). A ratchet, not an exemption:
 # test_no_known_entry_is_stale fails the moment a file stops reporting, so this list can only shrink.
 KNOWN: dict[str, set[str]] = {
-    "app/clients/[id]/accounting/page.tsx": {"failed"},
     "app/clients/[id]/lifecycle/page.tsx": {"done", "skipped"},
     # "resident" left this list on 2026-09-12, and it was never a report worth
     # having: line 1217 declares

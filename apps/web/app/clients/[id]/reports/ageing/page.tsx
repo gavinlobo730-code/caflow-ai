@@ -1,9 +1,10 @@
 "use client";
 
-import Link from "next/link";
+import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
-  ArrowLeft, RefreshCw, AlertTriangle, Info, Loader2, ChevronDown, Check,
+  RefreshCw, AlertTriangle, Info, Loader2, ChevronDown, Check,
 } from "lucide-react";
 import {
   api, type ApiResp, type AgeingSchedule, type AgeingTable, type AgeingDocument,
@@ -176,7 +177,9 @@ export default function ClientAgeingSchedulePage() {
   // serves the pre-rendered "_placeholder" HTML for every real client URL.
   const { clientId } = useClientNav();
 
-  const [tab, setTab] = useState<Tab>("note");
+  // Reports lists Receivables ageing and Payables ageing as two reports of this page: its address names the side to open on.
+  const askedTab = useSearchParams().get("tab");
+  const [tab, setTab] = useState<Tab>(() => (TABS.some((t) => t.id === askedTab) ? (askedTab as Tab) : "note"));
   // India's day, not the browser's. A note to a balance sheet is aged against ONE date, so a blank box or text that is not a date is NOT read: the server answers a missing date as at
   // today, which put today's figures under a box that said nothing (or said, in its own sentence, that it was not a date).
   const [asOf, setAsOf] = useState<string>(todayIstISO());
@@ -365,12 +368,8 @@ export default function ClientAgeingSchedulePage() {
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
-          <Link href={`/clients/${clientId}/reports`}
-            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
-            <ArrowLeft size={12} /> Reports
-          </Link>
-          <h2 className="text-sm font-semibold text-ps-ink">Ageing schedules</h2>
-          <p className="text-2xs text-ps-hint mt-0.5">
+          <ReportHeader id={tab === "payables" ? "ap-ageing" : "ar-ageing"} />
+          <p className="text-2xs text-ps-hint mt-1">
             {schedule?.statute ??
               "Schedule III to the Companies Act 2013, as amended by MCA Notification G.S.R. 207(E) dated 24 March 2021"}
           </p>

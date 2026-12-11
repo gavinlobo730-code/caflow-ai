@@ -35,7 +35,10 @@ function code(file: string): string {
     .join("\n");
 }
 
-const PAGE = "app/clients/[id]/accounting/page.tsx";
+// The reports left the client Accounting page on 11-12-2026 (IST), the owner's decision that a report opens in Reports
+// only: the Journal and the Day Book, the account dialogs, the ledger drill-down and the statements moved, unchanged, to
+// components/accounting/books/, and Reports lists and draws them. This rule reads them where they are now.
+const PAGE_FILES = ["components/accounting/books/JournalList.tsx", "components/accounting/books/shared.ts"];
 
 test("the api client has one door to the Day Book and it is the server's endpoint", () => {
   const src = code("lib/api/index.ts");
@@ -46,7 +49,7 @@ test("the api client has one door to the Day Book and it is the server's endpoin
 });
 
 test("the screen reads the page through the window reader and says when it stopped", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /readWindow<DayBookEntry>\(res\.data, "entries"/, "the page is read as a window");
   assert.match(src, /<ListWindowNotice[\s\S]{0,400}hasMore=\{dayBookWindow\.hasMore\}/,
     "a cut-short Day Book must say so, from the server's has_more");
@@ -55,7 +58,7 @@ test("the screen reads the page through the window reader and says when it stopp
 });
 
 test("the export buttons ask for the whole period and offer both formats", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /<ReportExportButtons report="day-book"[\s\S]{0,200}formats=\{\["pdf", "xlsx"\]\}/,
     "the Day Book offers a PDF and an Excel file");
   assert.match(src, /params=\{\{ start_date: journalRange\.start, end_date: journalRange\.end \}\}/,
@@ -64,7 +67,7 @@ test("the export buttons ask for the whole period and offer both formats", () =>
 });
 
 test("a Day Book row's Amount is the server's total and its Status column is not shown", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /function entryAmountPaise\(e: JournalEntry\)[\s\S]{0,200}e\.debit_paise \?\?/,
     "the Amount must prefer the row's own total, which is all a Day Book row carries");
   assert.match(src, /\.\.\.\(dayBook \? \[\] : \[\{ key: "status"/,
@@ -76,7 +79,7 @@ test("a Day Book row's Amount is the server's total and its Status column is not
 // ── what an independent review of this change found on the screen's side (all low, all real) ─────────────────────
 
 test("'Show more' is an ask for ONE client and period, so changing either starts from the server's window in the same render", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /useState<\{ key: string; limit: number \} \| null>\(null\)/, "the ask carries the key it was made for");
   assert.match(src, /dayBookAsk && dayBookAsk\.key === dayBookKey \? dayBookAsk\.limit : undefined/);
   assert.match(src, /setDayBookAsk\(\{ key: dayBookKey, limit: n \}\)/);
@@ -84,7 +87,7 @@ test("'Show more' is an ask for ONE client and period, so changing either starts
 });
 
 test("only the newest read writes the screen, and a failed read does not leave the last period's window notice up", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /const entriesRequest = useRef\(0\)/);
   assert.match(src, /const mine = \+\+entriesRequest\.current/);
   assert.ok((src.match(/if \(mine !== entriesRequest\.current\) return;/g) ?? []).length >= 3,
@@ -96,7 +99,7 @@ test("only the newest read writes the screen, and a failed read does not leave t
 });
 
 test("the Day Book table offers no CSV of its window, because the PDF and Excel files beside it are the period", () => {
-  const src = code(PAGE);
+  const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /exportFilename=\{dayBook \? undefined : "journal"\}/);
   assert.doesNotMatch(src, /exportFilename=\{dayBook \? "day-book"/);
 });

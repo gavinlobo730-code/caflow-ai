@@ -615,7 +615,9 @@ def test_each_route_names_a_screen_that_exists():
     for section in ("compliance", "tasks", "accounting", "purchases"):
         assert (app / "clients/[id]" / section / "page.tsx").exists(), section
     accounting = (app / "clients/[id]/accounting/page.tsx").read_text(encoding="utf-8")
-    assert 'id: "verify-books"' in accounting, "the books-findings link opens a tab that exists"
+    # Verify Books is a report of the client's Reports since 11-12-2026 (IST), the owner's decision that a report opens there.
+    reports = (app / "clients/[id]/reports/page.tsx").read_text(encoding="utf-8")
+    assert 'case "verify":' in reports, "the books-findings link opens a report Reports draws"
     assert 'id: "journal"' in accounting, "the recurring-journals link opens a tab that exists"
     purchases = (app / "clients/[id]/purchases/page.tsx").read_text(encoding="utf-8")
     assert 'id: "bills"' in purchases, "the duplicate-bill link opens a tab that exists"

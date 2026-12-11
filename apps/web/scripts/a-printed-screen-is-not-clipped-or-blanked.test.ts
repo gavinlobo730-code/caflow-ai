@@ -350,8 +350,13 @@ const PRINT_SITES: Record<string, { count: number; how: How; reason: string }> =
     reason: "prints the keying sheet only (data-print-scope), under the client's name" },
   "components/tax/BooksSchedulesPanel.tsx": { count: 1, how: "region",
     reason: "prints Part A from the books only (data-print-scope), under the client's name; the filing screen opens it or the keying sheet, never both" },
-  "app/clients/[id]/accounting/page.tsx": { count: 3, how: "statement",
-    reason: "P&L, Balance Sheet and Cash Flow each print their own statement; the sub-tab bar and the controls are print:hidden" },
+  // The three statements left the client Accounting page on 11-12-2026 (IST), unchanged, and open in Reports.
+  "components/accounting/books/ProfitAndLoss.tsx": { count: 1, how: "statement",
+    reason: "the P&L prints its own statement; the Reports list beside it and the controls are print:hidden" },
+  "components/accounting/books/BalanceSheet.tsx": { count: 1, how: "statement",
+    reason: "the Balance Sheet prints its own statement; the Reports list beside it and the controls are print:hidden" },
+  "components/accounting/books/CashFlow.tsx": { count: 1, how: "statement",
+    reason: "the Cash Flow prints its own statement; the Reports list beside it and the controls are print:hidden" },
 };
 
 function printSites(): Record<string, number> {
@@ -385,12 +390,14 @@ for (const [rel, site] of Object.entries(PRINT_SITES)) {
   });
 }
 
-test("a statement tab's own chrome is not printed", () => {
-  const src = code("app/clients/[id]/accounting/page.tsx");
-  const bar = src.indexOf("{TABS.filter(");
-  assert.ok(bar > 0, "the sub-tab bar moved: re-point this at it");
-  assert.ok(enclosingDivClasses(src, bar).some((l) => has(l, "print:hidden")),
-    "the sub-tab bar is drawn above every printed statement");
+test("a statement's own chrome is not printed", () => {
+  // Since 11-12-2026 (IST) a statement opens in Reports, beside the list of its headings (the shared GroupedIndex): the
+  // laptop's list, its folded strip and the phone's box are each print:hidden, so a printed statement is the statement.
+  const src = code("components/ui/grouped-index.tsx");
+  const navs = [...src.matchAll(/<nav aria-label=\{title\}\s+className="([^"]*)"/g)].map((m) => m[1]);
+  assert.equal(navs.length, 2, "the list and its folded strip moved: re-point this at them");
+  for (const cls of navs) assert.ok(has(cls, "print:hidden"), "the Reports list is drawn beside every printed statement");
+  assert.match(src, /<div className="[^"]*lg:hidden[^"]*print:hidden">/, "the phone's box is drawn above every printed statement");
 });
 
 test("a screen that prints one region marks the region, and the stylesheet knows the mark", () => {

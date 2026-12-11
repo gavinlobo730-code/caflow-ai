@@ -239,8 +239,7 @@ export const SCREENS: Screen[] = [
 
   // ── Client workspace ──────────────────────────────────────────────────────
   client("overview", "Overview", "Client", ["summary", "home"]),
-  // Budget vs Actuals is a tab here since POST-A-678, so the words a CA types for it find the client's Accounting.
-  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books", "budget vs actual", "variance", "import trial balance", "tb import", "opening tb"]),
+  client("accounting", "Accounting", "Client", ["ledger", "journal", "gl", "books", "import trial balance", "tb import", "opening tb"]),
   client("bank", "Bank", "Client", ["statement", "reconciliation", "brs", "pass book"]),
   client("sales", "Sales", "Client", ["invoices", "customers", "receipts"]),
   // The MSME §43B(h) working is a tab here since POST-A-678, so the words a CA types for it find the client's Purchases.
@@ -261,7 +260,10 @@ export const SCREENS: Screen[] = [
   client("relationships", "Relationships", "Client", ["group", "related parties"]),
   client("tax", "Income tax", "Client", ["itr", "computation"]),
   client("year-end", "Year end", "Client", ["finalisation", "closing", "statements"]),
-  client("reports", "Reports", "Client", ["statements", "registers", "schedule iii", "schedule 3"]),
+  // Every report opens in Reports since 11-12-2026 (IST), so the words a CA types for the statements and for Budget vs
+  // Actuals, which left Accounting that day, find the client's Reports.
+  client("reports", "Reports", "Client", ["statements", "registers", "schedule iii", "schedule 3", "profit and loss", "p&l", "balance sheet",
+    "trial balance", "cash flow", "day book", "verify books", "budget vs actual", "variance"]),
 ];
 
 /**
@@ -324,8 +326,8 @@ export const UNLISTED: Record<string, string> = {
   "/clients/[id]/purchases/debit-notes/[dnId]/edit": "a RECORD",
   "/clients/[id]/year-end/[engagementId]": "a RECORD",
   "/accounting/budget":
-    "it only says where Budget vs Actuals went (a tab of the client's Accounting since POST-A-678), for an old link; " +
-    "the words a CA types for it are on the client's Accounting above",
+    "it only says where Budget vs Actuals went (a report in the client's Reports since 11-12-2026), for an old link; " +
+    "the words a CA types for it are on the client's Reports above",
   "/accounting/trial-balance-import":
     "it only says where Trial Balance Import went (a button on the client's Opening Balances since POST-A-678), for an old link; " +
     "the words a CA types for it are on the client's Accounting above",

@@ -11,12 +11,14 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const src = fs.readFileSync(path.join(WEB, "app/clients/[id]/accounting/page.tsx"), "utf8");
+// The Trial Balance moved out of the client Accounting page into its own file, unchanged, when the reports moved to
+// Reports (11-12-2026, IST).
+const src = fs.readFileSync(path.join(WEB, "components/accounting/books/TrialBalance.tsx"), "utf8");
 
 // The Trial Balance's own <tfoot>, sliced out so these assertions cannot
 // accidentally match a different table's Total row on this 3,900-line page.
 const tbStart = src.indexOf("function TrialBalance(");
-const tbEnd = src.indexOf("\nfunction ", tbStart + 1);
+const tbEnd = src.indexOf("\nfunction ", tbStart + 1) === -1 ? src.length : src.indexOf("\nfunction ", tbStart + 1);
 const tb = src.slice(tbStart, tbEnd);
 const footStart = tb.indexOf("<tfoot>");
 const foot = tb.slice(footStart, tb.indexOf("</tfoot>", footStart));

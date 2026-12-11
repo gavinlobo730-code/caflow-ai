@@ -379,7 +379,7 @@ const DRIVEN: Record<string, string[]> = {
   "app/settings/audit-log/page.tsx": ["[Audit log from date]", "[Audit log to date]"],
   "app/settings/data-protection/page.tsx": ["[Received on]", "[Answer by]", "[Closed on]"],
   // The twentieth slice (17-11-2026, POST-A-386 closed): every other window and filter, a row of WINDOWS each, and the practice's own records, a row of EDITORS each.
-  "app/clients/[id]/accounting/page.tsx": ["[Ledger from]", "[Ledger to]"],
+  "components/accounting/books/LedgerDrillDown.tsx": ["[Ledger from]", "[Ledger to]"],
   "components/banking/WorthALookTab.tsx": ["#wal-from", "#wal-to"],
   "components/purchases/VendorStatementsTab.tsx": ["#vs-start", "#vs-end"],
   "components/banking/BankBook.tsx": ["[Bank book from]", "[Bank book to]"],

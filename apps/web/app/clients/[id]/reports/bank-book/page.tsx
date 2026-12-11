@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { BankRegister } from "@/components/banking/BankBook";
 import { CashRegister } from "@/components/banking/CashBook";
@@ -36,15 +35,8 @@ export default function BankBookReportPage() {
   return (
     <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-5">
       <div className="min-w-0">
-        <Link href={`/clients/${clientId}/reports`}
-          className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
-          <ArrowLeft size={12} /> Reports
-        </Link>
-        <h2 className="text-sm font-semibold text-ps-ink">Cash &amp; Bank Book</h2>
-        <p className="text-2xs text-ps-hint mt-0.5">
-          The bank ledger — running balance, cleared status, and the check against the
-          statement&apos;s own balance column. To pass entries, go to Bank › Entries.
-        </p>
+        <ReportHeader id="bank-book" />
+        <p className="text-2xs text-ps-hint mt-1">To pass entries, go to Bank › Entries.</p>
       </div>
       <CashRegister clientId={clientId} />
       <div className="pt-1">

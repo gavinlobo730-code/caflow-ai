@@ -303,13 +303,14 @@ def test_the_budget_screen_no_longer_reads_journal_lines():
 def test_the_budget_screen_asks_for_a_client():
     """It was firm-wide, so one grid mixed every client's Revenue and Expense
     accounts against firm-wide actuals. It then asked for a client with a
-    picker; since POST-A-678 it is a tab of the client's Accounting, drawn for
-    the client whose workspace is open."""
+    picker; since POST-A-678 it is drawn for the client whose workspace is
+    open, and since 11-12-2026 (IST) it is a report of that client's Reports
+    (the owner's decision that a report opens there only)."""
     src = _code((WEB_ROOT / "components" / "accounting" / "BudgetVsActuals.tsx").read_text())
     assert re.search(r"export default function BudgetVsActuals\(\{ clientId,", src)
     assert "api.accounting.budgets(" in src
-    tab = _code((WEB_ROOT / "app" / "clients" / "[id]" / "accounting" / "page.tsx").read_text())
-    assert "<BudgetVsActuals clientId={clientId}" in tab
+    reports = _code((WEB_ROOT / "app" / "clients" / "[id]" / "reports" / "page.tsx").read_text())
+    assert "<BudgetVsActuals clientId={clientId}" in reports
 
 
 def test_the_screen_no_longer_carries_the_browser_only_notice():

@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeft, RefreshCw, AlertTriangle, Check, X } from "lucide-react";
+import { RefreshCw, AlertTriangle, Check, X } from "lucide-react";
 import {
   api, type ScheduleIiiRatioNote, type ScheduleIiiRatio,
 } from "@/lib/api";
@@ -154,12 +154,8 @@ export default function ClientRatioNotePage() {
     <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5">
       <div className="flex items-start justify-between gap-4 max-md:flex-col max-md:gap-3">
         <div className="min-w-0">
-          <Link href={`/clients/${clientId}/reports`}
-            className="flex items-center gap-1 text-2xs text-ps-hint hover:text-ps-label mb-1.5">
-            <ArrowLeft size={12} /> Reports
-          </Link>
-          <h2 className="text-sm font-semibold text-ps-ink">Ratio analysis</h2>
-          <p className="text-2xs text-ps-hint mt-0.5">
+          <ReportHeader id="ratios" />
+          <p className="text-2xs text-ps-hint mt-1">
             {note?.statute ??
               "Schedule III to the Companies Act 2013, Division I — Additional Regulatory Information, clause (Q)"}
           </p>
