@@ -355,8 +355,11 @@ class CustomerStatementService:
         # the Schedule III receivables note this report feeds.
         advances = self._unapplied_advances(db, firm_id, client_id, cnames, today)
 
+        from domain.reporting.party_ageing import by_party
         out = {"as_of": today.isoformat(), "buckets": buckets,
                "total_outstanding_paise": total, "invoices": rows,
+               # One line per customer, the same buckets added up (POST-A-707): what a CA chases from.
+               "by_customer": by_party(rows, id_key="customer_id", name_key="customer_name"),
                "advances": advances.advances,
                "advance_buckets": advances.buckets,
                "total_advances_paise": advances.total_paise,

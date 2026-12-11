@@ -2,13 +2,13 @@
 
 import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   RefreshCw, AlertTriangle, Info, Loader2, ChevronDown, Check,
 } from "lucide-react";
 import {
   api, type ApiResp, type AgeingSchedule, type AgeingTable, type AgeingDocument,
-  type AgeingAdvance, type AgeingClassifyBody,
+  type AgeingAdvance, type AgeingClassifyBody, type AgeingParty,
 } from "@/lib/api";
 import { formatPaise } from "@/lib/services/formatting";
 import { getSupabaseClient } from "@/lib/supabase/client";
@@ -25,6 +25,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 /**
  * Trade Receivables and Trade Payables ageing schedules — the notes to the
  * balance sheet required by Schedule III to the Companies Act 2013 as amended
@@ -191,6 +192,18 @@ export default function ClientAgeingSchedulePage() {
   const [schedule, setSchedule] = useState<AgeingSchedule | null>(null);
   const [invoices, setInvoices] = useState<AgeingDocument[] | null>(null);
   const [bills, setBills] = useState<AgeingDocument[] | null>(null);
+  // The same ageing one line per customer or supplier, added up by the server (POST-A-707); which way it is read is kept in
+  // the address, so it can be linked and saved under My reports.
+  const [arParties, setArParties] = useState<AgeingParty[] | null>(null);
+  const [apParties, setApParties] = useState<AgeingParty[] | null>(null);
+  const params = useSearchParams();
+  const router = useRouter();
+  const byParty = params.get("by") === "party";
+  const readBy = (party: boolean) => {
+    const q = new URLSearchParams(params.toString());
+    if (party) q.set("by", "party"); else q.delete("by");
+    router.replace(`?${q.toString()}`, { scroll: false });
+  };
   // The advances section (PUR-24), kept beside the rows rather than folded
   // into them: an advance is not an open document and must never enter the
   // buckets. Held per side because the two reconcile to different accounts.
@@ -240,6 +253,9 @@ export default function ClientAgeingSchedulePage() {
       if (mine !== latestDetail.current) return;
       setInvoices(ar.success ? ar.data.invoices ?? [] : []);
       setBills(ap.success ? ap.data.bills ?? [] : []);
+      // A server one deploy behind sends no party lines: null, said in words, never an empty list that reads as "none open".
+      setArParties(ar.success && Array.isArray(ar.data.by_customer) ? ar.data.by_customer : null);
+      setApParties(ap.success && Array.isArray(ap.data.by_vendor) ? ap.data.by_vendor : null);
       setArAdvances(ar.success ? {
         advances: ar.data.advances ?? [],
         total_advances_paise: ar.data.total_advances_paise ?? 0,
@@ -378,12 +394,12 @@ export default function ClientAgeingSchedulePage() {
           <label htmlFor="ageing-as-at" className="text-2xs text-ps-label">As at</label>
           <DateInput id="ageing-as-at" aria-label="Ageing as at"
             value={asOf}
-            onChange={(v) => { setAsOf(v); latestDetail.current += 1; setInvoices(null); setBills(null); setArAdvances(null); setApAdvances(null); }}
+            onChange={(v) => { setAsOf(v); latestDetail.current += 1; setInvoices(null); setBills(null); setArParties(null); setApParties(null); setArAdvances(null); setApAdvances(null); }}
             onStateChange={dates.watch("asOf", "As at")}
             className="text-2xs border border-ps-border rounded-lg px-2.5 py-1.5 text-ps-body"
           />
           <button
-            onClick={() => { setInvoices(null); setBills(null); setArAdvances(null); setApAdvances(null); load(); }}
+            onClick={() => { setInvoices(null); setBills(null); setArParties(null); setApParties(null); setArAdvances(null); setApAdvances(null); load(); }}
             className="flex items-center gap-1.5 text-2xs text-ps-label hover:text-ps-body border border-ps-border rounded-lg px-2.5 py-1.5"
           >
             <RefreshCw size={12} /> Refresh
@@ -532,13 +548,28 @@ export default function ClientAgeingSchedulePage() {
                 kind={tab}
                 section={tab === "receivables" ? arAdvances : apAdvances}
               />
-              <DocumentList
-                kind={tab}
-                rows={(tab === "receivables" ? invoices : bills) ?? null}
-                saving={saving}
-                onClassify={classify}
-                clientId={clientId}
-              />
+              <div role="group" aria-label="Read the ageing" className="flex w-fit overflow-hidden rounded border border-ps-border text-xs">
+                <button type="button" aria-pressed={!byParty} onClick={() => readBy(false)}
+                  className={`px-3 py-1 font-medium ${!byParty ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>
+                  {tab === "receivables" ? "By invoice" : "By bill"}
+                </button>
+                <button type="button" aria-pressed={byParty} onClick={() => readBy(true)}
+                  className={`border-l border-ps-border px-3 py-1 font-medium ${byParty ? "bg-brand-dark text-white" : "bg-white text-ps-label hover:bg-ps-bg"}`}>
+                  {tab === "receivables" ? "By customer" : "By supplier"}
+                </button>
+              </div>
+              {byParty ? (
+                <PartyList kind={tab} lines={tab === "receivables" ? arParties : apParties}
+                  loaded={(tab === "receivables" ? invoices : bills) !== null} />
+              ) : (
+                <DocumentList
+                  kind={tab}
+                  rows={(tab === "receivables" ? invoices : bills) ?? null}
+                  saving={saving}
+                  onClassify={classify}
+                  clientId={clientId}
+                />
+              )}
             </>
           )}
 
@@ -768,6 +799,43 @@ function AdvancesPanel({ kind, section }: {
  * constructed for the 50-100 rows on screen, never the whole set; search and
  * sort still run over the full array, which is cheap, and the DOM is not.
  */
+/** The ageing one line per customer or supplier: the server's own lines, each the party's open documents added up in the
+ *  report's buckets (POST-A-707). Nothing is added up here; the buckets are read in the order the server sends them. */
+function PartyList({ kind, lines, loaded }: { kind: "receivables" | "payables"; lines: AgeingParty[] | null; loaded: boolean }) {
+  const isAr = kind === "receivables";
+  if (!loaded) return <LoadingRegion label="Reading the ageing"><SkeletonText lines={4} /></LoadingRegion>;
+  if (lines === null) {
+    return <Callout tone="attention">The server did not send the ageing by {isAr ? "customer" : "supplier"}. Read it by {isAr ? "invoice" : "bill"} meanwhile.</Callout>;
+  }
+  if (lines.length === 0) return <p className="text-sm text-ps-hint">Nothing is open on this date.</p>;
+  const keys = Object.keys(lines[0].buckets);
+  const label = (k: string) => (k === "not_due" ? "Not due" : `${k} days`);
+  return (
+    <div className="overflow-x-auto rounded-xl border border-ps-border bg-white shadow-sm">
+      <table className="w-full text-xs">
+        <thead>
+          <tr className="border-b border-ps-border bg-ps-bg text-3xs text-ps-label">
+            <th className="px-4 py-2 text-left font-semibold">{isAr ? "Customer" : "Supplier"}</th>
+            <th className="px-3 py-2 text-right font-semibold max-sm:hidden">{isAr ? "Invoices" : "Bills"}</th>
+            {keys.map((k) => <th key={k} className="whitespace-nowrap px-3 py-2 text-right font-semibold max-sm:hidden">{label(k)} (₹)</th>)}
+            <th className="px-4 py-2 text-right font-semibold">Total (₹)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l) => (
+            <tr key={l.party_id ?? "none"} className="border-b border-ps-border last:border-0">
+              <td className="px-4 py-2 text-ps-body">{l.party_name || (l.party_id ? "—" : `No ${isAr ? "customer" : "supplier"} recorded`)}</td>
+              <td className="px-3 py-2 text-right tabular-nums text-ps-label max-sm:hidden">{l.documents}</td>
+              {keys.map((k) => <td key={k} className="whitespace-nowrap px-3 py-2 text-right font-mono text-ps-body max-sm:hidden">{l.buckets[k] ? formatPaise(l.buckets[k]) : "—"}</td>)}
+              <td className="whitespace-nowrap px-4 py-2 text-right font-mono font-semibold text-ps-ink">{formatPaise(l.total_paise)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 function DocumentList({ kind, rows, saving, onClassify, clientId }: {
   kind: "receivables" | "payables";
   rows: AgeingDocument[] | null;

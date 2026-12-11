@@ -2775,7 +2775,19 @@ export type AgeingDetail<K extends "invoices" | "bills"> = {
   /** A stored unapplied balance that disagrees with the document's own
    *  allocation rows, stated rather than absorbed. */
   advance_gaps: string[];
+  /** One line per customer (receivables) or supplier (payables), the same buckets added up on the server (POST-A-707). */
+  by_customer?: AgeingParty[];
+  by_vendor?: AgeingParty[];
 } & { [P in K]: AgeingDocument[] };
+
+/** A party's open documents added up in the ageing's own buckets (POST-A-707). */
+export type AgeingParty = {
+  party_id: string | null;
+  party_name: string | null;
+  buckets: Record<string, number>;
+  total_paise: number;
+  documents: number;
+};
 
 // ── The Schedule III ratios ──────────────────────────────────────────────────
 // Division I, General Instructions, Additional Regulatory Information clause
