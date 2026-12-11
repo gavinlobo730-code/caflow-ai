@@ -13,6 +13,7 @@ import { objectWithLists, arrayOrEmpty } from "@/lib/api/shape";
 import { formatPaise } from "@/lib/services/formatting";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { usePermissions } from "@/lib/auth/AuthContext";
 
 /**
  * Cost centres — the master, and income and expenditure by department (ACC-13).
@@ -63,6 +64,9 @@ export function CostCentresTab({
   const [saveError, setSaveError] = useState<string | null>(null);
   /** Why retiring or reinstating a centre did not happen, or null. */
   const [statusError, setStatusError] = useState<string | null>(null);
+  // Adding, retiring and reinstating a centre ask accounting write, as their routes do; inside Reports (ReadOnlyView) none is
+  // offered and the departmental result is read.
+  const mayWrite = usePermissions().can("accounting", "write");
 
   // The master (centres) and the departmental result (report) are loaded
   // and rendered SEPARATELY. The master is a handful of rows a CA is about
@@ -172,6 +176,7 @@ export function CostCentresTab({
             <RefreshCw size={14} />
             Refresh
           </button>
+          {mayWrite && (
           <button
             onClick={() => setAdding((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-gold px-3 py-1.5 text-sm font-medium text-brand-dark hover:opacity-90 transition-opacity"
@@ -179,10 +184,11 @@ export function CostCentresTab({
             <Plus size={14} />
             New cost centre
           </button>
+          )}
         </div>
       </header>
 
-      {adding && (
+      {adding && mayWrite && (
         <div className="bg-white rounded-xl border border-ps-border p-4 space-y-3 shadow-sm">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block">
@@ -260,12 +266,14 @@ export function CostCentresTab({
                         {c.is_active ? "Active" : "Retired"}
                       </td>
                       <td className="py-2 pr-4 text-right">
+                        {mayWrite && (
                         <Button variant="plain" size="none" spinner={false}
                           onClick={() => retire(c)}
                           className="text-3xs text-ps-label hover:text-ps-ink underline"
                         >
                           {c.is_active ? "Retire" : "Reinstate"}
                         </Button>
+                        )}
                       </td>
                     </tr>
                   ))}
