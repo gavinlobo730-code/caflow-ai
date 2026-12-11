@@ -31,3 +31,9 @@ test("the assistant neither reads nor shows a citation the model wrote", () => {
 test("the reader hands the page text, never HTML", () => {
   assert.doesNotMatch(read("components/ai/ReplyText.tsx"), /dangerouslySetInnerHTML/);
 });
+
+test("a chat about one client opens in that client's own AI from the Copilot's list, never answered in the Copilot (POST-A-677)", () => {
+  const src = read("app/copilot/page.tsx");
+  assert.match(src, /conv\.context_type === "client" && conv\.context_id \? \(/);
+  assert.match(src, /href=\{`\/clients\/\$\{encodeURIComponent\(conv\.context_id\)\}\/ai-insights\/`\}/);
+});

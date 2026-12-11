@@ -24,6 +24,7 @@ interface Conversation {
   id: string;
   title: string;
   context_type: string;
+  context_id?: string | null;
   message_count: number;
   last_message_at?: string;
   is_archived: boolean;
@@ -416,7 +417,20 @@ export default function CopilotPage() {
             ) : conversations.length === 0 ? (
               <p className="text-xs text-ps-hint text-center py-6">No conversations yet</p>
             ) : (
-              conversations.map((conv: Conversation) => renaming?.id === conv.id ? (
+              conversations.map((conv: Conversation) => conv.context_type === "client" && conv.context_id ? (
+                // A chat about one client belongs to that client's own AI (POST-A-677), which reads its books and keeps the
+                // chat; it opens there rather than being answered here with less.
+                <Link key={conv.id} href={`/clients/${encodeURIComponent(conv.context_id)}/ai-insights/`}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-ps-body hover:bg-ps-bg">
+                  <div className="flex items-start gap-2">
+                    <span className="mt-0.5 flex-shrink-0 text-ps-hint">{CONTEXT_ICONS.client}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium line-clamp-2">{conv.title}</p>
+                      <p className="mt-0.5 text-3xs text-ps-hint">Opens in the client&apos;s AI</p>
+                    </div>
+                  </div>
+                </Link>
+              ) : renaming?.id === conv.id ? (
                 <form key={conv.id} className="flex items-center gap-1 px-2 py-2"
                   onSubmit={(e) => { e.preventDefault(); renameConversation(); }}>
                   <input autoFocus value={renaming.title} maxLength={120} aria-label="Name of this conversation"
