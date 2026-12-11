@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from domain.income_tax import section_32 as s32
+from domain.income_tax import appendix_i as s32
 
 ROOT = Path(__file__).resolve().parents[3]
 TEXT = "\n".join((ROOT / "docs" / "compliance" / "sources" / "income-tax" / f"income-tax-rules-1962-part-{n}.txt")
@@ -49,8 +49,8 @@ def test_the_list_is_served_and_nothing_applies_it():
     from routers import income_tax as it
     got = it.section_32_appendix_i({"firm_id": "F1", "role": "Partner"})
     assert got["success"] and got["data"]["blocks"] == list(s32.APPENDIX_I_BLOCKS)
-    src = (Path(s32.__file__)).read_text(encoding="utf-8")
-    assert src.count("APPENDIX_I_BLOCKS") == 1, "the module defines the list and never reads it"
+    engine = (ROOT / "apps" / "api" / "domain" / "income_tax" / "section_32.py").read_text(encoding="utf-8")
+    assert "appendix_i" not in engine and "APPENDIX_I" not in engine, "the engine never reads the offered list"
 
 
 def test_the_form_offers_the_list_and_starts_with_no_rate():
