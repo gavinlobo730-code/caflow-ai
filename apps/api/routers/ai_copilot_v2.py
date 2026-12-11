@@ -7,7 +7,7 @@ the foot of this file.)
 from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from models.ai_copilot import (
-    ConversationCreateIn, MessageIn, FeedbackIn,
+    ConversationCreateIn, ConversationRenameIn, MessageIn, FeedbackIn,
     GLOBAL_SUGGESTED_QUESTIONS, CLIENT_SUGGESTED_QUESTIONS, COMPLIANCE_SUGGESTED_QUESTIONS,
 )
 from core.permissions import rbac
@@ -120,6 +120,22 @@ def archive_conversation(
     if not updated:
         raise HTTPException(404, "Conversation not found")
     return api_response(True, updated)
+
+
+@router.patch("/conversations/{conversation_id}")
+def rename_conversation(
+    conversation_id: str,
+    payload: ConversationRenameIn,
+    current_user: dict = Depends(rbac("task", "read")),
+):
+    """Rename the caller's own conversation (POST-A-677). A chat is named from its first question; this lets its owner
+    call it something else. Another member's chat is not found, as for every other conversation route."""
+    _assert_conversation_scope(current_user, conversation_id)
+    updated = _repo().update_conversation_title(current_user["firm_id"], conversation_id, payload.title,
+                                                user_id=_caller_id(current_user))
+    if not updated:
+        raise HTTPException(404, "Conversation not found")
+    return api_response(True, {"id": conversation_id, "title": updated.get("title", payload.title)})
 
 
 @router.delete("/conversations/{conversation_id}")

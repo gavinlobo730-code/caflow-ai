@@ -7886,6 +7886,9 @@ export const api = {
     /** Delete the caller's own conversation and its messages (POST-A-645). */
     deleteConversation: (id: string) =>
       request(`/api/copilot/conversations/${id}`, { method: "DELETE" }),
+    /** Rename the caller's own conversation (POST-A-677). */
+    renameConversation: (id: string, title: string) =>
+      request(`/api/copilot/conversations/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }),
     sendMessage: (conversationId: string, body: unknown) =>
       request(`/api/copilot/conversations/${conversationId}/messages`, { method: "POST", body: JSON.stringify(body) }),
     rateMessage: (messageId: string, body: unknown) =>
