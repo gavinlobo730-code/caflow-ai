@@ -38,6 +38,8 @@ C. `GAP_UQC_NOT_RECORDED` WAS UNREACHABLE FROM PRODUCTION
 """
 from __future__ import annotations
 
+from domain.gst.gstr1_builder import table_12_rows
+
 import ast
 import inspect
 from pathlib import Path
@@ -213,7 +215,7 @@ def test_the_junk_code_is_still_FILED_exactly_as_recorded():
     validator — GST-29's split, and `uqc`'s.
     """
     out = _build([_invoice("INV/1", [_line(hsn="SAC9983")])])
-    assert out.payload["hsn"]["data"][0]["hsn_sc"] == "SAC9983"
+    assert table_12_rows(out.payload["hsn"])[0]["hsn_sc"] == "SAC9983"
 
 
 def test_the_new_kind_is_REPORTED_not_WITHHELD():
@@ -238,7 +240,7 @@ def test_the_mixed_unit_sentence_names_the_unit_ACTUALLY_FILED():
                                      _line(unit="BOX", qty=10.0)])])
     gap = next(g for g in out.gaps
                if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    row = out.payload["hsn"]["data"][0]
+    row = table_12_rows(out.payload["hsn"])[0]
     assert row["uqc"] == "PCS", "premise: the row files the unit seen first"
     assert uqc.one_unit_for(["PCS", "BOX"])[0] == "BOX", \
         "premise: sorted() puts the OTHER unit first"
@@ -269,7 +271,7 @@ def test_where_the_first_line_records_NO_unit_the_sentence_says_so():
     gap = next(g for g in out.gaps
                if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
     assert "records no unit of its own" in gap["reason"]
-    assert out.payload["hsn"]["data"][0]["uqc"] == "OTH"
+    assert table_12_rows(out.payload["hsn"])[0]["uqc"] == "OTH"
 
 
 # ── C. nobody invents a unit ─────────────────────────────────────────────────
@@ -277,7 +279,7 @@ def test_where_the_first_line_records_NO_unit_the_sentence_says_so():
 def test_an_unrecorded_unit_is_REPORTED_and_still_filed_as_OTH():
     out = _build([_invoice("INV/1", [_line(hsn="7214", unit=None)])])
     assert uqc.GAP_UQC_NOT_RECORDED in _kinds(out)
-    assert out.payload["hsn"]["data"][0]["uqc"] == "OTH", \
+    assert table_12_rows(out.payload["hsn"])[0]["uqc"] == "OTH", \
         "Table 12's uqc is a string in the schema, so it still carries a code"
 
 
@@ -290,8 +292,8 @@ def test_a_recorded_OTH_and_an_unrecorded_unit_are_TOLD_APART():
     """
     recorded = _build([_invoice("A", [_line(hsn="7214", unit="OTH")])])
     unrecorded = _build([_invoice("B", [_line(hsn="7214", unit=None)])])
-    assert recorded.payload["hsn"]["data"][0]["uqc"] == "OTH"
-    assert unrecorded.payload["hsn"]["data"][0]["uqc"] == "OTH"
+    assert table_12_rows(recorded.payload["hsn"])[0]["uqc"] == "OTH"
+    assert table_12_rows(unrecorded.payload["hsn"])[0]["uqc"] == "OTH"
     assert uqc.GAP_UQC_NOT_RECORDED not in _kinds(recorded)
     assert uqc.GAP_UQC_NOT_RECORDED in _kinds(unrecorded)
 

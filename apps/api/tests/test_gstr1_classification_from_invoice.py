@@ -537,7 +537,8 @@ def _seed_line(db, invoice_id, **fields):
 
 
 def _hsn_rows(payload) -> list[dict]:
-    return ((payload.get("hsn") or {}).get("data")) or []
+    from domain.gst.gstr1_builder import table_12_rows
+    return table_12_rows(payload.get("hsn"))
 
 
 def test_the_hsn_summary_reports_the_real_code_not_OTH(db):
@@ -567,7 +568,8 @@ def test_line_tax_and_value_reach_the_hsn_row(db):
     assert row["hsn_sc"] == "72142090"
     assert row["txval"] == 100_000.00
     assert row["camt"] == 9_000.00 and row["samt"] == 9_000.00
-    assert row["val"] == 118_000.00     # txval + all tax heads, cess included
+    # From the May 2021 period a row is one HSN at one rate and carries `rt`, not `val` (POST-A-602, GSTN's tool).
+    assert row["rt"] == 18 and "val" not in row
 
 
 def test_lines_sharing_an_hsn_code_aggregate_into_one_row(db):

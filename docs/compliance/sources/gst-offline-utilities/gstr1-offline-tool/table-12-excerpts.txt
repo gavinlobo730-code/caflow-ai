@@ -1,0 +1,217 @@
+# GSTN Returns Offline Tool (GSTR-1), V3.2.4: the Table 12 excerpts
+
+Downloaded on 12-12-2026 (IST) from the GST portal (www.gst.gov.in, Downloads, Offline Tools, Returns Offline Tool:
+tutorial.gst.gov.in/offlineutilities/returns/gst_offline_tool.zip, SHA-256 f0a7d6f66bf71b30e9ecd045a664dda428c8fac239f51127d656e6faac60e312).
+The installer (GST Offline Tool.exe, Inno Setup) was unpacked with innoextract and never run. The lines below are copied
+verbatim from the files named (Windows line endings made Unix), with their line numbers; nothing else of the tool is committed.
+
+## ReleaseNotes.txt (top of file)
+
+﻿Release 3.2.4
+Bug fix to accept invoice value from 100000.01 to 100000.49 and 250000.01 to 250000.49 in B2CL table error record.
+Release 3.2.3
+Addition of new tax rate - 40%
+Release 3.2.2
+HSN is bifurcated in to HSN(B2B) Supplies and HSN(B2C) Supplies.
+Release 3.2.1
+1. updated invoice limit for B2CL and B2CLA tables based on return period before and after Aug 2024.
+
+## app/public/uiassets/js/returns/returns.ctrl.js:208
+
+    shareData.newHSNStartDateConstant = "052021";
+
+## app/public/uiassets/js/returns/returns1.ctrl.js:71
+
+        shareData.HSN_BIFURCATION_START_DATE = "052025";
+
+## app/utility/returnStructure.js:1468-1572 (rows read from the Excel template, per Table 12 shape)
+
+            case 'hsn':
+                rtFn = function (i, inv, itemFn) {
+                    if (!isCurrentPeriodBeforeAATOCheck(newHSNStartDateConstant, thisShareData.monthSelected.value)) {
+                        if (inv.UQC == "NA") {
+                            comonObj = {
+                                "num": parseInt(i),
+                                "hsn_sc": inv['HSN'],
+                                "desc": inv['Description'],
+                                "uqc": inv['UQC'],
+                                "qty": cnvt2Nm(inv['Total Quantity']),
+                                "rt": cnvt2Nm(inv['Rate']),
+                                "txval": cnvt2Nm(inv['Taxable Value']),
+                                "iamt": cnvt2Nm(inv['Integrated Tax Amount']),
+                                "samt": cnvt2Nm(inv['State/UT Tax Amount']),
+                                "camt": cnvt2Nm(inv['Central Tax Amount']),
+                                "csamt": cnvt2Nm(inv['Cess Amount'])
+                            }
+                        }
+                        else {
+                            comonObj = {
+                                "num": parseInt(i),
+                                "hsn_sc": inv['HSN'],
+                                "desc": inv['Description'],
+                                "uqc": (inv['UQC'].substring(0, inv['UQC'].indexOf("-"))).trim(),
+                                "qty": cnvt2Nm(inv['Total Quantity']),
+                                "rt": cnvt2Nm(inv['Rate']),
+                                "txval": cnvt2Nm(inv['Taxable Value']),
+                                "iamt": cnvt2Nm(inv['Integrated Tax Amount']),
+                                "samt": cnvt2Nm(inv['State/UT Tax Amount']),
+                                "camt": cnvt2Nm(inv['Central Tax Amount']),
+                                "csamt": cnvt2Nm(inv['Cess Amount'])
+                            }
+                        }
+                    }
+                    else {
+                        comonObj = {
+                            "num": parseInt(i),
+                            "hsn_sc": inv['HSN'],
+                            "desc": inv['Description'],
+                            "uqc": (inv['UQC'].substring(0, inv['UQC'].indexOf("-"))).trim(),
+                            "qty": cnvt2Nm(inv['Total Quantity']),
+                            "val": cnvt2Nm(inv['Total Value']),
+                            "txval": cnvt2Nm(inv['Taxable Value']),
+                            "iamt": cnvt2Nm(inv['Integrated Tax Amount']),
+                            "samt": cnvt2Nm(inv['State/UT Tax Amount']),
+                            "camt": cnvt2Nm(inv['Central Tax Amount']),
+                            "csamt": cnvt2Nm(inv['Cess Amount'])
+                        }
+                    }
+
+
+                    if (inv.hasOwnProperty('Error Message')) {
+                        comonObj['error_cd'] = inv['Error Code'];
+                        if (inv['Error Status'] == 'Edit')
+                            comonObj['error_msg'] = 'M';
+                        else
+                            comonObj['error_msg'] = inv['Error Message'];
+                    }
+                    return comonObj;
+                };
+                break;
+            case 'hsn(b2b)':
+            case 'hsn(b2c)':
+                var HSN_BIFURCATION_START_DATE = "052025";
+                var showHSNTabs = !(moment(getDate(thisShareData.dashBoardDt.fp), 'DD/MM/YYYY').isBefore(moment(getDate(HSN_BIFURCATION_START_DATE), "DD/MM/YYYY")));
+                if(showHSNTabs){
+                rtFn = function (i, inv, itemFn) {                        
+                        if (inv.UQC == "NA") {
+                            comonObj = {
+                                "num": parseInt(i),
+                                "hsn_sc": inv['HSN'],
+                                "user_desc": inv['Description'],
+                                "desc": inv['Description as per HSN Code'],
+                                "uqc": inv['UQC'],
+                                "qty": cnvt2Nm(inv['Total Quantity']),
+                                "rt": cnvt2Nm(inv['Rate']),
+                                "txval": cnvt2Nm(inv['Taxable Value']),
+                                "iamt": cnvt2Nm(inv['Integrated Tax Amount']),
+                                "samt": cnvt2Nm(inv['State/UT Tax Amount']),
+                                "camt": cnvt2Nm(inv['Central Tax Amount']),
+                                "csamt": cnvt2Nm(inv['Cess Amount'])
+                            }
+                        }
+                        else {
+                            comonObj = {
+                                "num": parseInt(i),
+                                "hsn_sc": inv['HSN'],
+                                "user_desc": inv['Description'],
+                                "desc": inv['Description as per HSN Code'],
+                                "uqc": (inv['UQC'].substring(0, inv['UQC'].indexOf("-"))).trim(),
+                                "qty": cnvt2Nm(inv['Total Quantity']),
+                                "rt": cnvt2Nm(inv['Rate']),
+                                "txval": cnvt2Nm(inv['Taxable Value']),
+                                "iamt": cnvt2Nm(inv['Integrated Tax Amount']),
+                                "samt": cnvt2Nm(inv['State/UT Tax Amount']),
+                                "camt": cnvt2Nm(inv['Central Tax Amount']),
+                                "csamt": cnvt2Nm(inv['Cess Amount'])
+                            }
+                        }
+                    
+            
+                    if (inv.hasOwnProperty('Error Message')) {
+                        comonObj['error_cd'] = inv['Error Code'];
+                        if (inv['Error Status'] == 'Edit')
+                            comonObj['error_msg'] = 'M';
+
+## app/utility/returnStructure.js:4701-4742 (the two tabs' lists in the upload file)
+
+                  case 'hsn(b2b)':
+                    var HSN_BIFURCATION_START_DATE = "052025";
+                    var showHSNTabs = !(moment(getDate(thisShareData.dashBoardDt.fp), 'DD/MM/YYYY').isBefore(moment(getDate(HSN_BIFURCATION_START_DATE), "DD/MM/YYYY")));
+                    if(showHSNTabs){
+                    rtFn = function (oData) {
+                        var iData = extend(true, {}, oData);
+                        if (iData.hsn_sc == "")
+                            delete iData.hsn_sc;
+                        if (iData.select)
+                            delete iData.select;
+                        iData.qty = Number(iData.qty);
+                        var rtData = {
+                            "hsn_b2b": []
+                        }
+    
+                        rtData.hsn_b2b.push(iData);
+    
+                        return rtData;
+                    }
+                    }
+                    break; 
+                    case 'hsn(b2c)':
+                        var HSN_BIFURCATION_START_DATE = "052025";
+                        var showHSNTabs = !(moment(getDate(thisShareData.dashBoardDt.fp), 'DD/MM/YYYY').isBefore(moment(getDate(HSN_BIFURCATION_START_DATE), "DD/MM/YYYY")));
+                        if(showHSNTabs){
+                        rtFn = function (oData) {
+                            var iData = extend(true, {}, oData);
+                            if (iData.hsn_sc == "")
+                                delete iData.hsn_sc;
+                            if (iData.select)
+                                delete iData.select;
+                            iData.qty = Number(iData.qty);
+                            var rtData = {
+                                "hsn_b2c": []
+                            }
+        
+                            rtData.hsn_b2c.push(iData);
+        
+                            return rtData;
+                        }
+                    }
+                        break; 
+
+## app/utility/returnStructure.js:6038-6058 (the Rate validation and the HSN master description)
+
+                        }
+                       
+                        iInv['Description as per HSN Code'] =  hsnDescForOfflineTool(iInv['HSN']);
+                        if(iInv['Description as per HSN Code'] == null || iInv['Description as per HSN Code'] == ""){
+                            iInv['HSN'] = "";
+                        }
+                                    
+                               
+                        isPttnMthced = (
+                            validatePattern(iInv['HSN'], isHSNReq, hsnRegexPattern) &&
+                            validatePattern(iInv['Description as per HSN Code'], isDescrReq, descRegexPattern) &&
+                            validatePattern(iInv['UQC'], true, /^[a-zA-Z -]*$/) &&
+                            validatePattern(cnvt2Nm(iInv['Total Quantity']), true, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) && // &&
+                            validatePattern(Math.abs(cnvt2Nm(iInv['Taxable Value'])), true, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+                            validatePattern(iInv['Rate'], isRateReqd, /^(0|0.1|0.25|1|1.5|3|5|6|7.5|12|18|28|40)$/) && //RateValidationInReturn
+                            validatePattern(Math.abs(cnvt2Nm(iInv['Integrated Tax Amount'])), isITAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+                            validatePattern(Math.abs(cnvt2Nm(iInv['Central Tax Amount'])), isCTAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+                            validatePattern(Math.abs(cnvt2Nm(iInv['State/UT Tax Amount'])), isSTUTAmt, /^(\-?(\d{0,13})(\.\d{0,2})?)$/) &&
+                            validatePattern(Math.abs(cnvt2Nm(iInv['Cess Amount'])), false, /^(\-?(\d{0,13})(\.\d{0,2})?)$/)
+    
+                        );
+
+## app/service/offline.js:810-821 (the generated file's hsn.hsn_b2b and hsn.hsn_b2c)
+
+    if (file_data.hsn.hsn_b2b) {
+        var data_length = file_data.hsn.hsn_b2b.length;
+        for (var i = 0; i < data_length; i++) {
+            file_data.hsn.hsn_b2b[i].uqc = (typeof file_data.hsn.hsn_b2b[i].uqc == 'string' && file_data.hsn.hsn_b2b[i].uqc != '') ? (((file_data.hsn.hsn_b2b[i].uqc.split('-'))[0]).trim()) : file_data.hsn.hsn_b2b[i].uqc;
+        }
+    }
+    if (file_data.hsn.hsn_b2c) {
+        var data_length = file_data.hsn.hsn_b2c.length;
+        for (var i = 0; i < data_length; i++) {
+            file_data.hsn.hsn_b2c[i].uqc = (typeof file_data.hsn.hsn_b2c[i].uqc == 'string' && file_data.hsn.hsn_b2c[i].uqc != '') ? (((file_data.hsn.hsn_b2c[i].uqc.split('-'))[0]).trim()) : file_data.hsn.hsn_b2c[i].uqc;
+        }
+    }

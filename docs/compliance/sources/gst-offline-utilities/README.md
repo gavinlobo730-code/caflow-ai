@@ -33,6 +33,7 @@ third time.
 | `gstr9c/` | `GSTR_9C_Offline_Utility.xlsm` | (as uploaded) |
 | `gstr8/` | `GSTR_8_Offline_Utility.xlsm` | (as uploaded) |
 | `gstr4-annual/` | `GSTR_4_Annual_Offline_Utility(v4.2).xlsm` | v4.2 |
+| `gstr1-offline-tool/` | GSTN Returns Offline Tool `gst_offline_tool.zip` (GSTR-1), fetched by Claude from the GST portal on 12-12-2026 | V3.2.4 |
 
 ## What each module is
 
@@ -74,3 +75,10 @@ already follow elsewhere in this product — and is `[S]`-graded here (egress to
 every `.gov.in` is refused at this environment's proxy), so the rate figures
 above are recorded from memory and must be confirmed against Rule 7 / s.10
 before they are relied on for money.
+
+**gstr1-offline-tool/** — not a macro workbook: the Returns Offline Tool is a small web application packed in an Inno Setup
+installer, unpacked with `innoextract` and never run. `table-12-excerpts.txt` holds, verbatim and with line numbers, only
+the lines that fix GSTR-1 Table 12's shape: the May 2021 start of rate-wise rows (`rt`, no `val`), the May 2025 split into
+`hsn_b2b` and `hsn_b2c` with `user_desc` beside `desc`, the rates the tool accepts, and the HSN master the tool fills `desc`
+from. `domain/gst/gstr1_builder.py` cites it (POST-A-602).
+

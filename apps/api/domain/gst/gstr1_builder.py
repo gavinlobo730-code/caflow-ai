@@ -263,7 +263,7 @@ def build_gstr1(
     hsn, hsn_uqc_gaps = _hsn_summary_and_gaps(
         invoices, aggregate_turnover_paise, _period_start(period))
     if hsn:
-        payload["hsn"] = {"data": hsn}
+        payload["hsn"] = _table_12_block(hsn)
 
     doc_issue = _build_doc_summary(invoices, cancelled_documents or ())
     if doc_issue:
@@ -276,7 +276,6 @@ def build_gstr1(
     # is invisible in the figure: "15" reads as a quantity whether or not it
     # added boxes to pieces.
     gaps.extend(hsn_uqc_gaps)
-    gaps.extend(_table_12_split_notice(hsn, period))
     # TABLE 13's CANCELLED COUNT, when nobody supplied one (GST-18). A nil that
     # means "we did not look" is not a nil that means "none were cancelled",
     # and the table declares exactly that difference: a cancelled number was
@@ -820,28 +819,31 @@ GAP_HSN_DIGITS = "hsn_digits_below_requirement"
 GAP_HSN_NOT_A_CODE = "hsn_is_not_a_code"
 #: The requirement rests on an aggregate turnover nobody has recorded.
 GAP_HSN_TURNOVER_NOT_RECORDED = "hsn_aggregate_turnover_not_recorded"
-#: TABLE 12 IS TWO TABS FROM THE MAY 2025 RETURN PERIOD, AND THIS BUILD GIVES
-#: ONE SUMMARY (POST-A-602). GSTN's advisory of 25-04-2025 (tutorial.gst.gov.in,
-#: "updated_advisory_hsn_table12_25042025", read on 30-11-2026): Phase 3 "is
-#: being implemented from May 2025 return period"; "Table 12 of GSTR-1/1A is now
-#: bifurcated into two tabs, namely, 'B2B Supplies' & 'B2C Supplies'"; and "in
-#: case B2B supplies are reported in other tables of GSTR-1, in that case B2B
-#: table of Table-12 cannot be left empty". The advisory lists which tables'
-#: supplies go in each tab (exports, Table 6A and 9A export, in B2C). It does
-#: NOT give the two tabs' names in the upload file, and neither GSTN's developer
-#: site nor its offline tool is reachable from here, so the split is NOT built
-#: on a guessed field name: the return says, once, that its single summary must
-#: be split on the portal. Reported, not withheld: the rows are all filed.
-GAP_HSN_TABLE_12_NOT_SPLIT = "hsn_table_12_not_split_by_recipient"
+#: TABLE 12'S SHAPE MOVED TWICE, AND GSTN'S OWN TOOL IS WHERE IT IS WRITTEN (POST-A-602). Read on 12-12-2026 (IST) in the
+#: Returns Offline Tool V3.2.4 downloaded from the GST portal (gst_offline_tool.zip; app/utility/returnStructure.js,
+#: cases 'hsn', 'hsn(b2b)', 'hsn(b2c)'; app/public/uiassets/js/returns/returns.ctrl.js `newHSNStartDateConstant =
+#: "052021"`; returns1.ctrl.js `HSN_BIFURCATION_START_DATE = "052025"`):
+#:   * FROM THE MAY 2021 PERIOD a row is one HSN at one RATE: it carries `rt` and no longer `val`. This build kept the
+#:     older row (one per HSN, `val`, no rate) for every period, so its Table 12 had a shape the portal stopped taking;
+#:   * FROM THE MAY 2025 PERIOD the rows are two lists, `hsn.hsn_b2b` and `hsn.hsn_b2c`, each numbered from 1, and a
+#:     row carries `user_desc` (the description the taxpayer gives) beside `desc` ("Description as per HSN Code",
+#:     which the tool fills from GSTN's HSN master). Which supplies go in which tab is GSTN's advisory of 25-04-2025,
+#:     read 30-11-2026: supplies to registered recipients (Tables 4A, 4B, 6B, 6C, their amendments and notes) in B2B,
+#:     the rest, exports included, in B2C; the B2B tab may not be empty where B2B supplies are reported elsewhere,
+#:     which grouping by the same categories as the B2B section guarantees.
+TABLE_12_RATE_WISE_FROM = "2021-05-01"
 TABLE_12_SPLIT_FROM = "2025-05-01"
-TABLE_12_NOT_SPLIT_REASON = (
-    "From the May 2025 return period the portal takes Table 12 in two tabs, "
-    "'B2B Supplies' and 'B2C Supplies' (GSTN's advisory of 25 April 2025), and "
-    "the B2B tab may not be left empty where B2B supplies are reported "
-    "elsewhere in the return. This preparation gives one HSN summary for the "
-    "period, so split it on the portal before filing: supplies to registered "
-    "recipients (Tables 4A, 4B, 6B, 6C and their amendments) in B2B, and the "
-    "rest, exports included, in B2C."
+#: The rates the tool accepts in Table 12 (`validatePattern(iInv['Rate'], ..., /^(0|0.1|0.25|1|1.5|3|5|6|7.5|12|18|28|40)$/)`).
+TABLE_12_RATES = (0, 0.1, 0.25, 1, 1.5, 3, 5, 6, 7.5, 12, 18, 28, 40)
+#: A row whose rate is not one the portal takes, or a document with no line detail whose rate cannot be stated.
+GAP_HSN_RATE_NOT_ACCEPTED = "hsn_rate_not_one_the_portal_takes"
+#: The two tabs' "Description as per HSN Code" is GSTN's master description, which PracticeSync does not hold.
+GAP_HSN_DESC_IS_THE_LINES = "hsn_description_is_the_lines_not_gstns"
+HSN_DESC_IS_THE_LINES_REASON = (
+    "In Table 12's two tabs, 'Description as per HSN Code' is GSTN's own description of the code, which the portal's "
+    "tool fills from its HSN master. PracticeSync does not hold that master (the firm's HSN library is the firm's own), "
+    "so the description recorded on the line is given there as well as in the taxpayer's description. Check it against "
+    "the portal's description of each code before filing."
 )
 
 #: THE TWO KINDS OF GAP, AND WHY A READER HAS TO TELL THEM APART.
@@ -865,7 +867,8 @@ REPORTED_NOT_WITHHELD = frozenset({
     GAP_RETURN_CAVEAT,
     GAP_HSN_TURNOVER_NOT_RECORDED,
     GAP_CANCELLED_NOT_READ,
-    GAP_HSN_TABLE_12_NOT_SPLIT,
+    GAP_HSN_RATE_NOT_ACCEPTED,
+    GAP_HSN_DESC_IS_THE_LINES,
     uqc.GAP_UQC_NOT_RECORDED,
     uqc.GAP_UQC_NOT_A_CODE,
     uqc.GAP_UQC_MIXED_FOR_ONE_HSN,
@@ -907,6 +910,9 @@ def stamp_withheld(gaps: Sequence[dict]) -> list[dict]:
 #: added there cannot quietly become B2C here — and B2C is the side where the
 #: requirement falls away, so a miss would UNDER-report.
 _B2B_FOR_HSN_DIGITS = frozenset(B2B_SECTION_CATEGORIES)
+#: Table 12's B2B tab (POST-A-602): every supply to a registered recipient, which is the B2B section's own categories and
+#: a note to a registered person (CDNR, Table 9B). A note to an unregistered person (CDNA) and everything else is B2C.
+_TABLE_12_B2B_TAB = frozenset(B2B_SECTION_CATEGORIES | {GSTInvoiceCategory.CDNR})
 
 
 def _build_hsn_summary(invoices: Sequence[InvoiceForGSTR1],
@@ -918,19 +924,8 @@ def _build_hsn_summary(invoices: Sequence[InvoiceForGSTR1],
     kept because three test modules call it and because a caller that wants
     only the rows should not have to unpack a tuple.
     """
-    return _hsn_summary_and_gaps(invoices, turnover_paise, period_start)[0]
-
-
-def _table_12_split_notice(hsn: list[dict], period: str) -> list[dict]:
-    """TABLE 12's TWO TABS (POST-A-602): said once, where there is a summary to
-    split and the period is one the portal splits (`TABLE_12_SPLIT_FROM`)."""
-    if not hsn or _period_start(period) < TABLE_12_SPLIT_FROM:
-        return []
-    return [{
-        "kind": GAP_HSN_TABLE_12_NOT_SPLIT,
-        "reference_no": "",
-        "reason": TABLE_12_NOT_SPLIT_REASON,
-    }]
+    block = _table_12_block(_hsn_summary_and_gaps(invoices, turnover_paise, period_start)[0])
+    return block.get("data") or (block.get("hsn_b2b", []) + block.get("hsn_b2c", []))
 
 
 def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
@@ -956,11 +951,17 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
     reading an absence as zero and calling HSN optional.
     """
 
-    by_hsn: dict[str, dict] = {}
-    # Per HSN: every unit seen, and the invoice each was seen on. Table 12
+    # A ROW IS KEYED BY WHAT THE PERIOD'S TABLE 12 SEPARATES (POST-A-602): (tab, HSN, rate). Before the May 2021 period
+    # the rate and the tab are both None, so a row is one HSN, as it always was; from May 2021 the rate is part of the
+    # key; from May 2025 the tab is too ("b2b" for the B2B section's own categories, "b2c" for the rest).
+    rate_wise = period_start >= TABLE_12_RATE_WISE_FROM
+    split = period_start >= TABLE_12_SPLIT_FROM
+    by_hsn: dict[tuple, dict] = {}
+    # Per row: every unit seen, and the invoice each was seen on. Table 12
     # carries ONE uqc per row, so a group whose units differ cannot be
     # declared without losing a unit — see `uqc.one_unit_for`.
-    units_seen: dict[str, list[tuple[str, Optional[str]]]] = {}
+    units_seen: dict[tuple, list[tuple[str, Optional[str]]]] = {}
+    rate_gaps: list[dict] = []
     uqc_gaps: list[dict] = []
     # One entry per line whose HSN is shorter than the notification requires,
     # and one flag for the whole return when the turnover behind that
@@ -991,6 +992,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             period_start=period_start,
         )
         turnover_unknown = turnover_unknown or requirement.turnover_unknown
+        tab = (("b2b" if inv.gst_invoice_category in _TABLE_12_B2B_TAB else "b2c") if split else None)
         if inv.lines:
             for line in inv.lines:
                 # CHECKED BEFORE THE SKIP. A line with no HSN at all is exactly
@@ -1022,8 +1024,19 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                 code = (line.hsn_sac_code or "").strip()
                 if not code:
                     continue
-                if code not in by_hsn:
-                    by_hsn[code] = {
+                rate = _table_12_rate(line.gst_rate) if rate_wise else None
+                if rate_wise and rate not in TABLE_12_RATES:
+                    rate_gaps.append({
+                        "kind": GAP_HSN_RATE_NOT_ACCEPTED,
+                        "reference_no": inv.reference_no,
+                        "hsn_sc": code,
+                        "reason": (f"HSN {code} is supplied at {rate}% on this document, which is not a rate the portal "
+                                   f"takes in Table 12 ({', '.join(str(r) for r in TABLE_12_RATES)}). The row is filed as "
+                                   f"recorded; correct the line's GST rate if it is wrong."),
+                    })
+                key = (tab, code, rate)
+                if key not in by_hsn:
+                    by_hsn[key] = {
                         "desc": line.description[:30],
                         # THE SUBSTITUTION LIVES HERE, ONCE. Table 12's `uqc`
                         # is a string in the schema, so an unrecorded unit has
@@ -1043,14 +1056,14 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                         "samt": 0,
                         "csamt": 0,
                     }
-                units_seen.setdefault(code, []).append(
+                units_seen.setdefault(key, []).append(
                     (inv.reference_no, line.unit))
-                by_hsn[code]["qty"] += sign * line.quantity
-                by_hsn[code]["txval"] += sign * line.taxable_paise
-                by_hsn[code]["iamt"] += sign * line.igst_paise
-                by_hsn[code]["camt"] += sign * line.cgst_paise
-                by_hsn[code]["samt"] += sign * line.sgst_paise
-                by_hsn[code]["csamt"] += sign * line.cess_paise
+                by_hsn[key]["qty"] += sign * line.quantity
+                by_hsn[key]["txval"] += sign * line.taxable_paise
+                by_hsn[key]["iamt"] += sign * line.igst_paise
+                by_hsn[key]["camt"] += sign * line.cgst_paise
+                by_hsn[key]["samt"] += sign * line.sgst_paise
+                by_hsn[key]["csamt"] += sign * line.cess_paise
         else:
             # No line items — aggregate at invoice level (no HSN breakdown
             # possible). "OTH" is not an HSN code, so the requirement is
@@ -1067,14 +1080,25 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                         f"Table 12 reports it under the placeholder 'OTH'."),
                 })
             code = "OTH"
-            if code not in by_hsn:
-                by_hsn[code] = {"desc": "Other", "uqc": "OTH", "qty": 0.0,
-                                 "txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
-            by_hsn[code]["txval"] += sign * inv.taxable_amount_paise
-            by_hsn[code]["iamt"] += sign * inv.igst_paise
-            by_hsn[code]["camt"] += sign * inv.cgst_paise
-            by_hsn[code]["samt"] += sign * inv.sgst_paise
-            by_hsn[code]["csamt"] += sign * inv.cess_paise
+            if rate_wise:
+                # A document with no lines has no rate of its own to state, and a rate-wise row needs one: said, and
+                # the row filed without it rather than with a rate worked out of its totals.
+                rate_gaps.append({
+                    "kind": GAP_HSN_RATE_NOT_ACCEPTED,
+                    "reference_no": inv.reference_no,
+                    "hsn_sc": "",
+                    "reason": ("This document carries no line detail, so Table 12 cannot state the rate its row needs "
+                               "from the May 2021 period. Record its lines before filing."),
+                })
+            key = (tab, code, None)
+            if key not in by_hsn:
+                by_hsn[key] = {"desc": "Other", "uqc": "OTH", "qty": 0.0,
+                               "txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
+            by_hsn[key]["txval"] += sign * inv.taxable_amount_paise
+            by_hsn[key]["iamt"] += sign * inv.igst_paise
+            by_hsn[key]["camt"] += sign * inv.cgst_paise
+            by_hsn[key]["samt"] += sign * inv.sgst_paise
+            by_hsn[key]["csamt"] += sign * inv.cess_paise
 
     # ── WHAT THE UNITS ON THOSE LINES ARE WRONG ABOUT ──────────────────────
     #
@@ -1093,8 +1117,9 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
     #     the liability, so the cost of reporting is a sentence and the cost of
     #     guessing is a return that says something untrue about what was
     #     supplied.
-    for code in by_hsn:
-        seen = units_seen.get(code, [])
+    for key in by_hsn:
+        code = key[1]
+        seen = units_seen.get(key, [])
         # An absent unit is a gap on GOODS only: CGST Rule 46(h) asks for the unit on a supply of goods and the e-invoice schema
         # makes it optional for services, so a SAC line (Chapter 99, `goods_or_services.is_service_code`) with no unit is not one.
         # Since POST-B-208 a line given no unit stores none instead of NOS, so this is the first time a service line can arrive
@@ -1124,7 +1149,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             # SEEN, and the two coincide only by luck. A sentence telling a CA
             # which unit was filed has to be right about that, or they convert
             # the quantities the wrong way.
-            filed = by_hsn[code]["uqc"]
+            filed = by_hsn[key]["uqc"]
             filed_says = (
                 f"{filed} is reported, the unit on the first line seen for this "
                 f"HSN" if uqc.normalise(filed) in mixed else
@@ -1144,28 +1169,8 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                     f"to a common one, before filing."),
             })
 
-    rows = [
-        {
-            "num": idx,
-            "hsn_sc": code,
-            "desc": data["desc"],
-            "uqc": data["uqc"],
-            "qty": round(data["qty"], 3),
-            # csamt was omitted here while every other table's `val` includes
-            # cess, so an HSN row's value understated a cess-bearing supply.
-            # Latent until migration 374 gave `client_sales_invoice_lines` a
-            # cess column (SALES-20) and `gst_return_service._document_lines`
-            # started reading it; live now.
-            "val": _paise_to_rupees(data["txval"] + data["iamt"] + data["camt"]
-                                    + data["samt"] + data["csamt"]),
-            "txval": _paise_to_rupees(data["txval"]),
-            "iamt": _paise_to_rupees(data["iamt"]),
-            "camt": _paise_to_rupees(data["camt"]),
-            "samt": _paise_to_rupees(data["samt"]),
-            "csamt": _paise_to_rupees(data["csamt"]),
-        }
-        for idx, (code, data) in enumerate(by_hsn.items(), start=1)
-    ]
+    rows = [_table_12_row(code, tab, rate, data, rate_wise=rate_wise, split=split)
+            for (tab, code, rate), data in by_hsn.items()]
     if turnover_unknown and digit_gaps:
         # ONE flag for the return, and only where a shortfall was actually
         # reported: without it the sentence would appear for every client who
@@ -1177,7 +1182,69 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             "hsn_sc": "",
             "reason": hsn_digits.TURNOVER_NOT_RECORDED,
         })
-    return rows, uqc_gaps + digit_gaps
+    if split and rows:
+        digit_gaps.append({"kind": GAP_HSN_DESC_IS_THE_LINES, "reference_no": "", "hsn_sc": "",
+                           "reason": HSN_DESC_IS_THE_LINES_REASON})
+    return rows, uqc_gaps + rate_gaps + digit_gaps
+
+
+def _table_12_rate(gst_rate) -> float | int:
+    """A line's GST rate as Table 12's `rt`: a number, whole where it is whole (18, not 18.0), as the tool writes it."""
+    r = float(gst_rate or 0)
+    return int(r) if r == int(r) else r
+
+
+def _table_12_row(code: str, tab: Optional[str], rate, data: dict, *, rate_wise: bool, split: bool) -> dict:
+    """One Table 12 row in the period's own shape (see TABLE_12_RATE_WISE_FROM). `num` is set by `_table_12_block`, per
+    list; `_tab` is this module's and is taken off there."""
+    row: dict = {"hsn_sc": code}
+    if split:
+        row["user_desc"] = data["desc"]
+    row["desc"] = data["desc"]
+    row["uqc"] = data["uqc"]
+    row["qty"] = round(data["qty"], 3)
+    if rate_wise:
+        if rate is not None:
+            row["rt"] = rate
+    else:
+        # csamt was omitted here while every other table's `val` includes cess, so an HSN row's value understated a
+        # cess-bearing supply (SALES-20, migration 374). `val` is the pre-May-2021 row's only.
+        row["val"] = _paise_to_rupees(data["txval"] + data["iamt"] + data["camt"] + data["samt"] + data["csamt"])
+    row.update({
+        "txval": _paise_to_rupees(data["txval"]),
+        "iamt": _paise_to_rupees(data["iamt"]),
+        "camt": _paise_to_rupees(data["camt"]),
+        "samt": _paise_to_rupees(data["samt"]),
+        "csamt": _paise_to_rupees(data["csamt"]),
+    })
+    if tab is not None:
+        row["_tab"] = tab
+    return row
+
+
+def table_12_rows(block) -> list[dict]:
+    """Every row of a return's `hsn` block, whichever shape its period has: `data`, or `hsn_b2b` then `hsn_b2c`. The one
+    reader for anything that sums Table 12 back up (GSTR-9's Table 17, a screen), so none of them assumes one shape."""
+    block = block if isinstance(block, dict) else {}
+    out: list[dict] = []
+    for key in ("data", "hsn_b2b", "hsn_b2c"):
+        rows = block.get(key)
+        if isinstance(rows, list):
+            out.extend(r for r in rows if isinstance(r, dict))
+    return out
+
+
+def _table_12_block(rows: list[dict]) -> dict:
+    """The return's `hsn` block: `{"data": [...]}` until the May 2025 period, then `{"hsn_b2b": [...], "hsn_b2c": [...]}`
+    with each list numbered from 1 and an empty list left out, as the tool writes them (`file_data.hsn.hsn_b2b`)."""
+    if not any("_tab" in r for r in rows):
+        return {"data": [{"num": i, **r} for i, r in enumerate(rows, start=1)]}
+    block: dict = {}
+    for tab in ("b2b", "b2c"):
+        mine = [{k: v for k, v in r.items() if k != "_tab"} for r in rows if r.get("_tab") == tab]
+        if mine:
+            block[f"hsn_{tab}"] = [{"num": i, **r} for i, r in enumerate(mine, start=1)]
+    return block
 
 
 # ── Table 13: Documents Issued Summary ───────────────────────────────────────
