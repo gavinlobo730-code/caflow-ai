@@ -125,10 +125,17 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         label: "Branding",
         says: "Logo, tagline and primary colour for your practice's own invoices; the other settings are kept on file.",
       },
+      // One page, two entries, so each entry shows one thing (POST-A-681, the owner's choice of 11-12-2026, IST): the page
+      // draws the part its address names.
       {
-        href: "/settings/invoice-settings",
-        label: "Invoice numbering and payment details",
-        says: "Invoice numbering format, bank details, UPI and footer text.",
+        href: "/settings/invoice-settings?part=numbering",
+        label: "Invoice numbering",
+        says: "How your practice's invoices are numbered: the prefix, the digits and the year.",
+      },
+      {
+        href: "/settings/invoice-settings?part=payment",
+        label: "Payment details",
+        says: "The bank account, UPI ID and footer text printed on your practice's invoices.",
       },
       {
         href: "/settings/invoice-templates",
@@ -263,4 +270,47 @@ export function firmProfileShown(access: SettingsAsker): boolean {
 export function groupHasContent(group: SettingsGroup, access: SettingsAsker): boolean {
   const inline = (group.inline ?? []).filter((f) => f !== "firm-profile" || firmProfileShown(access));
   return inline.length > 0 || visibleLinks(group, access).length > 0;
+}
+
+// ── The Settings list (POST-A-681, the owner's choice of 11-12-2026, IST) ────────────────────────────────────────────
+
+/** An entry of the Settings list: the forms the home saves in place, then the group's links. Its id is its address. */
+export interface SettingsEntry {
+  id: string;
+  label: string;
+  href: string;
+  /** The section the entry opens in when it is not a Settings page ("Team"), said beside it. */
+  elsewhere: string | null;
+}
+
+/** What the Settings home's in-place forms are called in the list. */
+const INLINE_ENTRY: Partial<Record<SettingsGroupId, string>> = {
+  profile: "Your name",
+  firm: "Firm details and financial year",
+};
+
+/** The entries a person sees under a group: its in-place forms (on the home, at the group's tab), then its links. */
+export function groupEntries(group: SettingsGroup, access: SettingsAsker): SettingsEntry[] {
+  const inline = (group.inline ?? []).filter((f) => f !== "firm-profile" || firmProfileShown(access));
+  const label = INLINE_ENTRY[group.id];
+  const forms: SettingsEntry[] = inline.length && label
+    ? [{ id: settingsTabHref(group.id), label, href: settingsTabHref(group.id), elsewhere: null }]
+    : [];
+  return [
+    ...forms,
+    ...visibleLinks(group, access).map((l) => ({
+      id: l.href, label: l.label, href: l.href,
+      elsewhere: pathOf(l.href).startsWith("/settings") ? null : (pathOf(l.href) === "/team" ? "Team" : pathOf(l.href)),
+    })),
+  ];
+}
+
+/** The entry an address is: the home's tab, the part of Invoice Settings it names (numbering when none), or the page. */
+export function settingsEntryAt(pathname: string, params: { get(name: string): string | null }): string {
+  const path = pathOf(pathname);
+  if (path === "/settings") return settingsTabHref(groupFromTab(params.get("tab")));
+  if (path === "/settings/invoice-settings") {
+    return `/settings/invoice-settings?part=${params.get("part") === "payment" ? "payment" : "numbering"}`;
+  }
+  return path;
 }

@@ -218,7 +218,8 @@ Who is offered each link, which is who may open the page. Changing what is on a 
 | Audit log | `/settings/audit-log` | `audit` `read` | yes | - | - | - |
 | Data protection | `/settings/data-protection` | `firm` `admin` | yes | - | - | - |
 | Branding | `/settings/branding` | `branding` `read` | yes | yes | - | - |
-| Invoice numbering and payment details | `/settings/invoice-settings` | `branding` `read` | yes | yes | - | - |
+| Invoice numbering | `/settings/invoice-settings?part=numbering` | `branding` `read` | yes | yes | - | - |
+| Payment details | `/settings/invoice-settings?part=payment` | `branding` `read` | yes | yes | - | - |
 | Invoice templates | `/settings/invoice-templates` | `branding` `read` | yes | yes | - | - |
 | Email templates | `/settings/email-templates` | `branding` `read` | yes | yes | - | - |
 | HSN and SAC codes | `/settings/firm-hsn-library` | `accounting` `read` | yes | yes | yes | - |

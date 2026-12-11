@@ -1,7 +1,8 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { useState, useEffect, useCallback } from "react";
+import { Suspense, useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
 import { Hash, CreditCard, Save } from "lucide-react";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ChangePart, ReadOnlyNotice } from "@/components/settings/ChangePart";
@@ -78,7 +79,27 @@ function InvoiceNumberPreview({ settings, seq = 1 }: { settings: InvoiceSettings
 }
 
 // ── Main Page ──────────────────────────────────────────────────────────────
+// useSearchParams() must sit inside a Suspense boundary or `next build` refuses the static page.
 export default function InvoiceSettingsPage() {
+  return (
+    <Suspense fallback={null}>
+      <InvoiceSettings />
+    </Suspense>
+  );
+}
+
+/** What each part of this page is called, for the two Settings entries that open it (POST-A-681, 11-12-2026, IST). */
+const PARTS = {
+  numbering: { title: "Invoice numbering", subtitle: "How your practice's invoices are numbered: the prefix, the digits and the year." },
+  payment: { title: "Payment details", subtitle: "The bank account, UPI ID and footer text printed on your practice's invoices." },
+} as const;
+
+function InvoiceSettings() {
+  // Settings lists this page as two entries, so each shows one thing: `?part=numbering` draws the numbering card and
+  // `?part=payment` the payment card. An address with neither (an old link) draws both, as the page always did. The one
+  // Save saves the whole record, so the card not drawn keeps what was saved.
+  const asked = useSearchParams().get("part");
+  const part = asked === "numbering" || asked === "payment" ? asked : null;
   const { user } = useAuth();
   const [form, setForm] = useState<InvoiceSettings>(DEFAULT);
   const [loading, setLoading] = useState(true);
@@ -184,8 +205,8 @@ export default function InvoiceSettingsPage() {
 
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
-          title="Invoice Settings"
-          subtitle="Configure invoice numbering, payment details, and footer text."
+          title={part ? PARTS[part].title : "Invoice Settings"}
+          subtitle={part ? PARTS[part].subtitle : "Configure invoice numbering, payment details, and footer text."}
         />
 
         <ReadOnlyNotice resource="branding" action="write" page="Invoice Settings" />
@@ -203,6 +224,7 @@ export default function InvoiceSettingsPage() {
 
         <ChangePart resource="branding" action="write" className="space-y-5">
         {/* ── Invoice Numbering ────────────────────────────────────────── */}
+        {part !== "payment" && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
             <Hash size={15} className="text-ps-label" />
@@ -328,8 +350,10 @@ export default function InvoiceSettingsPage() {
             )}
           </div>
         </div>
+        )}
 
         {/* ── Payment Details ──────────────────────────────────────────── */}
+        {part !== "numbering" && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <div className="flex items-center gap-2.5 px-5 py-4 border-b border-ps-border">
             <CreditCard size={15} className="text-ps-label" />
@@ -414,6 +438,7 @@ export default function InvoiceSettingsPage() {
             </div>
           </div>
         </div>
+        )}
 
         <div className="flex justify-end">
           <Button variant="plain" size="none" spinner={false}

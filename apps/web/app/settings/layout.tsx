@@ -1,19 +1,9 @@
-import { Suspense, type ReactNode } from "react";
-import { SettingsTabs } from "@/components/settings/SettingsTabs";
+import type { ReactNode } from "react";
+import { SettingsFrame } from "@/components/settings/SettingsFrame";
 
-// Every Settings page opens under the same row of tabs (PRE-A-023): the groups are lib/settings/groups.ts, and a
-// tab is the Settings home with ?tab=, so no page moves and no route is added. The row reads the address's query,
-// which a static export may only do inside a Suspense boundary; until it can, nothing is drawn in its place
-// rather than a row with the wrong tab lit.
+// Every Settings page opens beside the list of Settings' headings (POST-A-681, the owner's choice of 11-12-2026, IST),
+// which replaced the row of tabs across the top (PRE-A-023). The headings are lib/settings/groups.ts; a page keeps the
+// address it had, and the home's groups are `/settings?tab=`, so no route is added.
 export default function SettingsLayout({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <div className="sticky top-0 z-10">
-        <Suspense fallback={null}>
-          <SettingsTabs />
-        </Suspense>
-      </div>
-      {children}
-    </>
-  );
+  return <SettingsFrame>{children}</SettingsFrame>;
 }

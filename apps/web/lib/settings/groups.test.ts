@@ -16,6 +16,7 @@ import {
   settingsTabHref,
   visibleLinks,
   type SettingsAsker,
+  groupEntries, settingsEntryAt,
 } from "./groups.ts";
 import { mayOpen, screenRule } from "../access/screenAccess.ts";
 
@@ -125,8 +126,9 @@ test("what each role is offered to start with: a Partner everything, a Manager a
   for (const g of SETTINGS_GROUPS) assert.deepEqual(visibleLinks(g, person("Partner")), g.links, `${g.label}: a Partner sees every link`);
   const guarded = (role: string) => offered(role).filter((h) => h.startsWith("/settings/") && (screenRule(h) !== null || h.includes("#"))).sort();
   assert.deepEqual(guarded("Manager"), [
-    "/settings/branding", "/settings/email-templates", "/settings/firm-hsn-library", "/settings/invoice-settings",
-    "/settings/invoice-templates", "/settings/journal-approval", "/settings/multi-currency", "/settings/statutory-values",
+    // Invoice Settings is two entries of one page since 11-12-2026 (IST), each showing one part.
+    "/settings/branding", "/settings/email-templates", "/settings/firm-hsn-library", "/settings/invoice-settings?part=numbering",
+    "/settings/invoice-settings?part=payment", "/settings/invoice-templates", "/settings/journal-approval", "/settings/multi-currency", "/settings/statutory-values",
     "/settings/treaty-rates"]);
   assert.deepEqual(guarded("Executive"), ["/settings/firm-hsn-library", "/settings/journal-approval", "/settings/treaty-rates"]);
   assert.deepEqual(guarded("Reviewer"), ["/settings/treaty-rates"]);
@@ -154,4 +156,45 @@ test("the Firm Profile card is drawn on firm read, and a tab with nothing for th
   assert.deepEqual(tabs("Partner"), ["profile", "firm", "security", "documents", "statutory", "ai"]);
   assert.deepEqual(tabs("Manager"), ["profile", "firm", "security", "documents", "statutory"]);
   assert.ok(!tabs("Reviewer").includes("ai") && tabs("Reviewer").includes("profile"));
+});
+
+
+// ── The Settings list (POST-A-681, the owner's choice of 11-12-2026, IST) ──────────────────────────────────────────
+
+test("the Settings list opens with the home's forms, then the group's screens, each entry its own address", () => {
+  const partner = person("Partner");
+  const profile = groupEntries(SETTINGS_GROUPS.find((g) => g.id === "profile")!, partner);
+  assert.deepEqual(profile.map((e) => e.id), ["/settings", "/settings/security"]);
+  assert.equal(profile[0].label, "Your name");
+  const firm = groupEntries(SETTINGS_GROUPS.find((g) => g.id === "firm")!, partner);
+  assert.equal(firm[0].id, "/settings?tab=firm");
+  assert.equal(firm[0].label, "Firm details and financial year");
+  assert.equal(firm.find((e) => e.href === "/team")?.elsewhere, "Team", "a screen outside Settings says where it opens");
+  const docs = groupEntries(SETTINGS_GROUPS.find((g) => g.id === "documents")!, partner).map((e) => e.label);
+  assert.ok(docs.includes("Invoice numbering") && docs.includes("Payment details"), "Invoice Settings is two entries");
+  // A group with no form of its own starts with its first screen.
+  assert.equal(groupEntries(SETTINGS_GROUPS.find((g) => g.id === "ai")!, partner)[0].id, "/settings/ai");
+});
+
+test("an address names its Settings entry: the home's tab, the part of Invoice Settings, or the page", () => {
+  const q = (query: string) => new URLSearchParams(query);
+  assert.equal(settingsEntryAt("/settings", q("")), "/settings");
+  assert.equal(settingsEntryAt("/settings/", q("tab=firm")), "/settings?tab=firm");
+  assert.equal(settingsEntryAt("/settings/invoice-settings/", q("part=payment")), "/settings/invoice-settings?part=payment");
+  assert.equal(settingsEntryAt("/settings/invoice-settings/", q("")), "/settings/invoice-settings?part=numbering");
+  assert.equal(settingsEntryAt("/settings/branding/", q("")), "/settings/branding");
+});
+
+test("Settings is drawn beside its list, with no tab row across the top and no side menu over it on a laptop", () => {
+  assert.match(readFileSync(join(WEB, "app", "settings", "layout.tsx"), "utf8"), /return <SettingsFrame>\{children\}<\/SettingsFrame>;/);
+  assert.equal(existsSync(join(WEB, "components", "settings", "SettingsTabs.tsx")), false, "the tab row is back");
+  const frame = readFileSync(join(WEB, "components", "settings", "SettingsFrame.tsx"), "utf8");
+  assert.match(frame, /<GroupedIndex title="Settings"/);
+  assert.match(frame, /groupEntries\(g, access\)/);
+  const shell = readFileSync(join(WEB, "components", "shell", "WorkspaceShell.tsx"), "utf8");
+  assert.match(shell, /\{!isSettings && <SideMenu label="Area menu">/);
+  // The page each entry opens draws its own part.
+  const invoice = readFileSync(join(WEB, "app", "settings", "invoice-settings", "page.tsx"), "utf8");
+  assert.match(invoice, /\{part !== "payment" && \(/);
+  assert.match(invoice, /\{part !== "numbering" && \(/);
 });
