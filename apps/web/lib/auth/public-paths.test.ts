@@ -41,7 +41,7 @@ test("protected routes are NOT public (auth guard must still block these)", () =
   assert.equal(isPublicPath("/tasks"), false);
   assert.equal(isPublicPath("/invoices"), false);
   assert.equal(isPublicPath("/settings"), false);
-  assert.equal(isPublicPath("/ai-assistant"), false);
+  assert.equal(isPublicPath("/copilot"), false);
   assert.equal(isPublicPath("/billing"), false);
   assert.equal(isPublicPath("/practice"), false);
 });

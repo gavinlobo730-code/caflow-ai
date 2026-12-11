@@ -120,7 +120,7 @@ export const scenarios = [
       await ask(page, "what is the TDS rate on rent?");
       await until(async () => (await answer(page).getAttribute("data-where-is-answer")) === "ai", "the answer");
       assert.match(await answer(page).innerText(), /No screen in PracticeSync matches that\./);
-      assert.equal(await answer(page).getByRole("link", { name: "PracticeSync AI" }).getAttribute("href"), "/ai-assistant/");
+      assert.equal(await answer(page).getByRole("link", { name: "PracticeSync AI" }).getAttribute("href"), "/copilot/");
       assert.equal(await answer(page).locator("li").count(), 0);
     },
   },

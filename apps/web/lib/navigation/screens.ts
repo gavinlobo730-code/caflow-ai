@@ -208,8 +208,7 @@ export const SCREENS: Screen[] = [
   firm("/executive-dashboard", "Executive dashboard", "Insights", ["partner view", "mis"]),
   firm("/reports", "Reports", "Insights", ["statements", "mis"]),
   firm("/reports/cash-flow", "Cash flow", "Insights", ["as-3", "cash flow statement"]),
-  firm("/ai-assistant", "AI assistant", "Insights", ["copilot", "ask", "chat"]),
-  firm("/copilot", "Copilot", "Insights", ["ai", "assistant", "ask"]),
+  firm("/copilot", "PracticeSync AI", "Insights", ["ai", "assistant", "copilot", "ask", "chat", "my tasks"]),
   firm("/memory", "Practice memory", "Insights", ["what it remembers", "ai memory", "signals"]),
 
   // ── Settings ──────────────────────────────────────────────────────────────

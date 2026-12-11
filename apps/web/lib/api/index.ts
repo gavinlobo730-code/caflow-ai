@@ -7899,6 +7899,8 @@ export const api = {
     /** Delete the caller's own conversation and its messages (POST-A-645). */
     deleteConversation: (id: string) =>
       request(`/api/copilot/conversations/${id}`, { method: "DELETE" }),
+    /** The caller's own open tasks, numbered as the general AI is given them (POST-A-677). */
+    myTasks: () => request("/api/copilot/my-tasks"),
     /** Rename the caller's own conversation (POST-A-677). */
     renameConversation: (id: string, title: string) =>
       request(`/api/copilot/conversations/${id}`, { method: "PATCH", body: JSON.stringify({ title }) }),

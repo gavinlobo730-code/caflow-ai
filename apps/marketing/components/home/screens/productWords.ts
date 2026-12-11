@@ -215,11 +215,11 @@ export const GSTR3B = {
 // ── the copilot ──────────────────────────────────────────────────────────────
 
 export const COPILOT = {
-  title: "PracticeSync AI Copilot",
-  subtitle: "Intelligent assistant for your CA practice",
+  title: "PracticeSync AI",
+  subtitle: "Tax law, your firm's counts and your own tasks. Each client has its own AI inside its workspace.",
   context: "Compliance",
   newConversation: "New Conversation",
-  placeholder: "Ask anything about your clients, compliance, GST, TDS...",
+  placeholder: "Ask about tax or your tasks…",
   footer:
     "AI responses are advisory — always verify with source documents. Never auto-submit to government portals.",
 } as const;
@@ -235,7 +235,7 @@ export const COPILOT_QUESTIONS = {
 /** What the copilot tells the CA before a message is sent: the product's sentence, letter for letter. */
 export const COPILOT_DISCLOSURE = {
   sentence:
-    "Your messages, and counts from your practice's own records, are sent to an AI service outside India that does not store what it is sent. No client name is added from our side. What you type is sent as written, except that anything shaped like a PAN or a GSTIN is replaced first.",
+    "Your messages, counts from your practice's own records and your own open tasks are sent to an AI service outside India that does not store what it is sent. A client's name, in what you type or in a task, is replaced by a placeholder before it is sent. Anything shaped like a PAN or a GSTIN is replaced too; any other name you type is sent as written.",
 } as const;
 
 /** Every group above but the module list (which is checked entry by entry), with the file it came from. */

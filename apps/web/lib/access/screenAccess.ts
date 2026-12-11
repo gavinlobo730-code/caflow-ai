@@ -99,7 +99,6 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/team/performance", { all: [["team", "write"]] }],
   ["/approvals", { all: [read("approval")] }],
   // AI
-  ["/ai-assistant", { all: [read("ai")] }],
   ["/assistant", { all: [read("ai")] }],
   ["/copilot", { any: [read("task"), read("copilot"), read("ai")] }],
   ["/memory", { all: [read("copilot")] }],

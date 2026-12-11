@@ -114,7 +114,7 @@ test("the scan finds the screens it is about (so it cannot pass by finding none)
   for (const must of [
     "components/purchases/PurchaseBillEditor.tsx",
     "components/banking/AccountsPanel.tsx",
-    "app/ai-assistant/page.tsx",
+    "components/ai/ClientAiChat.tsx",
   ]) assert.ok(names.includes(must), `${must} is not recognised as a screen that sends content to a model`);
 });
 

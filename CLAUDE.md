@@ -653,8 +653,8 @@ guard that states the rule rather than a spelling of it:
   is built (`groq_text.chat`, and the two modules that build their own:
   `routers/ai_copilot.py`, `financial_analysis_service.py`). The builders no longer ask
   for a name, PAN or GSTIN in the first place; the redactor is what stops the next
-  builder that forgets. **It does NOT pseudonymise NAMES** and the reversible
-  `Client A` / `Vendor 3` layer is unbuilt. **Document extraction is exempt by name**,
+  builder that forgets. **It does NOT pseudonymise NAMES**; the one
+  name layer is the general AI's, below. **Document extraction is exempt by name**,
   not by silence: the supplier's GSTIN is printed on the invoice being read.
   `tests/test_no_model_call_site_sends_an_identifier.py` lists every sender to Groq and
   fails a new one. **The assistant's client brief carries NO NAME — the client is "this client" plus its
@@ -664,12 +664,11 @@ guard that states the rule rather than a spelling of it:
   hub_payload)` has no name parameter, so there is nothing to forget to leave out (the
   signature is asserted), `routers/assistant._client_brief` reads no name column (an
   AST check), and a behavioural test drives the real handler with a distinctively
-  named client and reads every message handed to the model. ⚠️ **What a CA TYPES into
-  the question or the conversation is sent as typed**: a client's name written there is
-  not removed, because redaction covers a PAN or GSTIN shape and not a name, and the
-  reversible `Client A` layer is still unbuilt. Nothing was found to send a name
-  elsewhere: the firm copilot's context is counts, the client-level copilot is a 410,
-  and the dashboard and digest narration are given counts and labels.
+  named client and reads every message handed to the model. **The general AI (`/copilot`)
+  replaces every firm client's name** in the question, the replayed turns and the
+  person's own task list with a token (`client C1`) or "a client", and reads its reply
+  back (`domain/ai/my_tasks.py`, POST-A-677). ⚠️ **What a CA types into a client's own
+  AI is sent as typed.** The dashboard and digest narration are given counts and labels.
 - **A PDF with no text layer is a SCAN and is never sent to the text model.** It was
   sent as "[PDF content — base64 prefix, no extractable text layer]: …" under an
   "extract invoice fields" prompt, and since confidence is presence-based a plausible

@@ -472,7 +472,7 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     # was (sweep-misc-tools-02: 4 of 4 attempts). A timeout was worse: it was
     # not caught at all and came back as a bare 500. groq_text logs what Groq
     # said and hands back a sentence saying what is wrong and whether retrying
-    # can help; /ai-assistant renders the `detail` as given.
+    # can help; the client's AI screen renders the `detail` as given.
     try:
         full_answer, _tokens = await groq_text.chat(
             messages, api_key=api_key, max_tokens=groq_text.ASSISTANT_MAX_TOKENS,

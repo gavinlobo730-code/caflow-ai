@@ -37,7 +37,7 @@ function usage() {
         { ...FIG, feature: "invoice_extraction", provider: "gemini", models: [IMAGE_MODEL_CODE],
           label: "PracticeSync AI invoice reader", provider_label: "Gemini" },
         { ...FIG, feature: "assistant", provider: "groq", models: [TEXT_MODEL_CODE],
-          label: "PracticeSync AI Assistant", provider_label: "Groq" },
+          label: "PracticeSync AI inside a client", provider_label: "Groq" },
       ],
       by_day: [], truncated: false,
     },
@@ -69,7 +69,7 @@ export const scenarios = [
       for (const code of [TEXT_MODEL_CODE, IMAGE_MODEL_CODE, "a-fallback-model"]) {
         assert.ok(!closed.includes(code), `the model code ${code} is visible before Technical details is opened`);
       }
-      for (const name of ["Groq", "Gemini", "PracticeSync AI invoice reader", "PracticeSync AI Assistant"]) {
+      for (const name of ["Groq", "Gemini", "PracticeSync AI invoice reader", "PracticeSync AI inside a client"]) {
         assert.ok(closed.includes(name), `${name} is not visible`);
       }
       assert.ok(!closed.includes("invoice_extraction"), "the usage table shows a feature by its internal key");
@@ -86,13 +86,11 @@ export const scenarios = [
   },
   {
     id: "the-ai-pages-carry-the-products-name",
-    title: "the assistant and the copilot are titled PracticeSync AI",
+    title: "the general AI is titled PracticeSync AI",
     async run(env) {
       const { page } = env;
-      await page.goto(env.base + "/ai-assistant/", { waitUntil: "networkidle" });
-      await page.getByRole("heading", { name: "PracticeSync AI Assistant" }).waitFor();
       await page.goto(env.base + "/copilot/", { waitUntil: "networkidle" });
-      await page.getByRole("heading", { name: "PracticeSync AI Copilot" }).waitFor();
+      await page.getByRole("heading", { name: "PracticeSync AI", exact: true }).waitFor();
     },
   },
 ];

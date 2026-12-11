@@ -59,7 +59,7 @@ test("an Executive and a Reviewer are offered Deadlines, the tax desks and Work,
     for (const no of ["firm:/team", "firm:/team/workload", "firm:/approvals", "firm:/practice", "firm:/payroll", "firm:/pipeline", "firm:/engagements", "firm:/settings/statutory-values", "firm:/billing", "firm:/risks"]) {
       assert.ok(!e.has(no), `${role} is offered ${no}`);
     }
-    for (const yes of ["firm:/", "firm:/clients", "firm:/knowledge", "firm:/ai-assistant", "firm:/deadlines", "firm:/gst", "firm:/tds", "firm:/tasks", "firm:/work"]) assert.ok(e.has(yes), `${role} is not offered ${yes}`);
+    for (const yes of ["firm:/", "firm:/clients", "firm:/knowledge", "firm:/copilot", "firm:/deadlines", "firm:/gst", "firm:/tds", "firm:/tasks", "firm:/work"]) assert.ok(e.has(yes), `${role} is not offered ${yes}`);
   }
   // Where the two differ: the books, and the three screens whose read needs the right to compute.
   for (const id of ["firm:/accounting", "firm:/accounting/loans", "firm:/income-tax/book-to-tax", "firm:/income-tax/section-32"]) {

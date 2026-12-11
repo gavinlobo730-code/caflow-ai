@@ -274,7 +274,7 @@ export default function DashboardContent() {
         title={greeting}
         subtitle={dateLabel}
         actions={
-          <Link href="/ai-assistant">
+          <Link href="/copilot">
             <div className="hidden sm:flex items-center gap-2 bg-gold hover:bg-gold-hover text-brand-dark text-sm font-medium px-3.5 py-2 rounded-lg transition-colors">
               <Sparkles size={14} />
               Ask AI

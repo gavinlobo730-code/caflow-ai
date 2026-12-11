@@ -15,7 +15,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { ReplyText } from "@/components/ai/ReplyText";
 import { Button } from "@/components/ui/button";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
-import { objectOrNull } from "@/lib/api/shape";
+import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
+import { MyTasksPanel, ProposedTaskChangeCard, type MyTask, type ProposedTaskChange } from "@/components/ai/MyTasks";
 import { failureSentence } from "@/lib/api/failureSentence";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -43,6 +44,9 @@ interface Message {
   metadata?: {
     links?: { label: string; href: string }[];
     ask_inside_client?: { id: string; client_name: string }[];
+    /** A change to one of the person's tasks the AI proposed, applied only by Confirm (POST-A-677), or why one was dropped. */
+    proposed_update?: ProposedTaskChange | null;
+    proposal_note?: string | null;
   };
 }
 
@@ -106,8 +110,8 @@ function relativeAge(s: string) {
 
 // ── Message bubble ────────────────────────────────────────────────────────────
 
-function MessageBubble({ msg, onRate, clients }: {
-  msg: Message; onRate: (id: string, rating: number) => void; clients: ClientChoice[];
+function MessageBubble({ msg, onRate, clients, onTasksChanged }: {
+  msg: Message; onRate: (id: string, rating: number) => void; clients: ClientChoice[]; onTasksChanged: () => void;
 }) {
   const isUser = msg.role === "user";
   return (
@@ -127,6 +131,12 @@ function MessageBubble({ msg, onRate, clients }: {
           {/* A reply's light markdown is drawn, so its bold marks never show as typed (POST-A-677). */}
           {isUser ? <span className="whitespace-pre-wrap">{msg.content}</span> : <ReplyText text={msg.content} />}
         </div>
+        {!isUser && msg.metadata?.proposed_update && (
+          <ProposedTaskChangeCard change={msg.metadata.proposed_update} onApplied={onTasksChanged} />
+        )}
+        {!isUser && msg.metadata?.proposal_note && (
+          <p className="mt-1.5 px-1 text-3xs text-ps-label">{msg.metadata.proposal_note}</p>
+        )}
         {!isUser && (msg.metadata?.ask_inside_client?.length ?? 0) > 0 && (
           <AskInsideClient named={msg.metadata!.ask_inside_client!} clients={clients} />
         )}
@@ -179,6 +189,27 @@ export default function CopilotPage() {
     }).catch(() => { if (live) setClients([]); });
     return () => { live = false; };
   }, []);
+  // The person's own open tasks, numbered as the AI is given them (POST-A-677). null while reading; a read that failed says so.
+  const [myTasks, setMyTasks] = useState<MyTask[] | null>(null);
+  const [myTasksLeftOut, setMyTasksLeftOut] = useState(0);
+  const [myTasksError, setMyTasksError] = useState<string | null>(null);
+  const loadMyTasks = useCallback(async () => {
+    try {
+      const res = (await api.copilotV2.myTasks()) as { data?: { tasks?: unknown; left_out?: number } };
+      setMyTasks(arrayOrEmpty<MyTask>(res?.data?.tasks));
+      setMyTasksLeftOut(Number(res?.data?.left_out) || 0);
+      setMyTasksError(null);
+    } catch (e) {
+      setMyTasks(null);
+      setMyTasksError(failureSentence(e, "Your tasks could not be read.", "read"));
+    }
+  }, []);
+  useEffect(() => {
+    void loadMyTasks();
+    // The AI Assistant page kept its conversation in this browser for 24 hours (`ps-ai-assistant-history-v1`). That page is
+    // gone and the general AI keeps its chats on the server (POST-A-677), so what it left behind is removed, not migrated.
+    try { window.localStorage.removeItem("ps-ai-assistant-history-v1"); } catch { /* a browser that refuses storage kept nothing */ }
+  }, [loadMyTasks]);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -287,8 +318,10 @@ export default function CopilotPage() {
     setSending(true);
 
     try {
-      const res = (await api.copilotV2.sendMessage(convId!, { content: text, context_type: contextType })) as { data: { message: Message; suggested_questions: string[] } };
+      const res = (await api.copilotV2.sendMessage(convId!, { content: text, context_type: contextType })) as { data: { message: Message; suggested_questions: string[]; my_tasks?: unknown } };
       const { message: assistantMsg, suggested_questions } = res.data;
+      // The list the AI was just given, so the T numbers on screen are the ones the reply used.
+      if (Array.isArray(res.data.my_tasks)) setMyTasks(arrayOrEmpty<MyTask>(res.data.my_tasks));
       setMessages((prev: Message[]) => [...prev.filter((m: Message) => m.id !== optimistic.id), optimistic, assistantMsg]);
       if (suggested_questions?.length) setSuggestions(suggested_questions);
       setChatError(null);
@@ -363,7 +396,10 @@ export default function CopilotPage() {
   };
 
   return (
-    <div className="h-screen flex flex-col bg-ps-bg">
+    // The page fills the shell's scrolling region and scrolls inside itself on a laptop: as tall as the window, it was taller
+    // than the region by the top bar, so the region scrolled and the page's own heading slid out of view. On a phone it takes
+    // its natural height and the region scrolls, as every other page does.
+    <div className="h-full flex flex-col bg-ps-bg max-sm:h-auto">
       {/* Header */}
       <div className="bg-white border-b border-ps-border px-4 sm:px-6 py-4 flex-shrink-0 max-sm:px-4">
         <PageHeader
@@ -372,8 +408,8 @@ export default function CopilotPage() {
               <Sparkles size={16} className="text-white" />
             </div>
           }
-          title="PracticeSync AI Copilot"
-          subtitle="Intelligent assistant for your CA practice"
+          title="PracticeSync AI"
+          subtitle="Tax law, your firm's counts and your own tasks. Each client has its own AI inside its workspace."
           actions={
             <>
               {/* Context type selector */}
@@ -496,6 +532,7 @@ export default function CopilotPage() {
               `ai_recommendations`, which nothing ever generated, so it was empty for
               every firm and said "All insights have been actioned" (ai-10). */}
           <>
+              <MyTasksPanel tasks={myTasks} leftOut={myTasksLeftOut} error={myTasksError} />
               {/* Messages area */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 max-sm:px-4">
                 {messages.length === 0 ? (
@@ -504,9 +541,10 @@ export default function CopilotPage() {
                       style={{ backgroundColor: BRAND_SURFACE }}>
                       <Sparkles size={28} style={{ color: BRAND }} />
                     </div>
-                    <h2 className="text-lg font-semibold text-brand mb-1">Ask your Copilot</h2>
+                    <h2 className="text-lg font-semibold text-brand mb-1">Ask PracticeSync AI</h2>
                     <p className="text-sm text-ps-label mb-6 max-w-sm">
-                      Get instant answers about clients, compliance, GST, TDS, and more.
+                      Ask about GST, TDS, income tax and company law, your firm&apos;s counts, or your own tasks. It reads no
+                      client&apos;s figures: a question about one client is answered inside that client.
                     </p>
                     <div className="grid grid-cols-2 gap-2 max-w-lg">
                       {suggestions.slice(0, 6).map((q: string, i: number) => (
@@ -523,7 +561,8 @@ export default function CopilotPage() {
                 ) : (
                   <div className="max-w-3xl mx-auto">
                     {messages.map((msg: Message) => (
-                      <MessageBubble key={msg.id} msg={msg} clients={clients} onRate={(id, rating) => { void rateMessage(id, rating); }} />
+                      <MessageBubble key={msg.id} msg={msg} clients={clients} onTasksChanged={() => { void loadMyTasks(); }}
+                        onRate={(id, rating) => { void rateMessage(id, rating); }} />
                     ))}
                     {sending && (
                       <div className="flex justify-start mb-4">
@@ -574,11 +613,11 @@ export default function CopilotPage() {
                 <AiDisclosure surface="copilot" className="max-w-3xl mx-auto mb-2" />
                 <div className="max-w-3xl mx-auto flex items-end gap-3">
                   <div className="flex-1 relative">
-                    <textarea aria-label="Your question for the copilot"
+                    <textarea aria-label="Your question for PracticeSync AI"
                       value={input}
                       onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setInput(e.target.value)}
                       onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-                      placeholder="Ask anything about your clients, compliance, GST, TDS..."
+                      placeholder="Ask about tax or your tasks…"
                       rows={1}
                       className="w-full px-4 py-3 text-sm border border-ps-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand-light leading-relaxed"
                       style={{ minHeight: "48px", maxHeight: "140px" }}

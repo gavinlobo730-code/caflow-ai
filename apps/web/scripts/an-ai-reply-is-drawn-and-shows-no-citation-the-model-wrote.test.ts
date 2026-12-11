@@ -14,16 +14,19 @@ import { stripComments } from "./stripComments.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p: string) => stripComments(fs.readFileSync(path.join(WEB, p), "utf8"));
-const PAGES = ["app/ai-assistant/page.tsx", "app/copilot/page.tsx"];
+const PAGES: Array<[string, RegExp]> = [
+  ["app/copilot/page.tsx", /<ReplyText text=\{msg\.content\} \/>/],
+  ["components/ai/ClientAiChat.tsx", /<ReplyText text=\{t\.content\} \/>/],
+];
 
-for (const page of PAGES) {
+for (const [page, drawn] of PAGES) {
   test(`${page} draws a reply through the one reader, so no bold mark shows as typed`, () => {
-    assert.match(read(page), /<ReplyText text=\{msg\.content\} \/>/);
+    assert.match(read(page), drawn);
   });
 }
 
-test("the assistant neither reads nor shows a citation the model wrote", () => {
-  const src = read("app/ai-assistant/page.tsx");
+test("the client's AI neither reads nor shows a citation the model wrote", () => {
+  const src = read("components/ai/ClientAiChat.tsx");
   assert.doesNotMatch(src, /json\.data\.source|msg\.source|No citation given/);
   assert.doesNotMatch(src, /cite relevant sections .* in every answer/i, "the page no longer promises a citation it does not show");
 });

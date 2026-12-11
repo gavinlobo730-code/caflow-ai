@@ -899,23 +899,16 @@
   ]
  },
  {
-  "id": "firm:/ai-assistant",
-  "name": "AI assistant",
-  "section": "Insights",
-  "words": [
-   "copilot",
-   "ask",
-   "chat"
-  ]
- },
- {
   "id": "firm:/copilot",
-  "name": "Copilot",
+  "name": "PracticeSync AI",
   "section": "Insights",
   "words": [
    "ai",
    "assistant",
-   "ask"
+   "copilot",
+   "ask",
+   "chat",
+   "my tasks"
   ]
  },
  {
