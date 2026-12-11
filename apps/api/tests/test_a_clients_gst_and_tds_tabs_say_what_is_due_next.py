@@ -75,7 +75,7 @@ def test_the_route_asks_the_clients_access_and_reads_the_calendar(monkeypatch):
 
 def test_both_tabs_draw_the_panel_and_the_gst_tab_formats_its_dates():
     gst = (WEB / "components/gst/GstWorkspace.tsx").read_text(encoding="utf-8")
-    tds = (WEB / "app/clients/[id]/compliance/tds/page.tsx").read_text(encoding="utf-8")
+    tds = (WEB / "components/tds/TdsWorkspace.tsx").read_text(encoding="utf-8")
     assert '<NextDuePanel clientId={clientId} area="gst" />' in gst
     assert '<NextDuePanel clientId={clientId} area="tds" />' in tds
     for raw in ("{data.gstr1Due}", "{data.gstr3bDue}", "{data.pmt06Due ??", "{data.iffDue ??"):

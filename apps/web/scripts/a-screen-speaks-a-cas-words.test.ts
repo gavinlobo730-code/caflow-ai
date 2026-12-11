@@ -29,7 +29,7 @@ const ALLOWED: Record<string, string> = {
   "app/settings/dsc-tracker/page.tsx :: Token serial": "a DSC is kept on a USB token: the CA's own word for the device",
   "app/settings/dsc-tracker/page.tsx :: Everyone in the firm who can open this page sees every certificate": "the DSC token again",
   "app/tds/returns/page.tsx :: Token / PRN from the e-filing portal": "the e-filing portal's own name for the acknowledgement",
-  "app/clients/[id]/compliance/tds/page.tsx :: [{\"pan\":": "the shape of the deductee rows this reconciliation takes; replacing the paste with a form is POST-A-668",
+  "components/tds/TdsWorkspace.tsx :: [{\"pan\":": "the shape of the deductee rows this reconciliation takes; replacing the paste with a form is POST-A-668",
   "components/settings/AiUsagePanel.tsx :: What this firm": "the AI usage allowance is counted in tokens, and the sentence says what one is",
   "components/settings/AiUsagePanel.tsx :: Tokens": "the column of that count, under the sentence that explains it",
   "components/settings/AiUsagePanel.tsx :: Monthly token limit": "the limit is set in the same unit",

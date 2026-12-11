@@ -136,7 +136,7 @@ test("the firm-level GST workspaces offer the walk-through, for an approved retu
 });
 
 test("the TDS returns tab, the MCA tracker and the payroll statutory tab offer it too, each on its own flow and status (POST-A-003)", () => {
-  const tds = read(path.join(WEB, "app/clients/[id]/compliance/tds/page.tsx"));
+  const tds = read(path.join(WEB, "components/tds/TdsWorkspace.tsx"));
   assert.match(tds, /r\.status === "ca_approved" && demoFlows\.includes\("tds"\)/, "the TDS returns tab offers the demo on something other than an approved statement");
   assert.match(tds, /<FilingDemoWizard flow="tds" clientId=\{clientId\} refData=\{\{ return_id: demo\.id \}\}/);
 

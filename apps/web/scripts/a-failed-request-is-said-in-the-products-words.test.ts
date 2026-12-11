@@ -29,14 +29,14 @@ const READERS = ["lib/data/income-tax.ts", "lib/data/tds.ts", "lib/data/gst.ts"]
 const PAGES = [
   "app/clients/[id]/compliance/page.tsx",
   "app/clients/[id]/compliance/mca/page.tsx",
-  "app/clients/[id]/compliance/tds/page.tsx",
+  "components/tds/TdsWorkspace.tsx",
   "components/gst/GstWorkspace.tsx",
 ];
 /** Other files whose every caught request is said through the helper too: the public page a CLIENT opens to sign an engagement letter, and the vendor statement tab. */
 const ALSO_NO_RAW_MESSAGE = ["app/sign/page.tsx", "components/purchases/VendorStatementsTab.tsx"];
 const PAYROLL = "app/clients/[id]/payroll/page.tsx";
 const GST_PAGE = "components/gst/GstWorkspace.tsx";
-const TDS_PAGE = "app/clients/[id]/compliance/tds/page.tsx";
+const TDS_PAGE = "components/tds/TdsWorkspace.tsx";
 
 /** The four files that must call `fetch` themselves, and why. */
 const MUST_CALL_FETCH: Record<string, string> = {

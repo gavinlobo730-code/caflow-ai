@@ -409,7 +409,7 @@ def test_the_tds_screens_are_clean(allowed_status):
     """Phase 3's own result, pinned. These are the two files TDS-15 and TDS-04
     were about, and they must never re-enter KNOWN."""
     reports = _reports(allowed_status)
-    for f in ("app/tds/page.tsx", "app/clients/[id]/compliance/tds/page.tsx"):
+    for f in ("app/tds/page.tsx", "components/tds/TdsWorkspace.tsx"):
         assert f not in reports, (
             f"{f} is using a status value the CHECK forbids again: "
             f"{sorted(reports[f])}")

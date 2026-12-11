@@ -43,7 +43,7 @@ test("the response is read from a copy, so the sentence can still be read after 
 });
 
 test("both TDS fetch readers hand an error status's marker to the screen as the refusal's data", () => {
-  const tab = code("app/clients/[id]/compliance/tds/page.tsx");
+  const tab = code("components/tds/TdsWorkspace.tsx");
   const at = tab.indexOf("async function apiFetch(");
   assert.ok(at >= 0, "the client TDS tab no longer has its own apiFetch: move this assertion with it");
   assert.match(tab.slice(at, tab.indexOf("\n}", at)),

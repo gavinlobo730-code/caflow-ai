@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const FIRM_PAGE = "app/tds/page.tsx";
-const CLIENT_PAGE = "app/clients/[id]/compliance/tds/page.tsx";
+const CLIENT_PAGE = "components/tds/TdsWorkspace.tsx";
 
 test("the firm TDS page's own tabs are still just the four — no silent duplicate", () => {
   const src = readFileSync(FIRM_PAGE, "utf8");

@@ -139,7 +139,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "tds-workspace", title: "TDS workspace",
         desc: "Deductions, challans, quarterly returns, the 26AS reconciliation and certificates",
-        href: "compliance/tds", keywords: "24q 26q 27q challan certificates form 16a" },
+        href: "reports?report=tds-workspace", keywords: "24q 26q 27q challan certificates form 16a" },
     ],
   },
   {
@@ -147,10 +147,10 @@ export const REPORT_GROUPS: ReportGroup[] = [
     title: "Income tax",
     desc: "This client's own computation and the tax credited to it",
     reports: [
-      { id: "computation", title: "Tax computation", desc: "Income, disallowances, deductions and losses",
-        href: "tax/computation", keywords: "itr computation of income" },
+      { id: "computation", title: "Tax computation", desc: "The computations saved for the year, each with its figures and review",
+        href: "reports?report=computation", keywords: "itr computation of income" },
       { id: "26as", title: "26AS reconciliation", desc: "TDS credits matched against the books",
-        href: "tax/26as", statute: "IT Act §285BB", keywords: "form 26as ais" },
+        href: "reports?report=26as", statute: "IT Act §285BB", keywords: "form 26as ais" },
     ],
   },
   {

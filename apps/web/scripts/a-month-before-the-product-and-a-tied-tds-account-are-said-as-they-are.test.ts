@@ -49,6 +49,6 @@ test("both TDS screens say the server's sentence when the tie-out could not choo
   assert.match(read("lib/data/tds.ts"), /account_note\?: string \| null;/);
   assert.match(read("app/tds/returns/page.tsx"),
     /\? \(result\.reconciliation\.account_note \|\| "the TDS Payable control account was not found"\)/);
-  assert.match(read("app/clients/[id]/compliance/tds/page.tsx"),
+  assert.match(read("components/tds/TdsWorkspace.tsx"),
     /\? \(typeof rec\?\.account_note === "string" && rec\.account_note\s*\? `⚠ \$\{rec\.account_note\} Reconciliation skipped\.`/);
 });

@@ -24,7 +24,7 @@ import { stripComments } from "./stripComments.ts";
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 const PAGE = read("app/tds/page.tsx");
-const TAB = read("app/clients/[id]/compliance/tds/page.tsx");
+const TAB = read("components/tds/TdsWorkspace.tsx");
 const DATA = read("lib/data/tds.ts");
 
 test("the page is where this guard thinks it is", () => {

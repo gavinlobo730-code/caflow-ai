@@ -43,9 +43,9 @@ function code(rel: string): string {
 
 const COMPUTATION = "app/clients/[id]/tax/computation/page.tsx";
 const FILING = "app/clients/[id]/tax/filing/page.tsx";
-const AS26 = "app/clients/[id]/tax/26as/page.tsx";
+const AS26 = "components/tax/Form26ASRecon.tsx";
 const COMPLIANCE = "app/clients/[id]/compliance/page.tsx";
-const TDS = "app/clients/[id]/compliance/tds/page.tsx";
+const TDS = "components/tds/TdsWorkspace.tsx";
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
 const GST = "components/gst/GstWorkspace.tsx";
 const REGISTRATIONS = "components/gst/RegistrationsTab.tsx";

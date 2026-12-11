@@ -50,7 +50,7 @@ const GENERATE_DRAFT = /Generate Draft\b/i;
 
 test("the sweep reads the files it is about", () => {
   assert.ok(FILES.length > 500, `only ${FILES.length} source files read; bad roots?`);
-  const register = FILES.find((f) => f.file.endsWith(path.join("compliance", "tds", "page.tsx")));
+  const register = FILES.find((f) => f.file.endsWith(path.join("components", "tds", "TdsWorkspace.tsx")));
   assert.ok(register, "the certificate register screen was not found");
 });
 
@@ -65,12 +65,12 @@ test("no certificate control says generate or draft while the server only record
 });
 
 test("the certificate screen never says 'Generate Draft'", () => {
-  const tab = FILES.find((f) => f.file.endsWith(path.join("compliance", "tds", "page.tsx")))!;
+  const tab = FILES.find((f) => f.file.endsWith(path.join("components", "tds", "TdsWorkspace.tsx")))!;
   assert.doesNotMatch(tab.code, GENERATE_DRAFT);
 });
 
 test("the certificate screen says where the certificate comes from", () => {
-  const tab = FILES.find((f) => f.file.endsWith(path.join("compliance", "tds", "page.tsx")))!;
+  const tab = FILES.find((f) => f.file.endsWith(path.join("components", "tds", "TdsWorkspace.tsx")))!;
   assert.match(tab.code, /TRACES/);
   assert.match(tab.code, /Record certificate/);
 });

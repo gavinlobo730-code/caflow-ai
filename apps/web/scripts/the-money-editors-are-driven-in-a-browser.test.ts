@@ -343,7 +343,7 @@ const DRIVEN: Record<string, string[]> = {
   "app/clients/[id]/tax/filing/page.tsx": ["#itr-ack-filing-date", "#itr-original-filing-date"],
   "app/income-tax/notices/page.tsx": ["#notice-date-received", "#notice-response-due"],
   "components/compliance/EditNoticeReadingModal.tsx": ["#notice-issued", "#notice-due"],
-  "app/clients/[id]/compliance/tds/page.tsx": ["[Valid from]", "[Valid to]", "#tds-client-challan-date"],
+  "components/tds/TdsWorkspace.tsx": ["[Valid from]", "[Valid to]", "#tds-client-challan-date"],
   "components/banking/AccountsPanel.tsx": ["#bank-opening-date"],
   "components/banking/ReconcileTab.tsx": ["#recon-start", "#recon-end"],
   "components/banking/PostDatedChequesPanel.tsx": ["#cheque-presented-on", "#cheque-date"],

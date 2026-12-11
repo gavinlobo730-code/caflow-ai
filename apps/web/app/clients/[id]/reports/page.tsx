@@ -30,6 +30,7 @@ import { StockAgeingPanel } from "@/components/inventory/StockAgeing";
 import AmendmentsTab from "@/components/gst/AmendmentsTab";
 import ItcRegisterTab from "@/components/gst/ItcRegisterTab";
 import { MissingIrnPanel } from "@/components/gst/MissingIrnPanel";
+import { ReadOnlyHere } from "@/components/reports/ReadOnlyHere";
 import { ItcTimeBarRadar } from "@/components/gst/ItcTimeBarRadar";
 import { todayIstISO } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
@@ -39,6 +40,17 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 // most of that screen.
 const GstReturnReport = dynamic(() => import("@/components/gst/GstReturnReport"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the return"><SkeletonText lines={4} /></LoadingRegion>,
+});
+// TDS and income tax, read only (11-12-2026, IST): the TDS screen and the 26AS reconciliation drawn as they are, and the
+// tax computations as saved, loaded only when one is opened.
+const TdsWorkspace = dynamic(() => import("@/components/tds/TdsWorkspace"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening TDS"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const Form26ASRecon = dynamic(() => import("@/components/tax/Form26ASRecon"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the 26AS reconciliation"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const SavedComputations = dynamic(() => import("@/components/tax/SavedComputations"), {
+  ssr: false, loading: () => <LoadingRegion label="Reading the saved computations"><SkeletonText lines={4} /></LoadingRegion>,
 });
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
@@ -245,6 +257,29 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
     case "gst-history": body = <GstReturnReport clientId={clientId} kind="history" />; break;
     case "rule37": body = <Rule37Report clientId={clientId} />; break;
     case "missing-irn": body = <MissingIrnPanel clientId={clientId} />; break;
+    case "tds-workspace":
+      body = (
+        <ReadOnlyHere before="To record a deduction or a challan, prepare a statement or record a certificate,"
+          link="open TDS in Compliance" href={`/clients/${clientId}/compliance/tds`}>
+          <TdsWorkspace embedded />
+        </ReadOnlyHere>
+      );
+      break;
+    case "26as":
+      body = (
+        <ReadOnlyHere before="To upload a 26AS or run the reconciliation," link="open it in Tax" href={`/clients/${clientId}/tax/26as`}>
+          <Form26ASRecon embedded />
+        </ReadOnlyHere>
+      );
+      break;
+    case "computation":
+      body = (
+        <ReadOnlyHere before="To run a computation, save a version or mark it reviewed," link="open Tax Computation"
+          href={`/clients/${clientId}/tax/computation`}>
+          <SavedComputations clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;

@@ -49,7 +49,7 @@ const DATA = "lib/data/income-tax.ts";
 const ITC04 = "components/gst/Itc04Panel.tsx";
 const SALES_CYCLE = "components/sales/SalesCycleTab.tsx";
 const TDS_FIRM = "app/tds/page.tsx";
-const TDS_CLIENT = "app/clients/[id]/compliance/tds/page.tsx";
+const TDS_CLIENT = "components/tds/TdsWorkspace.tsx";
 const INVOICE_EDITOR = "components/invoices/InvoiceEditor.tsx";
 // The client Purchases screen's Vendors tab (the supplier form), in its own file since POST-A-133.
 const PURCHASES = "components/purchases/PurchaseVendors.tsx";

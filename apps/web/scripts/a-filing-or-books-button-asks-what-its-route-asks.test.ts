@@ -17,7 +17,7 @@ const router = (name: string) => read(API, "routers", name);
 type Row = { what: string; file: string[]; anchor: string; gate: string; nth?: number; server: () => string };
 const C = ["app", "clients", "[id]"];
 const GST = ["components", "gst", "GstWorkspace.tsx"];
-const TDS = [...C, "compliance", "tds", "page.tsx"];
+const TDS = ["components", "tds", "TdsWorkspace.tsx"];
 const MCA = [...C, "compliance", "mca", "page.tsx"];
 const FA = [...C, "fixed-assets", "page.tsx"];
 const INV = [...C, "inventory", "page.tsx"];
@@ -278,7 +278,7 @@ test("the journal editor draws its saving and posting only for someone who may w
 test("a sentence that says who acts names a permission and not a role", () => {
   const files = [
     ["app", "mca", "page.tsx"], ["app", "gst", "gstr1", "page.tsx"], ["app", "gst", "gstr3b", "page.tsx"], ["app", "tds", "returns", "page.tsx"],
-    ["components", "gst", "GstWorkspace.tsx"], [...C, "compliance", "tds", "page.tsx"], MCA, [...C, "payroll", "page.tsx"],
+    ["components", "gst", "GstWorkspace.tsx"], ["components", "tds", "TdsWorkspace.tsx"], MCA, [...C, "payroll", "page.tsx"],
     [...C, "tax", "computation", "page.tsx"], [...C, "tax", "filing", "page.tsx"], [...C, "accounting", "page.tsx"],
     [...C, "year-end", "[engagementId]", "review", "_page.tsx"], [...C, "year-end", "[engagementId]", "adjustments", "_page.tsx"],
     ["components", "invoices", "CompliancePanel.tsx"], ["components", "journal", "JournalEditor.tsx"], ["components", "banking", "ReconcileTab.tsx"],

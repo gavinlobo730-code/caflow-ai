@@ -246,8 +246,9 @@ def test_a_row_with_no_financial_year_is_placed_by_its_date():
 
 # ── and the screen stopped asking ───────────────────────────────────────────
 
-_TAB = (Path(__file__).resolve().parents[2] / "web" / "app" / "clients" / "[id]"
-        / "compliance" / "tds" / "page.tsx")
+# The client's TDS screen is a component since 11-12-2026 (IST), so Reports can draw it read only.
+_TAB = (Path(__file__).resolve().parents[2] / "web" / "components" / "tds"
+        / "TdsWorkspace.tsx")
 
 
 @pytest.mark.skipif(not _TAB.is_file(), reason="needs apps/web")

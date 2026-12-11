@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = path.join(__dirname, "..", "app", "clients", "[id]", "tax", "26as", "page.tsx");
+const PAGE = path.join(__dirname, "..", "components", "tax", "Form26ASRecon.tsx");
 const code = stripComments(fs.readFileSync(PAGE, "utf8"));
 
 test("the screen reads the skipped lines off the parse response", () => {
