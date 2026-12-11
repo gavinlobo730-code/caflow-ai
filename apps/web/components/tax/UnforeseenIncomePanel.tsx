@@ -34,6 +34,7 @@ export interface UnforeseenRow {
 const UNFORESEEN_KINDS_FALLBACK = [
   { key: "capital_gain", label: "Capital gain" },
   { key: "winnings", label: "Winnings" },
+  { key: "first_business_income", label: "Business income arising for the first time" },
   { key: "dividend", label: "Dividend" },
 ];
 

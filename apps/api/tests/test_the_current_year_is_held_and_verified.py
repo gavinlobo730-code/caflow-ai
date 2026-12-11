@@ -10,7 +10,7 @@ WHY THIS TEST DEPENDS ON THE DATE, ON PURPOSE
 WHAT IT DOES NOT COVER, AND WHY
     * the Cost Inflation Index, which is notified partway through the year it applies to (usually around June), so its absence in
       April is lawful;
-    * the §44AB thresholds in `tax_audit`, of which no year has ever been confirmed (its LATEST_VERIFIED_FY is None);
+    * the §44AB thresholds in `tax_audit`, confirmed for 2025-26 only (2026-27 is the 2025 Act's s. 63, not read);
     * payroll's provident fund wage ceiling, which moves by notification on its own date and is a table of notifications rather than
       a year.
 """

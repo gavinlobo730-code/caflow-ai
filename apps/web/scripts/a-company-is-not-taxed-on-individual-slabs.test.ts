@@ -63,7 +63,9 @@ test("the s.115JB / s.115JC inputs exist and say what they are", () => {
   assert.match(src, /115JC/, "adjusted total income drives AMT");
   assert.match(src, /claimedSpecifiedDeduction/,
     "s.115JC applies only where a s.10AA / s.35AD / VI-A Part C deduction was CLAIMED");
-  assert.match(src, /credit_paise/,
+  // The answer is drawn by components/tax/MinimumTaxAnswer.tsx since POST-A-637, which the page renders.
+  assert.match(src, /<MinimumTaxAnswer minimum=\{computeResult\.minimum_tax\} \/>/, "the page draws the minimum tax answer");
+  assert.match(code("components/tax/MinimumTaxAnswer.tsx"), /credit_paise/,
     "the CREDIT is the point — s.115JAA and s.115JD carry the excess for fifteen years");
 });
 

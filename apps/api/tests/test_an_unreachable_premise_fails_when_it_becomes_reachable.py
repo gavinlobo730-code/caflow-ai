@@ -152,7 +152,7 @@ PREMISES: dict[str, Premise] = {
         claim=("compute_amt has one non-test caller, ITREngine._compute_entity, "
                "and the branch that reaches it is the firm/LLP one."),
         held_down=("POST-A-628 with IT-21 and IT-07: the missing regime parameter "
-                   "(s.115BAC disapplies Chapter XII-BA) and the firm's surcharge "
+                   "(s.115JC(5) disapplies it for a person taxed under s.115BAC(1A)) and the firm's surcharge "
                    "ladder applied to an individual are both called latent because "
                    "an individual or HUF never reaches the AMT."),
         kind="symbol",

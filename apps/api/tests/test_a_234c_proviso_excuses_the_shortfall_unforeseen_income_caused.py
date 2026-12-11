@@ -258,12 +258,21 @@ def test_dividends_carry_their_own_caveat():
     assert not any("2(22)(e)" in c for c in plain.caveats)
 
 
-def test_the_proviso_is_graded_as_unconfirmed_and_says_so_on_every_answer():
-    assert eng.UNFORESEEN_PROVISO_VERIFIED is False
+def test_the_proviso_is_read_against_the_acts_text_and_holds_its_four_limbs():
+    """Read on 12-12-2026 (POST-A-628): the first proviso names capital gains, §2(24)(ix) winnings, business or profession
+    income arising under that head for the first time, and dividend income; the third was missing before the reading."""
+    from pathlib import Path
+    text = (Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+            / "ita-1961-s234C.txt").read_text(encoding="utf-8")
+    for limb in ("the amount of capital gains", "sub-clause (ix) of clause (24) of section 2", "for the first time",
+                 "the amount of dividend income", "by the 31st day of March"):
+        assert limb in " ".join(text.split()), limb
+    assert eng.UNFORESEEN_PROVISO_VERIFIED is True
+    assert eng.UNFORESEEN_KINDS == ("capital_gain", "winnings", "first_business_income", "dividend")
     out = compute_234c_interest(FY, T, [_pay(U, date(2026, 3, 12))], unforeseen=[_gain()])
-    # Said in a reader's words: the grade letter is this repository's own shorthand and means nothing on a screen (POST-A-554).
-    assert any("have not been read against the Act itself" in c for c in out.caveats)
-    assert eng.UNFORESEEN_KINDS == ("capital_gain", "winnings", "dividend")
+    # The allocation order is the product's method and the answer says so, in a reader's words (POST-A-554).
+    assert any("PracticeSync's method" in c for c in out.caveats)
+    assert not any("have not been read against the Act itself" in c for c in out.caveats)
 
 
 # ── the endpoint ─────────────────────────────────────────────────────────────

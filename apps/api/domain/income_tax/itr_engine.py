@@ -30,7 +30,8 @@ from domain.income_tax.entity_rates import compute_entity_tax
 from domain.income_tax.loss_set_off import (
     apply_brought_forward_losses, BroughtForwardLoss,
 )
-from domain.income_tax.minimum_tax import apply_minimum_tax, compute_amt, compute_mat
+from domain.income_tax.minimum_tax import (
+    MatCreditBroughtForward, apply_minimum_tax, compute_amt, compute_mat, set_off_brought_forward_mat_credit)
 from domain.income_tax.chapter_vi_a import (
     ChapterVIAClaims, add_section_80gg, compute as compute_chapter_vi_a)
 from domain.money_sentence import rupee_whole_text
@@ -445,6 +446,10 @@ class ITRComputeRequest:
     claimed_specified_deduction: bool = False
     # The AY the MAT/AMT credit is measured from, for its fifteen-year expiry.
     assessment_year_end: Optional[int] = None
+    # Credit carried forward under the 1961 Act's §115JAA as on 31-03-2026, each as the CA's working states it: its amount
+    # and the last tax year it may be set off in (POST-A-637). Set off from tax year 2026-27 by s. 206(3) or (4) of the
+    # 2025 Act; the order is the CA's.
+    mat_credit_brought_forward: list = field(default_factory=list)
 
     # Regime
     use_new_regime: bool = True
@@ -614,6 +619,13 @@ class ITRComputeResult:
     minimum_tax_credit_paise: int = 0
     minimum_tax_credit_expires_after_ay: Optional[int] = None
     minimum_tax_reasons: list[str] = field(default_factory=list)
+    # §115JAA credit brought forward and set off this year (POST-A-637): what was set off, carried forward and lapsed,
+    # the limb of s. 206 that applied ("" where none could), and why.
+    mat_credit_set_off_paise: int = 0
+    mat_credit_carried_forward_paise: int = 0
+    mat_credit_lapsed_paise: int = 0
+    mat_credit_limb: str = ""
+    mat_credit_reasons: list[str] = field(default_factory=list)
 
     # Meta
     regime: str = "new"
@@ -659,6 +671,39 @@ def _stamp_rate_provenance(result, requested_fy: str, rates) -> None:
 
 # ── Engine ────────────────────────────────────────────────────────────────────
 
+def _slab_path_result(req: "ITRComputeRequest") -> "ITRComputeResult":
+    """A fresh result for the slab path, saying so where a §115JAA credit was entered for an assessee it cannot reach."""
+    result = ITRComputeResult()
+    if any(int(_credit_of(c).amount_paise) > 0 for c in req.mat_credit_brought_forward):
+        result.warnings.append("Credit under §115JAA is a company's, so the credit entered is not set off for this assessee.")
+    return result
+
+
+def _set_off_brought_forward_credit(req: "ITRComputeRequest", result: "ITRComputeResult", fy: str,
+                                    tax_on_total_income_paise: int) -> None:
+    """s. 206(3) or (4) of the 2025 Act on the credit the request brings forward (POST-A-637), written onto the result."""
+    if not req.mat_credit_brought_forward:
+        return
+    so = set_off_brought_forward_mat_credit(
+        fy=fy, assessee_kind=req.assessee_kind, company_regime=req.company_regime,
+        tax_on_total_income_paise=tax_on_total_income_paise,
+        minimum_alternate_tax_paise=result.minimum_tax_paise if result.minimum_tax_section == "115JB" else None,
+        credits=[_credit_of(c) for c in req.mat_credit_brought_forward])
+    result.mat_credit_set_off_paise = so.set_off_paise
+    result.mat_credit_carried_forward_paise = so.carried_forward_paise
+    result.mat_credit_lapsed_paise = so.lapsed_paise
+    result.mat_credit_limb = so.limb
+    result.mat_credit_reasons = list(so.reasons)
+    result.warnings.extend(so.gaps)
+
+
+def _credit_of(c) -> MatCreditBroughtForward:
+    """One brought-forward §115JAA credit, from the dataclass or the request's own dict."""
+    if isinstance(c, MatCreditBroughtForward):
+        return c
+    return MatCreditBroughtForward(amount_paise=int(c.get("amount_paise") or 0), last_tax_year=str(c.get("last_tax_year") or ""))
+
+
 class ITREngine:
     """
     Compute ITR tax liability from income and deduction inputs.
@@ -675,7 +720,7 @@ class ITREngine:
             return self._compute_entity(req)
 
         rates = rates_for(req.fy)
-        result = ITRComputeResult()
+        result = _slab_path_result(req)
         result.regime = "new" if req.use_new_regime else "old"
         _stamp_rate_provenance(result, req.fy, rates)
         result.assessee_kind = req.assessee_kind
@@ -1501,7 +1546,7 @@ class ITREngine:
                 assessee=req.assessee_kind,  # type: ignore[arg-type]
                 claimed_specified_deduction=req.claimed_specified_deduction,
                 fy=rates.fy,
-                # IT-21. §115BAC disapplies Chapter XII-BA for the assessees it
+                # IT-21. §115JC(5) disapplies the minimum tax for the assessees it
                 # reaches, and this request has always known which regime is in
                 # force. A firm or LLP — the only assessee that reaches this
                 # branch today — is outside §115BAC, so the value changes
@@ -1534,9 +1579,15 @@ class ITREngine:
                 result.surcharge_paise = minimum.surcharge_paise
                 result.cess_paise = minimum.cess_paise
 
+        # ── Credit brought forward under §115JAA, set off by s. 206(3) (POST-A-637) ──
+        # The tax on total income is this year's charge as computed above; the set-off reduces what is left to pay and
+        # not the charge, so the components still add up to the total.
+        _set_off_brought_forward_credit(req, result, rates.fy, entity.total_tax_paise)
+
         # ── Paid, and left to pay ──────────────────────────────────────────
         result.tds_and_advance_paise = req.tds_deducted_paise + req.advance_tax_paid_paise
-        result.net_payable_paise = result.total_tax_paise - result.tds_and_advance_paise
+        result.net_payable_paise = (result.total_tax_paise - result.mat_credit_set_off_paise
+                                    - result.tds_and_advance_paise)
         return result
 
     @staticmethod

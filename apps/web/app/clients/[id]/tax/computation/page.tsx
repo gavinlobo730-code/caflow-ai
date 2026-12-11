@@ -1,6 +1,7 @@
 "use client";
 
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
+import { MatCreditRows, MinimumTaxAnswer, matCreditPayload, matCreditProblem, type MatCreditRow, type MinimumTaxAnswerData } from "@/components/tax/MinimumTaxAnswer";
 import AisComputationLinesPanel from "@/components/tax/AisComputationLines";
 import HousePropertyWorksheet from "@/components/tax/HousePropertyWorksheet";
 import SalaryWorksheet from "@/components/tax/SalaryWorksheet";
@@ -194,19 +195,8 @@ interface ComputeResult {
     /** What the basis leaves out, named. */
     caveats?: string[];
   };
-  /** s.115JB (a company) / s.115JC (a firm or LLP). `credit_paise` is the
-   *  point: s.115JAA and s.115JD carry the excess forward for fifteen
-   *  assessment years, and charging the floor without recording the credit
-   *  turns a timing difference into a permanent cost. */
-  minimum_tax?: {
-    section: string;
-    applies: boolean;
-    minimum_tax_paise: number;
-    applied: boolean;
-    credit_paise: number;
-    credit_expires_after_ay: number | null;
-    reasons: string[];
-  };
+  /** s.115JB / s.115JC and the s.115JAA credit brought forward (POST-A-637): the server's, drawn by MinimumTaxAnswer. */
+  minimum_tax?: MinimumTaxAnswerData;
   /** The capital-gains working, section by section.
    *
    *  The engine has computed `basic_exemption_absorbed_paise` and a per-bucket
@@ -426,6 +416,7 @@ export default function TaxComputationPage() {
   const [companyRegime, setCompanyRegime] = useState("normal");
   const [turnoverRefYear, setTurnoverRefYear] = useState("");
   const [bookProfit, setBookProfit] = useState("");
+  const [matCredits, setMatCredits] = useState<MatCreditRow[]>([]); // §115JAA credit brought forward (POST-A-637)
   const [claimedSpecifiedDeduction, setClaimedSpecifiedDeduction] = useState(false);
   const [salary, setSalary] = useState("");
   const [businessIncome, setBusinessIncome] = useState("");
@@ -954,6 +945,8 @@ export default function TaxComputationPage() {
     }
     // The box is hidden where the server does not offer the relief, and a hidden box is not asked.
     if (offers("s80ee") && sanctionDates.first) { sanctionDates.refuseWith(setComputeError); return; }
+    const unreadableCredit = isCompany ? matCreditProblem(matCredits) : null; // never sent as nothing (POST-A-637)
+    if (unreadableCredit) { setComputeError(unreadableCredit); return; }
     setComputing(true);
     setComputeError(null);
     setSnapshotError(null);
@@ -1101,6 +1094,7 @@ export default function TaxComputationPage() {
           book_profit_paise: bookProfit.trim() === "" ? null : toP(bookProfit),
           claimed_specified_deduction: claimedSpecifiedDeduction,
           assessment_year_end: Number(ay.slice(0, 4)) + 1,
+          mat_credit_brought_forward: isCompany ? matCreditPayload(matCredits) : [], // the server says which limb applied
         }),
       });
       if (!computeRes.success) throw new Error(computeRes.error ?? "Computation failed");
@@ -2092,6 +2086,7 @@ export default function TaxComputationPage() {
                       : "Total income with the §10AA, §35AD and Chapter VI-A Part C deductions added back."}
                   </p>
                 </div>
+                {isCompany && <MatCreditRows rows={matCredits} onChange={setMatCredits} />}
                 {!isCompany && (
                   <label className="flex items-start gap-2 text-2xs text-ps-label col-span-2 max-sm:col-span-1">
                     <input type="checkbox" checked={claimedSpecifiedDeduction}
@@ -2212,31 +2207,7 @@ export default function TaxComputationPage() {
                   </Link>
                   ; a §234F fee is not computed by PracticeSync.
                 </p>
-                {/* §115JB / §115JC. The CREDIT is the reason this is on the
-                    screen at all: §115JAA and §115JD carry the excess forward
-                    for fifteen assessment years, and a floor charged without
-                    the credit recorded turns a timing difference into a
-                    permanent cost that is invisible in the year it arises. */}
-                {computeResult.minimum_tax?.applied && (
-                  <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface p-2.5 space-y-1">
-                    <p className="text-2xs font-medium text-state-attention">
-                      §{computeResult.minimum_tax.section} minimum tax applies —{" "}
-                      {paise(computeResult.minimum_tax.minimum_tax_paise)} is payable
-                      instead of the ordinary computation.
-                    </p>
-                    <p className="text-2xs text-state-attention">
-                      Credit carried forward:{" "}
-                      <strong>{paise(computeResult.minimum_tax.credit_paise)}</strong>
-                      {computeResult.minimum_tax.credit_expires_after_ay
-                        ? ` — available until AY ${computeResult.minimum_tax.credit_expires_after_ay}`
-                        : ""}
-                      .
-                    </p>
-                    {computeResult.minimum_tax.reasons?.map((r: string, i: number) => (
-                      <p key={i} className="text-3xs text-state-attention">{r}</p>
-                    ))}
-                  </div>
-                )}
+                <MinimumTaxAnswer minimum={computeResult.minimum_tax} />
                 {computeResult.assessee?.workings?.length ? (
                   <div className="mt-2 space-y-0.5">
                     {computeResult.assessee.workings.map((w: string, i: number) => (
