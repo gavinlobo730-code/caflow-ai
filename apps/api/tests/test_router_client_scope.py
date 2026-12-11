@@ -1550,6 +1550,10 @@ EXEMPT: dict[str, str] = {
         "reference data, identical for every firm and client, no stored data "
         "read and no client named. Served so the screen holds no second copy "
         "of the vocabulary.",
+    "/api/income-tax/section-32/appendix-i":
+        "the common blocks of Appendix I to the Income-tax Rules 1962 with their item and rate, held in domain/income_tax/section_32 "
+        "from the stored Rules — reference data, identical for every firm and client, no stored data read and no client named. "
+        "Offered to the block register as a choice the CA confirms (POST-A-634).",
     "/api/income-tax/section-32/itr-rows":
         "the rows of Schedule DPM and DOA of the return a section 32 block can be declared on, read out of the Department's committed ITR "
         "schemas by domain/income_tax/itr_depreciation_rows — reference data, identical for every firm and client, no stored data read and "
