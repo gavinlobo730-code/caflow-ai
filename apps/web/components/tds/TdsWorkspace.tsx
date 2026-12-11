@@ -1151,7 +1151,7 @@ function Form26ASTab({ clientId }: { clientId: string }) {
             (scripts/no-screen-invents-a-statutory-identifier.test.ts). The rows are what Form 26AS shows per deductee. */}
         <div className="space-y-2" data-form26as-rows="">
           {rows26as.map((r, i) => (
-            <div key={i} className="grid grid-cols-[1fr_8rem_9rem_auto] gap-2 max-sm:grid-cols-1">
+            <div key={i} className="grid grid-cols-[1fr_11rem_9rem_auto] gap-2 max-sm:grid-cols-1">
               <input aria-label={`Row ${i + 1} deductee PAN`} value={r.pan} placeholder="Deductee PAN" autoCapitalize="characters"
                 onChange={(e) => setRows26as((rs) => rs.map((x, j) => (j === i ? { ...x, pan: e.target.value } : x)))}
                 className="w-full border rounded px-3 py-2 text-sm font-mono" />
