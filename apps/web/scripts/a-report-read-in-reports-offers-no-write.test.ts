@@ -142,3 +142,32 @@ test("the bonus declaration and the salary TDS certificates offer each write to 
   assert.match(certs, /\{r\.status === "shown" && mayShow && \(/);
   assert.match(certs, /\{r\.status === "held" && mayWrite && \(/);
 });
+
+test("Reports draws the stock register, the fixed-asset reports and the year-end list, those with writes read only", () => {
+  const page = read("app/clients/[id]/reports/page.tsx");
+  assert.match(page, /case "stock": body = <StockPositionReport clientId=\{clientId\} \/>; break;/);
+  assert.match(page, /case "asset-movement":[\s\S]{0,400}?<AssetMovementReports clientId=\{clientId\} financialYear=\{financialYear\} \/>/);
+  for (const [id, inner, href] of [
+    ["asset-register", "<AssetRegister clientId={clientId} />", "fixed-assets?tab=register"],
+    ["depreciation", "<AssetDepreciation clientId={clientId} />", "fixed-assets?tab=depreciation"],
+    ["asset-verification", "<AssetVerification clientId={clientId} />", "fixed-assets?tab=verification"],
+    ["year-end", "<YearEndEngagements />", "year-end"],
+  ]) {
+    const at = page.indexOf(`case "${id}":`);
+    assert.ok(at > 0, `Reports draws no "${id}"`);
+    const body = page.slice(at, page.indexOf("break;", at));
+    assert.match(body, /<ReadOnlyHere /, `${id} is not drawn read only`);
+    assert.ok(body.includes(inner), `${id} does not draw ${inner}`);
+    assert.ok(body.includes(`/clients/\${clientId}/${href}`), `${id} does not link to where it is worked`);
+  }
+  // The stock register is the server's position as at a date, and only reads.
+  const stock = read("components/inventory/StockPositionReport.tsx");
+  assert.match(stock, /api\.inventory\.stockSummary\(params\)/);
+  assert.doesNotMatch(stock, /method: "(POST|PUT|PATCH|DELETE)"/);
+  assert.match(stock, /formatPaise\(position\.total_value_paise\)/, "the total must be the server's");
+  // A new engagement asks what its route asks.
+  const ye = read("components/year-end/YearEndEngagements.tsx");
+  assert.match(ye, /const mayCreate = usePermissions\(\)\.can\("year_end", "write"\);/);
+  assert.match(ye, /\{mayCreate && \(\n\s*<button\n\s*onClick=\{\(\) => setShowCreate\(true\)\}/);
+  assert.match(ye, /\{showCreate && mayCreate && \(/);
+});

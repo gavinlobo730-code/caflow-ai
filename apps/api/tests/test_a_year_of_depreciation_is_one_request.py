@@ -6,7 +6,7 @@ WHAT WAS WRONG
 `POST /{asset_id}/depreciate` charges exactly ONE month for ONE asset. There was
 no annual mode, no from/to range, and no job — a grep of jobs/*.py for 'deprec'
 returned nothing. The only way to depreciate a register was a loop in
-app/clients/[id]/fixed-assets/page.tsx: one HTTP request per asset for one
+components/fixed-assets/FixedAssetsWorkspace.tsx: one HTTP request per asset for one
 month, with every error swallowed.
 
 A CA closing a year on a 200-asset register made 2,400 requests from a browser

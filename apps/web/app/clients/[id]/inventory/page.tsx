@@ -42,6 +42,7 @@ import { stockItemHref, usePanelAddress } from "@/lib/navigation/panelAddress";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { DateInput } from "@/components/ui/date-input";
+import type { StockPosition } from "@/lib/inventory/stockPosition";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -94,22 +95,6 @@ interface StockLedgerLine {
   source_type: string | null;
 }
 
-interface StockPosition {
-  as_of: string;
-  items: {
-    service_catalogue_id: string;
-    name: string;
-    unit: string | null;
-    hsn_sac: string | null;
-    qty_units: string;
-    value_paise: number;
-    avg_cost_paise: number;
-    last_movement_date: string | null;
-    movements: number;
-  }[];
-  total_value_paise: number;
-  total_items: number;
-}
 
 interface LedgerEdge { qty_units: string; value_paise: number; as_at: string | null }
 

@@ -35,7 +35,7 @@ const PAGES = [
   "app/clients/[id]/purchases/page.tsx",
   "components/payroll/PayrollWorkspace.tsx",
   "app/clients/[id]/bank/page.tsx",
-  "app/clients/[id]/fixed-assets/page.tsx",
+  "components/fixed-assets/FixedAssetsWorkspace.tsx",
 ];
 
 for (const rel of PAGES) {

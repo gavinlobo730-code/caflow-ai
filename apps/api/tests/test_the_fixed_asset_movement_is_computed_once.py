@@ -38,7 +38,7 @@ import pytest
 from domain.reporting import fixed_asset_movement as fam
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
-FA_PAGE = WEB / "app" / "clients" / "[id]" / "fixed-assets" / "page.tsx"
+FA_PAGE = WEB / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx"
 
 FY = "2025-26"
 FY_END = "2026-03-31"

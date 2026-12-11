@@ -384,7 +384,7 @@ def test_the_screen_renders_the_notice_as_a_warning_not_an_error():
     What the test is FOR is in its own name: attention, not problem. So it
     asserts that, in both vocabularies — the token is the destination and the
     raw shade is what the judgement half of the rename has not reached yet."""
-    page = (WEB / "app/clients/[id]/fixed-assets/page.tsx").read_text()
+    page = (WEB / "components/fixed-assets/FixedAssetsWorkspace.tsx").read_text()
     assert "foreclosure_notice" in page
     assert "notices[r.asset_id]" in page
     near = page[page.index("notices[r.asset_id]") - 200:

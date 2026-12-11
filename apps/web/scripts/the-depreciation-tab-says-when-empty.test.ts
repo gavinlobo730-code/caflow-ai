@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = path.join(WEB, "app", "clients", "[id]", "fixed-assets", "page.tsx");
+const PAGE = path.join(WEB, "components", "fixed-assets", "FixedAssetsWorkspace.tsx");
 
 function depreciationTabSource(): string {
   const src = fs.readFileSync(PAGE, "utf8");

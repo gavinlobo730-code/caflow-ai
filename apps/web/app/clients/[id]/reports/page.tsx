@@ -83,6 +83,26 @@ const BonusRegister = dynamic(() => import("@/components/payroll/BonusRegister")
 const MonthlyReviewReport = dynamic(() => import("@/components/payroll/MonthlyReviewReport"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the monthly review"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// Stock, fixed assets and year end, read only (11-12-2026, IST): the stock position as at a date, the Fixed Assets screen's
+// own tabs and the Year End list, loaded only when one is opened.
+const StockPositionReport = dynamic(() => import("@/components/inventory/StockPositionReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the stock register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const AssetRegister = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.RegisterTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the asset register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const AssetDepreciation = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.DepreciationTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the depreciation"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const AssetMovementReports = dynamic(() => import("@/components/fixed-assets/FixedAssetsWorkspace").then((m) => m.AssetMovementTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the asset movement"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const AssetVerification = dynamic(() => import("@/components/fixed-assets/VerificationTab").then((m) => m.VerificationTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the physical verification"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const YearEndEngagements = dynamic(() => import("@/components/year-end/YearEndEngagements"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the year-end engagements"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -352,6 +372,48 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
         <ReadOnlyHere before="To upload, assign or show the salary TDS certificates," link="open the outputs in Payroll"
           href={`/clients/${clientId}/payroll?tab=outputs`}>
           <PayrollOutputs clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "stock": body = <StockPositionReport clientId={clientId} />; break;
+    case "asset-register":
+      body = (
+        <ReadOnlyHere before="To add, correct or dispose of an asset," link="open the register in Fixed Assets"
+          href={`/clients/${clientId}/fixed-assets?tab=register`}>
+          <AssetRegister clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "depreciation":
+      body = (
+        <ReadOnlyHere before="To post or reverse depreciation," link="open it in Fixed Assets"
+          href={`/clients/${clientId}/fixed-assets?tab=depreciation`}>
+          <AssetDepreciation clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "asset-movement":
+      // The movement is the year's: the Fixed Assets screen picks the year above its tabs, so here it is picked above the report.
+      body = (
+        <div className="space-y-4">
+          <FinancialYearPicker value={financialYear} onChange={setFinancialYear} ariaLabel="Asset movement financial year" />
+          <AssetMovementReports clientId={clientId} financialYear={financialYear} />
+        </div>
+      );
+      break;
+    case "asset-verification":
+      body = (
+        <ReadOnlyHere before="To start, record or close a physical count," link="open it in Fixed Assets"
+          href={`/clients/${clientId}/fixed-assets?tab=verification`}>
+          <AssetVerification clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "year-end":
+      body = (
+        <ReadOnlyHere before="To open a year's close and work its adjustments, review and approval," link="open Year End"
+          href={`/clients/${clientId}/year-end`}>
+          <YearEndEngagements />
         </ReadOnlyHere>
       );
       break;

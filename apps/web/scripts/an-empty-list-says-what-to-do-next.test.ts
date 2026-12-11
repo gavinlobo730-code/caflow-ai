@@ -107,7 +107,7 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "app/accounting/receivables/page.tsx": ntd(1, "an ageing list with nothing owed is the good state of a report"),
   "app/clients/[id]/ai-insights/page.tsx": ntd(1, "rule-based insights derived from the books; nothing to add"),
   "components/gst/GstWorkspace.tsx": ntd(2, "a working panel's own 'not available' note, and the history of returns filed (made by Mark Filed on a return, not here)"),
-  "app/clients/[id]/fixed-assets/page.tsx": ntd(1, "a disposal picker with no active asset; the register behind it is where assets are added"),
+  "components/fixed-assets/FixedAssetsWorkspace.tsx": ntd(1, "a disposal picker with no active asset; the register behind it is where assets are added"),
   "app/clients/[id]/sales/page.tsx": ntd(3, "three sub-lists inside a document drawer: histories of what happened to one document, and a pointer at a control in the same drawer"),
   // The fourth left with the Recurring tab (POST-A-133): the history of what one template generated.
   "components/sales/RecurringInvoices.tsx": ntd(1, "the history of the drafts one template generated, inside that template's drawer"),

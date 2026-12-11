@@ -31,7 +31,7 @@ import pytest
 from domain.fixed_assets import integrity, schedule_ii
 
 WEB = Path(__file__).resolve().parents[3] / "apps" / "web"
-FA_PAGE = WEB / "app" / "clients" / "[id]" / "fixed-assets" / "page.tsx"
+FA_PAGE = WEB / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx"
 
 
 def _strip_comments(src: str) -> str:

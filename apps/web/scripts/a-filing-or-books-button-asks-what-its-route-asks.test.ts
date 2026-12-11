@@ -19,7 +19,7 @@ const C = ["app", "clients", "[id]"];
 const GST = ["components", "gst", "GstWorkspace.tsx"];
 const TDS = ["components", "tds", "TdsWorkspace.tsx"];
 const MCA = [...C, "compliance", "mca", "page.tsx"];
-const FA = [...C, "fixed-assets", "page.tsx"];
+const FA = ["components", "fixed-assets", "FixedAssetsWorkspace.tsx"];
 const INV = [...C, "inventory", "page.tsx"];
 const gstStatus1 = () => innerPair(router("gst_workspace.py"), "patch", "/gstr1/{return_id}/status");
 const gstStatus3b = () => innerPair(router("gst_workspace.py"), "patch", "/gstr3b/{return_id}/status");

@@ -45,8 +45,8 @@ const SECTION_READS: Array<[string, string, string, string, string]> = [
   // section is NOT here: its opening tab reads its tables directly under row security and no API route that asks a pair, so there is no
   // pair to hold it to.
   ["sales", "sales_invoices.py", "/maintenance/posted-drafts", "components/invoices/UnfinishedInvoicesPanel.tsx", "api.salesInvoices.postedDrafts"],
-  ["fixed-assets", "fixed_assets.py", "", "app/clients/[id]/fixed-assets/page.tsx", "/api/fixed-assets"],
-  ["year-end", "year_end.py", "/engagements", "app/clients/[id]/year-end/page.tsx", "/year-end/engagements"],
+  ["fixed-assets", "fixed_assets.py", "", "components/fixed-assets/FixedAssetsWorkspace.tsx", "/api/fixed-assets"],
+  ["year-end", "year_end.py", "/engagements", "components/year-end/YearEndEngagements.tsx", "/year-end/engagements"],
   // The Payroll section opens on its dashboard, which lists the client's runs (POST-A-447).
   ["payroll", "payroll.py", "/runs", "components/payroll/PayrollWorkspace.tsx", "api.payroll.listRuns"],
 ];

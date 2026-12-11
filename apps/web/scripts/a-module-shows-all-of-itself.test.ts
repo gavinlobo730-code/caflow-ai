@@ -231,7 +231,10 @@ test("every client sub-screen is linked from its own section page", () => {
     const section = s.href.split("/")[0];
     const page = join(WEB, "app/clients/[id]", section, "page.tsx");
     if (!existsSync(page)) { missing.push(`${s.href} — no app/clients/[id]/${section}/page.tsx`); continue; }
-    const own = readFileSync(page, "utf8");
+    let own = readFileSync(page, "utf8");
+    // A section page that only re-exports its screen (so Reports can draw it) is read through to that screen.
+    const moved = own.match(/export \{ default \} from "@\/([^"]+)";/);
+    if (moved) own = readFileSync(join(WEB, `${moved[1]}.tsx`), "utf8");
     // A section page may draw its index from a directory module it imports (the client's Reports page lists its
     // reports from lib/reports/clientReportDirectory.ts since POST-A-680): the links there are the page's links.
     const directories = [...own.matchAll(/from "@\/(lib\/[\w/]+Directory)"/g)].map((m) => join(WEB, `${m[1]}.ts`));

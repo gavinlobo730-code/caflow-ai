@@ -121,7 +121,7 @@ test("the four note editors say a failed read of the invoices or bills a note ma
 });
 
 test("the other screens that read a list through the pager say a failed read", () => {
-  assert.match(read("app/clients/[id]/fixed-assets/page.tsx"), /setVendorBillsUnread\(!!error\)/);
+  assert.match(read("components/fixed-assets/FixedAssetsWorkspace.tsx"), /setVendorBillsUnread\(!!error\)/);
   assert.match(read("app/clients/[id]/year-end/[engagementId]/adjustments/_page.tsx"), /setAccountsUnread\(!!error\)/);
   assert.match(read("components/purchases/BillsOfEntryTab.tsx"), /setAccountsUnread\(!!error\)/);
   assert.match(read("components/accounting/RecurringJournals.tsx"), /setAccountsUnread\(!!error\)/);

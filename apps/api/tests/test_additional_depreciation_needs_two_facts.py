@@ -333,7 +333,7 @@ def test_the_section_32_screen_records_the_business_and_renders_the_reason():
 def test_the_asset_form_offers_the_three_states_and_sends_undefined_for_one():
     """`undefined` where nobody has answered, never false. Sending false would
     settle the question with a shrug, which is the defect IT-09 closes."""
-    src = _web("app/clients/[id]/fixed-assets/page.tsx")
+    src = _web("components/fixed-assets/FixedAssetsWorkspace.tsx")
     assert "additional_depreciation_eligible" in src
     start = src.index("additional_depreciation_eligible:\n")
     assert "undefined" in src[start:start + 260]
@@ -343,7 +343,7 @@ def test_neither_screen_spells_the_rate():
     """Zero business logic in the frontend. The 20% is the server's; a literal
     here would be a second copy of the Act."""
     for path in ("components/tax/Section32Depreciation.tsx",
-                 "app/clients/[id]/fixed-assets/page.tsx"):
+                 "components/fixed-assets/FixedAssetsWorkspace.tsx"):
         src = _web(path)
         assert "* 0.2" not in src and "* 20" not in src, path
 

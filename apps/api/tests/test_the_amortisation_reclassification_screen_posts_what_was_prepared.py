@@ -107,7 +107,7 @@ def test_an_answer_that_is_not_the_newest_is_dropped_and_the_screen_is_remade_fo
     assert src.count("mine !== prepareSeq.current") >= 2, "both the success and the failure of a prepare check they are still the newest"
     assert "mine === lookSeq.current" in src, "the summary's answer is checked the same way"
     assert "prepareSeq.current += 1" in src, "editing the date supersedes a prepare still on its way"
-    page = (SCREEN.parents[2] / "app" / "clients" / "[id]" / "fixed-assets" / "page.tsx").read_text()
+    page = (SCREEN.parents[2] / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx").read_text()
     assert "<AmortisationReclassification key={clientId}" in page, "state of the previous client is not carried over"
 
 

@@ -14,7 +14,7 @@
 //     `if (!j.success) throw new Error(j.error ?? "Failed to load")` shows the
 //     word "Failed", or an empty screen, and never the word "Unauthorized".
 //
-//       * app/clients/[id]/fixed-assets/page.tsx — SEVEN calls, the whole
+//       * components/fixed-assets/FixedAssetsWorkspace.tsx — SEVEN calls, the whole
 //         screen. Each sent `credentials: "include"`, which carries a COOKIE
 //         this API does not read, so it looked like an auth decision had been
 //         made. Every route in routers/fixed_assets.py is
