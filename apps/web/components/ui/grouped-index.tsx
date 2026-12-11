@@ -131,7 +131,7 @@ export function GroupedIndex({ title, allLabel, chooseLabel, groups, activeId, s
         </nav>
       ) : (
         <nav aria-label={title}
-          className="hidden shrink-0 border-r border-ps-border bg-ps-bg p-3.5 lg:sticky lg:top-0 lg:block lg:h-[calc(100dvh-3rem)] lg:w-[18.75rem] lg:self-start lg:overflow-y-auto print:hidden">
+          className="hidden shrink-0 border-r border-ps-border bg-ps-bg p-3.5 lg:sticky lg:top-0 lg:block lg:h-[calc(100dvh-3rem)] lg:w-[21rem] lg:self-start lg:overflow-y-auto print:hidden">
           <div className="mb-2.5 flex items-center justify-between px-1">
             <span className="text-base font-bold text-ps-ink">{title}</span>
             <button type="button" onClick={() => setFolded(true)}

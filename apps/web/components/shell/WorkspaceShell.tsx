@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname } from "next/navigation";
 import { TopBar } from "@/components/shell/TopBar";
 import { MenuDrawer, SideMenu } from "@/components/shell/SideMenu";
 import { ContextPanel } from "@/components/ContextPanel";
@@ -34,11 +35,14 @@ export function WorkspaceShell({
   children: React.ReactNode;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const isSettings = (usePathname() ?? "").startsWith("/settings");
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-ps-bg print:block print:h-auto print:overflow-visible">
       <TopBar onOpenSearch={onOpenSearch} onOpenGuide={onOpenGuide} onOpenMenu={() => setMenuOpen(true)} menuOpen={menuOpen} />
       <div className="flex min-h-0 flex-1 print:block">
-        <SideMenu label="Area menu"><ContextPanel onOpenSearch={onOpenSearch} /></SideMenu>
+        {/* Settings draws its own list of headings beside the setting (POST-A-681, 11-12-2026, IST), so the side menu is not
+            drawn over it on a laptop; the phone's menu still opens from the top bar. */}
+        {!isSettings && <SideMenu label="Area menu"><ContextPanel onOpenSearch={onOpenSearch} /></SideMenu>}
         {/* The skip link's target — see SkipToContent. `relative` (PRE-A-024) keeps an absolutely positioned descendant inside
             the area that scrolls; ClientShell has the account. */}
         <main id={MAIN_CONTENT_ID} tabIndex={-1} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto outline-none print:overflow-visible">

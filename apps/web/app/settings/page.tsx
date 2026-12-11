@@ -626,7 +626,9 @@ function SettingsHome() {
       )}
 
       {/* ── The group's screens: each link says what it opens ──────────────── */}
-      {links.length > 0 && (
+      {/* A group with forms here shows the forms only: its screens are listed beside the page (POST-A-681). A group with
+          none is a landing for an old ?tab= link, and lists its screens. */}
+      {inline.length === 0 && links.length > 0 && (
         <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
           <ul className="divide-y divide-ps-border">
             {links.map((l) => (

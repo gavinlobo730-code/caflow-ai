@@ -39,6 +39,7 @@ export function whySettingsDoesNotLinkTo(href: string): string[] {
  */
 export function settingsPanelAddresses(): string {
   const groups = code("lib/settings/groups.ts");
-  const hrefs = [...groups.matchAll(/href: "(\/settings[^"#]*)/g)].map((m) => m[1]);
+  // A page's address without a fragment or a query: Invoice Settings is two entries of one page since 11-12-2026 (IST).
+  const hrefs = [...groups.matchAll(/href: "(\/settings[^"#?]*)/g)].map((m) => m[1]);
   return [...new Set(["/settings", ...hrefs])].map((h) => `"${h}"`).join("\n");
 }
