@@ -3186,7 +3186,7 @@ const WINDOWS = [
     open: async (env, reads) => {
       env.stub.setTable("vendors", [{ id: VENDOR.id, name: VENDOR.name }]);
       recordApiReads(env, /api\/vendors\/[^/]+\/statement\?/, reads, NOT_READ_HERE);
-      await env.page.goto(env.at("/purchases/?tab=statements"), { waitUntil: "networkidle" });
+      await env.page.goto(env.at("/reports/?report=supplier-statements"), { waitUntil: "networkidle" });
       await env.page.locator("#vs-vendor").selectOption(VENDOR.id);
     },
     read: async (page) => { await page.getByRole("button", { name: /Generate/ }).first().click(); await page.waitForTimeout(200); },
@@ -3529,7 +3529,7 @@ export const scenarios = [
         period: { start_date: "2026-04-01", end_date: "2026-09-30" }, opening_balance_paise: 0, closing_balance_paise: 0, transactions: [],
         totals: { invoiced_paise: 0, received_paise: 0, credited_paise: 0, transaction_count: 0 } }); } });
       stub.route({ method: "POST", re: /api\/customer-statements\/email$/, reply: () => ok({ sent: true }) });
-      await page.goto(env.at("/sales/?tab=statements"), { waitUntil: "networkidle" });
+      await page.goto(env.at("/reports/?report=customer-statements"), { waitUntil: "networkidle" });
       assert.equal(await page.locator('input[type="date"]').count(), 0, "a native <input type=\"date\"> is on the screen");
       const from = page.locator("#statement-from");
       const to = page.locator("#statement-to");

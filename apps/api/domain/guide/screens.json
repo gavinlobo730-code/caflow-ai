@@ -1341,7 +1341,12 @@
    "day book",
    "verify books",
    "budget vs actual",
-   "variance"
+   "variance",
+   "customer statement",
+   "statement of account",
+   "supplier statement",
+   "vendor statement",
+   "overdue interest"
   ]
  },
  {

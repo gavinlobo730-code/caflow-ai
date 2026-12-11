@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, Star } from "lucide-react";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
@@ -21,7 +22,16 @@ import { JournalList } from "@/components/accounting/books/JournalList";
 import { VerifyBooks } from "@/components/accounting/books/VerifyBooks";
 import { LedgerDrillDown } from "@/components/accounting/books/LedgerDrillDown";
 import { useClientAccounts } from "@/components/accounting/books/useClientAccounts";
+import OverdueInterestPanel from "@/components/sales/OverdueInterestPanel";
+import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
+import { VendorStatementsTab } from "@/components/purchases/VendorStatementsTab";
+import { BankReconciliation } from "@/components/banking/ReconcileTab";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+
+// The customer statements carry a PDF builder, so they load on demand, as they did on the Sales tab.
+const CustomerStatements = dynamic(() => import("@/components/sales/SalesStatements"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening statements"><SkeletonText lines={4} /></LoadingRegion>,
+});
 import { useClientEntityType } from "@/lib/clients/useClientEntityType";
 import { usesScheduleIII } from "@/lib/entityObligations";
 import FinancialYearPicker from "@/components/FinancialYearPicker";
@@ -153,6 +163,7 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
   // One read of the client's ledger span for every report here, not one per report: each unmounts when another opens.
   const ledgerSpan = useLedgerSpan(clientId);
   const { can, resolved } = usePermissions();
+  const router = useRouter();
   // QuickBooks-style drill-down: set by clicking an amount on the Trial Balance, the P&L or the Balance Sheet, and kept
   // apart from the report, so opening or closing it never touches the report underneath.
   const [drillDown, setDrillDown] = useState<{ accountId: string } | null>(null);
@@ -182,6 +193,22 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
     case "statement-analysis": body = <AnalysisBody clientId={clientId} {...fy} />; break;
     case "fx": body = <FXReports clientId={clientId} {...fy} ledgerSpan={ledgerSpan} />; break;
     case "export-share": body = <ExportBody clientId={clientId} {...fy} />; break;
+    // Who owes you, what you owe, and the bank (11-12-2026, IST). The statements left Sales and Purchases for Reports; the
+    // interest worklist, the post-dated cheques and the bank reconciliation are worked in their sections and drawn here
+    // too, by the same components, so there is one set of figures.
+    case "customer-statements": body = <CustomerStatements clientId={clientId} />; break;
+    case "overdue-interest":
+      // An invoice the worklist names opens on the Sales screen, where it is kept.
+      body = <OverdueInterestPanel clientId={clientId}
+        onOpenInvoice={(invoiceId) => router.push(`/clients/${clientId}/sales?invoice=${encodeURIComponent(invoiceId)}`)} />;
+      break;
+    case "pdc-received": body = <PostDatedChequesPanel clientId={clientId} direction="received" />; break;
+    case "supplier-statements": body = <VendorStatementsTab clientId={clientId} />; break;
+    case "pdc-issued": body = <PostDatedChequesPanel clientId={clientId} direction="issued" />; break;
+    case "bank-rec":
+      // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
+      body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;
+      break;
     default:
       body = found && elsewhere ? (
         <p role="status" className="text-sm text-ps-label">

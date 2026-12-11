@@ -120,6 +120,8 @@ test("the Accounting tab has no Reports tab of its own and sends its old address
 const OPENS_IN_REPORTS = [
   "pl", "bs", "schedule-iii", "cf", "tb", "day-book", "journal", "bank-book", "verify", "ar-ageing", "ap-ageing",
   "statement-analysis", "ratios", "budget", "trend", "fx", "export-share",
+  // Who owes you, what you owe and the bank (the second batch, 11-12-2026, IST).
+  "customer-statements", "overdue-interest", "pdc-received", "supplier-statements", "pdc-issued", "bank-rec",
 ];
 
 test("the statements, the books, ageing and the analysis open inside Reports", () => {
