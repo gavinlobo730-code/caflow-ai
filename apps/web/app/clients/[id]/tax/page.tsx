@@ -1,17 +1,59 @@
 "use client";
 
+import { Suspense, type ComponentType } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import { ArrowRight, AlertTriangle } from "lucide-react";
-import { MODULES, FIRM_TOOLS } from "@/lib/tax/clientTaxDirectory";
+import { MODULES, FIRM_TOOLS, TOOLS_DRAWN_IN_CLIENT_TAX, firmToolHref } from "@/lib/tax/clientTaxDirectory";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
+import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+
+// The firm tools this page draws for its client (TOOLS_DRAWN_IN_CLIENT_TAX), each fetched when it is opened.
+const DRAWN: Record<string, ComponentType<{ clientId?: string }>> = {
+  ais: dynamic(() => import("@/components/tax/AisReview"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the AIS review"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  "section-32": dynamic(() => import("@/components/tax/Section32Depreciation"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the section 32 depreciation"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  "book-to-tax": dynamic(() => import("@/components/tax/BookToTaxBridge"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the book-to-tax bridge"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+};
 
 export default function TaxPage() {
+  return (
+    <Suspense fallback={null}>
+      <TaxLanding />
+    </Suspense>
+  );
+}
+
+/** One firm tool, drawn here for this client (the owner's rule of 11-12-2026, IST: it opens where the client is). */
+function DrawnTool({ clientId, id }: { clientId: string; id: string }) {
+  const tool = FIRM_TOOLS.find((t) => t.id === id)!;
+  const Tool = DRAWN[id];
+  return (
+    <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
+      <div>
+        <h2 className="text-lg font-semibold text-ps-ink">{tool.title}</h2>
+        <p className="text-xs text-ps-label mt-0.5">{tool.desc} · {tool.badge}</p>
+      </div>
+      <Tool clientId={clientId} />
+    </div>
+  );
+}
+
+function TaxLanding() {
   // Not useParams(): apps/web is a static export and Cloudflare's 200-rewrite
   // serves the pre-rendered "_placeholder" HTML for every real client URL, so
   // useParams().id is the literal string "_placeholder" — every card below then
   // pushed to /clients/_placeholder/tax/... , a dead route. useClientNav reads
   // the real UUID out of window.location.
   const { clientId } = useClientNav();
+  const tool = useSearchParams().get("tool");
+  if (tool && TOOLS_DRAWN_IN_CLIENT_TAX.includes(tool) && DRAWN[tool]) return <DrawnTool clientId={clientId} id={tool} />;
 
   return (
     <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
@@ -58,7 +100,7 @@ export default function TaxPage() {
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">More income tax tools</h2>
         <p className="text-xs text-ps-hint mt-0.5">
-          Firm-wide tools, opened with this client already selected
+          Opened here for this client, or on the firm page with this client chosen
         </p>
       </div>
 
@@ -68,7 +110,7 @@ export default function TaxPage() {
           return (
             <Link
               key={tool.id}
-              href={`${tool.path}?client_id=${encodeURIComponent(clientId)}`}
+              href={firmToolHref(clientId, tool)}
               className="w-full bg-white rounded-xl border border-ps-border px-4 py-3 flex items-center gap-3 hover:bg-ps-bg hover:border-ps-border-strong text-left transition-colors group"
             >
               <div className="w-9 h-9 rounded-lg border border-ps-border bg-ps-muted flex items-center justify-center flex-shrink-0">

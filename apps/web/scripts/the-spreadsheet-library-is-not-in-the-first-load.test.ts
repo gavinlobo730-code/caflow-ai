@@ -165,7 +165,7 @@ test("the scan reads the tree it claims to, and the lazy imports are there", () 
     "components/accounting/BudgetVsActuals.tsx",
     "components/accounting/ScheduleIIIStatements.tsx",
     "app/clients/[id]/reports/trend/page.tsx",
-    "app/income-tax/ais/page.tsx",
+    "components/tax/AisReview.tsx",
     // The statements' export moved from the Accounting screen to the client's Reports page (POST-A-680).
     "components/reports/ExportAndShare.tsx",
   ]) {

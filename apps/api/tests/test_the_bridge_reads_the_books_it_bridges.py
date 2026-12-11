@@ -291,7 +291,8 @@ def test_the_browser_reaches_the_bridge():
     web = Path(__file__).resolve().parents[3] / "apps" / "web"
     page = web / "app" / "income-tax" / "book-to-tax" / "page.tsx"
     assert page.exists(), "the bridge needs a screen; that IS the finding"
-    body = page.read_text()
+    # The firm page draws the shared screen, which a client's Tax and its Reports draw too.
+    body = (web / "components" / "tax" / "BookToTaxBridge.tsx").read_text()
     assert "/api/income-tax/book-to-tax-bridge" in body
     # …and it is reachable, not an orphan route.
     hub = (web / "app" / "income-tax" / "page.tsx").read_text()
@@ -304,7 +305,7 @@ def test_the_screen_computes_no_part_of_the_bridge():
     and `is_complete` come off the response."""
     from pathlib import Path
     web = Path(__file__).resolve().parents[3] / "apps" / "web"
-    body = (web / "app" / "income-tax" / "book-to-tax" / "page.tsx").read_text()
+    body = (web / "components" / "tax" / "BookToTaxBridge.tsx").read_text()
     import re
     code = re.sub(r"/\*[\s\S]*?\*/", " ", body)
     code = re.sub(r"(^|[^:])//[^\n]*", r"\1", code)

@@ -97,7 +97,8 @@ test("a client's Income Tax lists every tool under a heading, its own pages besi
   assert.match(read("app/clients/[id]/tax/layout.tsx"), /return <TaxFrame>\{children\}<\/TaxFrame>;/);
   const frame = read("components/tax/TaxFrame.tsx");
   assert.match(frame, /<GroupedIndex title="Income Tax"/);
-  assert.match(frame, /elsewhere: "Income Tax"/, "a firm tool does not say it opens elsewhere");
+  // A firm tool the client's Tax does not yet draw says it opens elsewhere; one it draws (TOOLS_DRAWN_IN_CLIENT_TAX) opens beside the list.
+  assert.match(frame, /elsewhere: inHere \? null : "Income Tax"/, "a firm tool does not say it opens elsewhere");
   const tools = read("lib/tax/clientTaxDirectory.ts");
   const ids = [...tools.matchAll(/id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
   const listed = [...frame.slice(frame.indexOf("const HEADINGS"), frame.indexOf("];", frame.indexOf("const HEADINGS"))).matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);

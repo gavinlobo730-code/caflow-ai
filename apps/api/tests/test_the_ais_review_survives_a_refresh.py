@@ -474,7 +474,7 @@ def test_the_ais_screen_calls_the_api_and_holds_no_parser_of_its_own():
     reconciliation), and for the same reason: two implementations drift and
     only one of them is tested.
     """
-    page = (WEB / "app" / "income-tax" / "ais" / "page.tsx").read_text()
+    page = (WEB / "components" / "tax" / "AisReview.tsx").read_text()
     client = (WEB / "lib" / "api" / "index.ts").read_text()
     assert "api.ais." in page, "the AIS screen does not call the AIS API"
     assert "/api/ais/statement" in client and "/api/ais/uploads" in client, (
@@ -499,7 +499,7 @@ def _without_comments(text: str) -> str:
 
 
 def test_the_screen_claims_no_tax_impact_and_no_browser_only_storage():
-    raw = (WEB / "app" / "income-tax" / "ais" / "page.tsx").read_text()
+    raw = (WEB / "components" / "tax" / "AisReview.tsx").read_text()
     page = _without_comments(raw)
     # The orange box, and the arithmetic behind it.
     assert "Tax Impact" not in page

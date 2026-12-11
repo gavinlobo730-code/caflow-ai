@@ -121,7 +121,7 @@ test("every screen this was found on builds its list from a helper", () => {
     "app/clients/[id]/year-end/page.tsx", "app/clients/[id]/year-end/xbrl/page.tsx",
     "app/migration/page.tsx", "app/tds/page.tsx", "app/income-tax/page.tsx",
     "app/income-tax/advance-tax/page.tsx", "app/income-tax/tax-audit/page.tsx",
-    "app/income-tax/section-32/page.tsx", "app/documents/page.tsx",
+    "components/tax/Section32Depreciation.tsx", "app/documents/page.tsx",
   ];
   // THE RULE, NOT A SPELLING OF IT — again, and this file's own header already
   // records being fixed once for exactly this. On 18 Sep the 25 hand-rolled

@@ -122,7 +122,7 @@ const ALLOWED: Record<string, { why: string; holds: RegExp }> = {
   "components/accounting/RecurringJournals.tsx::RecurringJournals::error": {
     why: "a failed update, delete, generate or run leaves the list as read; the load clears it on failure",
     holds: /setTemplates\(\[\]\);\s*setError\(e instanceof Error \? e\.message : "Failed to load"\)/ },
-  "app/income-tax/ais/page.tsx::AISPage::error": {
+  "components/tax/AisReview.tsx::AisReview::error": {
     why: "an upload, a typed amount or a save refused leaves the statement as read; the load clears it on failure",
     holds: /setStatement\(null\)/ },
   "app/payroll/attendance/page.tsx::AttendancePage::loadError": {
