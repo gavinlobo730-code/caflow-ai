@@ -157,7 +157,7 @@ def test_the_scan_reads_real_frontend_writes():
     # document and client-document inserts went to the API, where the server stores the file and writes the record with the
     # signed-in person as the uploader), and app/income-tax/notices/page.tsx 3 -> 2 (the path written onto a notice after
     # an upload). 19 - 5 = 14 exactly.
-    # 14 -> 13 on 29-10-2026 (POST-A-293): app/clients/[id]/compliance/tds/page.tsx 1 -> 0, the §197 certificate insert went to
+    # 14 -> 13 on 29-10-2026 (POST-A-293): components/tds/TdsWorkspace.tsx 1 -> 0, the §197 certificate insert went to
     # `POST /api/tds-workspace/lower-deduction-certificates`. 14 - 1 = 13 exactly.
     # 13 -> 10 (POST-A-208, POST-A-442): app/gst/page.tsx and app/income-tax/page.tsx 1 -> 0 each (the compliance_calendar insert
     # went to POST /api/compliance/calendar) and app/mca/page.tsx 1 -> 0 (the mca_filings insert went to

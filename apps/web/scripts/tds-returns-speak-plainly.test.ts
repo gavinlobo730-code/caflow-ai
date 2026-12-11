@@ -1,5 +1,5 @@
 // The client TDS tab's Returns and Challans lists, checked against the
-// source of app/clients/[id]/compliance/tds/page.tsx.
+// source of components/tds/TdsWorkspace.tsx.
 //
 // Run with:
 //   node --experimental-strip-types --test scripts/tds-returns-speak-plainly.test.ts
@@ -26,7 +26,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const PAGE = "app/clients/[id]/compliance/tds/page.tsx";
+const PAGE = "components/tds/TdsWorkspace.tsx";
 
 function code(rel: string): string {
   return fs.readFileSync(path.join(ROOT, rel), "utf8")

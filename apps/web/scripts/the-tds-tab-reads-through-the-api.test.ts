@@ -20,7 +20,7 @@ import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TAB = stripComments(fs.readFileSync(path.join(WEB, "app/clients/[id]/compliance/tds/page.tsx"), "utf8"));
+const TAB = stripComments(fs.readFileSync(path.join(WEB, "components/tds/TdsWorkspace.tsx"), "utf8"));
 
 test("the tab is where this guard thinks it is", () => {
   assert.ok(TAB.length > 30000, `the client's TDS tab read as ${TAB.length} chars`);

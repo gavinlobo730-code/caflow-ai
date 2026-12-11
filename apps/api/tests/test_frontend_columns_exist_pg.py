@@ -433,7 +433,7 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     # exists to catch a parser that stopped finding writes, and this value is what the parser finds today.
     #
     # 154 -> 144 on 29-10-2026 (POST-A-293), diagnosed the same way. One screen stopped writing straight over PostgREST:
-    # app/clients/[id]/compliance/tds/page.tsx 10 -> 0, the §197 lower-deduction certificate insert, which is now
+    # components/tds/TdsWorkspace.tsx 10 -> 0, the §197 lower-deduction certificate insert, which is now
     # `POST /api/tds-workspace/lower-deduction-certificates` (the table's tier, the client assignment, the section and the supplier
     # are asked there). 154 - 10 = 144 exactly, and the per-file tally against the previous commit moved on that one file only.
     #

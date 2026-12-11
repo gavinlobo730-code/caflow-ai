@@ -22,7 +22,7 @@ import path from "node:path";
 
 const WEB = path.join(import.meta.dirname, "..");
 const DATA = "lib/data/tds.ts";
-const TAB = "app/clients/[id]/compliance/tds/page.tsx";
+const TAB = "components/tds/TdsWorkspace.tsx";
 const PAGE = "app/tds/returns/page.tsx";
 const ASK = "components/tds/RecordAnywayAsk.tsx";
 

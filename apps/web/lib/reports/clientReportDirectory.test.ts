@@ -130,6 +130,8 @@ const OPENS_IN_REPORTS = [
   "gstr1", "gstr3b", "gstr2b", "gstr9", "gst-history",
   // Two the product worked out for the firm only, listed for one client (11-12-2026, IST).
   "rule37", "missing-irn",
+  // TDS and income tax, read only (11-12-2026, IST).
+  "tds-workspace", "computation", "26as",
 ];
 
 test("the statements, the books, ageing and the analysis open inside Reports", () => {

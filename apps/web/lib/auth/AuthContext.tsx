@@ -1,15 +1,7 @@
 "use client";
 
 import { bindReadCacheToUser, forgetReads } from "@/lib/cache/readCache";
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  useCallback,
-  useRef,
-  ReactNode,
-} from "react";
+import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase, getSupabaseClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
@@ -601,11 +593,22 @@ export function useAuth(): AuthContextValue {
  * call sites should ignore it: `can()` already answers false while unresolved,
  * which is the fail-closed default.
  */
+/**
+ * A screen drawn inside Reports to be READ (the owner's rule of 11-12-2026, IST: every report opens inside Reports, and is
+ * approved, filed or worked in its own section). Under it `usePermissions().can` answers no to every action but "read",
+ * so each button that writes is hidden by the rule that already hides it from somebody without the permission, on every
+ * screen at once, and `readOnly` lets a screen leave out a sentence that would say "not shown to you".
+ */
+export const ReadOnlyView = createContext(false);
+
 export function usePermissions(): {
   can: (resource: string, action: string) => boolean;
   permissions: PermissionMap | null;
   resolved: boolean;
+  readOnly: boolean;
 } {
   const { can, permissions } = useAuth();
-  return { can, permissions, resolved: permissions !== null };
+  const readOnly = useContext(ReadOnlyView);
+  const readOnlyCan = useCallback((resource: string, action: string) => action === "read" && can(resource, action), [can]);
+  return { can: readOnly ? readOnlyCan : can, permissions, resolved: permissions !== null, readOnly };
 }

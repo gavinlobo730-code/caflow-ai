@@ -24,7 +24,7 @@ import path from "node:path";
 import ts from "typescript";
 
 const WEB = path.join(import.meta.dirname, "..");
-const TAB = "app/clients/[id]/compliance/tds/page.tsx";
+const TAB = "components/tds/TdsWorkspace.tsx";
 const PAGE = "app/tds/returns/page.tsx";
 const TYPED_FORM = "app/tds/page.tsx";
 const NOTE = "components/tds/TypedDeductionsNote.tsx";

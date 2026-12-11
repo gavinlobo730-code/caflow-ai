@@ -140,7 +140,7 @@ def test_both_readers_share_one_source_function():
 
 
 def test_the_screen_prefills_instead_of_asking():
-    page = (WEB / "app/clients/[id]/compliance/tds/page.tsx").read_text()
+    page = (WEB / "components/tds/TdsWorkspace.tsx").read_text()
     assert "/api/tds/deductor?client_id=" in page, (
         "the TAN, legal name and PAN were typed again every quarter, for "
         "every client — and a quarter filed under a mistyped TAN is filed "
@@ -151,12 +151,12 @@ def test_the_screen_prefills_instead_of_asking():
 def test_the_prefill_does_not_overwrite_a_correction():
     """`_deductor_for` lets a caller-supplied value win, so the boxes stay
     editable — and reopening the panel must not discard a correction."""
-    page = (WEB / "app/clients/[id]/compliance/tds/page.tsx").read_text()
+    page = (WEB / "components/tds/TdsWorkspace.tsx").read_text()
     assert "tan: f.tan || d.tan" in page
 
 
 def test_the_screen_shows_what_is_missing():
-    page = (WEB / "app/clients/[id]/compliance/tds/page.tsx").read_text()
+    page = (WEB / "components/tds/TdsWorkspace.tsx").read_text()
     assert "deductorGaps.map" in page
 
 

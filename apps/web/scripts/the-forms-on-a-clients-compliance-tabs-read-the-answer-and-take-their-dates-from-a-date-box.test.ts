@@ -56,7 +56,7 @@ function sources(dir: string): string[] {
 
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
-const TDS = "app/clients/[id]/compliance/tds/page.tsx";
+const TDS = "components/tds/TdsWorkspace.tsx";
 const GST = "components/gst/GstWorkspace.tsx";
 const PAYROLL = "app/clients/[id]/payroll/page.tsx";
 

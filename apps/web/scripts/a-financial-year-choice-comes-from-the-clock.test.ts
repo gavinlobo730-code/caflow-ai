@@ -117,7 +117,7 @@ test("every screen this was found on builds its list from a helper", () => {
   // rule was widened to the array spelling and found them.
   const FY_SCREENS = [
     "app/tds/returns/page.tsx", "components/accounting/BudgetVsActuals.tsx",
-    "app/clients/[id]/tax/26as/page.tsx", "app/clients/[id]/tax/filing/page.tsx",
+    "components/tax/Form26ASRecon.tsx", "app/clients/[id]/tax/filing/page.tsx",
     "app/clients/[id]/year-end/page.tsx", "app/clients/[id]/year-end/xbrl/page.tsx",
     "app/migration/page.tsx", "app/tds/page.tsx", "app/income-tax/page.tsx",
     "app/income-tax/advance-tax/page.tsx", "app/income-tax/tax-audit/page.tsx",
