@@ -16,6 +16,7 @@
  * and the page behind does not scroll while it is open.
  */
 import { useEffect, useRef, type ReactNode } from "react";
+import { KEYBOARD_ROOM_STYLE } from "@/lib/layout/keyboardRoom";
 import { X } from "lucide-react";
 import { inBody } from "@/lib/ui/inBody";
 import { giveFocusBack, keepTheKeyboardInside, trapTabKey, whoOpenedTheDialog } from "@/lib/ui/focusTrap";
@@ -110,7 +111,7 @@ export function Drawer({
 
   // PRE-A-022: drawn in the body, so no parent's spacing, transform or filter can move the window-covering layer.
   return inBody(
-    <div className={`fixed inset-0 z-50 flex ${side === "left" ? "justify-start" : side === "bottom" ? "items-end" : "justify-end"}`}>
+    <div className={`fixed inset-0 z-50 flex ${side === "left" ? "justify-start" : side === "bottom" ? "items-end" : "justify-end"}`} style={side === "bottom" ? KEYBOARD_ROOM_STYLE : undefined}>
       <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
@@ -119,7 +120,7 @@ export function Drawer({
         aria-label={typeof title === "string" ? title : ariaLabel}
         id={id}
         tabIndex={-1}
-        className={`relative w-full ${widthClass} ${surfaceClass} ${side === "bottom" ? "max-h-[85dvh] rounded-t-2xl" : "h-full"} shadow-xl overflow-y-auto outline-none`}
+        className={`relative w-full ${widthClass} ${surfaceClass} ${side === "bottom" ? "max-h-[min(85dvh,100%)] rounded-t-2xl" : "h-full"} shadow-xl overflow-y-auto outline-none`}
       >
         {title !== undefined && (
           <div className="sticky top-0 bg-white border-b border-ps-border px-5 py-3 flex items-center justify-between z-10">

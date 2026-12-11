@@ -10,6 +10,7 @@
 //     sleeping or frozen tab included, and released the moment the browser closes), or answers a ping, or
 //   - a tab of this browser wrote its heartbeat a short while ago (a hidden tab's timer runs about once a minute, so
 //     the window is two minutes; closing the browser and reopening it inside two minutes stays signed in), or
+//     On a phone or a tablet the window is thirty minutes, the idle limit (HEARTBEAT_FRESH_TOUCH_MS says why), or
 //   - the person ticked "Keep me signed in on this computer" (honoured for 14 days, never longer).
 //
 // Everything the decision reads is captured when the page's script first runs, BEFORE anything of this page writes a marker
@@ -39,6 +40,12 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const HEARTBEAT_EVERY_MS = 10_000;
 /** A heartbeat this recent says the browser was open a moment ago (see the header for why it is two minutes). */
 export const HEARTBEAT_FRESH_MS = 120_000;
+/** On a phone or a tablet the window is the idle limit instead (thirty minutes, lib/auth/idleTimeout's IDLE_LIMIT_MS, pinned
+ *  equal by a test). A locked phone stops every timer of the page, and the phone may throw the page away and load it again
+ *  when it is unlocked, with its session storage gone: two minutes then read a phone put down for five as a browser that was
+ *  closed, and signed the owner out (11-12-2026, IST). Nobody "closes the browser" on a phone, so the idle limit is the rule
+ *  there: thirty minutes untouched signs the person out, as it does on a laptop. A laptop keeps the two minutes. */
+export const HEARTBEAT_FRESH_TOUCH_MS = 30 * 60 * 1000;
 /** How long a starting tab waits for another tab to answer its ping. */
 export const PING_WAIT_MS = 400;
 /** The lock a tab holds for as long as it exists, so another tab can tell the browser is still open (Web Locks). */
@@ -91,10 +98,13 @@ export function startDecision(args: {
   otherTabAnswered: boolean;
   /** Milliseconds since a tab of this browser last wrote its heartbeat, or null when none ever did. */
   heartbeatAgeMs: number | null;
+  /** The device is a phone or a tablet (no hover, a coarse pointer): its heartbeat window is the idle limit. */
+  touchFirst?: boolean;
 }): StartDecision {
   if (args.keepActive || args.hasMarker || args.freshSignIn || args.otherTabHoldsLock || args.otherTabAnswered) return "continue";
   const age = args.heartbeatAgeMs;
-  if (age !== null && age >= -60_000 && age <= HEARTBEAT_FRESH_MS) return "continue";
+  const window = args.touchFirst ? HEARTBEAT_FRESH_TOUCH_MS : HEARTBEAT_FRESH_MS;
+  if (age !== null && age >= -60_000 && age <= window) return "continue";
   return "end";
 }
 

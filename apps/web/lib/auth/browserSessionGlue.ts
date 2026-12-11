@@ -28,6 +28,13 @@ export interface StartFacts {
   heartbeatRaw: string | null;
   at: number;
   freshSignIn: boolean;
+  /** A phone or a tablet: no hover and a coarse pointer (lib/auth/browserSession's HEARTBEAT_FRESH_TOUCH_MS). */
+  touchFirst: boolean;
+}
+
+function isTouchFirst(): boolean {
+  try { return typeof window.matchMedia === "function" && window.matchMedia("(hover: none) and (pointer: coarse)").matches; }
+  catch { return false; }
 }
 
 export function readStartFacts(): StartFacts | null {
@@ -39,6 +46,7 @@ export function readStartFacts(): StartFacts | null {
       heartbeatRaw: local()?.getItem(ALIVE_KEY) ?? null,
       at: Date.now(),
       freshSignIn: urlCarriesASignIn(window.location.hash ?? "", window.location.search ?? ""),
+      touchFirst: isTouchFirst(),
     };
   } catch { return null; }
 }
@@ -159,7 +167,7 @@ export async function enforceBrowserSession(
       const answered = settled || lock ? false : await askOtherTabs();
       const decision = startDecision({
         keepActive, hasMarker: facts.hasMarker, freshSignIn: facts.freshSignIn, otherTabHoldsLock: lock, otherTabAnswered: answered,
-        heartbeatAgeMs: heartbeatAge(facts.heartbeatRaw, now),
+        heartbeatAgeMs: heartbeatAge(facts.heartbeatRaw, now), touchFirst: facts.touchFirst === true,
       });
       if (decision === "end") outcome = "ended";
     }

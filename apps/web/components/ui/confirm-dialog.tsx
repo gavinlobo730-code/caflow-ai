@@ -32,6 +32,7 @@
  * cancelled, which is the safe answer for a destructive one.
  */
 import * as React from "react";
+import { KEYBOARD_ROOM_STYLE } from "@/lib/layout/keyboardRoom";
 import { AlertTriangle } from "lucide-react";
 import { openOverlay } from "@/lib/ui/overlayStack";
 import { inBody } from "@/lib/ui/inBody";
@@ -229,13 +230,13 @@ export function ConfirmDialogHost() {
 
   // PRE-A-022: drawn in the body, so no parent's spacing, transform or filter can move the window-covering layer.
   return inBody(
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-brand-dark/60 p-4 print:hidden">
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-brand-dark/60 p-4 print:hidden" style={KEYBOARD_ROOM_STYLE}>
       <div
         role="alertdialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
         aria-describedby="confirm-dialog-message"
-        className="bg-white rounded-2xl shadow-xl w-full max-w-md"
+        className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-full overflow-y-auto"
       >
         <div className="px-4 sm:px-6 py-5 border-b border-ps-border flex items-center gap-2">
           {state.danger && <AlertTriangle size={18} className="text-state-attention shrink-0" />}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth/AuthContext";
@@ -8,6 +8,7 @@ import { AppShell } from "@/components/AppShell";
 import { Toaster } from "@/components/ui/toaster";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { MonitoringInit } from "@/components/monitoring/MonitoringInit";
+import { KeyboardRoom } from "@/components/KeyboardRoom";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -21,6 +22,16 @@ export const metadata: Metadata = {
   // blue that is this product's brand nowhere) sat in the file unnoticed. One
   // colour, declared in the two places that actually read it: the <meta> tag
   // below and public/manifest.json.
+};
+
+// `interactiveWidget: "resizes-content"`: on Android's browsers an open keyboard shrinks the page instead of covering it, so a
+// box being typed in and a pop-up box both stay above it. iPhone browsers ignore this setting; components/KeyboardRoom does
+// the same job there (the owner's phone check, 11-12-2026 IST). Width and scale are Next's own defaults, restated because
+// declaring a viewport replaces them.
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({
@@ -48,6 +59,7 @@ export default function RootLayout({
       <body className={inter.className}>
         {/* Outside the providers: a crash while signing in is one somebody has to hear about. */}
         <MonitoringInit />
+        <KeyboardRoom />
         <AuthProvider>
           <SessionKeeper />
           <AuthGuard>

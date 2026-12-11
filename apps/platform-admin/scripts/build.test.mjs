@@ -180,6 +180,11 @@ test("every colour on the page is a value of the product's recorded palette (POS
   const tokens = fs.readFileSync(path.join(ROOT, "..", "web", "tailwind.config.ts"), "utf8");
   const palette = new Set([...tokens.matchAll(/"(#[0-9A-Fa-f]{6})"/g)].map((m) => m[1].toUpperCase()));
   palette.add("#FFFFFF");
+  // The front-door wash's three stops are one string in the token file, not three tokens; they are the recorded wash the
+  // signed-out page wears (11-12-2026, IST), so they are read from that string and from nowhere else.
+  const wash = /"front-door":\s*"linear-gradient\(([^)]*)\)"/.exec(tokens);
+  assert.ok(wash, "the token file no longer declares the front-door wash");
+  for (const m of wash[1].matchAll(/#[0-9A-Fa-f]{6}\b/g)) palette.add(m[0].toUpperCase());
   const hex = (r, g, b) => `#${[r, g, b].map((n) => Number(n).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
   const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
   const used = [
@@ -190,4 +195,31 @@ test("every colour on the page is a value of the product's recorded palette (POS
   assert.ok(used.length > 20, "the sheet's colours were not read");
   const strays = [...new Set(used.filter((c) => !palette.has(c)))];
   assert.deepEqual(strays, [], `colours not in the palette: ${strays.join(", ")}`);
+});
+
+test("signed out, the page wears the product's front-door wash, and its two message lines sit on a surface of their own", () => {
+  const tokens = fs.readFileSync(path.join(ROOT, "..", "web", "tailwind.config.ts"), "utf8");
+  const wash = /"front-door":\s*"(linear-gradient\([^)]*\))"/.exec(tokens);
+  assert.ok(wash, "the token file no longer declares the front-door wash");
+  const css = src("style.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(css.includes(`background-image: ${wash[1]}`), "the signed-out page does not wear the product's wash, stop for stop");
+  assert.match(css, /body\.front-door #error:not\(:empty\)[^{]*\{[^}]*border/, "a refusal would sit straight on the wash");
+  assert.match(css, /body\.front-door #error:not\(:empty\) \{ background: var\(--danger-surface\)/);
+  assert.match(src("app.js"), /classList\.toggle\("front-door", !inside\)/, "the wash is not switched on for the signed-out steps");
+});
+
+test("a firm's people open right under the firms, and the page moves to them (the owner's phone check, 11-12-2026 IST)", () => {
+  const html = src("index.html");
+  assert.ok(html.indexOf('id="people"') > html.indexOf('id="firms"'), "the people list is not after the firms");
+  assert.ok(html.indexOf('id="people"') < html.indexOf('id="part-purges"'), "the people list is still below the deletes waiting");
+  assert.match(src("app.js"), /\$\("people"\)\.scrollIntoView/, "pressing People does not bring the list into view");
+});
+
+test("a phone's keyboard: a confirmation sits above it and a box being typed in is moved into view", () => {
+  const css = src("style.css");
+  assert.match(css, /dialog\[open\] \{ top: var\(--vv-top, 0px\); bottom: var\(--kb-room, 0px\)/);
+  const js = src("app.js");
+  assert.match(js, /visualViewport/);
+  assert.match(js, /scrollIntoView\(\{ block: "center" \}\)/);
+  assert.match(js, /keyboard\(\);\n  show\("step-password"\)/, "the keyboard watch is not started with the page");
 });

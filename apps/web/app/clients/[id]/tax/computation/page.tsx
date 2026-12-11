@@ -1544,14 +1544,14 @@ export default function TaxComputationPage() {
                 client's recorded entity type; a list of eligible kinds in this
                 file would be a second copy of the section. */}
             <div className="space-y-3 border-t border-ps-border pt-3">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <label className="text-2xs font-semibold text-ps-body whitespace-nowrap">
                   Presumptive scheme
                 </label>
                 <select aria-label="Presumptive scheme" value={presumptiveScheme}
                   onChange={e => { setPresumptiveScheme(e.target.value);
                                    setPresResult(null); setPresError(null); }}
-                  className="text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                  className="min-w-0 max-w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
                   <option value="">None — books of account</option>
                   <option value="44ad">§44AD — eligible business</option>
                   <option value="44ada">§44ADA — specified profession</option>

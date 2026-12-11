@@ -15,6 +15,13 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0r. 11 DECEMBER 2026 (IST): your look on the phone, and what is still yours
+
+1. **Your fourteen points are written down** (the phone item POST-B-280, the reports item POST-A-681 and three new ones); the first batch of fixes is the keyboard, the locked phone, the cut-off boxes, the platform site's sign-in and People, and the GST screen.
+2. **Your decisions:** every report opens inside Reports to be read and its section is where it is filed or worked (POST-A-681); five more reports join, the ones the product already works out are listed, and a sales register, a purchase register, a cost-centre profit and loss and an e-way bill register are built (POST-A-681); not a free report builder but "Shape this report" with "My reports" (POST-A-707, your option 1).
+3. **For the lawyer, added to the lawyer group:** how much of a person who has worked in a firm's books the platform administrator may erase, given that the edit log must keep who made each change (Companies (Accounts) Rules 2014, Rule 3(1) proviso) and the data protection law gives a right to erasure (POST-A-705). A member who never joined is removed without waiting.
+4. **The two portals:** the demo firm gets a client contact and an employee sign-in so you can check both on your phone (POST-A-706), which is also what POST-C-222 needs.
+
 ## 0q. 9 DECEMBER 2026 (IST): your phone decisions, and what is still yours
 
 1. **Your decisions, each written on its ledger line:** (a) the late morning mails: the $7-a-month Render plan ends them, and you will say when (POST-B-355, now in the money group); (b) the whole-firm data export: build it (POST-A-205, which absorbed POST-B-269; one client's records can already be downloaded); (c) reminders to clients by email, by hand and automatic, automatic only once a firm sets and switches on its own rules, in the firm's name, logged, with one switch to stop them; who answers for them goes into the Terms (POST-B-322); (d) close the old filed returns still shown overdue, demo data only (POST-B-341); (e) the weekly CA's-eye review is stopped (POST-B-354); (f) eSign waits for the filing registrations (POST-B-031); (g) the e-invoice sandbox waits until a GSTIN is available, since you hold none (POST-B-112).

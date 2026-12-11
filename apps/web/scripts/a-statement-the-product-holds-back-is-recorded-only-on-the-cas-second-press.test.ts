@@ -192,7 +192,8 @@ test("the firm-level page's question does not outlive what it asked about: it is
   assert.match(page, /<RecordAnywayAsk sentence=\{heldBack\.sentence\} what="filed" busy=\{filing\}/, "the filing question does not say it is busy while the request is out");
   // the dialog grew by a question: on a short screen its buttons would leave the page if it did not scroll
   // …which the shared Modal does for every dialog (its panel is bounded by the window and scrolls, with the buttons in a footer that stays in view).
-  assert.match(code("components/ui/modal.tsx"), /max-h-\[90vh\] overflow-y-auto/, "the shared dialog does not scroll on a short screen");
+  // …and, since 11-12-2026, bounded by the part of the screen above a phone's keyboard as well (lib/layout/keyboardRoom).
+  assert.match(code("components/ui/modal.tsx"), /max-h-\[min\(90vh,100%\)\] overflow-y-auto/, "the shared dialog does not scroll on a short screen");
   assert.match(page, /footer=\{<>\s*<button onClick=\{\(\) => setShowFiledModal\(false\)\} disabled=\{filing\}/, "the Mark as Filed dialog's buttons are not in the footer that stays in view");
 });
 

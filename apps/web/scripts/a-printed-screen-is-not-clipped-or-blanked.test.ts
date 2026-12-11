@@ -226,6 +226,7 @@ const NOT_CHROME: Record<string, string> = {
   WorkspaceProvider: "context provider, draws nothing",
   ClientNavProvider: "context provider, draws nothing",
   MonitoringInit: "starts error reporting, renders nothing",
+  KeyboardRoom: "watches a phone's keyboard and writes two CSS variables, renders nothing (11-12-2026)",
   AppShell: "chooses a shell",
   WorkspaceShell: "the frame: held by the class-list rule above",
   ClientShell: "the frame: held by the class-list rule above",
