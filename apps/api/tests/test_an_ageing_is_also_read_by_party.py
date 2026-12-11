@@ -7,13 +7,10 @@ from __future__ import annotations
 
 import pytest
 
-import routers.purchase_bills as pb
-import routers.purchase_payments as pp
-import routers.vendors as ve
 from domain.reporting.party_ageing import by_party
 from domain.reporting.party_advances import BUCKET_KEYS
 from services.vendor_statement_service import vendor_statement_service
-from tests.test_an_advance_is_on_the_ageing_report import CALLER, FIRM, _received_bill, _setup
+from tests.test_an_advance_is_on_the_ageing_report import FIRM, _received_bill, _setup
 
 
 def _row(pid, name, bucket, amount):
