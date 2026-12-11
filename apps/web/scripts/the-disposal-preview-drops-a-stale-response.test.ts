@@ -23,7 +23,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const PAGE_FILE = "app/clients/[id]/fixed-assets/page.tsx";
+const PAGE_FILE = "components/fixed-assets/FixedAssetsWorkspace.tsx";
 const src = fs.readFileSync(path.join(ROOT, PAGE_FILE), "utf8");
 const code = src
   .replace(/\/\*[\s\S]*?\*\//g, "")

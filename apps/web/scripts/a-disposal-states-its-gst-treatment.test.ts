@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const SCREEN = "app/clients/[id]/fixed-assets/page.tsx";
+const SCREEN = "components/fixed-assets/FixedAssetsWorkspace.tsx";
 
 function code(rel: string): string {
   return fs.readFileSync(path.join(WEB, rel), "utf8")

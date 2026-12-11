@@ -103,7 +103,7 @@ test("a dialog moves focus to the first control a person can focus, not to a hid
 });
 
 test("the fixed-asset drawers ignore Escape, the backdrop and Cancel while a save is in flight", () => {
-  const src = read("app/clients/[id]/fixed-assets/page.tsx");
+  const src = read("components/fixed-assets/FixedAssetsWorkspace.tsx");
   const leaves = src.match(/const leave = async \(\) => \{[^\n]*\n/g) ?? [];
   assert.equal(leaves.length, 2, "both drawers define leave");
   for (const l of leaves) assert.match(l, /if \(submittingRef\.current\) return;/, `a drawer's leave does not hold while saving: ${l.trim()}`);

@@ -118,7 +118,7 @@ test("every screen this was found on builds its list from a helper", () => {
   const FY_SCREENS = [
     "app/tds/returns/page.tsx", "components/accounting/BudgetVsActuals.tsx",
     "components/tax/Form26ASRecon.tsx", "app/clients/[id]/tax/filing/page.tsx",
-    "app/clients/[id]/year-end/page.tsx", "app/clients/[id]/year-end/xbrl/page.tsx",
+    "components/year-end/YearEndEngagements.tsx", "app/clients/[id]/year-end/xbrl/page.tsx",
     "app/migration/page.tsx", "app/tds/page.tsx", "app/income-tax/page.tsx",
     "components/tax/AdvanceTaxTracker.tsx", "components/tax/TaxAuditTracker.tsx",
     "components/tax/Section32Depreciation.tsx", "app/documents/page.tsx",

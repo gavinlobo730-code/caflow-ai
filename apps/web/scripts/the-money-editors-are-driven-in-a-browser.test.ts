@@ -294,7 +294,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/AdvanceTaxTracker.tsx": ["[Instalment ${n} paid on]", "#sa-deposit-date", "#at-furnished-on"],
   // The second slice (4-11-2026).
   "components/compliance/MarkFiledModal.tsx": ["#mark-filed-date"],
-  "app/clients/[id]/fixed-assets/page.tsx": ["[Purchase date]", "[Disposal date]"],
+  "components/fixed-assets/FixedAssetsWorkspace.tsx": ["[Purchase date]", "[Disposal date]"],
   "app/accounting/retainer/page.tsx": ["#retainer-next"],
   "components/payroll/DisburseModal.tsx": ["#disburse-date"],
   "components/accounting/OpeningBalancesTab.tsx": ["#opening-doc-date", "#opening-doc-due"],

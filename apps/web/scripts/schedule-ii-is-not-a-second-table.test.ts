@@ -28,7 +28,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const PAGE = path.join(import.meta.dirname, "..", "app/clients/[id]/fixed-assets/page.tsx");
+const PAGE = path.join(import.meta.dirname, "..", "components/fixed-assets/FixedAssetsWorkspace.tsx");
 const raw = () => fs.readFileSync(PAGE, "utf8");
 
 /** The page with comments stripped.

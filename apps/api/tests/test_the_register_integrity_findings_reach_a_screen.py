@@ -35,7 +35,7 @@ import pathlib
 import re
 
 WEB = pathlib.Path(__file__).resolve().parents[2] / "web"
-SCREEN = WEB / "app" / "clients" / "[id]" / "fixed-assets" / "page.tsx"
+SCREEN = WEB / "components" / "fixed-assets" / "FixedAssetsWorkspace.tsx"
 ROUTER = pathlib.Path(__file__).resolve().parents[1] / "routers" / "fixed_assets.py"
 
 

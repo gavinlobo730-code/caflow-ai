@@ -26,7 +26,7 @@ import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const TAB = path.join(WEB, "components/fixed-assets/CwipTab.tsx");
-const PAGE = path.join(WEB, "app/clients/[id]/fixed-assets/page.tsx");
+const PAGE = path.join(WEB, "components/fixed-assets/FixedAssetsWorkspace.tsx");
 
 function withoutComments(src: string): string {
   return src

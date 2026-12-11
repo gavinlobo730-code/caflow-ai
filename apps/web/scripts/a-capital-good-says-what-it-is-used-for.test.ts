@@ -30,7 +30,7 @@ const code = (src: string) =>
      .replace(/\/\*[\s\S]*?\*\//g, " ")
      .replace(/^\s*\/\/.*$/gm, " ");
 
-const ASSETS = code(read("app/clients/[id]/fixed-assets/page.tsx"));
+const ASSETS = code(read("components/fixed-assets/FixedAssetsWorkspace.tsx"));
 const GSTR3B = code(read("app/gst/gstr3b/page.tsx"));
 const DATA = code(read("lib/data/gst.ts"));
 

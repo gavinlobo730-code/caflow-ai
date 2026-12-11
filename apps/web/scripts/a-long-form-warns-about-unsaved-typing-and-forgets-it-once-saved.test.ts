@@ -83,7 +83,7 @@ const FORMS: { file: string; components: string[] }[] = [
   { file: "components/journal/JournalEditor.tsx", components: ["JournalEditor"] },
   { file: "components/purchases/PurchaseBillEditor.tsx", components: ["PurchaseBillEditor"] },
   { file: "components/payroll/EmployeeDrawer.tsx", components: ["EmployeeDrawer"] },
-  { file: "app/clients/[id]/fixed-assets/page.tsx", components: ["AddAssetDrawer", "CorrectAssetDrawer"] },
+  { file: "components/fixed-assets/FixedAssetsWorkspace.tsx", components: ["AddAssetDrawer", "CorrectAssetDrawer"] },
   { file: "app/onboarding/page.tsx", components: ["OnboardingPage"] },
 ];
 
@@ -120,8 +120,8 @@ for (const form of FORMS) {
  *  Cancel, Save and what it hands the sheet. */
 const DRAWERS: { file: string; component: string; minHandlers: number }[] = [
   { file: "components/payroll/EmployeeDrawer.tsx", component: "EmployeeDrawer", minHandlers: 2 },
-  { file: "app/clients/[id]/fixed-assets/page.tsx", component: "AddAssetDrawer", minHandlers: 3 },
-  { file: "app/clients/[id]/fixed-assets/page.tsx", component: "CorrectAssetDrawer", minHandlers: 2 },
+  { file: "components/fixed-assets/FixedAssetsWorkspace.tsx", component: "AddAssetDrawer", minHandlers: 3 },
+  { file: "components/fixed-assets/FixedAssetsWorkspace.tsx", component: "CorrectAssetDrawer", minHandlers: 2 },
 ];
 
 /** Handler-valued JSX attributes and listener registrations that run on a
@@ -280,7 +280,7 @@ test("no field a person types into is left out of its section's dirty baseline",
 });
 
 test("the asset drawers watch everything except what the category list fills in", () => {
-  const fns = functionsIn(parse("app/clients/[id]/fixed-assets/page.tsx"));
+  const fns = functionsIn(parse("components/fixed-assets/FixedAssetsWorkspace.tsx"));
   const add = fns.get("AddAssetDrawer") as ts.FunctionDeclaration;
   const call = callsTo(add, "useDirtyFields")[0];
   const [arg] = call.arguments;
@@ -296,7 +296,7 @@ test("the asset drawers watch everything except what the category list fills in"
   // …and each of them really is filled by `applyClass`, not typed. If a key is
   // removed from that function it no longer belongs in the exclusion.
   const apply = /const applyClass = useCallback\(([\s\S]*?)\}, \[\]\);/.exec(
-    readFileSync(join(WEB, "app/clients/[id]/fixed-assets/page.tsx"), "utf8"))?.[1] ?? "";
+    readFileSync(join(WEB, "components/fixed-assets/FixedAssetsWorkspace.tsx"), "utf8"))?.[1] ?? "";
   for (const k of left) assert.match(apply, new RegExp(`\\b${k}\\b`), `${k} is not set by applyClass`);
 });
 

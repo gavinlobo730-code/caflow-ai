@@ -23,7 +23,8 @@ test("the engagement list formats Created through the shared date helper", () =>
   // date on this list of screens goes through `formatDate` (day: "2-digit",
   // month: "short", year: "numeric"), which is what makes "15 Sep 2026"
   // consistent regardless of which month or day it lands on.
-  const src = read(`${DIR}/page.tsx`);
+  // The list moved to a component the page re-exports, so Reports can draw it to read (11-12-2026, IST).
+  const src = read("components/year-end/YearEndEngagements.tsx");
   assert.match(src, /import \{ formatDate \} from "@\/lib\/services\/formatting";/,
     "the engagement list no longer imports the shared date formatter");
   assert.match(src, /Created \{formatDate\(eng\.created_at\)\}/,

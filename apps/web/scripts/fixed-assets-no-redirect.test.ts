@@ -26,7 +26,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const API = path.join(WEB, "..", "api");
 
-const PAGE = path.join(WEB, "app/clients/[id]/fixed-assets/page.tsx");
+const PAGE = path.join(WEB, "components/fixed-assets/FixedAssetsWorkspace.tsx");
 const ROUTER = path.join(API, "routers/fixed_assets.py");
 
 test("the backend still declares the collection route with no trailing slash", () => {

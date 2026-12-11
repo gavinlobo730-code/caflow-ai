@@ -119,7 +119,7 @@ test("the capital-gains exemption working needs its three lists", () => {
 });
 
 test("a fixed-asset category with no classes keeps its place with an empty list, and a payload that is not a list is no categories", () => {
-  const src = read("app/clients/[id]/fixed-assets/page.tsx");
+  const src = read("components/fixed-assets/FixedAssetsWorkspace.tsx");
   assert.match(src, /arrayOrEmpty<AssetCategory>\(\s*j\.data\s*\)/);
   assert.match(src, /classes:\s*arrayOrEmpty\(\s*c\.classes\s*\)/);
   const at = src.indexOf("/api/fixed-assets/categories");

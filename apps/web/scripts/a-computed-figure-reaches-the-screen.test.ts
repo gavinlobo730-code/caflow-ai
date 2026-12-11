@@ -58,7 +58,7 @@ test("the tax computation tab says what it did with exempt income", () => {
 });
 
 test("a disposal says whether part-month depreciation went uncharged", () => {
-  const page = code("app/clients/[id]/fixed-assets/page.tsx");
+  const page = code("components/fixed-assets/FixedAssetsWorkspace.tsx");
   assert.match(page, /part_month_depreciation_not_charged/,
     "the server computes this so the CA is told the gain is a whole month " +
     "short — depreciation posts whole months, Schedule II Note 3 making the " +

@@ -35,7 +35,7 @@ const read = (...p: string[]) =>
 
 const screen = read("components", "fixed-assets", "OpeningRegisterImport.tsx");
 const lib = read("lib", "fixedAssets", "openingRegister.ts");
-const page = read("app", "clients", "[id]", "fixed-assets", "page.tsx");
+const page = read("components", "fixed-assets", "FixedAssetsWorkspace.tsx");
 
 test("the screen takes the one import door and nothing heavier", () => {
   assert.match(screen, /import CsvImportModal from "@\/components\/LazyCsvImportModal";/);
