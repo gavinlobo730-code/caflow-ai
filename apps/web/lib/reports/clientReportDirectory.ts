@@ -69,6 +69,10 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "day-book", title: "Day Book", desc: "Every posted entry, day by day", href: "reports?report=day-book",
         keywords: "daybook vouchers" },
+      { id: "sales-register", title: "Sales register", desc: "The year's invoices by month and by customer, with the tax on each",
+        href: "reports?report=sales-register", keywords: "sales book outward supplies month wise party wise customer wise" },
+      { id: "purchase-register", title: "Purchase register", desc: "The year's bills by month and by supplier, with the tax on each",
+        href: "reports?report=purchase-register", keywords: "purchase book inward supplies month wise party wise supplier wise vendor" },
       { id: "ledger", title: "Ledger of an account", desc: "Every entry to one account over a range of dates, with its running balance",
         href: "reports?report=ledger", keywords: "general ledger account statement gl ledger account" },
       { id: "journal", title: "Journal", desc: "Entries written by hand; entries the product posts are on the Day Book",

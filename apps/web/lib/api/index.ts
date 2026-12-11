@@ -2673,6 +2673,23 @@ export type AgeingPayablesTable = AgeingTable & {
   unclassified_vendors: { vendor_id: string | null; vendor_name: string; outstanding_paise: number }[];
 };
 
+/** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
+export type DocumentRegisterRow = {
+  documents: number; taxable_paise: number; cgst_paise: number; sgst_paise: number; igst_paise: number; cess_paise: number;
+  total_paise: number;
+};
+export type DocumentRegister = {
+  kind: "sales" | "purchases";
+  financial_year: string;
+  from: string;
+  to: string;
+  by_month: (DocumentRegisterRow & { month: string })[];
+  by_party: (DocumentRegisterRow & { party_id: string | null; party_name: string | null })[];
+  totals: DocumentRegisterRow;
+  /** Which documents are in it and which are not, in the server's words. */
+  covers: string;
+};
+
 export type AgeingSchedule = {
   as_of: string;
   division: string;
@@ -5858,6 +5875,12 @@ export const api = {
      * tables have DIFFERENT columns, so read them off `buckets` rather than
      * assuming one shape.
      */
+    /** A client's sales register (its invoices) or purchase register (its bills) for a financial year, summed by the server per
+     *  month, per customer or supplier and in all (POST-A-681, migration 820). */
+    documentRegister: (kind: "sales" | "purchases", clientId: string, fy: string) => {
+      const q = new URLSearchParams({ client_id: clientId, fy });
+      return request<ApiResp<DocumentRegister>>(`/api/accounting/registers/${kind}?${q}`);
+    },
     scheduleIiiAgeing: (clientId: string, asOf?: string) => {
       const q = new URLSearchParams({ client_id: clientId });
       if (asOf) q.set("as_of", asOf);

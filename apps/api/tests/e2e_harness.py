@@ -591,6 +591,15 @@ class _Rpc:
             raise Exception(f"FakeDB: unsupported rpc {self.fn!r}")
         return _Result(handler())
 
+    def _fn_document_register(self):
+        """Mirror migration 820 with its own twin: one firm's, one client's invoices or bills, summed per month, per party and
+        in all (`tests/test_document_register_parity_pg.py` holds the twin to the SQL)."""
+        from domain.reporting.document_register import register
+        p = self.params
+        table = "client_sales_invoices" if p["p_kind"] == "sales" else "purchase_bills"
+        rows = [r for r in self.db.rows(table) if r.get("firm_id") == p["p_firm"] and r.get("client_id") == p["p_client"]]
+        return register(rows, p["p_kind"], p["p_from"], p["p_to"])
+
     def _fn_replace_draft_document_lines(self):
         """Mirror migration 560, as migration 625 restated it: the header is looked up for the firm and must be a draft, the old lines go and the new ones are
         stored with the document's own id as their foreign key (trivially atomic in memory). The two refusals carry the words
