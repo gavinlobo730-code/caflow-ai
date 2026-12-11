@@ -151,6 +151,34 @@ def _validate(data: dict, lines: list[dict]) -> None:
             detail=f"Template does not balance: debit {rupee_text(debit)} != credit {rupee_text(credit)}.")
 
 
+def _assert_accounts_are_the_clients(firm_id: str, client_id: str, lines: list[dict], db=None) -> None:
+    """Every line names an account of this firm that is the template's own client's or firm-level (POST-A-704).
+
+    The database refuses a journal line whose account belongs to another client (migration 360's trigger on
+    `journal_lines`), so a template naming one was accepted here and then failed every time it fell due, and the CA learnt
+    of it only from the failed generation. The same question is asked at save, by the rule the trigger applies, in a
+    sentence naming the line. An account that is not this firm's at all is the same refusal: it is not one to choose.
+    In mock mode there is no chart to ask and no trigger to refuse a line, so nothing is refused here either.
+    """
+    if _USE_MOCK and db is None:
+        return
+    from core.db_paging import fetch_all_in
+    wanted = sorted({str(ln.get("account_id")).strip() for ln in lines if ln.get("account_id")})
+    if not wanted:
+        return
+    rows = fetch_all_in(
+        lambda: (db_provider.privileged_for(db or _db()).table("chart_of_accounts").select("id, client_id")
+                 .eq("firm_id", firm_id)),
+        "id", wanted, label="recurring_journal.accounts")
+    usable = {str(r["id"]) for r in rows if r.get("client_id") in (None, client_id)}
+    for i, ln in enumerate(lines, start=1):
+        if str(ln.get("account_id")).strip() not in usable:
+            raise HTTPException(
+                status_code=422,
+                detail=(f"Line {i} names an account that is not this client's or the firm's. A journal posted from this "
+                        "template would be refused, so choose one of this client's accounts."))
+
+
 # ── CRUD ─────────────────────────────────────────────────────────────────────
 
 def _line_rows(template_id: str, lines: list[dict]) -> list[dict]:
@@ -188,6 +216,7 @@ def create_template(firm_id: str, data: dict, created_by: Optional[str] = None,
                     db=None) -> dict:
     lines = list(data.get("lines") or [])
     _validate(data, lines)
+    _assert_accounts_are_the_clients(firm_id, data["client_id"], lines, db)
     start = str(data["start_date"])[:10]
     # The first occurrence is the start date itself, which is what
     # `next_occurrence(..., after=None)` answers. A caller may pin a later one.
@@ -243,6 +272,7 @@ def update_template(firm_id: str, template_id: str, data: dict, db=None) -> Opti
         merged["end_date"] = None
     lines = list(data["lines"]) if data.get("lines") is not None else list(existing.get("lines") or [])
     _validate(merged, lines)
+    _assert_accounts_are_the_clients(firm_id, merged["client_id"], lines, db)
 
     fields = {k: merged[k] for k in
               ("name", "frequency", "day_of_month", "narration",
