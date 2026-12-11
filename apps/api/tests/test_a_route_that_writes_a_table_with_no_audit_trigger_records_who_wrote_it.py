@@ -432,6 +432,7 @@ def _sources() -> dict[str, str]:
 
 #: {(router, route function): (reason, why)}. Filled by reading each route; every reason is one of REASONS and says WHY in words.
 EXEMPT: dict[tuple[str, str], tuple[str, str]] = {
+    ("assistant", "assistant"): ("own_log", "A turn of the person's own chat with the AI inside a client's workspace (POST-A-677): each message row names its conversation, whose row names the person (user_id) and when it began, and each message carries when it was written, so an audit row would say the same thing twice."),
     ("debit_notes", "create_debit_note_keyed"): ("own_log", "The only table it writes without a trigger is the key of the save (idempotent_requests: the firm, the member and when, kept 48 hours); the note itself is written to a table the audit trigger covers (POST-A-620)."),
     ("purchase_credit_notes", "create_purchase_credit_note_keyed"): ("own_log", "The only table it writes without a trigger is the key of the save (idempotent_requests: the firm, the member and when, kept 48 hours); the note itself is written to a table the audit trigger covers (POST-A-620)."),
     ("sales_debit_notes", "create_sales_debit_note_keyed"): ("own_log", "The only table it writes without a trigger is the key of the save (idempotent_requests: the firm, the member and when, kept 48 hours); the note itself is written to a table the audit trigger covers (POST-A-620)."),

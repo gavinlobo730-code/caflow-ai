@@ -5635,7 +5635,8 @@ export const api = {
       request<ApiResp<{ plan: { id: string } }>>("/api/income-tax/tax-planning", { method: "PUT", body: JSON.stringify(body) }),
   },
   assistant: {
-    ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string }) =>
+    /** With a client, the chat is kept on the server (POST-A-677): pass its `conversation_id`, or none to start one. */
+    ask: (body: { question: string; conversation_history?: unknown[]; client_id?: string; conversation_id?: string }) =>
       request("/api/assistant", { method: "POST", body: JSON.stringify(body) }),
   },
   insights: {

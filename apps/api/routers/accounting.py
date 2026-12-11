@@ -11,7 +11,7 @@ from models.common import api_response
 from models.accounting import AccountIn, AccountUpdateIn, JournalEntryIn, JournalEntryUpdateIn, JournalReversalIn
 from domain.accounting import journal_source as JS
 from domain.accounting_service import accounting_service
-from domain.reporting import ReportingService, SupabaseLedgerSource, mock_ledger_source
+from domain.reporting import ReportingService
 from domain.reporting.cash_book import (
     explain_negative, first_negative_day, is_cash_account,
 )
@@ -62,11 +62,8 @@ def _reporting_service(current_user: Optional[dict] = None) -> ReportingService:
     `current_user` is optional only so a non-request caller (a job, a service)
     can build an unscoped engine deliberately; every route below passes it.
     """
-    allowed = effective_client_ids(current_user) if current_user else None
-    if os.environ.get("SUPABASE_URL"):
-        from core.supabase_client import get_supabase
-        return ReportingService(SupabaseLedgerSource(get_supabase(), allowed))
-    return ReportingService(mock_ledger_source(allowed))
+    from services.reporting_engine import scoped_reporting_service
+    return scoped_reporting_service(current_user)
 
 
 

@@ -2,6 +2,9 @@
 
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { ClientAiChat } from "@/components/ai/ClientAiChat";
 import { Sparkles, AlertTriangle, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { SkeletonText, LoadingRegion } from "@/components/ui/skeleton";
@@ -18,7 +21,28 @@ interface AiInsight {
   created_at: string;
 }
 
-export default function AiInsightsPage() {
+/**
+ * The client's AI section (POST-A-677): "Ask the AI" is the AI inside this client's workspace, reading this client's data
+ * only, with its chats kept on the server; "Insights" is the rule-based list that was here before, and stays rule-based and
+ * said so. Which is open is in the address (`?view=insights`), the route itself being unchanged (decision D10).
+ */
+export default function ClientAiPage() {
+  const { clientId } = useClientNav();
+  const view = useSearchParams().get("view") === "insights" ? "insights" : "ask";
+  const tab = (on: boolean) =>
+    `-mb-px border-b-2 px-3 py-2 text-sm font-medium ${on ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-ink"}`;
+  return (
+    <div className="p-4 sm:p-6 max-w-6xl mx-auto space-y-4">
+      <nav aria-label="AI and insights" className="flex gap-1 border-b border-ps-border">
+        <Link href="?" replace scroll={false} aria-current={view === "ask" ? "page" : undefined} className={tab(view === "ask")}>Ask the AI</Link>
+        <Link href="?view=insights" replace scroll={false} aria-current={view === "insights" ? "page" : undefined} className={tab(view === "insights")}>Insights (rule-based)</Link>
+      </nav>
+      {view === "ask" ? <ClientAiChat clientId={clientId} /> : <RuleBasedInsights />}
+    </div>
+  );
+}
+
+function RuleBasedInsights() {
   const { clientId } = useClientNav();
   const [insights, setInsights] = useState<AiInsight[]>([]);
   const [loading, setLoading] = useState(true);
@@ -104,7 +128,7 @@ export default function AiInsightsPage() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-4xl mx-auto space-y-4">
+    <div className="max-w-4xl mx-auto space-y-4">
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-3">

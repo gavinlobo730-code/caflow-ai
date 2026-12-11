@@ -253,7 +253,7 @@ export const SCREENS: Screen[] = [
   client("tasks", "Tasks", "Client", ["to do", "checklist"]),
   client("instructions", "Instructions", "Client", ["standing instructions", "notes"]),
   client("health", "Health", "Client", ["score", "risk"]),
-  client("ai-insights", "Insights", "Client", ["insights", "anomalies", "ai insights", "rule-based"]),
+  client("ai-insights", "AI", "Client", ["ai", "ask the ai", "assistant", "chat", "profit", "insights", "rule-based"]),
   client("knowledge", "Knowledge", "Client", ["notes", "articles"]),
   client("lifecycle", "Lifecycle", "Client", ["stage", "onboarding status"]),
   client("portal", "Portal", "Client", ["client portal", "sharing"]),

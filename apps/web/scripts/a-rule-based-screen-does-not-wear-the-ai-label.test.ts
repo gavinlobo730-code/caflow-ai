@@ -49,8 +49,11 @@ test("the client Insights tab is not called AI anywhere a user reads it", () => 
     const src = code(rel);
     assert.ok(!/\bAI Insights\b|\bAI insights\b/.test(src), `${rel} still says "AI insights"`);
   }
-  assert.ok(!/client\("ai-insights", "AI/.test(code("lib/navigation/screens.ts")),
-    "the navigation entry for the client Insights tab is labelled AI");
+  // The client section is called "AI" since POST-A-677 because its first tab IS a model (the AI inside the client's
+  // workspace); the rule-based list is the second tab, and its own name does not begin with AI.
+  const page = code("app/clients/[id]/ai-insights/page.tsx");
+  assert.match(page, />Insights \(rule-based\)</, "the rule-based tab says what it is");
+  assert.match(page, /view === "ask" \? <ClientAiChat/, "the section's first tab is the model chat that earns its AI name");
 });
 
 test("the client Insights tab says it is rule-based", () => {
@@ -71,4 +74,5 @@ test("the screens where a model DOES work keep the label", () => {
   // a model; the label is true there.
   assert.ok(/AI Copilot/.test(read("app/copilot/page.tsx")));
   assert.ok(/AI Assistant/.test(read("components/panels/AIPanel.tsx")));
+  assert.ok(/label: "AI"/.test(read("lib/workspace/ClientNavContext.tsx")), "the client's AI section keeps the AI name");
 });

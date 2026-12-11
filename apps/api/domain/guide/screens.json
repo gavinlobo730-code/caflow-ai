@@ -1260,12 +1260,15 @@
  },
  {
   "id": "client:ai-insights",
-  "name": "Insights",
+  "name": "AI",
   "section": "Client",
   "words": [
+   "ai",
+   "ask the ai",
+   "assistant",
+   "chat",
+   "profit",
    "insights",
-   "anomalies",
-   "ai insights",
    "rule-based"
   ]
  },

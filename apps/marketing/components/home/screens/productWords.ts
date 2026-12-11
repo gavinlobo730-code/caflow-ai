@@ -96,7 +96,7 @@ export const CLIENT_MODULES: readonly ClientModule[] = [
   { id: "documents", label: "Documents" },
   { id: "tasks", label: "Tasks" },
   { id: "portal", label: "Portal" },
-  { id: "ai-insights", label: "Insights" },
+  { id: "ai-insights", label: "AI" },
   { id: "lifecycle", label: "Lifecycle" },
   { id: "relationships", label: "Related Parties" },
   { id: "health", label: "Health" },

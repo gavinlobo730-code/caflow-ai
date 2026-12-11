@@ -4,6 +4,8 @@ Endpoints: conversations, messages, intelligence, executive dashboard.
 (The recommendations, actions and summaries routes were deleted — see the note at
 the foot of this file.)
 """
+from typing import Annotated, Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from models.ai_copilot import (
@@ -68,11 +70,16 @@ def _assert_message_scope(current_user: dict, message_id: str) -> dict:
 def list_conversations(
     is_archived: bool = False,
     limit: int = Query(30, le=100),
+    context_id: Annotated[Optional[str], Query(max_length=64, description="Only the chats about this client (POST-A-677)")] = None,
     current_user: dict = Depends(rbac("task", "read")),
 ):
     firm_id = current_user["firm_id"]
     user_id = current_user.get("auth_user_id", "user-dev")
-    convs = _repo().list_conversations(firm_id, user_id, is_archived=is_archived, limit=limit)
+    if context_id is not None:
+        assert_client_access(current_user, context_id)
+    # The client filter is passed only when asked for, so the plain list calls the repository as it always did.
+    only = {"context_id": context_id} if context_id is not None else {}
+    convs = _repo().list_conversations(firm_id, user_id, is_archived=is_archived, limit=limit, **only)
     # M2: already scoped to the caller's own conversations (user_id), but a
     # conversation's context_id could name a client the caller was later
     # unassigned from — narrow the same way any other client-bearing list is.
