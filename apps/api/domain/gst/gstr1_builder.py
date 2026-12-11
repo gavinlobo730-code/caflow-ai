@@ -992,7 +992,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             period_start=period_start,
         )
         turnover_unknown = turnover_unknown or requirement.turnover_unknown
-        tab = (("b2b" if inv.gst_invoice_category in _TABLE_12_B2B_TAB else "b2c") if split else None)
+        tab = _table_12_tab(inv, split)
         if inv.lines:
             for line in inv.lines:
                 # CHECKED BEFORE THE SKIP. A line with no HSN at all is exactly
@@ -1024,16 +1024,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                 code = (line.hsn_sac_code or "").strip()
                 if not code:
                     continue
-                rate = _table_12_rate(line.gst_rate) if rate_wise else None
-                if rate_wise and rate not in TABLE_12_RATES:
-                    rate_gaps.append({
-                        "kind": GAP_HSN_RATE_NOT_ACCEPTED,
-                        "reference_no": inv.reference_no,
-                        "hsn_sc": code,
-                        "reason": (f"HSN {code} is supplied at {rate}% on this document, which is not a rate the portal "
-                                   f"takes in Table 12 ({', '.join(str(r) for r in TABLE_12_RATES)}). The row is filed as "
-                                   f"recorded; correct the line's GST rate if it is wrong."),
-                    })
+                rate = _table_12_line_rate(line, inv.reference_no, code, rate_wise, rate_gaps)
                 key = (tab, code, rate)
                 if key not in by_hsn:
                     by_hsn[key] = {
@@ -1080,16 +1071,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                         f"Table 12 reports it under the placeholder 'OTH'."),
                 })
             code = "OTH"
-            if rate_wise:
-                # A document with no lines has no rate of its own to state, and a rate-wise row needs one: said, and
-                # the row filed without it rather than with a rate worked out of its totals.
-                rate_gaps.append({
-                    "kind": GAP_HSN_RATE_NOT_ACCEPTED,
-                    "reference_no": inv.reference_no,
-                    "hsn_sc": "",
-                    "reason": ("This document carries no line detail, so Table 12 cannot state the rate its row needs "
-                               "from the May 2021 period. Record its lines before filing."),
-                })
+            rate_gaps.extend(_no_lines_rate_gap(inv.reference_no, rate_wise))
             key = (tab, code, None)
             if key not in by_hsn:
                 by_hsn[key] = {"desc": "Other", "uqc": "OTH", "qty": 0.0,
@@ -1182,10 +1164,52 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
             "hsn_sc": "",
             "reason": hsn_digits.TURNOVER_NOT_RECORDED,
         })
-    if split and rows:
-        digit_gaps.append({"kind": GAP_HSN_DESC_IS_THE_LINES, "reference_no": "", "hsn_sc": "",
-                           "reason": HSN_DESC_IS_THE_LINES_REASON})
-    return rows, uqc_gaps + rate_gaps + digit_gaps
+    return rows, uqc_gaps + rate_gaps + digit_gaps + _table_12_desc_notice(rows, split)
+
+
+def _table_12_tab(inv: InvoiceForGSTR1, split: bool) -> Optional[str]:
+    """The tab a document's rows go in from the May 2025 period (POST-A-602), or None before it."""
+    if not split:
+        return None
+    return "b2b" if inv.gst_invoice_category in _TABLE_12_B2B_TAB else "b2c"
+
+
+def _table_12_line_rate(line, reference_no: str, code: str, rate_wise: bool, rate_gaps: list[dict]):
+    """A line's `rt` from the May 2021 period (None before), with a reported gap where the portal does not take it."""
+    if not rate_wise:
+        return None
+    rate = _table_12_rate(line.gst_rate)
+    if rate not in TABLE_12_RATES:
+        rate_gaps.append({
+            "kind": GAP_HSN_RATE_NOT_ACCEPTED,
+            "reference_no": reference_no,
+            "hsn_sc": code,
+            "reason": (f"HSN {code} is supplied at {rate}% on this document, which is not a rate the portal takes in "
+                       f"Table 12 ({', '.join(str(r) for r in TABLE_12_RATES)}). The row is filed as recorded; correct "
+                       f"the line's GST rate if it is wrong."),
+        })
+    return rate
+
+
+def _no_lines_rate_gap(reference_no: str, rate_wise: bool) -> list[dict]:
+    """A document with no lines has no rate of its own to state, and a rate-wise row needs one: said, and the row filed
+    without it rather than with a rate worked out of its totals."""
+    if not rate_wise:
+        return []
+    return [{
+        "kind": GAP_HSN_RATE_NOT_ACCEPTED,
+        "reference_no": reference_no,
+        "hsn_sc": "",
+        "reason": ("This document carries no line detail, so Table 12 cannot state the rate its row needs from the May "
+                   "2021 period. Record its lines before filing."),
+    }]
+
+
+def _table_12_desc_notice(rows: list[dict], split: bool) -> list[dict]:
+    """Once per return with split rows: `desc` is the line's description, PracticeSync holding no GSTN HSN master."""
+    if not (split and rows):
+        return []
+    return [{"kind": GAP_HSN_DESC_IS_THE_LINES, "reference_no": "", "hsn_sc": "", "reason": HSN_DESC_IS_THE_LINES_REASON}]
 
 
 def _table_12_rate(gst_rate) -> float | int:
