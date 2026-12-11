@@ -165,6 +165,28 @@ def delete_conversation(
     return api_response(True, {"id": conversation_id, "messages_deleted": gone.get("messages_deleted", 0)})
 
 
+# ── The person's own tasks (POST-A-677) ───────────────────────────────────────
+
+def _my_tasks_for_the_chat(current_user: dict, context_type: str) -> dict:
+    """The general AI is given the caller's own open tasks; a chat about one client is not (it reads that client only)."""
+    if context_type == "client":
+        return {}
+    from services.my_tasks_service import TASK_MOVES, brief_for
+    brief, gap = brief_for(current_user, filter_by_client)
+    return {"task_brief": brief, "task_brief_gap": gap, "task_moves": TASK_MOVES}
+
+
+@router.get("/my-tasks")
+def my_tasks(current_user: dict = Depends(rbac("task", "read"))):
+    """The caller's own open tasks, numbered as the general AI is given them, with the names the AI is not given (POST-A-677).
+    Read by the screen to show the list beside the chat; a read that failed is a 503 in words, never an empty list."""
+    from services.my_tasks_service import brief_for
+    brief, gap = brief_for(current_user, filter_by_client)
+    if brief is None:
+        raise HTTPException(503, gap)
+    return api_response(True, {"tasks": brief.refs, "left_out": brief.left_out})
+
+
 # ── Messages / Chat ────────────────────────────────────────────────────────────
 
 @router.post("/conversations/{conversation_id}/messages")
@@ -183,14 +205,16 @@ async def send_message(
     # M2: a client-scoped chat may only target an authorized client; scope the
     # injected firm context to the caller's effective client set.
     assert_client_access(current_user, ctx_id)
+    context_type = payload.context_type or conv.get("context_type", "global")
     result = await _service().chat(
         firm_id=firm_id,
         user_id=current_user.get("id"),      # the INTERNAL id: chat uses it only to attribute the model call (ai_usage_events.user_id keys users.id)
         conversation_id=conversation_id,
         user_message=payload.content,
-        context_type=payload.context_type or conv.get("context_type", "global"),
+        context_type=context_type,
         context_id=ctx_id,
         allowed_client_ids=effective_client_ids(current_user),
+        **_my_tasks_for_the_chat(current_user, context_type),
     )
     return api_response(True, result)
 
@@ -239,6 +263,7 @@ async def quick_chat(
         context_type=payload.context_type or "global",
         context_id=payload.context_id,
         allowed_client_ids=effective_client_ids(current_user),
+        **_my_tasks_for_the_chat(current_user, payload.context_type or "global"),
     )
     return api_response(True, {**result, "conversation_id": conv["id"]})
 

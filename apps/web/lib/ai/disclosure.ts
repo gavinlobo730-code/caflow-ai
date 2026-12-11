@@ -87,10 +87,11 @@ export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
     sentence: "Your questions and this conversation are sent to an AI service outside India that does not store what it is sent. Anything shaped like a PAN or a GSTIN is replaced before it is sent; names and amounts you type are sent as written.",
   },
 
-  // domain/ai_copilot_service.py: the CA's messages and counts from the practice's own records go to Groq.
+  // domain/ai_copilot_service.py: the CA's messages, counts from the practice's own records and the CA's own open tasks go to
+  // Groq; a client's name in any of them is replaced by a placeholder first (domain/ai/my_tasks.py, POST-A-677).
   copilot: {
     providers: ["groq"],
-    sentence: "Your messages, and counts from your practice's own records, are sent to an AI service outside India that does not store what it is sent. No client name is added from our side. What you type is sent as written, except that anything shaped like a PAN or a GSTIN is replaced first.",
+    sentence: "Your messages, counts from your practice's own records and your own open tasks are sent to an AI service outside India that does not store what it is sent. A client's name, in what you type or in a task, is replaced by a placeholder before it is sent. Anything shaped like a PAN or a GSTIN is replaced too; any other name you type is sent as written.",
   },
 
   // routers/guide.py: the question and the names of the product's own screens go to Groq, which answers with screen ids only.

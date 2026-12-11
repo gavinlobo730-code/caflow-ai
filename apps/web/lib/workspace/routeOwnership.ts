@@ -121,7 +121,6 @@ export function getActiveWorkspaceForPathname(pathname: string): WorkspaceId | n
     return "team";
 
   if (
-    pathname.startsWith("/ai-assistant") ||
     pathname.startsWith("/assistant") ||
     pathname.startsWith("/risks") ||
     pathname.startsWith("/reports") ||

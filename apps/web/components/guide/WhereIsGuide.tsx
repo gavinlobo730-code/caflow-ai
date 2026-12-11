@@ -162,7 +162,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
               ? "No screen in PracticeSync matches that."
               : "The plain search found no screen with those words."}{" "}
             Try the form number or the section, for example 26Q or 43B(h). For a question about tax or law, ask{" "}
-            <Link href="/ai-assistant/" onClick={onClose} className="font-medium text-brand underline underline-offset-2">PracticeSync AI</Link>.
+            <Link href="/copilot/" onClick={onClose} className="font-medium text-brand underline underline-offset-2">PracticeSync AI</Link>.
           </p>
         )}
       </div>

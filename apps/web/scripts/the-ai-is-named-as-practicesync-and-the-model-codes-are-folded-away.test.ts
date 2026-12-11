@@ -58,6 +58,5 @@ test("the provider stays named: the card heading, the probe answer and the usage
 test("the features carry the product's name: the server's label, the page titles", () => {
   assert.match(USAGE, /f\.label \?\?/);
   assert.match(STATUS, /title="PracticeSync AI status"/);
-  assert.match(read("app", "ai-assistant", "page.tsx"), /title="PracticeSync AI Assistant"/);
-  assert.match(read("app", "copilot", "page.tsx"), /title="PracticeSync AI Copilot"/);
+  assert.match(read("app", "copilot", "page.tsx"), /title="PracticeSync AI"/);
 });

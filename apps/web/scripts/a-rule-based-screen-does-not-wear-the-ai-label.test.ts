@@ -72,7 +72,7 @@ test("the screens where a model DOES work keep the label", () => {
   // The negative control for the rule: it must not have been satisfied by
   // stripping "AI" from everything. The assistant and the copilot are chat with
   // a model; the label is true there.
-  assert.ok(/AI Copilot/.test(read("app/copilot/page.tsx")));
-  assert.ok(/AI Assistant/.test(read("components/panels/AIPanel.tsx")));
+  assert.ok(/title="PracticeSync AI"/.test(read("app/copilot/page.tsx")));
+  assert.ok(/label: "PracticeSync AI"/.test(read("components/panels/AIPanel.tsx")));
   assert.ok(/label: "AI"/.test(read("lib/workspace/ClientNavContext.tsx")), "the client's AI section keeps the AI name");
 });

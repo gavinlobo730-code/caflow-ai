@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Sparkles, ShieldAlert, BarChart3, MessageSquare, Brain, TrendingUp } from "lucide-react";
+import { Sparkles, ShieldAlert, BarChart3, Brain, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useScreenAccess } from "@/lib/access/useScreenAccess";
@@ -30,8 +30,9 @@ type AIItem = {
 };
 
 export const AI_ITEMS: readonly AIItem[] = [
-  { href: "/ai-assistant", label: "AI Assistant", icon: Sparkles },
-  { href: "/copilot", label: "AI Copilot", icon: MessageSquare },
+  // One general AI (POST-A-677): the AI Assistant page that stood beside it was retired into it. Each client has its own AI
+  // inside its workspace, which reads that client only.
+  { href: "/copilot", label: "PracticeSync AI", icon: Sparkles },
   { href: "/memory", label: "Memory & Signals", icon: Brain, requires: ["copilot", "read"] },
   { href: "/risks", label: "Risk Intelligence", icon: ShieldAlert, requires: ["risk", "read"] },
   { href: "/reports", label: "Reports", icon: BarChart3 },

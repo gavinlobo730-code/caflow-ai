@@ -260,7 +260,7 @@ def _add(into: dict, d: dict) -> None:
 #: the `feature` the gateway records with each call. A feature not listed here is shown by its key, as a code, and never
 #: given a guessed name.
 FEATURE_LABELS: dict[str, str] = {
-    "assistant": "PracticeSync AI Assistant",
+    "assistant": "PracticeSync AI inside a client",
     "firm_copilot": "PracticeSync AI Copilot",
     "invoice_extraction": "PracticeSync AI invoice reader",
     "notice_extraction": "PracticeSync AI notice reader",

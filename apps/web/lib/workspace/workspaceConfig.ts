@@ -91,7 +91,7 @@ export const WORKSPACE_CONFIGS: WorkspaceConfig[] = [
     id: "ai",
     label: "AI",
     description: "Intelligence & reports",
-    defaultRoute: "/ai-assistant",
+    defaultRoute: "/copilot",
     icon: Sparkles,
   },
   {
@@ -161,7 +161,7 @@ export const DEFAULT_WORKSPACE_ROUTES: Record<WorkspaceId, string> = {
   deadlines: "/deadlines",
   work: "/work",
   team: "/team",
-  ai: "/ai-assistant",
+  ai: "/copilot",
   accounting: "/accounting",
   payroll: "/payroll",
   relationships: "/relationships",

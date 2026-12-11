@@ -97,7 +97,7 @@ MOCK_NOTIFICATIONS: list[dict] = [
         "is_read": True,
         "client_id": "c-005",
         "user_id": "tm-001",
-        "action_url": "/ai-assistant",
+        "action_url": "/copilot",
         "created_at": (_FIXTURES_BUILT_ON - timedelta(days=15)).isoformat(),
     },
     {
@@ -145,7 +145,7 @@ MOCK_NOTIFICATIONS: list[dict] = [
         "is_read": True,
         "client_id": None,
         "user_id": "tm-001",
-        "action_url": "/ai-assistant",
+        "action_url": "/copilot",
         "created_at": (_FIXTURES_BUILT_ON - timedelta(days=1)).isoformat(),
     },
     {

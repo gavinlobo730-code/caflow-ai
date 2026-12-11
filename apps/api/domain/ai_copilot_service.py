@@ -131,7 +131,7 @@ def _get_workflow_repo():
 
 # ── System prompt ──────────────────────────────────────────────────────────────
 
-_SYSTEM_PROMPT_TEMPLATE = """You are PracticeSync AI Copilot — an expert assistant for Indian Chartered Accountants.
+_SYSTEM_PROMPT_TEMPLATE = """You are PracticeSync AI — an expert assistant for Indian Chartered Accountants.
 You have deep knowledge of:
 - Indian Income-tax Act 1961 and the Income-tax Act 2025 (in force from 01-04-2026,
   which renumbered the TDS and TCS forms and sections — see the brief below)
@@ -163,7 +163,8 @@ Key compliance dates (statutory, stable across years):
 - MCA MGT-7: 60 days from AGM; AOC-4: 30 days from AGM
 
 Rules you MUST follow:
-1. Always cite the relevant Section/Rule (e.g., "Section 50 CGST Act")
+1. When you explain a provision of law, name its Section or Rule (e.g., "Section 50 CGST Act"). Never give a
+   section as the source of a figure from the firm's own data below: those figures come from PracticeSync
 2. NEVER advise auto-submission to any government portal
 3. All monetary amounts in ₹ with clear denomination
 4. If uncertain, say so and recommend CA review
@@ -219,6 +220,9 @@ class AICopilotService:
         context_type: str = "global",
         context_id: Optional[str] = None,
         allowed_client_ids: Optional[set] = None,
+        task_brief=None,
+        task_brief_gap: Optional[str] = None,
+        task_moves: Optional[dict] = None,
     ) -> dict:
         """Process a user message and return AI response with suggestions.
 
@@ -232,17 +236,40 @@ class AICopilotService:
         the sign-in id (which is what the conversation itself is stored under)
         would be refused by the key and the row lost without a word, and a firm's
         monthly AI cap would not count the chat.
+
+        `task_brief` is the person's own open tasks (`domain.ai.my_tasks.TaskBrief`, read by the router through
+        `services.my_tasks_service`, POST-A-677), or None with `task_brief_gap` saying why they could not be read. The model is
+        given them with every client named by a token, a client's name in the question or an earlier turn is replaced the same
+        way, the reply is read back to names, and a change it proposes to a task is returned to be confirmed, never made.
+        `task_moves` is the status moves the Tasks screen allows, so a proposal is checked against the same rule.
         """
+        from domain.ai.my_tasks import TaskBrief, is_about_tasks, parse_proposal
+
         # Save user message
         self._repo.add_message(firm_id, conversation_id, "user", user_message)
+        firm_clients = self._firm_clients(firm_id) if context_type != "client" else []
+        visible = self._visible(firm_clients, allowed_client_ids, "id")
+        # Every client's name the model could meet is replaced before it leaves (POST-A-677): the question, the earlier turns
+        # replayed with it (a question sent into a client used to be replayed by the next one, its name with it) and the task
+        # titles. A client with a task on the person's list becomes its token; every other client of the firm, one the caller
+        # may not open included, becomes "a client".
+        names = task_brief if task_brief is not None else TaskBrief([], visible, ist_today())
+        everyone = TaskBrief([], firm_clients, ist_today())
+
+        def scrub(text: str) -> str:
+            return everyone.tokenise(names.tokenise(text))
 
         # A QUESTION ABOUT ONE CLIENT IS ASKED INSIDE THAT CLIENT (POST-A-646). The firm copilot's context is counts with no
         # names, so it could only answer from figures that are not the client's. Looked for among the clients the caller may
         # open, and never sent to the model: the answer is the product's own sentence, with the clients it found.
         if context_type != "client":
             from domain.ai.firm_or_client_question import ask_inside_the_client, clients_named
-            named = clients_named(user_message, self._visible_clients(firm_id, allowed_client_ids))
-            if named:
+            named = clients_named(user_message, visible)
+            # A question about the person's own tasks that names a client with a task on the list is answered here, the
+            # client matched by the server and sent as its token: that is the owner's design, the AI never seeing the name.
+            about_my_tasks = (task_brief is not None and is_about_tasks(user_message)
+                              and all(n["id"] in task_brief.tokens for n in named))
+            if named and not about_my_tasks:
                 reply = self._repo.add_message(
                     firm_id, conversation_id, "assistant", ask_inside_the_client(named), tokens_used=0,
                     metadata={"context_type": context_type, "ask_inside_client": named}, model_used="")
@@ -251,13 +278,28 @@ class AICopilotService:
 
         # Build enriched context payload from real data
         context = self._build_context(firm_id, context_type, context_id, allowed_client_ids)
+        if context_type != "client":
+            if task_brief is not None:
+                context += "\n\n" + task_brief.block()
+            elif task_brief_gap:
+                context += f"\n\nYOUR TASKS: {task_brief_gap} Do not guess what they are, and propose no change to a task."
 
         # Build message history (last 20 for token efficiency)
         history = self._repo.list_messages(conversation_id, limit=20)
-        messages = self._build_messages(history[:-1], context, user_message)
+        if context_type != "client":
+            history = [{**m, "content": scrub(m.get("content") or "")} for m in history]
+            user_message_sent = scrub(user_message)
+        else:
+            user_message_sent = user_message
+        messages = self._build_messages(history[:-1], context, user_message_sent)
 
         # Call Groq
         reply_content, tokens_used = await self._call_groq(messages)
+        proposal = proposal_note = None
+        if context_type != "client":
+            if task_brief is not None:
+                reply_content, proposal, proposal_note = parse_proposal(reply_content, task_brief, task_moves or {})
+            reply_content = names.read_back(reply_content)
         # The screens behind the figures the answer was given from (POST-A-646), kept on the stored reply so a conversation
         # reopened later shows them too.
         from domain.ai.firm_or_client_question import firm_screens
@@ -272,7 +314,8 @@ class AICopilotService:
             "assistant",
             reply_content,
             tokens_used=tokens_used,
-            metadata={"context_type": context_type, "context_id": context_id, "links": links},
+            metadata={"context_type": context_type, "context_id": context_id, "links": links,
+                      "proposed_update": proposal, "proposal_note": proposal_note},
         )
 
         suggestions = self._generate_suggestions(context_type, user_message, reply_content)
@@ -282,17 +325,20 @@ class AICopilotService:
             "suggested_questions": suggestions,
             "referenced_entities": [],
             "links": links,
+            "proposed_update": proposal,
+            "proposal_note": proposal_note,
+            "my_tasks": task_brief.refs if task_brief is not None else None,
+            "my_tasks_gap": task_brief_gap if task_brief is None else None,
         }
 
-    def _visible_clients(self, firm_id: str, allowed_client_ids: Optional[set]) -> list[dict]:
-        """The firm's clients the caller may open (None: all of them), for matching a question to a client. A failed read
-        is no client, which answers the question at firm level: the direction that shows no client's own figures."""
+    def _firm_clients(self, firm_id: str) -> list[dict]:
+        """Every client of the firm, for matching a question and for taking each name out of what the model is sent. A failed
+        read is no client: the question is then answered at firm level, and is sent as typed."""
         try:
-            clients = _get_client_repo().find_all(firm_id=firm_id) or []
+            return _get_client_repo().find_all(firm_id=firm_id) or []
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="ai_copilot.visible_clients", firm_id=firm_id)
             return []
-        return self._visible(clients, allowed_client_ids, "id")
 
     def _build_context(
         self,

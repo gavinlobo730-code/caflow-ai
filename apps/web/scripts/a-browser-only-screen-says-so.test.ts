@@ -58,10 +58,6 @@ function pagesTouchingLocalStorage(): string[] {
 // there — a remembered tab, a collapsed panel, a dismissed hint. May only
 // grow with a reason written beside the entry.
 const CONVENIENCE_ONLY: Record<string, string> = {
-  "app/ai-assistant/page.tsx":
-    "A chat transcript with a TTL, purged on expiry. Nothing depends on it and " +
-    "every answer is reproducible by asking again — losing it costs a scroll, " +
-    "not a record.",
   "app/clients/[id]/reports/page.tsx":
     "Which reports a person starred, so they sit at the top of a client's " +
     "Reports page (POST-A-680). A preference about the screen, one list per " +

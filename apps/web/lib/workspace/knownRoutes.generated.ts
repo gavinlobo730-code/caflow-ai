@@ -25,7 +25,6 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["accounting","suppliers"],
   ["accounting","trial-balance-import"],
   ["accounting","year-end"],
-  ["ai-assistant"],
   ["approvals"],
   ["auth","account-closed"],
   ["auth","reset-password"],
