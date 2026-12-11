@@ -87,6 +87,15 @@ export function offersResend(row: MemberStateRow): boolean {
   return s === "invited" || s === "invite_expired";
 }
 
+/**
+ * Whether the row offers Remove (POST-A-705, the owner's phone check of 11-12-2026 IST: a withdrawn invitation stayed on
+ * Team for good). Only somebody who never signed in: an invitation pending, lapsed or withdrawn. Somebody who signed in
+ * is switched off and never removed, because what they did names them; the server refuses them too.
+ */
+export function offersRemove(row: MemberStateRow): boolean {
+  return !hasJoined(row) && !row.auth_user_id;
+}
+
 /** What the server says it did with an invitation's email (POST-A-445). */
 export interface InviteMailAnswer {
   invite_mail?: { sent?: boolean; problem?: string | null; kept_previous?: boolean } | null;

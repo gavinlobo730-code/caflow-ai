@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  countsAsActive, hasJoined, memberBadge, memberState, offersResend, resendNotice, switchActionLabel,
+  countsAsActive, hasJoined, memberBadge, memberState, offersRemove, offersResend, resendNotice, switchActionLabel,
 } from "./memberState.ts";
 
 // PRE-A-020. A staff invitation creates the member's row before they sign in, and the Team screen read
@@ -83,4 +83,13 @@ test("a resend whose mail did not go and whose earlier invitation was kept says 
   assert.equal(n.tone, "problem");
   assert.match(n.text, /earlier invitation was kept: the link in it still works until it expires\. The mail service did not accept it\.$/);
   assert.doesNotMatch(n.text, /no longer works/);
+});
+
+test("Remove is offered only for somebody who never signed in: a pending, lapsed or withdrawn invitation (POST-A-705)", () => {
+  assert.equal(offersRemove({ member_state: "invited", is_active: true, auth_user_id: null }), true);
+  assert.equal(offersRemove({ member_state: "invite_expired", is_active: true, auth_user_id: null }), true);
+  assert.equal(offersRemove({ member_state: "inactive", is_active: false, auth_user_id: null }), true, "a withdrawn invitation");
+  assert.equal(offersRemove({ member_state: "inactive", is_active: false, auth_user_id: "auth-1" }), false, "switched off after joining");
+  assert.equal(offersRemove({ member_state: "active", is_active: true, auth_user_id: "auth-1" }), false);
+  assert.equal(offersRemove({ is_active: true }), false, "a row whose state the server did not say is never offered for removal");
 });

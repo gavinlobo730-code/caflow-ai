@@ -263,5 +263,21 @@ class UserRepository(BaseRepository[dict]):
                   .eq("id", id).eq("firm_id", firm_id).execute())
         return _without_token(result.data[0]) if result.data else None
 
+    def delete_never_joined(self, id: str, *, firm_id: str) -> Optional[dict]:
+        """Delete one member of `firm_id` who has never signed in (no `auth_user_id`), and answer the row deleted, or None
+        when there is none: another firm's id, an unknown id, or a member who has signed in (POST-A-705). The sign-in
+        condition is in the DELETE itself, so a person who joins between the read and this call is not removed. A row a
+        record still names is refused by the database (23503); the caller says so in words."""
+        _require_firm(firm_id, "delete_never_joined")
+        if _USE_MOCK:
+            user = self._mock_row(id, firm_id)
+            if not user or user.get("auth_user_id"):
+                return None
+            MOCK_TEAM_MEMBERS.remove(user)
+            return _without_token(user)
+        result = (_get_db().table("users").delete()
+                  .eq("id", id).eq("firm_id", firm_id).is_("auth_user_id", None).execute())
+        return _without_token(result.data[0]) if result.data else None
+
 
 user_repo = UserRepository()

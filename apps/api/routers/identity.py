@@ -28,6 +28,7 @@ from repositories.user_repository import user_repo
 from repositories.login_events_repository import login_events_repo
 from services import login_devices_service, staff_invite_service
 from services.audit_service import log_event
+from core.db_errors import error_code
 
 from core.authz import read_only_client_ids  # the caller's read-only clients (POST-B-345)
 
@@ -307,6 +308,42 @@ def suspend_user(user_id: str, current_user: dict = Depends(rbac("team", "write"
     login_events_repo.record(current_user["firm_id"], user_id, member.get("email"), "suspended")
     login_devices_service.end_all(current_user["firm_id"], user_id, "suspended")
     return api_response(True, _without_session_keys(updated))
+
+
+#: What Remove answers when it may not remove (POST-A-705): a person who signed in, or one a record still names.
+_REMOVE_SIGNED_IN = ("This person has signed in, so their name stays on what they did. Switch them off instead; they keep "
+                     "no access.")
+_REMOVE_STILL_NAMED = ("This person is still named on a record (a task given to them, for example), so they cannot be "
+                       "removed. Switch them off instead; they keep no access.")
+
+
+@router.delete("/users/{user_id}")
+def remove_never_joined(user_id: str, current_user: dict = Depends(rbac("team", "write"))):
+    """Remove a member who never signed in: an invitation withdrawn or never answered (POST-A-705, the owner's phone
+    check of 11-12-2026 IST: a withdrawn invitation stayed on Team as an Inactive row for good).
+
+    Never a member who has signed in: what they did names them, and the edit log the Companies (Accounts) Rules 2014
+    Rule 3(1) proviso requires keeps who made each change; how much of such a person may ever be erased is a question for
+    counsel (the owner's list), so they are switched off, not removed. A never-joined member's client assignments,
+    permission ticks and mail choices go with the row (ON DELETE CASCADE, migrations 022, 403 and 450); any other record
+    that names them refuses the delete, said in words. The removal is in the audit log with the person's name and role."""
+    firm_id = current_user["firm_id"]
+    member = _get_member(user_id, firm_id)
+    if member.get("auth_user_id"):
+        raise HTTPException(409, _REMOVE_SIGNED_IN)
+    try:
+        removed = user_repo.delete_never_joined(user_id, firm_id=firm_id)
+    except Exception as exc:
+        if error_code(exc) == "23503":
+            raise HTTPException(409, _REMOVE_STILL_NAMED) from exc
+        raise
+    if not removed:
+        # Read as never joined a moment ago and not deleted now: they signed in between the two.
+        raise HTTPException(409, _REMOVE_SIGNED_IN)
+    log_event(firm_id, "user", user_id, "remove_never_joined",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+              old_data={"full_name": member.get("full_name"), "role": member.get("role")})
+    return api_response(True, {"id": user_id, "removed": True})
 
 
 @router.post("/users/{user_id}/reactivate")

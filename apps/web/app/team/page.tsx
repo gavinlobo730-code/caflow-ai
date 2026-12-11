@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
-import { Users, UserPlus, Shield, Mail, MoreVertical, AlertCircle, Lock, SlidersHorizontal, Smartphone, Send } from "lucide-react";
+import { Users, UserPlus, Shield, Mail, MoreVertical, AlertCircle, Lock, SlidersHorizontal, Smartphone, Send, Trash2 } from "lucide-react";
 import { RowMenu } from "@/components/ui/row-menu";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import MemberAccessDrawer from "@/components/team/MemberAccessDrawer";
@@ -16,12 +16,13 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { api } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/dates/format";
 import {
-  countsAsActive, hasJoined, memberBadge, offersResend, resendNotice, switchActionLabel,
+  countsAsActive, hasJoined, memberBadge, offersRemove, offersResend, resendNotice, switchActionLabel,
   type MemberBadge, type TeamNotice,
 } from "@/lib/team/memberState";
 import { inviteEmailNotSentMessage } from "@/lib/auth/authErrorMessage";
 import { PageHeader } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
+import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
@@ -353,9 +354,11 @@ interface ActionsMenuProps {
   onResend?: () => void;
   /** Present only for a Partner and a member who has signed in: someone who never has no authenticator to reset. */
   onResetAuthenticator?: () => void;
+  /** Present only for somebody who never signed in (`offersRemove`): an invitation pending, lapsed or withdrawn. */
+  onRemove?: () => void;
 }
 
-function ActionsMenu({ member, onEdit, onDeactivate, onResend, onResetAuthenticator }: ActionsMenuProps) {
+function ActionsMenu({ member, onEdit, onDeactivate, onResend, onResetAuthenticator, onRemove }: ActionsMenuProps) {
   // The shared row menu (POST-A-130): no layer over the window behind it, so it opens from the keyboard, takes focus, closes on Escape
   // and gives focus back, and a click on another row's button opens that row's menu at once.
   const [place, setPlace] = useState<RowMenuPlace | null>(null);
@@ -409,6 +412,15 @@ function ActionsMenu({ member, onEdit, onDeactivate, onResend, onResetAuthentica
               <Users className="w-3.5 h-3.5" />
               {switchLabel}
             </button>
+            {onRemove && (
+              <button
+                onClick={() => { setOpen(false); onRemove(); }}
+                className="w-full text-left px-3 py-2 text-xs text-state-problem hover:bg-ps-bg flex items-center gap-2"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Remove
+              </button>
+            )}
           </RowMenu>
       )}
     </div>
@@ -960,6 +972,25 @@ export default function TeamPage() {
     }
   }
 
+  // Remove a person who never signed in (POST-A-705): an invitation pending, lapsed or withdrawn leaves no row behind. The
+  // server refuses anyone who signed in, or whom a record still names, in its own words.
+  async function handleRemove(member: TeamMember) {
+    const ok = await confirmDialog({
+      title: `Remove ${member.full_name}?`,
+      message: `${member.full_name} never signed in, so nothing they did is lost. Their invitation link stops working and they leave the Team list. To give them access later, invite them again.`,
+      confirmLabel: "Remove",
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      const res = (await api.identity.removeNeverJoined(member.id)) as { success?: boolean; error?: string | null };
+      if (res && res.success === false) { setError(res.error ?? `${member.full_name} was not removed.`); return; }
+      await loadTeam();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : `${member.full_name} was not removed.`);
+    }
+  }
+
   // Summary counts
   const activeMembers = members.filter(countsAsActive);
   const partners = members.filter(m => m.role === "Partner").length;
@@ -1177,6 +1208,7 @@ export default function TeamPage() {
                               onResend={offersResend(member) && resending !== member.id ? () => handleResend(member) : undefined}
                               onResetAuthenticator={canResetAuthenticators && member.auth_user_id
                                 ? () => setResetMember(member) : undefined}
+                              onRemove={offersRemove(member) ? () => handleRemove(member) : undefined}
                             />
                           )}
                         </td>

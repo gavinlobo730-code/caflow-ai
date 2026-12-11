@@ -1418,6 +1418,10 @@ EXEMPT: dict[str, str] = {
         "same table, addressed by a staff user_id.",
     "/api/identity/users/{user_id}/reactivate":
         "same table, addressed by a staff user_id.",
+    "/api/identity/users/{user_id}":
+        "same table, addressed by a staff user_id: DELETE removes a member who "
+        "never signed in (POST-A-705), and its cascades (migrations 022, 403, "
+        "450) are the member's own assignments, ticks and mail choices.",
     "/api/identity/users/{user_id}/force-logout":
         "same table, addressed by a staff user_id.",
     "/api/identity/users/{user_id}/login-history":
