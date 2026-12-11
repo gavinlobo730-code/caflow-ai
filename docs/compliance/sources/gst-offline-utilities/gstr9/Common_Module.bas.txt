@@ -1,0 +1,336 @@
+Public Function Positive_Amt(rowNo As Integer, col As String, sheetName As String) As Boolean
+        Positive_Amt = True
+        Dim value As Double
+        On Error GoTo deci
+        value = CDec(Sheets(sheetName).Cells(rowNo, col).value)
+        
+        On Error GoTo Flow
+        If IsNumeric(value) Then
+            'length check
+            If (Len(Split(value, ".", 2)(0)) > 13) Then
+                Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 13 digits"
+                Positive_Amt = False
+                Exit Function
+            End If
+            If (Len(Split(value, ".", 2)(1)) > 2) Then
+                Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 2 decimal places"
+                Positive_Amt = False
+                Exit Function
+            End If
+Flow:
+            'Amount check for original
+            If Not Common_Module.matchRegex(Trim(value), AMT_REGEX) Then
+                'Negative check
+                If Trim(Sheets(sheetName).Cells(rowNo, col).value < 0) Then
+                    Common_Module.display_error sheetName, rowNo, col, "Amount should not be negative"
+                    Positive_Amt = False
+                    Exit Function
+                Else
+                    Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+                    Positive_Amt = False
+                    Exit Function
+                End If
+            
+            End If
+        Else
+deci:
+          Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+          Positive_Amt = False
+        End If
+    
+
+End Function
+Public Function Positive15_Amt(rowNo As Integer, col As String, sheetName As String) As Boolean
+        Positive15_Amt = True
+        Dim value As Double
+        On Error GoTo deci
+        value = CDec(Sheets(sheetName).Cells(rowNo, col).value)
+        
+        On Error GoTo Flow
+        If IsNumeric(value) Then
+            'length check
+            If (Len(Split(value, ".", 2)(0)) > 13) Then
+                Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 13 digits"
+                Positive15_Amt = False
+                Exit Function
+            End If
+            If (Len(Split(value, ".", 2)(1)) > 2) Then
+                Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 2 decimal places"
+                Positive15_Amt = False
+                Exit Function
+            End If
+Flow:
+            'Amount check for original
+            If Not Common_Module.matchRegex(Trim(value), AMT_REGEX) Then
+                'Negative check
+                If Trim(Sheets(sheetName).Cells(rowNo, col).value < 0) Then
+                    Common_Module.display_error sheetName, rowNo, col, "Amount should not be negative"
+                    Positive15_Amt = False
+                    Exit Function
+                Else
+                    Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+                    Positive15_Amt = False
+                    Exit Function
+                End If
+            
+            End If
+        Else
+deci:
+          Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+          Positive15_Amt = False
+        End If
+    
+
+End Function
+
+Public Function Negative_Amt(rowNo As Integer, col As String, sheetName As String) As Boolean
+        Negative_Amt = True
+        Dim value As Double
+        On Error GoTo deci
+        value = CDec(Sheets(sheetName).Cells(rowNo, col).value)
+       
+        On Error GoTo Flow
+        If IsNumeric(value) Then
+            'length check
+            If (Len(Split(value, ".", 2)(0)) > 13) Then
+                If Not value < 0 Then
+                    Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 13 digits"
+                    Negative_Amt = False
+                End If
+                Exit Function
+            End If
+            If (Len(Split(value, ".", 2)(1)) > 2) Then
+                Common_Module.display_error sheetName, rowNo, col, "Amount should not have more than 2 decimal places"
+                Negative_Amt = False
+                Exit Function
+            End If
+Flow:
+            'Amount check for original
+            If Not Common_Module.matchRegex(Trim(value), AMT_REGEX) Then
+                'Negative check
+                If Trim(Sheets(sheetName).Cells(rowNo, col).value < 0) Then
+                    Exit Function
+                Else
+                    Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+                    Negative_Amt = False
+                    Exit Function
+                End If
+            
+            End If
+        Else
+deci:
+          Common_Module.display_error sheetName, rowNo, col, "Invalid Amount"
+          Negative_Amt = False
+        End If
+    
+
+End Function
+
+'To find the last row in Table 17
+Public Function getLastRowt17() As Integer
+    Dim rowNo As Integer: rowNo = start_row_t17
+    getLastRowt17 = rowNo
+    
+        
+    Do Until Trim(Sheets(table17_name).Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 3).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 4).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 5).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 6).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 7).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 8).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 9).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 10).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 11).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 12).value & vbNullString) = vbNullString And Trim(Sheets(table17_name).Cells(rowNo, 13).value & vbNullString) = vbNullString
+                     
+        rowNo = rowNo + 1
+        getLastRowt17 = rowNo
+        If rowNo = max_inv + 1 Then
+            Exit Do
+        End If
+    Loop
+
+End Function
+
+'To find the last row in Table 18
+Public Function getLastRowt18() As Integer
+    Dim rowNo As Integer: rowNo = start_row_t18
+    getLastRowt18 = rowNo
+    
+        
+    Do Until Trim(Sheets(table18_name).Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 3).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 4).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 5).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 6).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 7).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 8).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 9).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 10).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 11).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 12).value & vbNullString) = vbNullString And Trim(Sheets(table18_name).Cells(rowNo, 13).value & vbNullString) = vbNullString
+                     
+        rowNo = rowNo + 1
+        getLastRowt18 = rowNo
+        If rowNo = max_inv + 1 Then
+            Exit Do
+        End If
+    Loop
+
+End Function
+Public Sub Home()
+
+    Worksheets("Home").Select
+
+End Sub
+Public Sub del_reversal()
+    Dim selection As Variant
+    col = fixed_col_rev_t7
+    start_row = start_row_rev_t7
+    end_row = end_row_rev_t7
+    sheet_name = table7_name
+    If end_row = start_row Then
+        Exit Sub
+    End If
+    selection = MsgBox("Minus sign will delete last added reversal row, even if there are values in it. Click 'Yes' to proceed else 'No' to cancel.", vbYesNo, "Note")
+
+    'Clears all sheet is No is selected
+    If Not selection = 7 Then
+            Call Decrement_Last_row(sheet_name)
+            end_row_rev_t7 = end_row_rev_t7 - 1
+            Sheets(sheet_name).Range(col & CStr(end_row)).EntireRow.Delete
+    End If
+End Sub
+
+
+Public Sub add_reversal()
+    'SendKeys "{ESC}"
+    'DoEvents
+    Application.EnableEvents = False
+    col = fixed_col_rev_t7
+    start_row = start_row_rev_t7
+    end_row = end_row_rev_t7
+    sheet_name = table7_name
+    
+    If end_row - start_row < 19 Then
+        Sheets(sheet_name).Range(col & CStr(end_row + 1)).EntireRow.Insert
+        'Sheets(sheet_name).Range("B" & CStr(end_row + 1) & ":C" & CStr(end_row + 1)).Merge
+        'Sheets(sheet_name).Range("D" & CStr(end_row + 1) & ":E" & CStr(end_row + 1)).Merge
+        'Sheets(sheet_name).Range("F" & CStr(end_row + 1) & ":G" & CStr(end_row + 1)).Merge
+        'Sheets(sheet_name).Range("H" & CStr(end_row + 1) & ":I" & CStr(end_row + 1)).Merge
+        Call Increment_Last_row(sheet_name)
+        Sheets(table7_name).Cells(end_row_t7 - 2, Chr(Asc(ccol_t7) - 1)).value = "Other reversals(specify)"
+        end_row_rev_t7 = end_row_rev_t7 + 1
+        end_row = end_row + 1
+        Call Arrange_Reversal(sheet_name, start_row, end_row, col)
+    Else
+        MsgBox "Maximum of 20 reversals are only allowed"
+        Application.EnableEvents = True
+        Exit Sub
+    End If
+    Application.EnableEvents = True
+    
+End Sub
+
+Public Function Arrange_Reversal(sheet_name, start_row, end_row, fixed_col)
+    'start_char = "A"
+    'start_i = 2
+    i = 1
+    For s = start_row To end_row
+        If i <> 0 Then
+            Sheets(sheet_name).Cells(s, Chr(Asc(fixed_col) - 1)) = "H" & CStr(i)
+        End If
+        'Sheets(sheet_name).Cells(s, Chr(Asc(fixed_col) - 2)) = "Any other expense " & CStr(start_i + i)
+        i = i + 1
+    Next
+    Sheets(sheet_name).Range(Chr(Asc(fixed_col) - 1) & CStr(end_row) & ":" & Chr(Asc(fixed_col) + 5) & CStr(end_row)).Borders.LineStyle = xlContinuous
+    
+
+End Function
+
+
+Public Function Increment_Last_row(sheet_name)
+
+    If sheet_name = table7_name Then
+        end_row_t7 = end_row_t7 + 1
+    End If
+    
+End Function
+
+Public Function Decrement_Last_row(sheet_name)
+
+    If sheet_name = table7_name Then
+        end_row_t7 = end_row_t7 - 1
+    End If
+    
+End Function
+
+
+Public Function display_error(sheet_name, rowNo, col, Error_Message)
+
+    If sheet_name = table17_name Then
+        sv_col = sv_col_t17
+    ElseIf sheet_name = table18_name Then
+        sv_col = sv_col_t18
+    ElseIf sheet_name = table4_name Then
+        sv_col = sv_col_t4
+    ElseIf sheet_name = table15_name Then
+        sv_col = sv_col_t15
+    ElseIf sheet_name = table5_name Then
+        sv_col = sv_col_t5
+    ElseIf sheet_name = table6_name Then
+        sv_col = sv_col_t6
+    ElseIf sheet_name = table7_name Then
+        sv_col = sv_col_t7
+    ElseIf sheet_name = table8_name Then
+        sv_col = sv_col_t8
+    ElseIf sheet_name = table9_name Then
+        If Sheets(table9_name).Range("1:20").EntireRow.Hidden = False Then
+        sv_col = sv_col_t9
+        Else
+        sv_col = "M"
+        End If
+    ElseIf sheet_name = table10_name Then
+       sv_col = sv_col_t10
+    ElseIf sheet_name = table14_name Then
+        sv_col = sv_col_t14
+    ElseIf sheet_name = table16_name Then
+        sv_col = sv_col_t16
+    End If
+    'here
+    Dim ws As Worksheet
+    Set ws = Sheets(sheet_name)
+    
+'    Sheets(sheet_name).Cells(rowNo, col).Interior.ColorIndex = 3
+'    Sheets(sheet_name).Cells(rowNo, col).ClearComments
+'    Sheets(sheet_name).Cells(rowNo, col).AddComment Error_Message
+    'here
+    ws.Cells(rowNo, col).Interior.ColorIndex = 3
+    ws.Cells(rowNo, col).ClearComments
+    ws.Cells(rowNo, col).AddComment Error_Message
+'    Sheets(sheet_name).Cells(rowNo, sv_col).value = "Error in Row"
+'    Dim xComment As Comment
+'    For Each xComment In Application.ActiveSheet.Comments
+'        xComment.Shape.TextFrame.AutoSize = True
+'    Next
+'here
+    'ws.Cells(rowNo, col).AddComment Error_Message
+    ws.Cells(rowNo, col).Comment.Shape.TextFrame.AutoSize = True
+
+    If sheet_name = table17_name And col = "B" Then
+        validate = True
+    Else
+        validate = False
+    End If
+    If sheet_name = table17_name And col = 10 Or col = 11 Then
+    cgst = Application.Round(Sheets(sheet_name).Cells(rowNo, 10).value, 2)
+    sgst = Application.Round(Sheets(sheet_name).Cells(rowNo, 11).value, 2)
+    If cgst <> "" And sgst <> "" Then
+            If cgst <> sgst And isFY25OrLater Then
+                noteql = True
+            End If
+        End If
+     End If
+    
+End Function
+'Checks if the given value iterm, passes the given regex iRegex
+Public Function matchRegex(iterm As String, iRegex As String) As Boolean
+    
+    Set OBJ_RE = CreateObject("VBScript.RegExp")
+    OBJ_RE.Global = True
+    OBJ_RE.IgnoreCase = False
+    OBJ_RE.Pattern = iRegex
+    If Not OBJ_RE.test(Trim(iterm)) Then
+        matchRegex = False
+    Else
+        matchRegex = True
+    End If
+End Function
+
+Sub FitComments()
+ Dim xComment As Comment
+ For Each xComment In Application.ActiveSheet.Comments
+     xComment.Shape.TextFrame.AutoSize = True
+ Next
+End Sub
