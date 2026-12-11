@@ -95,7 +95,7 @@ test("the two screens that still delete in the browser go through the helper", (
   // that has prepared a report and says so. The test below holds that it does not come back.
   for (const [rel, table] of [
     ["app/client-portal/page.tsx", "shared_reports"],
-    ["app/income-tax/notices/page.tsx", "it_notices"],
+    ["components/tax/ItNoticesTracker.tsx", "it_notices"],
   ] as const) {
     const code = stripComments(readFileSync(join(WEB, rel), "utf8"));
     assert.ok(new RegExp(`deleteRowAndConfirm\\(getSupabaseClient\\(\\),\\s*"${table}"`).test(code), `${rel} does not delete ${table} through the helper`);
@@ -119,7 +119,7 @@ test("a document request is withdrawn through the server, and the line leaves on
 
 test("each handler returns before it drops the line, or reloads, when the delete was not confirmed", () => {
   for (const [rel, start] of [
-    ["app/income-tax/notices/page.tsx", "async function deleteNotice("],
+    ["components/tax/ItNoticesTracker.tsx", "async function deleteNotice("],
   ] as const) {
     const src = readFileSync(join(WEB, rel), "utf8");
     const from = src.indexOf(start);

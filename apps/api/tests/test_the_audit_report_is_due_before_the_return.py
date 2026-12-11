@@ -8,7 +8,7 @@ _tax_audit_obligation` used to date the report at `itr_due_date(is_audit=True)`
 — the RETURN's 31 October — and now derives 30 September from
 `compliance_engine.tax_audit_report_due_date`.
 
-The screen was not. `apps/web/app/income-tax/tax-audit/page.tsx` headed the Tax
+The screen was not. `apps/web/components/tax/TaxAuditTracker.tsx` headed the Tax
 Audit Tracker with
 
     IT Act Section 44AB — Form 3CA/3CB/3CD | Due: 30 November

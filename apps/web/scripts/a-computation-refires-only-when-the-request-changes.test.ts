@@ -27,7 +27,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PAGE = fs.readFileSync(
-  path.resolve(import.meta.dirname, "../app/income-tax/deductions/page.tsx"),
+  path.resolve(import.meta.dirname, "../components/tax/DeductionsPlanner.tsx"),
   "utf8",
 );
 

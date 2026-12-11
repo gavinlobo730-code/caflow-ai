@@ -78,13 +78,13 @@ test("Inventory shows one section at a time beside the list of its sections, and
 });
 
 test("the Advance Tax tracker shows its instalments, its interest and its self-assessment tax one at a time", () => {
-  const page = read("app/income-tax/advance-tax/page.tsx");
+  const page = read("components/tax/AdvanceTaxTracker.tsx");
   for (const id of ["instalments", "interest", "self-assessment"]) assert.match(page, new RegExp(`part === "${id}" && \\(`), id);
   assert.match(page, /aria-pressed=\{part === t\.id\}/);
 });
 
 test("the Section 80 planner groups its sections under four headings and keeps the tax beside them", () => {
-  const page = read("app/income-tax/deductions/page.tsx");
+  const page = read("components/tax/DeductionsPlanner.tsx");
   for (const h of ["Investments and pension", "Health insurance", "Donations and interest", "Housing"]) {
     assert.match(page, new RegExp(`<SectionHeading icon=\\{\\w+\\}>${h}</SectionHeading>`), h);
   }

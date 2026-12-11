@@ -80,7 +80,7 @@ test("no file in the browser names a table the server now reads and writes", () 
 test("each door is called by the screen that used the table", () => {
   const api = readFileSync(join(WEB, "lib/api/index.ts"), "utf8");
   for (const door of Object.values(BEHIND_THE_SERVER)) assert.ok(api.includes(door), `lib/api does not call ${door}`);
-  const audit = readFileSync(join(WEB, "app/income-tax/tax-audit/page.tsx"), "utf8");
+  const audit = readFileSync(join(WEB, "components/tax/TaxAuditTracker.tsx"), "utf8");
   assert.match(audit, /api\.taxAudits\.list\(/);
   const loans = readFileSync(join(WEB, "components/accounting/LoansAndDeposits.tsx"), "utf8");
   assert.match(loans, /api\.loansAndDeposits\.recordLoan\(/);

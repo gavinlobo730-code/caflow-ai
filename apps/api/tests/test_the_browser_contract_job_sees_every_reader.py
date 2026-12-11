@@ -9,7 +9,7 @@ WHY THIS EXISTS
     On 18 September 2026 it named 40 and there were 44. The four it missed all
     spell the path the other way:
 
-        _SCREEN = "web/app/income-tax/advance-tax/page.tsx"
+        _SCREEN = "web/components/tax/AdvanceTaxTracker.tsx"
         pathlib.Path(__file__).resolve().parents[2] / _SCREEN
 
     against the `/ "apps" / "web"` expression the script matched. So a

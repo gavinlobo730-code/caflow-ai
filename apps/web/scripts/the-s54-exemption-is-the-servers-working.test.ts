@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const SCREEN = "app/income-tax/capital-gains/page.tsx";
+const SCREEN = "components/tax/CapitalGains.tsx";
 const DATA = "lib/data/income-tax.ts";
 
 function code(rel: string): string {

@@ -90,12 +90,13 @@ test("every write on the three moved screens asks income_tax compute, the permis
   }
 });
 
-test("a client's Tax draws the firm tools it lists as drawn there, and its list and landing page link to them there", () => {
+test("a client's Tax draws every firm tool for that client, and its list and landing page link to them there", () => {
   const dir = read("lib/tax/clientTaxDirectory.ts");
   const drawn = dir.match(/TOOLS_DRAWN_IN_CLIENT_TAX: readonly string\[\] = \[([^\]]*)\]/);
   assert.ok(drawn, "no list of the tools a client's Tax draws");
   const ids = [...drawn![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(ids, ["ais", "section-32", "book-to-tax"]);
+  const firmTools = [...dir.slice(dir.indexOf("export const FIRM_TOOLS"), dir.indexOf("];", dir.indexOf("export const FIRM_TOOLS"))).matchAll(/id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([...ids].sort(), [...firmTools].sort(), "a firm tool is not drawn in the client's Tax");
   const landing = read("app/clients/[id]/tax/page.tsx");
   for (const id of ids) assert.match(landing, new RegExp(`"?${id}"?: dynamic\\(`), `the client's Tax cannot draw ${id}`);
   assert.match(landing, /href=\{firmToolHref\(clientId, tool\)\}/);

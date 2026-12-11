@@ -109,7 +109,9 @@ test("the scan still finds the pages, so nothing below passes vacuously", () => 
   assert.ok(centred.length > 80,
     `only ${centred.length} pages centre a container — the matcher is wrong`);
   const onToken = ALL.filter((p) => p.widths.includes("max-w-ps-data"));
-  assert.ok(onToken.length > 50,
+  // 45, not 50: on 11-12-2026 (IST) nine firm Income Tax pages moved their screen to components/tax, where a client's Tax
+  // draws it for one client, and the page that is left draws that screen, which keeps the token for the firm page.
+  assert.ok(onToken.length > 45,
     `only ${onToken.length} pages use the token — the conversion is not what ` +
     `this guard was written against`);
 });

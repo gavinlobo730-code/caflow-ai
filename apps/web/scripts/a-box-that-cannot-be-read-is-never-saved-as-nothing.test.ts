@@ -26,9 +26,9 @@ const DEFAULTED = /(paiseFromRupeeInput|bpsFromPercentInput|parseQuantity)\([^()
 const DEFAULT_IS_UNREACHABLE: Record<string, string> = {
   "app/clients/[id]/tax/computation/page.tsx":
     "the compute refuses every box by name at its top (the list of [label, text] pairs) before these lines run",
-  "app/income-tax/advance-tax/page.tsx":
+  "components/tax/AdvanceTaxTracker.tsx":
     "the estimated-tax box is a number box, which cannot hold text that is not a number, and a nil estimate computes nothing",
-  "app/income-tax/capital-gains/page.tsx":
+  "components/tax/CapitalGains.tsx":
     "the register's and the claim's amount boxes are number boxes; the calculator's text boxes are refused by amountsUnreadable",
   "components/invoices/InvoiceEditor.tsx":
     "the cess-per-unit box is a number box, and this line only draws the Amount cell",

@@ -291,7 +291,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/purchases/PurchaseBillEditor.tsx": ["#bill-date", "#bill-due-date", "#bill-15ca-date"],
   "components/invoices/InvoiceViewDrawer.tsx": ["[Payment date]", "[Credit note date]", "[Debit note date]"],
   "components/purchases/PurchaseBillViewDrawer.tsx": ["[Payment date]", "[Debit note date]", "[Credit note date]"],
-  "app/income-tax/advance-tax/page.tsx": ["[Instalment ${n} paid on]", "#sa-deposit-date", "#at-furnished-on"],
+  "components/tax/AdvanceTaxTracker.tsx": ["[Instalment ${n} paid on]", "#sa-deposit-date", "#at-furnished-on"],
   // The second slice (4-11-2026).
   "components/compliance/MarkFiledModal.tsx": ["#mark-filed-date"],
   "app/clients/[id]/fixed-assets/page.tsx": ["[Purchase date]", "[Disposal date]"],
@@ -339,16 +339,16 @@ const DRIVEN: Record<string, string[]> = {
   "app/income-tax/page.tsx": ["#itr-batch-filed-date", "#itr-add-due-date", "#itr-filed-modal-date"],
   "app/gst/page.tsx": ["#gst-add-filing-due-date", "#gst-add-filing-filed-on", "#gst-batch-filed-date", "#gst-filed-modal-date"],
   // The tenth slice (5-11-2026): the bank screens and the post-dated cheques panel.
-  "app/income-tax/tax-audit/page.tsx": ["#tax-audit-date", "#tax-audit-filing-date"],
+  "components/tax/TaxAuditTracker.tsx": ["#tax-audit-date", "#tax-audit-filing-date"],
   "app/clients/[id]/tax/filing/page.tsx": ["#itr-ack-filing-date", "#itr-original-filing-date"],
-  "app/income-tax/notices/page.tsx": ["#notice-date-received", "#notice-response-due"],
+  "components/tax/ItNoticesTracker.tsx": ["#notice-date-received", "#notice-response-due"],
   "components/compliance/EditNoticeReadingModal.tsx": ["#notice-issued", "#notice-due"],
   "components/tds/TdsWorkspace.tsx": ["[Valid from]", "[Valid to]", "#tds-client-challan-date"],
   "components/banking/AccountsPanel.tsx": ["#bank-opening-date"],
   "components/banking/ReconcileTab.tsx": ["#recon-start", "#recon-end"],
   "components/banking/PostDatedChequesPanel.tsx": ["#cheque-presented-on", "#cheque-date"],
   "components/gst/RegistrationsTab.tsx": ["#gst-reg-registered-from", "[Date ${r.gstin} was cancelled or surrendered]"],
-  "app/income-tax/capital-gains/page.tsx": ["#cg-calc-purchase-date", "#cg-calc-sale-date", "#cg-reg-purchase-date", "#cg-reg-sale-date", "[Acquisition date]", "[CGAS deposit date]"],
+  "components/tax/CapitalGains.tsx": ["#cg-calc-purchase-date", "#cg-calc-sale-date", "#cg-reg-purchase-date", "#cg-reg-sale-date", "[Acquisition date]", "[CGAS deposit date]"],
   // The eleventh slice (5-11-2026): the two recurring templates, the trial-balance import and a payment to a vendor.
   "components/purchases/RecurringBills.tsx": ["#rec-bill-start", "#rec-bill-end"],
   "components/accounting/RecurringJournals.tsx": ["#rj-start", "#rj-end"],

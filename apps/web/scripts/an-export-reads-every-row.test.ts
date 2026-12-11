@@ -330,7 +330,7 @@ const PAGED_READS_THAT_ARE_THE_ONLY_WAY_TO_FIND_OR_CHECK_A_RECORD: Record<string
   "app/clients/[id]/health/page.tsx": ["health_alerts"],
   "app/health/[client_id]/HealthDetailClient.tsx": ["health_alerts"],
   "app/clients/[id]/relationships/page.tsx": ["cross_client_matches"],
-  "app/income-tax/notices/page.tsx": ["it_notices"],
+  "components/tax/ItNoticesTracker.tsx": ["it_notices"],
   "app/clients/[id]/fixed-assets/page.tsx": ["vendors", "purchase_bills"],
   "components/purchases/AllocatePaymentModal.tsx": ["purchase_bills"],
   "components/sales/AllocateReceiptModal.tsx": ["client_sales_invoices"],

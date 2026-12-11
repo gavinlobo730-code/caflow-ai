@@ -120,7 +120,7 @@ test("every screen this was found on builds its list from a helper", () => {
     "components/tax/Form26ASRecon.tsx", "app/clients/[id]/tax/filing/page.tsx",
     "app/clients/[id]/year-end/page.tsx", "app/clients/[id]/year-end/xbrl/page.tsx",
     "app/migration/page.tsx", "app/tds/page.tsx", "app/income-tax/page.tsx",
-    "app/income-tax/advance-tax/page.tsx", "app/income-tax/tax-audit/page.tsx",
+    "components/tax/AdvanceTaxTracker.tsx", "components/tax/TaxAuditTracker.tsx",
     "components/tax/Section32Depreciation.tsx", "app/documents/page.tsx",
   ];
   // THE RULE, NOT A SPELLING OF IT — again, and this file's own header already
@@ -140,7 +140,7 @@ test("every screen this was found on builds its list from a helper", () => {
   // so it goes stale identically and is derived from the same place.
   for (const path of ["app/clients/[id]/tax/computation/page.tsx",
                       "app/clients/[id]/tax/filing/page.tsx",
-                      "app/income-tax/notices/page.tsx"]) {
+                      "components/tax/ItNoticesTracker.tsx"]) {
     const src = readFileSync(path, "utf8");
     assert.ok(new RegExp(`${AY_HELPER}|<YearPicker[^>]*kind="ay"`).test(src),
       `${path} no longer builds its assessment-year list from ${AY_HELPER}().`);

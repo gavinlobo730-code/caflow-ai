@@ -29,7 +29,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
-const TAX_AUDIT = "app/income-tax/tax-audit/page.tsx";
+const TAX_AUDIT = "components/tax/TaxAuditTracker.tsx";
 const TRANSFER = "components/inventory/LocationsAndBatches.tsx";
 const AGEING = "app/clients/[id]/reports/ageing/page.tsx";
 const BILL = "components/purchases/PurchaseBillEditor.tsx";

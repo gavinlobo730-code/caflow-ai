@@ -1,7 +1,7 @@
 """
 domain.income_tax.capital_gains_engine — unit tests against hand-worked
 examples, cross-checked against the pre-existing frontend implementation
-this module replaces (apps/web/app/income-tax/capital-gains/page.tsx).
+this module replaces (apps/web/components/tax/CapitalGains.tsx).
 
 Several expectations in here USED to pin behaviour the statute does not
 support, and are corrected in place rather than deleted, because each one

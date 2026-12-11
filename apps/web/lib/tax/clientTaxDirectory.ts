@@ -38,11 +38,9 @@ export const MODULES = [
   },
 ];
 
-// The nine tools below live under the firm-wide /income-tax tree, not under
-// the pages below /clients/[id]/tax — each picks its client from its own page-local picker
-// rather than from the URL segment. Linking with ?client_id= and having the
-// target page read it (sweep-income-tax-hub-04) is what lets a CA reach them
-// without leaving this client's workspace and re-picking the same client.
+// The nine tools below are firm-wide pages under /income-tax, each with its own client picker. A client's Tax draws each
+// for that client beside its list (TOOLS_DRAWN_IN_CLIENT_TAX below), so a CA never leaves the client's workspace to use
+// one; the firm pages stay for working across clients.
 export const FIRM_TOOLS = [
   {
     id: "advance-tax",
@@ -119,9 +117,11 @@ export const FIRM_TOOLS = [
 ];
 
 /** The firm tools a client's Tax draws for that client, beside its list, at `tax?tool=` (a query on the existing route,
- *  decision D10). The owner's rule of 11-12-2026 (IST): a tool opens where the client is, never on another page. The other
- *  firm tools still open on their firm page with this client chosen, until each is drawn here too (POST-A-681). */
-export const TOOLS_DRAWN_IN_CLIENT_TAX: readonly string[] = ["ais", "section-32", "book-to-tax"];
+ *  decision D10). The owner's rule of 11-12-2026 (IST): a tool opens where the client is, never on another page. All nine
+ *  are drawn there; a tool added to FIRM_TOOLS and not here opens on its firm page with the client chosen, and says so. */
+export const TOOLS_DRAWN_IN_CLIENT_TAX: readonly string[] = [
+  "advance-tax", "capital-gains", "deductions", "section-32", "book-to-tax", "tax-audit", "form-3cd", "ais", "notices",
+];
 
 /** Where a firm tool opens for one client: inside the client's Tax where it is drawn there, else its firm page with the
  *  client chosen. */

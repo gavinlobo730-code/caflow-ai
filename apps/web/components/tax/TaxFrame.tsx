@@ -6,8 +6,8 @@
  * use; its tools are lib/tax/clientTaxDirectory.ts, the list the landing page draws.
  *
  * The three tools that are this client's own pages (the computation, ITR preparation and 26AS) open beside the list, and
- * so do the firm tools in TOOLS_DRAWN_IN_CLIENT_TAX, at `tax?tool=`. The other firm tools open on their firm page with
- * this client chosen, and the list says so beside each: drawing them here is POST-A-681's remaining work.
+ * so do the nine firm tools (TOOLS_DRAWN_IN_CLIENT_TAX), at `tax?tool=`. A firm tool not on that list would open on its
+ * firm page with this client chosen, and the list would say so beside it.
  */
 import { Suspense, type ReactNode } from "react";
 import { usePathname, useSearchParams } from "next/navigation";

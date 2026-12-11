@@ -2,7 +2,7 @@
 domain.income_tax.advance_tax_interest_engine — unit tests against
 hand-worked Section 234C examples.
 
-R3.13a: this replaces apps/web/app/income-tax/advance-tax/page.tsx's
+R3.13a: this replaces apps/web/components/tax/AdvanceTaxTracker.tsx's
 compute234CInterest(), which computed interest as a function of actual
 payment delay (the Section 234B shape) instead of Section 234C's fixed
 3/3/3/1-month periods, and had no 12%/36% trigger tolerance at all.

@@ -2196,8 +2196,8 @@ export default function TaxComputationPage() {
                 </div>
                 {/* The figure above is tax less TDS and advance tax, nothing
                     more. Where the rest is worked is stated, and linked with
-                    the client, because the Advance Tax screen is a firm-level
-                    page that preselects from ?client_id= (as the tax hub's
+                    the client: the Advance Tax screen opens in this client's Tax
+                    (tax?tool=advance-tax), drawn for this client (as the tax hub's
                     own tool links do). The fee is said to be absent because
                     nothing in the product computes a §234F fee. */}
                 <p className="text-3xs text-ps-hint">
@@ -2205,7 +2205,7 @@ export default function TaxComputationPage() {
                   §234A/B/C interest and no §234F fee: the interest and the
                   §140A self-assessment challan are worked on the{" "}
                   <Link
-                    href={`/income-tax/advance-tax?client_id=${encodeURIComponent(clientId)}`}
+                    href={`/clients/${clientId}/tax?tool=advance-tax`}
                     className="text-brand underline"
                   >
                     Advance Tax screen

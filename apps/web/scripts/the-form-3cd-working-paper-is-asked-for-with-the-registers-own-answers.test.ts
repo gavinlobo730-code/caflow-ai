@@ -10,7 +10,7 @@ import path from "node:path";
 
 const web = path.join(import.meta.dirname, "..");
 const strip = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/^\s*\/\/.*$/gm, " ");
-const page = strip(fs.readFileSync(path.join(web, "app/income-tax/tax-audit/form-3cd/page.tsx"), "utf8"));
+const page = strip(fs.readFileSync(path.join(web, "components/tax/Form3cdRegister.tsx"), "utf8"));
 const client = strip(fs.readFileSync(path.join(web, "lib/api/index.ts"), "utf8"));
 
 test("the register and the working paper are asked for with the same options, spelled once", () => {

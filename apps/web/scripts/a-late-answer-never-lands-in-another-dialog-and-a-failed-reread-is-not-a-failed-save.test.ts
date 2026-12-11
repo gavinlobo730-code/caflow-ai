@@ -16,7 +16,7 @@ const WEB = join(import.meta.dirname, "..");
 const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
 
 test("a late exemption answer is shown only if its read is still the latest, and opening a record clears the last one", () => {
-  const s = read("app/income-tax/capital-gains/page.tsx");
+  const s = read("components/tax/CapitalGains.tsx");
   assert.match(s, /const seq = \+\+exemptionSeq\.current;/);
   assert.equal((s.match(/if \(seq !== exemptionSeq\.current\) return;/g) ?? []).length, 2, "the answer and the failure are both ignored when stale");
   assert.match(s, /if \(seq === exemptionSeq\.current\) setExemptLoading\(false\);/);

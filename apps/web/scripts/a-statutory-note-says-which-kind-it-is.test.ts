@@ -1,7 +1,7 @@
 /**
  * A GAP AND A CAVEAT ARE DIFFERENT THINGS, AND THE SCREEN HAS TO SAY WHICH.
  *
- * `app/income-tax/advance-tax/page.tsx` already stated the rule in a comment,
+ * `components/tax/AdvanceTaxTracker.tsx` already stated the rule in a comment,
  * and `components/fixed-assets/CwipTab.tsx` stated it again:
  *
  *     GAPS ARE ACTIONABLE AND CAVEATS ARE NOT, and they are rendered

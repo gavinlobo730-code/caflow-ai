@@ -98,7 +98,7 @@ test("the statutory notification's bands are two lines on a phone, and the 80G d
   assert.equal((bands.match(/max-sm:min-w-0/g) ?? []).length, 3, "each of the three amount boxes may shrink");
   assert.equal((bands.match(/\[@media\(pointer:coarse\)\]:min-w-0/g) ?? []).length, 3, "and on a touch tablet, whose larger type widens them");
 
-  const deductions = read("app/income-tax/deductions/page.tsx");
+  const deductions = read("components/tax/DeductionsPlanner.tsx");
   const g = deductions.slice(deductions.indexOf("{/* 80G */}"), deductions.indexOf("+ Add Donation"));
   assert.match(g, /className="flex gap-2 items-center max-lg:flex-wrap"/);
   assert.equal((g.match(/<select /g) ?? []).length, 3);

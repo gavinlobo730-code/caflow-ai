@@ -32,8 +32,8 @@ const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
  * computation that runs on its own as the boxes change sets its error again, or clears it, on every change.
  */
 const HANDED_ON: Record<string, { sinks: string[]; why: string }> = {
-  "app/income-tax/advance-tax/page.tsx": { sinks: ["setComputeError", "setLateError"], why: "the figures and the late interest are computed on their own as the boxes change (debounced effects), so the error is set again, or cleared, on every change" },
-  "app/income-tax/capital-gains/page.tsx": { sinks: ["setComputeError"], why: "the gain is computed on its own as the boxes change (a debounced effect), so the error is set again, or cleared, on every change" },
+  "components/tax/AdvanceTaxTracker.tsx": { sinks: ["setComputeError", "setLateError"], why: "the figures and the late interest are computed on their own as the boxes change (debounced effects), so the error is set again, or cleared, on every change" },
+  "components/tax/CapitalGains.tsx": { sinks: ["setComputeError"], why: "the gain is computed on its own as the boxes change (a debounced effect), so the error is set again, or cleared, on every change" },
   "app/client-portal/page.tsx": { sinks: ["toast"], why: "a toast, which goes by itself" },
   "app/clients/[id]/tax/filing/page.tsx": { sinks: ["toast"], why: "a toast, which goes by itself" },
   "components/invoices/InvoiceViewDrawer.tsx": { sinks: ["onError", "onError", "onError"], why: "each panel hands it to the page's toast, which goes by itself" },

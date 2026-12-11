@@ -155,7 +155,7 @@ def test_the_scan_reads_real_frontend_writes():
     # 19 -> 14 on 25-10-2026 (POST-A-010), and the per-file tally moved on exactly five pages: app/documents/page.tsx,
     # app/clients/documents/page.tsx, app/clients/[id]/documents/page.tsx and app/client-portal/page.tsx 1 -> 0 each (the
     # document and client-document inserts went to the API, where the server stores the file and writes the record with the
-    # signed-in person as the uploader), and app/income-tax/notices/page.tsx 3 -> 2 (the path written onto a notice after
+    # signed-in person as the uploader), and components/tax/ItNoticesTracker.tsx 3 -> 2 (the path written onto a notice after
     # an upload). 19 - 5 = 14 exactly.
     # 14 -> 13 on 29-10-2026 (POST-A-293): components/tds/TdsWorkspace.tsx 1 -> 0, the §197 certificate insert went to
     # `POST /api/tds-workspace/lower-deduction-certificates`. 14 - 1 = 13 exactly.

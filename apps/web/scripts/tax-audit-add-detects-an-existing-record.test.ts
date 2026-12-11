@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PAGE = path.join(__dirname, "..", "app", "income-tax", "tax-audit", "page.tsx");
+const PAGE = path.join(__dirname, "..", "components", "tax", "TaxAuditTracker.tsx");
 const src = fs.readFileSync(PAGE, "utf8");
 
 test("a match is looked up for the client AND financial year the form names, through the server", () => {
