@@ -22,6 +22,11 @@ const HOOK = read("components/invoices/useInclusivePrices.ts");
 const CELL = read("components/invoices/AmountsAre.tsx");
 const INVOICE = read("components/invoices/InvoiceEditor.tsx");
 const BILL = read("components/purchases/PurchaseBillEditor.tsx");
+//: The four notes take the switch too, sales notes through the invoice's route and purchase notes through the bill's.
+const NOTES: Array<[string, "invoice" | "bill"]> = [
+  ["components/sales/SalesCreditNoteEditor.tsx", "invoice"], ["components/sales/SalesDebitNoteEditor.tsx", "invoice"],
+  ["components/purchases/DebitNoteEditor.tsx", "bill"], ["components/purchases/PurchaseCreditNoteEditor.tsx", "bill"],
+];
 
 test("both editors offer the switch on the per-line helper's own terms", () => {
   assert.match(INVOICE, /const inclusiveOffered = !isLocked && !isForeign;/);
@@ -45,14 +50,24 @@ test("the rate written into a line is the server's answer, through the helper's 
     "a worked-back rate that misses the typed price must say by how much, in the server's words");
 });
 
+test("the four notes offer the switch on the same terms and ask the route of their own kind", () => {
+  for (const [file, kind] of NOTES) {
+    const src = read(file);
+    assert.match(src, kind === "bill" ? /const inclusiveOffered = !isLocked && !isReverseCharge;/ : /const inclusiveOffered = !isLocked;/, file);
+    assert.match(src, new RegExp(`documentKind: "${kind}"`), `${file} asks the wrong route`);
+    assert.match(src, /\{inclusiveOffered && <AmountsAreSwitch /, file);
+    assert.match(src, /inclusiveOn \? \(\s*<InclusivePriceCell /, file);
+  }
+});
+
 test("a save is refused while a typed price has not been worked back", () => {
-  for (const src of [INVOICE, BILL]) {
+  for (const src of [INVOICE, BILL, ...NOTES.map(([f]) => read(f))]) {
     assert.match(src, /const waiting = inclusive\.unresolved\(\);\s*if \(waiting\.length\) \{\s*setError\(`The price including GST on line \$\{waiting\.join\(", "\)\}/);
   }
 });
 
-test("the switch is not stored: neither editor sends it", () => {
-  for (const src of [INVOICE, BILL]) {
+test("the switch is not stored: no editor sends it", () => {
+  for (const src of [INVOICE, BILL, ...NOTES.map(([f]) => read(f))]) {
     assert.doesNotMatch(src, /amounts_are|amountsAre:/, "the document stores the rate before GST and nothing about how it was typed");
   }
 });

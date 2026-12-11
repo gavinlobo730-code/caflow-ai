@@ -14,6 +14,8 @@
  */
 import { parseLineAmounts } from "@/lib/money/lineInput";
 import { useState, useRef, useEffect, useMemo } from "react";
+import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
+import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { Trash2, Plus, Loader2, AlertCircle, Upload } from "lucide-react";
@@ -287,6 +289,17 @@ export function PurchaseCreditNoteEditor({
   function setLine(idx: number, patch: Partial<EditorLine>) {
     setLines((prev) => prev.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   }
+  // "Amounts are" for the whole note (POST-A-587): each typed price including GST is worked back by the server, through the
+  // route the bill uses, on the per-line helper's terms: not on a note that is no longer a draft, nor under reverse charge (the supplier charges no tax, so the price has none in it). Not stored: the note keeps the rate before GST.
+  const [amountsAre, setAmountsAre] = useState<AmountsAre>("excluding");
+  const inclusiveOffered = !isLocked && !isReverseCharge;
+  const inclusiveLines = useMemo(() => lines.map((l) => ({ _k: l._k, qty: l.qty, gstRatePercent: l.gst_rate,
+    cessPercent: l.cessPercent, cessPerUnit: l.cessPerUnit })), [lines]);
+  const inclusive = useInclusivePrices({
+    clientId, documentKind: "bill", active: inclusiveOffered && amountsAre === "including", lines: inclusiveLines,
+    writeRate: (key, rate) => setLines((prev) => prev.map((l) => (l._k === key ? { ...l, rate } : l))),
+  });
+  const inclusiveOn = inclusiveOffered && amountsAre === "including";
   function removeLine(idx: number) {
     if (lines.length <= 1) return;
     setLines((prev) => prev.filter((_, i) => i !== idx));
@@ -329,6 +342,12 @@ export function PurchaseCreditNoteEditor({
   async function save() {
     setAttempted(true);
     if (dates.first) { dates.refuseWith(setError); return; }
+    // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
+    const waiting = inclusive.unresolved();
+    if (waiting.length) {
+      setError(`The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.`);
+      return;
+    }
     // An issued note's save sends the note and the attached copy only (the lines are frozen), so the create-time check of its lines (a catalogue item on each) is not asked of it, as the sales note editors do not.
     if (!isLocked && !validation.ok) {
       setError(validation.errors.vendor ?? validation.errors.creditNoteDate ?? validation.errors.lines ?? "Fix the highlighted fields.");
@@ -559,20 +578,24 @@ export function PurchaseCreditNoteEditor({
         </section>
 
         <section className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xs font-semibold text-ps-body">Line items</h2>
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 className="whitespace-nowrap text-xs font-semibold text-ps-body">Line items</h2>
             {!isLocked && (
-              <label className="flex items-center gap-1.5 cursor-pointer select-none">
+              <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+                {inclusiveOffered && <AmountsAreSwitch id="pcn-amounts-are" value={amountsAre} onChange={setAmountsAre} />}
+                <label className="flex items-center gap-1.5 cursor-pointer select-none">
                 <input
-                  type="checkbox"
-                  checked={showCess}
-                  onChange={(e) => setShowCess(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
-                />
-                <span className="text-2xs text-ps-label">Compensation cess</span>
-              </label>
+                    type="checkbox"
+                    checked={showCess}
+                    onChange={(e) => setShowCess(e.target.checked)}
+                    className="h-3.5 w-3.5 rounded border-ps-border-strong accent-brand-dark"
+                  />
+                  <span className="text-2xs text-ps-label">Compensation cess</span>
+                </label>
+              </div>
             )}
           </div>
+          {inclusiveOn && <AmountsAreNote />}
           {isLocked && (
             <p className="mb-2 text-3xs text-ps-hint">
               Frozen once issued — issue a fresh credit note to correct a quantity, rate, or item (CGST Act §34).
@@ -588,7 +611,7 @@ export function PurchaseCreditNoteEditor({
                   <th className="pb-2 text-left font-semibold w-24">HSN/SAC</th>
                   <th className="pb-2 text-right font-semibold w-20">Qty</th>
                   <th className="pb-2 text-left font-semibold w-16">Unit</th>
-                  <th className="pb-2 text-right font-semibold w-24">Rate (₹)</th>
+                  <th className="pb-2 text-right font-semibold w-24">{inclusiveOn ? "Price incl. GST" : "Rate"} (₹)</th>
                   <th className="pb-2 text-right font-semibold w-20">GST %</th>
                   {/* GST (Compensation to States) Act 2017 s.8(2) levies "on the basis of value, quantity or on such basis": two
                       limbs, added. Per unit of THIS LINE'S UQC; nothing converts tonnes to kilograms. */}
@@ -632,9 +655,14 @@ export function PurchaseCreditNoteEditor({
                           {UQC_CODES.map((u) => <option key={u.code} value={u.code}>{u.code}</option>)}
                         </select>
                       </td>
-                      <td data-label="Rate (₹)" className="py-1.5 px-1">
+                      <td data-label={`${inclusiveOn ? "Price incl. GST" : "Rate"} (₹)`} className="py-1.5 px-1">
+                        {inclusiveOn ? (
+                          <InclusivePriceCell lineNumber={idx + 1} typed={inclusive.typed[line._k] ?? ""} state={inclusive.states[line._k]}
+                            rateText={line.rate} onType={(t) => inclusive.type(line._k, t)} />
+                        ) : (
                         <input type="number" min="0" step="0.01" value={line.rate} onChange={(e) => setLine(idx, { rate: e.target.value })} placeholder="0.00" aria-label={`Line ${idx + 1} rate`}
                           className="w-full px-2 py-1 border border-ps-border rounded focus:outline-none focus:ring-1 focus:ring-brand text-right text-xs" />
+                        )}
                       </td>
                       <td data-label="GST %" className="py-1.5 px-1">
                         <select value={line.gst_rate} onChange={(e) => setLine(idx, { gst_rate: parseFloat(e.target.value) })} aria-label={`Line ${idx + 1} GST rate`}
