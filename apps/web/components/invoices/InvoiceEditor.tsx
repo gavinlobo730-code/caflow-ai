@@ -231,6 +231,9 @@ export function InvoiceEditor({
     format_problem: string | null;
     sequence_warning: string | null;
   } | null>(null);
+  // The next number is being asked for (POST-A-682): the box says so, in the line its notes use, so nothing jumps when the
+  // answer arrives.
+  const [numberPending, setNumberPending] = useState(false);
   const [invoiceDate, setInvoiceDate] = useState(existing?.invoice_date ?? today);
   const [dueDate, setDueDate] = useState(existing?.due_date ?? "");
   const [referenceNo, setReferenceNo] = useState(existing?.reference_no ?? "");
@@ -336,6 +339,9 @@ export function InvoiceEditor({
   const [checkNonce, setCheckNonce] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [attempted, setAttempted] = useState(false);
+  // The CA pressed Issue or Send at least once (POST-A-682): a thing the draft may lack but the issue may not is said quietly
+  // until then and as a warning after.
+  const [issueTried, setIssueTried] = useState(false);
   // A date typed as text that is not a date reads as blank to the form; the
   // save has to know which it was (frontend_ux-19).
   const dates = useDateProblems();
@@ -395,6 +401,8 @@ export function InvoiceEditor({
       return;
     }
     let cancelled = false;
+    const asksForANumber = mode.mayFillTheNumber && !numberTouched.current && !typed;
+    if (asksForANumber) setNumberPending(true);
     const t = setTimeout(() => {
       (async () => {
         try {
@@ -428,10 +436,12 @@ export function InvoiceEditor({
           // Best-effort. The number stays typeable and the server refuses an
           // illegal one on save regardless — a suggestion service that is down
           // must not stop an invoice being raised.
+        } finally {
+          if (!cancelled) setNumberPending(false);
         }
       })();
     }, typed ? 400 : 0);
-    return () => { cancelled = true; clearTimeout(t); };
+    return () => { cancelled = true; clearTimeout(t); if (asksForANumber) setNumberPending(false); };
   }, [clientId, invoiceDate, invoiceNo, isEdit, isLocked, mode.mayFillTheNumber]);
 
   // Rehydrate each existing line's Product/Service picker. detailLinesToEditorLines
@@ -798,6 +808,7 @@ export function InvoiceEditor({
   // ── Save flow: create/PATCH → (issue) → (send), reusing existing endpoints ─────
   async function save(action: SaveAction) {
     setAttempted(true);
+    if (action !== "draft") setIssueTried(true);
     if (dates.first) { dates.refuseWith(setError); return; }
     // The date on file cannot be emptied (above). Said beside the button as a derived sentence; a server answer left over from an earlier press is not shown next to it.
     if (shippingBillCleared) { setError(null); shippingBillRefusal.refuse(); return; }
@@ -1210,6 +1221,12 @@ export function InvoiceEditor({
                 placeholder="e.g. INV-0001" aria-label="Invoice number" maxLength={16}
                 className="w-full px-3 py-1.5 text-xs font-mono border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand disabled:bg-ps-bg disabled:text-ps-hint" />
               {fieldErr(validation.errors.invoiceNo)}
+              {/* The notes under the box keep their space (POST-A-682): it used to be empty until the server answered and
+                  then a two-line note pushed the form down. While the next number is asked for, the space says so. */}
+              <div className="min-h-[2.25rem]">
+              {!isLocked && numberPending && !numberSeries && (
+                <p className="mt-1 text-3xs text-ps-hint">Getting the next number…</p>
+              )}
               {/* CGST Rule 46(b), server-decided, in three registers.
                   `gap` says the firm's own numbering settings cannot produce a
                   legal number at all — a settings problem, not the CA's.
@@ -1235,6 +1252,7 @@ export function InvoiceEditor({
               {isLocked && (
                 <p className="mt-1 text-3xs text-ps-hint">Frozen once issued.</p>
               )}
+              </div>
             </div>
             <div>
               <label htmlFor="inv-date" className="block text-xs font-medium text-ps-label mb-1">Invoice Date *</label>
@@ -1275,9 +1293,14 @@ export function InvoiceEditor({
               {fieldErr(validation.errors.supplyState)}
               {/* Rule 46(n). The server refuses to ISSUE without one, so say so
                   here — a draft may be incomplete, an issued invoice may not,
-                  and finding out at the GSTR-1 build is six weeks too late. */}
+                  and finding out at the GSTR-1 build is six weeks too late.
+                  A quiet hint while the draft is written, and the warning once
+                  the CA has tried to issue it (POST-A-682, the owner's decision
+                  of 7-12-2026): a draft is allowed to be incomplete, and an
+                  amber line on every new invoice read as something wrong. */}
               {!isLocked && !(supplyStateCode ?? "").trim() && (
-                <p className="mt-1 text-3xs text-state-attention">
+                <p data-supply-state-hint={issueTried ? "warning" : "quiet"}
+                  className={`mt-1 text-3xs ${issueTried ? "text-state-attention" : "text-ps-hint"}`}>
                   Needed to issue — CGST Rule 46(n). Defaults from the customer&apos;s
                   state or GSTIN, and failing that the client&apos;s own state
                   (IGST §12(2)(b)(ii)).

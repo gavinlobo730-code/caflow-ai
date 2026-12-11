@@ -4,9 +4,12 @@
  * InvoiceWorkspaceLayout — the Sales-Invoice workspace SHELL (Batch 2).
  *
  * Layout only: breadcrumbs, a page header (title + status pill + unsaved hint), a
- * sticky action toolbar, and a responsive two-column body (main editor + an optional
- * sticky summary rail on ≥lg). Below lg it collapses to a single column; the toolbar
- * stays sticky so the primary actions are always reachable (mobile shell).
+ * sticky action toolbar, the editor, and the summary BELOW the lines (POST-A-682, the owner's decision of 7-12-2026,
+ * IST, the way QuickBooks lays a document out). The summary used to be a 320-pixel rail beside the editor on a laptop,
+ * which narrowed the line table the CA types in; now the lines take the whole width and the summary is a full-width
+ * row under them, the totals card on the right and anything else the editor supplies (what stands between a draft and
+ * its issue, the latest activity) on the left. On a phone it is one column, the totals first. The toolbar stays sticky
+ * at the top on a laptop and pinned to the bottom on a phone, so Save is always in view.
  *
  * It is presentational — the editor content, the Save & Issue/Send actions, and the
  * summary panel are supplied by the caller and evolve in later batches.
@@ -28,7 +31,7 @@ export interface InvoiceWorkspaceLayoutProps {
   dirtyHint?: ReactNode;
   /** Sticky toolbar content (actions). Optional in the shell. */
   toolbar?: ReactNode;
-  /** Optional sticky right rail (summary panel) — rendered on ≥lg when provided. */
+  /** The summary under the lines: its FIRST element (the totals card) sits on the right on a laptop. */
   summary?: ReactNode;
   children: ReactNode;
 }
@@ -60,13 +63,14 @@ export function InvoiceWorkspaceLayout({
         </div>
       )}
 
-      {/* Body — two columns on ≥lg (editor + sticky summary rail), single below. */}
-      <div className="flex flex-col lg:flex-row gap-5">
-        <div className="flex-1 min-w-0">{children}</div>
+      {/* Body: the editor at full width, then the summary row under the lines. */}
+      <div className="flex flex-col gap-5">
+        <div className="min-w-0">{children}</div>
         {summary && (
-          <aside className="lg:w-[320px] lg:flex-shrink-0">
-            <div className="lg:sticky lg:top-16">{summary}</div>
-          </aside>
+          <section aria-label="Summary" data-summary-below-the-lines
+            className="grid gap-4 items-start lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-5 lg:[&>*:first-child]:col-start-2 lg:[&>*:first-child]:row-start-1 lg:[&>*:first-child]:row-span-6">
+            {summary}
+          </section>
         )}
       </div>
 
