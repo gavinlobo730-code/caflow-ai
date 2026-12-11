@@ -259,9 +259,11 @@ def work_back_imported_lines(document: dict, *, label: str) -> tuple[dict, list[
         if not isinstance(line, dict):
             out.append(line)
             continue
+        # A rate that is not a whole number of paise is refused by the rule below, as an amount that is not more than zero.
+        typed = line.get("rate_paise")
         try:
             answer = rate_for_inclusive(
-                inclusive_paise=line.get("rate_paise"), basis="unit", quantity=line.get("quantity", 1),
+                inclusive_paise=typed if isinstance(typed, int) else 0, basis="unit", quantity=line.get("quantity", 1),
                 gst_rate_bps=_gst_bps(line.get("gst_rate_percent", 18)),
                 discount_percent_bps=line.get("discount_percent_bps"), discount_paise=line.get("discount_paise"),
                 has_cess=bool(line.get("cess_rate_bps") or line.get("cess_specific_paise_per_unit")))
@@ -278,7 +280,9 @@ def prepare_imported_rows(items: list, *, rates_include_gst: bool, number_key: s
     """The rows of a bulk import, each with its rates worked back when the file's rates include GST: (index, document number,
     row) for every row to read, an error per row that could not be worked back, and a note per line no rate reaches exactly.
     With `rates_include_gst` off every row passes through unchanged, so an existing file reads exactly as before."""
-    rows, errors, notes = [], [], []
+    rows: list[tuple[int, str, object]] = []
+    errors: list[dict] = []
+    notes: list[dict] = []
     for i, raw in enumerate(items):
         number = raw.get(number_key, "") if isinstance(raw, dict) else ""
         if rates_include_gst and isinstance(raw, dict):
