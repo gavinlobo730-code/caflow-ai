@@ -108,6 +108,10 @@ const YearEndEngagements = dynamic(() => import("@/components/year-end/YearEndEn
 const RelatedPartyReport = dynamic(() => import("@/components/related-parties/RelatedPartyDisclosure"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the related party disclosure"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// The sales and purchase registers (11-12-2026, IST): summed by the server, loaded only when one is opened.
+const DocumentRegisterReport = dynamic(() => import("@/components/reports/DocumentRegisterReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the register"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -422,6 +426,8 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
         </ReadOnlyHere>
       );
       break;
+    case "sales-register": body = <DocumentRegisterReport clientId={clientId} kind="sales" {...fy} />; break;
+    case "purchase-register": body = <DocumentRegisterReport clientId={clientId} kind="purchases" {...fy} />; break;
     case "ledger": body = <AccountLedger clientId={clientId} financialYear={financialYear} />; break;
     case "related-parties":
       body = (

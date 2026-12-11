@@ -1559,6 +1559,22 @@ class AgeingClassifyIn(BaseModel):
     # from its absence. Pydantic's exclude_unset does that for us in the handler.
 
 
+@router.get("/registers/{kind}")
+def get_document_register(
+    kind: Literal["sales", "purchases"],
+    fy: Annotated[FYLabel, Query(description="The financial year, e.g. 2026-27")],
+    client_id: str = Query(..., description="Required: a register is one client's"),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """A client's sales register (`sales`: its invoices) or purchase register (`purchases`: its bills) for a financial year,
+    counted and summed per month, per customer or supplier and in all (POST-A-681). Summed by the database
+    (`public.document_register`, migration 820) on the privileged client after the caller's access to the client is asked here;
+    `covers` says in a sentence which documents are in it and which are not."""
+    assert_client_access(current_user, client_id)
+    from services import document_register_service
+    return api_response(True, document_register_service.register(current_user["firm_id"], client_id, kind, fy))
+
+
 @router.get("/schedule-iii/ageing")
 def get_schedule_iii_ageing(
     client_id: str = Query(..., description="Required — this is a note to ONE client's balance sheet"),
