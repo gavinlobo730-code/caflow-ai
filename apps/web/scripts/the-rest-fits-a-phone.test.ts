@@ -76,7 +76,7 @@ test("every underlined tab sits in a row that scrolls within itself", () => {
 });
 
 test("the pill tab row of client payroll scrolls too, and the employee portal's tabs are its side menu", () => {
-  assert.match(read("app/clients/[id]/payroll/page.tsx"), /<div className="ps-tabs flex items-center gap-0\.5">\s*\{TABS\.map/);
+  assert.match(read("components/payroll/PayrollWorkspace.tsx"), /<div className="ps-tabs flex items-center gap-0\.5">\s*\{TABS\.map/);
   // The employee portal's six tabs became the portal's side menu, a drawer on a phone (POST-A-679), so there is no row
   // left to squeeze: the page hands its tabs to the shell and keeps no tab row of its own.
   const employee = read("app/portal/employee/page.tsx");
@@ -119,7 +119,7 @@ test("every hand-built card writes only marks the card rules read, and a full-wi
   const cards = topLevelBlocks(read(CSS)).filter(([, body]) => body.includes("ps-cards")).map(([, b]) => b).join("\n");
   const read_ = new Set([...cards.matchAll(/data-card="(\w+)"/g)].map((m) => m[1]));
   assert.match(cards, /table\.ps-cards > tbody > tr > td\[colspan\] \{ grid-column: 1 \/ -1; \}/);
-  const handBuilt = ["app/clients/[id]/payroll/page.tsx", "app/portal/employee/page.tsx"];
+  const handBuilt = ["components/payroll/PayrollWorkspace.tsx", "app/portal/employee/page.tsx"];
   for (const file of handBuilt) {
     const src = read(file);
     assert.match(src, /<table className="w-full text-sm ps-cards">/, `${file} has no card table`);

@@ -25,7 +25,7 @@ import path from "node:path";
 import { stripComments } from "./stripComments.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = "app/clients/[id]/payroll/page.tsx";
+const PAGE = "components/payroll/PayrollWorkspace.tsx";
 
 function read(): string {
   return stripComments(fs.readFileSync(path.join(WEB, PAGE), "utf8"));

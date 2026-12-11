@@ -18,6 +18,7 @@ import { YearPicker } from "@/components/ui/year-picker";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
+import { usePermissions } from "@/lib/auth/AuthContext";
 
 interface EmployeeChoice { id: string; name: string }
 
@@ -36,6 +37,11 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
   const [refused, setRefused] = useState<{ file_name: string; reason: string }[]>([]);
   const [whyNot, setWhyNot] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  // Each write is offered to whoever its route lets do it (routers/salary_tds_certificates.py): uploading, assigning and
+  // deleting ask payroll write, showing and withdrawing ask payroll finalize. Inside Reports (ReadOnlyView) neither is.
+  const { can } = usePermissions();
+  const mayWrite = can("payroll", "write");
+  const mayShow = can("payroll", "finalize");
   const fileInput = useRef<HTMLInputElement>(null);
   const ticket = useRef(0);
 
@@ -117,8 +123,11 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
           <YearPicker value={fy} onChange={setFy} anchorMonth={month} size="sm" className="w-auto" />
           <input ref={fileInput} type="file" accept="application/pdf,.pdf" multiple className="sr-only"
             aria-label="Choose the certificate PDF files" onChange={(e) => upload(e.target.files)} />
+          {mayWrite && (
           <Button type="button" size="sm" variant="outline" disabled={busy}
             onClick={() => fileInput.current?.click()}>Upload certificates</Button>
+          )}
+          {mayShow && (
           <Button type="button" size="sm" disabled={busy || showable.length === 0}
             onClick={() => act(async () => {
               const res = await api.payroll.taxCertificates.show(showable.map((r) => r.id));
@@ -134,6 +143,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
             })}>
             Show {showable.length || ""} matched in the portal
           </Button>
+          )}
         </div>
       </div>
 
@@ -168,7 +178,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                 <tr key={r.id} className="border-b border-ps-border/60 align-top">
                   <td className="py-1.5 pr-3 text-ps-body break-all">{r.file_name}</td>
                   <td className="py-1.5 pr-3">
-                    {r.status === "held" ? (
+                    {r.status === "held" && mayWrite ? (
                       <select aria-label={`Employee for ${r.file_name}`} value={r.employee_id ?? ""} disabled={busy}
                         className="border border-ps-border rounded px-1.5 py-1 text-xs bg-white text-ps-body"
                         onChange={(e) => act(async () => {
@@ -205,7 +215,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                           window.open(url, "_blank", "noopener,noreferrer");
                           return "";
                         })}>Open</Button>
-                      {r.status === "shown" && (
+                      {r.status === "shown" && mayShow && (
                         <Button type="button" size="sm" variant="outline" disabled={busy}
                           onClick={() => act(async () => {
                             const res = await api.payroll.taxCertificates.withdraw(r.id);
@@ -213,7 +223,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
                             return "Withdrawn: the employee no longer sees it.";
                           })}>Withdraw</Button>
                       )}
-                      {r.status === "held" && (
+                      {r.status === "held" && mayWrite && (
                         <Button type="button" size="sm" variant="ghost" disabled={busy}
                           onClick={() => act(async () => {
                             const res = await api.payroll.taxCertificates.remove(r.id);

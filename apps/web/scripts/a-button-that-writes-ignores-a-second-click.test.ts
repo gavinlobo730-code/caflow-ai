@@ -376,7 +376,7 @@ const MONEY_SCREENS = [
   "app/clients/[id]/accounting/page.tsx",
   "app/clients/[id]/fixed-assets/page.tsx",
   "app/clients/[id]/inventory/page.tsx",
-  "app/clients/[id]/payroll/page.tsx",
+  "components/payroll/PayrollWorkspace.tsx",
   "components/gst/GstWorkspace.tsx",
   "components/tds/TdsWorkspace.tsx",
   "app/clients/[id]/tax/filing/page.tsx",

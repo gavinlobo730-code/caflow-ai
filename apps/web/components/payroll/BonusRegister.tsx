@@ -30,6 +30,7 @@ import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/services/formatting";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { usePermissions } from "@/lib/auth/AuthContext";
 
 function rupees(paise: number): string {
   return "₹" + (paise / 100).toLocaleString("en-IN", {
@@ -44,6 +45,8 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  // Recording the declaration is a write its route asks payroll write for; inside Reports (ReadOnlyView) it is not offered.
+  const mayRecord = usePermissions().can("payroll", "write");
   // Initialised from the SERVER on load — never from a literal here. The
   // register always answers with a rate, §10's minimum where nothing is
   // declared, so the statutory figure lives in one place.
@@ -195,13 +198,15 @@ export function BonusRegisterTab({ clientId }: { clientId: string }) {
                   )}
                 </p>
               </div>
+              {mayRecord && (
               <button onClick={() => setEditing((v) => !v)}
                       className="flex-shrink-0 px-2.5 py-1.5 text-xs border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
                 {editing ? "Cancel" : "Record"}
               </button>
+              )}
             </div>
 
-            {editing && (
+            {editing && mayRecord && (
               <div className="border-t border-ps-border px-4 py-3 grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <Field label="Rate % (§10 minimum 8.33, §11 maximum 20)" htmlFor="bonus-rate" size="sm">
                   <Input value={rate} onChange={(e) => setRate(e.target.value)} size="sm" />

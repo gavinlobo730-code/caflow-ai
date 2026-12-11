@@ -167,7 +167,7 @@ test("the statutory card reports the whole EPFO challan, not just the 12%", () =
   // What has to be true HERE is that the card SHOWS the challan rather than the
   // contributions, and names the two parts a CA reconciles against.
   const page = fs.readFileSync(
-    path.join(ROOT, "app/clients/[id]/payroll/page.tsx"), "utf8");
+    path.join(ROOT, "components/payroll/PayrollWorkspace.tsx"), "utf8");
   assert.match(page, /amount: data\.pf_challan_total_paise \?\? data\.pf_total_paise/,
     "the card must show the CHALLAN, not the 12% either side");
   assert.match(page, /EDLI \$\{fmt\(data\.edli_paise \?\? 0\)\}/,
@@ -220,7 +220,7 @@ test("no screen sums EDLI or the admin charge out of payslips", () => {
   // whatever screens exist, none of them may compute it.
   for (const rel of ["app/payroll/page.tsx",
                      "app/payroll/people/page.tsx",
-                     "app/clients/[id]/payroll/page.tsx"]) {
+                     "components/payroll/PayrollWorkspace.tsx"]) {
     const src = fs.readFileSync(path.join(ROOT, rel), "utf8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");

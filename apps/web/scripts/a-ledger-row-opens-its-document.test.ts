@@ -65,8 +65,11 @@ test("every screen a source routes to reads the deep link", () => {
   const modules = [...map.matchAll(/module:\s*"([a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(modules.length >= 15, `only ${modules.length} routes parsed — the regex has drifted`);
   for (const mod of new Set(modules)) {
-    const page = fs.readFileSync(
+    let page = fs.readFileSync(
       path.join(WEB, "app", "clients", "[id]", mod, "page.tsx"), "utf8");
+    // A page that only re-exports its screen (so Reports can draw the screen's report tabs) is read through to it.
+    const moved = page.match(/export \{ default \} from "@\/([^"]+)";/);
+    if (moved) page = fs.readFileSync(path.join(WEB, `${moved[1]}.tsx`), "utf8");
     // A raw `window.location.search` read is one valid source for openedAt()
     // and a reactive one (`useSearchParams()...toString()`) is the other —
     // the second is what a mount-only read of the first cannot do: catch a

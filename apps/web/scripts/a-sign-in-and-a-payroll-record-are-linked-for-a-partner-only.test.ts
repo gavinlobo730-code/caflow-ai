@@ -23,7 +23,7 @@ import { fileURLToPath } from "node:url";
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel: string) => readFileSync(resolve(WEB, rel), "utf8");
 const team = read("app/team/page.tsx");
-const payroll = read("app/clients/[id]/payroll/page.tsx");
+const payroll = read("components/payroll/PayrollWorkspace.tsx");
 const panel = read("components/payroll/StaffLinksPanel.tsx");
 const form = read("components/payroll/AddEmployeeModal.tsx");
 const hook = read("lib/payroll/useStaffLinks.ts");

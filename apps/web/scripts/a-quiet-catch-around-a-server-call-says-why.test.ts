@@ -106,7 +106,7 @@ test("the accounting dashboard prints a dash, not ₹0, for a report that did no
 });
 
 test("the payroll Outputs tab says a failed read of the runs and does not call it an empty list", () => {
-  const src = read("app/clients/[id]/payroll/page.tsx");
+  const src = read("components/payroll/PayrollWorkspace.tsx");
   const at = src.indexOf("function OutputsTab");
   assert.ok(at > 0);
   const tab = src.slice(at, at + 9000);

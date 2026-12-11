@@ -144,6 +144,6 @@ def test_the_browser_sends_the_reason_it_collected():
     api = (web / "lib" / "api" / "index.ts").read_text(encoding="utf-8")
     assert "reverseRun: (runId: string, reason?: string)" in api
     assert "JSON.stringify({ reason: reason.trim() })" in api
-    page = (web / "app" / "clients" / "[id]" / "payroll" / "page.tsx").read_text(encoding="utf-8")
+    page = (web / "components" / "payroll" / "PayrollWorkspace.tsx").read_text(encoding="utf-8")
     assert "api.payroll.reverseRun(run.id, reason.trim())" in page
     assert "The server records it\n    // on the transition log" not in page, "the false comment is back"

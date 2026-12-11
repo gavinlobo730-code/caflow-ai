@@ -37,7 +37,7 @@ const FILES = [
   FORM,
   "app/payroll/page.tsx",
   "app/payroll/people/page.tsx",
-  "app/clients/[id]/payroll/page.tsx",
+  "components/payroll/PayrollWorkspace.tsx",
 ];
 
 /** A file with its comments stripped — the assertions are about CODE, and the
@@ -75,7 +75,7 @@ test("every payroll screen takes its numbers from lib/money/rupeeInput", () => {
   //
   // What matters is that a screen parsing a typed number reaches for these and
   // nothing else. So: whatever each file parses, it parses exactly.
-  for (const f of [FORM, "app/clients/[id]/payroll/page.tsx"]) {
+  for (const f of [FORM, "components/payroll/PayrollWorkspace.tsx"]) {
     const body = src(f);
     const parsesRupees = /paiseFromRupeeInput\(/.test(body);
     const parsesPercent = /bpsFromPercentInput\(/.test(body);
@@ -107,7 +107,7 @@ test("a field the parser refuses stops the save instead of becoming a number", (
 
   // THE SALARY STRUCTURE is a different form on a different screen, and it is
   // applied to a WHOLE ROSTER -- a bad percentage there is wrong every month.
-  const b = src("app/clients/[id]/payroll/page.tsx");
+  const b = src("components/payroll/PayrollWorkspace.tsx");
   assert.match(b, /if \(basicBps === null \|\| hraBps === null\)/,
     "a salary structure must refuse a percentage the parser rejected");
 });
@@ -118,7 +118,7 @@ test("there is exactly one employee form", () => {
   // member without one), a PAN (s.206AA's 20% floor without it) or a joining
   // date (the s.192 projection annualises a mid-year joiner as a full year --
   // measured at Rs 1,46,250 on one employee).
-  const page = src("app/clients/[id]/payroll/page.tsx");
+  const page = src("components/payroll/PayrollWorkspace.tsx");
   assert.match(page, /AddEmployeeModal/,
     "the client workspace must open the shared form");
   assert.doesNotMatch(page, /\/api\/payroll\/employees"/,

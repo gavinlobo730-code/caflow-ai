@@ -1002,7 +1002,7 @@ def test_the_payslip_and_the_statutory_screen_label_what_the_server_stored():
     # The slips a CA reads are the client payroll tab's. The firm payroll
     # page's payslip panel carried the same label until 16-11-2026, when it was
     # deleted with its Print button because nothing opened it (POST-A-217).
-    page = _tsx("app/clients/[id]/payroll/page.tsx")
+    page = _tsx("components/payroll/PayrollWorkspace.tsx")
     assert "s.pf_on_actual_wages" in page
     assert "PF on actual wages (elected)" in page
     statutory = _tsx("app/payroll/statutory/page.tsx")

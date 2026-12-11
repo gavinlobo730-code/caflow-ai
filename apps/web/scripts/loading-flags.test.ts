@@ -202,5 +202,5 @@ test("the ratchet is actually reading the app, not an empty directory", () => {
   const files = ["app", "components", "lib"].flatMap((d) =>
     sourceFilesUnder(path.join(WEB, d), fs, path));
   assert.ok(files.length > 300, `only ${files.length} source files walked`);
-  assert.ok(files.some((f) => f.endsWith(path.join("clients", "[id]", "payroll", "page.tsx"))));
+  assert.ok(files.some((f) => f.endsWith(path.join("payroll", "PayrollWorkspace.tsx"))));
 });
