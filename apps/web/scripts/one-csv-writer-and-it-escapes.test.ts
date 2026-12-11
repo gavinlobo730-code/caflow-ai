@@ -27,7 +27,7 @@
 //     nobody can reach is why there are seven others.
 //
 // TWO MORE LANDMINES THE SWEEP FOUND
-//     `app/income-tax/ais/page.tsx` and `components/banking/BankBook.tsx` both
+//     `components/tax/AisReview.tsx` and `components/banking/BankBook.tsx` both
 //     prepended a LITERAL U+FEFF typed into the source — invisible in every
 //     editor and one stray keystroke from silently disappearing. And
 //     `app/payroll/reports/page.tsx` declared a private

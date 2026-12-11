@@ -46,3 +46,60 @@ test("a write the batch found ungated asks what its route asks, and a read-only 
   assert.match(tds, /r\.status === "ca_approved" && demoFlows\.includes\("tds"\) && !readOnly &&/);
   assert.match(tds, /const permissionsRead = permissionsResolved && !readOnly;/, "a read-only view would say a button is held back");
 });
+
+test("Reports draws the AIS review, section 32 and the bridge read only, linked to the client's Tax, and the 43B(h) working", () => {
+  const page = read("app/clients/[id]/reports/page.tsx");
+  for (const [id, inner] of [
+    ["ais", "<AisReview clientId={clientId} />"],
+    ["section-32", "<Section32Depreciation clientId={clientId} />"],
+    ["book-to-tax", "<BookToTaxBridge clientId={clientId} />"],
+  ]) {
+    const at = page.indexOf(`case "${id}":`);
+    assert.ok(at > 0, `Reports draws no "${id}"`);
+    const body = page.slice(at, page.indexOf("break;", at));
+    assert.match(body, /<ReadOnlyHere /, `${id} is not drawn read only`);
+    assert.ok(body.includes(inner), `${id} does not draw ${inner}`);
+    assert.ok(body.includes(`/clients/\${clientId}/tax?tool=${id}`), `${id} does not link to the client's Tax`);
+  }
+  // It writes nothing: its one box is the bank rate the working is computed at, and nothing is kept.
+  assert.match(page, /case "msme-43bh": body = <Msme43bh clientId=\{clientId\} \{\.\.\.fy\} \/>; break;/);
+});
+
+test("every write on the three moved screens asks income_tax compute, the permission its route asks", () => {
+  for (const [file, writes] of [
+    ["components/tax/AisReview.tsx", [
+      /\{mayCompute && \(\n\s*<div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">/,  // the upload
+      /\{!mayCompute \? \([\s\S]{0,300}?<input aria-label=\{`Books figure/,
+      /\{mayCompute && \(\n\s*<div>\n\s*<Button variant="plain" size="none"\n\s*onClick=\{\(\) => \{ setBooks/,      // mark and explain
+      /\{!mayCompute \? \([\s\S]{0,300}?<input aria-label=\{`Why the difference/,
+      /\{mayCompute && line\.source === "manual" && \(/,                                                           // remove a line
+      /\{mayCompute && \(\n\s*<div className="px-5 py-4 border-t border-ps-border">/,                               // add a line
+    ]],
+    ["components/tax/Section32Depreciation.tsx", [
+      /actions=\{mayCompute \? addBlock : undefined\}/,
+      /\{fixedClientId && mayCompute && <div className="ml-auto">\{addBlock\}<\/div>\}/,
+      /\{mayCompute && \(\n\s*<div className="flex gap-2 flex-shrink-0">/,                                         // 32(1)(iia)
+      /\{!mayCompute \? \([\s\S]{0,700}?<select/,                                                                    // the row
+      /\{showAdd && mayCompute && \(/,
+    ]],
+    ["components/tax/BookToTaxBridge.tsx", [/\{clientId && mayCompute && \(\n\s*<Card>/]],
+  ] as const) {
+    const src = read(file);
+    assert.match(src, /const mayCompute = usePermissions\(\)\.can\("income_tax", "compute"\);/, `${file} asks no permission`);
+    for (const write of writes) assert.match(src, write, `${file}: a write is drawn without its gate (${write.source.slice(0, 60)})`);
+  }
+});
+
+test("a client's Tax draws the firm tools it lists as drawn there, and its list and landing page link to them there", () => {
+  const dir = read("lib/tax/clientTaxDirectory.ts");
+  const drawn = dir.match(/TOOLS_DRAWN_IN_CLIENT_TAX: readonly string\[\] = \[([^\]]*)\]/);
+  assert.ok(drawn, "no list of the tools a client's Tax draws");
+  const ids = [...drawn![1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids, ["ais", "section-32", "book-to-tax"]);
+  const landing = read("app/clients/[id]/tax/page.tsx");
+  for (const id of ids) assert.match(landing, new RegExp(`"?${id}"?: dynamic\\(`), `the client's Tax cannot draw ${id}`);
+  assert.match(landing, /href=\{firmToolHref\(clientId, tool\)\}/);
+  const frame = read("components/tax/TaxFrame.tsx");
+  assert.match(frame, /href: firmToolHref\(clientId, firm\), elsewhere: inHere \? null : "Income Tax"/);
+  assert.match(frame, /taxToolAt\(usePathname\(\) \?\? "", useSearchParams\(\)\)/, "the list would not mark a drawn tool as open");
+});

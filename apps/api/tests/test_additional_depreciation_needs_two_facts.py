@@ -322,7 +322,7 @@ def _web(path: str) -> str:
 
 
 def test_the_section_32_screen_records_the_business_and_renders_the_reason():
-    src = _web("app/income-tax/section-32/page.tsx")
+    src = _web("components/tax/Section32Depreciation.tsx")
     assert "/api/income-tax/section-32/business" in src
     assert "additional_depreciation" in src
     # The sentence is the SERVER's — a screen spelling its own would be a
@@ -342,7 +342,7 @@ def test_the_asset_form_offers_the_three_states_and_sends_undefined_for_one():
 def test_neither_screen_spells_the_rate():
     """Zero business logic in the frontend. The 20% is the server's; a literal
     here would be a second copy of the Act."""
-    for path in ("app/income-tax/section-32/page.tsx",
+    for path in ("components/tax/Section32Depreciation.tsx",
                  "app/clients/[id]/fixed-assets/page.tsx"):
         src = _web(path)
         assert "* 0.2" not in src and "* 20" not in src, path

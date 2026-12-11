@@ -27,7 +27,7 @@ const code = (rel: string) => read(rel).replace(/\/\*[\s\S]*?\*\//g, " ").replac
 
 const PANEL = "components/tax/BooksSchedulesPanel.tsx";
 const FILING = "app/clients/[id]/tax/filing/page.tsx";
-const SECTION_32 = "app/income-tax/section-32/page.tsx";
+const SECTION_32 = "components/tax/Section32Depreciation.tsx";
 
 test("the panel does no arithmetic on a figure and holds no rate or box path of its own", () => {
   const src = code(PANEL);

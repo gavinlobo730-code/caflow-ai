@@ -117,3 +117,16 @@ export const FIRM_TOOLS = [
     badge: "§143, §148, §271",
   },
 ];
+
+/** The firm tools a client's Tax draws for that client, beside its list, at `tax?tool=` (a query on the existing route,
+ *  decision D10). The owner's rule of 11-12-2026 (IST): a tool opens where the client is, never on another page. The other
+ *  firm tools still open on their firm page with this client chosen, until each is drawn here too (POST-A-681). */
+export const TOOLS_DRAWN_IN_CLIENT_TAX: readonly string[] = ["ais", "section-32", "book-to-tax"];
+
+/** Where a firm tool opens for one client: inside the client's Tax where it is drawn there, else its firm page with the
+ *  client chosen. */
+export function firmToolHref(clientId: string, tool: { id: string; path: string }): string {
+  return TOOLS_DRAWN_IN_CLIENT_TAX.includes(tool.id)
+    ? `/clients/${clientId}/tax?tool=${tool.id}`
+    : `${tool.path}?client_id=${encodeURIComponent(clientId)}`;
+}

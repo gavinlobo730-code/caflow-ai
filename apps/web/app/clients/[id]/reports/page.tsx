@@ -52,6 +52,20 @@ const Form26ASRecon = dynamic(() => import("@/components/tax/Form26ASRecon"), {
 const SavedComputations = dynamic(() => import("@/components/tax/SavedComputations"), {
   ssr: false, loading: () => <LoadingRegion label="Reading the saved computations"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// The rest of income tax, read only (11-12-2026, IST): the AIS review, section 32 depreciation and the book-to-tax bridge as
+// a client's Tax draws them, and the section 43B(h) working as Purchases draws it.
+const AisReview = dynamic(() => import("@/components/tax/AisReview"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the AIS review"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const Section32Depreciation = dynamic(() => import("@/components/tax/Section32Depreciation"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the section 32 depreciation"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BookToTaxBridge = dynamic(() => import("@/components/tax/BookToTaxBridge"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the book-to-tax bridge"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the section 43B(h) working"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -280,6 +294,31 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
         </ReadOnlyHere>
       );
       break;
+    case "ais":
+      body = (
+        <ReadOnlyHere before="To upload a statement or review its lines," link="open AIS Reconciliation in Tax"
+          href={`/clients/${clientId}/tax?tool=ais`}>
+          <AisReview clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "section-32":
+      body = (
+        <ReadOnlyHere before="To add a block, or record whether the business is one section 32(1)(iia) reaches or a block's row on the return,"
+          link="open it in Tax" href={`/clients/${clientId}/tax?tool=section-32`}>
+          <Section32Depreciation clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "book-to-tax":
+      body = (
+        <ReadOnlyHere before="To type a figure over one taken from the books, or set off a brought-forward loss,"
+          link="open it in Tax" href={`/clients/${clientId}/tax?tool=book-to-tax`}>
+          <BookToTaxBridge clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "msme-43bh": body = <Msme43bh clientId={clientId} {...fy} />; break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;

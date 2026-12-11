@@ -145,12 +145,20 @@ export const REPORT_GROUPS: ReportGroup[] = [
   {
     id: "income-tax",
     title: "Income tax",
-    desc: "This client's own computation and the tax credited to it",
+    desc: "This client's computation, the tax credited to it and the workings behind the return",
     reports: [
       { id: "computation", title: "Tax computation", desc: "The computations saved for the year, each with its figures and review",
         href: "reports?report=computation", keywords: "itr computation of income" },
       { id: "26as", title: "26AS reconciliation", desc: "TDS credits matched against the books",
         href: "reports?report=26as", statute: "IT Act §285BB", keywords: "form 26as ais" },
+      { id: "ais", title: "AIS reconciliation", desc: "The Annual Information Statement against the books, line by line",
+        href: "reports?report=ais", statute: "IT Act §285BB", keywords: "annual information statement tis" },
+      { id: "section-32", title: "Depreciation under section 32", desc: "Each block of assets at its rate, as the return claims it",
+        href: "reports?report=section-32", statute: "IT Act §32", keywords: "block wdv additional depreciation tax depreciation" },
+      { id: "book-to-tax", title: "Book-to-tax bridge", desc: "Profit per the accounts down to taxable income, one adjustment at a time",
+        href: "reports?report=book-to-tax", keywords: "reconciliation book profit taxable income" },
+      { id: "msme-43bh", title: "Late payments to MSMEs", desc: "What section 43B(h) disallows for bills to micro and small suppliers paid late",
+        href: "reports?report=msme-43bh", statute: "IT Act §43B(h)", keywords: "msme 43bh 45 days disallowance" },
     ],
   },
   {
