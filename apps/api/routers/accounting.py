@@ -1249,6 +1249,9 @@ def get_ledger(
 #: screen as `max_limit` so the browser carries no copy of it.
 DAY_BOOK_MAX_LIMIT = 1000
 _DAY = r"^\d{4}-\d{2}-\d{2}$"
+#: A kind of document as `journal_entries.source_type` spells it (`sales_invoice`, `receipt`): lower-case words joined by an
+#: underscore, nothing a filter could be steered with.
+_SOURCE_KIND = r"^[a-z][a-z0-9_]*$"
 
 
 @router.get("/day-book")
@@ -1259,10 +1262,14 @@ def get_day_book(
     newest_first: bool = Query(True),
     limit: int = Query(500, ge=1, le=DAY_BOOK_MAX_LIMIT),
     offset: int = Query(0, ge=0),
+    source: Annotated[Optional[str], Query(max_length=64, pattern=_SOURCE_KIND,
+                                           description="Only the entries from this kind of document")] = None,
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """The Day Book: every POSTED entry of one client in a period, one page of it, with the whole period's
-    entry count and totals and the documents the entries came from (POST-A-091).
+    entry count and totals and the documents the entries came from (POST-A-091). With `source`, only the
+    entries that came from that kind of document, their count and their totals (POST-A-707, migration 821);
+    `sources` still names every kind in the period.
 
     THE SCREEN AND THE PDF/EXCEL FILE READ THIS AND NOTHING ELSE. The screen used to read `journal_entries`
     with every entry's lines embedded, in the browser, which is a read proportional to the ledger to answer a
@@ -1282,7 +1289,7 @@ def get_day_book(
     try:
         page = _reporting_service(current_user).day_book(
             current_user["firm_id"], client_id, start_date, end_date,
-            newest_first=newest_first, limit=limit, offset=offset)
+            newest_first=newest_first, limit=limit, offset=offset, source=source)
     except Exception as exc:                                    # noqa: BLE001
         _logger.error("accounting.day_book failed: %s", exc, exc_info=True)
         return api_response(False, None, "The Day Book could not be read. Please try again.")

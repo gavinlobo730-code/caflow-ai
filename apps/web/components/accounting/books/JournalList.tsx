@@ -131,6 +131,15 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
   const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
   const setCustomFrom = (from: string) => setShape({ ...shape, from });
   const setCustomTo = (to: string) => setShape({ ...shape, to });
+  // The Day Book's one kind of document, held in its address too and read by the SERVER (POST-A-707, migration 821), so the
+  // list, its count, its totals and its PDF and Excel files are all that kind's, and never a filter over one loaded window.
+  const rawKind = dayBook ? (searchParams.get("source") ?? "") : "";
+  const kind = /^[a-z][a-z0-9_]*$/.test(rawKind) ? rawKind : "";
+  const setKind = (next: string) => {
+    const q = new URLSearchParams(searchParams.toString());
+    if (next) q.set("source", next); else q.delete("source");
+    router.replace(`?${q.toString()}`, { scroll: false });
+  };
   const journalRange = useMemo(
     () => resolvePeriodRange(periodMode, financialYear, { from: customFrom, to: customTo }),
     [periodMode, customFrom, customTo, financialYear],
@@ -139,7 +148,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
     () => (dayBook ? entries : entries.filter((e) => e.source_type === "manual")),
     [entries, dayBook]
   );
-  const dayBookKey = `${clientId}|${journalRange.start}|${journalRange.end}`;
+  const dayBookKey = `${clientId}|${journalRange.start}|${journalRange.end}|${kind}`;
   const dayBookLimit = dayBookAsk && dayBookAsk.key === dayBookKey ? dayBookAsk.limit : undefined;
 
   const loadEntries = useCallback(async () => {
@@ -154,6 +163,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
       if (dayBook) {
         const res = await api.accounting.dayBook(clientId, {
           start: journalRange.start, end: journalRange.end, limit: dayBookLimit, newestFirst: true,
+          source: kind || undefined,
         });
         if (mine !== entriesRequest.current) return;
         const win = res?.success ? readWindow<DayBookEntry>(res.data, "entries", dayBookLimit ?? 500) : null;
@@ -211,7 +221,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
     } finally {
       if (mine === entriesRequest.current) setEntriesLoading(false);
     }
-  }, [clientId, journalRange.start, journalRange.end, dayBook, dayBookLimit]);
+  }, [clientId, journalRange.start, journalRange.end, dayBook, dayBookLimit, kind]);
 
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
@@ -256,16 +266,8 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
     // types: `journal_entries.source_type` is written by 26 posting paths and a
     // literal list here would be a 27th place to keep in step. An option that
     // matches nothing is also useless to offer.
-    ...(dayBook ? [{
-      key: "source_type", label: "Source", type: "select" as const,
-      accessor: (e: JournalEntry) => e.source_type ?? "",
-      // The Day Book's options come from the server's count over the WHOLE period, so a document the loaded window
-      // happens not to hold is still offered (and the empty answer is then the window's, which the notice says).
-      options: Array.from(new Set((dayBookWindow?.sources ?? []).map((x) => x.source_type ?? "")
-        .concat(entries.map((e) => e.source_type ?? "")).filter(Boolean)))
-        .sort()
-        .map((v) => ({ value: v, label: sourceLabel(v) })),
-    } as FilterDef<JournalEntry>] : []),
+    // The Day Book's kind of document is NOT a filter here: it is asked of the server (the select beside the period), so
+    // the count and the totals are that kind's and not a filter over the one window that loaded.
   ];
 
   // ── Bulk actions ───────────────────────────────────────────────────────────
@@ -411,7 +413,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
     <div className="space-y-2">
       <div className="flex items-center justify-between">
         <p className="text-xs font-semibold text-ps-body">
-          {dayBook ? "Day Book — every posting in this period" : "All Journal Entries"}
+          {dayBook ? (kind ? `Day Book — postings from: ${sourceLabel(kind)}` : "Day Book — every posting in this period") : "All Journal Entries"}
         </p>
         <div className="flex items-center gap-4">
           {/* No New Journal Entry here. The day book is a REPORT; writing an
@@ -425,7 +427,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
               function this table reads, for the whole period and not just the window below. */}
           {dayBook && (
             <ReportExportButtons report="day-book" clientId={clientId} formats={["pdf", "xlsx"]}
-              params={{ start_date: journalRange.start, end_date: journalRange.end }} />
+              params={{ start_date: journalRange.start, end_date: journalRange.end, ...(kind ? { source: kind } : {}) }} />
           )}
           {!dayBook && mayWriteBooks && (
             <VoucherImportButton clientId={clientId} onImported={loadEntries}
@@ -470,17 +472,32 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
           : (e) => router.push(journalEditorHref(clientId, e.id))}
         searchPlaceholder="Search by reference or narration…"
         toolbarExtra={
-          <PeriodPicker
-            mode={periodMode}
-            onModeChange={setPeriodMode}
-            financialYear={financialYear}
-            onFinancialYearChange={onFinancialYearChange}
-            customFrom={customFrom}
-            customTo={customTo}
-            onCustomFromChange={setCustomFrom}
-            onCustomToChange={setCustomTo}
-            ariaLabel="Date range"
-          />
+          <>
+            <PeriodPicker
+              mode={periodMode}
+              onModeChange={setPeriodMode}
+              financialYear={financialYear}
+              onFinancialYearChange={onFinancialYearChange}
+              customFrom={customFrom}
+              customTo={customTo}
+              onCustomFromChange={setCustomFrom}
+              onCustomToChange={setCustomTo}
+              ariaLabel="Date range"
+            />
+            {dayBook && (
+              // Every kind in the period with its count, from the server's whole-period list, whichever kind is shown.
+              <select value={kind} onChange={(e) => setKind(e.target.value)} aria-label="Kind of document"
+                className="px-2.5 py-1.5 text-xs border border-ps-border rounded-lg bg-white text-ps-label focus:outline-none focus:ring-2 focus:ring-brand">
+                <option value="">Every kind of document</option>
+                {(dayBookWindow?.sources ?? []).filter((x) => x.source_type).map((x) => (
+                  <option key={x.source_type} value={x.source_type ?? ""}>{sourceLabel(x.source_type)} ({x.entries.toLocaleString("en-IN")})</option>
+                ))}
+                {kind && !(dayBookWindow?.sources ?? []).some((x) => x.source_type === kind) && (
+                  <option value={kind}>{sourceLabel(kind)} (none in this period)</option>
+                )}
+              </select>
+            )}
+          </>
         }
         // Every bulk action on this screen (approve, reverse, delete) is an
         // action on a MANUAL entry — the server refuses each of them for
@@ -495,7 +512,7 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
         // would carry the day book's Source column preference back to the
         // Journal tab, which has no such column.
         persistKey={dayBook ? "accounting.dayBook" : "accounting.journal"}
-        emptyTitle={dayBook ? "Nothing posted in this period" : "No manual journal entries"}
+        emptyTitle={dayBook ? (kind ? `Nothing posted in this period from: ${sourceLabel(kind)}` : "Nothing posted in this period") : "No manual journal entries"}
         emptyDescription={
           dayBook
             ? "No entry hit the general ledger between these dates — from a document or "

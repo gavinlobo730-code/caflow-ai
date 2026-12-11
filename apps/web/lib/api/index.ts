@@ -2257,6 +2257,8 @@ export type DayBookPage = {
   total_debit_paise: number;
   total_credit_paise: number;
   sources: { source_type: string | null; entries: number }[];
+  /** The one kind of document the page was read for, or null for every kind (migration 821). */
+  source?: string | null;
   newest_first: boolean;
   limit: number;
   offset: number;
@@ -5752,13 +5754,15 @@ export const api = {
      *  (POST-A-091). The page is cut in the database and the PDF and Excel files read the same function, so
      *  the screen and the file cannot disagree. */
     dayBook: (clientId: string, opts: { start?: string; end?: string; limit?: number; offset?: number;
-                                        newestFirst?: boolean } = {}) => {
+                                        newestFirst?: boolean; source?: string } = {}) => {
       const q = new URLSearchParams({ client_id: clientId });
       if (opts.start) q.set("start_date", opts.start);
       if (opts.end) q.set("end_date", opts.end);
       if (opts.limit !== undefined) q.set("limit", String(opts.limit));
       if (opts.offset !== undefined) q.set("offset", String(opts.offset));
       if (opts.newestFirst !== undefined) q.set("newest_first", String(opts.newestFirst));
+      // One kind of document (POST-A-707): the server lists and adds up only its entries.
+      if (opts.source) q.set("source", opts.source);
       return request<ApiResp<DayBookPage>>(`/api/accounting/day-book?${q.toString()}`);
     },
     // The Schedule III captions a mapping may be set to, served by the module

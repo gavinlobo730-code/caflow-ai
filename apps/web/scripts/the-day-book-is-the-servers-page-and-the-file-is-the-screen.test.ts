@@ -61,8 +61,8 @@ test("the export buttons ask for the whole period and offer both formats", () =>
   const src = PAGE_FILES.map(code).join("\n");
   assert.match(src, /<ReportExportButtons report="day-book"[\s\S]{0,200}formats=\{\["pdf", "xlsx"\]\}/,
     "the Day Book offers a PDF and an Excel file");
-  assert.match(src, /params=\{\{ start_date: journalRange\.start, end_date: journalRange\.end \}\}/,
-    "the file is for the period on screen, not for the window");
+  assert.match(src, /params=\{\{ start_date: journalRange\.start, end_date: journalRange\.end, \.\.\.\(kind \? \{ source: kind \} : \{\}\) \}\}/,
+    "the file is for the period on screen, not for the window, and for the kind of document on screen (POST-A-707)");
   assert.match(code("lib/export/reportExport.ts"), /\|\s*"day-book"/, "the export report name is part of the type");
 });
 

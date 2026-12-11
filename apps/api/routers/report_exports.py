@@ -64,6 +64,8 @@ def export_report(
     as_of_date: Annotated[Optional[str], Query(pattern=_DATE)] = None,
     as_of: Annotated[Optional[str], Query(pattern=_DATE)] = None,
     basis: str = Query("accrual", pattern="^(accrual|cash)$"),
+    source: Annotated[Optional[str], Query(max_length=64, pattern=r"^[a-z][a-z0-9_]*$",
+                                           description="Day Book only: the one kind of document")] = None,
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """Download one report as a PDF (or, for the ledger, the Day Book and cash
@@ -88,7 +90,7 @@ def export_report(
             firm_id=current_user["firm_id"], client_id=client_id,
             params={"account_id": account_id, "start_date": start_date,
                     "end_date": end_date, "as_of_date": as_of_date, "as_of": as_of,
-                    "basis": basis})
+                    "basis": basis, "source": source})
     except ExportRefused as e:
         # A refusal is the answer, in words — not an "Internal server error".
         raise HTTPException(status_code=422, detail=str(e)) from e

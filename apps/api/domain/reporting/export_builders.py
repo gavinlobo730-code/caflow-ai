@@ -230,7 +230,9 @@ def day_book_document(book: dict) -> ReportDocument:
             _origin(e.get("source_type")),
             int(e.get("debit_paise") or 0),
         )))
-    rows.append(Row(("", "", f"Total for the period ({total_n:,} entries)", "", "", total_dr), EMPHASIS))
+    only = book.get("source")
+    rows.append(Row(("", "", f"Total for the period ({total_n:,} entries{' of this kind' if only else ''})", "", "",
+                     total_dr), EMPHASIS))
 
     table = Table(
         columns=(
@@ -251,11 +253,15 @@ def day_book_document(book: dict) -> ReportDocument:
         "Journal tab holds it until it is posted or discarded.",
         "A reversed entry and its reversal are both listed.",
     ]
+    if only:
+        # A book of one kind of document says so first, so a reader never takes its total for the period's.
+        notes.insert(0, f"Only entries of one kind of document are listed: {_origin(only) or only}. The total is "
+                        "theirs, not the whole period's.")
     return ReportDocument(
-        report_id=DAY_BOOK, title="Day Book", subject="",
+        report_id=DAY_BOOK, title="Day Book" + (f" — {_origin(only) or only} only" if only else ""), subject="",
         period=f"{start} to {end}" if start or end else "",
         tables=(table,), notes=tuple(notes),
-        file_stem=f"day-book-{start}-{end}",
+        file_stem=f"day-book-{start}-{end}" + (f"-{only}" if only else ""),
         sheet_name="Day Book", landscape=True,
     )
 

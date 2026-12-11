@@ -530,7 +530,7 @@ class ReportingService:
     def day_book(self, firm_id: str, client_id: str,
                  start_date: Optional[str] = None, end_date: Optional[str] = None,
                  *, newest_first: bool = False, limit: Optional[int] = None,
-                 offset: int = 0) -> dict:
+                 offset: int = 0, source: Optional[str] = None) -> dict:
         """One page of the Day Book: every POSTED entry of one client in a window, each with its debit
         and credit totals, and what the whole window holds (POST-A-091).
 
@@ -552,16 +552,21 @@ class ReportingService:
         if db is None:
             snap = self.source.snapshot(firm_id, client_id, start, end)
             return builders.day_book(snap.entries_by_id, start, end,
-                                     newest_first=newest_first, limit=limit, offset=offset)
+                                     newest_first=newest_first, limit=limit, offset=offset, source=source)
         if limit is None:
             raise ValueError("A Day Book is read a page at a time; a limit is required.")
         try:
-            res = db.rpc("day_book_page", {
+            args = {
                 "p_firm": firm_id, "p_client": client_id,
                 "p_start": start, "p_end": end,
                 "p_newest_first": bool(newest_first),
                 "p_limit": int(limit), "p_offset": int(offset),
-            }).execute()
+            }
+            # The kind of document is sent only when one is asked for, so a plain Day Book is answered by either
+            # definition of the function while a deploy and migration 821 land.
+            if source is not None:
+                args["p_source"] = source
+            res = db.rpc("day_book_page", args).execute()
         except Exception as e:
             _logger.error("day_book_page failed (%s %s %s..%s): %s", firm_id, client_id, start, end, e)
             raise

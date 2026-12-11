@@ -467,3 +467,59 @@ def test_the_migration_is_read_only_runs_as_its_caller_and_sorts_bytes():
     assert not re.search(r"\b(INSERT|UPDATE|DELETE|TRUNCATE|ALTER|DROP)\b", code), "a read-only function"
     assert 'COLLATE "C"' in code and "is_posted" in code and "deleted_at IS NULL" in code
     assert "FROM PUBLIC" in code and "FROM anon" in code and "TO authenticated, service_role" in code
+
+
+# ── one kind of document (POST-A-707, migration 821) ─────────────────────────
+
+def test_one_kind_lists_and_adds_up_only_its_entries_and_still_names_every_kind():
+    entries = [je("i1", "2026-05-01", 100, source_type="sales_invoice"), je("r1", "2026-05-02", 40, source_type="receipt"),
+               je("i2", "2026-05-03", 300, source_type="sales_invoice"), je("n1", "2026-05-04", 7)]
+    whole = book_of(entries).day_book(FIRM, CLIENT, START, END, limit=500)
+    only = book_of(entries).day_book(FIRM, CLIENT, START, END, limit=500, source="sales_invoice")
+    assert only["source"] == "sales_invoice" and whole["source"] is None
+    assert [e["entry_id"] for e in only["entries"]] == ["i1", "i2"]
+    assert only["total_entries"] == 2 and only["total_debit_paise"] == only["total_credit_paise"] == 400
+    assert only["sources"] == whole["sources"] and len(whole["sources"]) == 3
+    assert book_of(entries).day_book(FIRM, CLIENT, START, END, limit=500, source="no_such_kind")["total_entries"] == 0
+
+
+def test_the_route_passes_a_kind_on_and_refuses_one_that_is_not_a_kind(monkeypatch):
+    svc = _Svc(_page(0, 0))
+    r = _http(monkeypatch, service=svc).get("/api/accounting/day-book", params={"client_id": CLIENT, "source": "receipt"})
+    assert r.status_code == 200 and svc.calls[0]["source"] == "receipt"
+    r = _http(monkeypatch, service=_Svc(_page(0, 0))).get("/api/accounting/day-book", params={"client_id": CLIENT})
+    assert r.status_code == 200
+    for bad in ("Receipt; DROP", "receipt,manual", "x" * 65):
+        svc = _Svc(_page(0, 0))
+        r = _http(monkeypatch, service=svc).get("/api/accounting/day-book", params={"client_id": CLIENT, "source": bad})
+        assert r.status_code == 422 and svc.calls == []
+
+
+def test_the_database_is_asked_for_a_kind_only_when_one_is_chosen():
+    calls = []
+
+    class _Rpc:
+        def __init__(self, args): self.args = args
+        def execute(self):
+            calls.append(self.args)
+            return type("R", (), {"data": {"entries": [], "total_entries": 0}})()
+
+    class _Db:
+        def rpc(self, name, args): return _Rpc(args)
+
+    svc = book_of([])
+    svc.source.db = _Db()
+    svc.day_book(FIRM, CLIENT, START, END, limit=10)
+    svc.day_book(FIRM, CLIENT, START, END, limit=10, source="receipt")
+    assert "p_source" not in calls[0] and calls[1]["p_source"] == "receipt"
+
+
+def test_a_file_of_one_kind_says_so_before_anything_else_and_in_its_title():
+    book = {**ex.fetch_day_book(PagedBook(4), FIRM, CLIENT, START, END, ceiling=100), "source": "sales_invoice"}
+    doc = B.day_book_document(book)
+    assert doc.title == "Day Book — Sales invoice only"
+    assert doc.notes[0].startswith("Only entries of one kind of document are listed: Sales invoice.")
+    assert "of this kind" in doc.tables[0].rows[-1].cells[2]
+    assert doc.file_stem.endswith("-sales_invoice")
+    plain = B.day_book_document(ex.fetch_day_book(PagedBook(4), FIRM, CLIENT, START, END, ceiling=100))
+    assert plain.title == "Day Book" and not plain.notes[0].startswith("Only")

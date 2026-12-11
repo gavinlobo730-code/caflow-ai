@@ -144,15 +144,16 @@ def fetch_ledger(svc, firm_id: str, client_id: str, account_id: str,
 
 
 def fetch_day_book(svc, firm_id: str, client_id: str, start: Optional[str], end: Optional[str],
-                   *, ceiling: int) -> dict:
+                   *, ceiling: int, source: Optional[str] = None) -> dict:
     """Every entry of one client's window, read through the paged function the screen reads.
 
     The first page carries the WHOLE window's entry count and totals (the function computes them over the
     window, not the page), so the pages after it only add entries, and `day_book_document` refuses a result
     whose entries do not add up to those totals: a short read becomes a refusal and never a short book.
     """
+    kind = {"source": source} if source is not None else {}     # one kind of document, only when one is asked for
     first = svc.day_book(firm_id, client_id, start, end, newest_first=False,
-                         limit=DAY_BOOK_PAGE, offset=0)
+                         limit=DAY_BOOK_PAGE, offset=0, **kind)
     entries = list(first.get("entries") or [])
     total = int(first.get("total_entries") or 0)
     if total > ceiling:
@@ -161,7 +162,7 @@ def fetch_day_book(svc, firm_id: str, client_id: str, start: Optional[str], end:
             f"{ceiling:,}. Choose a shorter period and export it in parts.")
     while len(entries) < total:
         page = svc.day_book(firm_id, client_id, start, end, newest_first=False,
-                            limit=DAY_BOOK_PAGE, offset=len(entries))
+                            limit=DAY_BOOK_PAGE, offset=len(entries), **kind)
         got = page.get("entries") or []
         if not got:
             break                           # short read: the builder refuses it
@@ -188,7 +189,7 @@ def _document(report: str, fmt: str, *, svc, db, firm_id: str, client_id: str,
     if report == B.DAY_BOOK:
         ceiling = MAX_DAY_BOOK_ENTRIES_XLSX if fmt == XLSX else MAX_DAY_BOOK_ENTRIES_PDF
         book = fetch_day_book(svc, firm_id, client_id, p.get("start_date"), p.get("end_date"),
-                              ceiling=ceiling)
+                              ceiling=ceiling, source=p.get("source"))
         return B.day_book_document(book)
     if report == B.TRIAL_BALANCE:
         tb = svc.trial_balance(firm_id, client_id, p.get("as_of_date"),

@@ -56,3 +56,11 @@ test("a saved report keeps the statement's shape, because the shape is not one o
   const kept = myReports.slice(myReports.indexOf("export function shapeQuery"), myReports.indexOf("/** Why a name"));
   for (const key of ["period", "by", "compare", "account", "from", "to"]) assert.doesNotMatch(kept, new RegExp(`"${key}"`));
 });
+
+test("the day book's kind of document is in its address and asked of the server, never a filter over one loaded window", () => {
+  const src = read("components/accounting/books/JournalList.tsx");
+  assert.match(src, /searchParams\.get\("source"\)/);
+  assert.match(src, /source: kind \|\| undefined/);
+  assert.doesNotMatch(src, /key: "source_type", label: "Source", type: "select"/);
+  assert.match(read("lib/api/index.ts"), /if \(opts\.source\) q\.set\("source", opts\.source\)/);
+});

@@ -222,18 +222,20 @@ def db(pg_template):
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
 
 
-def _sql_book(dsn: str, *, start=START, end=END, newest_first=False, limit=1000, offset=0) -> dict:
+def _sql_book(dsn: str, *, start=START, end=END, newest_first=False, limit=1000, offset=0, source=None) -> dict:
     s = "NULL" if start is None else f"'{start}'::date"
     e = "NULL" if end is None else f"'{end}'::date"
+    # Seven arguments when no kind is asked for, exactly the call migration 517's function took (migration 821 keeps it).
+    kind = "" if source is None else f", '{source}'"
     r = _psql(dsn, f"SELECT public.day_book_page('{FIRM}'::uuid, '{CLIENT}'::uuid, {s}, {e}, "
-                   f"{'true' if newest_first else 'false'}, {limit}, {offset});", tuples=True)
+                   f"{'true' if newest_first else 'false'}, {limit}, {offset}{kind});", tuples=True)
     assert r.returncode == 0, f"day_book_page failed: {r.stderr}"
     return json.loads(r.stdout.strip())
 
 
-def _python_book(entries: list, *, start=START, end=END, newest_first=False, limit=1000, offset=0) -> dict:
+def _python_book(entries: list, *, start=START, end=END, newest_first=False, limit=1000, offset=0, source=None) -> dict:
     svc = ReportingService(InMemoryLedgerSource(accounts=ACCOUNTS, entries=_the_source_holds(entries)))
-    return svc.day_book(FIRM, CLIENT, start, end, newest_first=newest_first, limit=limit, offset=offset)
+    return svc.day_book(FIRM, CLIENT, start, end, newest_first=newest_first, limit=limit, offset=offset, source=source)
 
 
 def _comparable(book: dict) -> dict:
@@ -257,6 +259,49 @@ def test_sql_matches_python(db, name, entries):
             f"SQL and Python disagree on '{name}' (newest_first={newest_first}).\n"
             f"  SQL:    {json.dumps(_comparable(sql), indent=2, sort_keys=True)}\n"
             f"  Python: {json.dumps(_comparable(py), indent=2, sort_keys=True)}")
+
+
+# ── one kind of document (migration 821) ─────────────────────────────────────
+
+_KIND_SCENARIOS = ["the documents behind the entries, in a byte order a locale would not give", "a long book, more entries than one page"]
+
+
+@pytest.mark.parametrize("name", _KIND_SCENARIOS)
+@pytest.mark.parametrize("source", ["sales_invoice", "manual", "Opening", "no_such_kind"])
+def test_sql_matches_python_for_one_kind_of_document(db, name, source):
+    stamped = _scenario(name)
+    assert _psql(db, _seed_sql(stamped)).returncode == 0
+    for newest_first in (False, True):
+        for limit, offset in ((1000, 0), (4, 3)):
+            sql = _sql_book(db, newest_first=newest_first, limit=limit, offset=offset, source=source)
+            py = _python_book(stamped, newest_first=newest_first, limit=limit, offset=offset, source=source)
+            assert _comparable(sql) == _comparable(py), (
+                f"SQL and Python disagree on '{name}' for {source} (newest_first={newest_first}, {limit}@{offset}).\n"
+                f"  SQL:    {json.dumps(_comparable(sql), indent=2, sort_keys=True)}\n"
+                f"  Python: {json.dumps(_comparable(py), indent=2, sort_keys=True)}")
+
+
+def test_one_kind_lists_and_adds_up_only_its_entries_and_still_names_every_kind(db):
+    stamped = _scenario("the documents behind the entries, in a byte order a locale would not give")
+    assert _psql(db, _seed_sql(stamped)).returncode == 0
+    whole, invoices = _sql_book(db), _sql_book(db, source="sales_invoice")
+    assert invoices["source"] == "sales_invoice" and whole["source"] is None
+    assert invoices["total_entries"] == 2
+    assert {e["source_type"] for e in invoices["entries"]} == {"sales_invoice"}
+    assert invoices["total_debit_paise"] == sum(e["debit_paise"] for e in invoices["entries"])
+    assert invoices["total_debit_paise"] < whole["total_debit_paise"]
+    # The kinds on offer are the whole window's, whichever kind was asked for.
+    assert invoices["sources"] == whole["sources"]
+    assert _sql_book(db, source="no_such_kind")["total_entries"] == 0
+
+
+def test_migration_821_left_one_day_book_function_with_the_kind_as_its_last_argument(db):
+    r = _psql(db, "SELECT pg_get_function_identity_arguments(p.oid) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace "
+                  "WHERE n.nspname = 'public' AND p.proname = 'day_book_page';", tuples=True)
+    assert r.returncode == 0, r.stderr
+    assert [ln.strip() for ln in r.stdout.strip().splitlines()] == [
+        "p_firm uuid, p_client uuid, p_start date, p_end date, p_newest_first boolean, p_limit integer, p_offset integer, "
+        "p_source text"]
 
 
 def test_the_comparison_can_actually_fail(db):
@@ -409,11 +454,11 @@ def test_the_service_turns_a_missing_bound_into_the_financial_year_and_today(db)
 
 def test_the_function_is_not_open_to_the_public_and_runs_as_its_caller(db):
     r = _psql(db, "SELECT prosecdef, has_function_privilege('anon', "
-                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer)', 'EXECUTE'), "
+                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer,text)', 'EXECUTE'), "
                   "has_function_privilege('authenticated', "
-                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer)', 'EXECUTE'), "
+                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer,text)', 'EXECUTE'), "
                   "has_function_privilege('service_role', "
-                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer)', 'EXECUTE') "
+                  "'public.day_book_page(uuid,uuid,date,date,boolean,integer,integer,text)', 'EXECUTE') "
                   "FROM pg_proc WHERE proname = 'day_book_page';", tuples=True)
     assert r.returncode == 0, r.stderr
     assert r.stdout.strip() == "f|f|t|t", (
