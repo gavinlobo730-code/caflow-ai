@@ -58,7 +58,7 @@ const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel),
 const MCA = "app/clients/[id]/compliance/mca/page.tsx";
 const TDS = "components/tds/TdsWorkspace.tsx";
 const GST = "components/gst/GstWorkspace.tsx";
-const PAYROLL = "app/clients/[id]/payroll/page.tsx";
+const PAYROLL = "components/payroll/PayrollWorkspace.tsx";
 
 /** The text between the opener at `open` (a `(`, `{` or `[`) and its match, string and template literals skipped. */
 function balanced(code: string, open: number): string {

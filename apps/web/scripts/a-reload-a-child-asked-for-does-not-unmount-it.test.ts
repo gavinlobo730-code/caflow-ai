@@ -194,7 +194,7 @@ test("the rule finds the shape it was written for (negative control)", () => {
 });
 
 test("the four screens POST-A-400 named, and the deadlines list the rule found, read through the first-read rule", () => {
-  for (const file of ["app/practice/page.tsx", "app/payroll/people/page.tsx", "app/clients/[id]/payroll/page.tsx",
+  for (const file of ["app/practice/page.tsx", "app/payroll/people/page.tsx", "components/payroll/PayrollWorkspace.tsx",
                       "components/inventory/LocationsAndBatches.tsx", "app/deadlines/page.tsx"]) {
     assert.match(fs.readFileSync(path.join(ROOT, file), "utf8"), /useFirstRead\(/, file);
   }
@@ -203,6 +203,6 @@ test("the four screens POST-A-400 named, and the deadlines list the rule found, 
 test("the employee drawer, kept drawn through the reload it asks for, is given the row the reload read", () => {
   // Before, the reload unmounted the drawer and drew it again from the row it was opened on; kept drawn, it would keep
   // that row's name and status in its heading after a settlement closed the employee.
-  const src = fs.readFileSync(path.join(ROOT, "app/clients/[id]/payroll/page.tsx"), "utf8");
+  const src = fs.readFileSync(path.join(ROOT, "components/payroll/PayrollWorkspace.tsx"), "utf8");
   assert.match(src, /employee=\{employees\.find\(\(e\) => e\.id === openEmployee\.id\) \?\? openEmployee\}/);
 });

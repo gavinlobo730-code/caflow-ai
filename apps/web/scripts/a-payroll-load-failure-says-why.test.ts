@@ -21,7 +21,7 @@ const read = (rel: string) => code(fs.readFileSync(path.join(WEB, rel), "utf8"))
 
 const SCREENS: { rel: string; headline: RegExp }[] = [
   { rel: "app/payroll/attendance/page.tsx", headline: /Couldn&apos;t load attendance data/ },
-  { rel: "app/clients/[id]/payroll/page.tsx", headline: /Couldn&apos;t load the payroll dashboard/ },
+  { rel: "components/payroll/PayrollWorkspace.tsx", headline: /Couldn&apos;t load the payroll dashboard/ },
 ];
 
 for (const { rel, headline } of SCREENS) {

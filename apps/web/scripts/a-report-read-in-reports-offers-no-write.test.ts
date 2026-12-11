@@ -104,3 +104,41 @@ test("a client's Tax draws every firm tool for that client, and its list and lan
   assert.match(frame, /href: firmToolHref\(clientId, firm\), elsewhere: inHere \? null : "Income Tax"/);
   assert.match(frame, /taxToolAt\(usePathname\(\) \?\? "", useSearchParams\(\)\)/, "the list would not mark a drawn tool as open");
 });
+
+test("Reports draws the payroll reports from the Payroll screen's own code, the two with writes read only", () => {
+  const page = read("app/clients/[id]/reports/page.tsx");
+  // The salary register and the statutory summary are the Payroll screen's own tabs, which only read and download.
+  assert.match(page, /import\("@\/components\/payroll\/PayrollWorkspace"\)\.then\(\(m\) => m\.ReportsTab\)/);
+  assert.match(page, /import\("@\/components\/payroll\/PayrollWorkspace"\)\.then\(\(m\) => m\.StatutoryTab\)/);
+  assert.match(page, /case "salary-register": body = <PayrollSalaryRegister clientId=\{clientId\} \/>; break;/);
+  assert.match(page, /case "payroll-statutory": body = <PayrollStatutory clientId=\{clientId\} \/>; break;/);
+  assert.match(page, /case "payroll-review": body = <MonthlyReviewReport clientId=\{clientId\} \/>; break;/);
+  for (const [id, inner, href] of [
+    ["bonus-register", "<BonusRegister clientId={clientId} />", "payroll?tab=bonus"],
+    ["payroll-outputs", "<PayrollOutputs clientId={clientId} />", "payroll?tab=outputs"],
+  ]) {
+    const at = page.indexOf(`case "${id}":`);
+    assert.ok(at > 0, `Reports draws no "${id}"`);
+    const body = page.slice(at, page.indexOf("break;", at));
+    assert.match(body, /<ReadOnlyHere /, `${id} is not drawn read only`);
+    assert.ok(body.includes(inner), `${id} does not draw ${inner}`);
+    assert.ok(body.includes(`/clients/\${clientId}/${href}`), `${id} does not link to where it is worked`);
+  }
+  assert.match(read("app/clients/[id]/payroll/page.tsx"), /export \{ default \} from "@\/components\/payroll\/PayrollWorkspace";/);
+  for (const tab of ["StatutoryTab", "OutputsTab", "ReportsTab"]) assert.match(read("components/payroll/PayrollWorkspace.tsx"), new RegExp(`\nexport function ${tab}\\(`));
+});
+
+test("the bonus declaration and the salary TDS certificates offer each write to whoever its route lets do it", () => {
+  const bonus = read("components/payroll/BonusRegister.tsx");
+  assert.match(bonus, /const mayRecord = usePermissions\(\)\.can\("payroll", "write"\);/);
+  assert.match(bonus, /\{mayRecord && \(\n\s*<button onClick=\{\(\) => setEditing/);
+  assert.match(bonus, /\{editing && mayRecord && \(/);
+  const certs = read("components/payroll/SalaryTdsCertificatesPanel.tsx");
+  assert.match(certs, /const mayWrite = can\("payroll", "write"\);/);
+  assert.match(certs, /const mayShow = can\("payroll", "finalize"\);/);
+  assert.match(certs, /\{mayWrite && \(\n\s*<Button type="button" size="sm" variant="outline" disabled=\{busy\}\n\s*onClick=\{\(\) => fileInput/);
+  assert.match(certs, /\{mayShow && \(\n\s*<Button type="button" size="sm" disabled=\{busy \|\| showable\.length === 0\}/);
+  assert.match(certs, /\{r\.status === "held" && mayWrite \? \(\n\s*<select/);
+  assert.match(certs, /\{r\.status === "shown" && mayShow && \(/);
+  assert.match(certs, /\{r\.status === "held" && mayWrite && \(/);
+});

@@ -26,7 +26,7 @@ const LIMIT = 2000;
  *  (The client Sales screen, 5,308 lines, and the Purchases screen, 4,254, left the list the same day, their later tabs moved out.) */
 const OVER: Record<string, number> = {
   "app/clients/[id]/tax/computation/page.tsx": 2789,
-  "app/clients/[id]/payroll/page.tsx": 2762,
+  "components/payroll/PayrollWorkspace.tsx": 2762,
   "components/gst/GstWorkspace.tsx": 2500,
   "app/clients/[id]/fixed-assets/page.tsx": 2625,
 };

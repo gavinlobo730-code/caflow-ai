@@ -19,13 +19,13 @@ type Row = {
 const C = ["app", "clients", "[id]"];
 const YE = [...C, "year-end", "[engagementId]"];
 const ROWS: Row[] = [
-  { what: "payroll Finalise", file: [...C, "payroll", "page.tsx"], anchor: `onClick={() => finalizeRun(r.id)}`, gate: "mayFinalize",
+  { what: "payroll Finalise", file: ["components", "payroll", "PayrollWorkspace.tsx"], anchor: `onClick={() => finalizeRun(r.id)}`, gate: "mayFinalize",
     router: "payroll.py", method: "post", path: "/runs/{run_id}/finalize" },
-  { what: "payroll Write loans down", file: [...C, "payroll", "page.tsx"], anchor: `onClick={() => writeDownLoans(r)}`, gate: "mayFinalize",
+  { what: "payroll Write loans down", file: ["components", "payroll", "PayrollWorkspace.tsx"], anchor: `onClick={() => writeDownLoans(r)}`, gate: "mayFinalize",
     router: "payroll.py", method: "post", path: "/runs/{run_id}/loan-writedown" },
-  { what: "payroll Record payment", file: [...C, "payroll", "page.tsx"], anchor: `onClick={() => setDisburseRun(r)}`, gate: "mayFinalize",
+  { what: "payroll Record payment", file: ["components", "payroll", "PayrollWorkspace.tsx"], anchor: `onClick={() => setDisburseRun(r)}`, gate: "mayFinalize",
     router: "payroll.py", method: "post", path: "/runs/{run_id}/disburse" },
-  { what: "payroll Reverse", file: [...C, "payroll", "page.tsx"], anchor: `onClick={() => reverse(r)}`, gate: "mayFinalize",
+  { what: "payroll Reverse", file: ["components", "payroll", "PayrollWorkspace.tsx"], anchor: `onClick={() => reverse(r)}`, gate: "mayFinalize",
     router: "payroll.py", method: "post", path: "/runs/{run_id}/reverse" },
   { what: "year-end review Approve", file: [...YE, "review", "_page.tsx"], anchor: `doAction("approve")}`, gate: `<Can resource="year_end" action="approve"`,
     router: "year_end_reviews.py", method: "post", path: "/engagements/{engagement_id}/reviews/approve" },

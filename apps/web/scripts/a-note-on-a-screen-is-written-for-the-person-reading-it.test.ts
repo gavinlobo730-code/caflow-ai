@@ -98,7 +98,7 @@ test("a sentence that names a role as the one who may, in softer words, is count
 });
 
 test("the four softer sentences read on 23 November no longer name a role, and the pattern would have caught each", () => {
-  for (const file of ["components/panels/PayrollPanel.tsx", "app/accounting/lock-year/page.tsx", "app/clients/[id]/payroll/page.tsx",
+  for (const file of ["components/panels/PayrollPanel.tsx", "app/accounting/lock-year/page.tsx", "components/payroll/PayrollWorkspace.tsx",
     "app/payroll/attendance/page.tsx"]) {
     assert.equal(hits(ROLE_NAMED).some(([f]) => f === file), false, `${file} names a role as the one who may`);
   }
@@ -133,7 +133,7 @@ test("no entry on the list is still unchecked, and the four sentences a tick mak
   assert.deepEqual(Object.entries(ROLE_CLAIMS_ALLOWED).filter(([, e]) => e.claim !== "true").map(([f]) => f), [],
     "an entry is added as `true` once the server's rule has been read and it is the role; there is no 'later'");
   for (const file of ["components/fixed-assets/AmortisationReclassification.tsx", "app/team/assignments/page.tsx",
-    "app/clients/[id]/payroll/page.tsx", "app/payroll/attendance/page.tsx"]) {
+    "components/payroll/PayrollWorkspace.tsx", "app/payroll/attendance/page.tsx"]) {
     assert.equal(hits(ROLE_CLAIM).some(([f]) => f === file), false, `${file} says a role decides`);
   }
   // What makes the two permission sentences true: the screens decide on the permission, and say so.
@@ -144,7 +144,7 @@ test("no entry on the list is still unchecked, and the four sentences a tick mak
   assert.match(assign, /const canAssign = can\("assignment", "write"\);/);
   assert.match(assign, /needs the permission to change who is assigned to which client/);
   // The fallback for a refusal with no words says what happened and gives no reason of its own.
-  for (const file of ["app/clients/[id]/payroll/page.tsx", "app/payroll/attendance/page.tsx"]) {
+  for (const file of ["components/payroll/PayrollWorkspace.tsx", "app/payroll/attendance/page.tsx"]) {
     assert.match(fs.readFileSync(path.join(ROOT, file), "utf8"), /Payroll could not be switched /, `${file} lost its fallback sentence`);
   }
 });

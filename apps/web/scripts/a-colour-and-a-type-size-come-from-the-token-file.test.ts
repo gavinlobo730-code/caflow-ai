@@ -42,7 +42,7 @@
 // Tailwind scans SOURCE TEXT. `text-${color}-600` produces a class at runtime
 // that was never emitted at build time, so the element silently gets no colour
 // at all. `components/banking/BankBook.tsx` has recorded that rule in a comment
-// since it was written; `app/clients/[id]/payroll/page.tsx` broke it, and all
+// since it was written; `components/payroll/PayrollWorkspace.tsx` broke it, and all
 // four statutory-challan figures rendered in the inherited body colour with the
 // colour coding a CA reads at a glance absent. The comment was not enough, so
 // the rule is asserted here.
@@ -915,7 +915,7 @@ test("money direction is used where money has a direction", () => {
     "app/payroll/reports/page.tsx",
     "app/payroll/statutory/page.tsx",
     "app/payroll/page.tsx",
-    "app/clients/[id]/payroll/page.tsx",
+    "components/payroll/PayrollWorkspace.tsx",
   ];
   const stray = BODIES
     .filter(({ file }) => !WHERE_MONEY_MOVES.some((p) => file.includes(p)))

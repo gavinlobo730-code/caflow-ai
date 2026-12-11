@@ -66,6 +66,23 @@ const BookToTaxBridge = dynamic(() => import("@/components/tax/BookToTaxBridge")
 const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the section 43B(h) working"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// Payroll, read only (11-12-2026, IST): the Payroll screen's own report tabs, the bonus register and the monthly review,
+// loaded only when one is opened.
+const PayrollSalaryRegister = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.ReportsTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the salary register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PayrollStatutory = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.StatutoryTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the statutory summary"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const PayrollOutputs = dynamic(() => import("@/components/payroll/PayrollWorkspace").then((m) => m.OutputsTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the payroll outputs"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const BonusRegister = dynamic(() => import("@/components/payroll/BonusRegister").then((m) => m.BonusRegisterTab), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the bonus register"><SkeletonText lines={4} /></LoadingRegion>,
+});
+const MonthlyReviewReport = dynamic(() => import("@/components/payroll/MonthlyReviewReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the monthly review"><SkeletonText lines={4} /></LoadingRegion>,
+});
 const Rule37Report = dynamic(() => import("@/components/gst/Rule37Report"), {
   ssr: false, loading: () => <LoadingRegion label="Checking the bills"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -319,6 +336,25 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
       );
       break;
     case "msme-43bh": body = <Msme43bh clientId={clientId} {...fy} />; break;
+    case "salary-register": body = <PayrollSalaryRegister clientId={clientId} />; break;
+    case "payroll-statutory": body = <PayrollStatutory clientId={clientId} />; break;
+    case "payroll-review": body = <MonthlyReviewReport clientId={clientId} />; break;
+    case "bonus-register":
+      body = (
+        <ReadOnlyHere before="To record the bonus declared and paid," link="open the bonus register in Payroll"
+          href={`/clients/${clientId}/payroll?tab=bonus`}>
+          <BonusRegister clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
+    case "payroll-outputs":
+      body = (
+        <ReadOnlyHere before="To upload, assign or show the salary TDS certificates," link="open the outputs in Payroll"
+          href={`/clients/${clientId}/payroll?tab=outputs`}>
+          <PayrollOutputs clientId={clientId} />
+        </ReadOnlyHere>
+      );
+      break;
     case "bank-rec":
       // "Go to entries" opens the Bank screen's entries, where a bank line is worked.
       body = <BankReconciliation clientId={clientId} onGoToEntries={() => router.push(`/clients/${clientId}/bank?tab=entries`)} />;

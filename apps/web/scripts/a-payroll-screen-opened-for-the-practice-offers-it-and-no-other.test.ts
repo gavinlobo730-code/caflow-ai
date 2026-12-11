@@ -71,7 +71,7 @@ test("Reports reads one client's rows when it was opened for one, and waits for 
 });
 
 test("the practice's own Payroll page links the four firm-level screens, and only the practice's page does", () => {
-  const src = read("app/clients/[id]/payroll/page.tsx");
+  const src = read("components/payroll/PayrollWorkspace.tsx");
   const block = src.slice(src.indexOf("data-own-payroll-screens") - 200, src.indexOf("data-own-payroll-screens") + 1200);
   assert.match(block, /openClient\?\.is_internal === true && \(/, "the links are shown on a client's page too");
   for (const path of ["/payroll/attendance/", "/payroll/statutory/", "/payroll/declarations/", "/payroll/reports/"]) {

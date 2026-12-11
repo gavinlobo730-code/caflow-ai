@@ -34,7 +34,7 @@ const PAGES = [
 ];
 /** Other files whose every caught request is said through the helper too: the public page a CLIENT opens to sign an engagement letter, and the vendor statement tab. */
 const ALSO_NO_RAW_MESSAGE = ["app/sign/page.tsx", "components/purchases/VendorStatementsTab.tsx"];
-const PAYROLL = "app/clients/[id]/payroll/page.tsx";
+const PAYROLL = "components/payroll/PayrollWorkspace.tsx";
 const GST_PAGE = "components/gst/GstWorkspace.tsx";
 const TDS_PAGE = "components/tds/TdsWorkspace.tsx";
 

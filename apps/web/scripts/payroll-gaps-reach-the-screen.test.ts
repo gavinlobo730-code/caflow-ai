@@ -19,7 +19,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-const PAGE = path.join(import.meta.dirname, "..", "app/clients/[id]/payroll/page.tsx");
+const PAGE = path.join(import.meta.dirname, "..", "components/payroll/PayrollWorkspace.tsx");
 const page = () => fs.readFileSync(PAGE, "utf8");
 
 test("the run's response is read, not discarded", () => {

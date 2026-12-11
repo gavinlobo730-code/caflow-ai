@@ -25,7 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.join(import.meta.dirname, "..");
-const PAGE = "app/clients/[id]/payroll/page.tsx";
+const PAGE = "components/payroll/PayrollWorkspace.tsx";
 const src = fs.readFileSync(path.join(ROOT, PAGE), "utf8");
 
 /** Comments stripped — the assertions are about CODE, and the notes in the page

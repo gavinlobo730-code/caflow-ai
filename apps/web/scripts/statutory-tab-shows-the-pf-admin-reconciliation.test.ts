@@ -25,7 +25,7 @@ import path from "node:path";
 import { stripComments } from "./stripComments.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = "app/clients/[id]/payroll/page.tsx";
+const PAGE = "components/payroll/PayrollWorkspace.tsx";
 
 function read(): string {
   return stripComments(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
@@ -43,11 +43,11 @@ test("StatutoryData carries the three new reconciling fields", () => {
  *  empty `{\n\n}\n` expression container, which a naive "first `\n}\n`"
  *  search stops at prematurely. */
 function functionBody(src: string, name: string): string {
-  const m = new RegExp(`(?:^|\\n)function ${name}\\(`).exec(src);
+  const m = new RegExp(`(?:^|\\n)(?:export )?function ${name}\\(`).exec(src);
   assert.ok(m, `function ${name} not found`);
   const start = m.index;
   const rest = src.slice(start + 1);
-  const next = rest.search(/\nfunction |\nexport default function /);
+  const next = rest.search(/\n(?:export )?function |\nexport default function /);
   return next === -1 ? src.slice(start) : src.slice(start, start + 1 + next);
 }
 

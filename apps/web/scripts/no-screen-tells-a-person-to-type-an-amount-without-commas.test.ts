@@ -21,7 +21,7 @@ const ROOT = path.join(import.meta.dirname, "..");
 
 /** Sentences that still say "no commas" and are TRUE, each with what it is about. */
 const STILL_TRUE: Array<{ file: string; phrase: string; about: string }> = [
-  { file: "app/clients/[id]/payroll/page.tsx", phrase: "must be plain percentages, e.g. 50 or 40.5 — without commas.",
+  { file: "components/payroll/PayrollWorkspace.tsx", phrase: "must be plain percentages, e.g. 50 or 40.5 — without commas.",
     about: "a percentage, which never takes grouping (bpsFromPercentInput refuses any comma: 1,000 there would be a thousand per cent)" },
   { file: "components/currency/FxRatesPanel.tsx", phrase: "The rate must be a plain decimal, e.g. 83.4200 — no commas.",
     about: "an exchange rate, read by its own plain-decimal check and not by the amount reader" },

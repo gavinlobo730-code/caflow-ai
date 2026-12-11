@@ -19,7 +19,7 @@ import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PANEL = path.join(WEB, "components/payroll/BonusRegister.tsx");
-const PAGE = path.join(WEB, "app/clients/[id]/payroll/page.tsx");
+const PAGE = path.join(WEB, "components/payroll/PayrollWorkspace.tsx");
 
 function withoutComments(src: string): string {
   return src

@@ -278,7 +278,7 @@ test("the journal editor draws its saving and posting only for someone who may w
 test("a sentence that says who acts names a permission and not a role", () => {
   const files = [
     ["app", "mca", "page.tsx"], ["app", "gst", "gstr1", "page.tsx"], ["app", "gst", "gstr3b", "page.tsx"], ["app", "tds", "returns", "page.tsx"],
-    ["components", "gst", "GstWorkspace.tsx"], ["components", "tds", "TdsWorkspace.tsx"], MCA, [...C, "payroll", "page.tsx"],
+    ["components", "gst", "GstWorkspace.tsx"], ["components", "tds", "TdsWorkspace.tsx"], MCA, ["components", "payroll", "PayrollWorkspace.tsx"],
     [...C, "tax", "computation", "page.tsx"], [...C, "tax", "filing", "page.tsx"], [...C, "accounting", "page.tsx"],
     [...C, "year-end", "[engagementId]", "review", "_page.tsx"], [...C, "year-end", "[engagementId]", "adjustments", "_page.tsx"],
     ["components", "invoices", "CompliancePanel.tsx"], ["components", "journal", "JournalEditor.tsx"], ["components", "banking", "ReconcileTab.tsx"],

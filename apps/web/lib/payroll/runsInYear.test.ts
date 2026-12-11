@@ -25,7 +25,7 @@ test("a run whose month cannot be read is in no year, never in the current one",
 });
 
 test("the Payroll page's card counts through it and names the year it counts", () => {
-  const page = readFileSync(new URL("../../app/clients/[id]/payroll/page.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../../components/payroll/PayrollWorkspace.tsx", import.meta.url), "utf8");
   assert.match(page, /value=\{runsInFinancialYear\(runs, thisYear\)\}/);
   assert.match(page, /label=\{`Runs in FY \$\{thisYear\}`\}/);
   assert.doesNotMatch(page, /label="Runs This Year"/, "the card is back to counting every run under a label that says this year");

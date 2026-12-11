@@ -33,7 +33,7 @@ function read(rel: string): string {
 const PAGES = [
   "app/clients/[id]/sales/page.tsx",
   "app/clients/[id]/purchases/page.tsx",
-  "app/clients/[id]/payroll/page.tsx",
+  "components/payroll/PayrollWorkspace.tsx",
   "app/clients/[id]/bank/page.tsx",
   "app/clients/[id]/fixed-assets/page.tsx",
 ];
