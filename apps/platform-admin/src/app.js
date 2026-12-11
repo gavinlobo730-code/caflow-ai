@@ -34,6 +34,8 @@ const $ = (id) => document.getElementById(id);
 function show(step) {
   for (const id of ["step-password", "step-code", "console"]) $(id).hidden = id !== step;
   const inside = step === "console";
+  // Signed out, the page wears the product's front-door wash (the owner's choice of 15-11-2026, asked for here on 11-12-2026).
+  document.body.classList.toggle("front-door", !inside);
   for (const id of ["sign-out", "who", "side", "menu-button"]) $(id).hidden = !inside;
   $("who").textContent = inside && session ? session.email : "";
   openMenu(false);
@@ -90,6 +92,40 @@ function frame() {
   window.addEventListener("scroll", queue, { passive: true });
   window.addEventListener("resize", queue);
   markPartInView();
+}
+
+// ── a phone's keyboard (the owner's phone check, 11-12-2026 IST) ───────────────────────────────────────────────────────
+// The keyboard covers the bottom of the screen. The browser says how much is still visible above it; the page writes that as
+// two values the confirmation sits between (--vv-top, --kb-room), and moves a box being typed in that is out of sight into
+// the middle of what is left. The same rule as the product's lib/layout/keyboardRoom; on a laptop both stay 0px.
+function keyboard() {
+  const vv = window.visualViewport;
+  if (!vv) return;
+  const root = document.documentElement;
+  const typing = () => {
+    const el = document.activeElement;
+    if (!el || !(el instanceof HTMLElement)) return null;
+    if (el.tagName === "TEXTAREA" || el.isContentEditable) return el;
+    return el.tagName === "INPUT" && !["button", "submit", "checkbox", "radio", "hidden"].includes(el.type) ? el : null;
+  };
+  const reveal = () => {
+    const el = typing();
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    if (box.bottom > vv.offsetTop + vv.height - 16 || box.top < vv.offsetTop + 16) el.scrollIntoView({ block: "center" });
+  };
+  const update = () => {
+    const room = Math.round(window.innerHeight - vv.height - Math.max(0, vv.offsetTop));
+    const open = Number.isFinite(room) && room >= 120;
+    root.style.setProperty("--kb-room", `${open ? room : 0}px`);
+    root.style.setProperty("--vv-top", `${open ? Math.max(0, Math.round(vv.offsetTop)) : 0}px`);
+    if (open) reveal();
+  };
+  let settle = 0;
+  vv.addEventListener("resize", update);
+  vv.addEventListener("scroll", update);
+  document.addEventListener("focusin", () => { clearTimeout(settle); settle = setTimeout(reveal, 320); });
+  update();
 }
 
 function say(text) { $("notice").textContent = text || ""; }
@@ -268,6 +304,8 @@ async function showPeople(f) {
   }
   labelCells(rows);
   $("people").hidden = false;
+  $("people").scrollIntoView({ block: "start", behavior: "smooth" });
+  $("people-title").focus({ preventScroll: true });
 }
 
 function confirmAction({ title, text, go, reason = false, typedName = null, danger = false }) {
@@ -404,6 +442,7 @@ function start() {
     return;
   }
   frame();
+  keyboard();
   show("step-password");
   for (const kind of ["click", "keydown"]) document.addEventListener(kind, touch);
   $("sign-out").addEventListener("click", () => signOut());

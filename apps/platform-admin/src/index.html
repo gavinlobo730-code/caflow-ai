@@ -73,6 +73,18 @@
         </table>
       </div>
 
+      <!-- A firm's people open here, right under the firms, and the page moves to them: further down the page they opened
+           out of sight, so pressing People on a phone looked as if nothing happened (the owner's phone check, 11-12-2026 IST). -->
+      <section id="people" hidden>
+        <h3 id="people-title" tabindex="-1"></h3>
+        <div class="table-card">
+          <table>
+            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+            <tbody id="people-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
       <h2 id="part-purges">Permanent deletes waiting</h2>
       <p class="hint">A permanent delete is asked for, waits 24 hours and may be cancelled; it happens only when an administrator confirms it after the wait.</p>
       <p id="purges-empty" class="hint">None is waiting.</p>
@@ -82,16 +94,6 @@
           <tbody id="purges"></tbody>
         </table>
       </div>
-
-      <section id="people" hidden>
-        <h3 id="people-title"></h3>
-        <div class="table-card">
-          <table>
-            <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
-            <tbody id="people-rows"></tbody>
-          </table>
-        </div>
-      </section>
 
       <h2 id="part-activity">Activity on these pages</h2>
       <p class="hint">Every sign-in to these pages and every action is also mailed to the addresses on the platform list.</p>

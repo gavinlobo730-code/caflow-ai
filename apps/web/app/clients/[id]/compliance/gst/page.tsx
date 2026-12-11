@@ -28,7 +28,7 @@ import type { GLReconciliation, GSTR1AmendmentsBlock, Gstr1TieOutBlock, LateFili
 import type { ValidationError, PayloadGap, Table13Coverage } from "@/lib/data/gst";
 import { formatPaise } from "@/lib/money/format";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
-import { objectWithLists } from "@/lib/api/shape";
+import { arrayOrEmpty, objectWithLists } from "@/lib/api/shape";
 import { errorMessage } from "@/lib/api";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type Doing, type UntypedJson, LONG_REQUEST_BOUND_MS } from "@/lib/api/failureSentence";
 import type { CreditLedgerBlock, ProbableMatch2B } from "@/lib/api";
@@ -589,7 +589,7 @@ function GSTR1Tab({ clientId }: { clientId: string }) {
     apiFetch(`/api/gst-workspace/returns?client_id=${clientId}&return_type=gstr1`)
       .then((r) => {
         if (r.success) {
-          setReturns((r.data as { gstr1: Record<string, unknown>[] }).gstr1);
+          setReturns(arrayOrEmpty<Record<string, unknown>>((r.data as { gstr1?: unknown } | null)?.gstr1));
           setLoadError(null);
         } else {
           setReturns([]);
@@ -1113,7 +1113,7 @@ function GSTR3BTab({ clientId }: { clientId: string }) {
     apiFetch(`/api/gst-workspace/returns?client_id=${clientId}`)
       .then((r) => {
         if (r.success) {
-          setReturns((r.data as { gstr3b: Record<string, unknown>[] }).gstr3b);
+          setReturns(arrayOrEmpty<Record<string, unknown>>((r.data as { gstr3b?: unknown } | null)?.gstr3b));
           setLoadError(null);
         } else {
           setReturns([]);

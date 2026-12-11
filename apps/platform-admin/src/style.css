@@ -49,6 +49,18 @@ h3 { color: var(--ink); font-size: 15px; }
 /* A message line with nothing to say takes no room; it stays on the page, so what it says later is still announced. */
 #notice:empty, #error:empty, #confirm-error:empty { min-height: 0; margin: 0; }
 
+/* Signed out, the page wears the product's front-door wash (apps/web tailwind.config.ts, backgroundImage.front-door, the
+   same three stops; the owner chose it on 15-11-2026 and asked for it here on 11-12-2026). The bar goes see-through, so the
+   mark and the name are white on the wash's top edge, where white reads at better than 5:1; everything else, the two
+   message lines included, sits on a white or tinted surface of its own, never on the wash. */
+body.front-door { min-height: 100vh; min-height: 100dvh; background-color: #312E81; background-image: linear-gradient(to bottom right, #2563EB, #312E81, #60A5FA); }
+body.front-door .bar { background: transparent; }
+body.front-door .frame { display: block; }
+body.front-door main { max-width: none; }
+body.front-door #notice:not(:empty), body.front-door #error:not(:empty) { max-width: 440px; margin: 16px auto 0; padding: 10px 14px; border: 1px solid; border-radius: 10px; }
+body.front-door #notice:not(:empty) { background: var(--ok-surface); border-color: var(--ok-border); }
+body.front-door #error:not(:empty) { background: var(--danger-surface); border-color: var(--danger-border); }
+
 /* The sign-in steps sit on a white card. */
 #step-password, #step-code { max-width: 440px; margin: 24px auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
 #step-password h2, #step-code h2 { margin-top: 0; }
@@ -92,6 +104,8 @@ tbody td:first-child { color: var(--ink); font-weight: 600; }
 .chip-deleted, .chip-other { color: var(--done); background: var(--done-surface); border-color: var(--line); }
 
 dialog { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); max-width: 420px; padding: 20px; }
+/* A phone's keyboard: the confirmation sits in the part of the screen above it (app.js, keyboard()); 0px on a laptop. */
+dialog[open] { top: var(--vv-top, 0px); bottom: var(--kb-room, 0px); max-height: calc(100% - var(--vv-top, 0px) - var(--kb-room, 0px) - 16px); overflow-y: auto; }
 dialog h2 { margin-top: 0; }
 menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
 
@@ -129,9 +143,13 @@ menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; }
   tbody td::before { content: attr(data-label); display: block; color: var(--label); font-size: 13px; }
   tbody td:first-child { grid-column: 1 / -1; font-weight: 600; }
   tbody td:first-child::before { content: none; }
-  tbody td:has(button) { grid-column: 1 / -1; }
+  /* A row's buttons are a grid of two across the foot, each as wide as its column, so four make two even rows rather than
+     three and one; and an address is given the card's whole width, so it breaks only where it has to, never mid-word on a
+     card that had room (the owner's phone check, 11-12-2026 IST). */
+  tbody td:has(button) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   tbody td:has(button)::before { content: none; }
-  tbody td button { min-height: 36px; }
+  tbody td button { min-height: 40px; margin: 0; width: 100%; }
+  tbody td[data-label="Email"], tbody td[data-label="By"], tbody td[data-label="Asked by"] { grid-column: 1 / -1; overflow-wrap: break-word; }
   dialog { max-width: calc(100vw - 32px); }
   #step-password, #step-code { margin: 16px 0; padding: 18px; }
 }

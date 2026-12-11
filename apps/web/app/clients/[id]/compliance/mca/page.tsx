@@ -1023,7 +1023,7 @@ function FilingHistoryTab({ clientId }: { clientId: string }) {
     setLoading(true);
     apiFetch(`/api/mca-workspace/filing-history?client_id=${clientId}`)
       .then((r) => {
-        if (r.success) { setRows(r.data); setLoadError(null); }
+        if (r.success) { setRows(arrayOrEmpty(r.data)); setLoadError(null); }
         else { setRows([]); setLoadError(r.error ?? "Couldn't load filing history."); }
       })
       .catch(() => { setRows([]); setLoadError("Couldn't load filing history. Please try again."); })

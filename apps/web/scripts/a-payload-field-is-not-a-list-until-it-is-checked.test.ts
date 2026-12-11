@@ -66,6 +66,10 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const WEB = join(import.meta.dirname, "..");
+// Array-typed state: `useState<...>([])`. The type may hold types of its own (`Record<string, unknown>[]`, two levels
+// deep); a pattern that stopped at the first `>` read those as not-array state, which is how the client GST screen's two
+// return lists and the MCA filing history were set from a payload unchecked until 11-12-2026 (IST).
+const ARRAY_STATE = /const\s*\[\s*\w+\s*,\s*(set\w+)\s*\]\s*=\s*useState\s*(?:<(?:[^<>]|<(?:[^<>]|<[^<>]*>)*>)*>)?\s*\(\s*\[\]\s*\)/g;
 const SKIP = new Set(["node_modules", ".next", "out", ".vercel", ".git", ".smoke"]);
 
 /** Functions that take `unknown` and return a typed array. Calling one IS the
@@ -110,9 +114,7 @@ function sweep(): Hit[] {
     // `.length`, and an object-typed `useState<X | null>(null)` is a separate
     // shape whose guard is `objectOrNull` at the read.
     const setters = new Set<string>();
-    for (const m of src.matchAll(
-      /const\s*\[\s*\w+\s*,\s*(set\w+)\s*\]\s*=\s*useState\s*(?:<[^>]*>)?\s*\(\s*\[\]\s*\)/g,
-    )) setters.add(m[1]);
+    for (const m of src.matchAll(ARRAY_STATE)) setters.add(m[1]);
 
     for (const setter of setters) {
       const re = new RegExp(`\\b${setter}\\s*\\(([^;]*?)\\)\\s*;`, "g");
@@ -186,4 +188,12 @@ test("the narrowing-helper allowlist is real, not a hole", () => {
         "`unknown` — so it trusts its caller and is not one",
     );
   }
+});
+
+test("array state whose type holds other types is still array state", () => {
+  const names = (src: string) => [...src.matchAll(ARRAY_STATE)].map((m) => m[1]);
+  assert.deepEqual(names("const [rows, setRows] = useState<Row[]>([]);"), ["setRows"]);
+  assert.deepEqual(names("const [returns, setReturns] = useState<Record<string, unknown>[]>([]);"), ["setReturns"]);
+  assert.deepEqual(names("const [m, setM] = useState<Array<Map<string, number>>>([]);"), ["setM"]);
+  assert.deepEqual(names("const [x, setX] = useState<Row | null>(null);"), []);
 });

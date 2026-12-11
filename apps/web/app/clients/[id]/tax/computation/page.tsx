@@ -1295,7 +1295,7 @@ export default function TaxComputationPage() {
       {/* Computation Input Section */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
-          onClick={() => toggle("compute")}
+          onClick={() => toggle("compute")} aria-expanded={activeSection === "compute"}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg text-left"
         >
           <p className="text-xs font-semibold text-ps-body">Run Computation</p>
@@ -1544,14 +1544,14 @@ export default function TaxComputationPage() {
                 client's recorded entity type; a list of eligible kinds in this
                 file would be a second copy of the section. */}
             <div className="space-y-3 border-t border-ps-border pt-3">
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <label className="text-2xs font-semibold text-ps-body whitespace-nowrap">
                   Presumptive scheme
                 </label>
                 <select aria-label="Presumptive scheme" value={presumptiveScheme}
                   onChange={e => { setPresumptiveScheme(e.target.value);
                                    setPresResult(null); setPresError(null); }}
-                  className="text-xs px-3 py-1.5 border border-ps-border rounded-lg">
+                  className="min-w-0 max-w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg">
                   <option value="">None — books of account</option>
                   <option value="44ad">§44AD — eligible business</option>
                   <option value="44ada">§44ADA — specified profession</option>
@@ -2379,7 +2379,7 @@ export default function TaxComputationPage() {
           browser. */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
-          onClick={() => toggle("worksheets")}
+          onClick={() => toggle("worksheets")} aria-expanded={activeSection === "worksheets"}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg text-left"
         >
           <p className="text-xs font-semibold text-ps-body">
@@ -2418,7 +2418,7 @@ export default function TaxComputationPage() {
       {/* Disallowances Section */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
-          onClick={() => toggle("disallowances")}
+          onClick={() => toggle("disallowances")} aria-expanded={activeSection === "disallowances"}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
         >
           <div className="flex items-center gap-2">
@@ -2561,7 +2561,7 @@ export default function TaxComputationPage() {
       {/* Brought Forward Losses */}
       <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
         <button
-          onClick={() => toggle("losses")}
+          onClick={() => toggle("losses")} aria-expanded={activeSection === "losses"}
           className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
         >
           <div className="flex items-center gap-2">
@@ -2721,7 +2721,7 @@ export default function TaxComputationPage() {
       {snapshots.length > 0 && (
         <div className="bg-white border border-ps-border rounded-xl overflow-hidden shadow-sm">
           <button
-            onClick={() => toggle("history")}
+            onClick={() => toggle("history")} aria-expanded={activeSection === "history"}
             className="w-full px-5 py-3.5 flex items-center justify-between hover:bg-ps-bg"
           >
             <p className="text-xs font-semibold text-ps-body">Computation History ({snapshots.length} versions)</p>

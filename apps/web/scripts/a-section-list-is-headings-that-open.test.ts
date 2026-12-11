@@ -49,7 +49,9 @@ test("on a phone the same headings rise from the bottom in the shared Drawer", (
   assert.doesNotMatch(LIST, /className="fixed inset-0/, "the phone's list keeps no layer of its own");
   const drawer = read("components/ui/drawer.tsx");
   assert.match(drawer, /side\?: "left" \| "right" \| "bottom";/);
-  assert.match(drawer, /side === "bottom" \? "max-h-\[85dvh\] rounded-t-2xl" : "h-full"/);
+  assert.match(drawer, /side === "bottom" \? "max-h-\[min\(85dvh,100%\)\] rounded-t-2xl" : "h-full"/);
+  // A phone's keyboard: the sheet sits in the part of the screen above it (lib/layout/keyboardRoom, 11-12-2026).
+  assert.match(drawer, /style=\{side === "bottom" \? KEYBOARD_ROOM_STYLE : undefined\}/);
 });
 
 test("the Reports section is drawn inside the list, built from the one directory of reports", () => {

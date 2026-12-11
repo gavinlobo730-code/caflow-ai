@@ -335,6 +335,20 @@ body {
   }
 }
 
+/* A BOX NEVER POKES OUT OF ITS CARD (the owner's phone check, 11-12-2026 IST: Tax Computation's "Presumptive scheme" choice
+   ran past the right edge of its card on an iPhone). A box sitting in a row beside its label is as wide as its longest
+   option by default and will not shrink, and the 16px a touch screen is given above makes it wider still, so the row runs
+   off the card. Below a laptop's width a box may now shrink to the room its row has and is never wider than its container.
+   `:where` keeps this the weakest rule there is, so a box given a width or a least width on purpose keeps it, and a box in
+   a table is left alone: a line grid's columns are sized on purpose and scroll inside their own box. A laptop sees none of
+   it. `a-box-never-pokes-out-of-its-card.test.ts` holds the rule. */
+@media screen and (max-width: 1023.98px) {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea):not(:where(table *)) {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
 /* ─── Print ───────────────────────────────────────────────────────────────────
    THE PRINT RULES IN THE APP: ONE REGION OF A SCREEN (PRE-A-016), A ROW KEPT
    WHOLE, AND A SCROLL BOX DRAWN IN FULL (POST-A-217).

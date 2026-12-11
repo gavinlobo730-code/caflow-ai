@@ -18,6 +18,7 @@
  *     height changes while it is open (the search box).
  */
 import { useEffect, useRef, useId, type ReactNode } from "react";
+import { KEYBOARD_ROOM_STYLE } from "@/lib/layout/keyboardRoom";
 import { X } from "lucide-react";
 import { firstFormField, giveFocusBack, keepTheKeyboardInside, trapTabKey, whoOpenedTheDialog } from "@/lib/ui/focusTrap";
 import { lockBodyScroll } from "@/lib/ui/scrollLock";
@@ -107,7 +108,7 @@ export function Modal({
 
   // PRE-A-022: drawn in the body, so no parent's spacing, transform or filter can move the window-covering layer.
   return inBody(
-    <div className={`fixed inset-0 z-[70] flex justify-center p-4 ${placement === "top" ? "items-start pt-20" : "items-center"}`}>
+    <div className={`fixed inset-0 z-[70] flex justify-center p-4 ${placement === "top" ? "items-start pt-20" : "items-center"}`} style={KEYBOARD_ROOM_STYLE}>
       <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
@@ -115,7 +116,7 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClass} bg-white rounded-xl shadow-xl p-4 space-y-3 ${placement === "top" ? "max-h-[calc(100vh-6rem)] overflow-y-auto" : "max-h-[90vh] overflow-y-auto"} outline-none${footer ? " scroll-pb-16" : ""}`}
+        className={`relative w-full ${maxWidthClass} bg-white rounded-xl shadow-xl p-4 space-y-3 ${placement === "top" ? "max-h-[min(calc(100vh-6rem),100%)] overflow-y-auto" : "max-h-[min(90vh,100%)] overflow-y-auto"} outline-none${footer ? " scroll-pb-16" : ""}`}
       >
         <div className="flex items-center justify-between gap-3">
           <h3 id={titleId} className="text-sm font-semibold text-ps-ink">{title}</h3>

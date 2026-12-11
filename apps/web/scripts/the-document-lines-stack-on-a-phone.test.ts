@@ -150,7 +150,9 @@ test("every rule for a phone is inside a screen-only query with a maximum width,
   for (const r of stacked) {
     assert.match(r.query, /@media screen and[^{]*\(max-width: 1023\.98px\)/, `"${r.selector}" is outside the narrow query: "${r.query}"`);
   }
-  const typed = rules.filter((r) => /\btextarea\b/.test(r.selector) && /\bselect\b/.test(r.selector));
+  // The box-size rule, not the rule that lets a box shrink to its row (a-box-never-pokes-out-of-its-card), which names the
+  // same boxes inside `:where(...)` and sets no size.
+  const typed = rules.filter((r) => /\btextarea\b/.test(r.selector) && /\bselect\b/.test(r.selector) && !r.selector.trim().startsWith(":where("));
   assert.equal(typed.length, 1, "the rule for the size of a typed box on a touch screen");
   assert.match(typed[0].query, /@media screen and \(max-width: 1023\.98px\) and \(pointer: coarse\)/);
 });

@@ -3,7 +3,8 @@
 // POST-A-483: what a page that starts does about a session it finds stored.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { HEARTBEAT_FRESH_MS, KEEP_DAYS, heartbeatAge, keepFlag, keepIsActive, startDecision, urlCarriesASignIn } from "./browserSession.ts";
+import { HEARTBEAT_FRESH_MS, HEARTBEAT_FRESH_TOUCH_MS, KEEP_DAYS, heartbeatAge, keepFlag, keepIsActive, startDecision, urlCarriesASignIn } from "./browserSession.ts";
+import { IDLE_LIMIT_MS } from "./idleTimeout.ts";
 
 const NOW = 1_800_000_000_000;
 const none = { keepActive: false, hasMarker: false, otherTabAnswered: false, heartbeatAgeMs: null as number | null };
@@ -72,4 +73,19 @@ test("the heartbeat's age is read from what was stored, and an unreadable value 
   assert.equal(heartbeatAge(null, NOW), null);
   assert.equal(heartbeatAge("", NOW), null);
   assert.equal(heartbeatAge("abc", NOW), null);
+});
+
+test("a phone put down for five minutes is not a browser that was closed, and the window there is the idle limit", () => {
+  // 11-12-2026 (IST): the owner's iPhone, locked for about five minutes with the page open, came back signed out.
+  const none = { keepActive: false, hasMarker: false, otherTabAnswered: false };
+  const fiveMinutes = 5 * 60 * 1000;
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: fiveMinutes, touchFirst: true }), "continue");
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: HEARTBEAT_FRESH_TOUCH_MS, touchFirst: true }), "continue");
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: HEARTBEAT_FRESH_TOUCH_MS + 1, touchFirst: true }), "end");
+  assert.equal(HEARTBEAT_FRESH_TOUCH_MS, IDLE_LIMIT_MS, "a phone's window is the idle limit, so the two cannot drift apart");
+  // A laptop keeps two minutes: closing the browser there still signs the person out.
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: fiveMinutes }), "end");
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: fiveMinutes, touchFirst: false }), "end");
+  // No heartbeat at all is still a closed browser, on a phone too.
+  assert.equal(startDecision({ ...none, heartbeatAgeMs: null, touchFirst: true }), "end");
 });

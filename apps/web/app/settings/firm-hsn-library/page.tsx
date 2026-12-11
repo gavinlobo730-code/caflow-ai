@@ -294,9 +294,10 @@ export default function FirmHsnLibraryPage() {
 
         <ReadOnlyNotice resource="accounting" action="write" page="Firm HSN/SAC Library" />
 
-        {/* Search + filters */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1">
+        {/* Search + filters. On a phone the search takes the whole first line and the two filters the line below, so the
+            Active / Archived pair does not run past the card (the owner's phone check, 11-12-2026 IST); a laptop keeps one row. */}
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="relative min-w-0 flex-1 basis-full sm:basis-auto">
             <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ps-hint" />
             <input aria-label="Search by code or description"
               value={q}
@@ -315,7 +316,7 @@ export default function FirmHsnLibraryPage() {
             <option value="services">Services (SAC)</option>
             <option value="goods">Goods (HSN)</option>
           </select>
-          <div className="flex rounded-lg border border-ps-border overflow-hidden text-xs">
+          <div className="flex shrink-0 rounded-lg border border-ps-border overflow-hidden text-xs">
             {(["active", "archived"] as Filter[]).map((f) => (
               <button
                 key={f}
