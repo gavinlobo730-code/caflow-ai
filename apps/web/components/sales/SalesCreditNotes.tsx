@@ -19,6 +19,8 @@ import type { Column, FilterDef } from "@/lib/table/types";
 import { bulkStockNotMovedSentence, bulkStockSentence, joinSentences, stockEffectProblem, stockEffectSummary, stockNotMovedSentence } from "@/lib/documents/stockEffect";
 import { mapWithConcurrency } from "@/lib/table/concurrency";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
+import { importNotesOf, noteCreatePath } from "@/lib/imports/noteImport";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { buildSalesCreditNotes, SALES_CREDIT_NOTE_IMPORT_COLUMNS, type SalesServiceRef } from "@/lib/imports/mappers";
 import { SalesCreditNoteViewDrawer } from "@/components/sales/SalesCreditNoteViewDrawer";
@@ -164,19 +166,24 @@ export default function CreditNotes({
    * Sales Credit Notes via buildSalesCreditNotes, then POSTs each note once
    * through the existing create endpoint — same draft-then-issue path as a
    * manually created note; nothing is auto-issued. */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+  // Whether the file's rates include GST (POST-A-587 (2)); each note's route works them back on the server when they do.
+  const [importRatesIncludeGst, setImportRatesIncludeGst] = useState(false);
+
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; notes: string[] }> {
     const originalInvoices = await lookupOriginalInvoices(clientId, rows);
     const { notes, errors } = buildSalesCreditNotes(rows, clientId, customers, originalInvoices, services as SalesServiceRef[]);
-    if (notes.length === 0) return { imported: 0, errors };
+    if (notes.length === 0) return { imported: 0, errors, notes: [] };
     const token = await getAuthToken();
     let imported = 0;
+    const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall("/api/credit-notes/", "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/credit-notes/", importRatesIncludeGst), "POST", note, token);
+      if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");
     }
     if (imported > 0) load();
-    return { imported, errors };
+    return { imported, errors, notes: workedBack };
   }
 
   function openMenuFor(e: React.MouseEvent, cn: CreditNote) {
@@ -402,6 +409,7 @@ export default function CreditNotes({
           templateFilename="credit_notes_template"
           onImport={handleImport}
           onClose={() => setShowImport(false)}
+          uploadOptions={<RatesIncludeGstChoice id="sales-credit-note-import-rates" value={importRatesIncludeGst} onChange={setImportRatesIncludeGst} kind="sales-note" />}
         />
       )}
 

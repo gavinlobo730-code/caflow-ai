@@ -46,7 +46,11 @@ function noteCreations(rel: string, src: string): Array<{ line: number; endpoint
   const sf = parse(rel, src);
   walk(sf, (node) => {
     if (!(ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "apiCall")) return;
-    const [url, method, payload] = node.arguments;
+    const [urlArg, method, payload] = node.arguments;
+    // An import whose rates include GST builds its address with `noteCreatePath("<route>", choice)` (POST-A-587 (2)): the
+    // route is still a literal, read through the one helper, so the rule sees the same creation it always did.
+    const url = urlArg && ts.isCallExpression(urlArg) && ts.isIdentifier(urlArg.expression)
+      && urlArg.expression.text === "noteCreatePath" ? urlArg.arguments[0] : urlArg;
     if (!url || !ts.isStringLiteralLike(url) || !NOTE_ENDPOINTS.has(url.text)) return;
     if (!method || !ts.isStringLiteralLike(method) || method.text !== "POST") return;
     const line = sf.getLineAndCharacterOfPosition(node.getStart()).line + 1;

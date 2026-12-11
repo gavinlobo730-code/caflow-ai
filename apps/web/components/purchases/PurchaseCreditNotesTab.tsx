@@ -23,6 +23,8 @@ import { DataTable, exportSelectedAction } from "@/components/ui/data-table";
 import type { BulkAction, Column, FilterDef } from "@/lib/table/types";
 import type { ServiceCatalogueItem } from "@/lib/catalogue/service";
 import CsvImportModal from "@/components/LazyCsvImportModal";
+import { RatesIncludeGstChoice } from "@/components/invoices/RatesIncludeGstChoice";
+import { importNotesOf, noteCreatePath } from "@/lib/imports/noteImport";
 import type { ImportRow } from "@/components/CsvImportModal";
 import { buildPurchaseCreditNotes, PURCHASE_CREDIT_NOTE_IMPORT_COLUMNS, type NameRef, type PurchaseServiceRef } from "@/lib/imports/mappers";
 import { mapWithConcurrency } from "@/lib/table/concurrency";
@@ -139,7 +141,10 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
   /** Bulk-import handler for the CSV/XLSX modal. Maps flat rows → grouped
    * Purchase Credit Notes via buildPurchaseCreditNotes, then POSTs each note
    * once through the existing create endpoint (draft-only). */
-  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[] }> {
+  // Whether the file's rates include GST (POST-A-587 (2)); each note's route works them back on the server when they do.
+  const [importRatesIncludeGst, setImportRatesIncludeGst] = useState(false);
+
+  async function handleImport(rows: ImportRow[]): Promise<{ imported: number; errors: string[]; notes: string[] }> {
     const vendorRefs: NameRef[] = vendors.map((v) => ({ id: v.id, name: v.name }));
     const serviceRefs: PurchaseServiceRef[] = services.map((s) => ({
       id: s.id, name: s.name, description: s.description, hsn_sac: s.hsn_sac,
@@ -147,16 +152,18 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
     }));
     const originalBills = await lookupOriginalBills(clientId, rows);
     const { notes, errors } = buildPurchaseCreditNotes(rows, clientId, vendorRefs, originalBills, serviceRefs);
-    if (notes.length === 0) return { imported: 0, errors };
+    if (notes.length === 0) return { imported: 0, errors, notes: [] };
     const token = await getAuthToken();
     let imported = 0;
+    const workedBack: string[] = [];
     for (const note of notes) {
-      const result = await apiCall("/api/purchase-credit-notes/", "POST", note, token);
+      const result = await apiCall(noteCreatePath("/api/purchase-credit-notes/", importRatesIncludeGst), "POST", note, token);
+      if (result.success) workedBack.push(...importNotesOf(result.data));
       if (result.success) imported += 1;
       else errors.push(result.error ?? "Bulk import failed");
     }
     if (imported > 0) load();
-    return { imported, errors };
+    return { imported, errors, notes: workedBack };
   }
 
   function openMenuFor(e: React.MouseEvent, pcn: PurchaseCreditNoteRow) {
@@ -431,6 +438,7 @@ export default function PurchaseCreditNotes({ clientId, financialYear, onFinanci
           templateFilename="purchase_credit_notes_template"
           onImport={handleImport}
           onClose={() => setShowImport(false)}
+          uploadOptions={<RatesIncludeGstChoice id="purchase-credit-note-import-rates" value={importRatesIncludeGst} onChange={setImportRatesIncludeGst} kind="purchase-note" />}
         />
       )}
 

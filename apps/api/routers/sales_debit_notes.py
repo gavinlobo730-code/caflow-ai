@@ -46,6 +46,7 @@ from core.authz import assert_client_access, can_access_client
 from core.exceptions import unexpected_failure
 from core.db_provider import privileged_for
 from services import idempotency
+from services import inclusive_import
 from services import named_row_ownership
 from services import document_registration
 from services import draft_document_lines
@@ -235,13 +236,17 @@ def create_sales_debit_note_keyed(
     data: SalesDebitNoteIn,
     current_user: dict = Depends(rbac("accounting", "write")),
     idempotency_key: Annotated[Optional[str], Header(alias=idempotency.HEADER)] = None,
+    rates_include_gst: Annotated[bool, Query()] = False,
 ):
     """The same save sent again with the same key returns the first answer and makes no second document (POST-A-620, the rule
     of POST-B-279: `services/idempotency.run_once`); without a key it runs as before. The client's scope is asked before the key
     is claimed."""
     assert_client_access(current_user, data.client_id)
-    return idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="sales_debit_note.create",
-                                body=data.model_dump(), make=lambda: create_sales_debit_note(data, current_user))
+    # An import whose rates include GST (POST-A-587 (2)) is worked back before the key is claimed, so a replay compares the
+    # note that was stored; an editor's save never sends the choice.
+    data, worked = inclusive_import.rates_before_gst(data, rates_include_gst=rates_include_gst, label="Debit note")
+    return inclusive_import.with_import_notes(idempotency.run_once(idempotency.store(), key=idempotency_key, current_user=current_user, operation="sales_debit_note.create",
+                                body=data.model_dump(), make=lambda: create_sales_debit_note(data, current_user)), worked)
 
 
 def create_sales_debit_note(data: SalesDebitNoteIn, current_user: dict):

@@ -9093,6 +9093,10 @@ export const api = {
 
   /** SALES-21 — quotation, proforma invoice, sales order, Rule 55 challan. */
   salesCycle: {
+    /** The unit rate before GST that a price including GST on a quotation, order or challan line stands for (POST-A-587 (2)),
+     *  by the invoice editor's rule, under the permission that writes these documents. Computes and writes nothing. */
+    inclusiveRate: (question: { client_id: string; inclusive_paise: number; quantity: number; gst_rate_bps: number }) =>
+      request<ApiResp<unknown>>("/api/sales-cycle/inclusive-rate", { method: "POST", body: JSON.stringify(question) }),
     vocabulary: () =>
       request<ApiResp<SalesCycleVocabulary>>("/api/sales-cycle/vocabulary"),
     quotations: (clientId: string, kind?: string) =>

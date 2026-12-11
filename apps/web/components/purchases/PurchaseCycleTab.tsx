@@ -39,14 +39,29 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { formatDate } from "@/lib/dates/format";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { useInclusivePrices, type AmountsAre } from "@/components/invoices/useInclusivePrices";
+import { AmountsAreNote, AmountsAreSwitch, InclusivePriceCell } from "@/components/invoices/AmountsAre";
 
 type Tab = "orders" | "receipts";
 type Msg = { type: "ok" | "err"; text: string } | null;
 
 interface Vendor { id: string; name?: string; vendor_name?: string }
 
-const BLANK_LINE = { description: "", hsn_sac: "", quantity: "1", unit: "",
-                     rate: "", gst_rate_percent: "18" };
+/** One line of a purchase order or goods receipt as the form holds it. `_k` keeps a price including GST with its line when
+ *  lines are added (POST-A-587 (2)); it is never sent. */
+type CycleLineDraft = { description: string; hsn_sac: string; quantity: string; unit: string; rate: string;
+                        gst_rate_percent: string; _k: number };
+let lineKeySeq = 1;
+function blankLine(): CycleLineDraft {
+  return { description: "", hsn_sac: "", quantity: "1", unit: "", rate: "", gst_rate_percent: "18", _k: lineKeySeq++ };
+}
+
+/** The line's GST rate as a number the server can be asked about, or null while the box cannot be read. */
+function gstPercentOf(text: string): number | null {
+  const t = text.trim();
+  if (!/^\d+(\.\d+)?$/.test(t)) return null;
+  return Number(t);
+}
 
 function rupees(paise: number): string {
   return `₹${(paise / 100).toLocaleString("en-IN", {
@@ -177,7 +192,21 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     is_inter_state: false,
     notes: "",
   });
-  const [lines, setLines] = useState([{ ...BLANK_LINE }]);
+  const [lines, setLines] = useState<CycleLineDraft[]>(() => [blankLine()]);
+  // "Amounts are: Including GST" (POST-A-587 (2)): each line's price including GST is worked back by the server, by the
+  // supplier bill's rule (a purchase order or goods receipt line is priced as a bill line is, and the bill's route asks the
+  // same permission these documents do), and the rate box takes the answer. A line whose GST rate cannot be read keeps its
+  // plain rate box, because the answer turns on that rate.
+  const [amountsAre, setAmountsAre] = useState<AmountsAre>("excluding");
+  const inclusiveOn = amountsAre === "including";
+  const inclusiveLines = useMemo(() => lines.flatMap((l) => {
+    const pct = gstPercentOf(l.gst_rate_percent);
+    return pct === null ? [] : [{ _k: l._k, qty: l.quantity, gstRatePercent: pct }];
+  }), [lines]);
+  const inclusive = useInclusivePrices({
+    clientId, documentKind: "bill", active: inclusiveOn, lines: inclusiveLines,
+    writeRate: (key, rate) => setLines((prev) => prev.map((l) => (l._k === key ? { ...l, rate } : l))),
+  });
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -261,6 +290,12 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
     const unreadable = unreadableBoxesSentence(lines.flatMap((l, i): TypedBox[] => (l.description.trim()
       ? [[`Line ${i + 1} quantity`, l.quantity, "quantity"], [`Line ${i + 1} rate`, l.rate]] : [])));
     if (unreadable) { setMsg({ type: "err", text: unreadable }); return; }
+    // A price including GST the server has not worked back is not a rate: nothing is saved on a guess (POST-A-587).
+    const waiting = inclusive.unresolved();
+    if (waiting.length) {
+      setMsg({ type: "err", text: `The price including GST on line ${waiting.join(", ")} has not been worked back to a rate before GST yet. Wait for it, or correct what it says under the price.` });
+      return;
+    }
     const body = buildLines();
     if (!body.length) {
       setMsg({ type: "err", text: "Add at least one line." });
@@ -291,7 +326,8 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
         return;
       }
       setShowForm(false);
-      setLines([{ ...BLANK_LINE }]);
+      setLines([blankLine()]);
+      setAmountsAre("excluding");
       setMsg({ type: "ok", text: "Saved." });
       await load();
     } catch (e) {
@@ -505,10 +541,14 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
           </div>
 
           <div className="mt-4">
-            <div className="mb-2 text-sm font-medium text-ps-body">Lines</div>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-sm font-medium text-ps-body">Lines</span>
+              <AmountsAreSwitch id="purchase-cycle-amounts-are" value={amountsAre} onChange={setAmountsAre} />
+            </div>
+            {inclusiveOn && <AmountsAreNote />}
             <div className="space-y-2">
               {lines.map((l, i) => (
-                <div key={i} className="grid gap-2 sm:grid-cols-6">
+                <div key={l._k} className="grid gap-2 sm:grid-cols-6">
                   <input aria-label={`Line ${i + 1} description`}
                     value={l.description}
                     placeholder="Description"
@@ -539,6 +579,10 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     }}
                     className="rounded border border-ps-border px-2 py-1.5 text-sm"
                   />
+                  {inclusiveOn && gstPercentOf(l.gst_rate_percent) !== null ? (
+                    <InclusivePriceCell lineNumber={i + 1} typed={inclusive.typed[l._k] ?? ""} state={inclusive.states[l._k]}
+                      rateText={l.rate} onType={(t) => inclusive.type(l._k, t)} />
+                  ) : (
                   <input aria-label={`Line ${i + 1} rate (₹)`}
                     value={l.rate}
                     placeholder="Rate ₹"
@@ -549,6 +593,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
                     }}
                     className="rounded border border-ps-border px-2 py-1.5 text-sm"
                   />
+                  )}
                   <input aria-label={`Line ${i + 1} GST rate (%)`}
                     value={l.gst_rate_percent}
                     placeholder="GST %"
@@ -563,7 +608,7 @@ export default function PurchaseCycleTab({ clientId }: { clientId: string }) {
               ))}
             </div>
             <button
-              onClick={() => setLines([...lines, { ...BLANK_LINE }])}
+              onClick={() => setLines([...lines, blankLine()])}
               className="mt-2 text-sm text-link"
             >
               + Add line

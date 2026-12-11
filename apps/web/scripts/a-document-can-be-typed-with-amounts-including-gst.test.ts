@@ -87,3 +87,42 @@ test("the invoice and bill imports ask whether the file's rates include GST, bef
   assert.match(modal, /\{uploadOptions\}/);
   assert.match(modal, /result\.notes && result\.notes\.length > 0/);
 });
+
+// POST-A-587 (2), the owner's approval of 12-12-2026 (IST): the cycle documents take the switch, and the four note imports
+// take the file's choice. The sales cycle asks its own route (the permission that writes quotations, orders and challans);
+// the purchase cycle asks the bill's, whose permission is its own.
+const CYCLES: Array<[string, "sales-cycle" | "bill"]> = [
+  ["components/sales/SalesCycleTab.tsx", "sales-cycle"], ["components/purchases/PurchaseCycleTab.tsx", "bill"],
+];
+
+test("the cycle documents offer the switch and ask the route of their own permission", () => {
+  for (const [file, kind] of CYCLES) {
+    const src = read(file);
+    assert.match(src, new RegExp(`documentKind: "${kind}"`), `${file} asks the wrong route`);
+    assert.match(src, /<AmountsAreSwitch id="[a-z-]+-amounts-are" value=\{amountsAre\} onChange=\{setAmountsAre\} \/>/, file);
+    assert.match(src, /inclusiveOn && gstPercentOf\(l\.gst_rate_percent\) !== null \? \(\s*<InclusivePriceCell /, file);
+    assert.match(src, /const waiting = inclusive\.unresolved\(\);\s*if \(waiting\.length\) \{\s*setMsg\(\{ type: "err", text: `The price including GST on line \$\{waiting\.join\(", "\)\}/, file);
+    assert.match(src, /<div key=\{l\._k\} className="grid/, `${file}: a typed price must stay with its line`);
+    assert.doesNotMatch(src, /amounts_are|amountsAre:|_k: l\._k, description/, `${file}: the switch and the key are never sent`);
+  }
+  assert.match(HOOK, /api\.salesCycle\.inclusiveRate\(/);
+});
+
+test("the four note imports ask whether the file's rates include GST, before GST by default, and show the notes", () => {
+  for (const [file, route, kind] of [
+    ["components/sales/SalesCreditNotes.tsx", "credit-notes", "sales-note"],
+    ["components/sales/SalesDebitNotesTab.tsx", "sales-debit-notes", "sales-note"],
+    ["components/purchases/PurchaseDebitNotesTab.tsx", "debit-notes", "purchase-note"],
+    ["components/purchases/PurchaseCreditNotesTab.tsx", "purchase-credit-notes", "purchase-note"],
+  ] as const) {
+    const src = read(file);
+    assert.match(src, /const \[importRatesIncludeGst, setImportRatesIncludeGst\] = useState\(false\);/, `${file}: the default must be before GST`);
+    assert.match(src, new RegExp(`apiCall\\(noteCreatePath\\("/api/${route}/", importRatesIncludeGst\\), "POST", note, token\\)`), file);
+    assert.match(src, /if \(result\.success\) workedBack\.push\(\.\.\.importNotesOf\(result\.data\)\);/, `${file}: the server's notes are not shown`);
+    assert.match(src, /return \{ imported, errors, notes: workedBack \};/, file);
+    assert.match(src, new RegExp(`uploadOptions=\\{<RatesIncludeGstChoice [^>]*kind="${kind}" />\\}`), file);
+  }
+  const helper = read("lib/imports/noteImport.ts");
+  assert.match(helper, /\?rates_include_gst=true/);
+  assert.doesNotMatch(helper, /\*\s*100|\/\s*100|Math\.(round|floor|ceil)/, "the import works out no figure of its own");
+});

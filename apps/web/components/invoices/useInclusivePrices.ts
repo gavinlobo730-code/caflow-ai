@@ -37,7 +37,9 @@ function signature(text: string, line: LineFacts): string {
 
 export function useInclusivePrices({ clientId, documentKind, active, lines, writeRate }: {
   clientId: string;
-  documentKind: "invoice" | "bill";
+  /** Whose route works the price back: the invoice's, the bill's, or the sales cycle's (a quotation, order or challan,
+   *  under the permission that writes those). A purchase order or goods receipt is the bill's, under the same permission. */
+  documentKind: "invoice" | "bill" | "sales-cycle";
   /** The switch is on "Including GST" and the document may take it (not locked, not foreign, not reverse charge). */
   active: boolean;
   lines: KeyedLine[];
@@ -75,7 +77,10 @@ export function useInclusivePrices({ clientId, documentKind, active, lines, writ
           const got = inclusiveAnswer(documentKind === "bill"
             ? await api.purchaseBills.inclusiveRate({ client_id: q.client_id, inclusive_paise: q.inclusive_paise, basis: q.basis,
               quantity: q.quantity, gst_rate_bps: q.gst_rate_bps, has_cess: q.has_cess })
-            : await api.salesInvoices.inclusiveRate(q));
+            : documentKind === "sales-cycle"
+              ? await api.salesCycle.inclusiveRate({ client_id: q.client_id, inclusive_paise: q.inclusive_paise,
+                quantity: q.quantity, gst_rate_bps: q.gst_rate_bps })
+              : await api.salesInvoices.inclusiveRate(q));
           if (!got) throw new Error("The server's answer could not be read. Type the price again.");
           if (asked.current[line._k] !== sig) return;
           writeRef.current(line._k, rateBoxText(got));

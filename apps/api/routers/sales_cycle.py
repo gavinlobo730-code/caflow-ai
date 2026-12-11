@@ -21,10 +21,11 @@ from services.audit_service import audited
 from models.common import api_response
 from models.fy import FYLabel
 from models.sales_cycle import (
-    ChallanLotRetractIn, ChallanReturnIn, DeliveryChallanIn, DeliveryChallanUpdateIn, QuotationIn, QuotationUpdateIn,
+    ChallanLotRetractIn, CycleInclusiveRateIn, ChallanReturnIn, DeliveryChallanIn, DeliveryChallanUpdateIn, QuotationIn, QuotationUpdateIn,
     SalesOrderIn, SalesOrderUpdateIn,
 )
 from domain.gst import delivery_challan as dc
+from domain.sales import inclusive_price
 from domain.sales import order_cycle as oc
 from services import sales_cycle_service as svc
 from core import db_provider
@@ -43,6 +44,28 @@ def _mock() -> bool:
 # 500'd on both read and write. Same fix as routers/fixed_assets.py
 # (PR #626).
 _db = db_provider.service_db
+
+
+@router.post("/inclusive-rate")
+def cycle_inclusive_rate(
+    data: CycleInclusiveRateIn,
+    current_user: dict = Depends(rbac("invoice", "write")),
+):
+    """The unit rate before GST that a price including GST on a quotation, order or challan line stands for (POST-A-587
+    (2)), by the rule the invoice editor's own route uses (`domain/sales/inclusive_price.rate_for_inclusive`): a cycle line
+    is priced as an invoice line is (quantity times rate, truncated, then `line_tax.compute_line_gst`), so the answer is the
+    line these documents will store. It asks `invoice:write`, the permission that writes these documents, rather than the
+    invoice route's `accounting:write`, so the switch never offers a tool its person cannot use. It computes and writes
+    nothing, and it asserts the client the caller named.
+    """
+    assert_client_access(current_user, data.client_id)
+    try:
+        answer = inclusive_price.rate_for_inclusive(
+            inclusive_paise=data.inclusive_paise, basis="unit", quantity=data.quantity,
+            gst_rate_bps=data.gst_rate_bps, discount_percent_bps=None, discount_paise=None, has_cess=False)
+    except inclusive_price.CannotWorkBack as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from None
+    return api_response(True, answer.as_dict())
 
 
 @router.get("/vocabulary")
