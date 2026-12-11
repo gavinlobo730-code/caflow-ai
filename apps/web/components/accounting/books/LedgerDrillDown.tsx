@@ -35,7 +35,7 @@ import { EditAccountModal } from "@/components/accounting/books/AccountModals";
 const LEDGER_PAGE_SIZE = 100;
 
 export function LedgerDrillDown({
-  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated,
+  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated, inline = false,
 }: {
   accounts: Account[];
   clientId: string;
@@ -46,6 +46,9 @@ export function LedgerDrillDown({
    *  name reaches this modal (via the `accounts` prop) and the Chart of
    *  Accounts table behind it, without either holding a second copy. */
   onAccountUpdated: () => void;
+  /** Drawn in the page rather than over it: Reports' ledger of any account (the owner's rule of 11-12-2026, IST, that a
+   *  report opens inside Reports). It reads only, so the account's Edit is not offered there. */
+  inline?: boolean;
 }) {
   const router = useRouter();
   const [accountId, setAccountId] = useState(initialAccountId);
@@ -161,19 +164,8 @@ export function LedgerDrillDown({
     { key: "entry_date", label: "Date", type: "dateRange", accessor: (l) => l.entry_date },
   ];
 
-  return (
-    <Modal title={accountName || "Ledger"} maxWidthClass="max-w-5xl" onClose={onClose}
-      note={<>
-        Account ledger
-        {selectedAccount && (
-          <button
-            onClick={() => setEditing(true)}
-            className="ml-3 text-xs text-link hover:underline"
-          >
-            Edit
-          </button>
-        )}
-      </>}>
+  const body = (
+      <>
         <div className="pb-3 border-b border-ps-border flex items-end gap-3 flex-wrap">
           <div className="w-64">
             <label className="block text-3xs font-medium text-ps-hint mb-1">Account</label>
@@ -306,6 +298,24 @@ export function LedgerDrillDown({
             </div>
           ) : null}
         </div>
+      </>
+  );
+
+  if (inline) return <div className="space-y-3">{body}</div>;
+  return (
+    <Modal title={accountName || "Ledger"} maxWidthClass="max-w-5xl" onClose={onClose}
+      note={<>
+        Account ledger
+        {selectedAccount && (
+          <button
+            onClick={() => setEditing(true)}
+            className="ml-3 text-xs text-link hover:underline"
+          >
+            Edit
+          </button>
+        )}
+      </>}>
+        {body}
 
       {editing && selectedAccount && (
         <EditAccountModal

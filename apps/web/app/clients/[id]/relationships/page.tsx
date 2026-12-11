@@ -1,20 +1,19 @@
 "use client";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Plus, Network, Trash2, FileText } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { RelatedPartyDisclosureCard } from "@/components/related-parties/RelatedPartyDisclosure";
+import { Plus, Network, Trash2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Callout, StatutoryNotes } from "@/components/ui/callout";
+import { Callout } from "@/components/ui/callout";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { formatDate } from "@/lib/dates/format";
-import { formatPaise, NO_FIGURE } from "@/lib/money/format";
 import { api } from "@/lib/api";
 import type {
   ClientEntityRole,
-  RelatedParty,
   RelatedPartyDisclosure,
   RelationshipEntity,
 } from "@/lib/api";
@@ -81,11 +80,6 @@ interface CrossClientMatch {
   is_confirmed?: boolean;
 }
 
-const STANDING_STYLE: Record<string, string> = {
-  included: "bg-state-ready-surface text-state-ready",
-  excluded: "bg-ps-muted text-ps-label",
-  undetermined: "bg-state-attention-surface text-state-attention",
-};
 
 export default function ClientRelatedPartiesPage() {
   const { clientId } = useClientNav();
@@ -219,15 +213,6 @@ export default function ClientRelatedPartiesPage() {
     }
   }
 
-  const included = useMemo(
-    () => (note?.parties ?? []).filter((p) => p.standing === "included"),
-    [note]
-  );
-  const undetermined = useMemo(
-    () => (note?.parties ?? []).filter((p) => p.standing === "undetermined"),
-    [note]
-  );
-
   if (loading) {
     return (
       <div className="p-4 sm:p-6 space-y-6">
@@ -264,84 +249,8 @@ export default function ClientRelatedPartiesPage() {
       {error && <Callout tone="problem">{error}</Callout>}
       {detectNote && <Callout tone="note">{detectNote}</Callout>}
 
-      {/* ── The disclosure ─────────────────────────────────────────────── */}
-      <Card>
-        <CardContent className="p-5 space-y-4">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-brand">
-              <FileText size={13} /> AS 18 related party disclosure
-            </h2>
-            {note && (
-              <Badge className={note.disclosure_required
-                ? "bg-state-attention-surface text-state-attention text-3xs"
-                : "bg-ps-muted text-ps-label text-3xs"}>
-                {note.disclosure_required ? "Disclosure required" : "No related party identified"}
-              </Badge>
-            )}
-          </div>
-
-          {!note ? (
-            <p className="text-xs text-ps-hint">
-              The disclosure could not be loaded. The roles below are still current.
-            </p>
-          ) : included.length === 0 ? (
-            <EmptyState
-              className="py-6"
-              title="No related party has been identified for this client yet"
-              description="Link the directors, partners or shareholders with Link Entity and the note builds itself."
-              action={
-                <EmptyStateActions>
-                  <EmptyStateAction requires={["client", "write"]} icon={<Plus size={14} />} label="Link Entity" onClick={() => setAddRoleModal(true)} />
-                </EmptyStateActions>
-              }
-            />
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-xs">
-                <thead>
-                  <tr className="text-left text-3xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
-                    <th className="pb-2 pr-3 font-medium">Party</th>
-                    <th className="pb-2 pr-3 font-medium">Relationship</th>
-                    <th className="pb-2 pr-3 font-medium text-right">Sales</th>
-                    <th className="pb-2 pr-3 font-medium text-right">Purchases</th>
-                    <th className="pb-2 pr-3 font-medium text-right">Receivable</th>
-                    <th className="pb-2 font-medium text-right">Payable</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-ps-border">
-                  {included.map((p) => <PartyRow key={p.entity_id + p.role} party={p} />)}
-                </tbody>
-              </table>
-            </div>
-          )}
-
-          {undetermined.length > 0 && (
-            <div className="rounded-lg border border-state-attention-border bg-state-attention-surface p-3">
-              <p className="text-3xs font-semibold uppercase tracking-wide text-state-attention mb-1.5">
-                Not decided — held out of the note above
-              </p>
-              <ul className="space-y-1">
-                {undetermined.map((p) => (
-                  <li key={p.entity_id + p.role} className="text-2xs text-ps-label">
-                    <span className="font-medium text-ps-ink">{p.name}</span>
-                    {" · "}{p.role}{" — "}{p.reason}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {note && (note.section_185_loans ?? []).length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              <Badge className="bg-state-problem-surface text-state-problem text-3xs">
-                {note.section_185_loans.length} loan(s) flagged under Companies Act s.185
-              </Badge>
-            </div>
-          )}
-
-          {note && <StatutoryNotes gaps={note.gaps} caveats={note.notes} />}
-        </CardContent>
-      </Card>
+      {/* ── The disclosure (drawn by the piece Reports draws too) ─────────── */}
+      <RelatedPartyDisclosureCard note={note} onLinkEntity={() => setAddRoleModal(true)} />
 
       {/* ── The roles the note is built from ───────────────────────────── */}
       <div>
@@ -562,33 +471,5 @@ export default function ClientRelatedPartiesPage() {
         </Modal>
       )}
     </div>
-  );
-}
-
-function PartyRow({ party }: { party: RelatedParty }) {
-  const d = party.dealings;
-  // NULL dealings means the party carries no PAN, so nothing could be matched
-  // — that is UNKNOWN, not nil, and a zero here would read as "no dealings".
-  const cell = (v: number | undefined) =>
-    d ? formatPaise(v ?? 0) : NO_FIGURE;
-  return (
-    <tr className="hover:bg-ps-bg">
-      <td className="py-2.5 pr-3">
-        <span className="font-medium text-ps-ink">{party.name}</span>
-        {party.pan && <span className="ml-2 font-mono text-3xs text-ps-hint">{party.pan}</span>}
-      </td>
-      <td className="py-2.5 pr-3">
-        <Badge className={`${STANDING_STYLE[party.standing] ?? "bg-ps-muted text-ps-label"} text-3xs`}>
-          {party.role}
-        </Badge>
-        {party.ownership_percent !== null && (
-          <span className="ml-2 text-3xs text-ps-hint">{party.ownership_percent}%</span>
-        )}
-      </td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.sales_paise)}</td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.purchases_paise)}</td>
-      <td className="py-2.5 pr-3 text-right tabular-nums text-ps-body">{cell(d?.receivable_paise)}</td>
-      <td className="py-2.5 text-right tabular-nums text-ps-body">{cell(d?.payable_paise)}</td>
-    </tr>
   );
 }

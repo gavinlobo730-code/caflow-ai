@@ -171,3 +171,29 @@ test("Reports draws the stock register, the fixed-asset reports and the year-end
   assert.match(ye, /\{mayCreate && \(\n\s*<button\n\s*onClick=\{\(\) => setShowCreate\(true\)\}/);
   assert.match(ye, /\{showCreate && mayCreate && \(/);
 });
+
+test("the ledger of an account, the related party transactions and the s.185 loans open inside Reports, reading only", () => {
+  const page = read("app/clients/[id]/reports/page.tsx");
+  assert.match(page, /case "ledger": body = <AccountLedger clientId=\{clientId\} financialYear=\{financialYear\} \/>; break;/);
+  assert.match(page, /<LedgerDrillDown inline accounts=\{accounts\}/, "the ledger is not drawn in the page");
+  // Drawn in the page it reads only: the account's Edit belongs to the modal.
+  const ledger = read("components/accounting/books/LedgerDrillDown.tsx");
+  assert.match(ledger, /if \(inline\) return <div className="space-y-3">\{body\}<\/div>;/);
+  const modalAt = ledger.indexOf("<Modal title=");
+  assert.ok(modalAt > ledger.indexOf("if (inline) return"), "the Edit button would be drawn in the page");
+  assert.ok(ledger.indexOf("setEditing(true)") > modalAt, "Edit is offered outside the modal");
+  for (const [id, part] of [["related-parties", "transactions"], ["section-185", "section-185"]]) {
+    const at = page.indexOf(`case "${id}":`);
+    assert.ok(at > 0, `Reports draws no "${id}"`);
+    const body = page.slice(at, page.indexOf("break;", at));
+    assert.match(body, /<ReadOnlyHere /, `${id} is not drawn read only`);
+    assert.ok(body.includes(`<RelatedPartyReport clientId={clientId} part="${part}" />`));
+    assert.ok(body.includes("/clients/${clientId}/relationships"), `${id} does not link to Related Parties`);
+  }
+  // One card, drawn by the page and by Reports: the page passes its Link Entity, Reports passes none.
+  assert.match(read("app/clients/[id]/relationships/page.tsx"),
+    /<RelatedPartyDisclosureCard note=\{note\} onLinkEntity=\{\(\) => setAddRoleModal\(true\)\} \/>/);
+  const card = read("components/related-parties/RelatedPartyDisclosure.tsx");
+  assert.match(card, /onLinkEntity \? \(/, "the Link Entity action is drawn without the page's say-so");
+  assert.doesNotMatch(card, /method: "(POST|PUT|PATCH|DELETE)"/);
+});
