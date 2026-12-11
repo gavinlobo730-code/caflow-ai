@@ -128,7 +128,8 @@ DAY_BOOK_MAX_PAGE = 1000
 
 
 def day_book(entries_by_id: dict[str, JournalEntry], start: Optional[str], end: Optional[str],
-             newest_first: bool = False, limit: Optional[int] = None, offset: int = 0) -> dict:
+             newest_first: bool = False, limit: Optional[int] = None, offset: int = 0,
+             source: Optional[str] = None) -> dict:
     """One page of the Day Book: the POSTED entries of one client in a window, each with its debit and
     credit totals, plus what the WHOLE window holds (entry count, totals, and which documents the entries
     came from).
@@ -140,7 +141,9 @@ def day_book(entries_by_id: dict[str, JournalEntry], start: Optional[str], end: 
     entry date, then the moment the entry was recorded, then its id, and reversed as a whole for
     `newest_first`. Strings compare as code points, which is what the function's `COLLATE "C"` makes of them.
 
-    `limit` None means "the whole window", which only a caller with no database may ask for.
+    `limit` None means "the whole window", which only a caller with no database may ask for. `source`, when
+    given, lists and adds up only the entries that came from that kind of document (migration 821), while
+    `sources` still counts every kind in the window so the choice can always be offered.
     """
     rows = []
     for e in entries_by_id.values():
@@ -171,6 +174,8 @@ def day_book(entries_by_id: dict[str, JournalEntry], start: Optional[str], end: 
         by_source[r["source_type"]] = by_source.get(r["source_type"], 0) + 1
     sources = [{"source_type": k, "entries": by_source[k]}
                for k in sorted(by_source, key=lambda k: (k is None, k or ""))]
+    if source is not None:
+        shaped = [r for r in shaped if r["source_type"] == source]
 
     ordered = list(reversed(shaped)) if newest_first else shaped
     off = max(int(offset or 0), 0)
@@ -188,6 +193,7 @@ def day_book(entries_by_id: dict[str, JournalEntry], start: Optional[str], end: 
         "total_debit_paise": sum(r["debit_paise"] for r in shaped),
         "total_credit_paise": sum(r["credit_paise"] for r in shaped),
         "sources": sources,
+        "source": source,
         "newest_first": bool(newest_first),
         "limit": applied,
         "offset": off,
