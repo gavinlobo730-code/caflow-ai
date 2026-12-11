@@ -62,3 +62,42 @@ test("the Reports section is drawn inside the list, built from the one directory
   // The list reads the address's query inside Suspense; the report beside it is outside, so it is drawn once.
   assert.match(frame, /<Suspense fallback=\{null\}>\s*<ReportsIndex \/>\s*<\/Suspense>\s*<div className="min-w-0 flex-1">\{children\}<\/div>/);
 });
+
+// ── The other long columns, one at a time (POST-A-681, the owner's choices of 11-12-2026, IST) ─────────────────────
+
+test("Inventory shows one section at a time beside the list of its sections, and a production run's link still opens it", () => {
+  const page = read("app/clients/[id]/inventory/page.tsx");
+  assert.match(page, /<GroupedIndex title="Inventory"/);
+  for (const id of ["register", "locations", "reorder", "ageing", "recipes", "production"]) {
+    assert.match(page, new RegExp(`\\{ id: "${id}", label: "`), `the ${id} section is not listed`);
+    assert.match(page, new RegExp(`section === "${id}"`), `the ${id} section is not drawn on its own`);
+  }
+  assert.match(page, /setProductionDoc\(t && TABS\.some\(\(x\) => x\.id === t\) \? doc : null\)/);
+});
+
+test("the Advance Tax tracker shows its instalments, its interest and its self-assessment tax one at a time", () => {
+  const page = read("app/income-tax/advance-tax/page.tsx");
+  for (const id of ["instalments", "interest", "self-assessment"]) assert.match(page, new RegExp(`part === "${id}" && \\(`), id);
+  assert.match(page, /aria-pressed=\{part === t\.id\}/);
+});
+
+test("the Section 80 planner groups its sections under four headings and keeps the tax beside them", () => {
+  const page = read("app/income-tax/deductions/page.tsx");
+  for (const h of ["Investments and pension", "Health insurance", "Donations and interest", "Housing"]) {
+    assert.match(page, new RegExp(`<SectionHeading icon=\\{\\w+\\}>${h}</SectionHeading>`), h);
+  }
+  assert.match(page, /lg:sticky lg:top-4/, "the summary does not stay in view on a laptop");
+  // The phone's bar shows the two regimes' tax only once both are computed, never a figure not yet worked out.
+  assert.match(page, /\{oldResult && newResult && !computing && \(\s*<div className="sticky bottom-0/);
+});
+
+test("a client's Income Tax lists every tool under a heading, its own pages beside the list and the firm tools marked", () => {
+  assert.match(read("app/clients/[id]/tax/layout.tsx"), /return <TaxFrame>\{children\}<\/TaxFrame>;/);
+  const frame = read("components/tax/TaxFrame.tsx");
+  assert.match(frame, /<GroupedIndex title="Income Tax"/);
+  assert.match(frame, /elsewhere: "Income Tax"/, "a firm tool does not say it opens elsewhere");
+  const tools = read("lib/tax/clientTaxDirectory.ts");
+  const ids = [...tools.matchAll(/id: "([a-z0-9-]+)"/g)].map((m) => m[1]);
+  const listed = [...frame.slice(frame.indexOf("const HEADINGS"), frame.indexOf("];", frame.indexOf("const HEADINGS"))).matchAll(/"([a-z0-9-]+)"/g)].map((m) => m[1]);
+  for (const id of ids) assert.equal(listed.filter((x) => x === id).length, 1, `${id} is under ${listed.filter((x) => x === id).length} headings`);
+});

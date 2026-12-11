@@ -17,7 +17,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
-import { RefreshCw, AlertTriangle, ClipboardEdit, Loader2, TrendingDown } from "lucide-react";
+import { RefreshCw, AlertTriangle, ClipboardEdit, Loader2, TrendingDown, Boxes, Factory } from "lucide-react";
+import { GroupedIndex, type IndexGroup } from "@/components/ui/grouped-index";
 import { useClientNav, getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { api, type NrvWritedownPreview } from "@/lib/api";
 import { DataTable } from "@/components/ui/data-table";
@@ -183,12 +184,35 @@ function fmtQty(v: number | string | null | undefined): string {
 
 /** The sections of this page a link can name with `?tab=` (lib/accounting/sourceDocument): a ledger row of a production run
  *  opens the run in its panel. The page has no tabs of its own; this is what it answers to. */
-const TABS = [{ id: "production" }] as const;
+// The page's sections, one at a time beside the list of them (POST-A-681, the owner's choice of 11-12-2026, IST): they used to
+// be stacked in one long column. A section is `?tab=`, so a journal row's link (`?tab=production&doc=<run id>`) still opens
+// the run it names.
+const TABS = [
+  { id: "register", label: "Stock register" },
+  { id: "locations", label: "Locations and lots" },
+  { id: "reorder", label: "Reorder levels" },
+  { id: "ageing", label: "Stock ageing" },
+  { id: "recipes", label: "Recipes" },
+  { id: "production", label: "Production runs" },
+] as const;
+type InventorySection = (typeof TABS)[number]["id"];
+
+/** The list of sections: what is held, and how goods are made. */
+function inventoryIndex(clientId: string): IndexGroup[] {
+  const href = (id: InventorySection) => `/clients/${clientId}/inventory?tab=${id}`;
+  const entry = (id: InventorySection) => ({ id, label: TABS.find((t) => t.id === id)!.label, href: href(id) });
+  return [
+    { id: "stock", label: "Stock", icon: Boxes, entries: [entry("register"), entry("locations"), entry("reorder"), entry("ageing")] },
+    { id: "making", label: "Making goods", icon: Factory, entries: [entry("recipes"), entry("production")] },
+  ];
+}
 
 export default function InventoryPage() {
   const { clientId } = useClientNav();
   // A journal row's link (`?tab=production&doc=<run id>`) names a production run; the panel opens it.
   const deepLink = useSearchParams();
+  const askedSection = deepLink.get("tab");
+  const section: InventorySection = TABS.some((t) => t.id === askedSection) ? (askedSection as InventorySection) : "register";
   const [productionDoc, setProductionDoc] = useState<string | null>(null);
   useEffect(() => {
     const { tab: t, doc } = openedAt(deepLink.toString());
@@ -443,9 +467,16 @@ export default function InventoryPage() {
 
   const totalValue = items.reduce((s, i) => s + (i.stock_value_paise ?? 0), 0);
 
+  // The as-at date is the register's, and the sections that read it with the register (where the stock is, what to buy and
+  // how old it is) follow it, so the four agree. Recipes and production runs are not about a day.
+  const datedSection = section === "register" || section === "locations" || section === "reorder" || section === "ageing";
+
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <div className="flex-shrink-0 px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
+    <div className="flex min-h-full flex-col lg:flex-row">
+      <GroupedIndex title="Inventory" allLabel="All of Inventory" chooseLabel="Choose a section"
+        groups={inventoryIndex(clientId)} activeId={section} />
+      <div className="min-w-0 flex-1">
+      <div className="px-4 sm:px-6 pt-5 pb-3 flex items-center justify-between max-md:flex-wrap max-md:gap-2">
         <div>
           <p className="text-sm font-semibold text-ps-ink">Inventory</p>
           <p className="text-xs text-ps-hint mt-0.5">
@@ -454,7 +485,7 @@ export default function InventoryPage() {
               : `${items.length} stock-tracked product${items.length !== 1 ? "s" : ""} · ${asAt ? `Closing value as at ${formatDate(asAt)}` : "Total value"} ${formatServicePrice(totalValue) || "₹0.00"}`}
           </p>
         </div>
-        <div className="flex items-end gap-3 max-md:flex-wrap">
+        {datedSection && <div className="flex items-end gap-3 max-md:flex-wrap">
           <div>
             <label htmlFor="stock-as-at" className="block text-3xs font-medium text-ps-hint mb-1">
               As at
@@ -467,13 +498,13 @@ export default function InventoryPage() {
               Show today
             </button>
           ) : null}
-          {mayWriteBooks && <Button variant="plain" size="none" onClick={startCount} disabled={openingCount}
+          {section === "register" && mayWriteBooks && <Button variant="plain" size="none" onClick={startCount} disabled={openingCount}
                   className="px-3 py-[7px] text-xs border border-brand-light text-brand hover:bg-brand-surface rounded-lg whitespace-nowrap disabled:opacity-50">
             {openingCount ? "Opening…" : "Physical count"}
           </Button>}
           {/* The review measures each item on the stock held now, so it is offered only on the current register, as the row actions are. */}
           {/* POST-A-111: the review's Post is `rbac("accounting", "write")`, the pair `mayWriteBooks` asks. */}
-          {!asAt && mayWriteBooks && (
+          {section === "register" && !asAt && mayWriteBooks && (
             <Button variant="plain" size="none" onClick={() => setNrvReviewOpen(true)}
                     className="px-3 py-[7px] text-xs border border-ps-border text-ps-body rounded-lg hover:bg-ps-bg whitespace-nowrap">
               <TrendingDown size={12} className="inline mr-1" />NRV review
@@ -482,10 +513,11 @@ export default function InventoryPage() {
           <button onClick={load} aria-label="Reload" title="Reload" className="p-1.5 mb-0.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label">
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>
-        </div>
+        </div>}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 min-h-0">
+      <div className="px-4 sm:px-6 pb-6">
+        {section === "register" && (<>
         {/* INV-02 — AS-2 par. 16's cost formula. Above the register because
             it is what every value in it was computed on, and a CA reading a
             closing stock figure needs to know which formula produced it. */}
@@ -522,6 +554,7 @@ export default function InventoryPage() {
           // POST-A-588: a row carries its item's address, so a middle-click or a Ctrl-click opens its ledger in a new tab.
           rowHref={(item) => stockItemHref(clientId, item.id)}
         />
+        </>)}
 
         {/* INV-03a — where the stock is and which lot it came from. Below the
             register rather than above it: the register is still the answer to
@@ -531,9 +564,11 @@ export default function InventoryPage() {
             rather than re-fetched, since apex-bank-assets-inventory-07 found
             this component independently calling api.inventory.items() again
             on every load, the same request this page had just made. */}
+        {section === "locations" && (
         <div className="mb-4">
           <LocationsAndBatches clientId={clientId} asOf={asAt || todayIstISO()} items={items} />
         </div>
+        )}
 
         {/* INV-04 — how long the units ON HAND have been held. Beside
             Locations and Batches rather than in the register's own columns,
@@ -541,28 +576,37 @@ export default function InventoryPage() {
             and BELOW it for the same reason that one sits below the register —
             "what do I hold" first, "how old is it" second. The as-at date is
             the register's own, so the three agree. */}
+        {section === "ageing" && (
         <div className="mb-4">
           <StockAgeingPanel clientId={clientId} asOf={asAt || todayIstISO()} />
         </div>
+        )}
 
         {/* INV-03 — what to buy. Beneath the ageing because the order of the
             three questions is "what do I hold", "how old is it", "what is
             short": the first two describe the register and this one is the
             only one that asks for an action. Renders nothing when the client
             keeps no goods. */}
+        {section === "reorder" && (
         <div className="mb-4">
           <ReorderPanel clientId={clientId} asOf={asAt || todayIstISO()} />
         </div>
+        )}
 
         {/* POST-B-217 — what each finished good is made of. Last, because it describes how goods are made rather than what is held,
             and it moves no stock: a recipe values nothing and posts nothing. The goods offered are this page's own register. */}
+        {section === "recipes" && (
         <div className="mb-4">
           <BillsOfMaterialsPanel clientId={clientId} goods={items} />
         </div>
+        )}
         {/* POST-B-217 — the runs that use those recipes: components out, finished goods in. A posted run reloads the register. */}
+        {section === "production" && (
         <div className="mb-4">
           <ProductionRunsPanel clientId={clientId} goods={items} onPosted={load} openRunId={productionDoc} />
         </div>
+        )}
+      </div>
       </div>
 
       {countError && <Callout tone="problem">{countError}</Callout>}

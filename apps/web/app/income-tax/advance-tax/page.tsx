@@ -67,9 +67,19 @@ function rowStatus(dueDate: string, requiredPaise: number, paidPaise: number): "
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 
+type AdvanceTaxPart = "instalments" | "interest" | "self-assessment";
+const PARTS: { id: AdvanceTaxPart; label: string }[] = [
+  { id: "instalments", label: "Instalments" },
+  { id: "interest", label: "Interest" },
+  { id: "self-assessment", label: "Self-assessment tax" },
+];
+
 export default function AdvanceTaxPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [clientId, setClientId] = useState("");
+  // The tracker's three parts, one at a time (POST-A-681, the owner's choice of 11-12-2026, IST): they were stacked in one
+  // long column. The client, the year and the summary above them are shared by all three.
+  const [part, setPart] = useState<AdvanceTaxPart>("instalments");
   const [fy, setFy] = useState(FY_OPTIONS[0]);
   const [estimatedTaxRs, setEstimatedTaxRs] = useState("");
   // IT-21. Income put forward for §234C(1)'s proviso, held as typed. Never
@@ -574,7 +584,20 @@ export default function AdvanceTaxPage() {
         ))}
       </div>
 
+      <div className="overflow-x-auto">
+        <div role="group" aria-label="Part of the tracker" className="flex w-fit gap-0.5 rounded-lg bg-ps-muted p-1">
+          {PARTS.map((t) => (
+            <button key={t.id} type="button" aria-pressed={part === t.id} onClick={() => setPart(t.id)}
+              className={`whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                part === t.id ? "bg-white text-ps-ink shadow-sm" : "text-ps-label hover:text-ps-body"}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Installment table */}
+      {part === "instalments" && (
       <Card>
         {loading ? (
           <TableSkeleton cols={9} bare />
@@ -668,9 +691,11 @@ export default function AdvanceTaxPage() {
           </div>
         )}
       </Card>
+      )}
 
       {/* §234C(1)'s proviso for income nobody could have foreseen (IT-21). The
           screen collects and renders; the engine decides, condition included. */}
+      {part === "interest" && (<>
       <Card>
         <CardContent className="pt-4 space-y-3">
           <h2 className="text-sm font-semibold text-ps-ink">
@@ -781,8 +806,10 @@ export default function AdvanceTaxPage() {
           )}
         </CardContent>
       </Card>
+      </>)}
 
       {/* §140A — the Challan 280 the return is accompanied by (IT-13). */}
+      {part === "self-assessment" && (
       <Card>
         <CardContent className="pt-4 space-y-3">
           <div className="flex items-center justify-between flex-wrap gap-2">
@@ -946,6 +973,7 @@ export default function AdvanceTaxPage() {
           <StatutoryNotes gaps={saPosition?.gaps} caveats={saPosition?.caveats} />
         </CardContent>
       </Card>
+      )}
 
       <p className="text-xs text-ps-hint text-center">
         Interest computed under IT Act Section 234C: a fixed 3-month period on the
