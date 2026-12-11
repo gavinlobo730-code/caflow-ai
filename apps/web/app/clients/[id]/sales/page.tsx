@@ -54,9 +54,6 @@ import { Toast, type SalesTab } from "@/components/sales/salesShared";
 const RecurringInvoices = dynamic(() => import("@/components/sales/RecurringInvoices"), {
   ssr: false, loading: () => <LoadingRegion label="Opening recurring invoices"><SkeletonText lines={4} /></LoadingRegion>,
 });
-const Statements = dynamic(() => import("@/components/sales/SalesStatements"), {
-  ssr: false, loading: () => <LoadingRegion label="Opening statements"><SkeletonText lines={4} /></LoadingRegion>,
-});
 const Customers = dynamic(() => import("@/components/sales/SalesCustomers"), {
   ssr: false, loading: () => <LoadingRegion label="Opening customers"><SkeletonText lines={4} /></LoadingRegion>,
 });
@@ -81,7 +78,6 @@ const TABS: { id: SalesTab; label: string }[] = [
   { id: "receipts", label: "Receipts" },
   { id: "credit-notes", label: "Credit Notes" },
   { id: "debit-notes", label: "Debit Notes" },
-  { id: "statements", label: "Statements" },
   // accounting-22 — what overdue customers owe in interest, as a worklist. Last: it
   // reads the invoices and receipts above it and posts nothing.
   { id: "interest", label: "Overdue Interest" },
@@ -186,6 +182,14 @@ export default function SalesPage() {
     setOpenDoc(doc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabParam, docParam]);
+  // Customer statements are a report and open in Reports since 11-12-2026 (IST), the owner's decision that a report opens
+  // there only: an old link or bookmark to this tab goes to the report.
+  const statementsRouter = useRouter();
+  useEffect(() => {
+    if (tabParam === "statements" && clientId && clientId !== "_placeholder") {
+      statementsRouter.replace(`/clients/${clientId}/reports?report=customer-statements`);
+    }
+  }, [tabParam, clientId, statementsRouter]);
 
   // Cross-tab navigation (e.g. Customers → "View Invoices" / "View Ledger").
   // The target customer is stashed in the URL (?cust=) and the tab switches;
@@ -286,9 +290,6 @@ export default function SalesPage() {
         )}
         {tab === "debit-notes" && (
           <SalesDebitNotes clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} openDoc={openDoc} />
-        )}
-        {tab === "statements" && (
-          <Statements clientId={clientId} />
         )}
         {tab === "interest" && (
           <OverdueInterestPanel clientId={clientId} onOpenInvoice={openInvoice} />

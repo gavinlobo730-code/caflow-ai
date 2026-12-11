@@ -4,6 +4,7 @@
  * The client Sales screen's Customers tab, in a file of its own and loaded when the tab is opened (POST-A-133). Moved unchanged
  * from `app/clients/[id]/sales/page.tsx`.
  */
+import Link from "next/link";
 import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, FileText, Upload, Pencil, Trash2, MoreHorizontal, RotateCcw, Ban, BookOpen } from "lucide-react";
@@ -572,10 +573,13 @@ export default function Customers({
                 className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-ps-body">
                 <FileText size={13} /> View Invoices
               </button>
-              <button onClick={() => { setMenu(null); onNavigate("statements", c.id); }}
+              {/* A customer's statement is a report, opened in Reports since 11-12-2026 (IST), for this customer. A link, so
+                  a middle-click opens it in a new tab. */}
+              <Link href={`/clients/${clientId}/reports?report=customer-statements&cust=${encodeURIComponent(c.id)}`}
+                onClick={() => setMenu(null)}
                 className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-ps-bg text-ps-body">
                 <BookOpen size={13} /> View Ledger
-              </button>
+              </Link>
               {mayEditParty && <div className="my-1 border-t border-ps-border" />}
               {c.is_active && mayEditParty ? (
                 <button onClick={() => { setMenu(null); setDeactivateTarget(c); }}

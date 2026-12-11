@@ -47,7 +47,7 @@ export function fyRange(fy: string): { start: string; end: string } {
 }
 
 /** The Sales screen's tabs, and the rows three of its tabs list: shared by the page and the tabs it loads on demand (POST-A-133). */
-export type SalesTab = "sales-cycle" | "invoices" | "recurring" | "customers" | "receipts" | "credit-notes" | "debit-notes" | "statements" | "interest" | "post-dated-cheques";
+export type SalesTab = "sales-cycle" | "invoices" | "recurring" | "customers" | "receipts" | "credit-notes" | "debit-notes" | "interest" | "post-dated-cheques";
 
 export interface Receipt {
   id: string;

@@ -77,7 +77,9 @@ test("the list only empties: an entry is exact, and a file under the limit leave
 test("the client Sales screen loads every tab but its first two on demand", () => {
   const page = fs.readFileSync(path.join(WEB, "app/clients/[id]/sales/page.tsx"), "utf8");
   const moved: [string, string][] = [
-    ["RecurringInvoices", "components/sales/RecurringInvoices"], ["Statements", "components/sales/SalesStatements"],
+    // The Statements tab left Sales on 11-12-2026 (IST): customer statements are a report and open in Reports, which
+    // loads them on demand the same way (held below).
+    ["RecurringInvoices", "components/sales/RecurringInvoices"],
     ["Customers", "components/sales/SalesCustomers"], ["Receipts", "components/sales/SalesReceipts"],
     ["CreditNotes", "components/sales/SalesCreditNotes"], ["SalesDebitNotes", "components/sales/SalesDebitNotesTab"],
   ];
@@ -88,4 +90,12 @@ test("the client Sales screen loads every tab but its first two on demand", () =
   }
   assert.doesNotMatch(page, /function (RecurringInvoices|RecurringEditor|RecurringHistoryDrawer|Statements|Customers|Receipts|ReceiptForm|CreditNotes|SalesDebitNotes)\(/,
     "a moved tab is still defined in the page as well");
+});
+
+test("the customer statements, a report since 11-12-2026 (IST), are loaded on demand in Reports and are not a Sales tab", () => {
+  const sales = fs.readFileSync(path.join(WEB, "app/clients/[id]/sales/page.tsx"), "utf8");
+  assert.doesNotMatch(sales, /SalesStatements/, "the Sales screen still draws the statements");
+  const reports = fs.readFileSync(path.join(WEB, "app/clients/[id]/reports/page.tsx"), "utf8");
+  assert.match(reports, /const CustomerStatements = dynamic\(\(\) => import\("@\/components\/sales\/SalesStatements"\)/);
+  assert.doesNotMatch(reports, /^import [^\n]*from "@\/components\/sales\/SalesStatements"/m, "the statements are also imported statically");
 });

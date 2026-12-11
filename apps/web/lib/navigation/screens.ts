@@ -263,7 +263,8 @@ export const SCREENS: Screen[] = [
   // Every report opens in Reports since 11-12-2026 (IST), so the words a CA types for the statements and for Budget vs
   // Actuals, which left Accounting that day, find the client's Reports.
   client("reports", "Reports", "Client", ["statements", "registers", "schedule iii", "schedule 3", "profit and loss", "p&l", "balance sheet",
-    "trial balance", "cash flow", "day book", "verify books", "budget vs actual", "variance"]),
+    "trial balance", "cash flow", "day book", "verify books", "budget vs actual", "variance", "customer statement",
+    "statement of account", "supplier statement", "vendor statement", "overdue interest"]),
 ];
 
 /**

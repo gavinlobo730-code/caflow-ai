@@ -13,7 +13,6 @@ import { billDrawerHref } from "@/lib/invoices/workspaceNav";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
 import { BillsOfEntryTab } from "@/components/purchases/BillsOfEntryTab";
-import { VendorStatementsTab } from "@/components/purchases/VendorStatementsTab";
 import PurchaseCycleTab from "@/components/purchases/PurchaseCycleTab";
 import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
 import { openedAt } from "@/lib/accounting/sourceDocument";
@@ -71,7 +70,7 @@ const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
 // The page's request helpers are the invoice screens' (lib/invoices/shared): one place reads a refusal, and a request that gets no answer says the product's sentence
 // (POST-A-410). This page held a copy that read a failed status its own way and called `fetch` itself.
 
-type PurchaseTab = "purchase-cycle" | "bills" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "statements" | "post-dated-cheques" | "msme";
+type PurchaseTab = "purchase-cycle" | "bills" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "post-dated-cheques" | "msme";
 // `requires` is the pair a tab's own first read asks, so a person it would refuse is not offered it (as on the Accounting page).
 const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, string] }[] = [
   // PUR-25 — the cycle BEFORE the bill. First, because that is the order the
@@ -90,7 +89,6 @@ const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, strin
   { id: "bills-of-entry", label: "Bills of Entry" },
   // The AP mirror of the Sales screen's Statements tab. `GET /api/vendors/
   // {id}/statement` had been built and reached by nobody.
-  { id: "statements", label: "Statements" },
   // accounting-21 — cheques issued, dated ahead. A memorandum: nothing is in the books
   // until a due cheque is converted into a payment.
   { id: "post-dated-cheques", label: "Post-dated Cheques" },
@@ -183,6 +181,14 @@ export default function PurchasesPage() {
     setOpenDoc(doc);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabParam, docParam]);
+  // Supplier statements are a report and open in Reports since 11-12-2026 (IST), the owner's decision that a report opens
+  // there only: an old link or bookmark to this tab goes to the report.
+  const statementsRouter = useRouter();
+  useEffect(() => {
+    if (tabParam === "statements" && clientId && clientId !== "_placeholder") {
+      statementsRouter.replace(`/clients/${clientId}/reports?report=supplier-statements`);
+    }
+  }, [tabParam, clientId, statementsRouter]);
 
   if (!clientId || clientId === "_placeholder") {
     return (
@@ -231,7 +237,6 @@ export default function PurchasesPage() {
         {tab === "credit-notes" && <PurchaseCreditNotes clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} openDoc={openDoc} />}
         {tab === "purchase-cycle" && <PurchaseCycleTab clientId={clientId} />}
         {tab === "bills-of-entry" && <BillsOfEntryTab clientId={clientId} openDoc={openDoc} />}
-        {tab === "statements" && <VendorStatementsTab clientId={clientId} />}
         {tab === "post-dated-cheques" && <PostDatedChequesPanel clientId={clientId} direction="issued" />}
         {tab === "msme" && (
           // Reached by a link or a typed address by someone the tab is not offered to: say so rather than load and be refused.
