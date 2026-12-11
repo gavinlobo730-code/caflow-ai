@@ -338,6 +338,55 @@ class AssistantRequest(BaseModel):
     #: without touching anything in here, and this is the one endpoint in the
     #: product that forwards a client's figures to a third party.
     client_id: Optional[str] = None
+    #: The chat this question belongs to, inside a client's workspace (POST-A-677): the person's own conversation, kept on
+    #: the server. Absent with a client, a new chat is started and its id returned; its earlier turns are read from the
+    #: server and the browser's `conversation_history` is not used for it.
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
+
+
+def _books_brief(client_id: str, current_user: dict) -> str:
+    """This client's books for the financial year to date, from the same reporting functions the statements in Reports call
+    (POST-A-677). A statement that cannot be read is said so in the brief, never left out silently."""
+    from core.ist_clock import fy_bounds, ist_fy_label, ist_today
+    from domain.ai.client_brief import build_books_brief
+    from routers.accounting import _reporting_service
+
+    fy = ist_fy_label()
+    start, _fy_end = fy_bounds(fy)
+    end = ist_today().isoformat()
+    svc = _reporting_service(current_user)
+    firm_id = current_user.get("firm_id")
+    pl = bs = None
+    try:
+        pl = svc.profit_loss(firm_id, client_id, start, end)
+    except Exception:                                            # noqa: BLE001
+        logger.exception("assistant: the profit and loss for the brief could not be read")
+    try:
+        bs = svc.balance_sheet(firm_id, client_id, end)
+    except Exception:                                            # noqa: BLE001
+        logger.exception("assistant: the balance sheet for the brief could not be read")
+    return build_books_brief(fy, start, end, pl, bs)
+
+
+def _client_chat(current_user: dict, client_id: str, conversation_id: Optional[str]) -> tuple[Optional[str], list[dict]]:
+    """The person's own chat about this client: (its id, its earlier turns), or (None, []) for a new one, which is started
+    only once the model has answered so a failed call leaves no empty chat behind. A chat that is not theirs, not this
+    client's, or not a client chat is not found, so another member's turns never reach this person's prompt (POST-A-250)."""
+    from repositories.ai_copilot_repository import ai_copilot_repo
+    firm_id = current_user["firm_id"]
+    owner = current_user.get("auth_user_id", "user-dev")
+    if conversation_id:
+        conv = ai_copilot_repo.get_conversation(firm_id, conversation_id, user_id=owner)
+        if not conv or conv.get("context_type") != "client" or conv.get("context_id") != client_id:
+            raise HTTPException(status_code=404, detail="Conversation not found")
+        # The server's own stored turns, the most recent first-kept, each cut to the length a browser-sent turn may have,
+        # so a long stored reply is shortened rather than refused.
+        from models.ai_chat import MAX_MESSAGE_CHARS
+        turns = [{"role": m["role"], "content": m["content"][:MAX_MESSAGE_CHARS]}
+                 for m in ai_copilot_repo.list_messages(conversation_id)
+                 if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
+        return conversation_id, most_recent(turns)
+    return None, []
 
 
 def _client_brief(client_id: str, current_user: dict) -> Optional[str]:
@@ -407,8 +456,13 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
             # them would make the statutory prompt look per-request to the next
             # reader — and to any cache keyed on it.
             messages.append({"role": "system", "content": brief})
-
-    messages += [{"role": m.role, "content": m.content} for m in (request.conversation_history or [])]
+        # The books' own totals for the year to date, so "what is the profit?" has an answer (POST-A-677).
+        messages.append({"role": "system", "content": _books_brief(request.client_id, current_user)})
+        # Inside a client the chat is kept on the server, the person's own; its earlier turns come from there.
+        conversation_id, history = _client_chat(current_user, request.client_id, request.conversation_id)
+        messages += history
+    else:
+        messages += [{"role": m.role, "content": m.content} for m in (request.conversation_history or [])]
     messages.append({"role": "user", "content": request.question})
 
     # ⚠️ THIS USED TO ANSWER EVERY FAILURE WITH "AI service error. Please try
@@ -432,4 +486,15 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     # is a claim nobody checked. Only a source the product supplies is shown; this route supplies none.
     answer, _model_citation = split_source(full_answer)
 
-    return api_response(True, {"answer": answer})
+    if not request.client_id:
+        return api_response(True, {"answer": answer})
+    # Both turns are kept once the model has answered, so a failed call leaves no question without its reply and no empty
+    # chat; the first question names the chat (the repository's rule).
+    from repositories.ai_copilot_repository import ai_copilot_repo
+    if conversation_id is None:
+        conversation_id = ai_copilot_repo.create_conversation(
+            current_user["firm_id"], current_user.get("auth_user_id", "user-dev"),
+            {"context_type": "client", "context_id": request.client_id})["id"]
+    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "user", request.question)
+    ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer)
+    return api_response(True, {"answer": answer, "conversation_id": conversation_id})

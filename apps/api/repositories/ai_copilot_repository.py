@@ -92,13 +92,16 @@ class AICopilotRepository(BaseRepository):
         user_id: str,
         is_archived: bool = False,
         limit: int = 30,
+        context_id: Optional[str] = None,
     ) -> list[dict]:
+        """The person's own conversations, newest first; with `context_id`, only those about that client (POST-A-677)."""
         if _USE_MOCK:
             convs = [
                 c for c in MOCK_CONVERSATIONS
                 if c["firm_id"] == firm_id
                 and c["user_id"] == user_id
                 and c["is_archived"] == is_archived
+                and (context_id is None or c.get("context_id") == context_id)
             ]
             convs.sort(
                 key=lambda c: c.get("last_message_at") or c["created_at"],
@@ -106,17 +109,17 @@ class AICopilotRepository(BaseRepository):
             )
             return convs[:limit]
 
-        result = (
+        q = (
             _get_db()
             .table("ai_conversations")
             .select("*")
             .eq("firm_id", firm_id)
             .eq("user_id", user_id)
             .eq("is_archived", is_archived)
-            .order("last_message_at", desc=True, nullsfirst=False)
-            .limit(limit)
-            .execute()
         )
+        if context_id is not None:
+            q = q.eq("context_id", context_id)
+        result = q.order("last_message_at", desc=True, nullsfirst=False).limit(limit).execute()
         return result.data or []
 
     def get_conversation(

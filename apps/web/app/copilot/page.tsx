@@ -60,8 +60,9 @@ function AskInsideClient({ named, clients }: { named: { id: string; client_name:
         className="text-xs border border-ps-border rounded px-2 py-1 bg-white text-ps-ink">
         {choices.map((c) => <option key={c.id} value={c.id}>{c.client_name ?? c.id}</option>)}
       </select>
-      <Link href={`/ai-assistant?client=${encodeURIComponent(chosen)}`}
-        className="text-2xs font-medium text-brand underline underline-offset-2">Open its assistant</Link>
+      {/* The AI inside that client's workspace, which reads that client only (POST-A-677). */}
+      <Link href={`/clients/${encodeURIComponent(chosen)}/ai-insights/`}
+        className="text-2xs font-medium text-brand underline underline-offset-2">Open its AI</Link>
     </div>
   );
 }

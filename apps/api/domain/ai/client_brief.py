@@ -158,3 +158,43 @@ def build_client_brief(entity_type: Optional[str],
 
 
 __all__ = ["build_client_brief", "NARRATE_ONLY", "WHAT_THIS_IS"]
+
+
+# ── THE BOOKS' OWN TOTALS (POST-A-677) ───────────────────────────────────────
+#
+# The owner asked the assistant "what is the profit?" on 7-12-2026 and it could not answer: the brief above carried the
+# outstanding work and nothing of the books. These lines are the reporting engine's own totals for the financial year to
+# date (the same functions the Profit and Loss and the Balance Sheet in Reports call), worded once, so the model reads out
+# figures the product computed and never works one out. A statement that could not be read is said in words, so the model
+# is never given silence to fill.
+
+def build_books_brief(fy_label: str, start: str, end: str, pl: Optional[dict], bs: Optional[dict]) -> str:
+    """The prompt block with this client's books for the year to date. `pl` is `ReportingService.profit_loss`'s answer and
+    `bs` is `balance_sheet`'s, or None where the statement could not be read."""
+    from domain.money_sentence import rupee_text
+
+    def rs(paise) -> str:
+        return rupee_text(int(paise or 0), "Rs ")
+
+    lines = [
+        "THIS CLIENT'S BOOKS (posted entries, accrual basis), as worked out by PracticeSync's own reporting. These figures "
+        "are facts: read them out, do not recompute them, and do not work out any other figure from them. If a figure the "
+        "CA asks for is not here, say the books screen in Reports has it.",
+    ]
+    if pl:
+        expenses = int((pl.get("cost_of_sales") or {}).get("total_paise") or 0) + \
+            int((pl.get("operating_expenses") or {}).get("total_paise") or 0)
+        net = int(pl.get("net_profit_paise") or 0)
+        lines.append(
+            f"- Profit and loss, financial year {fy_label} from {start} to {end}: revenue "
+            f"{rs((pl.get('revenue') or {}).get('total_paise'))}; expenses {rs(expenses)}; "
+            f"{'net profit' if net >= 0 else 'net loss'} {rs(abs(net))}.")
+    else:
+        lines.append(f"- The profit and loss for {fy_label} could not be read just now. Say so if asked; never guess it.")
+    if bs:
+        lines.append(
+            f"- Balance sheet as at {end}: total assets {rs(bs.get('total_assets_paise'))}; total equity and liabilities "
+            f"{rs(bs.get('total_liabilities_equity_paise'))}.")
+    else:
+        lines.append(f"- The balance sheet as at {end} could not be read just now. Say so if asked; never guess it.")
+    return "\n".join(lines)

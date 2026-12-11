@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useState, useRef, useEffect } from "react";
@@ -104,6 +105,7 @@ export default function AIAssistantPage() {
         // but only one this person may open, which is what the list the server sent is.
         const asked = new URLSearchParams(window.location.search).get("client");
         if (asked && list.some((c) => c.id === asked)) setClientId(asked);
+        // (A client chosen here is asked about inside that client's workspace: see the link below the header.)
       })
       .catch(() => live && setClients([]));
     return () => {
@@ -138,10 +140,8 @@ export default function AIAssistantPage() {
       const json = await api.assistant.ask({
         question: text.trim(),
         conversation_history: messages.map((m) => ({ role: m.role, content: m.content })),
-        // Omitted entirely when no client is chosen, rather than sent empty:
-        // the server branches on truthiness and an empty string would take the
-        // scoped path with nothing to scope.
-        ...(clientId ? { client_id: clientId } : {}),
+        // No client is ever sent from here (POST-A-677): a question about one client is asked inside that client's
+        // workspace, by the AI that reads that client only and keeps its chats on the server.
       }) as { success: boolean; data: { answer?: string; reply?: string } | null; error: string | null };
 
       if (!json.success || !json.data) {
@@ -228,11 +228,12 @@ export default function AIAssistantPage() {
           does not. */}
       {clientId && (
         <div className="px-4 sm:px-6 py-2 border-b border-ps-border bg-ps-bg shrink-0">
-          <p className="text-3xs text-ps-hint">
-            Answers for this client are given the figures the hub computes —
-            how much is outstanding in each module — and those figures go to
-            the AI service with your question. No document, no ledger line, no
-            employee record and no GSTIN or PAN is sent.
+          <p className="text-xs text-ps-label">
+            Questions about one client are asked inside that client, where the AI reads that client&apos;s figures and keeps
+            your chats.{" "}
+            <Link href={`/clients/${encodeURIComponent(clientId)}/ai-insights/`} className="font-medium text-link underline underline-offset-2">
+              Open {clients.find((c) => c.id === clientId)?.client_name ?? "this client"}&apos;s AI
+            </Link>
           </p>
         </div>
       )}

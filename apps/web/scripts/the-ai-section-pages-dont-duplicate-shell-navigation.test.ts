@@ -31,11 +31,10 @@ test("neither AI-section page links back to \"/\" as its own breadcrumb", () => 
   }
 });
 
-test("the /ai-assistant page no longer imports next/link for a breadcrumb it doesn't have", () => {
+test("the /ai-assistant page uses next/link only for the way into a client's own AI, not for a breadcrumb", () => {
+  // The breadcrumb went; since POST-A-677 the one link is to the AI inside the chosen client's workspace.
   const src = readFileSync(AI_ASSISTANT_PAGE, "utf8");
-  assert.doesNotMatch(
-    src,
-    /from "next\/link"/,
-    `${AI_ASSISTANT_PAGE} still imports next/link but has nothing left to use it for`,
-  );
+  const links = src.match(/<Link\b/g) ?? [];
+  assert.equal(links.length, 1, `${AI_ASSISTANT_PAGE} has a link besides the one into a client's AI`);
+  assert.match(src, /<Link href=\{`\/clients\/\$\{encodeURIComponent\(clientId\)\}\/ai-insights\/`\}/);
 });
