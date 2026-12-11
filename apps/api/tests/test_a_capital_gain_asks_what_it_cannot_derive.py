@@ -597,7 +597,7 @@ def test_the_screen_records_both_facts_rather_than_only_computing_them():
     """A figure the engine gets right and no screen can supply is not a fixed
     bug. Both doors — the calculator and the register's create form — must send
     both fields."""
-    page = (_WEB / "app" / "income-tax" / "capital-gains" / "page.tsx").read_text(
+    page = (_WEB / "components" / "tax" / "CapitalGains.tsx").read_text(
         encoding="utf-8")
     assert page.count("is_listed_security:") >= 2, "calculator AND register"
     assert page.count("fmv_31_01_2018_paise:") >= 2
@@ -608,7 +608,7 @@ def test_the_screen_records_both_facts_rather_than_only_computing_them():
 def test_the_screen_holds_no_second_copy_of_either_rule():
     """The browser may hold WHEN TO ASK; it may not hold the periods or the
     limbs. Those are the engine's."""
-    page = (_WEB / "app" / "income-tax" / "capital-gains" / "page.tsx").read_text(
+    page = (_WEB / "components" / "tax" / "CapitalGains.tsx").read_text(
         encoding="utf-8")
     for rule in ("holding_months >", "> 12 ? ", "Math.max(", "Math.min("):
         assert rule not in page, f"{rule!r} looks like the engine's rule restated"

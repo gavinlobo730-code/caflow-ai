@@ -5,7 +5,7 @@
 //   node --experimental-strip-types --test scripts/the-44ab-test-is-asked-not-decided.test.ts
 //
 // WHY THIS EXISTS (IT-11)
-//     app/income-tax/tax-audit/page.tsx carried the two statutory thresholds
+//     components/tax/TaxAuditTracker.tsx carried the two statutory thresholds
 //     as constants and this badge under the turnover box:
 //
 //         turnover >= THRESHOLD_BUSINESS   -> "mandatory (business)"
@@ -32,7 +32,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = path.join(WEB, "app/income-tax/tax-audit/page.tsx");
+const PAGE = path.join(WEB, "components/tax/TaxAuditTracker.tsx");
 const SRC = fs.readFileSync(PAGE, "utf8");
 
 test("the browser copy of the §44AB thresholds is deleted", () => {

@@ -480,7 +480,7 @@ def test_what_the_service_returned_actually_reaches_the_sheet():
 
 # ── the screen ───────────────────────────────────────────────────────────────
 
-_SCREEN = "web/app/income-tax/advance-tax/page.tsx"
+_SCREEN = "web/components/tax/AdvanceTaxTracker.tsx"
 
 
 def _screen_source() -> str:

@@ -20,7 +20,7 @@ import { stripComments } from "./stripComments.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const PAGE = stripComments(fs.readFileSync(path.join(WEB, "app/income-tax/advance-tax/page.tsx"), "utf8"));
+const PAGE = stripComments(fs.readFileSync(path.join(WEB, "components/tax/AdvanceTaxTracker.tsx"), "utf8"));
 const DATA = stripComments(fs.readFileSync(path.join(WEB, "lib/data/income-tax.ts"), "utf8"));
 
 test("the files are where this guard thinks they are", () => {

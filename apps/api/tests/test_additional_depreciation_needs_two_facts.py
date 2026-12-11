@@ -385,7 +385,7 @@ def test_it_is_silent_where_the_two_percentages_agree():
 
 @pytest.mark.parametrize("screen", [
     "app/clients/[id]/tax/computation/page.tsx",
-    "app/income-tax/deductions/page.tsx",
+    "components/tax/DeductionsPlanner.tsx",
 ])
 def test_every_screen_that_computes_renders_what_the_engine_said(screen):
     """THE RULE, not a spelling of it: a screen calling /api/income-tax/compute
@@ -411,7 +411,7 @@ def test_every_screen_that_computes_renders_what_the_engine_said(screen):
 def test_the_planner_does_not_decide_which_warnings_a_ca_may_see():
     """It renders the whole list. A screen filtering the server's warnings is a
     second copy of the engine's judgement about which of them matter."""
-    src = _web("app/income-tax/deductions/page.tsx")
+    src = _web("components/tax/DeductionsPlanner.tsx")
     start = src.index("const serverWarnings")
     block = src[start:start + 400]
     for banned in ("80CCD", "includes(", "startsWith("):

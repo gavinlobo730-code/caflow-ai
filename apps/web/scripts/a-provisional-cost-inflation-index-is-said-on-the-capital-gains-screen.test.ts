@@ -16,7 +16,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const read = (rel: string) => fs.readFileSync(path.join(import.meta.dirname, "..", rel), "utf8");
-const page = () => read("app/income-tax/capital-gains/page.tsx");
+const page = () => read("components/tax/CapitalGains.tsx");
 
 test("the result type carries both fields the engine sends", () => {
   const s = read("lib/data/income-tax.ts");

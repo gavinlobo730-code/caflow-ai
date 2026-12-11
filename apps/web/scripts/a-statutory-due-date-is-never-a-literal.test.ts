@@ -2,7 +2,7 @@
 //   node --experimental-strip-types --test scripts/a-statutory-due-date-is-never-a-literal.test.ts
 //
 // WHY THIS EXISTS
-//     app/income-tax/tax-audit/page.tsx headed the Tax Audit Tracker with
+//     components/tax/TaxAuditTracker.tsx headed the Tax Audit Tracker with
 //
 //         IT Act Section 44AB — Form 3CA/3CB/3CD | Due: 30 November
 //
@@ -38,7 +38,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const TAX_AUDIT_PAGE = "app/income-tax/tax-audit/page.tsx";
+const TAX_AUDIT_PAGE = "components/tax/TaxAuditTracker.tsx";
 
 /** Source with comments removed — see the header. */
 function code(rel: string): string {

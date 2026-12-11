@@ -125,7 +125,9 @@ function audit(src: string): Audit {
   walk(sf, (n) => {
     if (ts.isJsxAttribute(n) && n.name.getText(sf) === "href" && n.initializer) {
       const text = n.initializer.getText(sf);
-      if (/\/income-tax\/advance-tax/.test(text) && /client_id=/.test(text)) advanceTaxLinks++;
+      // The Advance Tax screen carrying the client: drawn in the client's own Tax (tax?tool=advance-tax), or the firm page
+      // with the client chosen.
+      if ((/\/income-tax\/advance-tax/.test(text) && /client_id=/.test(text)) || /tax\?tool=advance-tax/.test(text)) advanceTaxLinks++;
     }
   });
   return { sites, unqualified, bareLabels, netPayableWithoutQualifier, advanceTaxLinks };
@@ -152,7 +154,7 @@ test("any text that says net payable also says before interest", () => {
 
 test("the screen points at the Advance Tax screen, carrying the client", () => {
   assert.ok(page.advanceTaxLinks >= 1,
-    "link to /income-tax/advance-tax?client_id=... where the interest and the §140A challan are");
+    "link to the Advance Tax screen for this client, where the interest and the §140A challan are");
 });
 
 // ── The detectors, on the label that shipped (the negative control, kept) ───

@@ -21,7 +21,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const PAGE = "app/income-tax/tax-audit/page.tsx";
+const PAGE = "components/tax/TaxAuditTracker.tsx";
 
 function read(rel: string): string {
   return fs.readFileSync(path.join(WEB, rel), "utf8");

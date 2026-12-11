@@ -20,6 +20,24 @@ const DRAWN: Record<string, ComponentType<{ clientId?: string }>> = {
   "book-to-tax": dynamic(() => import("@/components/tax/BookToTaxBridge"), {
     ssr: false, loading: () => <LoadingRegion label="Opening the book-to-tax bridge"><SkeletonText lines={4} /></LoadingRegion>,
   }),
+  "advance-tax": dynamic(() => import("@/components/tax/AdvanceTaxTracker"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the advance tax tracker"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  "capital-gains": dynamic(() => import("@/components/tax/CapitalGains"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening capital gains"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  deductions: dynamic(() => import("@/components/tax/DeductionsPlanner"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the deductions planner"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  "tax-audit": dynamic(() => import("@/components/tax/TaxAuditTracker"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the tax audit tracker"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  "form-3cd": dynamic(() => import("@/components/tax/Form3cdRegister"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening Form 3CD"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
+  notices: dynamic(() => import("@/components/tax/ItNoticesTracker"), {
+    ssr: false, loading: () => <LoadingRegion label="Opening the notices"><SkeletonText lines={4} /></LoadingRegion>,
+  }),
 };
 
 export default function TaxPage() {
@@ -100,7 +118,7 @@ function TaxLanding() {
       <div>
         <h2 className="text-sm font-semibold text-ps-ink">More income tax tools</h2>
         <p className="text-xs text-ps-hint mt-0.5">
-          Opened here for this client, or on the firm page with this client chosen
+          Opened here, for this client
         </p>
       </div>
 

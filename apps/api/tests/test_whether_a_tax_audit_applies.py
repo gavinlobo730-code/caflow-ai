@@ -2,7 +2,7 @@
 IT Act §44AB — whether a tax audit applies (IT-11, the applicability half).
 
 WHAT THIS REPLACES
-    `apps/web/app/income-tax/tax-audit/page.tsx` decided this in three lines of
+    `apps/web/components/tax/TaxAuditTracker.tsx` decided this in three lines of
     TypeScript against two constants, and read the NATURE OF THE ACTIVITY off
     the AMOUNT:
 

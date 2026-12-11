@@ -117,7 +117,7 @@ test("the forms the sweep found cut short are among them", () => {
     "app/clients/[id]/tax/filing/page.tsx",
     "app/settings/treaty-rates/page.tsx",
     "components/accounting/RecurringJournals.tsx",
-    "app/income-tax/tax-audit/page.tsx",
+    "components/tax/TaxAuditTracker.tsx",
     "app/clients/[id]/compliance/mca/page.tsx",
     "components/payroll/AddEmployeeModal.tsx",
     "app/tds/returns/page.tsx",

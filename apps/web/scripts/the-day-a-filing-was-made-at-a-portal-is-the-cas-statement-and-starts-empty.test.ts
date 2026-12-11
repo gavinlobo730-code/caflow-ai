@@ -156,7 +156,7 @@ test("no filing date is traced to the clock: not its initial state, not a setter
   // A box whose value cannot be followed passes by default: there must be none, or each is named here with why.
   assert.deepEqual(untraced, [
     // the audit tracker's dates live in one form object (`form.filingDate`) that is built from the stored audit or an empty form
-    "app/income-tax/tax-audit/page.tsx: tax-audit-filing-date (form is not a useState or a plain assignment here)",
+    "components/tax/TaxAuditTracker.tsx: tax-audit-filing-date (form is not a useState or a plain assignment here)",
   ].filter((u) => untraced.includes(u)), "a filing box whose value cannot be followed to its state");
 });
 
