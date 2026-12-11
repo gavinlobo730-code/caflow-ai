@@ -36,7 +36,9 @@ const read = (...p: string[]) =>
 const screen = read("components", "accounting", "VoucherImport.tsx");
 const lib = read("lib", "accounting", "voucherImport.ts");
 const api = read("lib", "api", "index.ts");
-const page = read("app", "clients", "[id]", "accounting", "page.tsx");
+// The journal list (the Journal tab of Accounting, and the Day Book of Reports) moved out of the client Accounting page into
+// its own component on 11-12-2026 (IST), unchanged.
+const page = read("components", "accounting", "books", "JournalList.tsx");
 
 test("the screen takes the one import door and nothing heavier", () => {
   assert.match(screen, /import CsvImportModal from "@\/components\/LazyCsvImportModal";/);

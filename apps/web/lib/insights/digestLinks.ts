@@ -30,7 +30,7 @@ export const DIGEST_ROUTES: Record<string, DigestRoute> = {
   tasks_overdue: { section: "/tasks", client: (id) => `/clients/${id}/tasks` },
   books_findings: {
     section: null,
-    client: (id) => `/clients/${id}/accounting?tab=verify-books`,
+    client: (id) => `/clients/${id}/reports?report=verify`,
   },
   // The three results the nightly check stores (POST-A-050). There is no firm-wide screen
   // for any of them, so no section link; each client link opens the tab where a CA acts.

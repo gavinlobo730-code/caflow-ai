@@ -253,7 +253,9 @@ test("every client sub-screen is linked from its own section page", () => {
     // because the reports page carries `id: "ageing"` beside its href — so
     // breaking the link left the test green. A guard satisfied by a value that
     // is not a link is not a guard.
-    const asLiteral = txt.includes(`"${s.href}"`) || txt.includes(`/${s.href}`);
+    // A link that carries a query names the same sub-screen: Reports lists Receivables ageing and Payables ageing as
+    // `reports/ageing?tab=receivables` and `?tab=payables`, one page opened on either side (11-12-2026, IST).
+    const asLiteral = txt.includes(`"${s.href}"`) || txt.includes(`"${s.href}?`) || txt.includes(`/${s.href}`);
     const asTemplate =
       txt.includes(`/${section}/\${`) &&
       new RegExp(`\\b(?:path|href|slug|route|segment)\\s*:\\s*"${tail}"`).test(txt);

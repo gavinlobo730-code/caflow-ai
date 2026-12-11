@@ -895,6 +895,9 @@ test("money direction is used where money has a direction", () => {
     // A client's Accounting screens (10-12-2026, POST-A-143): revenue against expenses on the summary cards, a net
     // profit or a net loss, and the cash flow statement, whose whole point is the direction of each line.
     "app/clients/[id]/accounting/page.tsx",
+    // The client's statements and its ledger, moved out of that page unchanged on 11-12-2026 (IST) when every report moved to
+    // Reports: a statement's lines and a ledger's debits and credits have a direction.
+    "components/accounting/books/",
     "components/accounting/CashFlowSectionBlock.tsx",
     // The cash flow statement's matrix, moved out of that page unchanged by POST-A-678: an inflow and an outflow per line.
     "components/accounting/CashFlowMatrixTable.tsx",

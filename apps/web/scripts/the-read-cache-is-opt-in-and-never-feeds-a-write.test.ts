@@ -34,7 +34,12 @@ const READERS: Record<string, string> = {
   "lib/accounting/reportCache.ts": "the report TTL cache, a user of the shared store; cleared after a posting",
   "lib/cache/readCache.ts": "the store",
   "lib/auth/AuthContext.tsx": "does not read: it only empties the cache on sign-out and binds it to the signed-in person",
-  "app/clients/[id]/accounting/page.tsx": "report screens through cachedReport (60 s, cleared by the screen's own postings)",
+  // The report screens left the Accounting page for components/accounting/books/ on 11-12-2026 (IST), unchanged.
+  "components/accounting/books/TrialBalance.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
+  "components/accounting/books/ProfitAndLoss.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
+  "components/accounting/books/BalanceSheet.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
+  "components/accounting/books/CashFlow.tsx": "a report screen through cachedReport (60 s, cleared by the screen's own postings)",
+  "components/accounting/books/LedgerDrillDown.tsx": "an account's ledger through cachedReport (60 s, cleared by the screen's own postings)",
   "components/sales/SalesCustomers.tsx": "the Customers tab (its own file since POST-A-133) paints its last list; its own customer writes forget the family and clear the reports",
   "app/clients/[id]/accounting/journal/[entryId]/edit/_page.tsx": "clears reports after the edit",
   "components/customers/CustomerFormModal.tsx": "clears reports after the save, and forgets the customer lists",

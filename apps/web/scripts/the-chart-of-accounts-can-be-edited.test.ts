@@ -17,7 +17,10 @@ function read(rel: string): string {
     .replace(/^\s*\/\/.*$/gm, "");
 }
 
-const ACCOUNTING_PAGE = "app/clients/[id]/accounting/page.tsx";
+// The reports left the client Accounting page on 11-12-2026 (IST), the owner's decision that a report opens in Reports
+// only: the Journal and the Day Book, the account dialogs, the ledger drill-down and the statements moved, unchanged, to
+// components/accounting/books/, and Reports lists and draws them. This rule reads them where they are now.
+const ACCOUNTING_PAGE_FILES = ["app/clients/[id]/accounting/page.tsx", "components/accounting/books/AccountModals.tsx", "components/accounting/books/LedgerDrillDown.tsx"];
 const API_FILE = "lib/api/index.ts";
 
 function componentBody(code: string, name: string): string {
@@ -40,7 +43,7 @@ function componentBody(code: string, name: string): string {
   throw new Error(`unterminated body for ${name}`);
 }
 
-const page = read(ACCOUNTING_PAGE);
+const page = ACCOUNTING_PAGE_FILES.map(read).join("\n");
 const api = read(API_FILE);
 
 test("the backend client carries a client_id through to createAccount, as a query param", () => {

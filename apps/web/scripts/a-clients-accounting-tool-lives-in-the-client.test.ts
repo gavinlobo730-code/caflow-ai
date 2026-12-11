@@ -16,8 +16,9 @@ const WEB = path.join(import.meta.dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
 const CLIENT_PAGE = "app/clients/[id]/accounting/page.tsx";
+// Budget vs Actuals was the third tool here until 11-12-2026 (IST): it is a report, so it left Accounting for the client's
+// Reports with the other reports (the owner's decision that a report opens there only), held by the next test.
 const TOOLS = [
-  { tab: "budget", label: "Budget vs Actuals", file: "components/accounting/BudgetVsActuals.tsx", name: "BudgetVsActuals" },
   { tab: "loans", label: "Loans & FD", file: "components/accounting/LoansAndDeposits.tsx", name: "LoansAndDeposits" },
   { tab: "recurring", label: "Recurring Journals", file: "components/accounting/RecurringJournals.tsx", name: "RecurringJournals" },
 ];
@@ -32,9 +33,11 @@ test("each tool is a tab of the client's Accounting, drawn by its shared compone
   }
 });
 
-test("the budget takes the year the rest of the client's Accounting shows", () => {
-  assert.match(read(CLIENT_PAGE),
-    /<BudgetVsActuals clientId=\{clientId\} financialYear=\{financialYear\} onFinancialYearChange=\{setFinancialYear\} \/>/);
+test("the budget is a report of the client's Reports, and takes the year every report there shows", () => {
+  assert.doesNotMatch(read(CLIENT_PAGE), /BudgetVsActuals/, "Budget vs Actuals is still drawn in Accounting");
+  assert.match(read("lib/reports/clientReportDirectory.ts"), /\{ id: "budget", title: "Budget vs Actuals",[\s\S]{0,250}href: "reports\?report=budget"/);
+  assert.match(read("app/clients/[id]/reports/page.tsx"),
+    /case "budget": body = <BudgetVsActuals clientId=\{clientId\} \{\.\.\.fy\} \/>;/);
   const budget = read("components/accounting/BudgetVsActuals.tsx");
   assert.doesNotMatch(budget, /ClientLookup|getClients/, "the budget still chooses its own client");
 });
@@ -72,9 +75,10 @@ test("the firm no longer offers Budget vs Actuals, and its old address says wher
   assert.doesNotMatch(read("components/panels/AccountingPanel.tsx"), /href: "\/accounting\/budget"/);
   assert.doesNotMatch(read("app/accounting/page.tsx"), /href: "\/accounting\/budget"/);
   assert.doesNotMatch(read("lib/navigation/screens.ts"), /firm\("\/accounting\/budget"/);
-  assert.match(read("lib/navigation/screens.ts"), /client\("accounting", "Accounting", "Client", \[[^\]]*"budget vs actual"/);
+  // A report in the client's Reports since 11-12-2026 (IST): the words a CA types for it find Reports.
+  assert.match(read("lib/navigation/screens.ts"), /client\("reports", "Reports", "Client", \[[^\]]*"budget vs actual"/);
   assert.match(read("app/accounting/budget/page.tsx"),
-    /<MovedToClientWorkspace feature="Budget vs Actuals" tab="Budget vs Actuals" \/>/);
+    /<MovedToClientWorkspace feature="Budget vs Actuals" section="Reports" tab="Analysis, then Budget vs Actuals" \/>/);
 });
 
 test("the §43B(h) working is a tab of the client's Purchases, offered only to someone whose computation it is", () => {
@@ -94,8 +98,10 @@ test("the §43B(h) working is a tab of the client's Purchases, offered only to s
 
 test("a company's Schedule III statements are a view of its Reports, drawn by the firm page's component for that client", () => {
   const reports = read("app/clients/[id]/reports/page.tsx");
-  assert.match(reports, /if \(view === "schedule-iii"\) return <ScheduleIIIView clientId=\{clientId\} \/>;/);
-  assert.match(reports, /usesScheduleIII\(entity\.entityType\) \? \(\s*<ScheduleIIIStatements clientId=\{clientId\} \/>/,
+  // A report of Reports since 11-12-2026 (IST), `?report=schedule-iii`; the old `?view=schedule-iii` still opens it.
+  assert.match(reports, /case "schedule-iii": body = <ScheduleIIIBody clientId=\{clientId\} \/>;/);
+  assert.match(read("lib/reports/clientReportDirectory.ts"), /"schedule-iii": "schedule-iii"/, "the old ?view= no longer opens it");
+  assert.match(reports, /if \(usesScheduleIII\(entity\.entityType\)\) return <ScheduleIIIStatements clientId=\{clientId\} \/>;/,
     "the view draws Schedule III for a client it does not bind");
   const src = read("components/accounting/ScheduleIIIStatements.tsx");
   assert.match(src, /export default function ScheduleIIIStatements\(\{ clientId: fixedClientId \}: \{ clientId\?: string \} = \{\}\)/);

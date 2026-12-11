@@ -14,7 +14,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const FILE = join(import.meta.dirname, "..", "app/clients/[id]/accounting/page.tsx");
+// Verify Books moved out of the client Accounting page into its own file, unchanged, and opens in Reports (11-12-2026, IST); the
+// Approvals queue stays on the Accounting page. Both are read.
+const FILES = [join(import.meta.dirname, "..", "app/clients/[id]/accounting/page.tsx"), join(import.meta.dirname, "..", "components/accounting/books/VerifyBooks.tsx")];
 
 function code(src: string): string {
   return src
@@ -25,7 +27,7 @@ function code(src: string): string {
 }
 
 test("no raw slice(0, 16).replace(\"T\", \" \") timestamp formatting remains", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   assert.doesNotMatch(
     src, /\.slice\(0,\s*16\)\.replace\(\s*"T"\s*,\s*" "\s*\)/,
     "a raw UTC timestamp slice with no timezone conversion or label reintroduces " +
@@ -35,16 +37,16 @@ test("no raw slice(0, 16).replace(\"T\", \" \") timestamp formatting remains", (
 });
 
 test("the Approvals Posted At column uses formatIstLabelled", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   assert.match(src, /formatIstLabelled\(j\.posted_at\)/);
 });
 
 test("the Verify Books run-history chip uses formatIstLabelled", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   assert.match(src, /formatIstLabelled\(r\.started_at\)/);
 });
 
 test("formatIstLabelled is imported from the shared helper", () => {
-  const src = code(readFileSync(FILE, "utf8"));
+  const src = code(FILES.map((f) => readFileSync(f, "utf8")).join("\n"));
   assert.match(src, /import \{ formatIstLabelled \} from "@\/lib\/dates\/formatIst"/);
 });

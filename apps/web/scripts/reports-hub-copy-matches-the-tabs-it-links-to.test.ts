@@ -22,17 +22,18 @@ test("the Accounts tab really does render no balance column, which is the premis
   // If a balance column is ever added there, the hub's card is allowed to
   // promise one again, and this is the test that would need updating first.
   const start = ACCOUNTING.indexOf("function ChartOfAccounts(");
-  const end = ACCOUNTING.indexOf("function JournalList(");
+  const end = ACCOUNTING.indexOf("\nfunction ", start + 1);
   const body = ACCOUNTING.slice(start, end);
   assert.ok(!/header:\s*"Balance"/i.test(body),
     "the Accounts tab grew a Balance column — the hub's card can name it now");
 });
 
-test("the Chart of Accounts card no longer promises a balance the tab does not show", () => {
-  const coa = HUB.match(/\{ id: "coa",[\s\S]*?\},/)?.[0] ?? "";
-  assert.ok(coa.length > 0, "the coa card entry moved or was renamed");
-  assert.ok(!/its balance/i.test(coa),
-    "the card still promises a balance column the Accounts tab does not have");
+test("the Chart of Accounts is not a report, so Reports lists no card promising its balances", () => {
+  // Since 11-12-2026 (IST) a report opens in Reports; the chart of accounts is where accounts are added and edited, a
+  // master and not a report, so it stays the Accounts tab of Accounting and Reports lists no card for it. The balances
+  // are the Trial Balance's.
+  assert.doesNotMatch(HUB, /\{ id: "coa",/, "Reports lists the chart of accounts again; if it does, it must not promise a balance");
+  assert.match(HUB, /\{ id: "tb", title: "Trial Balance"/, "the Trial Balance, which carries the balances, is not listed");
 });
 
 test("the Journal card names the Day Book tab, where auto-posted entries actually are", () => {
@@ -42,7 +43,10 @@ test("the Journal card names the Day Book tab, where auto-posted entries actuall
     "the Journal card's description does not say where auto-posted entries appear");
 });
 
-test("Day Book is a real tab on the Accounting page the Journal card can point a CA to", () => {
-  assert.match(ACCOUNTING, /\{ id: "day-book",\s*label: "Day Book" \}/,
-    "the Day Book tab this card references does not exist under that id");
+test("the Day Book the Journal card points a CA to is a report that opens in Reports", () => {
+  // The Day Book left the Accounting page for Reports on 11-12-2026 (IST).
+  assert.match(HUB, /\{ id: "day-book", title: "Day Book"[\s\S]{0,200}href: "reports\?report=day-book"/,
+    "the Day Book this card references is not listed under that id");
+  const REPORTS = fs.readFileSync(path.join(WEB, "app/clients/[id]/reports/page.tsx"), "utf8");
+  assert.match(REPORTS, /case "day-book": body = <JournalList[^>]*mode="day_book"/, "Reports does not draw the Day Book");
 });

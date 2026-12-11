@@ -24,6 +24,9 @@ export interface ReportEntry {
   /** Listed only for a client whose foreign-currency books are switched on, or only for a Companies Act company (Schedule
    *  III binds companies, lib/entityObligations.usesScheduleIII, so it is not offered as a firm's or a proprietor's format). */
   onlyWhen?: "multiCurrency" | "company";
+  /** The permission the report's own first read asks, so nobody is offered a report that refuses them on arrival
+   *  (POST-A-454): Verify Books runs the reconciliation checks, which ask `accounting` `approve`. */
+  requires?: readonly [string, string];
 }
 
 export interface ReportGroup {
@@ -40,17 +43,17 @@ export const REPORT_GROUPS: ReportGroup[] = [
     desc: "Schedule III statements for the year, and the trial balance under them",
     reports: [
       { id: "pl", title: "Profit & Loss", desc: "Statement of profit and loss for the year",
-        href: "accounting?tab=pl", statute: "Schedule III Part II", keywords: "p&l pnl income statement" },
+        href: "reports?report=pl", statute: "Schedule III Part II", keywords: "p&l pnl income statement" },
       { id: "bs", title: "Balance Sheet", desc: "Balance sheet as at the year end",
-        href: "accounting?tab=balance-sheet", statute: "Schedule III Part I" },
+        href: "reports?report=bs", statute: "Schedule III Part I" },
       { id: "schedule-iii", title: "Schedule III statements",
         desc: "Balance Sheet and Profit & Loss in the Schedule III layout, with the preceding year beside them",
-        href: "reports?view=schedule-iii", statute: "Companies Act §129 with Schedule III", keywords: "schedule 3 financial statements comparatives",
+        href: "reports?report=schedule-iii", statute: "Companies Act §129 with Schedule III", keywords: "schedule 3 financial statements comparatives",
         onlyWhen: "company" },
       { id: "cf", title: "Cash Flow", desc: "Indirect-method cash flow statement",
-        href: "accounting?tab=cashflow", statute: "AS-3" },
+        href: "reports?report=cf", statute: "AS-3" },
       { id: "tb", title: "Trial Balance", desc: "Every account's debit and credit for the period",
-        href: "accounting?tab=trial", keywords: "tb" },
+        href: "reports?report=tb", keywords: "tb" },
       { id: "year-end", title: "Year-end close", desc: "Each year's close: its adjustments, review and approval",
         href: "year-end", keywords: "year end finalisation" },
     ],
@@ -60,18 +63,17 @@ export const REPORT_GROUPS: ReportGroup[] = [
     title: "Books and ledgers",
     desc: "The account-level detail behind the statements",
     reports: [
-      { id: "day-book", title: "Day Book", desc: "Every posted entry, day by day", href: "accounting?tab=day-book",
+      { id: "day-book", title: "Day Book", desc: "Every posted entry, day by day", href: "reports?report=day-book",
         keywords: "daybook vouchers" },
       { id: "journal", title: "Journal", desc: "Entries written by hand; entries the product posts are on the Day Book",
-        href: "accounting?tab=journal", keywords: "journal entries jv" },
-      { id: "coa", title: "Chart of Accounts", desc: "Every account, its type and subtype (the balances are on the Trial Balance)",
-        href: "accounting?tab=coa", keywords: "ledgers accounts" },
+        href: "reports?report=journal", keywords: "journal entries jv" },
       { id: "bank-book", title: "Cash & Bank Book",
         desc: "The bank ledger: running balance, cleared status, and the check against the statement's own balance",
         href: "reports/bank-book", keywords: "cash book bank book" },
       { id: "bank-rec", title: "Bank reconciliation", desc: "Each bank account's statement lines matched against the books",
         href: "bank?tab=reconcile", keywords: "brs" },
-      { id: "verify", title: "Verify Books", desc: "Integrity checks across the ledger", href: "accounting?tab=verify-books" },
+      { id: "verify", title: "Verify Books", desc: "Integrity checks across the ledger", href: "reports?report=verify",
+        requires: ["accounting", "approve"] },
     ],
   },
   {
@@ -81,7 +83,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "ar-ageing", title: "Receivables ageing",
         desc: "Trade receivables by age from the due date, with the open invoices behind each bucket",
-        href: "reports/ageing", statute: "Schedule III (2021 amendment)", keywords: "debtors ageing aging outstanding" },
+        href: "reports/ageing?tab=receivables", statute: "Schedule III (2021 amendment)", keywords: "debtors ageing aging outstanding" },
       { id: "customer-statements", title: "Customer statements", desc: "Each customer's account, ready to send",
         href: "sales?tab=statements", keywords: "debtors statement of account" },
       { id: "overdue-interest", title: "Overdue interest", desc: "Interest on late payment, worked out and prepared as a draft",
@@ -97,7 +99,7 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "ap-ageing", title: "Payables ageing",
         desc: "Trade payables by age, micro and small enterprises apart, with the open bills behind each bucket",
-        href: "reports/ageing", statute: "Schedule III (2021 amendment)", keywords: "creditors ageing aging msme" },
+        href: "reports/ageing?tab=payables", statute: "Schedule III (2021 amendment)", keywords: "creditors ageing aging msme" },
       { id: "supplier-statements", title: "Supplier statements", desc: "Each supplier's account as these books record it",
         href: "purchases?tab=statements", keywords: "creditors vendor statement" },
       { id: "pdc-issued", title: "Post-dated cheques issued", desc: "Cheques given to suppliers and when each falls due",
@@ -188,15 +190,18 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "statement-analysis", title: "Statement analysis",
         desc: "A short narrative over the year's P&L and Balance Sheet, with the ratios it is written from",
-        href: "reports?view=analysis", keywords: "ai narrative summary" },
+        href: "reports?report=statement-analysis", keywords: "ai narrative summary" },
       { id: "ratios", title: "Ratio analysis",
         desc: "The eleven prescribed ratios, both years, with the numerator and denominator disclosed and 25% movements flagged",
         href: "reports/ratios", statute: "Schedule III clause (Q)" },
+      { id: "budget", title: "Budget vs Actuals",
+        desc: "The year's budget for each income and expense account against what was posted, and where the budget is set",
+        href: "reports?report=budget", keywords: "budget variance forecast plan" },
       { id: "trend", title: "Multi-year trend",
         desc: "Three to ten years of Schedule III captions and the clause (Q) ratios side by side, with the movement between them",
         href: "reports/trend", keywords: "comparison years" },
       { id: "fx", title: "Foreign currency", desc: "Exposure, realised and unrealised gain or loss, open items and the rate audit",
-        href: "reports?view=fx", keywords: "fx forex exchange", onlyWhen: "multiCurrency" },
+        href: "reports?report=fx", keywords: "fx forex exchange", onlyWhen: "multiCurrency" },
     ],
   },
   {
@@ -206,16 +211,22 @@ export const REPORT_GROUPS: ReportGroup[] = [
     reports: [
       { id: "export-share", title: "Export and share the statements",
         desc: "Profit & Loss, Balance Sheet and Trial Balance to Excel or to the client's portal, and what has been shared",
-        href: "reports?view=export", keywords: "xlsx excel download portal share" },
+        href: "reports?report=export-share", keywords: "xlsx excel download portal share" },
     ],
   },
 ];
 
 /** The groups as this client sees them: an entry kept for multi-currency clients, or for companies, is left out for any
  *  other. Until the client's entity type is known `company` is false, so the entry is not offered and then withdrawn. */
-export function groupsFor(groups: ReportGroup[], opts: { multiCurrency: boolean; company?: boolean }): ReportGroup[] {
+export function groupsFor(
+  groups: ReportGroup[],
+  opts: { multiCurrency: boolean; company?: boolean; may?: (resource: string, action: string) => boolean },
+): ReportGroup[] {
+  // `may` is the person's permissions once they are known; until then (or where no answer is given) nothing is withheld
+  // for them, and a report that needs one says so when it is opened.
   const shown = (r: ReportEntry) =>
-    !r.onlyWhen || (r.onlyWhen === "multiCurrency" && opts.multiCurrency) || (r.onlyWhen === "company" && !!opts.company);
+    (!r.requires || !opts.may || opts.may(r.requires[0], r.requires[1])) &&
+    (!r.onlyWhen || (r.onlyWhen === "multiCurrency" && opts.multiCurrency) || (r.onlyWhen === "company" && !!opts.company));
   return groups
     .map((g) => ({ ...g, reports: g.reports.filter(shown) }))
     .filter((g) => g.reports.length > 0);
@@ -267,4 +278,56 @@ export function readFavourites(raw: string | null): string[] {
 /** Where a person's stars are kept in this browser: one list per signed-in person, shared across their clients. */
 export function favouritesKey(personId: string | null | undefined): string {
   return `practicesync.reportFavourites.${personId || "signed-out"}`;
+}
+
+// ── Where a report opens (the owner's decision of 11-12-2026, IST: a report opens inside Reports) ─────────────────────
+
+/** The section an entry still opens in, in the words of the client menu, or null for one that opens inside Reports. An
+ *  entry is moved inside Reports by pointing its `href` at `reports?report=` and drawing it on the Reports page; until then
+ *  the list says where it goes, so a click that leaves Reports is never a surprise. */
+const SECTION_NAMES: Record<string, string> = {
+  "year-end": "Year End", bank: "Bank", sales: "Sales", purchases: "Purchases", compliance: "Compliance", tax: "Tax",
+  payroll: "Payroll", inventory: "Inventory", "fixed-assets": "Fixed Assets", accounting: "Accounting",
+};
+
+export function opensElsewhere(entry: Pick<ReportEntry, "href">): string | null {
+  const first = entry.href.split(/[/?]/)[0];
+  if (first === "reports") return null;
+  return SECTION_NAMES[first] ?? first;
+}
+
+/** The old `?view=` names of the Reports page's four views, kept so a saved link still opens its report. */
+const LEGACY_VIEWS: Record<string, string> = {
+  export: "export-share", analysis: "statement-analysis", fx: "fx", "schedule-iii": "schedule-iii",
+};
+
+/** The Accounting tabs that were reports and now open in Reports, by the report each became. An old link or bookmark to
+ *  one of these tabs is sent to its report. */
+export const ACCOUNTING_TAB_REPORTS: Readonly<Record<string, string>> = {
+  "day-book": "day-book", trial: "tb", pl: "pl", "balance-sheet": "bs", cashflow: "cf", "verify-books": "verify", budget: "budget",
+};
+
+/** The report a Reports address shows: `reports?report=`, an old `reports?view=`, or one of the four report pages under
+ *  `reports/`. Null is the Reports home. `path` is the address's path after `/clients/{id}`. */
+export function reportAt(path: string, params: { get(name: string): string | null }): string | null {
+  const tail = path.replace(/\/+$/, "").split("/reports")[1] ?? "";
+  if (tail === "/ageing") return params.get("tab") === "payables" ? "ap-ageing" : "ar-ageing";
+  if (tail === "/bank-book") return "bank-book";
+  if (tail === "/ratios") return "ratios";
+  if (tail === "/trend") return "trend";
+  if (tail !== "") return null;
+  const report = params.get("report");
+  if (report) return report;
+  const view = params.get("view");
+  return view ? (LEGACY_VIEWS[view] ?? null) : null;
+}
+
+/** The entry and its group for a report id, in the groups this client sees. */
+export function findReport(groups: ReportGroup[], id: string | null): { group: ReportGroup; entry: ReportEntry } | null {
+  if (!id) return null;
+  for (const group of groups) {
+    const entry = group.reports.find((r) => r.id === id);
+    if (entry) return { group, entry };
+  }
+  return null;
 }

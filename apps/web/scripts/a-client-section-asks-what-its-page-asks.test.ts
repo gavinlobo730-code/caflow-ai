@@ -81,13 +81,17 @@ test("the client menu lists the sections it is offered, not the whole list", () 
   assert.match(nav, /CLIENT_SECTIONS\.filter\(\(s\) => workspaceTileOffered\(s, can, resolved\)\)/, "sections are judged by the tile rule");
 });
 
-test("the Verify Books tab asks what the reconciliation checks ask, and says so to someone who reaches it anyway", () => {
+test("Verify Books asks what the reconciliation checks ask, and says so to someone who reaches it anyway", () => {
+  // A report of the client's Reports since 11-12-2026 (IST), no longer a tab of Accounting: Reports offers it only to someone
+  // who may approve the books, and says so to anyone who reaches its address anyway.
   assert.equal(routePair("reconciliation.py", "/checks"), "accounting:approve");
-  const page = read(WEB, "app", "clients", "[id]", "accounting", "page.tsx");
-  assert.match(page, /\{ id: "verify-books",\s+label: "Verify Books", requires: \["accounting", "approve"\] \}/);
-  assert.match(page, /TABS\.filter\(\(t\) => !t\.requires \|\| !tabsResolved \|\| tabsCan\(t\.requires\[0\], t\.requires\[1\]\)\)/);
-  assert.match(page, /tabsResolved && !tabsCan\("accounting", "approve"\)/);
-  assert.match(page, /api\.reconciliation\.checks\(/);
+  const directory = read(WEB, "lib", "reports", "clientReportDirectory.ts");
+  assert.match(directory, /\{ id: "verify", title: "Verify Books",[^}]*requires: \["accounting", "approve"\] \}/);
+  assert.match(directory, /\(!r\.requires \|\| !opts\.may \|\| opts\.may\(r\.requires\[0\], r\.requires\[1\]\)\)/);
+  assert.match(read(WEB, "components", "reports", "ReportsFrame.tsx"), /may: resolved \? can : undefined/);
+  const page = read(WEB, "app", "clients", "[id]", "reports", "page.tsx");
+  assert.match(page, /case "verify":[\s\S]{0,200}resolved && !can\("accounting", "approve"\)/);
+  assert.match(read(WEB, "components", "accounting", "books", "VerifyBooks.tsx"), /api\.reconciliation\.checks\(/);
 });
 
 test("the GSTR-9 tab asks what GSTR-9 and GSTR-9C compute ask", () => {

@@ -29,7 +29,8 @@ test("each section leads to the screen it is about", () => {
   assert.equal(digestClientHref("filings_overdue", "c1"), "/clients/c1/compliance");
   assert.equal(digestClientHref("filings_due_soon", "c1"), "/clients/c1/compliance");
   assert.equal(digestClientHref("tasks_overdue", "c1"), "/clients/c1/tasks");
-  assert.equal(digestClientHref("books_findings", "c1"), "/clients/c1/accounting?tab=verify-books");
+  // Verify Books is a report of the client's Reports since 11-12-2026 (IST), the owner's decision that a report opens there only.
+  assert.equal(digestClientHref("books_findings", "c1"), "/clients/c1/reports?report=verify");
   assert.equal(digestSectionHref("filings_overdue"), "/deadlines");
   assert.equal(digestSectionHref("tasks_overdue"), "/tasks");
 });
@@ -57,7 +58,7 @@ test("a key the map does not know falls back to the client's overview and no sec
 test("no client route adds a dynamic segment under /clients/[id]", () => {
   for (const [key, r] of Object.entries(DIGEST_ROUTES)) {
     // Decision D10: a new section there is a query parameter on an existing route.
-    assert.match(r.client("x"), /^\/clients\/x\/(compliance(\/gst)?|tasks|accounting|purchases|overview)(\?tab=[a-z-]+)?$/, key);
+    assert.match(r.client("x"), /^\/clients\/x\/(compliance(\/gst)?|tasks|accounting|purchases|overview|reports)(\?(tab|report)=[a-z-]+)?$/, key);
   }
 });
 

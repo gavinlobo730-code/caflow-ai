@@ -32,8 +32,9 @@ export interface DrawerProps {
   widthClass?: string;
   /** Accessible name when `title` is not a plain string. */
   ariaLabel?: string;
-  /** Which edge the panel slides from. The right by default; the product's menu on a phone opens from the left (POST-A-679). */
-  side?: "left" | "right";
+  /** Which edge the panel slides from. The right by default; the product's menu on a phone opens from the left (POST-A-679),
+   *  and a list a phone chooses from (a section's headings, POST-A-681) rises from the bottom, no taller than most of the screen. */
+  side?: "left" | "right" | "bottom";
   /** The panel's background and text colour. White by default; the menu is in the side menu's navy. */
   surfaceClass?: string;
   /** An id for the panel, so the button that opens it can name it in `aria-controls`. */
@@ -109,7 +110,7 @@ export function Drawer({
 
   // PRE-A-022: drawn in the body, so no parent's spacing, transform or filter can move the window-covering layer.
   return inBody(
-    <div className={`fixed inset-0 z-50 flex ${side === "left" ? "justify-start" : "justify-end"}`}>
+    <div className={`fixed inset-0 z-50 flex ${side === "left" ? "justify-start" : side === "bottom" ? "items-end" : "justify-end"}`}>
       <div className="absolute inset-0 bg-black/30" onClick={onClose} aria-hidden="true" />
       <div
         ref={panelRef}
@@ -118,7 +119,7 @@ export function Drawer({
         aria-label={typeof title === "string" ? title : ariaLabel}
         id={id}
         tabIndex={-1}
-        className={`relative w-full ${widthClass} ${surfaceClass} h-full shadow-xl overflow-y-auto outline-none`}
+        className={`relative w-full ${widthClass} ${surfaceClass} ${side === "bottom" ? "max-h-[85dvh] rounded-t-2xl" : "h-full"} shadow-xl overflow-y-auto outline-none`}
       >
         {title !== undefined && (
           <div className="sticky top-0 bg-white border-b border-ps-border px-5 py-3 flex items-center justify-between z-10">

@@ -48,7 +48,10 @@ test("the Chart of Accounts tab is handed the same drill-down as Trial Balance",
 test("ChartOfAccounts declares onDrillDown and wires it to a row click", () => {
   const at = src.indexOf("function ChartOfAccounts(");
   assert.ok(at > 0, "ChartOfAccounts was not found — has it moved?");
-  const end = src.indexOf("function journalEditorHref(", at);
+  // The next top-level function after ChartOfAccounts (the journal list it used to sit beside left for its own file on
+  // 11-12-2026, IST), or the end of the page.
+  const next = src.indexOf("\nfunction ", at + 1);
+  const end = next === -1 ? src.length : next;
   assert.ok(end > at, "could not find the end of ChartOfAccounts — has the next section moved?");
   const body = src.slice(at, end);
 
@@ -66,6 +69,8 @@ test("ChartOfAccounts declares onDrillDown and wires it to a row click", () => {
 });
 
 test("reverse-posted hides itself for an all-draft selection", () => {
+  // The journal list moved out of the client Accounting page into its own component on 11-12-2026 (IST), unchanged.
+  const src = stripComments(fs.readFileSync(path.join(__dirname, "..", "components", "accounting", "books", "JournalList.tsx"), "utf8"));
   const at = src.indexOf('id: "reverse-posted"');
   assert.ok(at > 0, "the reverse-posted bulk action was not found — has it moved?");
   const end = src.indexOf("exportSelectedAction(", at);

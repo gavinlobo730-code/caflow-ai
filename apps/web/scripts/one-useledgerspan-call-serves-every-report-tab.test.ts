@@ -15,6 +15,11 @@
  *
  * FXReports moved to the client's Reports page with the rest of the Accounting tab's Reports part (POST-A-680). The
  * same rule holds there: that page's foreign-currency view calls the hook once and passes the span down.
+ *
+ * On 11-12-2026 (IST) every report moved to Reports (the owner's decision that a report opens there only): the Trial
+ * Balance, the P&L, the Balance Sheet and the Cash Flow left the Accounting page for components/accounting/books/, and
+ * the Reports page draws them. The rule moved with them: the Reports page reads the span once and hands it to each, and
+ * the Accounting page, which draws no report now, reads none.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -33,8 +38,13 @@ function code(src: string): string {
     .join("\n");
 }
 
-test("useLedgerSpan(clientId) is called exactly once on the accounting page", () => {
+test("the Accounting page draws no report, so it reads no ledger span of its own", () => {
   const src = code(readFileSync(FILE, "utf8"));
+  assert.equal((src.match(/useLedgerSpan\(/g) ?? []).length, 0, "the Accounting page calls useLedgerSpan");
+});
+
+test("useLedgerSpan(clientId) is called exactly once on the Reports page", () => {
+  const src = code(readFileSync(REPORTS_PAGE, "utf8"));
   const calls = src.match(/useLedgerSpan\(clientId\)/g) ?? [];
   assert.equal(
     calls.length, 1,
@@ -63,7 +73,8 @@ test("the Reports page's foreign-currency view reads the span once and hands it 
 
 for (const name of COMPONENTS) {
   test(`${name} takes ledgerSpan as a prop rather than calling the hook itself`, () => {
-    const src = code(readFileSync(FILE, "utf8"));
+    const src = code(readFileSync(join(import.meta.dirname, "..", `components/accounting/books/${name}.tsx`), "utf8"));
+    assert.doesNotMatch(src, /useLedgerSpan\(/, `${name} does not call the hook itself`);
     const sigMatch = src.match(new RegExp(`function ${name}\\(\\{[^}]*\\}:\\s*\\{[^}]*\\}\\)\\s*\\{`));
     assert.ok(sigMatch, `expected to find ${name}'s function signature`);
     assert.match(
@@ -73,7 +84,7 @@ for (const name of COMPONENTS) {
   });
 
   test(`${name} is passed a ledgerSpan prop where it is rendered`, () => {
-    const src = code(readFileSync(FILE, "utf8"));
+    const src = code(readFileSync(REPORTS_PAGE, "utf8"));
     const jsxMatches = src.match(new RegExp(`<${name}\\b[^>]*>`, "g")) ?? [];
     assert.ok(jsxMatches.length > 0, `expected to find <${name}> in the JSX`);
     for (const jsx of jsxMatches) {

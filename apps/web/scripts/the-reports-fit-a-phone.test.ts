@@ -22,7 +22,9 @@ const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
 const AGEING = "app/clients/[id]/reports/ageing/page.tsx";
 const TREND = "app/clients/[id]/reports/trend/page.tsx";
 const RATIOS = "app/clients/[id]/reports/ratios/page.tsx";
-const ACCOUNTING = "app/clients/[id]/accounting/page.tsx";
+// The Trial Balance and the Cash Flow left the client Accounting page for components/accounting/books/ on 11-12-2026
+// (IST), unchanged, when every report moved to Reports; this rule reads them there.
+const ACCOUNTING_FILES = ["components/accounting/books/TrialBalance.tsx", "components/accounting/books/CashFlow.tsx"];
 const CF_SECTION = "components/accounting/CashFlowSectionBlock.tsx";
 
 test("each of the three report pages puts its title above its controls below 768 pixels, and the controls wrap", () => {
@@ -70,7 +72,7 @@ test("a column pinned on a phone is pinned at the left on a background of its ow
 });
 
 test("the trial balance scrolls rather than cutting off, and drops Code and Type only on a phone and only in the one-period view", () => {
-  const text = read(ACCOUNTING);
+  const text = ACCOUNTING_FILES.map(read).join("\n");
   assert.match(text, /className="bg-white rounded-xl border border-ps-border overflow-hidden max-lg:overflow-x-auto shadow-sm">\s*<table className="w-full text-xs">\s*<thead>\s*\{periodic &&/,
     "the trial balance's box hides its overflow on a phone again");
   const hidden = text.match(/\$\{periodic \? "" : " max-sm:hidden"\}/g) ?? [];
@@ -84,7 +86,7 @@ test("a cash flow figure keeps its minus sign on its own line on a phone", () =>
   const block = read(CF_SECTION);
   assert.equal((block.match(/max-lg:whitespace-nowrap/g) ?? []).length, 3, "the section total, each line's figure and the net cash");
   // The accounting screen draws its three sections with this block and keeps no copy of its own.
-  const page = read(ACCOUNTING);
+  const page = ACCOUNTING_FILES.map(read).join("\n");
   assert.equal((page.match(/<CashFlowSectionBlock title="[ABC]\. Cash from /g) ?? []).length, 3);
   assert.doesNotMatch(page, /function CFSectionBlock\(/);
 });

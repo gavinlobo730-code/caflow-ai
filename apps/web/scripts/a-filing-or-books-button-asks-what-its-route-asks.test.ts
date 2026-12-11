@@ -129,9 +129,10 @@ const ROWS: Row[] = [
   { what: "document Delete", file: [...C, "documents", "page.tsx"], anchor: "onClick={() => handleDeleteDocument(doc)}", gate: "mayDeleteDocument",
     server: () => routePair(router("client_documents.py"), "delete", "/{doc_id}") },
   // Books writes an Executive was offered
-  { what: "New Journal Entry", file: [...C, "accounting", "page.tsx"], anchor: `<Link href={journalEditorHref(clientId, "new")}`, gate: "mayWriteBooks",
+  // The journal list moved out of the client Accounting page into its own component on 11-12-2026 (IST), unchanged.
+  { what: "New Journal Entry", file: ["components", "accounting", "books", "JournalList.tsx"], anchor: `<Link href={journalEditorHref(clientId, "new")}`, gate: "mayWriteBooks",
     server: () => routePair(router("accounting.py"), "post", "/journal") },
-  { what: "voucher import", file: [...C, "accounting", "page.tsx"], anchor: "<VoucherImportButton clientId={clientId} onImported={loadEntries}", gate: "mayWriteBooks",
+  { what: "voucher import", file: ["components", "accounting", "books", "JournalList.tsx"], anchor: "<VoucherImportButton clientId={clientId} onImported={loadEntries}", gate: "mayWriteBooks",
     server: () => routePair(router("accounting.py"), "post", "/vouchers/import") },
   { what: "Record Payment", file: ["components", "purchases", "PurchasePayments.tsx"], anchor: "onClick={() => (showForm ? closePaymentForm() : openPaymentForm())}", gate: "mayWriteBooks",
     server: () => routePair(router("purchase_payments.py"), "post", "") },
