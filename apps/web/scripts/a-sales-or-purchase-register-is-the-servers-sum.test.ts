@@ -13,8 +13,11 @@ const read = (rel: string) => readFileSync(join(WEB, rel), "utf8");
 
 test("the register screen asks the server and adds nothing up", () => {
   const src = read("components/reports/DocumentRegisterReport.tsx");
-  assert.match(src, /api\.accounting\.documentRegister\(kind, clientId, financialYear\)/);
-  assert.match(src, /<FigureRow label=\{`FY \$\{register\.financial_year\}`\} f=\{register\.totals\} showCess=\{showCess\} \/>/, "the year's total is not the server's");
+  assert.match(src, /api\.accounting\.documentRegister\(kind, clientId, fy\)/);
+  assert.match(src, /<FigureRow label=\{`FY \$\{register\.financial_year\}`\} f=\{register\.totals\} cols=\{cols\} \/>/, "the year's total is not the server's");
+  // Comparing sets each year's own total side by side; no difference is worked out on the screen.
+  assert.match(src, /\{formatPaise\(register\.totals\.total_paise\)\}<\/td>\n\s*<td[^>]*>\{formatPaise\(before\.totals\.total_paise\)\}/);
+  assert.doesNotMatch(src, /total_paise\s*-\s*|-\s*[a-z.]*total_paise/, "the screen works out a difference itself");
   assert.match(src, /\{register\.covers\}/, "the screen does not say which documents are in it");
   assert.doesNotMatch(src, /\.reduce\(|_paise \+|\+ [a-z.]*_paise/, "the screen adds figures up itself");
   assert.doesNotMatch(src, /method: "(POST|PUT|PATCH|DELETE)"/);
