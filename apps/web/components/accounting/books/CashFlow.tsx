@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useMemo } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { RefreshCw, CheckCircle, Printer, Download } from "lucide-react";
 import { formatPaise } from "@/lib/services/formatting";
 import CashFlowSectionBlock from "@/components/accounting/CashFlowSectionBlock";
@@ -11,7 +12,9 @@ import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { api } from "@/lib/api";
 import { cachedReport, reportKey } from "@/lib/accounting/reportCache";
 import PeriodPicker from "@/components/PeriodPicker";
-import { splitPeriodColumns, periodSplitNotice, type PeriodMode, type Granularity, type PeriodColumn, type LedgerSpan } from "@/lib/dates/periods";
+import { splitPeriodColumns, periodSplitNotice, type PeriodMode, type PeriodColumn, type LedgerSpan } from "@/lib/dates/periods";
+import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
+import { StatementShapePanel, StatementShapeButton } from "@/components/reports/StatementShapePanel";
 import { cfUnion, cfAmount, aggregateCashFlow, cashFlowTiesOut, mapWithLimit, type CFData, type CFColumn } from "@/lib/accounting/cashFlowMatrix";
 import { CF_RECON_ROWS, CFMatrix } from "@/components/accounting/CashFlowMatrixTable";
 import { StatementSkeleton } from "@/components/ui/skeleton";
@@ -49,10 +52,23 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
   // The accrual stream is requested because the operating RECONCILIATION works
   // backwards from accrual net profit — an implementation detail of that
   // reconciliation, not a basis the user picks.
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("this_fy");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [granularity, setGranularity] = useState<Granularity>("total");
+  //
+  // The period and the columns are the statement's shape, held in its address (POST-A-707) so it can be linked and saved
+  // under "My reports". No year before beside it: the columns here are one window split, added up as one (the opening
+  // cash of the first, the closing cash of the last), so a year set beside them would be added in.
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const shape = readStatementShape(searchParams);
+  const setShape = (next: StatementShape) =>
+    router.replace(`?${writeStatementShape(new URLSearchParams(searchParams.toString()), { ...next, compare: false }).toString()}`, { scroll: false });
+  const [shaping, setShaping] = useState(false);
+  const periodMode = shape.period;
+  const customFrom = shape.from;
+  const customTo = shape.to;
+  const granularity = shape.by;
+  const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
+  const setCustomFrom = (from: string) => setShape({ ...shape, from });
+  const setCustomTo = (to: string) => setShape({ ...shape, to });
 
   const columnDefs = useMemo(
     () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
@@ -176,16 +192,18 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
   ];
 
   return (
-    <div className="space-y-4 mx-auto max-w-ps-data">
+    <div className="mx-auto max-w-ps-data flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
+      <StatementShapePanel idPrefix="cf" shape={shape} onChange={setShape} open={shaping} yearBefore={null} canCompare={false} />
+      <div className="min-w-0 flex-1 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-xs font-semibold text-ps-body">Cash Flow Statement — {overall.label}</p>
         <div className="flex items-center gap-2 flex-wrap print:hidden">
+          <StatementShapeButton open={shaping} onToggle={() => setShaping((v) => !v)} shape={shape} yearBefore={null} canCompare={false} />
           <PeriodPicker
             mode={periodMode} onModeChange={setPeriodMode} financialYear={financialYear}
             onFinancialYearChange={onFinancialYearChange}
             customFrom={customFrom} customTo={customTo}
             onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
-            granularity={granularity} onGranularityChange={setGranularity}
             ariaLabel="Period"
           />
           <button disabled={loading} onClick={() => load(true)} className="disabled:opacity-40 p-1.5 rounded border border-ps-border hover:bg-ps-bg text-ps-label"><RefreshCw size={13} className={loading ? "animate-spin" : ""} /></button>
@@ -278,8 +296,9 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
             </div>
           )}
 
-          {/* Summary strip — the whole window, however it is split below. */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* Summary strip — the whole window, however it is split below. Two across while the shaping panel takes the
+              width beside it, so a figure is never broken after its minus sign. */}
+          <div className={`grid grid-cols-2 gap-3 ${shaping ? "" : "lg:grid-cols-4"}`}>
             {[
               { label: "Operating", paise: agg.operating },
               { label: "Investing", paise: agg.investing },
@@ -355,6 +374,7 @@ export function CashFlow({ clientId, financialYear, onFinancialYearChange, ledge
           </p>
         </>
       )}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,9 @@ import { api } from "@/lib/api";
 import { cachedReport, reportKey } from "@/lib/accounting/reportCache";
 import { plBucket, PL_REV_ORDER, PL_EXP_ORDER } from "@/lib/accounting/scheduleIiiCaptions";
 import PeriodPicker from "@/components/PeriodPicker";
-import { splitPeriodColumns, periodSplitNotice, type PeriodMode, type Granularity, type LedgerSpan } from "@/lib/dates/periods";
+import { splitPeriodColumns, periodSplitNotice, yearBeforeColumn, type PeriodMode, type LedgerSpan } from "@/lib/dates/periods";
+import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
+import { StatementShapePanel, StatementShapeButton } from "@/components/reports/StatementShapePanel";
 import { StatementSkeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/use-toast";
 import { unreadColumnsSentence } from "@/lib/export/unread";
@@ -49,16 +51,31 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   // independent backend profit_loss() call for its own [start,end] — the
   // frontend only decides which windows to ask for and lays results out
   // side by side (IT Act §44AA; no financial math here).
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("this_fy");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
-  const [granularity, setGranularity] = useState<Granularity>("total");
+  // The period, the columns and the year before are the statement's shape, held in its address (POST-A-707) so a shaped
+  // statement can be linked, opened in a new tab and saved under "My reports".
+  const shape = readStatementShape(searchParams);
+  const setShape = (next: StatementShape) =>
+    router.replace(`?${writeStatementShape(new URLSearchParams(searchParams.toString()), next).toString()}`, { scroll: false });
+  const [shaping, setShaping] = useState(false);
+  const periodMode = shape.period;
+  const customFrom = shape.from;
+  const customTo = shape.to;
+  const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
+  const setCustomFrom = (from: string) => setShape({ ...shape, from });
+  const setCustomTo = (to: string) => setShape({ ...shape, to });
+  const yearBefore = useMemo(() => yearBeforeColumn(periodMode, financialYear, { from: customFrom, to: customTo }), [periodMode, financialYear, customFrom, customTo]);
+  const comparing = shape.compare && yearBefore !== null;
+  const granularity = comparing ? "total" : shape.by;
   // "All Time" means the client's actual posted books, not the 1900-2999
   // placeholder — without this a Monthly/Quarterly split over All Time exceeds
-  // the column cap and silently collapses back to a single total.
+  // the column cap and silently collapses back to a single total. With the year before set beside it, the chosen period is
+  // one column and the year before is a second, each the server's own statement for its window.
   const columnDefs = useMemo(
-    () => splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan),
-    [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan],
+    () => {
+      const chosen = splitPeriodColumns(periodMode, financialYear, { from: customFrom, to: customTo }, granularity, undefined, ledgerSpan);
+      return comparing && yearBefore ? [...chosen, yearBefore] : chosen;
+    },
+    [periodMode, financialYear, customFrom, customTo, granularity, ledgerSpan, comparing, yearBefore],
   );
   // The whole window as ONE statement for the server-made file, the way the cash flow's export does (POST-B-171): the columns on
   // screen split it, and the file is the period they add up to.
@@ -182,7 +199,8 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   const totalRevenueByCol = columns.map((c) => c.totals.revenue);
   const totalExpensesByCol = columns.map((c) => c.totals.expenses);
   const netByCol = columns.map((c) => c.totals.net);
-  const netPL = netByCol[netByCol.length - 1] ?? 0; // most-recent column's sign drives the Profit/Loss label
+  // The most recent column's sign drives the Profit/Loss label: the last of a split, the first when the year before is beside it.
+  const netPL = (comparing ? netByCol[0] : netByCol[netByCol.length - 1]) ?? 0;
 
   const BasisToggle = () => (
     <div className="flex rounded border border-ps-border overflow-hidden text-xs">
@@ -219,15 +237,17 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
   const plExportDisabled = !loaded || unionAccounts.length === 0;
 
   return (
-    <div className="space-y-4 max-w-ps-data mx-auto">
+    <div className="max-w-ps-data mx-auto flex flex-col gap-4 lg:flex-row-reverse lg:items-start">
+      <StatementShapePanel idPrefix="pl" shape={shape} onChange={setShape} open={shaping} yearBefore={yearBefore} />
+      <div className="min-w-0 flex-1 space-y-4">
       {/* The report's name is the heading above it in Reports, so the controls stand alone here. */}
       <div className="flex items-center justify-end flex-wrap gap-2">
         <div className="flex items-center gap-2 flex-wrap print:hidden">
+          <StatementShapeButton open={shaping} onToggle={() => setShaping((v) => !v)} shape={shape} yearBefore={yearBefore} />
           <PeriodPicker
             mode={periodMode} onModeChange={setPeriodMode} financialYear={financialYear}
             onFinancialYearChange={onFinancialYearChange}
             customFrom={customFrom} customTo={customTo} onCustomFromChange={setCustomFrom} onCustomToChange={setCustomTo}
-            granularity={granularity} onGranularityChange={setGranularity}
             ariaLabel="Period"
           />
           <BasisToggle />
@@ -278,7 +298,9 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
           <div className="px-5 py-4 bg-ps-bg border-b border-ps-border print:bg-white">
             <p className="text-xs font-bold text-ps-label uppercase tracking-wide">Statement of Profit & Loss{basis === "cash" ? " (Cash Basis)" : ""}</p>
             <p className="text-3xs text-ps-hint mt-0.5">
-              {columns.length > 1 ? `${columns.length} periods: ${columns[0]?.label} – ${columns[columns.length - 1]?.label}` : columns[0]?.label}
+              {comparing
+                ? `${columns[0]?.label}, with ${columns[1]?.label} beside it`
+                : columns.length > 1 ? `${columns.length} periods: ${columns[0]?.label} – ${columns[columns.length - 1]?.label}` : columns[0]?.label}
             </p>
           </div>
           <table className="w-full text-xs">
@@ -327,6 +349,7 @@ export function ProfitAndLoss({ clientId, financialYear, onFinancialYearChange, 
           )}
         </div>
       )}
+      </div>
     </div>
   );
 }

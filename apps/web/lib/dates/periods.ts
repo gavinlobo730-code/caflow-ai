@@ -514,3 +514,34 @@ export function periodSplitNotice(
   }
   return null;
 }
+
+/** The same day a year earlier; 29 February falls back to the 28th. */
+function yearEarlier(iso: string): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return ymd(y - 1, m, Math.min(d, lastDayOfMonth(y - 1, m)));
+}
+
+/**
+ * The window a statement sets beside the chosen one when it is shaped to show "the year before" (POST-A-707): the financial
+ * year before for a financial-year choice, the same dates a year earlier otherwise. Null where there is no such window to
+ * ask for (all time, a custom range not yet given both ends, or one that ends before it starts), so a screen says so rather
+ * than inventing one. It decides only which window to ask the server for; every figure in it is the server's.
+ */
+export function yearBeforeColumn(
+  mode: PeriodMode,
+  financialYear: string,
+  custom: { from: string; to: string },
+  todayIso?: string,
+): PeriodColumn | null {
+  if (mode === "all_time") return null;
+  if (mode === "this_fy" || mode === "last_fy") {
+    const fy = shiftFY(financialYear, mode === "this_fy" ? -1 : -2);
+    return { label: `FY ${fy}`, ...fyRangeFor(fy) };
+  }
+  if (mode === "custom" && (!custom.from || !custom.to)) return null;
+  const { start, end } = resolvePeriodRange(mode, financialYear, custom, todayIso);
+  if (start > end) return null;
+  const s = yearEarlier(start);
+  const e = yearEarlier(end);
+  return { label: formatRangeLabel(s, e), start: s, end: e };
+}

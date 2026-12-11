@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useJournalApprovalRule } from "@/lib/accounting/journalApprovalRule";
 import { deleteActsOn, deleteAppliesTo, POSTED_LEFT_ALONE } from "@/lib/accounting/journalDeleteScope";
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus, Trash2, Undo2 } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
 import { selectAllKeyset } from "@/lib/supabase/selectAll";
@@ -15,6 +15,7 @@ import { api, type DayBookEntry, type DayBookPage } from "@/lib/api";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import PeriodPicker from "@/components/PeriodPicker";
 import { resolvePeriodRange, type PeriodMode } from "@/lib/dates/periods";
+import { readStatementShape, writeStatementShape, type StatementShape } from "@/lib/reports/statementShape";
 import { sourceLabel, journalEntryHref } from "@/lib/accounting/sourceDocument";
 import { toast } from "@/components/ui/use-toast";
 import { formatDate, todayIstISO } from "@/lib/dates/format";
@@ -117,9 +118,19 @@ export function JournalList({ clientId, financialYear, onFinancialYearChange, mo
   // pagination over what loaded stay with the DataTable below. Before this the
   // tab pulled a client's ENTIRE ledger every visit; 12,836 entries with their
   // lines embedded is not a page load, it is a report.
-  const [periodMode, setPeriodMode] = useState<PeriodMode>("this_fy");
-  const [customFrom, setCustomFrom] = useState("");
-  const [customTo, setCustomTo] = useState("");
+  //
+  // The period is held in the address (POST-A-707), so a day book of a chosen period can be linked and saved under
+  // "My reports"; it is named by its kind (this financial year), so a saved day book opens on the year being looked at.
+  const searchParams = useSearchParams();
+  const shape = readStatementShape(searchParams);
+  const setShape = (next: StatementShape) =>
+    router.replace(`?${writeStatementShape(new URLSearchParams(searchParams.toString()), { ...next, by: "total", compare: false }).toString()}`, { scroll: false });
+  const periodMode = shape.period;
+  const customFrom = shape.from;
+  const customTo = shape.to;
+  const setPeriodMode = (period: PeriodMode) => setShape({ ...shape, period });
+  const setCustomFrom = (from: string) => setShape({ ...shape, from });
+  const setCustomTo = (to: string) => setShape({ ...shape, to });
   const journalRange = useMemo(
     () => resolvePeriodRange(periodMode, financialYear, { from: customFrom, to: customTo }),
     [periodMode, customFrom, customTo, financialYear],

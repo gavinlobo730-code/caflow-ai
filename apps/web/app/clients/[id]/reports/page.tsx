@@ -489,11 +489,21 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
 /** An account's ledger over a statement. The chart of accounts is read only when a ledger is opened, for the account's name
  *  and its Edit action. */
 /** The ledger of any account, chosen in the report: the drill-down's own ledger, drawn in the page and reading only. */
+/** The ledger of any account. The account chosen is kept in the address (POST-A-707), so the ledger of one account can be
+ *  linked, opened in a new tab and saved under "My reports"; the dates follow the year being looked at. */
 function AccountLedger({ clientId, financialYear }: { clientId: string; financialYear: string }) {
   const { accounts, reload } = useClientAccounts(clientId);
+  const params = useSearchParams();
+  const router = useRouter();
+  const account = params.get("account") ?? "";
+  const keepAccount = (id: string) => {
+    const next = new URLSearchParams(params.toString());
+    if (id) next.set("account", id); else next.delete("account");
+    router.replace(`?${next.toString()}`, { scroll: false });
+  };
   return (
     <LedgerDrillDown inline accounts={accounts} clientId={clientId} financialYear={financialYear}
-      initialAccountId="" onClose={() => {}} onAccountUpdated={reload} />
+      initialAccountId={account} onClose={() => {}} onAccountUpdated={reload} onAccountChange={keepAccount} />
   );
 }
 
