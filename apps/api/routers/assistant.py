@@ -383,7 +383,7 @@ def _client_chat(current_user: dict, client_id: str, conversation_id: Optional[s
         # so a long stored reply is shortened rather than refused.
         from models.ai_chat import MAX_MESSAGE_CHARS
         turns = [{"role": m["role"], "content": m["content"][:MAX_MESSAGE_CHARS]}
-                 for m in ai_copilot_repo.list_messages(conversation_id)
+                 for m in ai_copilot_repo.list_messages(conv["id"])
                  if m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
         return conversation_id, most_recent(turns)
     return None, []

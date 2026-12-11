@@ -194,8 +194,12 @@ def test_the_factory_asks_authz_for_the_scope_rather_than_deciding_it():
     """One definition of "which clients may this user read", in core.authz.
     A second answer here would drift from `/journals` and `/ledger-span`, which
     is the inconsistency ACC-17 records."""
+    # The builder moved below the routers (services.reporting_engine) so the client AI's books brief need not import a
+    # router; the accounting router asks it, so there is still one definition.
     from routers import accounting
-    src = inspect.getsource(accounting._reporting_service)
+    from services import reporting_engine
+    assert "scoped_reporting_service(current_user)" in inspect.getsource(accounting._reporting_service)
+    src = inspect.getsource(reporting_engine.scoped_reporting_service)
     assert "effective_client_ids(current_user)" in src
 
 
@@ -203,8 +207,8 @@ def test_the_source_is_given_the_scope_on_both_paths():
     """Supabase and mock alike. The mock one enforces nothing in practice —
     `effective_client_ids` returns None without a database — but a shape that
     differs between the two is where the next divergence starts."""
-    from routers import accounting
-    src = inspect.getsource(accounting._reporting_service)
+    from services import reporting_engine
+    src = inspect.getsource(reporting_engine.scoped_reporting_service)
     assert "SupabaseLedgerSource(get_supabase(), allowed)" in src
     assert "mock_ledger_source(allowed)" in src
 
