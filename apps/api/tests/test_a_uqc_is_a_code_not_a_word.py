@@ -25,7 +25,8 @@ import pytest
 from domain.gst import uqc
 from domain.gst.classifier import GSTInvoiceCategory
 from domain.gst.gstr1_builder import (
-    GAP_HSN_TABLE_12_NOT_SPLIT,
+    GAP_HSN_DESC_IS_THE_LINES,
+    table_12_rows,
     InvoiceForGSTR1,
     InvoiceLine,
     _build_hsn_summary,
@@ -197,12 +198,13 @@ def _kinds(payload):
 def test_a_clean_return_reports_NOTHING():
     """Nothing about its units or codes. A June 2026 return does carry ONE
     notice, and it is about the table, not a line: from the May 2025 period
-    the portal takes Table 12 in two tabs and this summary is one
-    (POST-A-602). Named exactly, so any other gap still fails this test."""
+    Table 12's 'Description as per HSN Code' is GSTN's master description,
+    which PracticeSync does not hold (POST-A-602). Named exactly, so any other
+    gap still fails this test."""
     out = _build([_invoice("INV/1", [_line(unit="PCS", qty=15.0)])])
-    assert _kinds(out) == {GAP_HSN_TABLE_12_NOT_SPLIT}
+    assert _kinds(out) == {GAP_HSN_DESC_IS_THE_LINES}
     assert len(out.gaps) == 1
-    assert out.payload["hsn"]["data"][0]["uqc"] == "PCS"
+    assert table_12_rows(out.payload["hsn"])[0]["uqc"] == "PCS"
 
 
 def test_a_word_in_the_unit_field_is_REPORTED_and_still_filed():
@@ -214,7 +216,7 @@ def test_a_word_in_the_unit_field_is_REPORTED_and_still_filed():
     assert "PCS" in gap["reason"]
     # REPORTED, NEVER REFUSED — the row is still built, because refusing the
     # whole return for one line is how a CA learns to skip the validator.
-    assert out.payload["hsn"]["data"][0]["uqc"] == "PIECES"
+    assert table_12_rows(out.payload["hsn"])[0]["uqc"] == "PIECES"
 
 
 def test_an_absent_unit_is_REPORTED_under_its_own_kind():
@@ -243,7 +245,7 @@ def test_one_hsn_supplied_in_two_units_is_REPORTED_with_both_named():
     # The FIGURE is unchanged: what the portal gets is not silently altered on
     # a reading of a schema this environment cannot fetch. The gap says the
     # quantity is a sum of two units, which is the fact the number hides.
-    row = out.payload["hsn"]["data"][0]
+    row = table_12_rows(out.payload["hsn"])[0]
     assert row["qty"] == 15.0
     assert row["uqc"] == "BOX"
     assert "sum" in gap["reason"]
@@ -299,7 +301,7 @@ def test_a_credit_notes_lines_are_reported_too():
 
 def test_case_and_whitespace_alone_are_not_a_gap():
     out = _build([_invoice("INV/1", [_line(unit=" pcs ")])])
-    assert _kinds(out) == {GAP_HSN_TABLE_12_NOT_SPLIT}, "only the table's notice"
+    assert _kinds(out) == {GAP_HSN_DESC_IS_THE_LINES}, "only the table's notice"
 
 
 def test_the_rows_only_wrapper_still_answers_a_plain_list():
@@ -307,7 +309,8 @@ def test_the_rows_only_wrapper_still_answers_a_plain_list():
     invoices = [_invoice("INV/1", [_line()])]
     rows = _build_hsn_summary(invoices, 100_00_00_000)
     assert isinstance(rows, list)
-    assert rows == _hsn_summary_and_gaps(invoices, 100_00_00_000)[0]
+    walked = _hsn_summary_and_gaps(invoices, 100_00_00_000)[0]
+    assert rows == [{"num": i, **r} for i, r in enumerate(walked, start=1)], "the walk's rows, numbered"
 
 
 def test_the_gaps_ride_the_SAME_list_the_screen_already_renders():

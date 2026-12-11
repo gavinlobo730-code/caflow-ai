@@ -1,0 +1,2404 @@
+'To Generate JSON
+Public Sub Export_JSON()
+    Application.ScreenUpdating = False
+    
+    Dim rowNo As Integer
+    Dim path, json, val As String
+    Dim prev As Boolean: prev = False
+    Dim fs As Object, jsonfile As Variant
+'    Dim startRowInvA, ENDROWInvA, ENDROWInvNA, startRowInvNA As Integer
+'    startRowInvA = 6
+'    startRowInvNA = 6
+'    startRowInvItms = 6
+'    ENDROWInvA = ExtraMod.getLastRowInvA
+'    ENDROWInvNA = ExtraMod.getLastRowInvNA
+'    ENDROWItms = ExtraMod.getLastRowItms
+    
+    
+    If Not Validate_Functions.validate_home Then
+        MsgBox "Please enter correct values in Home sheet,before Generating JSON file(s)."
+        GoTo last
+    End If
+
+    
+    Call Validate_Functions.Validate_T4
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T5
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.validate_T6
+    If validate = False Then
+        If validate_json = True Then
+            MsgBox EM8
+        End If
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T7
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T8
+    If validate = False Then
+        If validate_json = True Then
+            MsgBox EM8
+        End If
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T9
+    If validate = False Then
+        If validate_json = True Then
+            MsgBox EM8
+        End If
+        GoTo last
+    End If
+   ' Call Validate_Functions.Validate_NT9
+    'If validate = False Then
+      '  If validate_json = True Then
+       '     MsgBox EM8
+        'End If
+        'GoTo last
+   ' End If
+    Call Validate_Functions.Validate_T10
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T14
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T15
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T16
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T17
+    Dim hasError As Boolean
+    hasError = False
+    If isFY25OrLater And Not IsEmpty(validateHSN) And Not validateHSN Then
+          MsgBox "<< " & count & " >> auto populated HSNs as highlighted in red are invalid. Kindly correct all the invalid HSNs to proceed further."
+            hasError = True
+    End If
+    If noteql = True Then
+         userResponse = MsgBox("The amounts entered for CGST and SGST are different. Are you sure you want to continue?", _
+                                      vbExclamation + vbYesNo)
+            If userResponse = vbNo Or (validateHSN = False And userResponse = vbYes) Then
+            hasError = True
+            validate = False
+            End If
+    End If
+    If validate = False Or hasError = True Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T18
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+    Call Validate_Functions.Validate_T18
+    If validate = False Then
+        MsgBox EM8
+        GoTo last
+    End If
+'
+'    If ExtraMod.getLastRowInvA = 6 And ExtraMod.getLastRowInvNA = 6 And ExtraMod.getLastRowItms Then
+'        MsgBox "All Invoice_available and Inv_ Not_Avail (with GSTIN) and Items_Only sheets are empty. JSON file cannot be generated."
+'        goto last
+'    End If
+'
+'
+'    If Not (ValidateMod.validateInvA("summary") And ValidateMod.validateInvNA("summary") And ValidateMod.validateInvItms("summary")) Then
+'    Worksheets("Home").Activate
+'    MsgBox "There are validation Errors in the other sheets. Clear it first to generate JSON file"
+'    goto last
+'    Else
+        Mydate = Sheets(home_sheet).Cells(start_row_home, "D")
+        'Mydate = Replace(Mydate, "/", "")
+        fileName = Sheets(home_sheet).Cells(start_row_home, fixed_col_home) & "_" & Mydate & "_" & "R9_Output_Json"
+        path = Application.GetSaveAsFilename(fileName)
+        
+        If path <> "False" Then
+            
+            
+            Dim x, i, num As Integer
+            Set fs = CreateObject("Scripting.FileSystemObject")
+        
+            ' path = path + "json"
+    If Right(path, 5) <> ".json" Then
+    path = path & "json"
+End If
+            Set jsonfile = fs.CreateTextFile(path, True)
+            col = fixed_col_home
+            irow = start_row_home
+            jsonfile.Write ("{""gstin"":""")
+            jsonfile.Write (Sheets(home_sheet).Cells(irow, col))
+            jsonfile.Write (""",""fp"":""")
+            fp = "03" & Left(Sheets(home_sheet).Cells(irow, Chr(Asc(col) + 2)), 2) & Right(Sheets(home_sheet).Cells(irow, Chr(Asc(col) + 2)), 2)
+            jsonfile.Write (fp)
+  
+            jsonfile.Write ("""")
+            
+            
+            If Not (WorksheetFunction.CountA(Sheets("4 Outward").Range("F7:J13")) = 0 And WorksheetFunction.CountA(Sheets("4 Outward").Range("F15:J18")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table4(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("5 Outward").Range("D7:H12")) = 0 And WorksheetFunction.CountA(Sheets("5 Outward").Range("E13:H19")) = 0 And WorksheetFunction.CountA(Sheets("5 Outward").Range("D14:D17")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table5(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("6 ITC availed").Range("E8:H21")) = 0 And WorksheetFunction.CountA(Sheets("6 ITC availed").Range("E24:H26")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table6(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("7 ITC Rev").Range("D7:G14")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table7(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("8 Other ITC").Range("D9:G9")) = 0 And WorksheetFunction.CountA(Sheets("8 Other ITC").Range("D11:G13")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table8(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("9 Tax Paid").Range("D7:D14")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table9(jsonfile)
+                
+            End If
+            
+            If isFY25OrLater Then
+            If Not (WorksheetFunction.CountA(Sheets("10 to 13 PY trans in current FY").Range("D6:H9")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table10(jsonfile)
+            End If
+            Else
+            If Not (WorksheetFunction.CountA(Sheets("10 PY trans in current FY").Range("D6:H9")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table10(jsonfile)
+            End If
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("14 Differential tax").Range("D6:E10")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table14(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("15 Demand & Refunds").Range("D8:J14")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table15(jsonfile)
+                
+            End If
+            
+            If Not (WorksheetFunction.CountA(Sheets("16 Comp DS & Goods sent on appr").Range("D8:H10")) = 0) Then
+                jsonfile.Write (",")
+                Call Write_Table16(jsonfile)
+                
+            End If
+            
+            end_row_t17 = Common_Module.getLastRowt17 - 1
+            If start_row_t17 <= end_row_t17 Then
+                jsonfile.Write (",")
+                Call Write_Table17(jsonfile)
+                
+            End If
+            
+            end_row_t18 = Common_Module.getLastRowt18 - 1
+            If start_row_t18 <= end_row_t18 Then
+                jsonfile.Write (",")
+                Call Write_Table18(jsonfile)
+            End If
+            
+            jsonfile.Write ("}")
+            jsonfile.Close
+            MsgBox "File has been created and placed in  " & path & "  ! You may now proceed to upload the File in the GST Web Portal", vbInformation
+            
+        End If
+        
+last:
+        Application.ScreenUpdating = True
+        Sheets(home_sheet).Select
+End Sub
+
+
+Public Function Write_Table4(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table4_name
+    tcol = tcol_t4
+    ccol = ccol_t4
+    scol = scol_t4
+    icol = icol_t4
+    cecol = cecol_t4
+    start_row = start_row_t4
+    end_row = end_row_t4
+    comma_flag = False
+    
+    irow = start_row
+    jsonfile.Write ("""table4"":{")
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""b2c"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""b2b"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""exp"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 3
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""sez"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""deemed"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 5
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""at"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 6
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rchrg"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    irow = start_row + 7
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""ecom"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    
+    irow = start_row + 9
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""cr_nt"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 10
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""dr_nt"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    
+    irow = start_row + 11
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""amd_pos"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+        
+    End If
+    
+    irow = start_row + 12
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And Sheets(sheet_name).Cells(irow, icol) = vbNullString And Sheets(sheet_name).Cells(irow, ccol) = vbNullString And Sheets(sheet_name).Cells(irow, scol) = vbNullString And Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""amd_neg"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    jsonfile.Write ("}")
+End Function
+
+Public Function Write_Table5(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table5_name
+    tcol = tcol_t5
+    start_row = start_row_t5
+    end_row = end_row_t5
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table5"":{")
+    irow = start_row
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""zero_rtd"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""sez"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rchrg"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+     irow = start_row + 3
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""ecom_14"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""exmt"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 5
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""nil"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 6
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""non_gst"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 8
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""cr_nt"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 9
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""dr_nt"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 10
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""amd_pos"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 11
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""amd_neg"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    jsonfile.Write ("}")
+End Function
+
+Public Function Write_Table6(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table6_name
+    ccol = ccol_t6
+    icol = icol_t6
+    scol = scol_t6
+    cecol = cecol_t6
+    start_row = start_row_t6
+    end_row = end_row_t6
+    comma_flag = False
+    comma_array_flag = False
+    
+    jsonfile.Write ("""table6"":{")
+    
+  
+         
+    ' --- New Section: itc_otr ---
+    ' This section is placed first as it has the lowest irow value.
+    If isFY2024OrLater Then
+    irow = start_row + 1
+
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+
+        jsonfile.Write ("""itc_otr"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    End If
+    ' --- End of itc_otr section ---
+    irow = IIf(isFY2024OrLater, start_row + 3, start_row + 1)
+  If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""supp_non_rchrg"":[")
+         
+     
+        
+        If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            jsonDictionary("itc_typ") = "ip"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+            
+        End If
+        
+        
+   
+        If Not (Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString) Then
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            jsonDictionary("itc_typ") = "cg"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 1, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 1, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 1, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 1, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+            
+        End If
+        
+     
+        
+        If Not (Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            jsonDictionary("itc_typ") = "is"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 2, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 2, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 2, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 2, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+            
+        End If
+        jsonfile.Write ("]")
+    End If
+    
+    comma_array_flag = False
+   
+    
+    irow = IIf(isFY2024OrLater, start_row + 6, start_row + 4)
+
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+    
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""supp_rchrg_unreg"":[")
+        If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "ip"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+        End If
+        
+     
+        
+        If Not (Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            
+            jsonDictionary("itc_typ") = "cg"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 1, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 1, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 1, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 1, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+        End If
+        
+        
+        If Not (Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "is"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 2, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 2, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 2, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 2, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            
+            Set jsonDictionary = Nothing
+        End If
+        jsonfile.Write ("]")
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 9, start_row + 7)
+    
+    comma_array_flag = False
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString And _
+    Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+    
+ 
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""supp_rchrg_reg"":[")
+       
+        If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "ip"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+
+        End If
+    
+     
+        
+        If Not (Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "cg"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 1, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 1, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 1, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 1, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+        End If
+        
+        
+        
+        If Not (Sheets(sheet_name).Cells(irow + 2, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 2, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "is"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 2, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(irow + 2, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(irow + 2, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 2, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+        End If
+        jsonfile.Write ("]")
+    End If
+    
+    comma_array_flag = False
+    
+    irow = IIf(isFY2024OrLater, start_row + 12, start_row + 10)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString) Then
+        
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""iog"":[")
+                    
+        If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+
+            jsonDictionary("itc_typ") = "ip"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+
+        End If
+    
+     
+
+        If Not (Sheets(sheet_name).Cells(irow + 1, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow + 1, cecol) = vbNullString) Then
+        
+            If comma_array_flag = True Then
+            jsonfile.Write (",")
+            End If
+            If comma_array_flag = False Then
+                comma_array_flag = True
+            End If
+            
+            jsonDictionary("itc_typ") = "cg"
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow + 1, icol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow + 1, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+        End If
+        jsonfile.Write ("]")
+    End If
+    
+    comma_array_flag = False
+    
+    irow = IIf(isFY2024OrLater, start_row + 14, start_row + 12)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""ios"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 15, start_row + 13)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""isd"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 16, start_row + 14)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""itc_clmd"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    
+    irow = IIf(isFY2024OrLater, start_row + 19, start_row + 17)
+    If Not (Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""tran1"":")
+        'jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 20, start_row + 18)
+    
+    If Not (Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""tran2"":")
+        'jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 21, start_row + 19)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""other"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    jsonfile.Write ("}")
+     
+End Function
+
+Public Function Write_Table7(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table7_name
+    scol = scol_t7
+    ccol = ccol_t7
+    icol = icol_t7
+    cecol = cecol_t7
+    start_row = start_row_t7
+    end_row = end_row_t7
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table7"":{")
+    irow = start_row
+        
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""rule37"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+  
+
+    ' Rule37A
+    If isFY2024OrLater Then
+      irow = start_row + 1
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+
+        jsonfile.Write ("""rule37A"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+  
+     irow = start_row + 2
+    ' Rule38
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+       
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+
+        jsonfile.Write ("""rule38"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 3, start_row + 1)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""rule39"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 4, start_row + 2)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""rule42"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 5, start_row + 3)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""rule43"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 6, start_row + 4)
+
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""sec17"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 7, start_row + 5)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""revsl_tran1"":")
+        'jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        'jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = IIf(isFY2024OrLater, start_row + 8, start_row + 6)
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""revsl_tran2"":")
+        'jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        'jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row_rev_t7
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""other"":[")
+        For s = start_row_rev_t7 To end_row_rev_t7
+            jsonDictionary("desc") = Sheets(sheet_name).Cells(s, Chr(Asc(ccol) - 1))
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(s, icol)
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(s, ccol)
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(s, scol)
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(s, cecol)
+            jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+            Set jsonDictionary = Nothing
+            If Not s = end_row_rev_t7 Then
+                jsonfile.Write (",")
+            End If
+        Next
+    jsonfile.Write ("]")
+    End If
+    
+    jsonfile.Write ("}")
+End Function
+
+Public Function Write_Table8(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table8_name
+    scol = scol_t8
+    ccol = ccol_t8
+    icol = icol_t8
+    cecol = cecol_t8
+    start_row = start_row_t8
+    end_row = end_row_t8
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table8"":{")
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""itc_inwd_supp"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""itc_nt_availd"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+
+    End If
+    
+    irow = start_row + 5
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""itc_nt_eleg"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+
+    End If
+    
+    irow = start_row + 6
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""iog_taxpaid"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+     ' --- New Section: iog_nxt_yr ---
+     If isFY2024OrLater Then
+    irow = start_row + 8
+
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+
+        jsonfile.Write ("""iog_nxt_yr"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    End If
+    ' --- End of New Section ---
+    
+    jsonfile.Write ("}")
+End Function
+
+Public Function Write_Table9(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table9_name
+    tcol = tcol_t9
+    total_tax_paid = total_tax_paid_t9
+    diff_tax_paid = diff_tax_paid_t9
+    start_row = start_row_t9
+    end_row = end_row_t9
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table9"":{")
+    
+    irow = start_row
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""iamt"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""camt"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""samt"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 3
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""csamt"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""intr"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 5
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""fee"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 6
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""pen"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 7
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""other"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    jsonfile.Write ("}")
+End Function
+Public Function Write_Table10(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table10_name
+    scol = scol_t10
+    ccol = ccol_t10
+    icol = icol_t10
+    cecol = cecol_t10
+    start_row = start_row_t10
+    end_row = end_row_t10
+    tcol = tcol_t10
+    comma_flag = False
+    
+    jsonfile.Write ("""table10"":{")
+    irow = end_row - 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""itc_availd"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    
+    irow = end_row - 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""itc_rvsl"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""dbn_amd"":")
+        tcol = tcol_t10
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""cdn_amd"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    jsonfile.Write ("}")
+End Function
+Public Function Write_Table14(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table14_name
+    tcol = pycol_t14
+    pcol = pacol_t14
+    start_row = start_row_t14
+    end_row = end_row_t14
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table14"":{")
+    irow = start_row
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        
+        jsonfile.Write ("""iamt"":")
+        'jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        
+        jsonDictionary("txpaid") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""camt"":")
+        'jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        
+        jsonDictionary("txpaid") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""samt"":")
+        'jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        
+        jsonDictionary("txpaid") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 3
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        
+        jsonfile.Write ("""csamt"":")
+        'jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        
+        jsonDictionary("txpaid") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString) Then
+        
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""intr"":")
+        jsonDictionary("txpyble") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("txpaid") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    jsonfile.Write ("}")
+End Function
+Public Function Write_Table15(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table15_name
+    intcol = intcol_t15
+    lcol = lcol_t15
+    pcol = pcol_t15
+    scol = scol_t15
+    ccol = ccol_t15
+    icol = icol_t15
+    cecol = cecol_t15
+    start_row = start_row_t15
+    end_row = end_row_t15
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table15"":{")
+    irow = start_row
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rfd_clmd"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rfd_sanc"":")
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rfd_rejt"":")
+        'jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 3
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""rfd_pend"":")
+        'jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 4
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, intcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, lcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""tax_dmnd"":")
+        'jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("intr") = Sheets(sheet_name).Cells(irow, intcol)
+        jsonDictionary("fee") = Sheets(sheet_name).Cells(irow, lcol)
+        jsonDictionary("pen") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 5
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, intcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, lcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""tax_paid"":")
+        'jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("intr") = Sheets(sheet_name).Cells(irow, intcol)
+        jsonDictionary("fee") = Sheets(sheet_name).Cells(irow, lcol)
+        jsonDictionary("pen") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 6
+    
+    If Not (Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, intcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, lcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, pcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""dmnd_pend"":")
+        'jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("intr") = Sheets(sheet_name).Cells(irow, intcol)
+        jsonDictionary("fee") = Sheets(sheet_name).Cells(irow, lcol)
+        jsonDictionary("pen") = Sheets(sheet_name).Cells(irow, pcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    jsonfile.Write ("}")
+End Function
+Public Function Write_Table16(jsonfile)
+    
+    Dim jsonDictionary As New Dictionary
+    sheet_name = table16_name
+    tcol = tcol_t16
+    ccol = ccol_t16
+    scol = scol_t16
+    icol = icol_t16
+    cecol = cecol_t16
+    start_row = start_row_t16
+    end_row = end_row_t16
+    comma_flag = False
+    
+    
+    jsonfile.Write ("""table16"":{")
+    irow = start_row
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString) Then
+    
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""comp_supp"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    
+    irow = start_row + 1
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""deemed_supp"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    
+    irow = start_row + 2
+    
+    If Not (Sheets(sheet_name).Cells(irow, tcol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, icol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, ccol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, scol) = vbNullString And _
+        Sheets(sheet_name).Cells(irow, cecol) = vbNullString) Then
+
+        If comma_flag = True Then
+            jsonfile.Write (",")
+        End If
+        If comma_flag = False Then
+            comma_flag = True
+        End If
+        
+        jsonfile.Write ("""not_returned"":")
+        jsonDictionary("txval") = Sheets(sheet_name).Cells(irow, tcol)
+        jsonDictionary("iamt") = Sheets(sheet_name).Cells(irow, icol)
+        jsonDictionary("camt") = Sheets(sheet_name).Cells(irow, ccol)
+        jsonDictionary("samt") = Sheets(sheet_name).Cells(irow, scol)
+        jsonDictionary("csamt") = Sheets(sheet_name).Cells(irow, cecol)
+        jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonDictionary, Whitespace:=3))
+        Set jsonDictionary = Nothing
+    End If
+    jsonfile.Write ("}")
+End Function
+
+
+Public Function Write_Table17(jsonfile)
+    Dim jsonItems As New Collection
+    Dim jsonDictionary As New Dictionary
+    start_row = start_row_t17
+    end_row = Common_Module.getLastRowt17 - 1
+    jsonfile.Write ("""table17"":{")
+    jsonfile.Write ("""items"":")
+    Set jsonItems = Nothing
+    sheet_name = table17_name
+    For s = start_row To end_row
+        If Sheets(sheet_name).Cells(s, "M") = "Add" Then
+            jsonDictionary("hsn_sc") = CStr(Sheets(sheet_name).Cells(s, "B"))
+            'jsonDictionary("desc") = Sheets(sheet_name).Cells(s, "C")
+            If Not Trim(Sheets(sheet_name).Cells(s, "B").value) Like "99*" Then
+                uqc = Application.VLookup(Sheets(sheet_name).Cells(s, "D"), Sheets("Master").Range("H2:I45"), 2, False)
+                jsonDictionary("uqc") = uqc
+                jsonDictionary("qty") = Sheets(sheet_name).Cells(s, "E")
+            End If
+            jsonDictionary("txval") = Sheets(sheet_name).Cells(s, "F")
+            If Sheets(sheet_name).Cells(s, "G") = "Yes" Then
+                jsonDictionary("isconcesstional") = "Y"
+            ElseIf Sheets(sheet_name).Cells(s, "G") = "No" Then
+                jsonDictionary("isconcesstional") = "N"
+            End If
+            jsonDictionary("rt") = Sheets(sheet_name).Cells(s, "H")
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(s, "I")
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(s, "J")
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(s, "K")
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(s, "L")
+            jsonItems.Add jsonDictionary
+            Set jsonDictionary = Nothing
+        End If
+        
+    Next
+    jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonItems, Whitespace:=3))
+    Set jsonItems = Nothing
+    jsonfile.Write ("}")
+    
+End Function
+
+Public Function Write_Table18(jsonfile)
+    Dim jsonItems As New Collection
+    Dim jsonDictionary As New Dictionary
+    start_row = start_row_t18
+    end_row = Common_Module.getLastRowt18 - 1
+    jsonfile.Write ("""table18"":{")
+    jsonfile.Write ("""items"":")
+    Set jsonItems = Nothing
+    sheet_name = table18_name
+    For s = start_row To end_row
+        If Sheets(sheet_name).Cells(s, "M") = "Add" Then
+            jsonDictionary("hsn_sc") = CStr(Sheets(sheet_name).Cells(s, "B"))
+            'jsonDictionary("desc") = Sheets(sheet_name).Cells(s, "C")
+            If Not Trim(Sheets(sheet_name).Cells(s, "B").value) Like "99*" Then
+                uqc = Application.VLookup(Sheets(sheet_name).Cells(s, "D"), Sheets("Master").Range("H2:I45"), 2, False)
+                jsonDictionary("uqc") = uqc
+                jsonDictionary("qty") = Sheets(sheet_name).Cells(s, "E")
+            End If
+            jsonDictionary("txval") = Sheets(sheet_name).Cells(s, "F")
+            If Sheets(sheet_name).Cells(s, "G") = "Yes" Then
+                jsonDictionary("isconcesstional") = "Y"
+            ElseIf Sheets(sheet_name).Cells(s, "G") = "No" Then
+                jsonDictionary("isconcesstional") = "N"
+            End If
+            jsonDictionary("rt") = Sheets(sheet_name).Cells(s, "H")
+            jsonDictionary("iamt") = Sheets(sheet_name).Cells(s, "I")
+            jsonDictionary("camt") = Sheets(sheet_name).Cells(s, "J")
+            jsonDictionary("samt") = Sheets(sheet_name).Cells(s, "K")
+            jsonDictionary("csamt") = Sheets(sheet_name).Cells(s, "L")
+            jsonItems.Add jsonDictionary
+            Set jsonDictionary = Nothing
+        End If
+    Next
+    jsonfile.WriteLine (Jsonconverter.ConvertToJson(jsonItems, Whitespace:=3))
+    Set jsonItems = Nothing
+    jsonfile.Write ("}")
+End Function

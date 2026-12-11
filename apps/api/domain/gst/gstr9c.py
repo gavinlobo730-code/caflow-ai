@@ -113,12 +113,14 @@ from typing import Optional
 
 VERIFIED = False
 
-#: [S]-graded — see the module docstring. Reference only; never used to place
-#: a client in a band. CGST §2(6) aggregate turnover, PAN-level and
-#: all-India, is the figure that actually decides this.
+#: Reference only; never used to place a client in a band. CGST §2(6) aggregate turnover, PAN-level and all-India, is
+#: the figure that actually decides this. THE FIRST ROW IS READ (POST-A-630): Notification 15/2025-Central Tax of
+#: 17-09-2025 (docs/compliance/sources/gst-notifications/15-2025-central-tax.txt), under the first proviso to §44(1),
+#: exempts an aggregate turnover "up to two crore rupees" from filing the annual return "for the financial year
+#: 2024-25 onwards", so the band stands from that year. The ₹5 crore line for GSTR-9C is still `[S]`-graded.
 THRESHOLD_TABLE = (
     {"up_to_paise": 2_00_00_000_00, "gstr9_required": False, "gstr9c_required": False,
-     "label": "Up to ₹2 crore — GSTR-9 optional, no GSTR-9C"},
+     "label": "Up to ₹2 crore — exempt from GSTR-9 from FY 2024-25 onwards (Notification 15/2025-CT), no GSTR-9C"},
     {"up_to_paise": 5_00_00_000_00, "gstr9_required": True, "gstr9c_required": False,
      "label": "Above ₹2 crore up to ₹5 crore — GSTR-9 mandatory, no GSTR-9C"},
     {"up_to_paise": None, "gstr9_required": True, "gstr9c_required": True,

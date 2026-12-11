@@ -2755,9 +2755,17 @@ def _iff_from_books(db, firm_id: str, client_id: str, period: str,
     month_number = int(period[:2])
     position = gst_period_month_in_quarter(month_number)
 
+    # Tables 9A and 9C (POST-A-601): the outstanding corrections the quarterly GSTR-1 would declare, gathered by the one
+    # function that gathers them, and only for a month the facility reaches.
+    amendment_sections: dict = {}
+    if iff.month_has_iff(position):
+        from services.gst_amendment_service import outstanding_amendments
+        outstanding = outstanding_amendments(db, firm_id, client_id, period, gstin=gstin)
+        amendment_sections = {k: v for k, v in (outstanding.get("sections") or {}).items()
+                              if k in iff.AMENDMENT_SECTIONS_IN_IFF}
     try:
         built = iff.build_iff(classified.invoices, gstin, period,
-                              month_in_quarter=position)
+                              month_in_quarter=position, amendment_sections=amendment_sections)
     except ValueError as e:
         # A refusal, not a failure: the third month of a quarter is a real
         # month a CA may well ask about, and the answer is a sentence rather

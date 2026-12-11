@@ -1,0 +1,361 @@
+Public Const GSTIN_REGEX_HOME = "^[0-9]{2}[A-Z]{4}[0-9A-Z]{1}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}[Z1-9A-J]{1}[0-9A-Z]{1}$"
+Public Const char_REGEX = "^[A-Za-z0-9]{1,1000}$"
+Public Const AMT_REGEX = "^\d{1,13}\.?\d{0,2}$"
+Public Const NAME_REGEX = "^[A-Za-z0-9]{1,30}$"
+Public Const ADDRESS_REGEX = "^[A-Za-z0-9,.]{1,30}$"
+Public Const REV_REGEX = "^.{1,30}$"
+Public Const DATE_REGEX = "^(0?[1-9]|[12][0-9]|3[01])[./-](0?[1-9]|1[012])[./-](19|20)?\d\d$"
+Public Const MEM_REGEX = "^[0-9]{1,15}$"
+Public Const EM1 = "Maximum character allowed are 1000 only."
+Public Const EM2 = "This field cannot be left blank"
+Public Const EM3 = "Please enter a valid GSTIN"
+Public Const EM4 = "Please enter date in DD/MM/YYYY format"
+Public Const EM5 = "Name should be alphanumeric(max. of 30 characters)"
+Public Const EM6 = "Address Fields should be alphanumeric(max. of 30 characters)"
+Public Const EM7 = "Membership Number should be numeric(max. of 15 characters)"
+Public Const EM8 = "There are Validation Error(s) in other sheets. Please correct it before generating JSON file."
+Public Const EM9 = "Tax amount should be equal to the tax rate(concessional rate) multiplied by taxable value"
+Public Const EM10 = "Duplicate entry found (HSN, UQC, Tax rate and Is supply applicable for concessional rate of tax fields should be unique)"
+Public Const EM11 = "Value(s) in 4A cannot be negative when financial year is 2017-18."
+Public Const EM12 = "Total of Table no 15F and 15G shall be equal to the amount mentioned in Table no 15E"
+Public Const EM13 = "Please enter First row before entering values in the subsequent rows."
+Public Const EM14 = "Please select a valid value from the dropdown."
+Public Const EM15 = "Please enter a valid HSN."
+Public Const EM16 = "Other Reversal Detail should be of 30 characters max."
+Public Const EM17 = "Tax amount should be equal to the tax rate(concessional rate) multiplied by taxable value"
+Public Const EM18 = "CGST and SGST should be equal"
+Public Const EM19 = "Please specify other reversals."
+Public Const Msg5Nnew = "Total Turnover (including advances) (4N + 5M - 4G - 4G1) above"
+Public Const Msg5N = "Total Turnover (including advances) (4N + 5M - 4G) above"
+Public Const tbb6 = "Sub-total (B to H above)"
+Public Const tbb6n = "Sub-total (B to G above)"
+Public Const tbb8a = "ITC as per GSTR-2A"
+Public Const tbb8an = "ITC as per GSTR-2B [Table 3(I) thereof]"
+Public Const tbb8b = "ITC as per sum total 6(B) and 6(H) above"
+Public Const tbb8bn = "ITC as per 6(B) above"
+Public Const EM20 = "Tax columns can't be left blank. If no reversals then please remove description in 'Details' column"
+Public Const EM21 = "Duplicate entry found (HSN, UQC, Tax rate should be unique)."
+Public Const EMROUNINDDIFF1 = "The reported tax amount differs with the computed value by more than Rs."
+Public Const EMROUNINDDIFF2 = "/-. Please report the correct tax amount within the acceptable range to proceed with the record."
+Public Const ROUNDINGDIFF = 10#
+'FY-24 changes , label changes
+Public Const t10new = "Supplies / tax declared through Invoices/Debit Note/Amendments (+)"
+Public Const t10old = "Supplies / tax declared through Amendments (+) (net of debit notes)"
+Public Const t11new = "Supplies / tax declared through Amendments/Credit Note (-)"
+Public Const t11old = "Supplies / tax reduced through Amendments (-) (net of credit notes)"
+Public Const t12new = "ITC of the financial year reversed in the next financial year"
+Public Const t12old = "Reversal of ITC availed during previous financial year"
+Public Const t13new = "ITC of the financial year availed in the next financial year"
+Public Const t13old = "ITC availed for the previous financial year"
+Public Const t8Bnew = "ITC as per sum total of 6(B) above"
+Public Const t8Bold = "ITC as per sum total of 6(B) and 6(H) above"
+Public Const t8Hnew = "IGST credit availed on import of goods (as per 6(E) above) in financial year"
+Public Const t8Hold = "IGST credit availed on import of goods (as per 6(E) above)"
+Public Const t8H1 = "IGST Credit availed on Import of goods in next financial year"
+Public Const t8Inew = "Difference (G-H-H1)"
+Public Const t8Iold = "Difference (G-H)"
+Public Const t7A1 = "As per Rule 37A"
+Public Const t7A2 = "As per Rule 38"
+Public Const t6A1 = "ITC of any preceding financial year availed in the financial year (which is included in 6A above) other than reclaim"
+Public Const t6A2 = "Net ITC of the financial year (A-A1)"
+'CR31736
+Public Const t6A1Fy25 = "ITC of preceding financial year availed in the financial year (which is included in 6A above) other than ITC reclaimed under rule 37 and rule 37A"
+Public t6A1label As String
+Public Const t6Hnew = "Amount of ITC reclaimed under the provisions of the Act"
+Public Const t6Hold = "Amount of ITC reclaimed (other than B above) under the provisions of the Act"
+Public Const t6Jnew = "Difference (I – A2 above)"
+Public Const t6Jold = "Difference (I - A) above"
+Public Const t6Mnew = "ITC availed through ITC-01, ITC-02, and ITC-02A (other than GSTR-3B and TRAN Forms)"
+Public Const t6Mold = "Any other ITC availed but not specified above"
+Public headerLabelsNewFY As Variant
+Public headerLabelsOldFY As Variant
+
+Public validate As Boolean
+Public validate_json As Boolean
+Public read_me As String
+Public home_sheet As String
+Public fixed_col_home As String
+Public start_row_home As Integer
+Public table4_name As String
+Public table5_name As String
+Public table6_name As String
+Public table7_name As String
+Public table8_name As String
+Public table9_name As String
+Public table10_name As String
+Public table14_name As String
+Public table15_name As String
+Public table16_name As String
+Public table17_name As String
+Public table18_name As String
+
+Public start_row_t4 As Integer
+Public end_row_t4 As Integer
+Public tcol_t4 As String
+Public ccol_t4 As String
+Public scol_t4 As String
+Public icol_t4 As String
+Public cecol_t4 As String
+Public sv_col_t4 As String
+
+Public start_row_t5 As Integer
+Public end_row_t5 As Integer
+Public tcol_t5 As String
+Public sv_col_t5 As String
+
+Public start_row_t6 As Integer
+Public end_row_t6 As Integer
+Public ccol_t6 As String
+Public scol_t6 As String
+Public icol_t6 As String
+Public cecol_t6 As String
+Public sv_col_t6 As String
+
+Public start_row_rev_t7 As Integer
+Public end_row_rev_t7 As Integer
+Public fixed_col_rev_t7 As String
+Public ccol_t7 As String
+Public scol_t7 As String
+Public icol_t7 As String
+Public cecol_t7 As String
+Public start_row_t7 As Integer
+Public end_row_t7 As Integer
+Public sv_col_t7 As String
+
+Public start_row_t8 As Integer
+Public end_row_t8 As Integer
+Public ccol_t8 As String
+Public scol_t8 As String
+Public icol_t8 As String
+Public cecol_t8 As String
+Public sv_col_t8 As String
+
+Public start_row_t9 As Integer
+Public end_row_t9 As Integer
+Public tcol_t9 As String
+Public pcol_t9 As String
+Public ccol_t9 As String
+Public scol_t9 As String
+Public icol_t9 As String
+Public cecol_t9 As String
+Public sv_col_t9 As String
+Public total_tax_paid_t9 As String
+Public diff_tax_paid_t9 As String
+
+Public start_row_t10 As Integer
+Public end_row_t10 As Integer
+Public tcol_t10 As String
+Public ccol_t10 As String
+Public scol_t10 As String
+Public icol_t10 As String
+Public cecol_t10 As String
+Public sv_col_t10 As String
+
+Public start_row_t14 As Integer
+Public end_row_t14 As Integer
+Public pycol_t14 As String
+Public pacol_t14 As String
+Public sv_col_t14 As String
+
+Public start_row_t15 As Integer
+Public end_row_t15 As Integer
+Public intcol_t15 As String
+Public lcol_t15 As String
+Public pcol_t15 As String
+Public ccol_t15 As String
+Public scol_t15 As String
+Public icol_t15 As String
+Public cecol_t15 As String
+Public sv_col_t15 As String
+Public por_err_col_t15 As String
+
+Public start_row_t16 As Integer
+Public end_row_t16 As Integer
+Public tcol_t16 As String
+Public ccol_t16 As String
+Public scol_t16 As String
+Public icol_t16 As String
+Public cecol_t16 As String
+Public sv_col_t16 As String
+
+Public start_row_t17 As Integer
+Public end_row_t17 As Integer
+Public max_row_t17 As Integer
+Public sv_col_t17 As String
+
+Public start_row_t18 As Integer
+Public end_row_t18 As Integer
+Public max_row_t18 As Integer
+Public sv_col_t18 As String
+
+Public clear_t7h_rowcount_flag As Boolean
+'Boolean for fy= >24
+Public yr As String
+Public isFY2024OrLater As Boolean
+Public isFY25OrLater As Boolean 'CR-31736 golive variable
+Public validateHSN As Boolean
+Public count As Integer
+Public noteql As Boolean
+
+' OffsetRow function to adjust row numbers based on FY
+Public Function OffsetRow(row As Integer, tName As String) As Integer
+    Select Case tName
+    Case "table6"
+        OffsetRow = row + IIf(isFY2024OrLater, 2, 0)
+   Case "table7"
+        OffsetRow = row + IIf(isFY2024OrLater, 2, 0)
+    Case "table8"
+        OffsetRow = row + IIf(isFY2024OrLater, 1, 0)
+    Case Else
+        OffsetRow = row
+     End Select
+End Function
+
+Public Sub initiali()
+   
+    validate = True
+    validate_json = False
+    home_sheet = "Home"
+    start_row_home = 7
+    fixed_col_home = "B"
+    read_me = "Read Me"
+    table4_name = "4 Outward"
+    table5_name = "5 Outward"
+    table6_name = "6 ITC availed"
+    table7_name = "7 ITC Rev"
+    table8_name = "8 Other ITC"
+    table9_name = "9 Tax Paid"
+    table10_name = "10 to 13 PY trans in current FY"
+    table14_name = "14 Differential tax"
+    table15_name = "15 Demand & Refunds"
+    table16_name = "16 Comp DS & Goods sent on appr"
+    table17_name = "17 HSN Outward"
+    table18_name = "18 HSN Inward"
+    
+    yr = Left(Worksheets(home_sheet).Range("D7").value, 4)
+    isFY2024OrLater = (val(yr) >= 2024 Or Trim(yr) = "")
+    isFY25OrLater = (val(yr) >= 2025 Or Trim(yr) = "")  'CR-31736 golive check
+    
+'    If isFY25OrLater Then
+'        t6A1label = t6A1Fy25
+'    Else
+'        t6A1label = t6A1
+''    End If
+'    If isFY25OrLater Then
+'        Sheets(table6_name).Range("C8").value = t6A1Fy25
+'    ElseIf isFY2024OrLater Then
+'        Sheets(table6_name).Range("C8").value = t6A1
+'    End If
+    start_row_t4 = 7
+    end_row_t4 = 21
+    tcol_t4 = "F"
+    ccol_t4 = "G"
+    scol_t4 = "H"
+    icol_t4 = "I"
+    cecol_t4 = "J"
+    sv_col_t4 = "K"
+    
+    start_row_t5 = 7
+    end_row_t5 = 21
+    tcol_t5 = "D"
+    sv_col_t5 = "I"
+    
+    start_row_t6 = 7
+    end_row_t6 = IIf(isFY2024OrLater, 30, 28)
+   
+    ccol_t6 = "E"
+    scol_t6 = "F"
+    icol_t6 = "G"
+    cecol_t6 = "H"
+    sv_col_t6 = "I"
+    headerLabelsNewFY = Array("Import of services (excluding inward supplies from SEZs)", "Input Tax credit received from ISD", t6Hnew, "Sub-total (B to H above)", t6Jnew, "Transition Credit through TRAN-1 (including revisions if any)", "Transition Credit through TRAN-2", t6Mnew, "Sub-total (K to M above)", "Total ITC availed (I + N) above")
+    headerLabelsOldFY = Array("Import of services (excluding inward supplies from SEZs)", "Input Tax credit received from ISD", t6Hold, "Sub-total (B to H above)", t6Jold, "Transition Credit through TRAN-1 (including revisions if any)", "Transition Credit through TRAN-2", t6Mold, "Sub-total (K to M above)", "Total ITC availed (I + N) above")
+    
+    start_row_rev_t7 = IIf(isFY2024OrLater, 16, 14)
+    fixed_col_rev_t7 = "C"
+    ccol_t7 = "D"
+    scol_t7 = "E"
+    icol_t7 = "F"
+    cecol_t7 = "G"
+   'removed if condition
+        start_row_t7 = 7
+        end_row_t7 = IIf(isFY2024OrLater, 18, 16)
+        end_row_rev_t7 = IIf(isFY2024OrLater, 16, 14)
+    'removed end IF
+    sv_col_t7 = "H"
+    
+    start_row_t8 = 7
+    end_row_t8 = IIf(isFY2024OrLater, 18, 17)
+    ccol_t8 = "D"
+    scol_t8 = "E"
+    icol_t8 = "F"
+    cecol_t8 = "G"
+    sv_col_t8 = "H"
+    
+    start_row_t9 = 7
+    end_row_t9 = 14
+    tcol_t9 = "D"
+    pcol_t9 = "E"
+    ccol_t9 = "F"
+    scol_t9 = "G"
+    icol_t9 = "H"
+    cecol_t9 = "I"
+    total_tax_paid_t9 = "J"
+    diff_tax_paid_t9 = "K"
+    sv_col_t9 = IIf(isFY2024OrLater, "L", "J")
+    
+    start_row_t10 = 6
+    end_row_t10 = 10
+    tcol_t10 = "D"
+    ccol_t10 = "E"
+    scol_t10 = "F"
+    icol_t10 = "G"
+    cecol_t10 = "H"
+    sv_col_t10 = "I"
+    
+    start_row_t14 = 6
+    end_row_t14 = 10
+    pycol_t14 = "D"
+    pacol_t14 = "E"
+    sv_col_t14 = "F"
+    
+    start_row_t15 = 8
+    end_row_t15 = 14
+    ccol_t15 = "D"
+    scol_t15 = "E"
+    icol_t15 = "F"
+    cecol_t15 = "G"
+    intcol_t15 = "H"
+    pcol_t15 = "I"
+    lcol_t15 = "J"
+    sv_col_t15 = "K"
+    por_err_col_t15 = "L"
+    
+    start_row_t16 = 8
+    end_row_t16 = 10
+    tcol_t16 = "D"
+    ccol_t16 = "E"
+    scol_t16 = "F"
+    icol_t16 = "G"
+    cecol_t16 = "H"
+    sv_col_t16 = "I"
+    
+    start_row_t17 = 6
+    max_row_t17 = 20006
+    sv_col_t17 = "N"
+    
+    start_row_t18 = 6
+    max_row_t18 = 20006
+    sv_col_t18 = "N"
+End Sub
+
+Public Sub macro()
+For i = 1 To Sheets.count
+        t = Sheets(i).Name
+        If Not (t = "Master") Then
+            Sheets(i).Unprotect Password:="pass"
+            'Sheets(i).Protect Password:="pass", UserInterFaceOnly:=True
+         
+        End If
+Next
+End Sub

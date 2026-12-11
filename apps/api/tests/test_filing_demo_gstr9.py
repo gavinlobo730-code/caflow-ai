@@ -214,7 +214,9 @@ def test_the_package_stage_carries_gstr9c_and_the_three_bands():
     bands = [r[0]["text"] for r in package["rows"]]
     assert bands == ["Up to ₹2 crore", "Over ₹2 crore, up to ₹5 crore",
                      "Over ₹5 crore"]
-    assert package["rows"][0][1]["text"].startswith("Optional")
+    # Notification 15/2025-Central Tax: exempt from FY 2024-25 onwards, read 12-12-2026 (POST-A-630).
+    assert package["rows"][0][1]["text"].startswith("Exempt from FY 2024-25 onwards")
+    assert "15/2025" in package["rows"][0][1]["text"]
     assert package["rows"][0][2]["text"] == "Not required"
     assert package["rows"][2][2]["text"].startswith("Mandatory")
     # Circular 246/03/2025-GST: the §47(2) late fee attaches to the COMPLETE

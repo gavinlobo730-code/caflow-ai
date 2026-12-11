@@ -113,14 +113,17 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.summary_stage(
             f"GSTR-9 · FY {fy}",
             # CGST Act §44 (due date; gstr9_due_date above) and §47(2) (late
-            # fee). The proviso to §44(1) lets the Commissioner exempt classes
-            # of taxpayers by notification — exercised year after year for
-            # turnover up to ₹2 crore, which is why the line stays general.
-            f"Annual return under CGST Act §44, due {due_text}. Filing it "
-            "is optional below the notified turnover threshold (₹2 crore, by "
-            "notification under the proviso to §44(1)); filed late it "
-            "attracts a late fee under §47(2). On the portal these figures "
-            "are auto-populated from the year's FILED GSTR-1 returns.",
+            # fee). The first proviso to §44(1) lets the Commissioner exempt a
+            # class of taxpayers: Notification 15/2025-Central Tax (read
+            # 12-12-2026, POST-A-630) exempts an aggregate turnover up to ₹2
+            # crore "for the financial year 2024-25 onwards", so the exemption
+            # now stands rather than being renewed year by year.
+            f"Annual return under CGST Act §44, due {due_text}. A registered "
+            "person whose aggregate turnover is up to ₹2 crore is exempt from "
+            "filing it from FY 2024-25 onwards (Notification 15/2025-Central "
+            "Tax, under the first proviso to §44(1)); filed late it attracts a "
+            "late fee under §47(2). On the portal these figures are "
+            "auto-populated from the year's FILED GSTR-1 returns.",
             [
                 {"label": "Taxable value (filed GSTR-1)",
                  "paise": totals["taxable_paise"]},
@@ -168,8 +171,8 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             ["Aggregate turnover in the FY", "GSTR-9", "GSTR-9C"],
             [
                 [{"text": "Up to ₹2 crore"},
-                 {"text": "Optional (exempt by notification under the first "
-                          "proviso to §44(1))"},
+                 {"text": "Exempt from FY 2024-25 onwards (Notification "
+                          "15/2025-Central Tax, first proviso to §44(1))"},
                  {"text": "Not required"}],
                 [{"text": "Over ₹2 crore, up to ₹5 crore"},
                  {"text": "Mandatory"}, {"text": "Not required"}],

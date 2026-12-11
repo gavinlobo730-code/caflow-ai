@@ -33,6 +33,8 @@ third time.
 | `gstr9c/` | `GSTR_9C_Offline_Utility.xlsm` | (as uploaded) |
 | `gstr8/` | `GSTR_8_Offline_Utility.xlsm` | (as uploaded) |
 | `gstr4-annual/` | `GSTR_4_Annual_Offline_Utility(v4.2).xlsm` | v4.2 |
+| `gstr9/` | `GSTR-9 Offline Tool (v2.2).xlsm` in `GSTR_9_Offline_Utility.zip` (SHA-256 3959bab63211ab9f93d3bb2fec1e0efaabfb6c96901c19573e371c727e6a5810), fetched by Claude from the GST portal on 12-12-2026 | v2.2 (14-08-2026) |
+| `gstr1-offline-tool/` | GSTN Returns Offline Tool `gst_offline_tool.zip` (GSTR-1), fetched by Claude from the GST portal on 12-12-2026 | V3.2.4 |
 
 ## What each module is
 
@@ -74,3 +76,16 @@ already follow elsewhere in this product — and is `[S]`-graded here (egress to
 every `.gov.in` is refused at this environment's proxy), so the rate figures
 above are recorded from memory and must be confirmed against Rule 7 / s.10
 before they are relied on for money.
+
+**gstr1-offline-tool/** — not a macro workbook: the Returns Offline Tool is a small web application packed in an Inno Setup
+installer, unpacked with `innoextract` and never run. `table-12-excerpts.txt` holds, verbatim and with line numbers, only
+the lines that fix GSTR-1 Table 12's shape: the May 2021 start of rate-wise rows (`rt`, no `val`), the May 2025 split into
+`hsn_b2b` and `hsn_b2c` with `user_desc` beside `desc`, the rates the tool accepts, and the HSN master the tool fills `desc`
+from. `domain/gst/gstr1_builder.py` cites it (POST-A-602).
+
+**gstr9/** — the GSTR-9 offline utility, extracted the same way as 9C (POST-A-630): `Export_JSON.bas` builds the upload
+JSON, `ValidateMod.bas` and `Validate_Functions.bas` are its checks, `Common_Module.bas` and `Variable_Initialize.bas` its
+sheet constants. Its release notes record what Notification 13/2025-Central Tax changed: Table 6 gained 6A1 and 6A2 (with
+label changes for 6H, 6J and 6M), Table 7 gained 7A1 and 7A2, Table 8 gained 8H1 (labels for 8B, 8H and 8I), Table 9 two
+columns, Table 14 one column, and Tables 10 to 13 new labels; v2.2 aligned 6A1's label with the notified format.
+

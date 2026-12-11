@@ -69,6 +69,7 @@ from dataclasses import dataclass, field
 import re
 from decimal import Decimal
 from typing import Any, Iterable, Optional
+from domain.gst.gstr1_builder import table_12_rows
 
 #: What a GSTN money field looks like. Everything in a stored payload is
 #: JSON, so a figure is a number or the string form of one.
@@ -687,7 +688,8 @@ def _table_17(months: list[MonthlyReturn]) -> list[dict]:
     """
     by_code: dict[str, dict] = {}
     for m in months:
-        for r in ((m.gstr1_payload or {}).get("hsn") or {}).get("data") or []:
+        # Either shape of Table 12: one list until April 2025, the B2B and B2C tabs after (POST-A-602).
+        for r in table_12_rows((m.gstr1_payload or {}).get("hsn")):
             code = str(r.get("hsn_sc") or "")
             if not code:
                 continue

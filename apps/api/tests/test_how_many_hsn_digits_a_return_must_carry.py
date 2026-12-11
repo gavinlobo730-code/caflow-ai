@@ -22,6 +22,8 @@ EVERY THRESHOLD AND DIGIT COUNT BELOW IS PINNED EXACTLY. They were written
 """
 from __future__ import annotations
 
+from domain.gst.gstr1_builder import table_12_rows
+
 import pytest
 
 from domain.gst import hsn_digits as h
@@ -197,13 +199,13 @@ def _kinds(out):
 def test_a_short_code_is_filed_AS_RECORDED_and_reported():
     # The whole defect: this used to come back as '99', filed, with no gap.
     out = _build([_invoice("INV/1", [_line(hsn="99")])])
-    assert out.payload["hsn"]["data"][0]["hsn_sc"] == "99"
+    assert table_12_rows(out.payload["hsn"])[0]["hsn_sc"] == "99"
     assert GAP_HSN_DIGITS in _kinds(out)
 
 
 def test_a_LONGER_code_is_never_cut_down():
     out = _build([_invoice("INV/1", [_line(hsn="84713010")])])
-    assert out.payload["hsn"]["data"][0]["hsn_sc"] == "84713010"
+    assert table_12_rows(out.payload["hsn"])[0]["hsn_sc"] == "84713010"
     assert GAP_HSN_DIGITS not in _kinds(out)
 
 
@@ -250,7 +252,7 @@ def test_an_unrecorded_turnover_is_SILENT_when_nothing_falls_short():
 def test_an_invoice_with_no_lines_is_reported_rather_than_passed_by_OTH():
     # The no-line fallback files the placeholder 'OTH', which is not an HSN.
     out = _build([_invoice("INV/1", [])])
-    assert out.payload["hsn"]["data"][0]["hsn_sc"] == "OTH"
+    assert table_12_rows(out.payload["hsn"])[0]["hsn_sc"] == "OTH"
     assert GAP_HSN_DIGITS in _kinds(out)
 
 

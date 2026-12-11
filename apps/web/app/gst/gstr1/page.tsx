@@ -257,7 +257,12 @@ export default function GSTR1Page() {
   const b2cl = (payload?.b2cl ?? []) as unknown[];
   const cdnr = (payload?.cdnr ?? []) as unknown[];
   const exp = (payload?.exp ?? []) as unknown[];
-  const hsn = ((payload?.hsn as Record<string, unknown>)?.data ?? []) as Record<string, unknown>[];
+  // Table 12 in either shape (POST-A-602): one list until April 2025, then the B2B and B2C tabs, each row marked with its tab.
+  const hsnBlock = (payload?.hsn ?? {}) as Record<string, unknown>;
+  const hsn = ([["", hsnBlock.data], ["B2B", hsnBlock.hsn_b2b], ["B2C", hsnBlock.hsn_b2c]] as [string, unknown][])
+    .flatMap(([tab, rows]) => (Array.isArray(rows) ? rows : [])
+      .map((row): Record<string, unknown> => ({ ...(row as Record<string, unknown>), _tab: tab })));
+  const hsnSplit = hsn.some((row) => row._tab !== "");
 
   const TABS: { key: ActiveTab; label: string; count?: number }[] = [
     { key: "summary", label: "Summary" },
@@ -800,8 +805,10 @@ export default function GSTR1Page() {
                     <table className="w-full text-sm">
                       <thead className="bg-ps-bg border-b border-ps-border">
                         <tr className="text-xs text-ps-label">
+                          {hsnSplit && <th className="text-left px-4 py-2.5 font-medium">Tab</th>}
                           <th className="text-left px-4 py-2.5 font-medium">HSN/SAC</th>
                           <th className="text-left px-4 py-2.5 font-medium">Description</th>
+                          <th className="text-right px-4 py-2.5 font-medium">Rate</th>
                           <th className="text-right px-4 py-2.5 font-medium">Qty</th>
                           <th className="text-right px-4 py-2.5 font-medium">Taxable</th>
                           <th className="text-right px-4 py-2.5 font-medium">IGST</th>
@@ -812,8 +819,10 @@ export default function GSTR1Page() {
                       <tbody className="divide-y divide-ps-border">
                         {hsn.map((row, i) => (
                           <tr key={i} className="hover:bg-ps-bg">
+                            {hsnSplit && <td className="px-4 py-2.5 text-xs text-ps-label">{row._tab as string}</td>}
                             <td className="px-4 py-2.5 font-mono text-xs font-semibold text-ps-body">{row.hsn_sc as string}</td>
-                            <td className="px-4 py-2.5 text-xs text-ps-label">{row.desc as string}</td>
+                            <td className="px-4 py-2.5 text-xs text-ps-label">{(row.user_desc ?? row.desc) as string}</td>
+                            <td className="px-4 py-2.5 text-right text-xs text-ps-label">{typeof row.rt === "number" ? `${row.rt}%` : "—"}</td>
                             <td className="px-4 py-2.5 text-right text-xs text-ps-label">{(row.qty as number).toFixed(2)} {row.uqc as string}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-xs">{r(row.txval as number)}</td>
                             <td className="px-4 py-2.5 text-right font-mono text-xs">{r(row.iamt as number)}</td>

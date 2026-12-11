@@ -1,0 +1,1335 @@
+Public Function Validate_T4()
+    Dim s As Integer, irow As Integer
+    Dim sheet_name As String, col As String, ccol As String, scol As String, icol As String, cecol As String
+    validate = True
+    sheet_name = table4_name
+    col = tcol_t4
+    ccol = ccol_t4
+    scol = scol_t4
+    icol = icol_t4
+    cecol = cecol_t4
+    irow = start_row_t4
+    end_row = end_row_t4
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    Sheets(sheet_name).Range("K7" & ":" & "K21").value = ""
+    Sheets(sheet_name).Range("F7:J8").Interior.Color = xlNone
+    Sheets(sheet_name).Range("F11:J14").Interior.Color = xlNone
+    Sheets(sheet_name).Range("F16:J19").Interior.Color = xlNone
+    Sheets(sheet_name).Range("F9:F10").Interior.Color = xlNone
+    Sheets(sheet_name).Range("I9:J10").Interior.Color = xlNone
+    Sheets(sheet_name).Range("F7:J8").ClearComments
+    Sheets(sheet_name).Range("F11:J14").ClearComments
+    Sheets(sheet_name).Range("F16:J19").ClearComments
+    Sheets(sheet_name).Range("F9:F10").ClearComments
+    Sheets(sheet_name).Range("I9:J10").ClearComments
+'    If Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)) = "2017-18" Then
+'        For s = 0 To 4
+'            If Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value < 0 Then
+'                Common_Module.display_error sheet_name, irow, Chr(Asc(col) + s), EM11
+'            End If
+'        Next
+'    End If
+    
+    For s = 0 To 4
+        validate1 = Common_Module.Negative_Amt(irow, Chr(Asc(col) + s), sheet_name)
+    Next
+    
+    For s = irow + 1 To end_row - 2
+        If Not s = irow + 8 And Not s = irow + 5 Then
+        validate1 = Common_Module.Negative_Amt(s, col, sheet_name)
+        End If
+    Next
+    For s = irow + 1 To end_row - 2
+        If Not s = irow + 8 Then
+        validate1 = Common_Module.Negative_Amt(s, ccol, sheet_name)
+        End If
+    Next
+    For s = irow + 1 To end_row - 2
+        If Not s = irow + 8 Then
+        validate1 = Common_Module.Negative_Amt(s, scol, sheet_name)
+        End If
+    Next
+    For s = irow + 1 To end_row - 2
+        If Not s = irow + 8 Then
+        validate1 = Common_Module.Negative_Amt(s, icol, sheet_name)
+        End If
+    Next
+    For s = irow + 1 To end_row - 2
+        If Not s = irow + 8 Then
+        validate1 = Common_Module.Negative_Amt(s, cecol, sheet_name)
+        End If
+    Next
+    
+    For i_dummy = 0 To 13
+        Call empty_array_validate_t4(sheet_name, irow + i_dummy, tcol_t4)
+    Next
+    
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+ 
+    
+End Function
+
+
+Public Function Validate_T5()
+    Dim s As Integer
+    Dim sheet_name As String, col As String, ccol As String, scol As String, icol As String, cecol As String
+    validate = True
+    Sheets(table5_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    Sheets(table5_name).Range("I7" & ":" & "I21").value = ""
+    Sheets(table5_name).Range("D7:D13").Interior.Color = xlNone
+    Sheets(table5_name).Range("D15:D18").Interior.Color = xlNone
+    
+    Sheets(table5_name).Range("D7:D13").ClearComments
+    Sheets(table5_name).Range("D15:D18").ClearComments
+   
+    For s = start_row_t5 To end_row_t5 - 3
+        If Not s = start_row_t5 + 7 Then
+        validate1 = Common_Module.Negative_Amt(s, tcol_t5, table5_name)
+        End If
+    Next
+
+    Sheets(table5_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+
+Public Sub validate_T6()
+    Application.ScreenUpdating = False
+    Dim s As Integer
+    Dim sheet_name As String, col As String, ccol As String, scol As String, icol As String, cecol As String
+    validate = True
+    sheet_name = table6_name
+    irow = start_row_t6
+    end_row = end_row_t6
+    If Not (validate_home) Then
+      Worksheets("Home").Select
+      MsgBox "Please enter Mandatory fields in Home Page to validate the sheet."
+      Application.ScreenUpdating = True
+      Exit Sub
+    End If
+    ccol = ccol_t6
+    scol = scol_t6
+    icol = icol_t6
+    cecol = cecol_t6
+    Sheets(sheet_name).Unprotect "pass"
+    
+    'Clears all the previous errors and comments in the sheet
+    If isFY2024OrLater Then
+        Sheets(sheet_name).Range("E8:H9").ClearComments
+        Sheets(sheet_name).Range("E8:H8").Interior.Color = xlNone
+    End If
+    Sheets(sheet_name).Range("I7:I" & IIf(isFY2024OrLater, 30, 28)).value = ""
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 10, 8) & ":H" & IIf(isFY2024OrLater, 18, 16)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("G" & IIf(isFY2024OrLater, 19, 17) & ":H" & IIf(isFY2024OrLater, 21, 19)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 22, 20) & ":H" & IIf(isFY2024OrLater, 23, 21)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 26, 24) & ":F" & IIf(isFY2024OrLater, 28, 26)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("G" & IIf(isFY2024OrLater, 28, 26) & ":H" & IIf(isFY2024OrLater, 28, 26)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 10, 8) & ":H" & IIf(isFY2024OrLater, 18, 16)).ClearComments
+    Sheets(sheet_name).Range("G" & IIf(isFY2024OrLater, 19, 17) & ":H" & IIf(isFY2024OrLater, 21, 19)).ClearComments
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 22, 20) & ":H" & IIf(isFY2024OrLater, 23, 21)).ClearComments
+    Sheets(sheet_name).Range("E" & IIf(isFY2024OrLater, 26, 24) & ":F" & IIf(isFY2024OrLater, 28, 26)).ClearComments
+    Sheets(sheet_name).Range("G" & IIf(isFY2024OrLater, 28, 26) & ":H" & IIf(isFY2024OrLater, 28, 26)).ClearComments
+    
+    If Sheets(table6_name).Cells(start_row_t6, ccol_t6).value <> vbNullString Then
+        validate_json = True
+    Else
+        validate_json = False
+    End If
+    If validate_json = False Then
+        MsgBox "Please download the json file from portal and import the same  in to the offline utility by using option ‘Open downloaded GSTR-9 Json file’ in Home sheet before Validating the sheet"
+        Sheets(home_sheet).Select
+        validate = False
+        Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+        Application.ScreenUpdating = True
+        Exit Sub
+    End If
+    
+    For s = OffsetRow(irow + 1, "table6") To end_row
+        If Not (s = OffsetRow(start_row_t6 + 15, "table6") Or s = OffsetRow(start_row_t6 + 16, "table6") Or s = OffsetRow(start_row_t6 + 20, "table6") Or s = OffsetRow(start_row_t6 + 21, "table6")) Then
+            validate1 = Common_Module.Negative_Amt(s, ccol, sheet_name)
+        End If
+    Next
+    For s = OffsetRow(irow + 1, "table6") To end_row
+        If Not (s = OffsetRow(start_row_t6 + 15, "table6") Or s = OffsetRow(start_row_t6 + 16, "table6") Or s = OffsetRow(start_row_t6 + 20, "table6") Or s = OffsetRow(start_row_t6 + 21, "table6")) Then
+            validate1 = Common_Module.Negative_Amt(s, scol, sheet_name)
+        End If
+    Next
+    For s = OffsetRow(irow + 1, "table6") To end_row
+        If Not (s = OffsetRow(start_row_t6 + 15, "table6") Or s = OffsetRow(start_row_t6 + 16, "table6") Or s = OffsetRow(start_row_t6 + 20, "table6") Or s = OffsetRow(start_row_t6 + 21, "table6")) Then
+            validate1 = Common_Module.Negative_Amt(s, icol, sheet_name)
+        End If
+    Next
+    For s = OffsetRow(irow + 1, "table6") To end_row
+        If Not (s = OffsetRow(start_row_t6 + 15, "table6") Or s = OffsetRow(start_row_t6 + 16, "table6") Or s = OffsetRow(start_row_t6 + 20, "table6") Or s = OffsetRow(start_row_t6 + 21, "table6")) Then
+            validate1 = Common_Module.Negative_Amt(s, cecol, sheet_name)
+        End If
+    Next
+    If validate = True And validate_json = True Then
+    For i_dummy = 0 To 21
+        Call empty_array_validate_t6(table6_name, OffsetRow(start_row_t6 + i_dummy, "table6"), ccol)
+    Next
+    
+        MsgBox "Sheet successfully validated."
+    ElseIf validate = False And validate_json = True Then
+        MsgBox "There are Validation Error(s) in the sheet(marked in red). Please correct them to proceed."
+    End If
+    Sheets(sheet_name).Select
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+    Application.ScreenUpdating = True
+End Sub
+
+Public Function Validate_T7()
+
+    validate = True
+    Dim s As Integer
+    Dim sheet_name As String, col As String, ccol As String, scol As String, icol As String, cecol As String
+    sheet_name = table7_name
+    Sheets(sheet_name).Unprotect "pass"
+    
+    irow = start_row_t7
+    
+    ccol = ccol_t7
+    scol = scol_t7
+    icol = icol_t7
+    cecol = cecol_t7
+    end_row = end_row_t7 - 2
+    
+    'Clears all the previous errors and comments in the sheet
+     If isFY2024OrLater Then
+        Sheets(sheet_name).Range("D8:G9").ClearComments
+    End If
+    Sheets(sheet_name).Range("H7" & ":" & "H" & IIf(isFY2024OrLater, 35, 33)).value = ""
+    Sheets(sheet_name).Range("C7:G" & IIf(isFY2024OrLater, 13, 11)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("C" & IIf(isFY2024OrLater, 14, 12) & ":" & "E" & CStr(end_row_t7 - 2)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("F" & IIf(isFY2024OrLater, 16, 14) & ":" & "G" & CStr(end_row_t7 - 2)).Interior.Color = xlNone
+    Sheets(sheet_name).Range("F" & IIf(isFY2024OrLater, 14, 12) & " :G" & IIf(isFY2024OrLater, 15, 13)).Interior.Color = RGB(221, 217, 196)
+    Sheets(sheet_name).Range("C7:G" & CStr(end_row_t7 - 2)).ClearComments
+    'Sheets(sheet_name).Range("E24:G26").ClearComments
+
+    Call Delete_reversal(table7_name, start_row_rev_t7, end_row_rev_t7, Chr(Asc(ccol_t7) - 1))
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, scol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, cecol, sheet_name)
+    Next
+        For s = start_row_rev_t7 To end_row_rev_t7
+        validate1 = Common_Module.Positive_Amt(s, ccol, sheet_name)
+    Next
+    For s = start_row_rev_t7 To end_row_rev_t7
+        validate1 = Common_Module.Positive_Amt(s, scol, sheet_name)
+    Next
+    For s = start_row_rev_t7 To end_row_rev_t7
+        validate1 = Common_Module.Positive_Amt(s, icol, sheet_name)
+    Next
+    For s = start_row_rev_t7 To end_row_rev_t7
+        validate1 = Common_Module.Positive_Amt(s, cecol, sheet_name)
+    Next
+    For s = start_row_rev_t7 To end_row_rev_t7
+        If Trim(Sheets(sheet_name).Cells(s, Chr(Asc(ccol) - 1)).value & vbNullString) = vbNullString Or (Trim(Sheets(sheet_name).Cells(s, Chr(Asc(ccol) - 1)).value & vbNullString) = "Other reversals(specify)" And (Trim(Sheets(sheet_name).Cells(start_row_rev_t7, ccol).value & vbNullString) <> vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, cecol).value & vbNullString) <> vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, icol).value & vbNullString) <> vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, scol).value & vbNullString) <> vbNullString)) Then
+            Common_Module.display_error sheet_name, s, Chr(Asc(ccol) - 1), EM19
+        End If
+        If Trim(Sheets(sheet_name).Cells(s, Chr(Asc(ccol) - 1)).value & vbNullString) <> vbNullString And Not Common_Module.matchRegex(Trim(Sheets(sheet_name).Cells(s, Chr(Asc(ccol) - 1)).value), REV_REGEX) Then
+            Common_Module.display_error sheet_name, s, Chr(Asc(ccol) - 1), EM16
+        End If
+    Next
+    If Trim(Sheets(sheet_name).Cells(start_row_rev_t7, Chr(Asc(ccol) - 1)).value) <> "Other reversals(specify)" _
+    And (Trim(Sheets(sheet_name).Cells(start_row_rev_t7, ccol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, ccol).value & vbNullString) = "0") _
+    And (Trim(Sheets(sheet_name).Cells(start_row_rev_t7, cecol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, cecol).value & vbNullString) = "0") _
+    And (Trim(Sheets(sheet_name).Cells(start_row_rev_t7, icol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, icol).value & vbNullString) = "0") _
+    And (Trim(Sheets(sheet_name).Cells(start_row_rev_t7, scol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(start_row_rev_t7, scol).value & vbNullString) = "0") Then
+                Common_Module.display_error sheet_name, start_row_rev_t7, ccol, EM20
+                Common_Module.display_error sheet_name, start_row_rev_t7, icol, EM20
+                Common_Module.display_error sheet_name, start_row_rev_t7, scol, EM20
+                Common_Module.display_error sheet_name, start_row_rev_t7, cecol, EM20
+    End If
+    For s = start_row_rev_t7 + 1 To end_row_rev_t7
+        If (Trim(Sheets(sheet_name).Cells(s, ccol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(s, ccol).value & vbNullString) = "0") _
+        And (Trim(Sheets(sheet_name).Cells(s, cecol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(s, cecol).value & vbNullString) = "0") _
+        And (Trim(Sheets(sheet_name).Cells(s, icol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(s, icol).value & vbNullString) = "0") _
+        And (Trim(Sheets(sheet_name).Cells(s, scol).value & vbNullString) = vbNullString Or Trim(Sheets(sheet_name).Cells(s, scol).value & vbNullString) = "0") Then
+                Common_Module.display_error sheet_name, s, ccol, EM20
+                Common_Module.display_error sheet_name, s, icol, EM20
+                Common_Module.display_error sheet_name, s, scol, EM20
+                Common_Module.display_error sheet_name, s, cecol, EM20
+        End If
+    Next
+    For i_dummy = 0 To end_row
+                Call empty_array_validate_t7(table7_name, start_row_t7 + i_dummy, ccol_t7)
+    Next
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+Public Function Delete_reversal(sheet_name, start_row, end_row, fixed_col)
+    last_value = start_row
+    For i = start_row + 1 To end_row
+        If Trim(Sheets(sheet_name).Cells(i, fixed_col).value) <> vbNullString Or Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 1)).value) <> vbNullString Or Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 2)).value) <> vbNullString Or Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 3)).value) <> vbNullString Or Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 4)).value) <> vbNullString Then
+            last_value = i
+        End If
+    Next
+    If last_value = start_row Then
+        GoTo s
+    End If
+    If last_value > start_row And Trim(Sheets(sheet_name).Cells(start_row, Chr(Asc(fixed_col) + 1)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(start_row, Chr(Asc(fixed_col) + 2)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(start_row, Chr(Asc(fixed_col) + 3)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(start_row, Chr(Asc(fixed_col) + 4)).value) = vbNullString Then
+        Common_Module.display_error sheet_name, start_row, fixed_col, EM13
+        Common_Module.display_error sheet_name, start_row, Chr(Asc(fixed_col) + 1), EM13
+        Common_Module.display_error sheet_name, start_row, Chr(Asc(fixed_col) + 2), EM13
+        Common_Module.display_error sheet_name, start_row, Chr(Asc(fixed_col) + 3), EM13
+        Common_Module.display_error sheet_name, start_row, Chr(Asc(fixed_col) + 4), EM13
+    End If
+    i = start_row + 1
+    Do While i <= last_value
+        If (Trim(Sheets(sheet_name).Cells(i, fixed_col).value) = vbNullString Or Trim(Sheets(sheet_name).Cells(i, fixed_col).value) = "Other reversals(specify)") And Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 1)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 2)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 3)).value) = vbNullString And Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) + 4)).value) = vbNullString Then
+            Common_Module.Decrement_Last_row (sheet_name)
+            last_value = last_value - 1
+            end_row = end_row - 1
+            Rows(i).EntireRow.Delete
+'            Sheets(sheet_name).Range(fixed_col & CStr(i)).Delete Shift:=xlUp
+'            Sheets(sheet_name).Range(Chr(Asc(fixed_col) + 2) & CStr(i)).Delete Shift:=xlUp
+'            Sheets(sheet_name).Range(Chr(Asc(fixed_col) + 4) & CStr(i)).Delete Shift:=xlUp
+'            Sheets(sheet_name).Range(Chr(Asc(fixed_col) - 2) & CStr(i)).Delete Shift:=xlUp
+'            Sheets(sheet_name).Range(Chr(Asc(fixed_col) - 3) & CStr(i)).Delete Shift:=xlUp
+            GoTo h
+        End If
+        i = i + 1
+h:
+    Loop
+s:
+    i = last_value + 1
+    J = end_row + 1
+    Do While i < J
+        If Trim(Sheets(sheet_name).Cells(i, Chr(Asc(fixed_col) - 1)).value) <> vbNullString Then
+            Common_Module.Decrement_Last_row (sheet_name)
+            end_row = end_row - 1
+            Rows(i).EntireRow.Delete
+            
+            J = J - 1
+            GoTo n
+        End If
+        i = i + 1
+n:
+    Loop
+    
+    Call Common_Module.Arrange_Reversal(sheet_name, start_row, end_row, fixed_col)
+End Function
+
+Public Function Validate_T8()
+Dim s As Integer, irow As Integer
+    Dim sheet_name As String, col As String, ccol As String, scol As String, icol As String, cecol As String
+    sheet_name = table8_name
+    irow = start_row_t8
+
+    ccol = ccol_t8
+    scol = scol_t8
+    icol = icol_t8
+    cecol = cecol_t8
+    validate = True
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    If isFY2024OrLater Then
+        Sheets(sheet_name).Range("D15:G15").ClearComments
+        Sheets(sheet_name).Range("D15:G15").Interior.Color = xlNone
+    End If
+    Sheets(sheet_name).Range("H7: H" & IIf(isFY2024OrLater, 18, 17)).value = ""
+    Sheets(sheet_name).Range("D9:G9").Interior.Color = xlNone
+    Sheets(sheet_name).Range("D11:G13").Interior.Color = xlNone
+    Sheets(sheet_name).Range("D9:G9").ClearComments
+    Sheets(sheet_name).Range("D11:G13").ClearComments
+    
+    If Sheets(table8_name).Cells(start_row_t8, ccol_t8).value <> vbNullString Then
+        validate_json = True
+    Else
+        validate_json = False
+    End If
+    If validate_json = False Then
+        MsgBox "Please download the json file from portal and import the same  in to the offline utility by using option ‘Open downloaded GSTR-9 Json file’ in Home sheet"
+        Sheets(home_sheet).Select
+        validate = False
+        Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+        Exit Function
+    End If
+    For s = 0 To 4
+        validate1 = Common_Module.Negative_Amt(irow + 2, Chr(Asc(ccol) + s), sheet_name)
+    Next
+
+    For s = irow + 4 To irow + 6
+        validate1 = Common_Module.Negative_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow + 4 To irow + 6
+        validate1 = Common_Module.Negative_Amt(s, scol, sheet_name)
+    Next
+    For s = irow + 4 To irow + 6
+        validate1 = Common_Module.Negative_Amt(s, icol, sheet_name)
+    Next
+    For s = irow + 4 To irow + 6
+        validate1 = Common_Module.Negative_Amt(s, cecol, sheet_name)
+    Next
+    If validate = True And validate_json = True Then
+        For i_dummy = 0 To 10
+            Call empty_array_validate_t8(table8_name, start_row_t8 + i_dummy, ccol_t8)
+        Next
+        MsgBox "Sheet successfully validated."
+    ElseIf validate = False And validate_json = True Then
+        MsgBox "There are Validation Error(s) in the sheet(marked in red). Please correct them to proceed."
+    End If
+
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+Public Function Validate_T9()
+    validate = True
+    Dim s As Integer
+    Dim sheet_name As String, pcol As String, ccol As String, scol As String, icol As String, cecol As String, tcol As String
+    sheet_name = table9_name
+    irow = start_row_t9
+    ccol = ccol_t9
+    scol = scol_t9
+    icol = icol_t9
+    cecol = cecol_t9
+    tcol = tcol_t9
+    pcol = pcol_t9
+    end_row = end_row_t9
+    If Sheets(table9_name).Cells(start_row_t9, pcol_t9).value <> vbNullString Then
+        validate_json = True
+    Else
+        validate_json = False
+    End If
+    If validate_json = False Then
+        MsgBox "Please download the json file from portal and import the same  in to the offline utility by using option ‘Open downloaded GSTR-9 Json file’ in Home sheet"
+        Sheets(home_sheet).Select
+        validate = False
+        Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+        Exit Function
+    End If
+    Sheets(sheet_name).Unprotect "pass"
+    
+    'Clears all the previous errors and comments in the sheet
+    If isFY2024OrLater Then
+        Sheets(sheet_name).Range("L7:L14").value = ""
+    Else
+        Sheets(sheet_name).Range("J7:J14").value = ""
+    End If
+    Sheets(sheet_name).Range("D7:D14").Interior.Color = xlNone
+'    Sheets(sheet_name).Range("H7:H9").Interior.Color = xlNone
+'    Sheets(sheet_name).Range("F7:F8").Interior.Color = xlNone
+'    Sheets(sheet_name).Range("G7").Interior.Color = xlNone
+'    Sheets(sheet_name).Range("G9").Interior.Color = xlNone
+'    Sheets(sheet_name).Range("I10").Interior.Color = xlNone
+    
+    Sheets(sheet_name).Range("D7:D14").ClearComments
+'    Sheets(sheet_name).Range("H7:H9").ClearComments
+'    Sheets(sheet_name).Range("F7:F8").ClearComments
+'    Sheets(sheet_name).Range("G7").ClearComments
+'    Sheets(sheet_name).Range("G9").ClearComments
+'    Sheets(sheet_name).Range("I10").ClearComments
+    
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, tcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, scol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, cecol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, pcol, sheet_name)
+    Next
+
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+Public Function Validate_NT9()
+    validate = True
+    Dim s As Integer
+    Dim sheet_name As String, ccol As String, dcol As String, ecol As String, fcol As String, gcol As String, hcol As String, icol As String, jcol As String, kcol As String, lcol As String, mcol As String
+    
+    sheet_name = table9_name
+    irow = 29
+    ccol = "C"
+    dcol = "D"
+    ecol = "E"
+    fcol = "F"
+    gcol = "G"
+    hcol = "H"
+    icol = "I"
+    jcol = "J"
+    kcol = "K"
+    lcol = "L"
+    mcol = "M"
+    end_row = 37
+    If Sheets(table9_name).Cells(irow, ccol).value <> vbNullString Then
+        validate_json = True
+    Else
+        validate_json = False
+    End If
+    If validate_json = False Then
+        MsgBox "Please download the json file from portal and import the same  in to the offline utility by using option ‘Open downloaded GSTR-9 Json file’ in Home sheet"
+        Sheets(home_sheet).Select
+        validate = False
+        Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+        Exit Function
+    End If
+    Sheets(sheet_name).Unprotect "pass"
+    
+    'Clears all the previous errors and comments in the sheet
+      Sheets(sheet_name).Range("M27" & ":" & "M37").value = ""
+    
+     Sheets(sheet_name).Range("C29:E32").Interior.Color = xlNone
+     Sheets(sheet_name).Range("C34:E37").Interior.Color = xlNone
+     Sheets(sheet_name).Range("C34:E37").Interior.Color = xlNone
+     Sheets(sheet_name).Range("J29:L32").Interior.ColorIndex = 15
+     Sheets(sheet_name).Range("J34:L37").Interior.ColorIndex = 15
+
+    Sheets(sheet_name).Range("C29:E32").ClearComments
+    Sheets(sheet_name).Range("C34:E37").ClearComments
+    Sheets(sheet_name).Range("F29:L37").ClearComments
+    
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, dcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, ecol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, fcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, gcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, hcol, sheet_name)
+    Next
+     For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, jcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, kcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, lcol, sheet_name)
+    Next
+    
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+
+
+Public Function Validate_T10()
+    validate = True
+    Dim s As Integer
+    Dim sheet_name As String, ccol As String, scol As String, icol As String, cecol As String, tcol As String
+    sheet_name = table10_name
+    irow = start_row_t10
+    ccol = ccol_t10
+    scol = scol_t10
+    icol = icol_t10
+    cecol = cecol_t10
+    tcol = tcol_t10
+    end_row = end_row_t10
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    Sheets(sheet_name).Range("I6" & ":" & "I10").value = ""
+    Sheets(sheet_name).Range("D6:H7").Interior.Color = xlNone
+    Sheets(sheet_name).Range("E8:H9").Interior.Color = xlNone
+    Sheets(sheet_name).Range("D6:H7").ClearComments
+    Sheets(sheet_name).Range("E8:H9").ClearComments
+    
+    For s = irow To end_row - 3
+        validate1 = Common_Module.Negative_Amt(s, tcol, sheet_name)
+    Next
+    For s = irow To end_row - 1
+        validate1 = Common_Module.Negative_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow To end_row - 1
+        validate1 = Common_Module.Negative_Amt(s, scol, sheet_name)
+    Next
+    For s = irow To end_row - 1
+        validate1 = Common_Module.Negative_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row - 1
+        validate1 = Common_Module.Negative_Amt(s, cecol, sheet_name)
+    Next
+For i_dummy = 0 To 3
+                Call empty_array_validate_t10(table10_name, start_row_t10 + i_dummy, tcol_t10)
+    Next
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+Public Function Validate_T14()
+    Dim s As Integer
+    Dim sheet_name As String, pcol As String, pacol As String
+    validate = True
+    sheet_name = table14_name
+    irow = start_row_t14
+    pcol = pycol_t14
+    pacol = pacol_t14
+    end_row = end_row_t14
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    If isFY2024OrLater Then
+        Sheets(sheet_name).Range("G6" & ":" & "G10").value = ""
+    Else
+        Sheets(sheet_name).Range("F6" & ":" & "F10").value = ""
+    End If
+    Sheets(sheet_name).Range("D6:E10").Interior.Color = xlNone
+    
+    Sheets(sheet_name).Range("D6:E10").ClearComments
+
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, pcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, pacol, sheet_name)
+    Next
+    For i_dummy = 0 To 4
+        Call empty_array_validate_t14(table14_name, start_row_t14 + i_dummy, pycol_t14)
+    Next
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+
+Public Function Validate_T15()
+    Dim s As Integer
+    Dim sheet_name As String, col As String, scol As String, icol As String, cecol As String, tcol As String, pcol As String, lcol As String, intcol As String
+    validate = True
+    sum1 = 0
+    sum2 = 0
+    sum3 = 0
+    sheet_name = table15_name
+    col = ccol_t15
+    
+    
+    irow = start_row_t15
+    
+    
+    scol = scol_t15
+    icol = icol_t15
+    cecol = cecol_t15
+    intcol = intcol_t15
+    pcol = pcol_t15
+    lcol = lcol_t15
+    end_row = end_row_t15
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    Sheets(sheet_name).Range("K8" & ":" & "K14").value = ""
+    Sheets(sheet_name).Range("L8" & ":" & "L14").value = ""
+    Sheets(sheet_name).Range("C8:G14").Interior.Color = xlNone
+    Sheets(sheet_name).Range("C12:J14").Interior.Color = xlNone
+    Sheets(sheet_name).Range("C12:J14").ClearComments
+    Sheets(sheet_name).Range("C8:G14").ClearComments
+    
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, scol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, col, sheet_name)
+    Next
+    For s = irow + 4 To end_row
+        validate1 = Common_Module.Negative_Amt(s, lcol, sheet_name)
+    Next
+    For s = irow + 4 To end_row
+        validate1 = Common_Module.Negative_Amt(s, pcol, sheet_name)
+    Next
+    For s = irow + 4 To end_row
+        validate1 = Common_Module.Negative_Amt(s, intcol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Negative_Amt(s, cecol, sheet_name)
+    Next
+    
+    irow = start_row_t15 + 4
+    
+    If validate = True Then
+    For s = 0 To 3
+        If Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value <> vbNullString And Sheets(sheet_name).Cells(irow + 2, Chr(Asc(col) + s)).value = vbNullString Then
+            Sheets(sheet_name).Cells(irow + 2, Chr(Asc(col) + s)).value = 0
+        End If
+        If Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value <> vbNullString And Sheets(sheet_name).Cells(irow + 1, Chr(Asc(col) + s)).value = vbNullString Then
+            Sheets(sheet_name).Cells(irow + 1, Chr(Asc(col) + s)).value = 0
+        End If
+        If Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value = vbNullString And (Sheets(sheet_name).Cells(irow + 1, Chr(Asc(col) + s)).value <> vbNullString Or Sheets(sheet_name).Cells(irow + 2, Chr(Asc(col) + s)).value <> vbNullString) Then
+            Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value = 0
+        End If
+        If Sheets(sheet_name).Cells(irow + 1, Chr(Asc(col) + s)).value + Sheets(sheet_name).Cells(irow + 2, Chr(Asc(col) + s)).value <> Sheets(sheet_name).Cells(irow, Chr(Asc(col) + s)).value Then
+            Common_Module.display_error sheet_name, irow, Chr(Asc(col) + s), EM12
+            Common_Module.display_error sheet_name, irow + 1, Chr(Asc(col) + s), EM12
+            Common_Module.display_error sheet_name, irow + 2, Chr(Asc(col) + s), EM12
+        End If
+    Next
+    End If
+    For i_dummy = 0 To 6
+                Call empty_array_validate_t15(table15_name, start_row_t15 + i_dummy, ccol_t15)
+    Next
+
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+Public Function Validate_T16()
+    Dim s As Integer
+    Dim sheet_name As String, ccol As String, scol As String, icol As String, cecol As String, tcol As String
+    validate = True
+    sheet_name = table16_name
+    irow = start_row_t16
+    tcol = tcol_t16
+    ccol = ccol_t16
+    scol = scol_t16
+    icol = icol_t16
+    cecol = cecol_t16
+    end_row = end_row_t16
+    Sheets(sheet_name).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    Sheets(sheet_name).Range("I8" & ":" & "I10").value = ""
+    Sheets(sheet_name).Range("D9:H10").Interior.Color = xlNone
+    Sheets(sheet_name).Range("D8").Interior.Color = xlNone
+    Sheets(sheet_name).Range("D8").ClearComments
+    Sheets(sheet_name).Range("D9:H10").ClearComments
+    For s = irow + 1 To end_row
+        validate1 = Common_Module.Positive_Amt(s, cecol, sheet_name)
+    Next
+    For s = irow + 1 To end_row
+        validate1 = Common_Module.Positive_Amt(s, ccol, sheet_name)
+    Next
+    For s = irow + 1 To end_row
+        validate1 = Common_Module.Positive_Amt(s, scol, sheet_name)
+    Next
+    For s = irow + 1 To end_row
+        validate1 = Common_Module.Positive_Amt(s, icol, sheet_name)
+    Next
+    For s = irow To end_row
+        validate1 = Common_Module.Positive_Amt(s, tcol, sheet_name)
+    Next
+    For i_dummy = 0 To 4
+        Call empty_array_validate_t16(table16_name, start_row_t16 + i_dummy, tcol_t16)
+    Next
+    Sheets(sheet_name).Protect Password:="pass", UserInterFaceOnly:=True
+End Function
+
+Public Function Validate_T17()
+    validate = True
+    validateHSN = True
+    count = 0
+    'Application.ScreenUpdating = False
+    'Application.EnableEvents = False
+     Dim CalcMode As XlCalculation 'here
+
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+
+    CalcMode = Application.Calculation
+    Application.Calculation = xlCalculationManual
+    
+    'On Error Resume Next
+    Dim length1 As Integer
+    Dim rowNo As Integer
+    Dim last_row As Integer
+    Dim col As Integer
+    Dim igst, cgst, sgst, value As Double
+    Dim tflag, gst As Boolean
+    Dim duplicate As New Scripting.Dictionary
+    Dim duplicate1 As New Scripting.Dictionary
+    Dim sheetName As String
+    'Dim No As Integer: No = 6
+    Dim krow As Integer
+    date1 = True
+    gst = True
+    tflag = True
+    validate = True
+    rowNo = start_row_t17
+    end_row_t17 = Common_Module.getLastRowt17 - 1
+    
+    sheetName = table17_name
+    Sheets(sheetName).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+ 
+    Sheets(sheetName).Range("N6:O" & CStr(max_row_t17)).value = ""
+    Sheets(sheetName).Range("B6:M" & CStr(max_row_t17)).Interior.Color = xlNone
+    Sheets(sheetName).Range("B6:M" & CStr(max_row_t17)).ClearComments
+    
+       If isFY2024OrLater Then
+         Sheets(sheetName).Range("G6:G20006").Interior.Color = RGB(217, 217, 217)
+    Else
+        Sheets(sheetName).Range("G6:G20006").Interior.Color = xlNone
+    End If
+    
+    'Checks if datas are proper in home sheet
+'    If Not (validate_home) Then
+'      Worksheets("Home").Select
+'      MsgBox "Please enter Mandatory fields in Home Page to validate the sheet."
+'      Application.ScreenUpdating = True
+'      Application.EnableEvents = True
+'      Exit Function
+'    End If
+'here
+
+    If Not (validate_home) Then
+      Worksheets("Home").Select
+      MsgBox "Please enter Mandatory fields in Home Page to validate the sheet."
+
+    Application.Calculation = CalcMode
+      Application.ScreenUpdating = True
+      Application.EnableEvents = True
+      Exit Function
+    End If
+
+
+'here
+Dim HSNDict As Object
+Dim i As Long
+
+Set HSNDict = CreateObject("Scripting.Dictionary")
+
+For i = 2 To 22617
+    If Trim(Sheets("Master").Cells(i, "J").value) <> "" Then
+        HSNDict(Trim(Sheets("Master").Cells(i, "J").value)) = True
+    End If
+Next i
+
+    Do Until rowNo > end_row_t17
+'        gst = True
+'        date1 = True
+'        tflag = True
+         
+        
+       
+        
+         
+        
+        For col = 9 To 12
+              
+              If Sheets(sheetName).Cells(rowNo, col) = vbNullString Then
+                  
+                  Sheets(sheetName).Cells(rowNo, col) = 0
+             
+              End If
+          Next
+        
+'        'Application.EnableEvents = True
+'
+'        'Check:If both GSTIN and VAT field are left empty.
+'        If Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) = vbNullString Then
+'            CommonUtil.displayError sheetName, rowNo, 2, Error_M4
+'            CommonUtil.displayError sheetName, rowNo, 3, Error_M4
+'            validateInvA = False
+'        ElseIf Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) <> vbNullString Then
+'                gst = False
+'        End If
+        
+'        'Check:If both GSTIN and VAT field is entered
+'        If Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) <> vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) <> vbNullString Then
+'            CommonUtil.displayError sheetName, rowNo, 2, Error_M5
+'            CommonUtil.displayError sheetName, rowNo, 3, Error_M5
+'            validateT17 = False
+'            'gst = False
+'        End If
+        
+        
+        'For col = 2 To 13
+         '   If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+          '      Common_Module.display_error sheetName, rowNo, col, EM2
+                'validate = False
+           ' End If
+        'Next
+        
+        'Mandatory field checks
+        'UQC and quantity not Mandatory for HSN starting from 99 in table 17|| CR-16075 - GSTR9 ||Implementation
+      For col = 2 To 13
+            If isFY2024OrLater And col <> 7 Then
+            If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                    'validate = False
+                ElseIf col <> 4 And col <> 5 Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                End If
+            End If
+            End If
+        Next
+        
+         For col = 2 To 13
+            If Not isFY2024OrLater Then
+            If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                    'validate = False
+                ElseIf col <> 4 And col <> 5 Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                End If
+            End If
+            End If
+        Next
+        For col = 4 To 5
+            If Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                    Common_Module.display_error sheetName, rowNo, col, "This field should be left blank as HSN code starts with 99."
+                End If
+            End If
+        Next
+        validate1 = Common_Module.Negative_Amt(rowNo, "F", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "I", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "J", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "K", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "E", sheetName)
+        If validate1 = False Then
+            GoTo f
+        End If
+        
+        tax_rate = Sheets(sheetName).Cells(rowNo, 8).value
+        tax_val = Sheets(sheetName).Cells(rowNo, 6).value
+        
+        'amount = tax_rate * tax_val / 100
+        
+        igst = Application.Round(Sheets(sheetName).Cells(rowNo, 9).value, 2)
+        cgst = Application.Round(Sheets(sheetName).Cells(rowNo, 10).value, 2)
+        sgst = Application.Round(Sheets(sheetName).Cells(rowNo, 11).value, 2)
+        
+        
+        If cgst <> sgst Then
+          If Not isFY25OrLater Then
+            Common_Module.display_error sheetName, rowNo, 10, EM18
+            Common_Module.display_error sheetName, rowNo, 11, EM18
+           End If
+            GoTo q
+        End If
+        value = Round((igst + cgst + sgst) - Application.Round((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value) / 100, 2), 2)
+        value_one = Round((igst + cgst + sgst) - Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value) / 100) * 0.65, 2), 2)
+                
+        If Not isFY2024OrLater Then
+        If Sheets(sheetName).Cells(rowNo, "G").value = "No" And (igst + cgst + sgst) <> Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100, 2) And Not (value >= -ROUNDINGDIFF And value <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        ElseIf Sheets(sheetName).Cells(rowNo, "G").value = "Yes" And (igst + cgst + sgst) <> Application.Round((((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100) * 0.65, 2) And Not (value_one >= -ROUNDINGDIFF And value_one <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        End If
+        End If
+        
+        If isFY2024OrLater And Not isFY25OrLater Then
+          If (igst + cgst + sgst) <> Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100, 2) And Not (value >= -ROUNDINGDIFF And value <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        End If
+        End If
+q:
+'      If Trim(Sheets(sheetName).Cells(rowNo, "B").value) <> vbNullString Then
+'            With Sheets("Master").Range("=Master!$J$2:$J$22617")
+'               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "B").value), LookIn:=xlValues, LookAt:=xlWhole)
+'                    If C Is Nothing Then
+'                        If isFY25OrLater Then
+'                            validateHSN = False     'CR-31736  ' mark HSN validation failure
+'                            count = count + 1          ' increment invalid HSN count
+'                        End If
+'                        Common_Module.display_error sheetName, rowNo, "B", EM15
+'                    End If
+'            End With
+'        End If
+'here
+        If Trim(Sheets(sheetName).Cells(rowNo, "B").value) <> vbNullString Then
+
+    If Not HSNDict.Exists(Trim(Sheets(sheetName).Cells(rowNo, "B").value)) Then
+
+        If isFY25OrLater Then
+            validateHSN = False
+            count = count + 1
+        End If
+
+        Common_Module.display_error sheetName, rowNo, "B", EM15
+
+    End If
+
+End If
+      If Not isFY2024OrLater Then
+        If Sheets(sheetName).Cells(rowNo, 2) <> vbNullString And Sheets(sheetName).Cells(rowNo, 4) <> vbNullString And Sheets(sheetName).Cells(rowNo, 7) <> vbNullString And Sheets(sheetName).Cells(rowNo, 8) <> vbNullString Then
+            Debug.Print rowNo
+            key = Sheets(sheetName).Cells(rowNo, 2).value & "_" & Sheets(sheetName).Cells(rowNo, 4).value & Sheets(sheetName).Cells(rowNo, 7).value & "_" & Sheets(sheetName).Cells(rowNo, 8).value
+            If duplicate.Exists(key) Then
+                Common_Module.display_error sheetName, rowNo, 2, EM10
+                Common_Module.display_error sheetName, rowNo, 4, EM10
+                Common_Module.display_error sheetName, rowNo, 7, EM10
+                Common_Module.display_error sheetName, rowNo, 8, EM10
+            Else
+                duplicate.Add key, iCntr
+            End If
+        End If
+        End If
+        
+        If isFY2024OrLater Then
+         If Sheets(sheetName).Cells(rowNo, 2) <> vbNullString And Sheets(sheetName).Cells(rowNo, 4) <> vbNullString And Sheets(sheetName).Cells(rowNo, 8) <> vbNullString Then
+            Debug.Print rowNo
+            key = Sheets(sheetName).Cells(rowNo, 2).value & "_" & Sheets(sheetName).Cells(rowNo, 4).value & "_" & Sheets(sheetName).Cells(rowNo, 8).value
+            If duplicate.Exists(key) Then
+                Common_Module.display_error sheetName, rowNo, 2, EM21
+                Common_Module.display_error sheetName, rowNo, 4, EM21
+                Common_Module.display_error sheetName, rowNo, 8, EM21
+            Else
+                duplicate.Add key, iCntr
+            End If
+        End If
+        End If
+        If Trim(Sheets(sheetName).Cells(rowNo, "D").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$H$2:$H$45")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "D").value), LookIn:=xlValues, LookAt:=xlWhole)
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "D", EM14
+                    End If
+            End With
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "G").value) <> vbNullString Then
+        If Not isFY2024OrLater Then
+            With Sheets("Master").Range("=Master!$B$2:$B$3")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "G").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "G", EM14
+                    End If
+            End With
+        End If
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "H").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$C$2:$C$14")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "H").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "H", EM14
+                    End If
+            End With
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "M").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$D$2:$D$3")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "M").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "M", EM14
+                    End If
+            End With
+        End If
+       ' If Trim(Sheets(sheetName).Cells(rowNo, "B").value) <> vbNullString Then
+       '     With Sheets("Master").Range("=Master!$J$2:$J$22169")
+       '        Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "B").value), LookIn:=xlValues, LookAt:=xlWhole)
+       '            If C Is Nothing Then
+       '                 Common_Module.display_error sheetName, rowNo, "B", EM15
+       '             End If
+       '     End With
+       ' End If'
+f:
+        rowNo = rowNo + 1
+    Loop
+    Sheets(sheetName).Protect Password:="pass", UserInterFaceOnly:=True
+    Application.ScreenUpdating = True
+    Application.EnableEvents = True
+ 
+End Function
+Public Function Validate_T18()
+    validate = True
+    Application.ScreenUpdating = False
+    Application.EnableEvents = False
+    'On Error Resume Next
+    Dim length1 As Integer
+    Dim rowNo As Integer
+    Dim last_row As Integer
+    Dim col As Integer
+    Dim igst, cgst, sgst, value As Double
+    Dim tflag, gst As Boolean
+    Dim duplicate As New Scripting.Dictionary
+    Dim duplicate1 As New Scripting.Dictionary
+    Dim sheetName As String
+    'Dim No As Integer: No = 6
+    Dim krow As Integer
+    date1 = True
+    gst = True
+    tflag = True
+    validate = True
+    rowNo = start_row_t18
+    end_row_t18 = Common_Module.getLastRowt18 - 1
+    
+    sheetName = table18_name
+    Sheets(sheetName).Unprotect "pass"
+    'Clears all the previous errors and comments in the sheet
+    
+    Sheets(sheetName).Range("N6:O" & CStr(max_row_t17)).value = ""
+    Sheets(sheetName).Range("B6:M" & CStr(max_row_t17)).Interior.Color = xlNone
+    Sheets(sheetName).Range("B6:M" & CStr(max_row_t17)).ClearComments
+    
+    If isFY2024OrLater Then
+         Sheets(sheetName).Range("G6:G20006").Interior.Color = RGB(217, 217, 217)
+    Else
+        Sheets(sheetName).Range("G6:G20006").Interior.Color = xlNone
+    End If
+    'Checks if datas are proper in home sheet
+    If Not (validate_home) Then
+      Worksheets("Home").Select
+      MsgBox "Please enter Mandatory fields in Home Page to validate the sheet."
+      Application.ScreenUpdating = True
+      Application.EnableEvents = True
+      Exit Function
+    End If
+    Do Until rowNo > end_row_t18
+'        gst = True
+'        date1 = True
+'        tflag = True
+         
+        
+        
+        
+         
+        
+        For col = 9 To 12
+              
+              If Sheets(sheetName).Cells(rowNo, col) = vbNullString Then
+                  
+                  Sheets(sheetName).Cells(rowNo, col) = 0
+             
+              End If
+          Next
+        
+'        'Application.EnableEvents = True
+'
+'        'Check:If both GSTIN and VAT field are left empty.
+'        If Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) = vbNullString Then
+'            CommonUtil.displayError sheetName, rowNo, 2, Error_M4
+'            CommonUtil.displayError sheetName, rowNo, 3, Error_M4
+'            validateInvA = False
+'        ElseIf Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) = vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) <> vbNullString Then
+'                gst = False
+'        End If
+        
+'        'Check:If both GSTIN and VAT field is entered
+'        If Trim(Sheets("Invoice_Available").Cells(rowNo, 2).value & vbNullString) <> vbNullString And Trim(Sheets("Invoice_Available").Cells(rowNo, 3).value & vbNullString) <> vbNullString Then
+'            CommonUtil.displayError sheetName, rowNo, 2, Error_M5
+'            CommonUtil.displayError sheetName, rowNo, 3, Error_M5
+'            validateT17 = False
+'            'gst = False
+'        End If
+        
+        'Mandatory field checks
+        'For col = 2 To 13
+        '    If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+        '        Common_Module.display_error sheetName, rowNo, col, EM2
+                'validate = False
+        '    End If
+        'Next
+        
+        'Mandatory field checks
+        'UQC and quantity not Mandatory for HSN starting from 99 in table 18|| CR-16075 - GSTR9 ||Implementation
+       For col = 2 To 13
+            If isFY2024OrLater And col <> 7 Then
+            If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                    'validate = False
+                ElseIf col <> 4 And col <> 5 Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                End If
+            End If
+            End If
+        Next
+        
+         For col = 2 To 13
+            If Not isFY2024OrLater Then
+            If col <> 3 And Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                    'validate = False
+                ElseIf col <> 4 And col <> 5 Then
+                    Common_Module.display_error sheetName, rowNo, col, EM2
+                End If
+            End If
+            End If
+        Next
+        For col = 4 To 5
+            If Trim(Sheets(sheetName).Cells(rowNo, 2).value) Like "99*" Then
+                If Not Trim(Sheets(sheetName).Cells(rowNo, col).value & vbNullString) = vbNullString Then
+                    Common_Module.display_error sheetName, rowNo, col, "This field should be left blank as HSN code starts with 99."
+                End If
+            End If
+        Next
+        validate1 = Common_Module.Negative_Amt(rowNo, "F", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "I", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "J", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "K", sheetName)
+        validate1 = Common_Module.Negative_Amt(rowNo, "E", sheetName)
+        If validate1 = False Then
+            GoTo k
+        End If
+        
+        igst = Application.Round(Sheets(sheetName).Cells(rowNo, 9).value, 2)
+        cgst = Application.Round(Sheets(sheetName).Cells(rowNo, 10).value, 2)
+        sgst = Application.Round(Sheets(sheetName).Cells(rowNo, 11).value, 2)
+        
+        
+        If cgst <> sgst Then
+            Common_Module.display_error sheetName, rowNo, 10, EM18
+            Common_Module.display_error sheetName, rowNo, 11, EM18
+            GoTo q
+        End If
+        value = Round((igst + cgst + sgst) - Application.Round((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value) / 100, 2), 2)
+        value_one = Round((igst + cgst + sgst) - Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value) / 100) * 0.65, 2), 2)
+        
+        If Not isFY2024OrLater Then
+        If Sheets(sheetName).Cells(rowNo, "G").value = "No" And (igst + cgst + sgst) <> Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100, 2) And Not (value >= -ROUNDINGDIFF And value <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        ElseIf Sheets(sheetName).Cells(rowNo, "G").value = "Yes" And (igst + cgst + sgst) <> Application.Round((((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100) * 0.65, 2) And Not (value_one >= -ROUNDINGDIFF And value_one <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        End If
+        End If
+        
+        If isFY2024OrLater Then
+          If (igst + cgst + sgst) <> Application.Round(((Sheets(sheetName).Cells(rowNo, 8).value) * (Sheets(sheetName).Cells(rowNo, 6).value)) / 100, 2) And Not (value >= -ROUNDINGDIFF And value <= ROUNDINGDIFF) Then
+            Common_Module.display_error sheetName, rowNo, 9, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 10, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+            Common_Module.display_error sheetName, rowNo, 11, EMROUNINDDIFF1 & ROUNDINGDIFF & EMROUNINDDIFF2
+        End If
+        End If
+q:
+        
+      If Not isFY2024OrLater Then
+        If Sheets(sheetName).Cells(rowNo, 2) <> vbNullString And Sheets(sheetName).Cells(rowNo, 4) <> vbNullString And Sheets(sheetName).Cells(rowNo, 7) <> vbNullString And Sheets(sheetName).Cells(rowNo, 8) <> vbNullString Then
+            Debug.Print rowNo
+            key = Sheets(sheetName).Cells(rowNo, 2).value & "_" & Sheets(sheetName).Cells(rowNo, 4).value & Sheets(sheetName).Cells(rowNo, 7).value & "_" & Sheets(sheetName).Cells(rowNo, 8).value
+            If duplicate.Exists(key) Then
+                Common_Module.display_error sheetName, rowNo, 2, EM10
+                Common_Module.display_error sheetName, rowNo, 4, EM10
+                Common_Module.display_error sheetName, rowNo, 7, EM10
+                Common_Module.display_error sheetName, rowNo, 8, EM10
+            Else
+                duplicate.Add key, iCntr
+            End If
+        End If
+        End If
+        
+        If isFY2024OrLater Then
+         If Sheets(sheetName).Cells(rowNo, 2) <> vbNullString And Sheets(sheetName).Cells(rowNo, 4) <> vbNullString And Sheets(sheetName).Cells(rowNo, 8) <> vbNullString Then
+            Debug.Print rowNo
+            key = Sheets(sheetName).Cells(rowNo, 2).value & "_" & Sheets(sheetName).Cells(rowNo, 4).value & "_" & Sheets(sheetName).Cells(rowNo, 8).value
+            If duplicate.Exists(key) Then
+                Common_Module.display_error sheetName, rowNo, 2, EM21
+                Common_Module.display_error sheetName, rowNo, 4, EM21
+                Common_Module.display_error sheetName, rowNo, 8, EM21
+            Else
+                duplicate.Add key, iCntr
+            End If
+        End If
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "D").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$H$2:$H$45")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "D").value), LookIn:=xlValues, LookAt:=xlWhole)
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "D", EM14
+                    End If
+            End With
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "G").value) <> vbNullString Then
+            If Not isFY2024OrLater Then
+            With Sheets("Master").Range("=Master!$B$2:$B$3")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "G").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "G", EM14
+                    End If
+            End With
+        End If
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "H").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$C$2:$C$14")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "H").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "H", EM14
+                    End If
+            End With
+        End If
+        
+        If Trim(Sheets(sheetName).Cells(rowNo, "M").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$D$2:$D$3")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "M").value))
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "M", EM14
+                    End If
+            End With
+        End If
+        If Trim(Sheets(sheetName).Cells(rowNo, "B").value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$J$2:$J$22617")
+               Set C = .Find(What:=(Sheets(sheetName).Cells(rowNo, "B").value), LookIn:=xlValues, LookAt:=xlWhole)
+                    If C Is Nothing Then
+                        Common_Module.display_error sheetName, rowNo, "B", EM15
+                    End If
+            End With
+        End If
+k:
+        rowNo = rowNo + 1
+    Loop
+    Sheets(sheetName).Protect Password:="pass", UserInterFaceOnly:=True
+    Application.ScreenUpdating = True
+    Application.EnableEvents = True
+
+End Function
+Public Function validate_home() As Boolean
+        On Error Resume Next
+        validate_home = True
+        If home_sheet = "" Then
+           Variable_Initialize.initiali
+        End If
+        Sheets(home_sheet).Unprotect "pass"
+        Sheets(home_sheet).Cells(start_row_home, fixed_col_home).Interior.ColorIndex = 0
+        Sheets(home_sheet).Cells(start_row_home, fixed_col_home).ClearComments
+        Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).Interior.ColorIndex = 0
+        Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).ClearComments
+        Sheets(home_sheet).Protect Password:="pass", UserInterFaceOnly:=True
+        If Trim(Sheets(home_sheet).Cells(start_row_home, fixed_col_home).value & vbNullString) = vbNullString Then
+            Sheets(home_sheet).Unprotect "pass"
+            Sheets(home_sheet).Cells(start_row_home, fixed_col_home).Interior.ColorIndex = 3
+            Sheets(home_sheet).Cells(start_row_home, fixed_col_home).AddComment EM2
+            Sheets(home_sheet).Protect Password:="pass", UserInterFaceOnly:=True
+            validate_home = False
+        End If
+        
+        If Trim(Sheets(home_sheet).Cells(start_row_home, fixed_col_home).value & vbNullString) <> vbNullString And Not Common_Module.matchRegex(Trim(Sheets(home_sheet).Cells(start_row_home, fixed_col_home).value), GSTIN_REGEX_HOME) Then
+            Sheets(home_sheet).Unprotect "pass"
+            Sheets(home_sheet).Cells(start_row_home, fixed_col_home).Interior.ColorIndex = 3
+            Sheets(home_sheet).Cells(start_row_home, fixed_col_home).AddComment EM3
+            Sheets(home_sheet).Protect Password:="pass", UserInterFaceOnly:=True
+            validate_home = False
+        End If
+    
+        If Trim(Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).value & vbNullString) = vbNullString Then
+            Sheets(home_sheet).Unprotect "pass"
+            Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).Interior.ColorIndex = 3
+            Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).AddComment EM2
+            Sheets(home_sheet).Protect Password:="pass", UserInterFaceOnly:=True
+            validate_home = False
+        End If
+         If Trim(Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).value) <> vbNullString Then
+            With Sheets("Master").Range("=Master!$A$2:$A$10")
+               Set C = .Find(What:=(Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).value))
+                    If C Is Nothing Then
+                        Sheets(home_sheet).Unprotect "pass"
+                        Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).Interior.ColorIndex = 3
+                        Sheets(home_sheet).Cells(start_row_home, Chr(Asc(fixed_col_home) + 2)).AddComment EM14
+                        Sheets(home_sheet).Protect Password:="pass", UserInterFaceOnly:=True
+                    End If
+            End With
+        End If
+
+End Function

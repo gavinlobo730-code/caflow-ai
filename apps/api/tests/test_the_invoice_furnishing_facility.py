@@ -167,7 +167,10 @@ def test_nothing_is_named_that_the_builder_cannot_emit():
     as a real absence and sends the CA looking for it."""
     emitted = _sections_build_gstr1_can_emit()
     assert set(iff.SECTIONS_NOT_IN_IFF) <= emitted
-    assert set(iff.SECTIONS_IN_IFF) <= emitted
+    assert set(iff.SECTIONS_IN_IFF) - set(iff.AMENDMENT_SECTIONS_IN_IFF) <= emitted
+    # The amendment sections are the amendments module's own (POST-A-601), keyed on the names it groups under.
+    from domain.gst import amendments
+    assert set(iff.AMENDMENT_SECTIONS_IN_IFF) <= set(amendments.SECTION_TABLE)
 
 
 def test_the_registered_person_test_is_not_restated_here():
@@ -245,8 +248,31 @@ def test_an_sez_supply_with_no_recipient_gstin_is_named():
     assert any(n.get("reference_no") == "INV/9" for n in built.not_carried)
 
 
-def test_amendments_are_named_rather_than_emitted():
-    built = iff.build_iff(_ONE_OF_EVERYTHING, GSTIN, PERIOD, month_in_quarter=1)
-    assert "b2ba" not in built.payload and "cdnra" not in built.payload
-    assert any("Amendments" in n for n in built.notes)
-    assert "has not been verified against the portal" in iff.AMENDMENTS_NOT_BUILT
+def test_amendments_are_carried_in_tables_9a_and_9c_and_count_toward_the_limit():
+    """POST-A-601: the portal's IFF FAQ (Q10) and user manual (4.3) list Table 9A and 9C as facility tables. The
+    facility carries the outstanding corrections' b2ba and cdnra sections as given, and nothing else of them."""
+    plain = iff.build_iff(_ONE_OF_EVERYTHING, GSTIN, PERIOD, month_in_quarter=1)
+    assert "b2ba" not in plain.payload and "cdnra" not in plain.payload
+    sections = {
+        "b2ba": [{"ctin": "27AAACI1195H1ZT", "inv": [{"inum": "INV/1", "val": 11800.00}]}],
+        "cdnra": [{"ctin": "27AAACI1195H1ZT", "nt": [{"nt_num": "CN/1", "val": 1180.00}, {"nt_num": "CN/2", "val": "x"}]}],
+        "b2cla": [{"pos": "29", "inv": [{"inum": "INV/2", "val": 300000.00}]}],
+    }
+    built = iff.build_iff(_ONE_OF_EVERYTHING, GSTIN, PERIOD, month_in_quarter=1, amendment_sections=sections)
+    assert built.payload["b2ba"] == sections["b2ba"] and built.payload["cdnra"] == sections["cdnra"]
+    assert "b2cla" not in built.payload, "a correction to an unregistered supply is not the facility's"
+    assert built.cumulative_value_paise == plain.cumulative_value_paise + 11800_00 + 1180_00
+    assert built.document_count == plain.document_count + 3
+    assert built.summary["counts"]["amended_b2b"] == 1 and built.summary["counts"]["amended_notes"] == 2
+    assert iff.AMENDMENTS_CARRIED in built.notes and "Table 9A" in iff.AMENDMENTS_CARRIED
+    assert iff.AMENDMENT_SECTIONS_IN_IFF == ("b2ba", "cdnra")
+
+
+def test_the_service_hands_the_facility_the_corrections_the_quarterly_return_would_declare():
+    """The rows come from the one function that gathers outstanding corrections, filtered to Tables 9A and 9C, and only
+    for a month the facility reaches (POST-A-601)."""
+    src = (pathlib.Path(__file__).resolve().parents[1] / "services" / "gst_return_service.py").read_text(encoding="utf-8")
+    body = src[src.index("amendment_sections: dict = {}"):src.index("amendment_sections=amendment_sections)") + 40]
+    assert "if iff.month_has_iff(position):" in body
+    assert "outstanding_amendments(db, firm_id, client_id, period, gstin=gstin)" in body
+    assert "if k in iff.AMENDMENT_SECTIONS_IN_IFF" in body
