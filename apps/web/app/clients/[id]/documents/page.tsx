@@ -5,6 +5,7 @@ import { UploadProgress } from "@/components/ui/upload-progress";
 import type { UploadProgress as BytesSent } from "@/lib/api/uploadWithProgress";
 import { useEffect, useRef, useState } from "react";
 import { Upload, Download, Trash2, FolderOpen } from "lucide-react";
+import { AcceptanceDialog } from "@/components/documents/AcceptanceDialog";
 import { Modal } from "@/components/ui/modal";
 import { Card } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/skeleton";
@@ -57,6 +58,9 @@ function formatFileSize(bytes: number | null): string {
 export default function DocumentsPage() {
   // Deleting a document asks `document` `delete`, a Partner's alone; Delete was drawn to every member, who was refused (POST-A-455).
   const mayDeleteDocument = usePermissions().can("document", "delete");
+  // Asking a client to accept a stored PDF from a link (POST-A-202) is a document write.
+  const mayAskAcceptance = usePermissions().can("document", "write");
+  const [acceptanceFor, setAcceptanceFor] = useState<ClientDocument | null>(null);
   // A timeline event records WHEN SOMETHING HAPPENED, so its financial year is
   // the one we are actually in. It used to be whatever year the client header
   // was set to, which meant browsing back to FY 2024-25 and then marking a
@@ -304,6 +308,11 @@ export default function DocumentsPage() {
                           >
                             <Download size={12} /> Download
                           </button>
+                          {(doc.mime_type === "application/pdf" || doc.file_name.toLowerCase().endsWith(".pdf")) && (
+                            <button onClick={() => setAcceptanceFor(doc)} className="flex items-center gap-1 text-xs text-link hover:underline">
+                              Client acceptance
+                            </button>
+                          )}
                           {versionCount > 1 && (
                             <button
                               onClick={() => handleViewVersionHistory(docLabel(doc))}
@@ -430,6 +439,9 @@ export default function DocumentsPage() {
             ))}
           </div>
         </Modal>
+      )}
+      {acceptanceFor && (
+        <AcceptanceDialog document={acceptanceFor} mayWrite={mayAskAcceptance} onClose={() => setAcceptanceFor(null)} />
       )}
     </div>
   );

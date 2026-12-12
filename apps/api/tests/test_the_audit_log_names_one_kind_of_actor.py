@@ -93,7 +93,7 @@ ACTOR_ARRIVES_AS_A_PARAMETER = {
 #: a client's signature to a member of the firm.
 #: Public links a client answers without signing in: an engagement letter, a fee proposal (POST-A-201) and a stored document (POST-A-202).
 #: Nobody signed in made the answer, so no auth id is claimed; the channel and the address are kept beside it.
-NO_ACTOR = {"routers/engagement_sign_public.py", "routers/proposal_public.py"}
+NO_ACTOR = {"routers/engagement_sign_public.py", "routers/proposal_public.py", "routers/document_acceptance.py"}
 
 
 def _modules():

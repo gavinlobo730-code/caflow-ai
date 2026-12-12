@@ -106,6 +106,7 @@ routers/service_catalogue.py | _default_opening_balance_date | clients | read | 
 routers/service_catalogue.py | _resolve_opening_balance_date | call:_default_opening_balance_date | read | 1 | helper-of-allowlisted-call | chain=d3119c287e
 routers/service_catalogue.py | bulk_create_services | call:_resolve_opening_balance_date | read | 1 | gated-in-function | gate=_assert_batch_scope chain=8b7decfa31
 routers/service_catalogue.py | bulk_create_services | clients | read | 1 | gated-in-function | gate=_assert_batch_scope chain=24a0964c4e
+services/document_acceptance_service.py | by_token | document_acceptance_requests | read | 1 | bearer-token | token=token_hash chain=7a817cb16b
 services/email_events_service.py | _mark_deliveries_bounced | customer_statement_deliveries | update | 1 | provider-callback | signature=process chain=1b3a888eaa
 services/email_events_service.py | _mark_deliveries_bounced | invoice_deliveries | update | 1 | provider-callback | signature=process chain=63eb199cf0
 services/email_events_service.py | handle | call:_mark_deliveries_bounced | update | 1 | provider-callback | signature=process chain=6e10c389dc

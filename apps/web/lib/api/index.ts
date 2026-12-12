@@ -391,6 +391,21 @@ export interface PayrollLeaveLedger {
 }
 
 /** One row of `GET /api/client-documents`: `client_documents` as the server serves it (no `firm_id`). */
+/** One acceptance request for a stored document (POST-A-202), as the server answers it (never its token). */
+export interface DocumentAcceptanceRequest {
+  id: string;
+  status: "sent" | "accepted" | "declined" | "withdrawn";
+  recipient_name: string;
+  expires_on: string;
+  expired?: boolean;
+  viewed_at: string | null;
+  accepted_by_name: string | null;
+  accepted_at: string | null;
+  declined_at: string | null;
+  declined_reason: string | null;
+  created_at: string;
+}
+
 export interface ClientDocumentRow {
   id: string;
   client_id: string;
@@ -5705,6 +5720,18 @@ export const api = {
   },
   /** A client's documents: the vault, the Documents tab and the files shared to the portal (`/api/client-documents`).
    *  The server stores the file, names it, bounds it and writes the record; the browser holds neither the bucket nor the table. */
+  /** A client accepts a stored PDF from a link (POST-A-202): ask (the link is shown once), list, withdraw, the signed copy. */
+  documentAcceptance: {
+    ask: (documentId: string, body: { recipient_name: string; days: number }) =>
+      request<ApiResp<{ request: DocumentAcceptanceRequest; link: string | null; note: string }>>(
+        `/api/document-acceptance/documents/${encodeURIComponent(documentId)}`, { method: "POST", body: JSON.stringify(body) }),
+    list: (documentId: string) =>
+      request<ApiResp<{ requests: DocumentAcceptanceRequest[] }>>(`/api/document-acceptance/documents/${encodeURIComponent(documentId)}`),
+    withdraw: (requestId: string) =>
+      request<ApiResp<DocumentAcceptanceRequest>>(`/api/document-acceptance/${encodeURIComponent(requestId)}/withdraw`, { method: "POST" }),
+    signedCopy: (requestId: string) =>
+      request<ApiResp<{ url: string | null }>>(`/api/document-acceptance/${encodeURIComponent(requestId)}/signed-copy`),
+  },
   clientDocuments: {
     /** Newest first. `withLinks` signs a link for every document in one request (the vault shows them all). */
     list: (clientId: string, withLinks = false) =>

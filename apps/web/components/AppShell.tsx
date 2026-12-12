@@ -71,6 +71,8 @@ const NO_SHELL_PREFIXES = [
   "/portal",
   "/sign",
   "/proposal",
+  // The public document acceptance page (POST-A-202): a client accepts a stored document from a link, no login.
+  "/accept",
 ];
 
 const NO_SHELL_EXACT = ["/onboarding"];
