@@ -139,6 +139,10 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         # module and the router for write markers, so this claim is enforced,
         # not just asserted.
         "/api/filing-demo/{flow}/preview",
+        # CGST Rule 42's two workings (POST-B-093): POST because the body carries the T to T4 the CA declares for three heads; each
+        # computes and writes nothing (no table is named in either route, which test_rule_42_apportions_common_input_credit.py drives).
+        "/api/gst-workspace/itc/rule-42",
+        "/api/gst-workspace/itc/rule-42/year",
         "/api/banking/reconciliations/{recon_id}/preview",
         "/api/banking/transactions/{txn_id}/posting-preview",
         # The AS 11 revaluation preview. POST because the closing rates are a

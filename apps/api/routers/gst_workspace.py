@@ -497,6 +497,7 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
 from services.filing_demo.common import filing_simulation_enabled  # noqa: E402,F401
 from models.fy import FYLabel
 from models.gst_from_books import FromBooksRequest, GSTR1FromBooksRequest  # noqa: E402
+from models.gst_rule_42 import Rule42Declared, Rule42PeriodIn, Rule42YearIn  # noqa: E402
 # The from-books builds themselves, called by the build-and-keep doors so the figures kept are that endpoint's own,
 # refusals included, and not a copy of its glue (POST-A-619). On tests/fixtures/upward_imports.txt with that reason.
 import routers.gst as _from_books  # noqa: E402
@@ -2538,6 +2539,85 @@ def rule43_capital_goods(
             turnover=override))
     except Rule43Error as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+@router.post("/itc/rule-42")
+def rule42_inputs(body: "Rule42PeriodIn", current_user: dict = Depends(rbac("gst", "read"))):
+    """The common credit on inputs and input services attributable to exempt supplies and to non-business use, for one period, head by
+    head (CGST Rule 42(1), POST-B-093). D1 + D2 is the reversal for GSTR-3B Table 4(B)(1).
+
+    T to T4 are the registered person's own determination (Rule 42(1)(g)), sent in the body; E and F are read off the same posted
+    documents that build GSTR-3B Table 3.1, as for Rule 43, unless the second proviso to 42(1)(i) applies, when the caller sends the last
+    period's. A POST because it carries those figures; it writes nothing.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. This computes a working. It posts no journal, writes no register row and files nothing:
+    # D1 + D2 reaches Table 4(B)(1) only when the CA raises the reversal and registers it with ground 'rule_42'.
+    """
+    from domain.gst import rule_42
+    assert_client_access(current_user, body.client_id)
+    sent = (body.exempt_turnover_paise is not None) or (body.total_turnover_paise is not None)
+    if sent and (body.exempt_turnover_paise is None or body.total_turnover_paise is None):
+        raise HTTPException(status_code=422, detail="Send both exempt_turnover_paise and total_turnover_paise, or neither. One alone is "
+                                                    "not a turnover fraction.")
+    if sent:
+        e_paise, f_paise, source = int(body.exempt_turnover_paise), int(body.total_turnover_paise), "supplied"
+    elif _USE_MOCK:
+        raise HTTPException(status_code=503, detail="No database is configured, so the period's turnover cannot be read. Send E and F.")
+    else:
+        from core.supabase_client import get_supabase
+        from services import gst_return_service
+        book = gst_return_service.outward_turnover(get_supabase(), current_user["firm_id"], body.client_id, body.period)
+        e_paise, f_paise, source = int(book["exempt_paise"]), int(book["total_paise"]), "books"
+    try:
+        w = rule_42.compute(_rule42_declared(body.declared), exempt_paise=e_paise, total_turnover_paise=f_paise,
+                            non_business_common=body.non_business_common)
+    except rule_42.Rule42Error as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return api_response(True, {
+        "period": body.period, "heads": {h: vars(x) for h, x in w.heads.items()},
+        "exempt_turnover_paise": w.exempt_paise, "total_turnover_paise": w.total_turnover_paise, "turnover_source": source,
+        "non_business_common": w.non_business_common, "reversal_total_paise": w.reversal_total_paise, "caveats": w.caveats,
+        "how_to_declare": ("Reverse D1 + D2 of each head in GSTR-3B Table 4(B)(1) (or through DRC-03), and register the reversal with "
+                           "ground 'rule_42' so the return counts it."),
+        "ca_review_required": True,
+    })
+
+
+@router.post("/itc/rule-42/year")
+def rule42_true_up(body: "Rule42YearIn", current_user: dict = Depends(rbac("gst", "read"))):
+    """The annual true-up of Rule 42 (Rule 42(2), POST-B-093): the year's final D1 + D2 against what was reversed month by month. A
+    further reversal is made by the September return after the year, with section 50(1) interest from 1 April of the next year to the
+    date of payment; a shortfall is claimed back as credit by the same return. Writes nothing.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT.
+    """
+    from datetime import date as _date
+    from domain.gst import late_filing, rule_42
+    assert_client_access(current_user, body.client_id)
+    try:
+        final = rule_42.compute(_rule42_declared(body.declared), exempt_paise=body.exempt_turnover_paise,
+                                total_turnover_paise=body.total_turnover_paise, non_business_common=body.non_business_common)
+        result = rule_42.true_up(final, {"igst": body.reversed_igst_paise, "cgst": body.reversed_cgst_paise,
+                                         "sgst": body.reversed_sgst_paise})
+    except rule_42.Rule42Error as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    fy_end = _date(int(str(body.financial_year)[:4]) + 1, 3, 31)
+    paid_on = _date.fromisoformat(str(body.paid_on)[:10]) if body.paid_on else ist_today()
+    further = sum(t.further_reversal_paise for t in result.values())
+    interest = late_filing.interest_on_rule_42_true_up(further_reversal_paise=further, financial_year_end=fy_end, paid_on=paid_on)
+    return api_response(True, {
+        "financial_year": str(body.financial_year), "heads": {h: vars(t) for h, t in result.items()},
+        "further_reversal_paise": further, "credit_back_paise": sum(t.credit_back_paise for t in result.values()),
+        "interest": interest.as_dict(), "interest_to": paid_on.isoformat(),
+        "by_return": f"the return for September {fy_end.year}",
+        "caveats": final.caveats, "ca_review_required": True,
+    })
+
+
+def _rule42_declared(d: "Rule42Declared") -> dict:
+    from domain.gst import rule_42
+    return {h: rule_42.Declared(t=x.t, t1=x.t1, t2=x.t2, t3=x.t3, t4=x.t4)
+            for h, x in (("igst", d.igst), ("cgst", d.cgst), ("sgst", d.sgst))}
 
 
 @router.get("/itc/rule37")

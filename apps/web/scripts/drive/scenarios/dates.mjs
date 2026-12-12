@@ -1390,6 +1390,26 @@ export async function openGstr3bMarkFiled(env) {
   stub.forgetWrites();
 }
 
+/** GST > GSTR-3B computed for a client and period, the Rule 42 working on its year-end true-up with every amount typed as nil, so only
+ *  "Paid on" is left (POST-B-093). The true-up itself is refused by the stub: the row is about the date the request carries. */
+export async function openRule42TrueUp(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "approve", "compute"] } }) });
+  stub.setTable("clients", [{ ...CLIENT_ROW, name: CLIENT_ROW.client_name, gstin: GSTIN_OF_THE_CLIENT }]);
+  stub.route({ method: "POST", re: /api\/(gst\/gstr3b\/from-books|gst-workspace\/gstr3b\/build)$/, reply: (_req, raw) => ok({ ...GST_ANSWERS.gstr3b_from_books,
+    period: JSON.parse(raw).period, gstin: GSTIN_OF_THE_CLIENT, payload: { ...GST_ANSWERS.gstr3b_from_books.payload, gstin: GSTIN_OF_THE_CLIENT, ret_period: JSON.parse(raw).period } }) });
+  stub.route({ method: "GET", re: /gst-workspace\/itc\/rule/, ...refuse("The ITC working is not worked in this drive.") });
+  stub.route({ method: "POST", re: /gst-workspace\/itc\/rule-42\/year$/, ...refuse("The Rule 42 true-up is not worked in this drive.") });
+  await page.goto(`${env.base}/gst/gstr3b/`, { waitUntil: "networkidle" });
+  await pick(page, page.locator('button[aria-label="Client"]'), "Acme Traders Pvt Ltd");
+  await page.getByRole("button", { name: "Compute GSTR-3B", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Rule 42 working" });
+  await panel.getByRole("button", { name: /^Year-end true-up, / }).click();
+  for (const input of await panel.locator("input[inputmode=decimal]").all()) await input.fill("0");
+  await stub.quiet();
+  stub.forgetWrites();
+}
+
 /** A client's GST page (compliance) on its GSTR-1 or GSTR-3B tab with one approved return, "Mark as filed" open: the dialog that records a filing and locks the period. */
 function openClientGstFiling(tab, { second = false } = {}) {
   const [label, route, id] = tab === "gstr1" ? ["GSTR-1", "gstr1", "g1-1"] : ["GSTR-3B", "gstr3b", "g3-1"];
@@ -2446,6 +2466,12 @@ const EDITORS = [
       { box: (p) => p.locator("#itc04-challan-date"), label: "Job worker's challan date", key: "job_worker_challan_date", full: "10/09/2026", iso: "2026-09-10" },
     ],
     save: (p) => p.getByRole("button", { name: "Record this lot", exact: true }), write: /sales-cycle\/challans\/ch-1\/returns$/,
+  },
+  {
+    id: "rule42-true-up-paid-on", title: "GST > GSTR-3B > Rule 42, year-end true-up: the day the reversal is paid, for the interest (optional)",
+    open: openRule42TrueUp,
+    fields: [{ box: (p) => p.locator("#rule42-paid-on"), label: "Paid on", key: "paid_on", full: "05/10/2026", iso: "2026-10-05" }],
+    save: (p) => p.getByRole("button", { name: "Work out the true-up", exact: true }), write: /gst-workspace\/itc\/rule-42\/year$/,
   },
   {
     id: "itr-mark-filed", shortForm: "15/01/2026", title: "Income Tax > ITR tracker: the date a return was filed (Mark ITR as Filed)", open: openItrTracker("single"), cleared: "Filing date is required",

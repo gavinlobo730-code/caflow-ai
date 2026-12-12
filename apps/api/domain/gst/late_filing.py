@@ -346,6 +346,23 @@ def interest_on_rule_37_reversal(
     )
 
 
+def interest_on_rule_42_true_up(*, further_reversal_paise: int, financial_year_end: date, paid_on: date) -> InterestCharge:
+    """Section 50(1) on the further reversal Rule 42(2)(a) asks for after the year (POST-B-093).
+
+    The rule states the period itself, unlike Rule 37 after its substitution: interest at the rate in section 50(1) "for the period
+    starting from the first day of April of the succeeding financial year till the date of payment". So the days are counted from the day
+    after `financial_year_end` (31 March) to `paid_on`, the same count `days_late` makes from a due date. Read from the CGST Rules as
+    consolidated to 26-12-2022 (`docs/compliance/sources/gst-notifications/`); the 18% is Notification 13/2017-Central Tax, as for every
+    other section 50(1) charge in this module.
+    """
+    return _charge(
+        section="50(1)", base_paise=further_reversal_paise, rate_bps=SECTION_50_1_RATE_BPS,
+        days=days_late(financial_year_end, paid_on), caveats=[],
+        basis=("Section 50(1) at 18% per annum (Notification 13/2017-Central Tax), on the further reversal CGST Rule 42(2)(a) requires, "
+               "from 1 April of the next financial year to the date of payment."),
+    )
+
+
 def interest_on_wrongly_availed_credit(
     *,
     utilised_on: Optional[date],
