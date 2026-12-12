@@ -309,10 +309,11 @@ def test_the_tables_owner_can_still_maintain_it(db):
 
 
 @_NEEDS_PG
-def test_a_signed_in_staff_member_still_pins_and_still_cannot_rewrite_or_delete(db):
-    """The existing grant (migration 494) is untouched: the privilege refuses first, the trigger is the second lock."""
+def test_a_signed_in_staff_member_no_longer_pins_and_still_cannot_rewrite_or_delete(db):
+    """Since migration 823 (POST-A-619) the pin goes through the API, which writes on its privileged client, and the column grant
+    migration 494 left is gone: the privilege refuses every write first, and the trigger stays as the second lock."""
     pinned = _as_manager(db, f"UPDATE client_timeline_events SET is_pinned = true WHERE id = '{EVENT}';")
-    assert pinned.returncode == 0, pinned.stderr
+    assert pinned.returncode != 0 and "permission denied" in pinned.stderr, pinned.stderr
     rewrite = _as_manager(db, f"UPDATE client_timeline_events SET title = 'x' WHERE id = '{EVENT}';")
     assert rewrite.returncode != 0 and "permission denied" in rewrite.stderr
     delete = _as_manager(db, f"DELETE FROM client_timeline_events WHERE id = '{EVENT}';")
