@@ -98,6 +98,18 @@ def validate_gstin(gstin: str) -> str:
     return gstin
 
 
+def _state_code_or_refuse(v: Optional[str]) -> Optional[str]:
+    """A client's registration state, refused when it is not a state this product holds (core.validators); blank is
+    not recorded."""
+    if v is None or not str(v).strip():
+        return None
+    from core.validators import validate_state_code
+    problem = validate_state_code(str(v).strip())
+    if problem:
+        raise ValueError(problem)
+    return str(v).strip()
+
+
 class ClientCreate(BaseModel):
     client_name: str
     entity_type: EntityType
@@ -130,11 +142,20 @@ class ClientCreate(BaseModel):
     status: ClientStatus = ClientStatus.ACTIVE
     is_test: bool = False
     notes: Optional[str] = None
+    # The client form sends both (POST-A-619): the address on the return's deductor block and GSTR-1 Table 11's switch
+    # (CGST s.13(2)). Not stated is omitted, so the column's own default stands (routers/clients._new_client_row).
+    address_line1: Optional[str] = None
+    gst_advance_tax_applicable: Optional[bool] = None
 
     @field_validator("pan")
     @classmethod
     def pan_must_be_valid(cls, v: str) -> str:
         return validate_pan(v.upper())
+
+    @field_validator("state_code")
+    @classmethod
+    def state_code_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
+        return _state_code_or_refuse(v)
 
     @field_validator("gstin")
     @classmethod
@@ -182,8 +203,18 @@ class PracticeIdentityUpdate(BaseModel):
 
 
 class ClientUpdate(BaseModel):
+    """An edit of a client (PATCH /api/clients/{id}). Only the fields SENT are changed, and a clearable field sent as
+    null or "" is cleared (POST-A-619 moved the client form onto this door: it used to write the row over PostgREST,
+    and a box emptied over a recorded date has to take the date away). The firm's own practice client keeps its tax
+    identity on its own door (`PracticeIdentityUpdate`), which the route enforces."""
     client_name: Optional[str] = None
     entity_type: Optional[EntityType] = None
+    # A mistyped PAN, GSTIN or state is corrected here, checked as on a create (IT Act s.139A; CGST s.25 with the
+    # check digit); the edit is in the audit log with the value it replaced.
+    pan: Optional[str] = None
+    gstin: Optional[str] = None
+    state_code: Optional[str] = None
+    address_line1: Optional[str] = None
     mobile: Optional[str] = None
     email: Optional[str] = None
     address_line1: Optional[str] = None
@@ -213,3 +244,22 @@ class ClientUpdate(BaseModel):
     status: Optional[ClientStatus] = None
     is_test: Optional[bool] = None
     notes: Optional[str] = None
+
+    @field_validator("pan")
+    @classmethod
+    def pan_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return v
+        if not v.strip():
+            raise ValueError("PAN is required. IT Act s.139A — e.g. AABCU9603R.")
+        return validate_pan(v.strip().upper())
+
+    @field_validator("gstin")
+    @classmethod
+    def gstin_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
+        return validate_gstin(v.strip().upper()) if v and v.strip() else None
+
+    @field_validator("state_code")
+    @classmethod
+    def state_code_must_be_valid(cls, v: Optional[str]) -> Optional[str]:
+        return _state_code_or_refuse(v)

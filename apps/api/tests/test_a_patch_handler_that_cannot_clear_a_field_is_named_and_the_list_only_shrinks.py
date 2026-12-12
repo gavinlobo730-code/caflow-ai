@@ -97,7 +97,7 @@ def test_the_scan_sees_the_patch_handlers_and_every_way_of_reading_them():
     assert any(none for none, _ in found.values()) and any(helper for _, helper in found.values())
     # one handler of each spelling, so a scan that learned only one of them cannot pass
     assert found["routers/accounting.py::update_account"][0], "the exclude_none spelling is no longer seen"
-    assert found["routers/clients.py::update_client"][0], "the dict-comprehension spelling is no longer seen"
+    assert found["routers/cost_centres.py::update_cost_centre"][0], "the dict-comprehension spelling is no longer seen"
 
 
 def test_the_detector_reads_every_spelling_it_knows_and_nothing_else():

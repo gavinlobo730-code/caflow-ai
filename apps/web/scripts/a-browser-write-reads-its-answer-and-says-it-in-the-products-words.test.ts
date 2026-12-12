@@ -160,8 +160,10 @@ test("every browser write through the Supabase client reads its answer and says 
 
 test("the screens POST-A-414 found that still write from the browser are judged by the rule (each is a write it can see)", () => {
   // The Tax Audit tracker was the fourth; it saves through the server since POST-B-014 (`routers/tax_audits`), and
-  // `the-tax-audit-screen-asks-who-may-close-an-audit.test.ts` holds that it names the table nowhere.
-  for (const f of ["components/sales/SalesCustomers.tsx", "components/tax/ItNoticesTracker.tsx", "app/accounting/coa-import/page.tsx"]) {
+  // `the-tax-audit-screen-asks-who-may-close-an-audit.test.ts` holds that it names the table nowhere. The Sales page's
+  // customer switch was the first; it saves through the server since POST-A-619 (12-12-2026, IST), held by
+  // `the-client-form-writes-through-the-server.test.ts`.
+  for (const f of ["components/tax/ItNoticesTracker.tsx", "app/accounting/coa-import/page.tsx"]) {
     const sf = parse(f, fs.readFileSync(path.join(WEB, f), "utf8"));
     let n = 0;
     walk(sf, (node) => { if (ts.isAwaitExpression(node) && ts.isCallExpression(node.expression) && isClientWrite(node.expression)) n++; });

@@ -9,6 +9,7 @@ import { rowMenuAt, type RowMenuPlace } from "@/lib/ui/rowMenuPosition";
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { Plus, FileText, Upload, Pencil, Trash2, MoreHorizontal, RotateCcw, Ban, BookOpen } from "lucide-react";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { api } from "@/lib/api";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { readAtText } from "@/lib/cache/readCache";
 import { forgetCustomerLists, readCustomerList } from "@/lib/data/partyLists";
@@ -129,11 +130,7 @@ export default function Customers({
     let error: unknown = null;
     // Let go of the dialog in a finally, so a write that throws cannot leave it held until the page is reloaded (POST-A-395).
     try {
-      const { error: refused } = await getSupabaseClient()
-        .from("customers")
-        .update({ is_active: false })
-        .eq("id", deactivateTarget.id);
-      error = refused;
+      await api.customers.setActive(deactivateTarget.id, false);
     } catch (e) {
       error = e;
     } finally {
@@ -154,8 +151,12 @@ export default function Customers({
   // Reactivate an inactive customer (Inactive → Active). History is untouched;
   // it simply becomes selectable for new invoices again.
   async function reactivateCustomer(c: Customer) {
-    const supabase = getSupabaseClient();
-    const { error } = await supabase.from("customers").update({ is_active: true }).eq("id", c.id);
+    let error: unknown = null;
+    try {
+      await api.customers.setActive(c.id, true);
+    } catch (e) {
+      error = e;
+    }
     forgetCustomerLists();  // a write of this family: the cached list is forgotten whatever the answer (POST-A-124)
     if (error) { showToast(failureSentence(error, "Failed to reactivate customer", "write"), "error"); return; }
     showToast("Customer reactivated", "success");

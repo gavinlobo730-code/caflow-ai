@@ -1,11 +1,9 @@
 /**
- * Client data layer — reads/writes directly to Supabase from the frontend.
- * Firm isolation is enforced by RLS (firm_id = get_my_firm_id()).
- * Lifecycle mutations (archive/restore/delete) go through the FastAPI backend
- * so audit logging and dependency checks are enforced server-side.
+ * Client data layer — READS directly from Supabase (firm isolation by RLS, firm_id = get_my_firm_id()); every WRITE goes
+ * through the FastAPI backend (create and edit since POST-A-619; archive, restore and delete before), so permissions,
+ * audit logging and dependency checks are enforced server-side.
  */
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { getFirmId } from "./getFirmId";
 import { api } from "@/lib/api";
 import type { Client } from "@/lib/types";
 import { selectAll } from "@/lib/supabase/selectAll";
@@ -82,42 +80,31 @@ export function getClientsStale(filter: ClientFilter, onStale: (clients: Client[
   return readStale(readKey(["clients", filter]), () => getClients(filter), onStale);
 }
 
+type ClientAnswer = { success?: boolean; data?: { client?: Client } | null; error?: string | null };
+
+function savedClient(res: unknown, fallback: string): Client {
+  const a = res as ClientAnswer | null;
+  const client = a?.data?.client;
+  if (!a?.success || !client) throw new Error(a?.error || fallback);
+  return client;
+}
+
+/**
+ * A client is created and edited THROUGH THE SERVER (POST-A-619, 12-12-2026, IST). Both used to write `clients` over
+ * PostgREST, so rbac() and the person's own permission grid never ran, the PAN and GSTIN reached the row unchecked by
+ * the server, and an edit that switched the GST filing frequency left the compliance calendar on the old frequency (the
+ * server's edit reconciles it). The server's edit changes only the fields sent and clears a box sent empty.
+ */
 export async function createClient(input: CreateClientInput): Promise<Client> {
-  const sb = getSupabaseClient();
-
-  // One firm-id lookup, cached — this was the last of twelve hand-rolled copies, and
-  // it used .single(), which returns a PostgREST error on zero rows rather than
-  // null, so a user with no firm got "User not found in firm" where the helper
-  // says what to do about it.
-  const firmId = await getFirmId();
-
-  const { data, error } = await sb
-    .from("clients")
-    .insert({
-      ...input,
-      firm_id: firmId,
-      status: "active",
-    })
-    .select()
-    .single();
-
-  if (error) throw new Error(error.message);
+  const client = savedClient(await api.clients.create(input), "The client was not saved.");
   forgetReads("clients");
-  return data as Client;
+  return client;
 }
 
 export async function updateClient(id: string, input: Partial<CreateClientInput>): Promise<Client> {
-  const sb = getSupabaseClient();
-  const { data, error } = await sb
-    .from("clients")
-    .update({ ...input, updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .select()
-    .single();
-
-  if (error) throw new Error(error.message);
+  const client = savedClient(await api.clients.update(id, input), "The client was not changed.");
   forgetReads("clients");
-  return data as Client;
+  return client;
 }
 
 export async function getClient(id: string): Promise<Client> {

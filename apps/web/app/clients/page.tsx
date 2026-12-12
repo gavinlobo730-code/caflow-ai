@@ -21,7 +21,6 @@ import type { ImportRow } from "@/components/CsvImportModal";
 import { downloadCsv } from "@/components/ui/data-table";
 import { toCsv } from "@/lib/table/process";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { getFirmId } from "@/lib/data/getFirmId";
 import { forgetReads, readAtText } from "@/lib/cache/readCache";
 import { getLatestHealthScores } from "@/lib/services/health-score-compute";
 import { HealthBadgeLight } from "@/components/HealthBadge";
@@ -492,27 +491,29 @@ export default function ClientsPage() {
   const selectedActive = selected.size - selectedArchived;
 
   async function handleClientImport(rows: ImportRow[]) {
-    const sb = getSupabaseClient();
-    const firmId = await getFirmId();
+    // Each row is created THROUGH THE SERVER (POST-A-619), which checks the PAN and the GSTIN's check digit and asks
+    // the client permission; a row it refuses is reported with its own sentence and the others are still created.
     let imported = 0;
     const errors: string[] = [];
     for (const row of rows) {
-      const { error } = await sb.from("clients").insert({
-        firm_id: firmId,
-        client_name: row.client_name,
-        entity_type: row.entity_type,
-        pan: row.pan.toUpperCase(),
-        gstin: row.gstin?.toUpperCase() || null,
-        mobile: row.mobile || null,
-        email: row.email || null,
-        city: row.city || null,
-        state: row.state || null,
-        pincode: row.pincode || null,
-        gst_filing_frequency: row.gst_filing_frequency || "monthly",
-        status: "active",
-      });
-      if (error) errors.push(`${row.client_name}: ${error.message}`);
-      else imported++;
+      try {
+        const res = (await api.clients.create({
+          client_name: row.client_name,
+          entity_type: row.entity_type,
+          pan: row.pan.toUpperCase(),
+          gstin: row.gstin?.toUpperCase() || null,
+          mobile: row.mobile || null,
+          email: row.email || null,
+          city: row.city || null,
+          state: row.state || null,
+          pincode: row.pincode || null,
+          gst_filing_frequency: row.gst_filing_frequency || "monthly",
+        })) as { success?: boolean; error?: string | null };
+        if (!res?.success) errors.push(`${row.client_name}: ${res?.error || "not created"}`);
+        else imported++;
+      } catch (e) {
+        errors.push(`${row.client_name}: ${e instanceof Error ? e.message : "not created"}`);
+      }
     }
     if (imported > 0) { forgetReads("clients"); load(); }
     return { imported, errors };
