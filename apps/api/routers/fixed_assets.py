@@ -2027,8 +2027,7 @@ def correct_asset(
 
     # Recording the asset as a part of another, or as a whole asset again (POST-B-214): the parent is asked as the create door asks it,
     # and an asset with components of its own is not made a component.
-    if changes.get("component_of"):
-        fixed_asset_components.assert_parent(db, firm_id, client_id, changes["component_of"], asset_id=asset_id)
+    fixed_asset_components.assert_parent(db, firm_id, client_id, changes.get("component_of"), asset_id=asset_id)
 
     # THE ROWS A CORRECTION NAMES ARE THIS CLIENT'S (POST-A-338), asked before anything is reversed or reposted: the create door asks
     # the same three, and this door copies them onto the register and into the new acquisition journal.
