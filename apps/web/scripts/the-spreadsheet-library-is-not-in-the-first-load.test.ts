@@ -162,12 +162,9 @@ test("the scan reads the tree it claims to, and the lazy imports are there", () 
   for (const expected of [
     "components/CsvImportModal.tsx",
     "components/tax/Msme43bh.tsx",
-    "components/accounting/BudgetVsActuals.tsx",
-    "components/accounting/ScheduleIIIStatements.tsx",
-    "app/clients/[id]/reports/trend/page.tsx",
     "components/tax/AisReview.tsx",
-    // The statements' export moved from the Accounting screen to the client's Reports page (POST-A-680).
-    "components/reports/ExportAndShare.tsx",
+    // The trend, the statements' export page, budget against actuals and the Schedule III statements left this list on
+    // 12-12-2026 (POST-B-171): the server makes their files.
   ]) {
     assert.ok(lazy.includes(expected),
       `${expected} no longer fetches xlsx lazily (lazy importers: ${lazy.join(", ")})`);

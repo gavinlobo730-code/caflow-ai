@@ -30,6 +30,7 @@ from fastapi.responses import Response
 from core.authz import assert_client_access
 from core.permissions import rbac
 from core.validators import real_day_problem
+from models.fy import OptionalFYLabel
 from domain.reporting.export_document import ExportRefused
 from services import report_export_service as exports
 from core import db_provider
@@ -43,7 +44,8 @@ router = APIRouter(prefix="/api/report-exports", tags=["accounting"])
 #: header, so it is refused at the door.
 _DATE = r"^\d{4}-\d{2}-\d{2}$"
 
-ReportName = Literal["ledger", "trial-balance", "cash-flow", "ar-ageing", "ap-ageing", "day-book", "profit-loss", "balance-sheet"]
+ReportName = Literal["ledger", "trial-balance", "cash-flow", "ar-ageing", "ap-ageing", "day-book", "profit-loss", "balance-sheet",
+                     "schedule-iii-trend", "budget-vs-actuals", "schedule-iii"]
 
 
 # The privileged client, or None with no database (mock/dev).
@@ -66,12 +68,16 @@ def export_report(
     basis: str = Query("accrual", pattern="^(accrual|cash)$"),
     source: Annotated[Optional[str], Query(max_length=64, pattern=r"^[a-z][a-z0-9_]*$",
                                            description="Day Book only: the one kind of document")] = None,
+    years: Annotated[Optional[int], Query(ge=2, le=10, description="Trend only: how many financial years")] = None,
+    to_fy: Annotated[OptionalFYLabel, Query(description="Trend only: the most recent year")] = None,
+    fy: Annotated[OptionalFYLabel, Query(description="Budget only: the financial year")] = None,
     current_user: dict = Depends(rbac("accounting", "read")),
 ):
     """Download one report as a PDF (or, for the ledger, the Day Book and cash
     flow, a spreadsheet). The parameters are the screen's own: `start_date`/`end_date`
-    for the ledger, the Day Book, cash flow and the Profit and Loss, `as_of_date` (+ optional `start_date`) for the
-    trial balance and `as_of_date` for the Balance Sheet, `as_of` for the two ageing reports."""
+    for the ledger, the Day Book, cash flow, the Profit and Loss and the Schedule III statements, `as_of_date` (+ optional
+    `start_date`) for the trial balance and `as_of_date` for the Balance Sheet, `as_of` for the two ageing reports, `years` and
+    `to_fy` for the trend and `fy` for budget against actuals."""
     assert_client_access(current_user, client_id)
     for label, day in (("start_date", start_date), ("end_date", end_date), ("as_of_date", as_of_date), ("as_of", as_of)):
         problem = real_day_problem(day, label)
@@ -90,7 +96,7 @@ def export_report(
             firm_id=current_user["firm_id"], client_id=client_id,
             params={"account_id": account_id, "start_date": start_date,
                     "end_date": end_date, "as_of_date": as_of_date, "as_of": as_of,
-                    "basis": basis, "source": source})
+                    "basis": basis, "source": source, "years": years, "to_fy": to_fy, "fy": fy})
     except ExportRefused as e:
         # A refusal is the answer, in words — not an "Internal server error".
         raise HTTPException(status_code=422, detail=str(e)) from e

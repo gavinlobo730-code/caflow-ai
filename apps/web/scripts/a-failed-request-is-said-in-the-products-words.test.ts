@@ -563,8 +563,10 @@ test("request() says a timeout and a second silence by what the request was, and
   assert.match(src, /throw new Error\(stillNoAnswerSentence\(doing\)\);/, "request() tells a change to retry in a moment after the second silence");
   assert.ok(usesIn(rel, src, "request", "plainFailure") >= 1, "the re-send after a token refresh throws the browser's error as it came");
   // a failed download is read like any other failed request, and a body that stops half way is a failed request too
-  assert.ok(functionCalls(rel, src, "downloadFile", "errorMessage"), "a failed download prints `API error 422: {…}` again");
-  assert.ok(functionCalls(rel, src, "downloadFile", "plainFailure"), "a download whose connection drops half way says the browser's words");
+  // The file is fetched by `fetchFile` (POST-B-171: the export page shares the same file it downloads), which `downloadFile` calls.
+  assert.ok(functionCalls(rel, src, "downloadFile", "fetchFile"), "a download no longer goes through the one fetch of a file");
+  assert.ok(functionCalls(rel, src, "fetchFile", "errorMessage"), "a failed download prints `API error 422: {…}` again");
+  assert.ok(functionCalls(rel, src, "fetchFile", "plainFailure"), "a download whose connection drops half way says the browser's words");
 });
 
 test("the rest of what the independent reads found stays fixed: the notices read, the calendar download, the bulk summary, the period lock's reader", () => {

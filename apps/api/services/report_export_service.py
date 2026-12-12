@@ -77,7 +77,8 @@ MAX_AGEING_DOCUMENTS_PDF = 10_000
 #: report id -> the formats it is offered in.
 REPORTS: dict[str, tuple[str, ...]] = {
     B.LEDGER: (PDF, XLSX),
-    B.TRIAL_BALANCE: (PDF,),
+    # The spreadsheet is the server's since POST-B-171: the export page used to build its own in the browser.
+    B.TRIAL_BALANCE: (PDF, XLSX),
     B.CASH_FLOW: (PDF, XLSX),
     B.AR_AGEING: (PDF,),
     B.AP_AGEING: (PDF,),
@@ -85,6 +86,10 @@ REPORTS: dict[str, tuple[str, ...]] = {
     # POST-B-171: the two statements a CA hands a banker, from the same functions the screen calls.
     B.PROFIT_LOSS: (PDF, XLSX),
     B.BALANCE_SHEET: (PDF, XLSX),
+    # POST-B-171: the multi-year trend, which the screen used to build as a workbook in the browser.
+    B.SCHEDULE_III_TREND: (PDF, XLSX),
+    B.BUDGET: (PDF, XLSX),
+    B.SCHEDULE_III: (PDF, XLSX),
 }
 
 
@@ -100,11 +105,7 @@ def _refuse_unknown(report: str, fmt: str) -> None:
         raise ExportRefused(f"There is no export called {report!r}.")
     if fmt not in REPORTS[report]:
         offered = " or ".join(REPORTS[report])
-        raise ExportRefused(
-            f"The {report} report is offered as {offered} only. "
-            + ("Its spreadsheet is the XLSX button on the Reports tab, which is "
-               "built from this same report." if (report == B.TRIAL_BALANCE and fmt == XLSX)
-               else ""))
+        raise ExportRefused(f"The {report} report is offered as {offered} only.")
 
 
 # ── The fetchers: one call to the screen's own report each ────────────────────
@@ -205,6 +206,22 @@ def _document(report: str, fmt: str, *, svc, db, firm_id: str, client_id: str,
     if report == B.BALANCE_SHEET:
         bs = svc.balance_sheet(firm_id, client_id, p.get("as_of_date"), basis=basis)
         return B.balance_sheet_document(bs, basis=basis)
+    if report == B.SCHEDULE_III_TREND:
+        from domain.reporting.trend import fy_labels_ending
+        from core.ist_clock import ist_fy_label
+        years = int(p.get("years") or 5)
+        if not 2 <= years <= 10:
+            raise ExportRefused("A trend covers between two and ten financial years.")
+        end_fy = p.get("to_fy") or ist_fy_label()
+        return B.schedule_iii_trend_document(svc.multi_year_trend(firm_id, client_id, fy_labels_ending(years, end_fy)))
+    if report == B.BUDGET:
+        from services import budget_service
+        from core.ist_clock import ist_fy_label
+        return B.budget_document(budget_service.budget_vs_actuals(svc, firm_id, client_id, p.get("fy") or ist_fy_label(), db=db))
+    if report == B.SCHEDULE_III:
+        # One client's statements: the screen's "All Clients" consolidation adds unrelated businesses together and is not a document
+        # that carries a client's name, so it is not exported (the route requires a client).
+        return B.schedule_iii_document(svc.schedule_iii(firm_id, client_id, p.get("start_date"), p.get("end_date")))
     if report == B.AR_AGEING:
         from services.customer_statement_service import customer_statement_service
         data = customer_statement_service.ar_aging(db, firm_id, client_id, p.get("as_of"))

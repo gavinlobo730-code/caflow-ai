@@ -4119,6 +4119,26 @@ export async function refusalFrom(res: Response): Promise<ApiRefusal> {
 
 /** Fetch a binary endpoint with auth and trigger a browser blob download. */
 async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>): Promise<Headers> {
+  const { blob, filename, headers } = await fetchFile(path, fallbackFilename, extraHeaders);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  // The headers go back to the caller because a file body cannot carry a
+  // message: the bulk-payslip zip reports the employees it could not render on
+  // X-Payslip-Problems. Both that and Content-Disposition are only readable
+  // because main.py names them in the CORS expose_headers list.
+  return headers;
+}
+
+/** Fetch a binary endpoint with auth and hand back the file, for a screen that sends it on (sharing a report to the client's portal)
+ *  rather than saving it. A refusal is the server's sentence, as for `downloadFile`. */
+async function fetchFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>):
+    Promise<{ blob: Blob; filename: string; headers: Headers }> {
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
 
@@ -4144,19 +4164,7 @@ async function downloadFile(path: string, fallbackFilename: string, extraHeaders
     // the connection can drop while the file is coming
     throw plainFailure(e, "read");
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  // The headers go back to the caller because a file body cannot carry a
-  // message: the bulk-payslip zip reports the employees it could not render on
-  // X-Payslip-Problems. Both that and Content-Disposition are only readable
-  // because main.py names them in the CORS expose_headers list.
-  return res.headers;
+  return { blob, filename, headers: res.headers };
 }
 
 /**
@@ -8576,6 +8584,9 @@ export const api = {
                params: ExportParams = {}) =>
       downloadFile(`/api/report-exports/${report}?${exportQuery(clientId, format, params)}`,
                    `${report}.${format}`),
+    /** The same file, handed back rather than saved: the export page shares it to the client's portal (POST-B-171). */
+    file: (report: ExportReport, format: ExportFormat, clientId: string, params: ExportParams = {}) =>
+      fetchFile(`/api/report-exports/${report}?${exportQuery(clientId, format, params)}`, `${report}.${format}`),
   },
 
   /**

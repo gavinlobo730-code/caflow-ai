@@ -24,7 +24,10 @@ export type ExportReport =
   | "ap-ageing"
   | "day-book"
   | "profit-loss"
-  | "balance-sheet";
+  | "balance-sheet"
+  | "schedule-iii-trend"
+  | "budget-vs-actuals"
+  | "schedule-iii";
 
 export type ExportFormat = "pdf" | "xlsx";
 
@@ -32,7 +35,7 @@ export type ExportFormat = "pdf" | "xlsx";
  *  or empty one is left off, so the server applies the same default the screen
  *  gets. */
 export type ExportParams = Partial<
-  Record<"account_id" | "start_date" | "end_date" | "as_of_date" | "as_of" | "basis", string>
+  Record<"account_id" | "start_date" | "end_date" | "as_of_date" | "as_of" | "basis" | "years" | "to_fy" | "fy", string>
 >;
 
 /** The query string for one export. `client_id` is always sent — a report file

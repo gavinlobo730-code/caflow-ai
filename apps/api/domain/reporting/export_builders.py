@@ -49,6 +49,9 @@ AP_AGEING = "ap-ageing"
 DAY_BOOK = "day-book"
 PROFIT_LOSS = "profit-loss"
 BALANCE_SHEET = "balance-sheet"
+SCHEDULE_III_TREND = "schedule-iii-trend"
+BUDGET = "budget-vs-actuals"
+SCHEDULE_III = "schedule-iii"
 
 #: A sheet's name may not carry these, nor exceed 31 characters.
 _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
@@ -415,9 +418,16 @@ def _section_lines(section: dict, amount_key: str, *, report: str) -> tuple[list
         raise ExportRefused(
             f"The {report}'s {label or 'section'} does not add up: its lines come to {_rs(added)} and its total is {_rs(total)}. "
             "Nothing was printed; open the report on the screen and tell us, because a statement that does not add up is not sent.")
-    rows = [Row((f"{ln.get('account_code') or ''}  {ln.get('account_name') or ''}".strip(), int(ln.get(amount_key) or 0)))
+    rows = [Row((f"{ln.get('account_code') or ''}  {ln.get('account_name') or ''}".strip(), int(ln.get(amount_key) or 0),
+                 ln.get("schedule_iii_caption") or None))
             for ln in lines]
     return rows, total
+
+
+#: The two statements' columns. The Schedule III caption is the report's own (`domain/reporting/schedule_iii`), the one each line is
+#: presented under on the screen; it is the last column so the particulars and the amount stay the first two, as the tab's file has them.
+_STATEMENT_COLUMNS = (Column("particulars", "Particulars", TEXT, 3.6), Column("amount", "Amount", MONEY, 1.4),
+                      Column("caption", "Schedule III caption", TEXT, 2.2))
 
 
 def profit_loss_document(pl: dict, *, basis: str = "accrual") -> ReportDocument:
@@ -430,24 +440,24 @@ def profit_loss_document(pl: dict, *, basis: str = "accrual") -> ReportDocument:
         label = section.get("label") or fallback
         lines, total = _section_lines(section, "amount_paise", report="Profit and Loss")
         totals[key] = total
-        rows.append(Row((label, None), SECTION))
+        rows.append(Row((label, None, None), SECTION))
         rows.extend(lines)
-        rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total), EMPHASIS))
+        rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total, None), EMPHASIS))
         if key == "cost_of_sales":
             gross = int(pl.get("gross_profit_paise") or 0)
             if gross != totals["revenue"] - totals["cost_of_sales"]:
                 raise ExportRefused("The Profit and Loss's gross profit is not its revenue less its cost of sales. Nothing was printed; "
                                     "open the report on the screen and tell us.")
-            rows.append(Row(("Gross profit", gross), EMPHASIS))
+            rows.append(Row(("Gross profit", gross, None), EMPHASIS))
     net = int(pl.get("net_profit_paise") or 0)
     if net != int(pl.get("gross_profit_paise") or 0) - totals["operating_expenses"]:
         raise ExportRefused("The Profit and Loss's net profit is not its gross profit less its operating expenses. Nothing was printed; "
                             "open the report on the screen and tell us.")
-    rows.append(Row(("Net profit" if net >= 0 else "Net loss", net), EMPHASIS))
+    rows.append(Row(("Net profit" if net >= 0 else "Net loss", net, None), EMPHASIS))
     start, end = pl.get("start_date") or "", pl.get("end_date") or ""
     return ReportDocument(
         report_id=PROFIT_LOSS, title="Profit and Loss", subject="", period=f"{start} to {end}",
-        tables=(Table(columns=(Column("particulars", "Particulars", TEXT, 4.2), Column("amount", "Amount", MONEY, 1.4)),
+        tables=(Table(columns=_STATEMENT_COLUMNS,
                       rows=tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),),
         notes=("Every figure is the Profit and Loss the screen shows for the same client, period and basis.",),
@@ -462,22 +472,22 @@ def balance_sheet_document(bs: dict, *, basis: str = "accrual") -> ReportDocumen
     rows: list[Row] = []
     side_totals = {}
     for key, heading in (("assets", "Assets"), ("liabilities", "Liabilities"), ("equity", "Equity")):
-        rows.append(Row((heading, None), SECTION))
+        rows.append(Row((heading, None, None), SECTION))
         side = 0
         for section in bs.get(key) or []:
             label = section.get("label") or heading
             lines, total = _section_lines(section, "balance_paise", report="Balance Sheet")
-            rows.append(Row((label, None), SECTION))
+            rows.append(Row((label, None, None), SECTION))
             rows.extend(lines)
-            rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total), EMPHASIS))
+            rows.append(Row((f"Total {label[0].lower()}{label[1:]}", total, None), EMPHASIS))
             side += total
         side_totals[key] = side
     assets, le = int(bs.get("total_assets_paise") or 0), int(bs.get("total_liabilities_equity_paise") or 0)
     if assets != side_totals["assets"] or le != side_totals["liabilities"] + side_totals["equity"]:
         raise ExportRefused("The Balance Sheet's totals are not the sum of its sections. Nothing was printed; open the report on the "
                             "screen and tell us.")
-    rows.append(Row(("Total assets", assets), EMPHASIS))
-    rows.append(Row(("Total liabilities and equity", le), EMPHASIS))
+    rows.append(Row(("Total assets", assets, None), EMPHASIS))
+    rows.append(Row(("Total liabilities and equity", le, None), EMPHASIS))
     notes = ["Every figure is the Balance Sheet the screen shows for the same client, date and basis."]
     if bs.get("is_balanced", assets == le):
         notes.append("The balance sheet balances: total assets equal total liabilities and equity.")
@@ -488,7 +498,7 @@ def balance_sheet_document(bs: dict, *, basis: str = "accrual") -> ReportDocumen
     as_of = bs.get("as_of_date") or ""
     return ReportDocument(
         report_id=BALANCE_SHEET, title="Balance Sheet", subject="", period=f"As at {as_of}",
-        tables=(Table(columns=(Column("particulars", "Particulars", TEXT, 4.2), Column("amount", "Amount", MONEY, 1.4)),
+        tables=(Table(columns=_STATEMENT_COLUMNS,
                       rows=tuple(rows)),),
         meta=(("Basis", _basis_label(basis)),), notes=tuple(notes),
         file_stem=f"balance-sheet-{as_of}", sheet_name="Balance Sheet",
@@ -615,4 +625,172 @@ def ageing_document(ageing: dict, *, payable: bool) -> ReportDocument:
         notes=tuple(notes), landscape=False,
         file_stem=f"ageing-{kind}-{as_of}",
         sheet_name=("AP Ageing" if payable else "AR Ageing"),
+    )
+
+
+def _ratio_text(bps: Optional[int], unit: str) -> Optional[str]:
+    """A ratio as the trend screen words it: a percentage to two places, or "times" to two places; nothing where it is undefined."""
+    if bps is None:
+        return None
+    v = bps / 100
+    return f"{v:.2f}%" if unit == "percent" else f"{v / 100:.2f} times"
+
+
+def schedule_iii_trend_document(trend: dict) -> ReportDocument:
+    """The multi-year trend the screen shows (POST-B-171): the Schedule III captions of the statement of profit and loss and the balance
+    sheet, and the clause (Q) ratios, one column a financial year. Every figure is the trend endpoint's own; a ratio is printed as the
+    screen words it, and one that is undefined (off a zero base) is an empty cell, never a nought."""
+    fys = [str(f) for f in (trend.get("fys") or [])]
+    unreadable = [str(d) for d in (trend.get("unreadable_fys") or [])]
+    if unreadable:
+        # A year that could not be read is a failure of the request, not a finding about the books, and the file is the copy that
+        # leaves the building: it is refused rather than printed with the year missing.
+        raise ExportRefused(f"{', '.join(unreadable)} could not be read just now, so the trend was not exported. Try again in a moment.")
+    if not fys:
+        raise ExportRefused("The trend has no financial year with anything recorded, so there is nothing to print.")
+    columns = (Column("item", "Item", TEXT, 3.6),) + tuple(Column(f"fy{i}", fy, MONEY, 1.2) for i, fy in enumerate(fys))
+    ratio_columns = (Column("item", "Ratio", TEXT, 3.6),) + tuple(Column(f"fy{i}", fy, TEXT, 1.2) for i, fy in enumerate(fys))
+
+    def money_rows(lines) -> tuple[Row, ...]:
+        out = []
+        for line in lines or []:
+            values = list(line.get("values_paise") or [])
+            values += [None] * (len(fys) - len(values))
+            # A nought the trend reports is a reading and is printed; an absent figure is an empty cell.
+            out.append(Row((line.get("label") or "",) + tuple(None if v is None else int(v) for v in values[:len(fys)])))
+        return tuple(out)
+
+    ratio_rows = []
+    for r in trend.get("ratios") or []:
+        values = list(r.get("values_bps") or [])
+        values += [None] * (len(fys) - len(values))
+        label = f"{r.get('clause') or ''} {r.get('label') or ''}".strip()
+        # A ratio the books cannot compute is said, as the screen says it; one undefined off a nought base is an empty cell.
+        unavailable = "Not computed" if r.get("unavailable_reason") else None
+        ratio_rows.append(Row((label,) + tuple(unavailable if v is None else _ratio_text(v, r.get("unit") or "times")
+                                               for v in values[:len(fys)])))
+    tables = (
+        Table(columns=columns, rows=money_rows(trend.get("profit_and_loss")), heading="Statement of profit and loss"),
+        Table(columns=columns, rows=money_rows(trend.get("balance_sheet")), heading="Balance sheet"),
+        Table(columns=ratio_columns, rows=tuple(ratio_rows), heading="Ratios (Schedule III clause Q)"),
+    )
+    # The trend's own sentence that it is a management view and not a statement leads, as it leads the screen.
+    notes = [str(trend.get("basis") or "A management view, not a statutory statement.")]
+    dropped = trend.get("dropped_fys") or []
+    if dropped:
+        notes.append("Left out because nothing is recorded in them: " + ", ".join(str(d) for d in dropped) + ".")
+    for gap in trend.get("gaps") or []:
+        text = gap.get("message") or gap.get("sentence") if isinstance(gap, dict) else gap
+        if text:
+            notes.append(str(text))
+    return ReportDocument(
+        report_id=SCHEDULE_III_TREND, title="Multi-year trend", subject="", period=f"{fys[0]} to {fys[-1]}",
+        tables=tables, meta=(), notes=tuple(notes),
+        landscape=len(fys) > 4, file_stem=f"trend-{fys[0]}-to-{fys[-1]}", sheet_name="Trend",
+    )
+
+
+# ── Budget against actuals (POST-B-171) ───────────────────────────────────────
+
+def budget_document(data: dict) -> ReportDocument:
+    """Budget against actuals as the screen shows it: per account, the budget, each quarter's actual, the year's actual and the
+    variance. A budget nobody set is an empty cell and so is its variance (a variance against nothing is not a variance); an actual of
+    nought is printed, because it is a reading of the books."""
+    fy = str(data.get("fy") or "")
+    quarters = [str(q.get("label") or "") for q in (data.get("quarters") or [])]
+    columns = ((Column("code", "Code", TEXT, 0.8), Column("account", "Account", TEXT, 2.6), Column("type", "Type", TEXT, 1.0),
+                Column("budget", "Budget", MONEY, 1.2))
+               + tuple(Column(f"q{i}", f"{q} actual", MONEY, 1.1) for i, q in enumerate(quarters))
+               + (Column("actual", "Year actual", MONEY, 1.2), Column("variance", "Variance", MONEY, 1.2)))
+    rows: list[Row] = []
+    for r in data.get("rows") or []:
+        actuals = r.get("actuals") or {}
+        budget = r.get("budget_paise")
+        variance = r.get("variance_paise")
+        rows.append(Row((r.get("account_code") or "", r.get("account_name") or "", r.get("account_type") or "",
+                         None if budget is None else int(budget))
+                        + tuple(int(actuals.get(q) or 0) for q in quarters)
+                        + (int(r.get("actual_paise") or 0), None if variance is None else int(variance))))
+    totals = data.get("totals") or {}
+    rows.append(Row(("", "Total", "", int(totals.get("budget_paise") or 0)) + tuple(None for _ in quarters)
+                    + (int(totals.get("actual_paise") or 0), None), EMPHASIS))
+    return ReportDocument(
+        report_id=BUDGET, title="Budget against actuals", subject="", period=f"FY {fy}",
+        tables=(Table(columns=columns, rows=tuple(rows)),),
+        notes=("Every figure is the budget against actuals the screen shows for the same client and year. Revenue is shown as a "
+               "positive amount earned and an expense as a positive amount spent; a variance is the actual less the budget.",
+               "An account with no budget has no variance: a variance against nothing is not a variance."),
+        landscape=True, file_stem=f"budget-vs-actuals-{fy}", sheet_name="Budget",
+    )
+
+
+# ── Schedule III (Division I) statements (POST-B-171) ─────────────────────────
+
+def schedule_iii_document(d: dict) -> ReportDocument:
+    """The Schedule III balance sheet and statement of profit and loss the screen shows, with the corresponding amounts for the
+    preceding period where the report carries them (General Instructions para 5). Each caption's lines must add up to its total, or
+    nothing is printed; a balance sheet whose sides differ is printed with that said."""
+    bs, pl = d.get("balance_sheet") or {}, d.get("profit_and_loss") or {}
+    if not isinstance(bs.get("assets"), list) or not isinstance(pl.get("revenue"), list):
+        raise ExportRefused("The Schedule III statements could not be read, so nothing was printed. Try again in a moment.")
+    comp = d.get("comparatives") or {}
+    prior = bool(comp.get("present"))
+    period = comp.get("period") or {}
+
+    def cell(v):
+        return None if v is None else int(v)
+
+    def line(label, current, before=None, style=None):
+        cells = (label, cell(current)) + ((cell(before),) if prior else ())
+        return Row(cells, style) if style else Row(cells)
+
+    def heading(label):
+        return Row((label, None) + ((None,) if prior else ()), SECTION)
+
+    rows: list[Row] = []
+    for title, sections in (("Equity and liabilities", bs.get("equity_and_liabilities") or []), ("Assets", bs.get("assets") or []),
+                            ("Revenue", pl.get("revenue") or []), ("Expenses", pl.get("expenses") or [])):
+        rows.append(heading(title))
+        for sec in sections:
+            lines = sec.get("lines") or []
+            added = sum(int(ln.get("paise") or 0) for ln in lines)
+            if lines and added != int(sec.get("total_paise") or 0):
+                raise ExportRefused(f"The Schedule III caption {sec.get('heading') or ''} does not add up: its lines come to "
+                                    f"{_rs(added)} and its total is {_rs(int(sec.get('total_paise') or 0))}. Nothing was printed; "
+                                    "open the statements on the screen and tell us.")
+            rows.append(Row(((sec.get("heading") or ""), None) + ((None,) if prior else ()), EMPHASIS))
+            for ln in lines:
+                rows.append(line(f"  {ln.get('label') or ''}", ln.get("paise"), ln.get("prior_paise")))
+            rows.append(line(sec.get("total_label") or "Total", sec.get("total_paise"), sec.get("prior_total_paise"), EMPHASIS))
+        if title == "Equity and liabilities":
+            rows.append(line("Total equity and liabilities", bs.get("total_equity_liabilities_paise"),
+                             bs.get("total_equity_liabilities_prior_paise"), EMPHASIS))
+        elif title == "Assets":
+            rows.append(line("Total assets", bs.get("total_assets_paise"), bs.get("total_assets_prior_paise"), EMPHASIS))
+        elif title == "Revenue":
+            rows.append(line("Total revenue", pl.get("total_revenue_paise"), pl.get("total_revenue_prior_paise"), EMPHASIS))
+        else:
+            rows.append(line("Total expenses", pl.get("total_expenses_paise"), pl.get("total_expenses_prior_paise"), EMPHASIS))
+    rows.append(line("Profit before tax", pl.get("profit_before_tax_paise"), pl.get("profit_before_tax_prior_paise"), EMPHASIS))
+    rows.append(line("Tax expense", pl.get("tax_expense_paise"), pl.get("tax_expense_prior_paise")))
+    rows.append(line("Profit after tax", pl.get("profit_after_tax_paise"), pl.get("profit_after_tax_prior_paise"), EMPHASIS))
+    own = d.get("period") or {}
+    fy_start, fy_end = str(own.get("fy_start") or ""), str(own.get("fy_end") or "")
+    # Each figure column is headed by the day its period ends, as a statement's comparative column is.
+    columns = (Column("item", "Particulars", TEXT, 3.4), Column("current", f"Year to {fy_end}" if fy_end else "Current period", MONEY, 1.6))
+    if prior:
+        columns += (Column("prior", f"Year to {period.get('fy_end') or ''}", MONEY, 1.6),)
+    notes = ["Companies Act 2013, Schedule III (Division I). Every figure is the statements the screen shows for the same client and "
+             "period; statutory statements are on the accrual basis (section 128)."]
+    if not prior:
+        notes.append(str(comp.get("reason") or "The corresponding amounts for the preceding period are not shown."))
+    if bs.get("is_balanced") is False:
+        diff = int(bs.get("total_assets_paise") or 0) - int(bs.get("total_equity_liabilities_paise") or 0)
+        notes.append(f"THE BALANCE SHEET DOES NOT BALANCE. Assets exceed equity and liabilities by {_rs(diff)}." if diff > 0 else
+                     f"THE BALANCE SHEET DOES NOT BALANCE. Equity and liabilities exceed assets by {_rs(-diff)}.")
+    return ReportDocument(
+        report_id=SCHEDULE_III, title="Schedule III financial statements", subject="",
+        period=f"{fy_start} to {fy_end}" if fy_start else f"Year ending {fy_end}",
+        tables=(Table(columns=columns, rows=tuple(rows)),), notes=tuple(notes),
+        file_stem=f"schedule-iii-{fy_start or 'to'}-{fy_end}", sheet_name="Schedule III",
     )

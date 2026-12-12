@@ -96,6 +96,8 @@ class _Q:
 
     def eq(self, *a, **k): return self
     def limit(self, *a, **k): return self
+    def order(self, *a, **k): return self
+    def range(self, *a, **k): return self
     def maybe_single(self): return self
 
     @property
@@ -123,6 +125,8 @@ class FakeDB:
             "gstin": "27AAACA1111A1Z4", "pan": "AAACA1111A"}
 
     def table(self, name):
+        if name == "account_budgets":
+            return _Q(list(getattr(self, "budgets", [])))
         return _Q([self.firm] if name == "firms" else self.holder)
 
 
@@ -432,8 +436,13 @@ def test_no_report_workbook_contains_a_formula_whatever_the_books_say():
                             ref="=2+2", narration="@evil")]
     svc = ReportingService(InMemoryLedgerSource(accounts=accounts, entries=entries))
     spreadsheets = [r for r, formats in ex.REPORTS.items() if ex.XLSX in formats]
-    assert set(spreadsheets) == {"ledger", "cash-flow", "day-book", "profit-loss", "balance-sheet"}, spreadsheets
+    assert set(spreadsheets) == {"ledger", "cash-flow", "day-book", "profit-loss", "balance-sheet", "trial-balance",
+                                 "schedule-iii-trend", "budget-vs-actuals", "schedule-iii"}, spreadsheets
     params_for = {"ledger": {"account_id": "h", "start_date": START, "end_date": END},
+                  "trial-balance": {"as_of_date": END, "start_date": START},
+                  "schedule-iii-trend": {"years": 2, "to_fy": "2026-27"},
+                  "budget-vs-actuals": {"fy": "2026-27"},
+                  "schedule-iii": {"start_date": START, "end_date": END},
                   "cash-flow": {"start_date": START, "end_date": END},
                   "day-book": {"start_date": START, "end_date": END},
                   "profit-loss": {"start_date": START, "end_date": END},
@@ -525,8 +534,6 @@ def test_a_missing_client_is_a_refusal_not_somebody_elses_letterhead():
 
 
 def test_a_format_a_report_does_not_offer_is_refused_in_words():
-    with pytest.raises(ExportRefused, match="XLSX button on the Reports tab"):
-        export("trial-balance", "xlsx", as_of_date=END)
     with pytest.raises(ExportRefused, match="pdf only"):
         export("ar-ageing", "xlsx")
 
@@ -608,7 +615,8 @@ def test_each_export_calls_the_function_the_screens_endpoint_calls():
     screen_calls = (_called_names(API / "routers" / "accounting.py")
                     | _called_names(API / "routers" / "customers.py")
                     | _called_names(API / "routers" / "vendors.py"))
-    for name in ("ledger", "trial_balance", "cash_flow_statement", "ar_aging", "ap_aging", "day_book"):
+    for name in ("ledger", "trial_balance", "cash_flow_statement", "ar_aging", "ap_aging", "day_book", "multi_year_trend",
+                 "budget_vs_actuals", "schedule_iii"):
         assert name in export_calls, f"the export no longer calls {name}"
         assert name in screen_calls, f"no screen endpoint calls {name} any more"
 
@@ -753,10 +761,10 @@ def test_a_leap_day_is_a_day(monkeypatch):
 
 
 def test_an_unoffered_format_is_a_422_through_the_real_service(monkeypatch):
-    r = _http(monkeypatch).get("/api/report-exports/trial-balance",
+    r = _http(monkeypatch).get("/api/report-exports/ar-ageing",
                                params={"client_id": CLIENT, "format": "xlsx"})
     assert r.status_code == 422
-    assert "XLSX button" in r.json()["detail"]
+    assert "pdf only" in r.json()["detail"]
 
 
 def test_the_router_is_mounted_behind_the_client_guard():
@@ -821,3 +829,123 @@ def test_a_balance_sheet_whose_sides_differ_is_printed_with_that_said():
           "total_assets_paise": 500, "total_liabilities_equity_paise": 300, "is_balanced": False}
     doc = B.balance_sheet_document(bs)
     assert any("DOES NOT BALANCE" in n and "Assets exceed" in n for n in doc.notes)
+
+
+# ── POST-B-171: the trend, and the trial balance's spreadsheet, are the server's ─────────────────────────────────────
+
+def test_a_trend_pdf_and_sheet_carry_the_screens_figures_and_print_a_nought():
+    svc = svc_for(books())
+    screen = svc.multi_year_trend(FIRM, CLIENT, ["2025-26", "2026-27"])
+    revenue = next(s for s in screen["profit_and_loss"] if s["label"] == "Revenue from Operations")
+    text = pdf_text(export("schedule-iii-trend", "pdf", svc=svc, years=2, to_fy="2026-27").content)
+    assert "Multi-year trend" in text and "2025-26 to 2026-27" in text
+    assert rupees_paise(revenue["values_paise"][1]) in text
+    assert "A management view, not a statutory statement" in text
+    out = export("schedule-iii-trend", "xlsx", svc=svc, years=2, to_fy="2026-27")
+    assert out.filename == "trend-2025-26-to-2026-27.xlsx"
+    ws = workbook(out.content)["Statement of profit and loss"]
+    rows = {r[0].value: [c.value for c in r[1:]] for r in ws.iter_rows(min_row=2) if r[0].value}
+    assert Decimal(str(rows["Revenue from Operations"][1])) == Decimal(revenue["values_paise"][1]) / 100
+    # 2025-26 has no revenue: that is a reading of nought and is printed as one, never left blank as if unknown.
+    assert rows["Revenue from Operations"][0] == 0
+
+
+def test_a_trend_ratio_is_worded_as_the_screen_words_it_and_an_undefined_one_is_blank():
+    doc = B.schedule_iii_trend_document({
+        "fys": ["2025-26", "2026-27"], "dropped_fys": [], "unreadable_fys": [], "basis": "A management view.",
+        "profit_and_loss": [], "balance_sheet": [], "gaps": [],
+        "ratios": [{"clause": "(a)", "label": "Current Ratio", "unit": "times", "values_bps": [18_000, None]},
+                   {"clause": "(d)", "label": "Return on Equity Ratio", "unit": "percent", "values_bps": [1250, 960]},
+                   {"clause": "(c)", "label": "Debt Service Coverage Ratio", "unit": "times", "values_bps": [None, None],
+                    "unavailable_reason": "needs the principal repaid"}]})
+    ratios = doc.tables[2].rows
+    assert ratios[0].cells == ("(a) Current Ratio", "1.80 times", None)
+    assert ratios[1].cells == ("(d) Return on Equity Ratio", "12.50%", "9.60%")
+    assert ratios[2].cells == ("(c) Debt Service Coverage Ratio", "Not computed", "Not computed")
+
+
+def test_a_trend_with_a_year_that_could_not_be_read_is_refused_not_printed_short():
+    with pytest.raises(ExportRefused, match="could not be read"):
+        B.schedule_iii_trend_document({"fys": ["2026-27"], "unreadable_fys": ["2025-26"], "profit_and_loss": [],
+                                       "balance_sheet": [], "ratios": []})
+
+
+def test_a_trend_names_the_years_it_left_out_and_refuses_a_window_outside_two_to_ten():
+    svc = svc_for(books())
+    doc = B.schedule_iii_trend_document(svc.multi_year_trend(FIRM, CLIENT, ["2023-24", "2024-25", "2025-26", "2026-27"]))
+    assert any(n.startswith("Left out because nothing is recorded in them: 2023-24, 2024-25") for n in doc.notes)
+    with pytest.raises(ExportRefused, match="between two and ten"):
+        export("schedule-iii-trend", "pdf", svc=svc, years=11, to_fy="2026-27")
+
+
+def test_the_trend_screen_and_its_file_ask_for_the_same_years():
+    from domain.reporting.trend import fy_labels_ending
+    assert fy_labels_ending(5, "2026-27") == ["2022-23", "2023-24", "2024-25", "2025-26", "2026-27"]
+    src = (API / "routers" / "accounting.py").read_text()
+    assert "fy_labels_ending(years, end_fy)" in src, "the trend endpoint must ask for its window the way the file does"
+
+
+def test_a_trial_balance_sheet_carries_the_screens_totals():
+    svc = svc_for(books())
+    screen = svc.trial_balance(FIRM, CLIENT, END, basis="accrual", start_date=START)
+    wb = workbook(export("trial-balance", "xlsx", svc=svc, as_of_date=END, start_date=START).content)
+    values = [c.value for ws in wb.worksheets for row in ws.iter_rows() for c in row if isinstance(c.value, (int, float))]
+    assert float(Decimal(screen["total_debit_paise"]) / 100) in values
+
+
+def test_a_budget_file_carries_the_screens_figures_and_leaves_an_unset_budget_blank():
+    from services import budget_service
+    svc = svc_for(books())
+    db = FakeDB()
+    db.budgets = [{"id": "b1", "account_id": "rev", "budget_paise": 100_000_000}]
+    screen = budget_service.budget_vs_actuals(svc, FIRM, CLIENT, "2026-27", db=db)
+    sales = next(r for r in screen["rows"] if r["account_id"] == "rev")
+    text = pdf_text(export("budget-vs-actuals", "pdf", svc=svc, db=db, fy="2026-27").content)
+    assert "Budget against actuals" in text and rupees_paise(sales["variance_paise"]) in text
+    out = export("budget-vs-actuals", "xlsx", svc=svc, db=db, fy="2026-27")
+    assert out.filename == "budget-vs-actuals-2026-27.xlsx"
+    ws = workbook(out.content)["Budget"]
+    rows = {r[1].value: [c.value for c in r] for r in ws.iter_rows(min_row=2) if r[1].value}
+    assert Decimal(str(rows["Sales"][3])) == Decimal(100_000_000) / 100
+    assert Decimal(str(rows["Sales"][-1])) == Decimal(sales["variance_paise"]) / 100
+    # An account nobody budgeted has neither a budget nor a variance: blank cells, never noughts.
+    doc = B.budget_document({"fy": "2026-27", "quarters": [{"label": "Q1"}], "totals": {},
+                             "rows": [{"account_code": "5000", "account_name": "Rent", "account_type": "Expense",
+                                       "budget_paise": None, "actuals": {"Q1": 0}, "actual_paise": 0, "variance_paise": None}]})
+    assert doc.tables[0].rows[0].cells == ("5000", "Rent", "Expense", None, 0, 0, None)
+
+
+def test_a_schedule_iii_file_carries_the_statements_with_the_comparative_column():
+    svc = svc_for(books())
+    screen = svc.schedule_iii(FIRM, CLIENT, START, END)
+    text = pdf_text(export("schedule-iii", "pdf", svc=svc, start_date=START, end_date=END).content)
+    assert "Schedule III financial statements" in text and "Year to 2027-03-31" in text and "Year to 2026-03-31" in text
+    assert rupees_paise(screen["balance_sheet"]["total_assets_paise"]) in text
+    ws = workbook(export("schedule-iii", "xlsx", svc=svc, start_date=START, end_date=END).content)["Schedule III"]
+    rows = {r[0].value: [c.value for c in r[1:]] for r in ws.iter_rows(min_row=2) if r[0].value}
+    assert Decimal(str(rows["Total assets"][0])) == Decimal(screen["balance_sheet"]["total_assets_paise"]) / 100
+    assert Decimal(str(rows["Profit after tax"][0])) == Decimal(screen["profit_and_loss"]["profit_after_tax_paise"]) / 100
+
+
+def test_a_schedule_iii_caption_that_does_not_add_up_is_not_printed_and_a_missing_comparative_is_said():
+    section = {"heading": "I. Shareholders' Funds", "lines": [{"label": "Share Capital", "paise": 100}], "total_paise": 150}
+    d = {"period": {"fy_start": START, "fy_end": END}, "comparatives": {"present": False, "reason": "No preceding year."},
+         "balance_sheet": {"equity_and_liabilities": [section], "assets": [], "is_balanced": False},
+         "profit_and_loss": {"revenue": [], "expenses": []}}
+    with pytest.raises(ExportRefused, match="does not add up"):
+        B.schedule_iii_document(d)
+    section["total_paise"] = 100
+    doc = B.schedule_iii_document({**d, "balance_sheet": {**d["balance_sheet"], "total_assets_paise": 0,
+                                                          "total_equity_liabilities_paise": 100}})
+    assert "No preceding year." in doc.notes and len(doc.tables[0].columns) == 2
+    assert any("DOES NOT BALANCE" in n for n in doc.notes)
+
+
+def test_no_screen_builds_a_report_workbook_in_the_browser_any_more():
+    """The trend, the export page's three statements, budget against actuals and the Schedule III statements are downloaded from
+    the server; the browser's workbook writer stays only for an import template, which is not a report, and for the two income-tax
+    workings that follow (POST-B-171)."""
+    for rel in ("app/clients/[id]/reports/trend/page.tsx", "components/reports/ExportAndShare.tsx",
+                "components/accounting/BudgetVsActuals.tsx", "components/accounting/ScheduleIIIStatements.tsx"):
+        src = (WEB / rel).read_text()
+        assert "buildWorkbook" not in src and 'import("xlsx")' not in src, f"{rel} still builds a workbook in the browser"
