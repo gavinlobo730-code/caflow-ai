@@ -230,8 +230,9 @@ def test_the_6B_TOTAL_is_derived_and_only_its_SPLIT_is_refused():
     """The amount is known — Table 4(A)(5) is exactly 'inward supplies other
     than imports and reverse charge'. What nothing records is whether a supply
     was an input, a capital good or an input service, which is a judgement
-    about USE."""
-    out = _build()
+    about USE. (A year before 2024-25: Notification 13/2025's form, which takes a
+    reclaim out of 6B, is held below.)"""
+    out = _build(financial_year="2023-24")
     assert _row(out, "6", "6B").camt == 900000
     assert _row(out, "6", "6B").note is None
     for code in ("6B(1)", "6B(2)", "6B(3)"):
@@ -250,7 +251,7 @@ def test_a_stated_6B_split_that_does_not_ADD_UP_is_reported():
 
 
 def test_a_stated_6B_split_that_DOES_add_up_is_not_complained_about():
-    out = _build(inputs=g9.AnnualInputs(
+    out = _build(financial_year="2023-24", inputs=g9.AnnualInputs(
         itc_inputs={"cgst_paise": 400000, "sgst_paise": 400000},
         itc_capital_goods={"cgst_paise": 200000, "sgst_paise": 200000},
         itc_input_services={"cgst_paise": 300000, "sgst_paise": 300000}))
@@ -285,13 +286,90 @@ def test_table_7_splits_by_STATUTORY_GROUND_which_3B_cannot():
         g9.Reversal("rule_43", sgst_paise=300),
         g9.Reversal("section_17_5_h", cgst_paise=400),
         g9.Reversal("rule_38", igst_paise=500),
-    ])
+    ], financial_year="2023-24")
     assert _row(out, "7", "7A").iamt == 100
     assert _row(out, "7", "7C").camt == 200
     assert _row(out, "7", "7D").samt == 300
     assert _row(out, "7", "7E").camt == 400
     assert _row(out, "7", "7H").iamt == 500     # Rule 38 has no row of its own
     assert _row(out, "7", "7I").iamt == 600
+
+
+# ── Notification 13/2025-Central Tax's form, from FY 2024-25 (POST-A-630) ──────────────────────────────────────────────
+
+def _new_form_year(reclaim_camt=1000):
+    """A month whose 4(A)(5) includes the credit it reclaims, as Circular 170/02/2022-GST has GSTR-3B report it."""
+    month = _g3b()
+    elg = month["payload_json"]["itc_elg"]
+    elg["itc_avl"] = [r for r in elg["itc_avl"] if r["ty"] != "OTH"] + [
+        {"ty": "OTH", "iamt": 0, "camt": 9000, "samt": 9000, "csamt": 0}]
+    elg["itc_inelg"] = [{"ty": "RUL", "iamt": 0, "camt": reclaim_camt, "samt": 0, "csamt": 0}]
+    return [g9.MonthlyReturn(period=p, gstr1_status="submitted", gstr3b_status="submitted",
+                             gstr1_payload=_g1() if i == 0 else None, gstr3b_row=month if i == 0 else None)
+            for i, p in enumerate(PERIODS)]
+
+
+def test_the_form_changes_with_the_year_and_13_2025_applies_from_2024_25():
+    assert g9.FORM_13_2025_FROM_FY == "2024-25"
+    old = {r.code for r in _build(financial_year="2023-24").tables["6"]}
+    new = {r.code for r in _build(financial_year="2024-25").tables["6"]}
+    assert {"6A1", "6A2", "6I", "6J", "6M"} <= new and not ({"6A1", "6A2", "6M"} & old)
+
+
+def test_from_2024_25_6B_is_first_time_credit_and_a_reclaim_is_in_6H_alone():
+    out = _build(months=_new_form_year(reclaim_camt=1000))
+    six_b, six_h = _row(out, "6", "6B"), _row(out, "6", "6H")
+    assert six_b.camt == 900000 - 100000 and six_h.camt == 100000
+    assert "6H alone" in (six_b.note or "")
+    assert _row(out, "8", "8B").camt == six_b.camt and _row(out, "8", "8B").label == "ITC as per 6(B) above"
+    sub = _row(out, "6", "6I")
+    assert sub.camt == six_b.camt + six_h.camt, "B to H, with the reclaim counted once"
+
+
+def test_6a1_is_the_cas_input_and_6a2_and_6j_follow_it():
+    unstated = _build(months=_new_form_year())
+    assert _row(unstated, "6", "6A1").note and _row(unstated, "6", "6A2").note and _row(unstated, "6", "6J").note
+    assert any("Table 6A1" in g for g in unstated.gaps)
+    stated = _build(months=_new_form_year(), inputs=g9.AnnualInputs(itc_of_preceding_fy={"cgst_paise": 50000}))
+    a, a1, a2 = (_row(stated, "6", c) for c in ("6A", "6A1", "6A2"))
+    assert a1.camt == 50000 and a2.camt == a.camt - 50000
+    j = _row(stated, "6", "6J")
+    assert j.camt == a2.camt - _row(stated, "6", "6I").camt
+    assert not any("Table 6A1" in g for g in stated.gaps)
+
+
+def test_from_2024_25_rule_37a_and_rule_38_have_rows_of_their_own():
+    out = _build(financial_year="2025-26", reversals=[
+        g9.Reversal("rule_37", igst_paise=100), g9.Reversal("rule_37a", igst_paise=200),
+        g9.Reversal("rule_38", igst_paise=500), g9.Reversal("other", igst_paise=7)])
+    assert (_row(out, "7", "7A").iamt, _row(out, "7", "7A1").iamt, _row(out, "7", "7A2").iamt) == (100, 200, 500)
+    assert _row(out, "7", "7H").iamt == 7 and _row(out, "7", "7I").iamt == 807
+
+
+def test_from_2024_25_import_igst_rows_8g_to_8i_say_what_they_hold():
+    out = _build(financial_year="2025-26")
+    assert _row(out, "8", "8H").iamt == _row(out, "6", "6E").iamt
+    for code in ("8G", "8H1", "8I"):
+        assert _row(out, "8", code).note, code
+    assert any("Table 8H1" in g for g in out.gaps)
+    given = _build(financial_year="2025-26", inputs=g9.AnnualInputs(igst_imports_availed_next_fy={"igst_paise": 3000}))
+    assert _row(given, "8", "8H1").iamt == 3000 and not any("Table 8H1" in g for g in given.gaps)
+
+
+def test_from_2024_25_table_9_says_its_payment_split_is_not_in_the_stored_returns():
+    assert any("Table 9 on Notification 13/2025" in g for g in _build(financial_year="2024-25").gaps)
+    assert not any("Table 9 on Notification 13/2025" in g for g in _build(financial_year="2023-24").gaps)
+
+
+def test_part_v_is_this_years_transactions_declared_next_year():
+    words = g9.NOT_BUILT["10-14"]
+    assert "THIS financial year declared in the NEXT" in words and "30 November" in words
+    assert "PREVIOUS financial year" not in words
+
+
+def test_a_reclaim_above_4a5_is_said_rather_than_hidden():
+    out = _build(months=_new_form_year(reclaim_camt=10000))
+    assert _row(out, "6", "6B").camt < 0 and any("below nil" in g for g in out.gaps)
 
 
 def test_rule_39_is_NAMED_because_no_ISD_invoice_is_modelled():
