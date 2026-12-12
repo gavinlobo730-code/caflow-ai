@@ -198,6 +198,6 @@ def seed_firm_coa(firm_id: str) -> dict:
     } for (code, name, atype, asub) in STANDARD_COA]
     # ON CONFLICT-safe: re-running is guarded by firm_has_coa above; insert is a
     # single batch for the firm.
-    _db().table("chart_of_accounts").insert(rows).execute()
+    db_provider.privileged_for(_db()).table("chart_of_accounts").insert(rows).execute()
     _logger.info("Seeded %d firm-wide CoA accounts for firm %s", len(rows), firm_id)
     return {"seeded": len(rows), "skipped": False}

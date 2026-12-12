@@ -25,6 +25,7 @@ from typing import Optional
 from fastapi import HTTPException
 
 from core.db_paging import fetch_all, fetch_all_in
+from core import db_provider
 from domain.sales import price_list as D
 
 _logger = logging.getLogger("caflow.price_lists")
@@ -267,7 +268,7 @@ def assign(db, firm_id: str, client_id: str, customer_id: str, price_list_id: Op
         if not target["is_active"]:
             raise HTTPException(status_code=409, detail=(
                 "That price list is archived. Restore it, or choose another."))
-    (db.table("customers").update({"price_list_id": price_list_id})
+    (db_provider.privileged_for(db).table("customers").update({"price_list_id": price_list_id})
      .eq("id", customer_id).eq("firm_id", firm_id).eq("client_id", client_id).execute())
     _audit(firm_id, "customer", customer_id, "price_list_assigned", actor,
            {"price_list_id": price_list_id})

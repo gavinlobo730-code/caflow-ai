@@ -24,6 +24,7 @@ from services.timeline_service import timeline_service
 from core.ist_clock import ist_fy_label
 from core.observability import capture_posting_failure
 from core.query_day import query_day
+from core.db_provider import privileged_for
 
 
 
@@ -333,7 +334,7 @@ def create_customer(
         # identifier — see domain/party_duplicates.
         resemblances = possible_duplicates(data.get("name"), active_customers)
 
-        resp = db.table("customers").insert(data).execute()
+        resp = privileged_for(db).table("customers").insert(data).execute()
         customer = resp.data[0] if resp.data else data
         customer_id = customer.get("id", "")
 
@@ -350,7 +351,7 @@ def create_customer(
             except Exception as sync_err:
                 _logger.error("create_customer opening-balance sync failed; rolling back: %s", sync_err)
                 try:
-                    db.table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
+                    privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="customer.create_rollback", firm_id=firm_id, customer_id=customer_id)
                 # a deliberate refusal (a closed year) keeps its own status and sentence; the customer is rolled back first
@@ -541,7 +542,7 @@ def bulk_create_customers(
                 MOCK_CUSTOMERS.append(row)
                 inserted_rows.append((idx, row))
         else:
-            resp = db.table("customers").insert([p for _, p in to_insert]).execute()
+            resp = privileged_for(db).table("customers").insert([p for _, p in to_insert]).execute()
             data_rows = resp.data or [p for _, p in to_insert]
             # POST-A-573: an answer shorter than what was sent says nothing about the rest. They used to drop out of the result
             # (neither created nor an error); each is reported as not confirmed, and nothing is sent again.
@@ -569,7 +570,7 @@ def bulk_create_customers(
                         if _USE_MOCK:
                             MOCK_CUSTOMERS[:] = [c for c in MOCK_CUSTOMERS if c.get("id") != customer_id]
                         else:
-                            db.table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
+                            privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
                     except Exception as swallowed:
                         capture_posting_failure(swallowed, operation="customer.bulk_create_rollback", firm_id=firm_id, customer_id=customer_id)
                     errors.append({"index": idx, "name": row.get("name"), "error": "Unable to save customer. Please try again."})
@@ -767,7 +768,7 @@ def update_customer(
 
         # Tenant isolation (OOS-5): scope the write by firm_id. Under service-role
         # (RLS bypassed) an unscoped by-id update could mutate another firm's row.
-        resp = db.table("customers").update(data).eq("id", customer_id).eq("firm_id", firm_id).execute()
+        resp = privileged_for(db).table("customers").update(data).eq("id", customer_id).eq("firm_id", firm_id).execute()
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
         updated = resp.data[0]
@@ -783,7 +784,7 @@ def update_customer(
             except Exception as sync_err:
                 _logger.error("update_customer opening-balance sync failed; rolling back: %s", sync_err)
                 try:
-                    db.table("customers").update({k: prior.get(k) for k in data.keys()}).eq("id", customer_id).eq("firm_id", firm_id).execute()
+                    privileged_for(db).table("customers").update({k: prior.get(k) for k in data.keys()}).eq("id", customer_id).eq("firm_id", firm_id).execute()
                 except Exception as swallowed:
                     capture_posting_failure(swallowed, operation="customer.update_rollback", firm_id=firm_id, customer_id=customer_id)
                 # a deliberate refusal (a closed year) keeps its own status and sentence; the edit is put back first
@@ -905,7 +906,7 @@ def delete_customer(
                         latest_record_date=deps.get("latest_record_date"),
                     ),
                 )
-            del_resp = db.table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
+            del_resp = privileged_for(db).table("customers").delete().eq("id", customer_id).eq("firm_id", firm_id).execute()
             if not del_resp.data:
                 raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
             log_event(
@@ -916,7 +917,7 @@ def delete_customer(
             return api_response(True, {"id": customer_id, "deleted": True})
 
         # Soft delete (deactivate). Tenant isolation (OOS-5): firm-scope the write.
-        resp = db.table("customers").update({"is_active": False}).eq("id", customer_id).eq("firm_id", firm_id).execute()
+        resp = privileged_for(db).table("customers").update({"is_active": False}).eq("id", customer_id).eq("firm_id", firm_id).execute()
         if not resp.data:
             raise HTTPException(status_code=404, detail=f"Customer {customer_id} not found")
         log_event(

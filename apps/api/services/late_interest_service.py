@@ -133,7 +133,7 @@ def set_terms(db, firm_id: str, client_id: str, customer_id: str, *,
         # One fixed message for missing and for another client's — never a
         # confirmation that the id exists somewhere else.
         raise HTTPException(status_code=404, detail="Customer not found.")
-    saved = (db.table("customers").update({
+    saved = (privileged_for(db).table("customers").update({
         "late_interest_rate_bps": rate_bps,
         "late_interest_grace_days": int(grace_days),
         "late_interest_from": basis,

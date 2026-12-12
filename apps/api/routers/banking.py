@@ -336,7 +336,7 @@ def _ensure_bank_ledger(db, firm_id: str, client_id: str, bank_name: str,
     for attempt in range(1, 6):
         name = base if attempt == 1 else f"{base} ({attempt})"
         try:
-            row = (db.table("chart_of_accounts").insert({
+            row = (privileged_for(db).table("chart_of_accounts").insert({
                 "firm_id": firm_id, "client_id": client_id,
                 "account_code": _next_bank_account_code(db, firm_id),
                 "account_name": name[:120],
@@ -860,7 +860,7 @@ def delete_bank_account(
     ledger_removed = False
     if drop_ledger:
         try:
-            db.table("chart_of_accounts").delete().eq("id", coa_id).eq("firm_id", firm_id).execute()
+            privileged_for(db).table("chart_of_accounts").delete().eq("id", coa_id).eq("firm_id", firm_id).execute()
             ledger_removed = True
         except Exception as e:  # noqa: BLE001 — the bank account is already gone
             _logger.warning("bank ledger %s left in place after deleting account %s: %s",

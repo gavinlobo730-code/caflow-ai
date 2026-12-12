@@ -138,7 +138,7 @@ def ensure_customer_link(firm_id: str, practice_client_id: str, internal_client_
         raise HTTPException(status_code=404,
                             detail="Billing schedule's client not found for this firm.")
     pcd = pc.data[0]
-    cust = db.table("customers").insert({
+    cust = privileged_for(db).table("customers").insert({
         "firm_id": firm_id,
         "client_id": internal_client_id,           # customer lives in the internal client's books
         "name": pcd.get("client_name") or "Client",
@@ -154,7 +154,7 @@ def ensure_customer_link(firm_id: str, practice_client_id: str, internal_client_
         return cust_id
     except Exception as e:  # unique(firm_id, client_id) race — another link won
         _logger.warning("customer-link race for client %s: %s", practice_client_id, e)
-        db.table("customers").update({"is_active": False}).eq("id", cust_id).execute()
+        privileged_for(db).table("customers").update({"is_active": False}).eq("id", cust_id).execute()
         again = (
             db.table("client_firm_customer_links").select("internal_customer_id")
             .eq("firm_id", firm_id).eq("client_id", practice_client_id).limit(1).execute()
@@ -191,7 +191,7 @@ def _refresh_the_customer_snapshot(db, firm_id: str, practice_client_id: str, in
             if (cust[0].get(column) or None) != (wanted or None):
                 changes[column] = wanted
         if changes:
-            (db.table("customers").update(changes)
+            (privileged_for(db).table("customers").update(changes)
              .eq("id", cust_id).eq("firm_id", firm_id).eq("client_id", internal_client_id).execute())
     except Exception as exc:  # noqa: BLE001 - reported below; billing goes on
         capture_soft_failure(exc, operation="billing.refresh_customer_snapshot", firm_id=firm_id, client_id=practice_client_id)
