@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api";
 import { getTasks, getTasksWindow, getTaskCounts } from "@/lib/data/tasks";
 import { getTeamWorkload } from "@/lib/data/analytics";
 import { getUserProfile } from "@/lib/data/getFirmId";
@@ -100,7 +101,26 @@ const ROLE_WORD: Record<string, string> = { preparer: "Preparer", reviewer: "Rev
 /** The obligation half of "my obligations and my tasks" (POST-A-206): the returns and deposits the person is named on, from the
  *  obligation store Deadlines shows. It says what it read and what it did not: an obligation nobody is named on is on nobody's list,
  *  and a failed read is said in words, never shown as "none". */
-function MyObligationsCard({ data, error }: { data: MyObligations | null; error: string | null }) {
+function MyObligationsCard({ data, error, onWorked }: { data: MyObligations | null; error: string | null; onWorked: () => void }) {
+  const { can } = usePermissions();
+  const mayWork = can("task", "write");
+  const [working, setWorking] = useState<string | null>(null);
+  const [workNote, setWorkNote] = useState<string | null>(null);
+  const work = async (id: string) => {
+    setWorking(id); setWorkNote(null);
+    try {
+      const res = await api.complianceOps.workAsTask(id);
+      if (!res?.success || !res.data) throw new Error(res?.error || "The task could not be made.");
+      setWorkNote(res.data.created
+        ? `A task with ${res.data.checklist.total} stages is on your list. Ticking the last stage sends it for review.`
+        : "This obligation already has an open task; it is on the list of whoever it is assigned to.");
+      onWorked();
+    } catch (e) {
+      setWorkNote(e instanceof Error ? e.message : "The task could not be made.");
+    } finally {
+      setWorking(null);
+    }
+  };
   return (
     <Card>
       <CardHeader className="pb-2">
@@ -130,15 +150,29 @@ function MyObligationsCard({ data, error }: { data: MyObligations | null; error:
                   {o.status ? ` · ${o.status}` : ""}
                 </p>
               </div>
-              <p className={`shrink-0 text-2xs ${o.overdue ? "text-state-problem font-medium" : "text-ps-hint"}`}>
-                {o.dueDate ? formatDate(o.dueDate) : "No due date"}{o.overdue ? " · overdue" : ""}
-              </p>
+              <div className="shrink-0 text-right">
+                <p className={`text-2xs ${o.overdue ? "text-state-problem font-medium" : "text-ps-hint"}`}>
+                  {o.dueDate ? formatDate(o.dueDate) : "No due date"}{o.overdue ? " · overdue" : ""}
+                </p>
+                {o.workedAsTaskId ? (
+                  <p className="text-3xs text-ps-hint">Being worked as a colleague&apos;s task</p>
+                ) : mayWork ? (
+                  <Button variant="plain" size="none" onClick={() => work(o.id)} disabled={working === o.id}
+                    className="text-3xs text-link hover:underline">Work as a task</Button>
+                ) : null}
+              </div>
             </div>
           ))
         )}
         {data && data.total > MY_OBLIGATIONS_SHOWN && (
           <p className="text-2xs text-ps-hint text-center py-1">
             {data.total - MY_OBLIGATIONS_SHOWN} more not shown here. The rest are on <Link href="/deadlines" className="underline">Deadlines</Link>.
+          </p>
+        )}
+        {workNote && <p role="status" className="text-2xs text-ps-body text-center py-1">{workNote}</p>}
+        {data && data.shownAsYourTasks > 0 && (
+          <p className="text-2xs text-ps-hint text-center py-1">
+            {data.shownAsYourTasks} more {data.shownAsYourTasks === 1 ? "is" : "are"} on your list as {data.shownAsYourTasks === 1 ? "a task" : "tasks"}, with {data.shownAsYourTasks === 1 ? "its" : "their"} stages.
           </p>
         )}
         {data && data.unassigned > 0 && (
@@ -295,7 +329,12 @@ export default function WorkPage() {
             <FigureTile icon={<CheckCircle2 size={11} className="text-ps-label" />} label="Done" value={counts?.completed_recent ?? 0} note="last 7 days" tone="ready" />
           </div>
 
-          {mayReadObligations && <MyObligationsCard data={myObligations} error={obligationsError} />}
+          {mayReadObligations && <MyObligationsCard data={myObligations} error={obligationsError}
+            onWorked={() => {
+              getMyObligations().then(setMyObligations)
+                .catch((e: unknown) => setObligationsError(e instanceof Error ? e.message : "the server did not answer"));
+              load();
+            }} />}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Due Today */}

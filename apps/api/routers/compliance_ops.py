@@ -21,6 +21,7 @@ from core.ist_clock import ist_today
 from domain.practice import ical as ical_file, obligation_csv
 from services import compliance_obligation_service as obligations
 from services import named_row_ownership
+from services.audit_service import audited
 from core import db_provider
 from domain.compliance_record_service import (
     MAX_REOPEN_REASON_CHARS, NO_TAX_DEDUCTED_OBLIGATION_TYPES, NOT_REQUIRABLE_OBLIGATION_TYPES, REOPEN_AFTERMATH,
@@ -205,6 +206,18 @@ def assign_obligation(record_id: str, body: AssignBody,
     return api_response(True, obligations.assign(
         current_user["firm_id"], record_id, preparer_id=body.preparer_id,
         reviewer_id=body.reviewer_id, approver_id=body.approver_id, actor=current_user))
+
+
+@router.post("/obligations/{record_id}/work")
+@audited("compliance_obligation", "work_as_task", id_in=("task.id",))
+def work_obligation(record_id: str, current_user: dict = Depends(rbac("task", "write"))):
+    """Work an obligation as one task with its stages as a checklist (POST-A-206): made now, or the open one it already has.
+    Ticking the last stage sends the obligation for review."""
+    rec = _assert_obligation_scope(current_user, record_id)
+    if not rec:
+        raise HTTPException(status_code=404, detail="Compliance obligation not found.")
+    from services import obligation_work_service
+    return api_response(True, obligation_work_service.work(current_user, rec))
 
 
 @router.post("/obligations/{record_id}/transition")
