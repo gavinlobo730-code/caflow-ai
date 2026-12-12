@@ -154,7 +154,9 @@ personal_data_access_log
 personal_data_breaches
 platform_admins
 platform_audit
+platform_purge_broken
 platform_purge_requests
+platform_purge_steps
 post_dated_cheques
 practice_email_log
 price_list_items

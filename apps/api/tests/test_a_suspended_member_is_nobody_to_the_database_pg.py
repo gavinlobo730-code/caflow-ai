@@ -425,6 +425,8 @@ USERS_READERS_THAT_DO_NOT_AUTHORISE = {
     "discard_posted_journal", "discard_posted_journal__unguarded",
     # Counts a firm's users before purging it; platform-admin and service role.
     "platform_purge_firm",
+    # Migration 822 (POST-A-700): the same count and delete, a few steps a call; platform-admin and service role.
+    "platform_purge_firm_step",
     # Resolves the person a PRIVILEGED posting names (migration 545) to their auth id for the audit log, inside the entry's own firm. It
     # runs only when nobody is signed in (it returns at once for a signed-in caller), is closed to every signed-in role, and decides
     # nothing about what anyone may do.
