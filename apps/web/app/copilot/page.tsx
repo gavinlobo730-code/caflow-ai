@@ -78,7 +78,7 @@ function AskInsideClient({ named, clients, question }: {
       <Link href={href}
         className="inline-flex max-w-full items-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover">
         <Sparkles size={14} aria-hidden className="shrink-0" />
-        <span className="min-w-0 truncate">Ask inside {name}</span>
+        <span className="min-w-0 text-left">Ask inside {name}</span>
         <span aria-hidden className="shrink-0">→</span>
       </Link>
       <p className="mt-1.5 text-3xs text-ps-label">Opens that client&apos;s AI with your question typed in; press Send there.</p>
