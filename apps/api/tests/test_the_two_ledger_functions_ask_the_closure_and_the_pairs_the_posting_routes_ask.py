@@ -149,6 +149,8 @@ POSTING_PRIMITIVES = re.compile(r"\b(_create_journal|reverse_entry|post_journal_
 #: has to have one of the listed pairs or be added here with its reason, so the second lock cannot refuse a route nobody
 #: classified. Only shrinks.
 REVIEWED_NOT_POSTING: dict[str, str] = {
+    "ais": "the AIS uploads, lines and review, and their server-made file (POST-B-171): it reaches a posting module only through "
+           "the report export service it downloads through, and posts nothing",
     "billing": "fee invoices and receipts: the practice's fee billing never touches the ledger",
     "customer_statements": "e-mails a statement; posts nothing",
     "einvoice": "IRN records and the missing-IRN list; prepare-only",

@@ -1900,8 +1900,8 @@ def get_schedule_iii_trend(
     assert_client_access(current_user, client_id)
     end_fy = to_fy or ist_fy_label()
     ratio_analysis_service.fy_bounds(end_fy)        # validates, 422s if it does not
-    start_year = int(end_fy.split("-")[0]) - (years - 1)
-    fy_labels = [f"{y}-{str(y + 1)[2:]}" for y in range(start_year, start_year + years)]
+    from domain.reporting.trend import fy_labels_ending
+    fy_labels = fy_labels_ending(years, end_fy)
     return api_response(True, _reporting_service(current_user).multi_year_trend(
         current_user["firm_id"], client_id, fy_labels))
 

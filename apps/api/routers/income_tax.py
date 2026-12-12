@@ -2547,6 +2547,36 @@ def msme_section_43bh(
         raise HTTPException(status_code=422, detail=str(e)) from e
 
 
+@router.get("/msme-43bh/export")
+def msme_section_43bh_export(
+    client_id: str,
+    fy: Annotated[FYLabel, Query(description="YYYY-YY, e.g. 2025-26")],
+    format: Literal["pdf", "xlsx"] = Query("pdf"),
+    bank_rate_bps: Annotated[Optional[int], Query(ge=0, le=5000)] = None,
+    current_user: dict = Depends(rbac("income_tax", "compute")),
+):
+    """The section 43B(h) working as a server-made PDF or spreadsheet (POST-B-171): the same working the screen shows, computed by the
+    same function under the same permission, laid out by export_builders and headed by the practice and the client.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. A working for the tax computation; it files nothing.
+    """
+    from domain.reporting import export_builders as B
+    from domain.reporting.export_document import ExportRefused
+    from services import report_export_service as exports
+    assert_client_access(current_user, client_id)
+    db = _db()
+    if not db:
+        raise HTTPException(status_code=503, detail="Exports are built from the live books and are unavailable without the database.")
+    from services.msme_43bh_service import MSME43BHError, for_financial_year
+    try:
+        working = for_financial_year(db, current_user["firm_id"], client_id, fy, bank_rate_bps=bank_rate_bps)
+        out = exports.export_built(B.msme_43bh_document(working), format, db=db, firm_id=current_user["firm_id"], client_id=client_id)
+    except (MSME43BHError, ExportRefused) as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return Response(content=out.content, media_type=out.media_type,
+                    headers={"Content-Disposition": f'attachment; filename="{out.filename}"'})
+
+
 @router.get("/section-32")
 def section_32_depreciation(
     client_id: str,

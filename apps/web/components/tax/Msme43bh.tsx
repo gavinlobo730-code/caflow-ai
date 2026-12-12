@@ -30,21 +30,15 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { CheckCircle, Info, Download } from "lucide-react";
+import { CheckCircle, Info } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise } from "@/lib/services/formatting";
 import { bpsFromPercentInput } from "@/lib/money/rupeeInput";
 import { api, type MSME43BHWorking, type MSMEDInterest } from "@/lib/api";
-// xlsx is fetched by the export click below and is NOT imported here: a static
-// `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
-// load for a button most visits never press. Namespace object, never `.default`
-// (scripts/a-dynamic-xlsx-import-has-no-default.test.ts); the rule that no file
-// imports it statically is scripts/the-spreadsheet-library-is-not-in-the-first-load.test.ts.
 import { Callout } from "@/components/ui/callout";
 import { YearPicker } from "@/components/ui/year-picker";
-import { buildWorkbook, moneyCell } from "@/lib/export/xlsx";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
 
@@ -89,38 +83,6 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
 
   const rows = working?.bills ?? [];
 
-  async function exportExcel() {
-    if (!working) return;
-    let XLSX: typeof import("xlsx");
-    try {
-      XLSX = await import("xlsx");
-    } catch {
-      setError("Could not load the Excel writer. Check your connection and try again.");
-      return;
-    }
-    const sheet = working.bills.map(b => ({
-      Supplier: b.vendor_name,
-      "Bill No": b.bill_no ?? "",
-      "Bill Date": b.bill_date ?? "",
-      "MSMED s.15 limit (days)": b.limit_days ?? "",
-      "Due by": b.due_by ?? "",
-      "Invoice total (Rs)": moneyCell(b.total_paise),
-      "Deduction claimed (Rs)": moneyCell(b.deductible_paise),
-      "Paid in time (Rs)": moneyCell(b.paid_in_time_paise),
-      "Paid late (Rs)": moneyCell(b.paid_late_paise),
-      "Still unpaid (Rs)": moneyCell(b.unpaid_paise),
-      "Disallowed this year (Rs)": moneyCell(b.disallowed_paise),
-      Basis: b.reason,
-    }));
-    const wb = buildWorkbook(XLSX, {
-      rows: sheet,
-      moneyColumns: ["Invoice total (Rs)", "Deduction claimed (Rs)", "Paid in time (Rs)",
-                     "Paid late (Rs)", "Still unpaid (Rs)", "Disallowed this year (Rs)"],
-      sheetName: "43B(h)",
-    });
-    XLSX.writeFile(wb, `msme_43bh_${working.financial_year}.xlsx`);
-  }
-
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -130,9 +92,12 @@ export default function Msme43bh({ clientId, financialYear: fy, onFinancialYearC
             Sums payable to micro and small enterprises beyond the MSMED §15 limit, read from this client&apos;s purchase ledger
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={exportExcel} disabled={rows.length === 0}>
-          <Download size={14} className="mr-1" /> Export
-        </Button>
+        {/* The PDF and the spreadsheet are built by the server from the same working, under the same permission (POST-B-171). */}
+        <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="working" disabled={rows.length === 0}
+          download={(format) => {
+            const bps = bankRate.trim() === "" ? undefined : bpsFromPercentInput(bankRate);
+            return api.incomeTax.msme43bhExport(clientId, fy, format, bps ?? undefined);
+          }} />
       </div>
 
       <div className="flex flex-wrap gap-3">

@@ -2,12 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { Pencil, Check, X, Download } from "lucide-react";
-// xlsx is fetched by the export click below and is NOT imported here: a static
-// `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
-// load for a button most visits never press. Namespace object, never `.default`
-// (scripts/a-dynamic-xlsx-import-has-no-default.test.ts); the rule that no file
-// imports it statically is scripts/the-spreadsheet-library-is-not-in-the-first-load.test.ts.
+import { Pencil, Check, X } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { formatPaise } from "@/lib/services/formatting";
@@ -15,7 +10,7 @@ import { api, type BudgetRow, type BudgetVsActuals } from "@/lib/api";
 import { paiseFromRupeeInput, rupeeInputFromPaise } from "@/lib/money/rupeeInput";
 import { YearPicker } from "@/components/ui/year-picker";
 import { Callout } from "@/components/ui/callout";
-import { buildWorkbook, moneyCell } from "@/lib/export/xlsx";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { objectWithLists } from "@/lib/api/shape";
 
 // ─── What changed here, and why (ACC-06) ────────────────────────────────────
@@ -161,36 +156,6 @@ export default function BudgetVsActuals({ clientId, financialYear: fy, onFinanci
     return ((Math.abs(actual - budget) / Math.abs(budget)) * 100).toFixed(1) + "%";
   }
 
-  async function exportXlsx() {
-    let XLSX: typeof import("xlsx");
-    try {
-      XLSX = await import("xlsx");
-    } catch {
-      setError("Could not load the Excel writer. Check your connection and try again.");
-      return;
-    }
-    // A budget nobody has set is an EMPTY cell, not a zero — `moneyCell(null)`
-    // — because a variance against an unset budget is not a variance.
-    const money = ["Budget (₹)", ...quarterLabels.map(q => `${q} Actual (₹)`),
-                   "Year Actual (₹)", "Variance (₹)"];
-    const exportRows = rows.map(r => {
-      const out: Record<string, string | number | null> = {
-        Code: r.account_code,
-        Account: r.account_name,
-        Type: r.account_type,
-        "Budget (₹)": moneyCell(r.budget_paise),
-      };
-      for (const q of quarterLabels) {
-        out[`${q} Actual (₹)`] = moneyCell(r.actuals[q] ?? 0);
-      }
-      out["Year Actual (₹)"] = moneyCell(r.actual_paise);
-      out["Variance (₹)"] = moneyCell(r.variance_paise);
-      return out;
-    });
-    const wb = buildWorkbook(XLSX, { rows: exportRows, moneyColumns: money, sheetName: "Budget" });
-    XLSX.writeFile(wb, `budget_vs_actuals_${fy}.xlsx`);
-  }
-
   // ─── Render ──────────────────────────────────────────────────────────────
 
   return (
@@ -201,13 +166,9 @@ export default function BudgetVsActuals({ clientId, financialYear: fy, onFinanci
           <p className="text-xs text-ps-hint mt-0.5">Budgets are saved for the firm; actuals are this client&apos;s posted entries.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={exportXlsx}
-            disabled={rows.length === 0}
-            className="flex items-center gap-1 px-3 py-1.5 text-sm border border-ps-border rounded-md hover:bg-ps-bg disabled:opacity-40"
-          >
-            <Download size={14} /> Export
-          </button>
+          {/* The PDF and the spreadsheet are built by the server from the same budget against actuals (POST-B-171). */}
+          <ReportExportButtons report="budget-vs-actuals" clientId={clientId} formats={["pdf", "xlsx"]} params={{ fy }}
+            noun="budget" disabled={rows.length === 0} />
           {/* FY Selector — derived from the clock, never a list of literals. */}
           <YearPicker value={fy} onChange={v => setFy(v as FY)} size="sm" className="w-auto" />
         </div>

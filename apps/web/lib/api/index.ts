@@ -4119,6 +4119,26 @@ export async function refusalFrom(res: Response): Promise<ApiRefusal> {
 
 /** Fetch a binary endpoint with auth and trigger a browser blob download. */
 async function downloadFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>): Promise<Headers> {
+  const { blob, filename, headers } = await fetchFile(path, fallbackFilename, extraHeaders);
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  // The headers go back to the caller because a file body cannot carry a
+  // message: the bulk-payslip zip reports the employees it could not render on
+  // X-Payslip-Problems. Both that and Content-Disposition are only readable
+  // because main.py names them in the CORS expose_headers list.
+  return headers;
+}
+
+/** Fetch a binary endpoint with auth and hand back the file, for a screen that sends it on (sharing a report to the client's portal)
+ *  rather than saving it. A refusal is the server's sentence, as for `downloadFile`. */
+async function fetchFile(path: string, fallbackFilename: string, extraHeaders?: Record<string, string>):
+    Promise<{ blob: Blob; filename: string; headers: Headers }> {
   const { data: { session } } = await supabase.auth.getSession();
   const token = session?.access_token;
 
@@ -4144,19 +4164,7 @@ async function downloadFile(path: string, fallbackFilename: string, extraHeaders
     // the connection can drop while the file is coming
     throw plainFailure(e, "read");
   }
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  // The headers go back to the caller because a file body cannot carry a
-  // message: the bulk-payslip zip reports the employees it could not render on
-  // X-Payslip-Problems. Both that and Content-Disposition are only readable
-  // because main.py names them in the CORS expose_headers list.
-  return res.headers;
+  return { blob, filename, headers: res.headers };
 }
 
 /**
@@ -5511,6 +5519,12 @@ export const api = {
         `/api/income-tax/msme-43bh?client_id=${encodeURIComponent(client_id)}` +
         `&fy=${encodeURIComponent(fy)}` +
         (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`)),
+    /** The same working as a server-made PDF or spreadsheet (POST-B-171), headed by the practice and the client. */
+    msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number) =>
+      downloadFile(
+        `/api/income-tax/msme-43bh/export?client_id=${encodeURIComponent(client_id)}&fy=${encodeURIComponent(fy)}&format=${format}` +
+        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`),
+        `msme-43bh-${fy}.${format}`),
     /** The Form 3CD register for one client and one previous year.
      *
      *  `nature` (business|profession) is needed only to resolve clause 8 —
@@ -8576,6 +8590,9 @@ export const api = {
                params: ExportParams = {}) =>
       downloadFile(`/api/report-exports/${report}?${exportQuery(clientId, format, params)}`,
                    `${report}.${format}`),
+    /** The same file, handed back rather than saved: the export page shares it to the client's portal (POST-B-171). */
+    file: (report: ExportReport, format: ExportFormat, clientId: string, params: ExportParams = {}) =>
+      fetchFile(`/api/report-exports/${report}?${exportQuery(clientId, format, params)}`, `${report}.${format}`),
   },
 
   /**
@@ -9718,6 +9735,12 @@ export const api = {
         `/api/ais/statement?client_id=${encodeURIComponent(clientId)}` +
         `&assessment_year=${encodeURIComponent(assessmentYear)}` +
         (uploadId ? `&upload_id=${encodeURIComponent(uploadId)}` : "")),
+    /** The AIS review as a server-made PDF or spreadsheet (POST-B-171). */
+    statementExport: (clientId: string, assessmentYear: string, format: "pdf" | "xlsx", uploadId?: string) =>
+      downloadFile(
+        `/api/ais/statement/export?client_id=${encodeURIComponent(clientId)}&assessment_year=${encodeURIComponent(assessmentYear)}` +
+        `&format=${format}` + (uploadId ? `&upload_id=${encodeURIComponent(uploadId)}` : ""),
+        `ais-review-ay-${assessmentYear}.${format}`),
     upload: (body: { client_id: string; assessment_year: string; raw: string;
                      file_name?: string }) =>
       request<ApiResp<AISStatement>>(

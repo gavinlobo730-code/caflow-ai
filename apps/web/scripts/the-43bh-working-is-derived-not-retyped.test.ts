@@ -134,6 +134,8 @@ test("it is per client: a tab of the client's Purchases, never a firm page with 
 });
 
 test("the export carries the working, not a re-keyed list", () => {
-  assert.match(PAGE, /working\.bills\.map/);
-  assert.match(PAGE, /"MSMED s\.15 limit \(days\)"/);
+  // Since POST-B-171 the file is the server's, built from the same working by domain/reporting/export_builders.msme_43bh_document
+  // (held there to its columns); the screen asks for it with the working's own year and Bank Rate, and lays out nothing itself.
+  assert.match(PAGE, /api\.incomeTax\.msme43bhExport\(clientId, fy, format, bps \?\? undefined\)/);
+  assert.doesNotMatch(PAGE, /buildWorkbook|import\("xlsx"\)/);
 });

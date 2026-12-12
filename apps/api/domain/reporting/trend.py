@@ -130,6 +130,13 @@ def _series(label: str, attr: str, higher_is_better: Optional[bool],
     }
 
 
+def fy_labels_ending(years: int, end_fy: str) -> list[str]:
+    """The `years` financial-year labels that end with `end_fy`, oldest first. The trend screen and its server-made file ask
+    for the window the same way, so this is the one place that turns "five years to 2026-27" into labels."""
+    start_year = int(end_fy.split("-")[0]) - (years - 1)
+    return [f"{y}-{str(y + 1)[2:]}" for y in range(start_year, start_year + years)]
+
+
 def build(years: list[tuple[str, dict, dict]], requested_fys: list[str],
           unreadable_fys: list[str] | None = None,
           latest_period_label: Optional[str] = None) -> dict:

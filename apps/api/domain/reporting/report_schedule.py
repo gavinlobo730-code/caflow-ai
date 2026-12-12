@@ -184,6 +184,12 @@ NOT_SCHEDULABLE_EXPORTS: dict[str, str] = {
     "ledger": "A ledger is one account's book and a schedule names no account, so a ledger cannot be scheduled.",
     "day-book": "The Day Book lists every entry in a period and is downloaded from its own tab for the period you choose; "
                 "it is not offered as a scheduled report.",
+    "schedule-iii-trend": "The multi-year trend is a management view chosen by its years on its own screen; it is not offered as a "
+                          "scheduled report.",
+    "budget-vs-actuals": "Budget against actuals is read for one financial year on its own screen; it is not offered as a scheduled "
+                         "report.",
+    "schedule-iii": "The Schedule III statements are prepared for a closed financial year on their own screen; the Profit and Loss and "
+                    "the Balance Sheet are the scheduled statements.",
 }
 
 #: For each export, the query parameter `report_export_service` reads the period's dates from. Keyed by the export's

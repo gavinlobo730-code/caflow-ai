@@ -116,9 +116,7 @@ const WRITES = /downloadCsv\(|XLSX\.writeFile\(|exportFilename=/;
 
 /** Components whose read-error state is ALSO set by a write that leaves the read's rows true; each with text that must stay. */
 const ALLOWED: Record<string, { why: string; holds: RegExp }> = {
-  "components/accounting/BudgetVsActuals.tsx::BudgetVsActuals::error": {
-    why: "a failed SAVE of one budget figure leaves the read true; the load clears the read on failure",
-    holds: /catch \(e\) \{\s*setData\(null\);\s*setError/ },
+  // BudgetVsActuals left on 12-12-2026 (POST-B-171): its file is the server's, so it writes none in the browser.
   "components/accounting/RecurringJournals.tsx::RecurringJournals::error": {
     why: "a failed update, delete, generate or run leaves the list as read; the load clears it on failure",
     holds: /setTemplates\(\[\]\);\s*setError\(e instanceof Error \? e\.message : "Failed to load"\)/ },
@@ -191,14 +189,15 @@ test("C: the shared table withholds both its exports while it shows a read error
 // The screens the review of 18-11-2026 led to, each named so a regression names its screen.
 const FIXED: [string, string][] = [
   ["app/accounting/receivables/page.tsx", "ReceivablesAgingPage"],
-  ["app/clients/[id]/reports/trend/page.tsx", "ClientTrendPage"],
+  // The trend page left this list on 12-12-2026 (POST-B-171): its PDF and Excel are made by the server from a fresh read, so no
+  // figure left on screen by a failed read can reach a file. The clear-on-read below still holds for what the screen shows.
   ["app/settings/audit-log/page.tsx", "AuditLogContent"],
   ["app/settings/firm-hsn-library/page.tsx", "FirmHsnLibraryPage"],
   ["app/risks/page.tsx", "RisksPage"],
   ["app/clients/[id]/compliance/page.tsx", "CompliancePage"],
   ["components/gst/Gstr3bDetailDrawer.tsx", "GSTR3BDetailDrawer"],
   ["components/accounting/RecurringJournals.tsx", "RecurringJournals"],
-  ["components/accounting/ScheduleIIIStatements.tsx", "ScheduleIIIStatements"],
+  // ScheduleIIIStatements left with the trend page (POST-B-171): its files are the server's, made from a fresh read.
 ];
 for (const [file, name] of FIXED) {
   test(`C: ${name} does not export what a failed read left on screen`, () => {

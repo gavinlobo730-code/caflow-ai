@@ -12,7 +12,7 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { Printer, AlertTriangle, Download } from "lucide-react";
+import { Printer, AlertTriangle } from "lucide-react";
 // xlsx is fetched by the export click below and is NOT imported here: a static
 // `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
 // load for a button most visits never press. Namespace object, never `.default`
@@ -29,7 +29,7 @@ import { getFirmId } from "@/lib/data/getFirmId";
 import { api } from "@/lib/api";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { Callout } from "@/components/ui/callout";
-import { buildWorkbook, moneyCell } from "@/lib/export/xlsx";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { PageHeader } from "@/components/ui/page-header";
 
 // Financial year helpers — FY runs April 1 to March 31 (Indian fiscal year).
@@ -460,74 +460,14 @@ export default function ScheduleIIIStatements({ clientId: fixedClientId }: { cli
         >
           <Printer size={15} /> Print
         </button>
-        <button
-          onClick={async () => {
-            if (!data) return;
-            let XLSX: typeof import("xlsx");
-            try {
-              XLSX = await import("xlsx");
-            } catch {
-              setError("Could not load the Excel writer. Check your connection and try again.");
-              return;
-            }
-            // The export carries the comparative column too. A workbook a CA
-            // hands to an auditor with one column is the same defect as a
-            // one-column statement on screen — Schedule III General
-            // Instructions para 5 applies to what is exported, not to what is
-            // displayed.
-            const priorHead = data.comparatives.present && data.comparatives.period?.fy_end
-              ? `Prior (FY ending ${data.comparatives.period.fy_end.slice(0, 4)})`
-              : null;
-            // A heading row passes `undefined` and carries no figure; a line
-            // whose value is genuinely absent passes `null`. Both write an
-            // EMPTY cell rather than a zero — a statement with a phantom nil
-            // on every heading does not foot by eye.
-            const row = (section: string, item: string, paise?: number | null,
-                         prior?: number | null): Record<string, string | number | null> => {
-              const r: Record<string, string | number | null> = {
-                Section: section, Item: item,
-                Amount: paise === undefined ? "" : moneyCell(paise),
-              };
-              if (priorHead) r[priorHead] = prior === undefined ? "" : moneyCell(prior);
-              return r;
-            };
-            const rows: Record<string, string | number | null>[] = [];
-            rows.push(row("BALANCE SHEET", ""));
-            for (const sec of data.balanceSheet.equityAndLiabilities) {
-              rows.push(row(sec.heading, ""));
-              for (const l of sec.lines) rows.push(row("", l.label, l.paise, l.prior_paise));
-              rows.push(row("", sec.totalLabel ?? "Total", sec.total_paise, sec.prior_total_paise));
-            }
-            rows.push(row("ASSETS", ""));
-            for (const sec of data.balanceSheet.assets) {
-              rows.push(row(sec.heading, ""));
-              for (const l of sec.lines) rows.push(row("", l.label, l.paise, l.prior_paise));
-              rows.push(row("", sec.totalLabel ?? "Total", sec.total_paise, sec.prior_total_paise));
-            }
-            rows.push(row("PROFIT & LOSS", ""));
-            for (const sec of [...data.profitAndLoss.revenue, ...data.profitAndLoss.expenses]) {
-              rows.push(row(sec.heading, ""));
-              for (const l of sec.lines) rows.push(row("", l.label, l.paise, l.prior_paise));
-              rows.push(row("", sec.totalLabel ?? "Total", sec.total_paise, sec.prior_total_paise));
-            }
-            rows.push(row("Summary", "Profit Before Tax",
-                          data.profitAndLoss.profitBeforeTax, data.profitAndLoss.profitBeforeTaxPrior));
-            rows.push(row("Summary", "Tax Expense",
-                          data.profitAndLoss.taxExpense, data.profitAndLoss.taxExpensePrior));
-            rows.push(row("Summary", "Profit After Tax",
-                          data.profitAndLoss.profitAfterTax, data.profitAndLoss.profitAfterTaxPrior));
-            const wb = buildWorkbook(XLSX, {
-              rows,
-              moneyColumns: priorHead ? ["Amount", priorHead] : ["Amount"],
-              sheetName: "Schedule III",
-            });
-            XLSX.writeFile(wb, `schedule_iii_${fy.label}.xlsx`);
-          }}
-          disabled={!data}
-          className="flex items-center gap-2 px-4 py-1.5 text-sm border border-ps-border text-ps-body rounded-md hover:bg-ps-bg transition-colors disabled:opacity-40"
-        >
-          <Download size={15} /> Export Excel
-        </button>
+        {/* The PDF and the spreadsheet are built by the server from the same statements (POST-B-171), for one client: the "All
+            clients" consolidation adds unrelated businesses together and is not a document that carries a client's name. */}
+        {clientId === "all" ? (
+          <span className="text-2xs text-ps-hint">Choose a client to download the statements.</span>
+        ) : (
+          <ReportExportButtons report="schedule-iii" clientId={clientId} formats={["pdf", "xlsx"]}
+            params={{ start_date: fy.start, end_date: fy.end }} noun="statements" disabled={!data} />
+        )}
       </div>
 
       {/* A failed fetch (a timed-out "All Clients" read among them) used to

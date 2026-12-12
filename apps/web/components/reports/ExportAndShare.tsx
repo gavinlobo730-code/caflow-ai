@@ -19,10 +19,9 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { toast } from "@/components/ui/use-toast";
 import { usePermissions } from "@/lib/auth/AuthContext";
-import { plBucket, bsBucket } from "@/lib/accounting/scheduleIiiCaptions";
-import { buildWorkbook, moneyCell } from "@/lib/export/xlsx";
 import { formatDate } from "@/lib/dates/format";
-import { fyDateRange, type TBApiData, type PLApiLine, type PLApiData, type BSApiSection, type BSApiData } from "@/lib/accounting/statementShapes";
+import { fyDateRange } from "@/lib/accounting/statementShapes";
+import { exportErrorMessage, type ExportParams, type ExportReport } from "@/lib/export/reportExport";
 
 export default function ExportAndShare({ clientId, financialYear, onFinancialYearChange }: { clientId: string; financialYear: string; onFinancialYearChange: (fy: string) => void }) {
   const { can: canDo, resolved: permissionsRead } = usePermissions();
@@ -64,123 +63,24 @@ export default function ExportAndShare({ clientId, financialYear, onFinancialYea
 
   useEffect(() => { loadShared(); }, [loadShared]);
 
-  // Build report rows from the backend reporting engine — the SAME API the
-  // on-screen reports use — so exported figures match the screen exactly for the
-  // selected basis. No journal aggregation in the browser (single source of truth).
-  async function buildReportSheet(
-    reportType: "pl" | "bs" | "trial",
-  ): Promise<{ rows: Record<string, string | number | null>[]; sheetName: string;
-              moneyColumns: string[] }> {
+  // THE FILE IS THE SERVER'S (POST-B-171). The three statements are built by the server from the same report functions the
+  // statements on screen call, as the PDF and Excel on their own tabs are, for the year and basis chosen here. This page used to
+  // build its own workbook in the browser, with its own layout and the browser's copy of the Schedule III captions as a fallback.
+  function serverReport(reportType: "pl" | "bs" | "trial"): { report: ExportReport; params: ExportParams } {
     const { start, end } = fyDateRange(financialYear);
-    // A NUMBER, not a string. `json_to_sheet` types the cell from the JS
-    // value, so `.toFixed(2)` made a TEXT cell and `=SUM()` on the amount
-    // column of an exported trial balance returned 0 — silently, because
-    // SheetJS writes no `ignoredErrors` so Excel shows no warning either.
-    const money = moneyCell;
-    // A READ THAT FAILED IS NOT A REPORT OF ZEROS (POST-A-360). Each branch used to export `d?.total ?? 0` over a refused or empty
-    // answer, so a sheet of nil figures left the building under the client's name; now the export is refused in words instead.
-    const refuse = (what: string): never => {
-      throw new Error(`The ${what} could not be read, so nothing was exported. Try again in a moment.`);
-    };
-
-    if (reportType === "trial") {
-      // ACC-08. `start` as well as `end`, because this function's own contract
-      // is that "exported figures match the screen exactly" — and the screen
-      // now asks for the financial year rather than everything up to its last
-      // day. Without it the export would keep showing every prior year's
-      // revenue under a sheet named for one year.
-      const res = (await api.accounting.trialBalance({
-        basis, as_of_date: end, start_date: start, client_id: clientId })) as
-        { success: boolean; data: TBApiData | null };
-      const d = res.success && res.data ? res.data : refuse("trial balance");
-      const periodic = !!d?.start_date;
-      const rows: Record<string, string | number | null>[] = (d?.lines ?? []).map((l) => ({
-        "Account Code": l.account_code, "Account Name": l.account_name, "Type": l.account_type,
-        ...(periodic ? {
-          "Opening Dr (₹)": money(l.opening_debit_paise ?? 0),
-          "Opening Cr (₹)": money(l.opening_credit_paise ?? 0),
-          "Period Dr (₹)": money(l.period_debit_paise ?? 0),
-          "Period Cr (₹)": money(l.period_credit_paise ?? 0),
-        } : {}),
-        "Debit (₹)": money(l.total_debit_paise), "Credit (₹)": money(l.total_credit_paise),
-      }));
-      rows.push({
-        "Account Code": "TOTAL", "Account Name": "", "Type": "",
-        "Debit (₹)": money(d?.total_debit_paise ?? 0), "Credit (₹)": money(d?.total_credit_paise ?? 0),
-      });
-      // The Dr/Cr pairs only exist on the periodic view, so the money list
-      // is built from the same condition rather than stated twice.
-      return { rows, sheetName: `Trial Balance ${basisLabel}`.slice(0, 31),
-               moneyColumns: [
-                 ...(periodic ? ["Opening Dr (₹)", "Opening Cr (₹)",
-                                 "Period Dr (₹)", "Period Cr (₹)"] : []),
-                 "Debit (₹)", "Credit (₹)"] };
-    }
-
-    if (reportType === "pl") {
-      const res = (await api.accounting.profitLoss({ basis, start_date: start, end_date: end, client_id: clientId })) as
-        { success: boolean; data: PLApiData | null };
-      // The three sections are checked here, where the answer is read: `d?.revenue.lines` passed `{}` to the read and threw there.
-      const d = res.success && res.data && res.data.revenue && res.data.cost_of_sales && res.data.operating_expenses
-        ? res.data : refuse("profit and loss");
-      const rows: Record<string, string | number | null>[] = [];
-      // Prefer the backend's own Schedule III caption (single source of
-      // truth); plBucket() is only a fallback for the brief window where the
-      // frontend has redeployed ahead of the backend.
-      const captionOf = (l: PLApiLine, type: string) => l.schedule_iii_caption ?? plBucket(type, l.account_subtype ?? null);
-      for (const l of d.revenue.lines ?? [])
-        rows.push({ "Schedule III Category": captionOf(l, "Revenue"), "Account Code": l.account_code ?? "", "Account Name": l.account_name, "Type": "Revenue", "Amount (₹)": money(l.amount_paise) });
-      rows.push({ "Schedule III Category": "", "Account Code": "", "Account Name": "Total Revenue", "Type": "", "Amount (₹)": money(d.revenue.total_paise ?? 0) });
-      // Cost of Goods Sold — own section, separate from operating_expenses
-      // (see PLApiData above); both bucket into "Cost of Materials Consumed"
-      // via the shared caption, so must be exported alongside
-      // operating_expenses or the XLSX undercounts Total Expenses the same
-      // way the on-screen P&L did.
-      for (const l of d.cost_of_sales.lines ?? [])
-        rows.push({ "Schedule III Category": captionOf(l, "Expense"), "Account Code": l.account_code ?? "", "Account Name": l.account_name, "Type": "Expense", "Amount (₹)": money(l.amount_paise) });
-      for (const l of d.operating_expenses.lines ?? [])
-        rows.push({ "Schedule III Category": captionOf(l, "Expense"), "Account Code": l.account_code ?? "", "Account Name": l.account_name, "Type": "Expense", "Amount (₹)": money(l.amount_paise) });
-      rows.push({ "Schedule III Category": "", "Account Code": "", "Account Name": "Total Expenses", "Type": "", "Amount (₹)": money((d.cost_of_sales.total_paise ?? 0) + (d.operating_expenses.total_paise ?? 0)) });
-      rows.push({ "Schedule III Category": "", "Account Code": "", "Account Name": "Net Profit", "Type": "", "Amount (₹)": money(d?.net_profit_paise ?? 0) });
-      return { rows, sheetName: `P&L ${basisLabel}`.slice(0, 31),
-               moneyColumns: ["Amount (₹)"] };
-    }
-
-    const res = (await api.accounting.balanceSheet({ basis, as_of_date: end, client_id: clientId })) as
-      { success: boolean; data: BSApiData | null };
-    const d = res.success && res.data ? res.data : refuse("balance sheet");
-    const rows: Record<string, string | number | null>[] = [];
-    const section = (secs: BSApiSection[] | undefined, type: string) => {
-      for (const s of secs ?? []) for (const l of s.lines ?? [])
-        // The same caption the screen groups by — an export that classified
-        // differently from the statement it was exported from is worse than no
-        // export, because it is the copy that leaves the building.
-        rows.push({ "Schedule III Category": l.schedule_iii_caption ?? bsBucket(type, l.account_subtype ?? null), "Account Code": l.account_code ?? "", "Account Name": l.account_name, "Type": type, "Amount (₹)": money(l.balance_paise) });
-    };
-    section(d?.assets, "Asset");
-    rows.push({ "Schedule III Category": "", "Account Code": "", "Account Name": "Total Assets", "Type": "", "Amount (₹)": money(d?.total_assets_paise ?? 0) });
-    section(d?.liabilities, "Liability");
-    section(d?.equity, "Equity");
-    rows.push({ "Schedule III Category": "", "Account Code": "", "Account Name": "Total Equity & Liabilities", "Type": "", "Amount (₹)": money(d?.total_liabilities_equity_paise ?? 0) });
-    return { rows, sheetName: `Balance Sheet ${basisLabel}`.slice(0, 31),
-             moneyColumns: ["Amount (₹)"] };
+    if (reportType === "pl") return { report: "profit-loss", params: { basis, start_date: start, end_date: end } };
+    if (reportType === "bs") return { report: "balance-sheet", params: { basis, as_of_date: end } };
+    // The trial balance for the financial year (ACC-08): the opening, the year's movement and the closing.
+    return { report: "trial-balance", params: { basis, as_of_date: end, start_date: start } };
   }
 
   async function exportXLSX(reportType: "pl" | "bs" | "trial") {
     setExporting(reportType);
     try {
-      // Not `.default` — xlsx 0.18.5 resolves through its "module" entry
-      // (xlsx.mjs), which has no default export, so `.default` is `undefined`
-      // and `buildWorkbook(XLSX, ...)` throws reading `XLSX.utils`. The
-      // namespace object IS `typeof import("xlsx")`, which is what
-      // `buildWorkbook` (lib/export/xlsx.ts) declares its first parameter as.
-      const XLSX = await import("xlsx");
-      const { rows, sheetName, moneyColumns } = await buildReportSheet(reportType);
-      const wb = buildWorkbook(XLSX, { rows, moneyColumns, sheetName });
-      const base = reportType === "pl" ? "PL" : reportType === "bs" ? "BalanceSheet" : "Trial-Balance";
-      XLSX.writeFile(wb, `${base}-FY${financialYear}-${basisLabel}.xlsx`);
+      const { report, params } = serverReport(reportType);
+      await api.reportExports.download(report, "xlsx", clientId, params);
     } catch (e) {
-      toast({ title: e instanceof Error ? e.message : "Export failed", variant: "destructive" });
+      toast({ title: exportErrorMessage(e), variant: "destructive" });
     } finally {
       setExporting(null);
     }
@@ -189,20 +89,13 @@ export default function ExportAndShare({ clientId, financialYear, onFinancialYea
   async function shareToPortal(reportType: "pl" | "bs" | "trial") {
     setSharing(reportType);
     try {
-      // See the identical comment in exportXLSX — no `.default` here either.
-      const XLSX = await import("xlsx");
       const labelMap = { pl: "Profit & Loss", bs: "Balance Sheet", trial: "Trial Balance" };
       const label = `${labelMap[reportType]} (${basisLabel}) — FY ${financialYear}`;
       const fileName = `${reportType}-${basis}-FY${financialYear}-${Date.now()}.xlsx`;
 
-      // Same backend-sourced report as the on-screen view and the XLSX export.
-      // Building the workbook here is FORMATTING of figures the server already
-      // computed; what the browser must not hold is the ability to write to a
-      // storage bucket and insert a row saying a client may read it.
-      const { rows, sheetName, moneyColumns } = await buildReportSheet(reportType);
-      const wb = buildWorkbook(XLSX, { rows, moneyColumns, sheetName });
-      const buf = XLSX.write(wb, { type: "array", bookType: "xlsx" }) as ArrayBuffer;
-      const file = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      // The very file the XLSX button downloads, made by the server; the browser only passes it on to be stored.
+      const { report, params } = serverReport(reportType);
+      const { blob: file } = await api.reportExports.file(report, "xlsx", clientId, params);
 
       // BOTH PRIVILEGED WRITES ARE THE SERVER'S. This screen used to upload to
       // Supabase Storage and insert into `shared_reports` over PostgREST, so
@@ -227,7 +120,7 @@ export default function ExportAndShare({ clientId, financialYear, onFinancialYea
       setTimeout(() => setShareSuccess(null), 3000);
       await loadShared();
     } catch (e) {
-      toast({ title: e instanceof Error ? e.message : "Share failed", variant: "destructive" });
+      toast({ title: e instanceof Error ? exportErrorMessage(e) : "Share failed", variant: "destructive" });
     } finally {
       setSent(null);
       setSharing(null);

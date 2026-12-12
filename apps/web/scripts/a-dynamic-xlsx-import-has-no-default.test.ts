@@ -83,15 +83,13 @@ test("no dynamic import of xlsx reads .default", () => {
     "parameter) instead:\n  " + offenders.join("\n  "));
 });
 
-test("the statements export's two xlsx imports use the namespace import", () => {
-  // THE BEHAVIOUR, not just the absence of the bad pattern: assert the actual
-  // fixed call sites are present, so a future edit that removes the import
-  // entirely (rather than fixing it) still fails a test.
-  // The export moved from the Accounting screen to the client's Reports page (POST-A-680).
+test("the statements export downloads and shares the server's file, and builds no workbook itself", () => {
+  // THE BEHAVIOUR, not just the absence of the bad pattern. The export moved from the Accounting screen to the client's Reports
+  // page (POST-A-680), and since POST-B-171 its three statements are files the server makes from the screen's own report
+  // functions: the XLSX button downloads one and Share passes the same file on, so no xlsx import is left here to get wrong.
   const rel = join("components", "reports", "ExportAndShare.tsx");
   const src = readFileSync(join(WEB, rel), "utf8");
-  const matches = src.match(/const XLSX = await import\(["']xlsx["']\);/g) ?? [];
-  assert.equal(matches.length, 2,
-    "expected exportXLSX and shareToPortal to each import xlsx as a namespace " +
-    `object; found ${matches.length} such import(s) in ${rel}`);
+  assert.doesNotMatch(src, /import\(["']xlsx["']\)/, `${rel} imports the spreadsheet library again`);
+  assert.match(src, /api\.reportExports\.download\(report, "xlsx", clientId, params\)/);
+  assert.match(src, /api\.reportExports\.file\(report, "xlsx", clientId, params\)/);
 });

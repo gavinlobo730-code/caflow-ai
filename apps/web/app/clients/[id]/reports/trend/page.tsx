@@ -2,13 +2,8 @@
 
 import { ReportHeader } from "@/components/reports/ReportsFrame";
 import { useCallback, useEffect, useState } from "react";
-// xlsx is fetched by the export click below and is NOT imported here: a static
-// `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
-// load for a button most visits never press. Namespace object, never `.default`
-// (scripts/a-dynamic-xlsx-import-has-no-default.test.ts); the rule that no file
-// imports it statically is scripts/the-spreadsheet-library-is-not-in-the-first-load.test.ts.
 import {
-  RefreshCw, AlertTriangle, Info, Download,
+  RefreshCw, AlertTriangle, Info,
   TrendingUp, TrendingDown, Minus,
 } from "lucide-react";
 import { api, type MultiYearTrend, type TrendSeries, type TrendRatioSeries } from "@/lib/api";
@@ -16,7 +11,7 @@ import { formatPaise } from "@/lib/services/formatting";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { objectOrNull } from "@/lib/api/shape";
 import { Callout } from "@/components/ui/callout";
-import { buildWorkbook, moneyCell } from "@/lib/export/xlsx";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { istToday } from "@/lib/dateMath";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 
@@ -126,41 +121,6 @@ export default function ClientTrendPage() {
     return `${y}-${String(y + 1).slice(2)}`;
   });
 
-  const exportExcel = useCallback(async () => {
-    if (!trend) return;
-    let XLSX: typeof import("xlsx");
-    try {
-      XLSX = await import("xlsx");
-    } catch {
-      setError("Could not load the Excel writer. Check your connection and try again.");
-      return;
-    }
-    // Rupees at the spreadsheet boundary only — the wire and every computation
-    // above are integer paise. A money cell is a NUMBER so `=SUM()` works;
-    // the RATIO rows share these columns and stay STRINGS ("12.5%", "1.8
-    // times"), which is right — `buildWorkbook` formats only numeric cells, so
-    // a column carrying both is not given a rupee format on its ratios.
-    const rows: Record<string, string | number | null>[] = [];
-    const push = (section: string, item: string, values: (string | number | null)[]) => {
-      const r: Record<string, string | number | null> = { Section: section, Item: item };
-      trend.fys.forEach((fy, i) => { r[fy] = values[i] ?? ""; });
-      rows.push(r);
-    };
-    push("", trend.basis, []);
-    push("PROFIT & LOSS", "", []);
-    for (const s of trend.profit_and_loss) push("", s.label, s.values_paise.map(moneyCell));
-    push("BALANCE SHEET", "", []);
-    for (const s of trend.balance_sheet) push("", s.label, s.values_paise.map(moneyCell));
-    push("RATIOS", "", []);
-    for (const s of trend.ratios) {
-      push("", `${s.clause} ${s.label}`,
-           s.values_bps.map((b) => (b === null ? "" : formatBps(b, s.unit))));
-    }
-    const wb = buildWorkbook(XLSX, {
-      rows, moneyColumns: trend.fys, sheetName: "Trend",
-    });
-    XLSX.writeFile(wb, `trend_${trend.fys[0] ?? ""}_to_${trend.fys[trend.fys.length - 1] ?? ""}.xlsx`);
-  }, [trend]);
 
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-5">
@@ -191,13 +151,10 @@ export default function ClientTrendPage() {
           >
             <RefreshCw size={12} /> Refresh
           </button>
-          <button
-            onClick={exportExcel}
-            disabled={!trend || (trend.fys ?? []).length === 0}
-            className="flex items-center gap-1.5 text-2xs text-ps-label hover:text-ps-body border border-ps-border rounded-lg px-2.5 py-1.5 disabled:opacity-40"
-          >
-            <Download size={12} /> Excel
-          </button>
+          {/* The PDF and the spreadsheet are built by the server from the trend this screen reads (POST-B-171). */}
+          <ReportExportButtons report="schedule-iii-trend" clientId={clientId ?? ""} formats={["pdf", "xlsx"]}
+            params={{ years: String(years), to_fy: toFy }} noun="trend"
+            disabled={!trend || (trend.fys ?? []).length === 0} />
         </div>
       </div>
 
