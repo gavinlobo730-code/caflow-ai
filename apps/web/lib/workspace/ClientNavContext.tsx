@@ -11,7 +11,7 @@ import React, {
 import { usePathname } from "next/navigation";
 import { currentFinancialYearLabel } from "@/lib/dateMath";
 import { getSupabaseClient } from "@/lib/supabase/client";
-import { PLACEHOLDER_CLIENT_ID, type ClientResolution } from "./clientGate";
+import { PLACEHOLDER_CLIENT_ID, clientIdFromRouter, startingResolution, type ClientResolution } from "./clientGate";
 import { workspaceTileOffered } from "./tileOffered";
 
 export { PLACEHOLDER_CLIENT_ID } from "./clientGate";
@@ -208,19 +208,22 @@ export function ClientNavProvider({ children }: ClientNavProviderProps) {
   // window.location.pathname is always the real browser URL, even when
   // Cloudflare's 200-rewrite serves _placeholder HTML for a real client ID.
   // useParams() would return "_placeholder" (from pre-rendered HTML data).
-  const [clientId, setClientId] = useState<string>(() => {
+  const [fromLocation, setFromLocation] = useState<string>(() => {
     if (typeof window === "undefined") return "";
     const m = window.location.pathname.match(/^\/clients\/([^/]+)/);
     return m ? decodeURIComponent(m[1]) : "";
   });
-  // usePathname() returns _placeholder during hydration (the pre-rendered segment),
-  // so we use it only as a trigger and always read the real UUID from window.location.
+  // usePathname() can return _placeholder on the first paint of a page the rewrite serves (the pre-rendered segment), so
+  // the browser's address is read again after every move. But a move inside the app draws the new screen BEFORE that
+  // read, so the router's own address answers first whenever it names a real client: otherwise the first render after a
+  // move from the client list or the general AI asked the server about client "" (12-12-2026, see clientIdFromRouter).
   const pathname = usePathname();
   useEffect(() => {
     const m = window.location.pathname.match(/^\/clients\/([^/]+)/);
     const id = m ? decodeURIComponent(m[1]) : "";
-    setClientId(id);
+    setFromLocation(id);
   }, [pathname]);
+  const clientId = clientIdFromRouter(pathname) ?? fromLocation;
 
   const [client, setClient] = useState<ResolvedClient | null>(null);
   // The state the SERVER renders, and it must be one that renders the page:
@@ -228,10 +231,14 @@ export function ClientNavProvider({ children }: ClientNavProviderProps) {
   // there and every client screen would otherwise be pre-rendered as its own
   // refusal.
   const [resolution, setResolution] = useState<ClientResolution>("off-route");
+  // Which id the row and the verdict above belong to. Until the effect below has started on a new id, a render that
+  // already sees it is shown the id's starting state, never the previous client's row (a move from client A to B).
+  const [resolvedFor, setResolvedFor] = useState<string>(clientId);
   const [attempt, setAttempt] = useState(0);
   const reloadClient = useCallback(() => setAttempt((n) => n + 1), []);
 
   useEffect(() => {
+    setResolvedFor(clientId);
     if (!clientId) { setClient(null); setResolution("off-route"); return; }
     if (clientId === PLACEHOLDER_CLIENT_ID) {
       // No lookup: `id=eq._placeholder` against a uuid column is SQLSTATE
@@ -289,9 +296,12 @@ export function ClientNavProvider({ children }: ClientNavProviderProps) {
     return () => { cancelled = true; };
   }, [clientId, attempt]);
 
+  const current = resolvedFor === clientId;
+  const shownClient = current ? client : null;
+  const shownResolution = current ? resolution : startingResolution(clientId);
   const value: ClientNavContextValue = useMemo(
-    () => ({ clientId, client, resolution, reloadClient }),
-    [clientId, client, resolution, reloadClient],
+    () => ({ clientId, client: shownClient, resolution: shownResolution, reloadClient }),
+    [clientId, shownClient, shownResolution, reloadClient],
   );
 
   return (
