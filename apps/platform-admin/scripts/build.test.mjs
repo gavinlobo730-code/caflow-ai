@@ -223,3 +223,19 @@ test("a phone's keyboard: a confirmation sits above it and a box being typed in 
   assert.match(js, /scrollIntoView\(\{ block: "center" \}\)/);
   assert.match(js, /keyboard\(\);\n  show\("step-password"\)/, "the keyboard watch is not started with the page");
 });
+
+test("a confirmed permanent delete is shown under way, refreshed while it runs, and carried on when it stopped part-way", () => {
+  // POST-A-700: the delete runs in steps on the server after the confirmation answers; the server says each state in words.
+  const app = code(src("app.js"));
+  const fn = (name) => app.slice(app.indexOf(`async function ${name}(`), app.indexOf("\n}\n", app.indexOf(`async function ${name}(`)));
+  assert.match(app, /purges && purges\.open/, "the open deletes are read: waiting, under way or stopped part-way");
+  assert.match(app, /cell\(row, w\.state_words\)/, "each row shows the server's own words for its state");
+  assert.match(app, /w\.can_carry_on \? \[\["Carry on with the delete", carryOnPurge, true\]\]/);
+  assert.match(fn("carryOnPurge"), /typedName: w\.firm_name/);
+  assert.match(fn("carryOnPurge"), /withCode\(answer/);
+  assert.match(fn("carryOnPurge"), /\/purge-requests\/\$\{encodeURIComponent\(w\.id\)\}\/confirm`,\s*\{ method: "POST", body: \{ firm_name: answer\.name \} \}/);
+  assert.match(app, /refreshWhileUnderWay\(open\.some\(\(w\) => w\.under_way\)\)/, "the list reads itself again while a delete runs");
+  assert.doesNotMatch(fn("confirmPurge"), /was permanently deleted/, "the confirmation starts the delete; it does not claim it ended");
+  const html = src("index.html");
+  assert.match(html, /<th scope="col">State<\/th>/);
+});

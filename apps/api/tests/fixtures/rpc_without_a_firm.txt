@@ -13,6 +13,7 @@ core/schema_guard.py | live_functions | get_public_schema_functions | catalogue 
 jobs/claims.py | renew | renew_scheduler_claim | no-tenant | The scheduler's lease on one job run, keyed on the claim's own id; a job runs across every firm by design.
 jobs/claims.py | finish | finish_scheduler_claim | no-tenant | The scheduler's lease on one job run, keyed on the claim's own id; a job runs across every firm by design.
 jobs/claims.py | prune | prune_scheduler_claims | no-tenant | Deletes the scheduler's own old lease rows by age; it reads and writes no firm's records.
+routers/platform.py | _purge_steps | platform_purge_firm_step | no-tenant | A platform administrator's permanent delete, done a few steps a call and keyed on the request's own id, which names the firm (POST-A-700); only the service role may run it, and the function asks for a platform administrator itself.
 services/email_outbox_service.py | claim_due | claim_email_outbox | no-tenant | The mail worker's claim on the next due messages of every firm, by design; each message carries its own firm.
 services/ledger_door.py | ledger_rpc | settle_receipt_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.
 services/ledger_door.py | ledger_rpc | post_journal_atomic | database-asks-the-caller | The ledger door also refuses a payload whose firm and client differ from the ones its caller proved, before the call.

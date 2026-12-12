@@ -108,7 +108,7 @@ def _purge_world(monkeypatch, rpc):
 
 
 def test_the_purges_answer_carries_the_counts_and_no_keys(monkeypatch, doors):
-    rpc = _Rpc({"firm_id": FIRM, "clients_deleted": 1, "users_deleted": 1, "dependent_rows_deleted": 3,
+    rpc = _Rpc({"done": True, "firm_id": FIRM, "clients_deleted": 1, "users_deleted": 1, "dependent_rows_deleted": 3,
                 "files": _files(("Documents", f"{FIRM}/{CLIENT}/a.pdf"))})
     db = _purge_world(monkeypatch, rpc)
     out = platform._purge(db, FIRM, {"auth_user_id": "a", "email": "admin@t.in"}, "req-1")
@@ -120,6 +120,6 @@ def test_the_purges_answer_carries_the_counts_and_no_keys(monkeypatch, doors):
 
 def test_a_purge_whose_database_step_fails_removes_no_file(monkeypatch, doors):
     db = _purge_world(monkeypatch, _Rpc(fail=True))
-    with pytest.raises(RuntimeError):
+    with pytest.raises(platform.purge_requests.PurgeStopped):
         platform._purge(db, FIRM, {"auth_user_id": "a", "email": "admin@t.in"}, "req-1")
     assert doors.calls == []

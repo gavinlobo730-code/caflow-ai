@@ -10,7 +10,8 @@ Since 3-12-2026 a firm is purged only by POST /api/platform/purge-requests/{id}/
 (POST-B-350; the immediate DELETE /api/platform/firms/{id}/permanent is gone). Layer under test here, on that route:
   * anonymous / non-platform-admin  → 404 (surface not even discoverable)
   * platform admin WITHOUT MFA      → 403 (aal2 required)
-  * platform admin WITH MFA, confirming a request past its wait with the firm's name → reaches platform_purge_firm exactly once
+  * platform admin WITH MFA, confirming a request past its wait with the firm's name → the delete's steps are set going
+    (`platform_purge_firm_step`, POST-A-700), here run in place and answering done at the first call
 An unauthorized caller can therefore never reach the purge RPC at all.
 """
 import time
@@ -61,7 +62,7 @@ class _FakeDB:
         self.rpc_calls.append((fn, params))
         class _R:
             def execute(self_inner):
-                class R: data = {"firm_id": params.get("p_firm_id"), "clients_deleted": 0, "users_deleted": 0}
+                class R: data = {"done": True, "firm_id": "FIRM-1", "clients_deleted": 0, "users_deleted": 0}
                 return R()
         return _R()
 
@@ -73,6 +74,7 @@ def _client(monkeypatch, *, is_admin: bool, aal: str = "aal2", fake_db: "_FakeDB
     monkeypatch.setattr(platform_notice, "note_visit", lambda *a, **k: None)
     monkeypatch.setattr(platform_notice, "note_action", lambda *a, **k: None)
     monkeypatch.setattr(platform_notice, "later", lambda *a, **k: None)
+    monkeypatch.setattr(plat, "_spawn", lambda fn: fn())     # the background half, run in place so its calls can be read
     if fake_db is not None:
         monkeypatch.setattr(plat, "get_service_supabase", lambda: fake_db)
         monkeypatch.setattr(plat, "log_event", lambda *a, **k: None)
@@ -103,8 +105,9 @@ def test_platform_admin_with_mfa_reaches_purge_rpc_once(monkeypatch):
     c = _client(monkeypatch, is_admin=True, aal="aal2", fake_db=db)
     r = c.post(_CONFIRM, json=_NAME)
     assert r.status_code == 200 and r.json()["success"] is True, r.text
-    # The purge is delegated to the guarded RPC exactly once, with the firm id.
-    assert db.rpc_calls == [("platform_purge_firm", {"p_firm_id": "FIRM-1"})]
+    # The delete is delegated to the guarded step function, naming the request; this double answers done at once.
+    assert db.rpc_calls == [("platform_purge_firm_step", {"p_request_id": "REQ-1"})]
+    assert r.json()["data"]["status"] == "running" and r.json()["data"]["started"] is True
 
 
 def test_a_request_that_does_not_exist_is_404_and_never_reaches_the_rpc(monkeypatch):

@@ -27,6 +27,9 @@ API_ROOT = Path(__file__).resolve().parents[1]
 _STEM = "792_a_firm_is_deleted_permanently_only_after_a_wait_and_a_second_confirmation"
 MIGRATION = API_ROOT / "migrations" / f"{_STEM}.sql"
 ROLLBACK = API_ROOT / "migrations" / f"{_STEM}_rollback.sql"
+# Migration 822 (POST-A-700) widened the one-at-a-time index to every open request and hangs two tables from this one, so its
+# rollback runs before 792's.
+STEPS_ROLLBACK = API_ROOT / "migrations" / "822_a_firm_purge_runs_in_steps_that_each_finish_inside_the_limit_rollback.sql"
 _ADMIN = os.environ.get("HARNESS_PG")
 
 pytestmark = pytest.mark.skipif(not _ADMIN or shutil.which("psql") is None, reason="requires HARNESS_PG + psql")
@@ -87,7 +90,7 @@ def test_a_request_waits_a_day_and_a_shorter_wait_is_refused(dsn):
 def test_one_request_waits_for_a_firm_at_a_time_and_a_finished_one_does_not_block_the_next(dsn):
     assert _request(dsn).returncode == 0
     second = _request(dsn)
-    assert second.returncode != 0 and "uq_platform_purge_requests_one_waiting_per_firm" in second.stderr
+    assert second.returncode != 0 and "uq_platform_purge_requests_one_open_per_firm" in second.stderr   # 822's name for it
     _ok(dsn, f"UPDATE {T} SET status = 'cancelled', cancelled_at = now(), cancelled_by_auth_id = '{OTHER_ADMIN}' "
              f"WHERE target_firm_id = '{FIRM}';")
     assert _request(dsn).returncode == 0, "a cancelled request blocked the next one"
@@ -132,6 +135,7 @@ def test_nobody_signed_in_reaches_it_and_the_service_role_does(dsn):
 
 def test_the_migration_runs_twice_and_its_rollback_removes_the_table(dsn):
     assert _run_file(dsn, MIGRATION).returncode == 0
+    assert _run_file(dsn, STEPS_ROLLBACK).returncode == 0
     assert _run_file(dsn, ROLLBACK).returncode == 0
     assert _val(dsn, "SELECT to_regclass('public.platform_purge_requests') IS NULL") == "t"
     again = _run_file(dsn, MIGRATION)

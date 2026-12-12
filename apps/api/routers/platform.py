@@ -22,6 +22,7 @@ the members' `users` rows, which is where that stamp lives: it writes a row in
 answers a session older than the marker from that row.
 """
 import logging
+import threading
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -259,14 +260,82 @@ def soft_delete_firm(firm_id: str, admin: dict = Depends(require_platform_admin_
     return api_response(True, {"firm_id": firm_id, "status": "deleted", "sessions_ended": signed_out})
 
 
-def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
-    """PERMANENT (hard) delete — irreversible. Called only by `confirm_purge_request`, after the 24-hour wait and a second
-    confirmation (POST-B-350): the immediate `DELETE /firms/{id}/permanent` route this used to be was removed on 3-12-2026. Removes the firm and ALL of its
-    data (users rows, clients, every firm-scoped table) via platform_purge_firm,
-    which disables FK enforcement for its own transaction to handle the mixed
-    CASCADE / NO ACTION constraints. Auth login accounts are intentionally left
+#: The most calls one delete may make to the database before it is called stopped: far more than a firm's steps need.
+_MOST_STEP_CALLS = 20000
+
+
+def _spawn(fn) -> None:
+    """Run a permanent delete in the background, so the confirmation answers at once and the page shows its progress. Tests run it in
+    place."""
+    threading.Thread(target=fn, daemon=True, name="platform-purge").start()
+
+
+def _mark_for_purge(db, firm_id: str) -> list[str]:
+    """Before anything of a firm is deleted, mark its people as closed (POST-A-499), and answer whose markers were written. A firm
+    that is not there is a 404 and a marker that cannot be written a 503 in words; either way nothing is deleted."""
+    firm = db.table("firms").select("id, name").eq("id", firm_id).maybe_single().execute().data
+    if not firm:
+        raise HTTPException(status_code=404, detail="Firm not found")
+    try:
+        return _mark_closed_accounts(db, firm_id)
+    except Exception as exc:                             # noqa: BLE001 — logged here; the firm is left whole and the person told
+        _logger.exception("could not mark the members of firm %s as closed; the purge was not run", firm_id)
+        raise HTTPException(status_code=503, detail=(
+            "The firm's people could not be marked as closed just now, so nothing was deleted. Please try again in a moment.")) from exc
+
+
+def _purge_steps(db, firm_id: str, firm_name: object, admin: dict, request_id: str, *, marked: list[str],
+                 resume: bool = False) -> dict:
+    """Carry out a permanent delete a few steps at a time (POST-A-700, migration 822): `platform_purge_firm_step` is called until it
+    says every step is done, each call one transaction well inside the database's time limit, recording on the request how far it
+    got. Removes the firm and ALL of its data (users rows, clients, every firm-scoped table and the rows that hang from them), with
+    foreign keys and triggers off inside each step, as migration 817's single call did. Auth login accounts are intentionally left
     intact (so the platform admin's own access survives purging their firm).
-    Gated by aal2 (require_platform_admin_mfa).
+
+    A step that fails raises PurgeStopped, saying whether any step had deleted anything; when none had, the markers written for this
+    delete are taken back, because the firm is whole. Once every step is done the firm's stored files are removed, the owner told and
+    the platform audit row written; none of those raises, because the firm is gone either way and the request must say so."""
+    last: dict = {"deleted_any": resume}
+    try:
+        for _ in range(_MOST_STEP_CALLS):
+            last = dict(db.rpc("platform_purge_firm_step", {"p_request_id": request_id}).execute().data or {})
+            if last.get("done"):
+                break
+        else:
+            raise RuntimeError("the permanent delete did not finish in the most calls allowed")
+    except Exception as exc:
+        deleted = bool(resume or last.get("deleted_any"))
+        if not deleted:
+            _unmark_closed_accounts(db, marked)          # the firm is still whole, so nobody of it is "closed"
+        raise purge_requests.PurgeStopped(deleted, last) from exc
+    removed = {k: last.get(k) for k in ("firm_id", "clients_deleted", "users_deleted", "dependent_rows_deleted")}
+    # The firm's stored files, which the steps name and leave to the storage door (migration 817, POST-A-694). Removed after every
+    # database step committed, so a failed delete never leaves records pointing at files that are gone; a file that could not be
+    # removed is counted, logged and recorded below, never reported as removed.
+    files_removed, files_left = _remove_stored_files(firm_id, last.get("files") or [])
+    removed["files_removed"], removed["files_not_removed"] = files_removed, files_left
+    platform_notice.later(platform_notice.note_action, admin, "platform_purge", firm_id, firm_name,
+                          f"{len(marked)} people were told their firm is closed.", record=False)
+    # Durable platform-level audit, written AFTER the delete so it is not swept away with the firm's own audit rows.
+    try:
+        db.table("platform_audit").insert({
+            "action": "platform_purge",
+            "target_firm_id": firm_id,
+            "firm_name": firm_name,
+            "actor_auth_user_id": admin.get("auth_user_id"),
+            "actor_email": admin.get("email"),
+            "metadata": {**removed, "people_marked_closed": len(marked), "purge_request_id": request_id},
+        }).execute()
+    except Exception:                                    # noqa: BLE001 — logged; the firm is gone and the request records it
+        _logger.exception("the platform audit row of the purge of firm %s could not be written", firm_id)
+        removed["audit_not_written"] = True
+    return {"firm_id": firm_id, "status": "purged", "removed": removed, "people_marked_closed": len(marked)}
+
+
+def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
+    """PERMANENT (hard) delete — irreversible, in place: the people marked, then every step. The confirmation route does the same in
+    two halves (the marking while the person waits, the steps in the background). Gated by aal2 (require_platform_admin_mfa) at the
+    route.
 
     A PURGE ENDS ITS PEOPLE'S SESSIONS BY A MARKER, NOT A STAMP (POST-A-499). The sessions of a closed firm end by a stamp on the
     member's `users` row, and this deletes those rows, so before the purge each member gets a row in `closed_account_markers`
@@ -274,39 +343,23 @@ def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
     browser signs the person out and says the firm is closed; a sign-in made after it is not refused, so the person may start a new
     practice with the same login. Platform administrators are not marked. If the markers cannot be written the purge does not run."""
     firm = db.table("firms").select("id, name").eq("id", firm_id).maybe_single().execute().data
-    if not firm:
-        raise HTTPException(status_code=404, detail="Firm not found")
+    marked = _mark_for_purge(db, firm_id)
+    return _purge_steps(db, firm_id, (firm or {}).get("name"), admin, request_id, marked=marked)
+
+
+def _carry_out(row: dict, admin: dict, marked: list[str], resume: bool) -> None:
+    """The background half of a confirmation: every step, then the request records how it ended, in words (POST-A-700)."""
+    db = get_service_supabase()
+    request_id, firm_id = str(row["id"]), str(row["target_firm_id"])
     try:
-        marked = _mark_closed_accounts(db, firm_id)
-    except Exception as exc:                             # noqa: BLE001 — logged here; the firm is left whole and the person told
-        _logger.exception("could not mark the members of firm %s as closed; the purge was not run", firm_id)
-        raise HTTPException(status_code=503, detail=(
-            "The firm's people could not be marked as closed just now, so nothing was deleted. Please try again in a moment.")) from exc
-    try:
-        removed = db.rpc("platform_purge_firm", {"p_firm_id": firm_id}).execute().data
-    except Exception:
-        _unmark_closed_accounts(db, marked)              # the firm is still whole, so nobody of it is "closed"
-        raise
-    # The firm's stored files, which the purge names and leaves to the storage door (migration 817, POST-A-694). Removed after the
-    # database purge committed, so a failed purge never leaves records pointing at files that are gone; a file that could not be
-    # removed is counted, logged and recorded below, never reported as removed.
-    removed = dict(removed or {})
-    files_removed, files_left = _remove_stored_files(firm_id, removed.pop("files", None) or [])
-    removed["files_removed"], removed["files_not_removed"] = files_removed, files_left
-    # Told BEFORE the audit row is written, so a purge whose row then fails is still mailed (the review of 27-11-2026).
-    platform_notice.later(platform_notice.note_action, admin, "platform_purge", firm_id, firm.get("name"),
-                          f"{len(marked)} people were told their firm is closed.", record=False)
-    # Durable platform-level audit — written AFTER the purge so it is not swept
-    # away with the firm's own (firm-scoped) audit_logs.
-    db.table("platform_audit").insert({
-        "action": "platform_purge",
-        "target_firm_id": firm_id,
-        "firm_name": firm.get("name"),
-        "actor_auth_user_id": admin.get("auth_user_id"),
-        "actor_email": admin.get("email"),
-        "metadata": {**(removed or {}), "people_marked_closed": len(marked), "purge_request_id": request_id},
-    }).execute()
-    return {"firm_id": firm_id, "status": "purged", "removed": removed, "people_marked_closed": len(marked)}
+        out = _purge_steps(db, firm_id, row.get("firm_name"), admin, request_id, marked=marked or [], resume=resume)
+        purge_requests.finished(db, request_id, outcome=out["removed"])
+    except purge_requests.PurgeStopped as stop:
+        _logger.exception("the permanent delete of firm %s stopped before its last step", firm_id)
+        purge_requests.stopped(db, request_id, deleted_any=stop.deleted_any, progress=stop.progress)
+    except Exception:                                    # noqa: BLE001 — logged; the request says the delete stopped
+        _logger.exception("the permanent delete of firm %s stopped", firm_id)
+        purge_requests.stopped(db, request_id, deleted_any=resume, progress={})
 
 
 def _remove_stored_files(firm_id: str, files: list) -> tuple[int, int]:
@@ -396,11 +449,17 @@ def cancel_purge_request(request_id: str, admin: dict = Depends(require_platform
 @router.post("/purge-requests/{request_id}/confirm")
 def confirm_purge_request(request_id: str, body: PurgeNameBody, admin: dict = Depends(require_platform_admin_mfa)):
     """Carry out a permanent delete: only after its 24-hour wait, only with a fresh code and the firm's name typed again, and, once a
-    second platform administrator exists, only by an administrator who did not ask for it. Nothing confirms a request by itself."""
+    second platform administrator exists, only by an administrator who did not ask for it. Nothing confirms a request by itself.
+
+    The firm's people are marked as closed while the person waits (a failure there is said now, and nothing is deleted); the delete
+    itself then runs in the background in steps (POST-A-700), and this answers at once with the request `running`. The list shows how
+    far it has got, and how it ended. A delete that stopped part-way is carried on by the same confirmation, the name typed again."""
     db = get_service_supabase()
     try:
-        out = purge_requests.confirm(db, request_id, admin=admin, typed_name=body.firm_name, now=datetime.now(timezone.utc),
-                                     purge=lambda firm_id: _purge(db, firm_id, admin, request_id))
+        out = purge_requests.confirm(
+            db, request_id, admin=admin, typed_name=body.firm_name, now=datetime.now(timezone.utc),
+            prepare=lambda row: _mark_for_purge(db, str(row["target_firm_id"])),
+            start=lambda row, marked, resume: _spawn(lambda: _carry_out(dict(row), admin, marked or [], resume)))
     except purge_requests.PurgeRefused as e:
         raise _purge_refused(e) from None
     return api_response(True, out)

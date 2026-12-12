@@ -138,6 +138,9 @@ NOT_FOR_THE_API = {
     # no firm member, signed in or not, has any business with it, so `authenticated` and `anon` hold no privilege (the platform_audit
     # shape).
     "platform_purge_requests",
+    # Migration 822 (POST-A-700): the steps of a permanent delete and the rows found broken before it, read and written only by
+    # `platform_purge_firm_step` and the platform routes on the service-role client; the platform_purge_requests shape.
+    "platform_purge_steps", "platform_purge_broken",
     # Migration 538 (POST-A-305): ten tables the signed-in role neither reads nor writes (nine that nothing in `apps/api` or
     # `apps/web` uses at all, found by the table-use scanner and a grep of both trees, and one used only on `service_db`), each of
     # which held every privilege for every signed-in member behind a firm policy. 538 took every privilege away from
