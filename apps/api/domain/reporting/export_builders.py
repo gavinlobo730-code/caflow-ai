@@ -634,8 +634,10 @@ def _ratio_text(bps: Optional[int], unit: str) -> Optional[str]:
     """A ratio as the trend screen words it: a percentage to two places, or "times" to two places; nothing where it is undefined."""
     if bps is None:
         return None
-    v = bps / 100
-    return f"{v:.2f}%" if unit == "percent" else f"{v / 100:.2f} times"
+    # Basis points, not rupees: a percentage is bps / 100 and "times" is bps / 10,000 (the trend's own two units).
+    percent = bps / 100
+    times = bps / 10_000
+    return f"{percent:.2f}%" if unit == "percent" else f"{times:.2f} times"
 
 
 def schedule_iii_trend_document(trend: dict) -> ReportDocument:
@@ -779,7 +781,8 @@ def schedule_iii_document(d: dict) -> ReportDocument:
     own = d.get("period") or {}
     fy_start, fy_end = str(own.get("fy_start") or ""), str(own.get("fy_end") or "")
     # Each figure column is headed by the day its period ends, as a statement's comparative column is.
-    columns = (Column("item", "Particulars", TEXT, 3.4), Column("current", f"Year to {fy_end}" if fy_end else "Current period", MONEY, 1.6))
+    columns: tuple[Column, ...] = (Column("item", "Particulars", TEXT, 3.4),
+                                   Column("current", f"Year to {fy_end}" if fy_end else "Current period", MONEY, 1.6))
     if prior:
         columns += (Column("prior", f"Year to {period.get('fy_end') or ''}", MONEY, 1.6),)
     notes = ["Companies Act 2013, Schedule III (Division I). Every figure is the statements the screen shows for the same client and "
