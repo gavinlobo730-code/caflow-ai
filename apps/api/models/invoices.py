@@ -810,6 +810,9 @@ class BillFromDocumentIn(BaseModel):
     """Create a draft bill from AI-extracted document data. Always draft — CA must review."""
     client_id: str
     extracted_data: dict[str, Any] = {}
+    #: The supplier a person chose for a reading no vendor matched (POST-B-083's review queue). It must be one of this client's
+    #: vendors; without it the vendor is matched from the reading as before.
+    vendor_id: Optional[str] = None
 
 
 class ReceiptAllocationIn(BaseModel):

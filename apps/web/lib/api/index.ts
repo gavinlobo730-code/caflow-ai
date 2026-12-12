@@ -3680,6 +3680,19 @@ export type Gstr4AnnualWorking = {
   gstr4_annual_verified: boolean;
 };
 
+/** One uploaded bill in the review queue (POST-B-083), as `services/bill_upload_service` answers it. */
+export type BillUploadItem = {
+  id: string;
+  file_name: string;
+  status: "waiting" | "reading" | "drafted" | "needs_vendor" | "failed";
+  reading: { extracted?: Record<string, unknown>; confidence?: number | null } | null;
+  warnings: string[];
+  error: string | null;
+  bill_id: string | null;
+  created_at: string;
+  may_read_again?: boolean;
+};
+
 export type Vendor = {
   id: string;
   client_id: string;
@@ -5621,6 +5634,21 @@ export const api = {
       request<ApiResp<{ clauses_json: Record<string, unknown>; status: string }>>(
         `/api/income-tax/form-3cd?client_id=${encodeURIComponent(client_id)}&fy=${encodeURIComponent(fy)}`,
         { method: "PUT", body: JSON.stringify(body) }),
+  },
+  /** The batch bill upload and its review queue (POST-B-083): each file is read in the background into a DRAFT bill. */
+  billUploads: {
+    upload: async (form: FormData, onProgress?: (p: UploadProgress) => void) => {
+      const { data: { session } } = await supabase.auth.getSession();
+      const token = session?.access_token;
+      const res = await uploadForm(`${BASE_URL}/api/purchase-bills/uploads`, token, form, onProgress);
+      if (!res.ok) throw new Error(await errorMessage(res));
+      return jsonPlain<UntypedJson>(res, "write");
+    },
+    list: (clientId: string) => request<ApiResp<{ items: BillUploadItem[] }>>(`/api/purchase-bills/uploads?${new URLSearchParams({ client_id: clientId })}`),
+    pickVendor: (itemId: string, vendorId: string) => request<ApiResp<BillUploadItem>>(
+      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/vendor`, { method: "POST", body: JSON.stringify({ vendor_id: vendorId }) }),
+    readAgain: (itemId: string) => request<ApiResp<BillUploadItem>>(
+      `/api/purchase-bills/uploads/${encodeURIComponent(itemId)}/read-again`, { method: "POST" }),
   },
   documents: {
     list: (client_id?: string) => request(`/api/documents${client_id ? `?client_id=${client_id}` : ""}`),

@@ -42,6 +42,8 @@ const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
  *  surface whose sentence it has to show. */
 const TRIGGERS: Record<string, AiDisclosureSurface> = {
   "/api/document-intelligence-v1/extract-invoice": "invoice_extraction",
+  // The batch bill upload (POST-B-083) reads each file through the same extraction.
+  "api.billUploads.upload": "invoice_extraction",
   "/api/document-intelligence-v2/notices/extract": "notice_extraction",
   "api.assistant.ask": "assistant",
   "allow_vision": "statement_scan",

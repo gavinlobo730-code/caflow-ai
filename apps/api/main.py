@@ -42,6 +42,7 @@ _logger.info("CORS allowed origins: %s", _ALLOWED_ORIGINS)
 
 from routers import clients, compliance, documents, assistant, insights, tasks, reminders, team
 from routers import due_date_extensions  # POST-B-324: the central list of due-date extensions
+from routers import bill_uploads  # POST-B-083: the batch bill upload and its review queue
 from routers import accounting, compliance_records
 from routers import currencies  # Multi-Currency Phase 1 (read-only currency master + policy)
 from routers import firms  # the practice's own profile — the one door that writes it
@@ -499,6 +500,8 @@ app.include_router(purchase_cycle.router, dependencies=_STAFF)
 app.include_router(recurring_journals.router, dependencies=_STAFF)
 app.include_router(narration_templates.router, dependencies=_STAFF)
 app.include_router(compliance_ops.router, dependencies=_STAFF)
+# The batch bill upload (POST-B-083), mounted BEFORE purchase_bills so /api/purchase-bills/uploads is not read as a bill id.
+app.include_router(bill_uploads.router, dependencies=_STAFF)
 app.include_router(purchase_bills.router, dependencies=_STAFF)
 app.include_router(purchase_payments.router, dependencies=_STAFF)
 app.include_router(party_credits.router, dependencies=_STAFF)

@@ -12,6 +12,7 @@ import { PurchaseBillViewDrawer } from "@/components/purchases/PurchaseBillViewD
 import { billDrawerHref } from "@/lib/invoices/workspaceNav";
 import { RcmDocumentPanel } from "@/components/purchases/RcmDocumentPanel";
 import { LandedCostPanel } from "@/components/purchases/LandedCostPanel";
+import { BillUploadQueue } from "@/components/purchases/BillUploadQueue";
 import { BillsOfEntryTab } from "@/components/purchases/BillsOfEntryTab";
 import PurchaseCycleTab from "@/components/purchases/PurchaseCycleTab";
 import PostDatedChequesPanel from "@/components/banking/PostDatedChequesPanel";
@@ -71,7 +72,7 @@ const Msme43bh = dynamic(() => import("@/components/tax/Msme43bh"), {
 // The page's request helpers are the invoice screens' (lib/invoices/shared): one place reads a refusal, and a request that gets no answer says the product's sentence
 // (POST-A-410). This page held a copy that read a failed status its own way and called `fetch` itself.
 
-type PurchaseTab = "purchase-cycle" | "bills" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "post-dated-cheques" | "msme";
+type PurchaseTab = "purchase-cycle" | "bills" | "uploads" | "recurring" | "vendors" | "payments" | "debit-notes" | "credit-notes" | "bills-of-entry" | "post-dated-cheques" | "msme";
 // `requires` is the pair a tab's own first read asks, so a person it would refuse is not offered it (as on the Accounting page).
 const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, string] }[] = [
   // PUR-25 — the cycle BEFORE the bill. First, because that is the order the
@@ -79,6 +80,7 @@ const TABS: { id: PurchaseTab; label: string; requires?: readonly [string, strin
   // s.16(2)(b) conditions the credit on.
   { id: "purchase-cycle", label: "Orders & Goods Receipts" },
   { id: "bills", label: "Purchase Bills" },
+  { id: "uploads", label: "Upload bills" },
   { id: "recurring", label: "Recurring" },
   { id: "vendors", label: "Vendors" },
   { id: "payments", label: "Payments" },
@@ -231,6 +233,7 @@ export default function PurchasesPage() {
 
       <div className="flex-1 overflow-y-auto px-4 sm:px-6 pb-6 pt-4 min-h-0">
         {tab === "bills" && <PurchaseBills clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} openDoc={openDoc} />}
+        {tab === "uploads" && <BillUploadQueue clientId={clientId} />}
         {tab === "recurring" && <RecurringBills clientId={clientId} />}
         {tab === "vendors" && <Vendors clientId={clientId} />}
         {tab === "payments" && <Payments clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} openDoc={openDoc} />}

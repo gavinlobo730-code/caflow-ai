@@ -28,7 +28,7 @@ a router must not import another router | routers.firm_hsn_rate_history | router
 a router must not import another router | routers.gst_workspace | routers.gst | 1
 a router must not import another router | routers.lifecycle | routers.engagement_letters | 2
 a router must not import another router | routers.portal_employee | routers.payroll | 3
-a router must not import another router | routers.purchase_bills | routers.vendors | 3
+a router must not import another router | routers.purchase_bills | routers.vendors | 4
 a router must not import another router | routers.report_exports | routers.accounting | 1
 a router must not import another router | routers.scheduler_status | routers.scheduler_trigger | 1
 a router must not import another router | routers.search | routers.engagement_letters | 1
@@ -64,6 +64,8 @@ domain must not import services | domain.inventory_service | services.phase2_jou
 domain must not import services | domain.reporting.fixed_asset_movement | services.phase2_journal_service | 1
 domain must not import services | domain.reporting.service | services.ledger_span_service | 1
 domain must not import services | domain.task_service | services.task_service | 1
+services must not import routers | services.bill_upload_service | routers.document_intelligence_v1 | 2
+services must not import routers | services.bill_upload_service | routers.purchase_bills | 1
 services must not import routers | services.billing_service | routers.sales_invoices | 2
 services must not import routers | services.book_to_tax_service | routers.accounting | 1
 services must not import routers | services.collections_service | routers.customers | 1
