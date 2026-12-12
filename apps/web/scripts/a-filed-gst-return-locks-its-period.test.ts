@@ -200,40 +200,37 @@ for (const [fn, route] of APPROVERS) {
 }
 
 // ── a rebuild does not undo a filing or leave a stale approval (POST-A-224) ─
+//
+// THE SAVE IS THE SERVER'S SINCE POST-A-619 (12-12-2026, IST). The browser used to write the rebuilt row itself, and this
+// block held its refusal of a filed return, its sentence for an approved one and its voiding of the approval. Those rules
+// are now the server's build-and-keep (`routers/gst_workspace._keep_built_return`) and are held there by
+// `apps/api/tests/test_a_gst_return_is_built_and_kept_by_the_server.py`. What is left to hold here is that the browser
+// sends the build to that door and writes neither table itself.
 
-const SAVERS = [
-  ["saveGSTR3BReturn", "GSTR-3B"],
-  ["saveGSTR1Return", "GSTR-1"],
+const BUILDERS = [
+  ["computeGSTR3B", "/api/gst-workspace/gstr3b/build"],
+  ["buildGSTR1", "/api/gst-workspace/gstr1/build"],
 ] as const;
 
-for (const [fn, label] of SAVERS) {
-  test(`${fn} refuses a return that has been filed`, () => {
+for (const [fn, route] of BUILDERS) {
+  test(`${fn} builds and keeps the return through the server's door`, () => {
     const b = body(read(GST_DATA), fn);
-    // The existing row is looked up with its status...
-    assert.match(b, /\.select\(\s*"id,\s*status"\s*\)/,
-      `${fn} no longer reads the existing return's status before overwriting it`);
-    // ...and a submitted one stops the write, in the server's own words.
-    assert.match(b, /existing\?\.status\s*===\s*"submitted"/);
-    assert.match(b, new RegExp(`${label} for .* has already been filed and cannot be changed`),
-      `${fn} lost the refusal of a filed return`);
-    assert.ok(b.indexOf('"submitted"') < b.indexOf(".upsert("),
-      `${fn} checks for a filed return AFTER it writes`);
-  });
-
-  test(`${fn} says why when row security refuses a rebuild of an approved return`, () => {
-    // Migration 491: an Executive may not change a return a Manager has approved. The raw message is a policy
-    // name, which tells the CA nothing about what to do next.
-    const b = body(read(GST_DATA), fn);
-    assert.match(b, /row-level security/);
-    assert.match(b, new RegExp(`${label} for .* has been approved, so only someone who may approve`));
-  });
-
-  test(`${fn} voids an earlier approval when it rewrites the figures`, () => {
-    const b = body(read(GST_DATA), fn);
-    assert.match(b, /ca_approved_by:\s*null/);
-    assert.match(b, /ca_approved_at:\s*null/);
+    assert.ok(b.includes(`"${route}"`), `${fn} no longer posts to ${route}`);
+    assert.doesNotMatch(b, /\.(upsert|insert|update)\(/, `${fn} writes a table itself again`);
   });
 }
+
+test("the browser writes neither GST return table over PostgREST", () => {
+  const offenders: string[] = [];
+  for (const file of walk(WEB)) {
+    const src = read(path.relative(WEB, file));
+    for (const m of src.matchAll(/\.from\(\s*"(gstr1_returns|gstr3b_returns)"\s*\)/g)) {
+      const chain = statementAt(src, m.index ?? 0);
+      if (/\.(upsert|insert|update|delete)\(/.test(chain)) offenders.push(`${path.relative(WEB, file)} writes ${m[1]}`);
+    }
+  }
+  assert.deepEqual(offenders, [], "a GST return is saved by the server's build-and-keep, never by the browser");
+});
 
 // ── the API client actually names the backend routes ───────────────────────
 

@@ -487,6 +487,10 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
 # real filings.
 from services.filing_demo.common import filing_simulation_enabled  # noqa: E402,F401
 from models.fy import FYLabel
+from models.gst_from_books import FromBooksRequest, GSTR1FromBooksRequest  # noqa: E402
+# The from-books builds themselves, called by the build-and-keep doors so the figures kept are that endpoint's own,
+# refusals included, and not a copy of its glue (POST-A-619). On tests/fixtures/upward_imports.txt with that reason.
+import routers.gst as _from_books  # noqa: E402
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -994,6 +998,141 @@ def save_gstr3b(
         raise
     except Exception as exc:
         raise HTTPException(status_code=500, detail="Unable to complete GST operation. Please try again.") from exc
+
+
+def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: str,
+                       client_id: str, record: dict) -> dict:
+    """Keep a return the server has just built from the books as the period's draft, and say which row it is in
+    (POST-A-619, 12-12-2026, IST). The browser used to write this row itself over PostgREST after asking the server to
+    build it, so rbac() and the per-person grid never ran on the save of the draft a return is approved and filed from.
+
+    The same rules as the API's other saves, because it IS one: a filed return is refused (CGST s.37(3) and s.39(9): a
+    correction is declared in a later period), an approved one changes only in the hands of someone who may approve GST
+    returns and its approval of the earlier figures is voided (`_revise_in_place`), and a period in a year the firm has
+    locked is refused by the validator the plain save asks."""
+    firm_id = current_user["firm_id"]
+    period = record["period"]
+    period_validation_service.validate_posting_date(firm_id, f"{period[2:]}-{period[:2]}-01")
+    existing = _existing_return(current_user, table, mock_store, client_id, period, record["gstin"])
+    if existing:
+        if existing.get("status") == "submitted":
+            raise HTTPException(
+                status_code=422,
+                detail=f"{label} for {period} has already been filed and cannot be changed. "
+                       "Corrections are declared as an amendment in a later return.")
+        kept_status = record["status"]
+        _revise_in_place(current_user, existing, record)
+        # A rebuild states the return's figures afresh, so its status is what THESE figures earn (a GSTR-1 with no
+        # errors and no gaps is validated), not what the earlier ones had; `_revise_in_place` has already voided any
+        # approval and refused a caller who may not touch an approved return.
+        record["status"] = kept_status
+    if _USE_MOCK:
+        if existing:
+            mock_store[record["id"]].update(record)
+        else:
+            mock_store[record["id"]] = record
+    else:
+        from core.supabase_client import get_supabase
+        sb = get_supabase()
+        if table == "gstr1_returns":
+            if existing:
+                sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
+            else:
+                sb.table("gstr1_returns").insert(record).execute()
+        else:
+            if existing:
+                sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
+            else:
+                sb.table("gstr3b_returns").insert(record).execute()
+    log_event(firm_id, f"{table[:-8]}_return", record["id"], "update" if existing else "create",
+              actor_id=current_user.get("auth_user_id"),
+              old_data={"status": existing.get("status")} if existing else None,
+              new_data={"period": period, "gstin": record["gstin"], "status": record["status"]})
+    return {"id": record["id"], "status": record["status"], "revised": bool(existing)}
+
+
+@router.post("/gstr3b/build")
+def build_and_keep_gstr3b(req: FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """Build GSTR-3B from the books and keep it as the period's draft, in one request (POST-A-619).
+
+    The figures are the server's own build (`/api/gst/gstr3b/from-books`, called here, not repeated); nothing the
+    browser sends becomes a figure. The answer is that build, plus `saved` naming the row it is kept in.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    # Asked here as well as inside the build, so this door states its own client scope (the build asks it again).
+    assert_client_access(current_user, req.client_id)
+    data = _from_books.gstr3b_from_books_endpoint(req, current_user)["data"]
+    net = (data.get("working") or {}).get("net_payable") or {}
+    now = datetime.utcnow().isoformat()
+    record = {
+        "id": str(uuid.uuid4()),
+        "firm_id": current_user["firm_id"],
+        "client_id": req.client_id,
+        # The period the BUILD answers, never the one asked for (GST-11): a QRMP registration's return is keyed on its
+        # quarter's first month.
+        "period": data.get("period") or req.period,
+        "gstin": (data.get("gstin") or "").strip().upper(),
+        "payload_json": data.get("payload"),
+        "summary_json": data.get("working"),
+        "validation_errors": data.get("validation_warnings") or [],
+        "tax_liability_paise": int(data.get("tax_liability_paise") or 0),
+        "itc_claimed_paise": int(data.get("itc_claimed_paise") or 0),
+        "net_tax_paise": int(data.get("net_tax_paise") or 0),
+        "net_igst_paise": net.get("igst_paise"),
+        "net_cgst_paise": net.get("cgst_paise"),
+        "net_sgst_paise": net.get("sgst_paise"),
+        "rcm_cash_paise": int(data.get("rcm_cash_paise") or 0),
+        "cash_payable_paise": _cash_payable(data.get("cash_payable_paise"), int(data.get("net_tax_paise") or 0)),
+        "status": "draft",
+        "ca_approved_by": None,
+        "ca_approved_at": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    # The credit ledger this return opened with and left (gst-06), whole or not at all (POST-A-360): a block missing a
+    # part leaves whatever the row already records, never half a ledger or a zero, as the browser's save did. The build
+    # answers it for its own window, so its closing date is that window's end by construction.
+    try:
+        record.update(credit_ledger.statement_columns(data.get("credit_ledger")))
+    except credit_ledger.CreditLedgerError as e:
+        _logger.warning("GSTR-3B %s for client %s kept without its credit-ledger columns: %s", record["period"],
+                        req.client_id, e)
+    saved = _keep_built_return(current_user, "gstr3b_returns", _MOCK_GSTR3B, "GSTR-3B", req.client_id, record)
+    return api_response(True, {**data, "saved": saved})
+
+
+@router.post("/gstr1/build")
+def build_and_keep_gstr1(req: GSTR1FromBooksRequest, current_user: dict = Depends(rbac("gst", "compute"))):
+    """Build GSTR-1 from the books and keep it as the period's draft, in one request (POST-A-619). A build with no
+    validation error and no payload gap is kept as validated, as the browser's save did; any other as a draft.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    # Asked here as well as inside the build, so this door states its own client scope (the build asks it again).
+    assert_client_access(current_user, req.client_id)
+    data = _from_books.gstr1_from_books_endpoint(req, current_user)["data"]
+    errors = list(data.get("validation_errors") or [])
+    ready = not errors and not (data.get("payload_gaps") or [])
+    now = datetime.utcnow().isoformat()
+    record = {
+        "id": str(uuid.uuid4()),
+        "firm_id": current_user["firm_id"],
+        "client_id": req.client_id,
+        "period": data.get("period") or req.period,
+        "gstin": (data.get("gstin") or "").strip().upper(),
+        "payload_json": data.get("payload"),
+        "summary_json": data.get("summary"),
+        "validation_errors": errors + list(data.get("validation_warnings") or []),
+        "status": "validated" if ready else "draft",
+        "validated_at": now if ready else None,
+        "ca_approved_by": None,
+        "ca_approved_at": None,
+        "created_at": now,
+        "updated_at": now,
+    }
+    saved = _keep_built_return(current_user, "gstr1_returns", _MOCK_GSTR1, "GSTR-1", req.client_id, record)
+    return api_response(True, {**data, "saved": saved})
 
 
 @router.get("/gstr3b/{return_id}")

@@ -154,11 +154,11 @@ test("the saved return carries the cash figure, not only the residual", () => {
   assert.match(save, /rcm_cash_paise: d\.rcm_cash_paise/);
 });
 
-test("the direct PostgREST save writes the cash columns too", () => {
-  // lib/data/gst.ts writes gstr3b_returns straight over PostgREST, so the API
-  // model gaining a column changes nothing on this path by itself.
+test("no browser save of a GSTR-3B is left to forget the cash columns", () => {
+  // lib/data/gst.ts wrote gstr3b_returns straight over PostgREST, so the API model gaining a column changed nothing on
+  // that path by itself. Since POST-A-619 the server builds and keeps the return in one request, and its save of
+  // rcm_cash_paise and cash_payable_paise is held by apps/api/tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
   const src = code("lib/data/gst.ts");
-  const fn = src.slice(src.indexOf("export async function saveGSTR3BReturn"));
-  assert.match(fn, /rcm_cash_paise: w\.net_payable\.rcm_cash_paise/);
-  assert.match(fn, /cash_payable_paise: w\.net_payable\.challan_total_paise/);
+  assert.ok(!src.includes("export async function saveGSTR3BReturn"), "the browser's own GSTR-3B save is back");
+  assert.ok(src.includes('"/api/gst-workspace/gstr3b/build"'), "GSTR-3B is no longer built and kept by the server");
 });
