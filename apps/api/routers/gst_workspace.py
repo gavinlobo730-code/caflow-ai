@@ -23,6 +23,7 @@ from services.audit_service import audited
 from models.gst_period import PeriodMMYYYY, OptionalPeriodMMYYYY
 from core.authz import assert_client_access, can_access_client, effective_client_ids
 from core.permissions import can_user, rbac
+from core import db_provider
 from core.ist_clock import ist_today
 from core.validators import validate_gstin
 from core.query_day import query_day
@@ -306,6 +307,16 @@ def _load_return_or_none(current_user: dict, table: str, mock_store: dict,
 _NEEDS_AN_APPROVER = ("ca_approved", "submitted")
 
 
+def _return_writer():
+    """The client that writes a GST return row (POST-A-619, 12-12-2026, IST): the server's privileged client carrying the
+    signed-in person for the row-level edit log (core.db_provider.privileged_for, migration 547), so no write leans on the
+    signed-in role's grant on gstr1_returns or gstr3b_returns, which a later migration takes away. Every writer keeps its own
+    firm filter, its permission check and the approver-only rule (`_approval_needed_to_change`), which is what migration 491's
+    policy duplicated; mock mode keeps the request client."""
+    from core.supabase_client import get_supabase
+    return db_provider.privileged_for(get_supabase())
+
+
 def _approval_needed_to_change(current_user: dict, rec: Optional[dict]) -> Optional[str]:
     """The refusal for a caller who may compute but not approve, about a return that has been approved or filed;
     None when nothing stops them. Per person (`can_user`), so a Partner's grid decision counts here as it does
@@ -346,8 +357,7 @@ def _write_gstr1_status(firm_id: str, return_id: str, patch: dict) -> Optional[d
     if _USE_MOCK:
         _MOCK_GSTR1[return_id].update(patch)
         return _MOCK_GSTR1[return_id]
-    from core.supabase_client import get_supabase
-    rows = get_supabase().table("gstr1_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
+    rows = _return_writer().table("gstr1_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
     return rows[0] if rows else None
 
 
@@ -356,8 +366,7 @@ def _write_gstr3b_status(firm_id: str, return_id: str, patch: dict) -> Optional[
     if _USE_MOCK:
         _MOCK_GSTR3B[return_id].update(patch)
         return _MOCK_GSTR3B[return_id]
-    from core.supabase_client import get_supabase
-    rows = get_supabase().table("gstr3b_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
+    rows = _return_writer().table("gstr3b_returns").update(patch).eq("id", return_id).eq("firm_id", firm_id).execute().data
     return rows[0] if rows else None
 
 
@@ -744,8 +753,7 @@ def save_gstr1(
             else:
                 _MOCK_GSTR1[record["id"]] = record
         else:
-            from core.supabase_client import get_supabase
-            sb = get_supabase()
+            sb = _return_writer()
             if existing:
                 sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
             else:
@@ -982,7 +990,7 @@ def save_gstr3b(
                 _MOCK_GSTR3B[record["id"]] = record
         else:
             from core.supabase_client import get_supabase
-            sb = get_supabase()
+            sb = _return_writer()
             if existing:
                 sb.table("gstr3b_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
             else:
@@ -1032,8 +1040,7 @@ def _keep_built_return(current_user: dict, table: str, mock_store: dict, label: 
         else:
             mock_store[record["id"]] = record
     else:
-        from core.supabase_client import get_supabase
-        sb = get_supabase()
+        sb = _return_writer()
         if table == "gstr1_returns":
             if existing:
                 sb.table("gstr1_returns").update(record).eq("id", record["id"]).eq("firm_id", firm_id).execute()
@@ -2089,8 +2096,7 @@ def save_gstr9(
             _MOCK_GSTR1[rec["id"]] = rec  # reuse same mock store
             return api_response(True, rec)
 
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+        db = _return_writer()
         # CGST Act §44: GSTR-9 unique per client per FY. F4 fix: also scope by
         # firm_id -- without it, a firm that merely knew/guessed another
         # firm's client_id could overwrite that firm's existing annual return
@@ -2686,8 +2692,7 @@ def _delete_return(current_user: dict, table: str, mock_store: dict,
     if _USE_MOCK:
         mock_store.pop(return_id, None)
     else:
-        from core.supabase_client import get_supabase
-        db = get_supabase()
+        db = _return_writer()
         # Written out per table rather than `.table(table)`. The same reason as
         # _customer_names in gst_return_service: a dynamic table name is
         # invisible to tests/test_backend_columns_exist_pg.py, and this one
@@ -2829,7 +2834,6 @@ def recompute_gstr3b(return_id: str,
         raise HTTPException(status_code=409, detail="This return is submitted. A filed return's figures are fixed — a "
             "correction is declared in a later period's amendment tables "
             "(CGST §37(3), §39(9)), not by rewriting what was filed.")
-    from core.supabase_client import get_supabase
     # Written as a literal rather than built into a variable and passed in.
     # tests/_backend_query_parser reads the keys of an inline dict and checks
     # every one against the real schema; `.update(patch)` with a Name hides all
@@ -2839,7 +2843,7 @@ def recompute_gstr3b(return_id: str,
     # re-reads the opening, so the closing the NEXT return chains from has to move
     # with it — leaving the old figures would chain a stale balance forward.
     _credit = credit_ledger.statement_columns(fresh.get("credit_ledger"))
-    get_supabase().table("gstr3b_returns").update({
+    _return_writer().table("gstr3b_returns").update({
         "tax_liability_paise": int(fresh.get("tax_liability_paise") or 0),
         "itc_claimed_paise": int(fresh.get("itc_claimed_paise") or 0),
         "net_tax_paise": int(fresh.get("net_tax_paise") or 0),
