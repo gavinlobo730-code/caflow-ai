@@ -105,6 +105,8 @@ def test_a_registration_the_client_does_not_hold_refuses_the_whole_receipt(db):
 
 
 def test_the_body_is_migration_785s_with_the_one_column_added(db):
+    # Migration 826 (POST-B-172) replaced the body again, so 795's own file is run first to compare the two bodies it is about.
+    assert _file(db, F795).returncode == 0
     with_795 = _body(db)
     assert _file(db, R795).returncode == 0
     rolled_back = _body(db)

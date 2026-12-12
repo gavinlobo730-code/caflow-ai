@@ -48,6 +48,15 @@ def _refuse_a_foreign_receipt(receipt: dict) -> None:
         raise HTTPException(status_code=422, detail=FOREIGN_RECEIPT_IS_NOT_REALLOCATED.format(currency=_currency_of(receipt)))
 
 
+def _refuse_a_receipt_that_wrote_off(receipt: dict) -> None:
+    """A receipt that wrote part of an invoice off (POST-B-172) wrote off the rest of THOSE invoices; moving its allocations would move
+    the write-off onto invoices it was never about, or leave it as a credit the customer holds. It is reversed and recorded again."""
+    if int(receipt.get("writeoff_paise") or 0):
+        raise HTTPException(status_code=422, detail=(
+            "This receipt wrote part of an invoice off, so its allocations are not moved: the write-off belongs to the invoices it "
+            "settled. Reverse the receipt and record it again to apply it differently."))
+
+
 def _refuse_a_foreign_invoice(invoice: dict, invoice_id: str) -> None:
     """A rupee receipt is not re-allocated onto an invoice billed in a foreign currency (POST-A-576)."""
     if _currency_of(invoice) != "INR":
@@ -292,6 +301,7 @@ def update_allocations(
         # and re-applied in rupees with the foreign amounts left where they were. Until re-allocation carries both amounts it
         # refuses a foreign receipt here, and a foreign invoice below, in words.
         _refuse_a_foreign_receipt(rcpt)
+        _refuse_a_receipt_that_wrote_off(rcpt)
         amount_paise    = int(rcpt["amount_paise"])
         tds_paise       = int(rcpt.get("tds_paise") or 0)
         total_allocated = sum(int(a.get("allocated_paise", 0)) for a in allocations)

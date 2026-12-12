@@ -368,6 +368,10 @@ function ReceiptForm({
   // invoice the customer has paid in full and no TDS Receivable to claim
   // credit for under §199.
   const [tds, setTds] = useState("");
+  // WHAT THE RECEIPT WRITES OFF (POST-B-172): the rest of the invoices the customer will not pay, books-only, to Bad Debts or
+  // Discount Allowed. No GST effect: reducing the tax on the supply is a credit note, a separate document.
+  const [writeoff, setWriteoff] = useState("");
+  const [writeoffKind, setWriteoffKind] = useState<"" | "bad_debt" | "discount">("");
   const [paymentMode, setPaymentMode] = useState("bank");
   // WHICH ACCOUNT THE MONEY WAS RECEIVED INTO (SALES-08). The API has accepted
   // ReceiptIn.bank_account_id since the model was written and this form never
@@ -517,12 +521,13 @@ function ReceiptForm({
   // than treating as zero.
   const amountPaise = paiseFromRupeeInput(amount || "0");
   const tdsPaise = paiseFromRupeeInput(tds || "0");
+  const writeoffPaise = paiseFromRupeeInput(writeoff || "0");
   // What can be applied against invoices. IT Act §198 deems the tax deducted
   // to be income received, and §199 gives the deductee credit for it — so the
   // customer who banked ₹90,000 and deposited ₹10,000 to the government has
   // discharged ₹1,00,000 of the invoice, and the settlement is the sum.
   const settlementPaise =
-    amountPaise === null || tdsPaise === null ? null : amountPaise + tdsPaise;
+    amountPaise === null || tdsPaise === null || writeoffPaise === null ? null : amountPaise + tdsPaise + writeoffPaise;
   const allocationPaise = Object.fromEntries(
     Object.entries(allocations).map(([id, v]) => [id, paiseFromRupeeInput(v || "0")]),
   ) as Record<string, number | null>;
@@ -552,6 +557,14 @@ function ReceiptForm({
     // the same rule, before the round trip rather than instead of it.
     if (isForeign && tdsPaise > 0) {
       setError(`TDS on a ${currency} receipt is not supported yet — record the receipt without it.`);
+      return;
+    }
+    if (writeoffPaise === null) {
+      setError("The amount written off must be a number of rupees, e.g. 2000 or 2000.50.");
+      return;
+    }
+    if (writeoffPaise > 0 && !writeoffKind) {
+      setError("Say whether the amount written off is a bad debt or a discount allowed.");
       return;
     }
     if (!receiptDate) { setError("Receipt date required"); return; }
@@ -585,6 +598,8 @@ function ReceiptForm({
           // Omitted rather than sent as 0 on a foreign receipt: the server
           // refuses any non-zero value there and 0 is this field's default.
           ...(tdsPaise > 0 ? { tds_paise: tdsPaise } : {}),
+          // Sent only when something is written off, with what it is; the server applies the rules (POST-B-172).
+          ...(!isForeign && writeoffPaise > 0 ? { writeoff_paise: writeoffPaise, writeoff_kind: writeoffKind } : {}),
           payment_mode: paymentMode,
           bank_account_id: bankAccountId || undefined,
           reference_no: referenceNo.trim() || undefined,
@@ -692,6 +707,28 @@ function ReceiptForm({
               {tdsPaise !== null && tdsPaise > 0 && amountPaise !== null
                 ? `Settles ${fmtAmt(amountPaise + tdsPaise)} of invoices — the cash plus the tax deducted (IT Act §199).`
                 : "What the customer deducted at source and paid to the government, if any."}
+            </p>
+          </div>
+        )}
+        {/* THE REST WRITTEN OFF (POST-B-172). Hidden on a foreign receipt, which the server refuses it on. */}
+        {!isForeign && (
+          <div>
+            <label className="block text-xs font-medium text-ps-label mb-1">Write off the rest (₹, optional)</label>
+            <div className="flex gap-2 max-sm:flex-col">
+              <input aria-label="Amount written off (₹)" type="text" inputMode="decimal" autoComplete="off" value={writeoff}
+                onChange={(e) => { setWriteoff(e.target.value); setError(null); }} placeholder="0.00"
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand text-right font-mono" />
+              <select aria-label="What the amount written off is" value={writeoffKind}
+                onChange={(e) => { setWriteoffKind(e.target.value as "" | "bad_debt" | "discount"); setError(null); }}
+                className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand bg-white">
+                <option value="">Choose…</option>
+                <option value="bad_debt">A bad debt</option>
+                <option value="discount">A discount allowed</option>
+              </select>
+            </div>
+            <p className="mt-1 text-3xs text-ps-hint">
+              For a shortfall the customer will not pay. It is booked to Bad Debts or Discount Allowed and changes no GST; to reduce the
+              tax on the supply, raise a credit note instead. The whole receipt, with what is written off, is applied to invoices.
             </p>
           </div>
         )}

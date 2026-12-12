@@ -319,7 +319,9 @@ class Phase2JournalService:
         """
         cash_paise = int(receipt["amount_paise"])
         tds_paise  = int(receipt.get("tds_paise", 0) or 0)
-        settlement = cash_paise + tds_paise
+        # What the receipt writes off, books-only (POST-B-172): a debit to Bad Debts or Discount Allowed, and part of what it settles.
+        writeoff_paise = int(receipt.get("writeoff_paise", 0) or 0)
+        settlement = cash_paise + tds_paise + writeoff_paise
 
         # THE LEDGER THE MONEY ACTUALLY WENT INTO, not a firm-wide guess.
         # This was `_find_account(..., "%Bank%", system_key="bank")`, which
@@ -356,11 +358,26 @@ class Phase2JournalService:
                 "credit_paise": 0,
                 "narration": "TDS deducted by client — receivable (IT Act §194J)",
             })
+        if writeoff_paise > 0:
+            # No GST line: a write-off at settlement does not change the supply or the tax declared on it (a CGST s.34 credit note
+            # does, and is a separate document). The ledger is found as the others are, by name on the client's chart.
+            bad_debt = receipt.get("writeoff_kind") == "bad_debt"
+            writeoff_id = self._find_account(
+                db, firm_id, client_id, "%Bad Debts%" if bad_debt else "%Discount Allowed%",
+                system_key="bad_debts" if bad_debt else "discount_allowed",
+            )
+            lines.append({
+                "account_id": writeoff_id,
+                "debit_paise": writeoff_paise,
+                "credit_paise": 0,
+                "narration": "Written off as a bad debt" if bad_debt else "Discount allowed at settlement",
+            })
         lines.append({
             "account_id": receivables_id,
             "debit_paise": 0,
             "credit_paise": settlement,
-            "narration": "Trade receivable cleared (cash + TDS)",
+            "narration": ("Trade receivable cleared (cash + TDS + written off)" if writeoff_paise > 0
+                          else "Trade receivable cleared (cash + TDS)"),
         })
         return lines
 
@@ -1083,12 +1100,15 @@ class Phase2JournalService:
         bank_id = paid_from.account_id
 
         tds_paise = int(payment.get("tds_paise") or 0)
+        # A discount the supplier allowed at settlement (POST-B-172): the payable it clears is the payment plus the discount, and the
+        # discount is credited to Discount Received. No GST line: the supply and the tax on it are unchanged.
+        discount_paise = int(payment.get("discount_paise") or 0)
         lines = [
             {
                 "account_id": payables_id,
-                "debit_paise": payment["amount_paise"],
+                "debit_paise": payment["amount_paise"] + discount_paise,
                 "credit_paise": 0,
-                "narration": "Trade payable cleared",
+                "narration": "Trade payable cleared" if not discount_paise else "Trade payable cleared (paid + discount received)",
             },
             {
                 "account_id": bank_id,
@@ -1110,6 +1130,14 @@ class Phase2JournalService:
                 "debit_paise": 0,
                 "credit_paise": tds_paise,
                 "narration": f"TDS payable on advance — IT Act §{section}",
+            })
+        if discount_paise > 0:
+            discount_id = self._find_account(db, firm_id, client_id, "%Discount Received%", system_key="discount_received")
+            lines.append({
+                "account_id": discount_id,
+                "debit_paise": 0,
+                "credit_paise": discount_paise,
+                "narration": "Discount received at settlement",
             })
         return lines
 
