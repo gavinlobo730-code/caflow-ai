@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pencil, Trash2, Check, X } from "lucide-react";
 import { api } from "@/lib/api";
+import { PLACEHOLDER_CLIENT_ID } from "@/lib/workspace/clientGate";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -48,19 +49,30 @@ export function ClientAiChat({ clientId, initialQuestion }: {
   const endRef = useRef<HTMLDivElement>(null);
   const fy = getCurrentFinancialYear();
 
+  // Nothing is asked of the server about a client the page does not know yet ("" before the address is read, or the
+  // build placeholder): three alerts of 12-12-2026, IST, were this chat asking for client "" (SQLSTATE 22P02).
+  const known = !!clientId && clientId !== PLACEHOLDER_CLIENT_ID;
+  const forClient = useRef(clientId);
+  forClient.current = clientId;
+
   const loadList = useCallback(async () => {
+    if (!known) return;
+    const asked = clientId;
     try {
-      const res = (await api.copilotV2.listConversations({ context_id: clientId, limit: "50" })) as { data?: { conversations?: Conv[] } };
+      const res = (await api.copilotV2.listConversations({ context_id: asked, limit: "50" })) as { data?: { conversations?: Conv[] } };
+      if (forClient.current !== asked) return;
       setConvs(Array.isArray(res.data?.conversations) ? res.data!.conversations! : []);
       setListError(null);
     } catch (e) {
+      if (forClient.current !== asked) return;
       setListError(failure(e, "Your chats about this client could not be read."));
     }
-  }, [clientId]);
+  }, [clientId, known]);
 
   useEffect(() => { setActive(null); setTurns([]); loadList(); }, [clientId, loadList]);
 
   useEffect(() => {
+    if (!known) return;
     let live = true;
     const { start } = fyRangeFor(fy);
     const end = todayIstISO();
@@ -81,7 +93,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
       });
     });
     return () => { live = false; };
-  }, [clientId, fy]);
+  }, [clientId, known, fy]);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [turns, sending]);
 
@@ -99,7 +111,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
 
   const send = async () => {
     const question = input.trim();
-    if (!question || sending) return;
+    if (!question || sending || !known) return;
     setSending(true); setError(null);
     setTurns((t) => [...t, { role: "user", content: question }]);
     setInput("");

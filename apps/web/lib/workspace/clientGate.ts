@@ -131,3 +131,42 @@ export function refusalAddress(clientId: string, pathname: string): string {
 export function clientSectionSegment(pathname: string): string {
   return pathname.split("/")[3] ?? "";
 }
+
+/**
+ * WHICH CLIENT THE ROUTER'S ADDRESS NAMES, IN THE SAME RENDER AS THE SCREEN IT DRAWS (12-12-2026, IST).
+ *
+ * The provider used to learn the id from `window.location` in an effect, one render AFTER the screen. On a move inside
+ * the app from a page outside any client (the general AI's "Ask inside" button, the client list, the home page) that one
+ * render saw the old answer, "" ("off-route"), and the gate renders off-route: so the client's AI asked the server for
+ * the chats, the profit and the balance sheet of client "" (three alerts at 13:36 IST on 12-12-2026, SQLSTATE 22P02),
+ * and about seventy other parts of client screens that do not check the id themselves would do the same. A move from one
+ * client to another drew one render of the new screen with the old client's id.
+ *
+ * The router's pathname is already the address being drawn on such a move. It is NOT on the first paint of a page served
+ * by the rewrite, where it can hold the build placeholder, so a placeholder answers `null`: the caller keeps what it read
+ * from the browser's address. Not a client address at all is "". The segment is taken exactly as the browser reader takes
+ * it (any first segment after `/clients/`), so nothing it answers differs from that reader except when it answers.
+ */
+export function clientIdFromRouter(pathname: string | null | undefined): string | null {
+  if (typeof pathname !== "string") return null;
+  const m = pathname.match(/^\/clients\/([^/]+)/);
+  if (!m) return "";
+  let id: string;
+  try {
+    id = decodeURIComponent(m[1]);
+  } catch {
+    return null;
+  }
+  return id === PLACEHOLDER_CLIENT_ID ? null : id;
+}
+
+/**
+ * The resolution an id starts with, before any lookup answers: the state the provider's effect sets first, said once so
+ * a render that already sees a new id (see `clientIdFromRouter`) can show it at once, rather than the previous client's
+ * row and verdict.
+ */
+export function startingResolution(clientId: string): ClientResolution {
+  if (!clientId) return "off-route";
+  if (clientId === PLACEHOLDER_CLIENT_ID) return "unnamed";
+  return "resolving";
+}
