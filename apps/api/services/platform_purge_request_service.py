@@ -282,13 +282,16 @@ def confirm(db, request_id: str, *, admin: Mapping, typed_name: object, now: dat
     row = get(db, request_id)
     how = may_confirm(db, row, admin=admin, typed_name=typed_name, now=now)
     if how == "start":
-        claim = {"status": "scheduled", "confirmed_by_auth_id": admin.get("auth_user_id"), "confirmed_by_email": admin.get("email"),
-                 "confirmed_at": now.isoformat(), "erase_after": (now + ERASE_WINDOW).isoformat(), "failure": None}
-        rows = (db.table("platform_purge_requests").update(claim)
+        # The columns are written out in the call, so the column guard reads each of them (tests/test_backend_columns_exist_pg.py).
+        by, email, at, due = admin.get("auth_user_id"), admin.get("email"), now.isoformat(), (now + ERASE_WINDOW).isoformat()
+        rows = (db.table("platform_purge_requests").update({
+                    "status": "scheduled", "confirmed_by_auth_id": by, "confirmed_by_email": email, "confirmed_at": at,
+                    "erase_after": due, "failure": None})
                 .eq("id", request_id).eq("status", "waiting").execute().data or [])
         if not rows:
             raise PurgeRefused(409, "This request changed while you were looking at it. Refresh the page.")
-        made = {**row, **rows[0], **claim}
+        made = {**row, **rows[0], "status": "scheduled", "confirmed_by_auth_id": by, "confirmed_by_email": email,
+                "confirmed_at": at, "erase_after": due, "failure": None}
         scheduled(made)
         return _view(made, now=now) | {"scheduled": True}
     if how == "begin":
@@ -315,12 +318,12 @@ def begin(db, request_id: str, *, now: datetime, prepare: Callable[[Mapping], An
     erase_after = _parse(row.get("erase_after"))
     if row.get("status") != "scheduled" or erase_after is None or now < erase_after:
         raise PurgeRefused(409, "This delete is not due to begin, or was cancelled.")
-    claim = {"status": "running", "failure": None, "last_step_at": now.isoformat()}
-    rows = (db.table("platform_purge_requests").update(claim)
-            .eq("id", request_id).eq("status", "scheduled").lte("erase_after", now.isoformat()).execute().data or [])
+    stamp = now.isoformat()
+    rows = (db.table("platform_purge_requests").update({"status": "running", "failure": None, "last_step_at": stamp})
+            .eq("id", request_id).eq("status", "scheduled").lte("erase_after", stamp).execute().data or [])
     if not rows:
         raise PurgeRefused(409, "This delete is not due to begin, or was cancelled.")
-    claimed = {**row, **rows[0], **claim}
+    claimed = {**row, **rows[0], "status": "running", "failure": None, "last_step_at": stamp}
     try:
         prepared = prepare(claimed)
     except Exception:
