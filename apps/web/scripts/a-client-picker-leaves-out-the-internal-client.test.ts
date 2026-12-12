@@ -214,12 +214,15 @@ test("a list of clients read from the browser leaves out the internal client", a
       "getClients() no longer excludes the internal client");
   });
 
-  await t.test("the scan is not vacuous: it sees many reads, of all three kinds", () => {
+  await t.test("the scan is not vacuous: it sees many reads, of both kinds a screen still makes", () => {
     const all = [...bySource.values()].flat();
     assert.ok(all.length >= 20, `only ${all.length} reads of clients found; the scan has gone blind`);
-    for (const kind of ["list", "lookup", "write"] as const) {
+    for (const kind of ["list", "lookup"] as const) {
       assert.ok(all.some((r) => r.kind === kind), `no ${kind} read of clients found`);
     }
+    // The third kind, a write, is gone: the client form and import write through the server since POST-A-619
+    // (12-12-2026, IST), held by the-client-form-writes-through-the-server.test.ts. The classifier still knows it.
+    assert.ok(!all.some((r) => r.kind === "write"), "a screen writes clients over PostgREST again");
     assert.ok(all.filter((r) => r.kind === "list" && r.excludesInternal).length >= 12,
       "fewer filtered list reads than the sweep left");
   });

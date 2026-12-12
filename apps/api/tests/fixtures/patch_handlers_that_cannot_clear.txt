@@ -17,7 +17,6 @@ routers/accounting.py::update_account
 routers/accounting.py::update_journal_entry
 routers/banking.py::update_reconciliation
 routers/bills_of_entry.py::update_bill_of_entry
-routers/clients.py::update_client
 routers/compliance_records.py::update_compliance_record
 routers/cost_centres.py::update_cost_centre
 routers/engagement_letters.py::update_engagement

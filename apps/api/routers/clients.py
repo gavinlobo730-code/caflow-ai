@@ -249,7 +249,13 @@ def get_client_workspace(client_id: str = Path(...), current_user: dict = Depend
 # NOT NULL DEFAULT: PostgREST inserts exactly the keys it is sent, so a JSON null
 # is written as NULL and the column's default never applies. The key is left
 # out instead, and the database says what the default is.
-_OMITTED_WHEN_NOT_STATED = ("gst_registration_type",)
+_OMITTED_WHEN_NOT_STATED = ("gst_registration_type", "gst_advance_tax_applicable")
+
+# The fields an edit may empty (POST-A-619): sent as null or "", the stored value is taken away. Every other field
+# keeps its value when an edit sends nothing for it, because its column may not be empty.
+_CLEARABLE = frozenset({"gstin", "state_code", "address_line1", "mobile", "email", "city", "state", "pincode",
+                        "gst_registration_date", "composition_category", "notes"})
+_PRACTICE_IDENTITY = ("pan", "gstin", "state_code")
 
 
 def _new_client_row(body: ClientCreate, firm_id: str) -> dict:
@@ -294,7 +300,13 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
             status_code=400,
             detail="Use POST /api/clients/{id}/archive to archive a client"
         )
-    updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    sent = body.model_dump(exclude_unset=True)
+    updates = {k: v for k, v in sent.items() if v is not None or k in _CLEARABLE}
+    # The firm's own practice client keeps its tax identity on its own Partner-only door (PracticeIdentityUpdate).
+    if existing.get("is_internal") and any(k in updates and updates[k] != existing.get(k) for k in _PRACTICE_IDENTITY):
+        raise HTTPException(
+            status_code=409,
+            detail="The firm's own PAN, GSTIN and state are changed in the practice's identity settings, not here.")
     # Read BEFORE client_repo.update(): in mock mode CLIENT_INDEX hands back
     # the SAME mutable dict from both find_by_id and update, so capturing the
     # pre-change frequency after the write would silently read the value the

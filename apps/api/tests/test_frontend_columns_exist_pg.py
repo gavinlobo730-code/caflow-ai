@@ -462,7 +462,9 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     # (routers/gst_workspace), taking their literal columns with them: the old file alone counts 37, so 72 - 37 = 35,
     # measured both ways. The columns those saves wrote are now written by the server and held by
     # tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
-    assert len(scan_writes(WEB)) >= 35, "write scan found too little — parser likely broke"
+    # 35 -> 18 the same day (POST-A-619, second part): the client form, the client import and the customer switch write
+    # through the server now, taking their 17 literal columns with them (35 on the first part's files, 18 here).
+    assert len(scan_writes(WEB)) >= 18, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG

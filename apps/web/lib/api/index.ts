@@ -8755,6 +8755,12 @@ export const api = {
     /** The customers this client invoiced most recently, newest first: ids only, for the top of the picker (POST-A-155). */
     recent: (clientId: string) =>
       request<ApiResp<RecentParties>>(`/api/customers/recent?${new URLSearchParams({ client_id: clientId })}`),
+    /** Switch a customer off or on, through the server's edit (POST-A-619): it asks the person's permission and scopes the
+     *  write to the firm, where the screen used to write `customers.is_active` over PostgREST. History is untouched. */
+    setActive: (customerId: string, active: boolean) =>
+      request<ApiResp<unknown>>(`/api/customers/${encodeURIComponent(customerId)}`, {
+        method: "PATCH", body: JSON.stringify({ is_active: active }),
+      }),
   },
 
   vendors: {

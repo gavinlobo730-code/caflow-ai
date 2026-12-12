@@ -166,7 +166,10 @@ def test_the_scan_reads_real_frontend_writes():
     # POST and PATCH /api/scheduled-reports/schedules. 10 - 2 = 8 exactly.
     # 8 -> 6 on 4-12-2026 (POST-B-014): app/accounting/loans/page.tsx 2 -> 0, the loan and fixed-deposit inserts went to
     # POST /api/accounting/loans and /api/accounting/fixed-deposits. 8 - 2 = 6 exactly, and no other page moved.
-    assert len(seen) > 5, (
+    # 6 -> 3 on 12-12-2026 (POST-A-619): app/clients/page.tsx 1 -> 0 (the client import's insert went to POST /api/clients) and
+    # components/sales/SalesCustomers.tsx 2 -> 0 (the customer switch went to PATCH /api/customers/{id}). 6 - 3 = 3 exactly, and no
+    # other page moved. The floor follows the count down; the two assertions below are what keep the scan from passing on nothing.
+    assert len(seen) >= 3, (
         f"only {len(seen)} frontend write payloads found — the scan is not "
         "reading the code it claims to")
     assert "it_notices" in seen, (
