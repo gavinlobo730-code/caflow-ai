@@ -51,8 +51,6 @@ repositories/branding_repository.py | BrandingRepository.get_invoice_template | 
 repositories/branding_repository.py | BrandingRepository.update_email_template | email_templates | update | 1 | repository-contract | chain=d340b5d57a
 repositories/branding_repository.py | BrandingRepository.update_invoice_template | invoice_templates | update | 1 | repository-contract | chain=c6d7f3ca8a
 repositories/client_repository.py | ClientRepository.create | clients | insert | 1 | repository-contract | chain=fca2da6d6a
-repositories/client_repository.py | ClientRepository.soft_delete | clients | update | 1 | repository-contract | chain=00785eef57
-repositories/client_repository.py | ClientRepository.update | clients | update | 1 | repository-contract | chain=7a0af67598
 repositories/compliance_records_repository.py | ComplianceRecordsRepository.create | compliance_records | insert | 1 | repository-contract | chain=94d6c6255c
 repositories/compliance_records_repository.py | ComplianceRecordsRepository.find_by_id | compliance_records | read | 1 | repository-contract | chain=867d86c7aa
 repositories/document_repository.py | DocumentRepository.create | documents | insert | 1 | repository-contract | chain=23ebafa487
