@@ -41,6 +41,7 @@ def window_days(templates: list[dict]) -> int:
         try:
             n = int(raw)
         except (TypeError, ValueError):
+            # a template whose days_before cannot be read asks for no window of its own; the others, or the default, decide
             continue
         if n >= 0:
             stated.append(min(n, MAX_WINDOW_DAYS))
