@@ -215,8 +215,9 @@ async function api(path, { method = "GET", body } = {}) {
 async function load() {
   const [stats, firms, activity, purges] = await Promise.all([api("/api/platform/stats"), api("/api/platform/firms"),
     api("/api/platform/activity"), api("/api/platform/purge-requests")]);
-  const waiting = (purges && purges.waiting) || [];
-  const asked = new Set(waiting.map((w) => w.firm_id));
+  // The permanent deletes still open: waiting for their 24 hours or a confirmation, under way, or stopped part-way (POST-A-700).
+  const open = (purges && purges.open) || [];
+  const asked = new Set(open.map((w) => w.firm_id));
   const dl = $("stats");
   dl.replaceChildren();
   for (const [label, key] of [["Firms", "total_firms"], ["Active", "active_firms"], ["Suspended", "suspended_firms"],
@@ -251,19 +252,25 @@ async function load() {
     body.appendChild(row);
   }
   labelCells(body);
-  // THE PERMANENT DELETES WAITING (POST-B-350): asked for, then 24 hours, then confirmed by an administrator; nothing is
-  // deleted by itself. The server decides whether a confirmation is allowed yet and says so in its own words.
+  // THE PERMANENT DELETES ASKED FOR (POST-B-350): asked for, then 24 hours, then confirmed by an administrator; nothing is deleted
+  // by itself. A confirmed delete runs in steps on the server (POST-A-700): the row says how far it has got, and the list refreshes
+  // itself while one runs. One that stopped part-way says what it removed and is carried on with the firm's name typed again. The
+  // server decides what is allowed and says each state in its own words.
   const purgeRows = $("purges");
   purgeRows.replaceChildren();
-  for (const w of waiting) {
+  for (const w of open) {
     const row = document.createElement("tr");
-    cell(row, w.firm_name); cell(row, w.requested_by); cell(row, when(w.requested_at)); cell(row, w.wipe_after_words);
+    cell(row, w.firm_name); cell(row, w.requested_by); cell(row, when(w.requested_at)); cell(row, w.state_words);
     const actions = cell(row, "");
     actions.textContent = "";
-    for (const [label, fn, ready] of [["Confirm the delete", confirmPurge, w.can_confirm_now], ["Cancel", cancelPurge, true]]) {
+    const choices = w.status === "waiting"
+      ? [["Confirm the delete", confirmPurge, w.can_confirm_now], ["Cancel", cancelPurge, true]]
+      : w.can_carry_on ? [["Carry on with the delete", carryOnPurge, true]] : [];
+    if (choices.length === 0) actions.textContent = "Under way";
+    for (const [label, fn, ready] of choices) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = label; b.disabled = !ready;
-      if (fn === confirmPurge) b.className = "danger";
+      if (fn !== cancelPurge) b.className = "danger";
       if (!ready) b.title = `It can be confirmed from ${w.wipe_after_words}.`;
       b.addEventListener("click", () => run(b, () => fn(w)));
       actions.appendChild(b);
@@ -271,8 +278,9 @@ async function load() {
     purgeRows.appendChild(row);
   }
   labelCells(purgeRows);
-  $("purges-empty").hidden = waiting.length > 0;
-  $("purges").closest(".table-card").hidden = waiting.length === 0;
+  $("purges-empty").hidden = open.length > 0;
+  $("purges").closest(".table-card").hidden = open.length === 0;
+  refreshWhileUnderWay(open.some((w) => w.under_way));
   const log = $("activity");
   log.replaceChildren();
   for (const a of activity || []) {
@@ -282,6 +290,13 @@ async function load() {
     log.appendChild(row);
   }
   labelCells(log);
+}
+
+// While a permanent delete runs, the list is read again every few seconds so its progress and its end are seen without a reload.
+let underWayTimer = null;
+function refreshWhileUnderWay(running) {
+  if (underWayTimer) { clearTimeout(underWayTimer); underWayTimer = null; }
+  if (running) underWayTimer = setTimeout(() => { load().catch(() => {}); }, 4000);
 }
 
 async function run(button, fn) {
@@ -380,11 +395,23 @@ async function purge(f) {
 
 async function confirmPurge(w) {
   const answer = await confirmAction({ title: `Permanently delete ${w.firm_name} now?`, go: "Delete permanently", typedName: w.firm_name, danger: true,
-    text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup." });
+    text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup. The delete runs in "
+      + "steps after you confirm, and this page shows how far it has got." });
   await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
     { method: "POST", body: { firm_name: answer.name } }));
-  say(`${w.firm_name} was permanently deleted.`);
+  say(`The permanent delete of ${w.firm_name} has started. It runs in steps; the list below shows how far it has got and how it ended.`);
   $("people").hidden = true;
+  await load();
+}
+
+// A delete that stopped part-way (the server said so in words) is finished from where it stopped: the same confirmation, the name
+// typed again, no second wait (POST-A-700).
+async function carryOnPurge(w) {
+  const answer = await confirmAction({ title: `Carry on deleting ${w.firm_name}?`, go: "Carry on with the delete", typedName: w.firm_name, danger: true,
+    text: "Part of this firm's data has already been removed. This finishes the delete from where it stopped, and cannot be undone." });
+  await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
+    { method: "POST", body: { firm_name: answer.name } }));
+  say(`The permanent delete of ${w.firm_name} is carrying on; the list below shows how far it has got.`);
   await load();
 }
 

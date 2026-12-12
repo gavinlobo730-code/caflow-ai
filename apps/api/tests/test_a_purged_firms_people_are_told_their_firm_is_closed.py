@@ -104,7 +104,7 @@ class _DB:
             def execute(_s):
                 if db.fail_purge:
                     raise RuntimeError("the purge function failed")
-                return _Rows({"clients_deleted": 0, "users_deleted": len(db.members)})
+                return _Rows({"done": True, "clients_deleted": 0, "users_deleted": len(db.members)})
         return _R()
 
 
@@ -142,8 +142,9 @@ def test_a_marker_that_cannot_be_written_raises_rather_than_being_skipped():
         plat._mark_closed_accounts(_DB(MEMBERS, fail_markers=True), "FIRM-1")
 
 
-# The purge runs only on a confirmation after the 24-hour wait (POST-B-350): the immediate `DELETE /firms/{id}/permanent` is gone, and
-# `_purge` is what `confirm_purge_request` calls. These drive it directly; the routes are held in the purge-request tests.
+# The purge runs only on a confirmation after the 24-hour wait (POST-B-350): the immediate `DELETE /firms/{id}/permanent` is gone.
+# `confirm_purge_request` marks the people and then runs the steps in the background (POST-A-700); `_purge` is the same two halves in
+# place, which these drive directly. The routes are held in the purge-request tests.
 _ADMIN = {"auth_user_id": "adm", "email": "admin@x.test"}
 
 
@@ -157,8 +158,8 @@ def test_the_markers_are_written_before_the_firm_is_purged(quiet):
     db = _DB(MEMBERS)
     body = plat._purge(db, "FIRM-1", _ADMIN, "req-1")
     kinds = [k for k in db.order]
-    assert ("upsert", "closed_account_markers") in kinds and ("rpc", "platform_purge_firm") in kinds
-    assert kinds.index(("upsert", "closed_account_markers")) < kinds.index(("rpc", "platform_purge_firm"))
+    assert ("upsert", "closed_account_markers") in kinds and ("rpc", "platform_purge_firm_step") in kinds
+    assert kinds.index(("upsert", "closed_account_markers")) < kinds.index(("rpc", "platform_purge_firm_step"))
     assert body["status"] == "purged" and body["people_marked_closed"] == 2
     audit = [row for t, row in db.inserted if t == "platform_audit"][0]
     assert audit["metadata"]["people_marked_closed"] == 2 and audit["metadata"]["purge_request_id"] == "req-1"
@@ -176,7 +177,7 @@ def test_a_purge_that_cannot_write_its_markers_does_not_run(quiet):
 
 def test_a_purge_that_fails_after_the_markers_takes_them_back_and_still_fails(quiet):
     db = _DB(MEMBERS, fail_purge=True)
-    with pytest.raises(RuntimeError):
+    with pytest.raises(plat.purge_requests.PurgeStopped):
         plat._purge(db, "FIRM-1", _ADMIN, "req-1")
     assert ("delete", "closed_account_markers") in db.order, "the markers of a firm that still exists were left standing"
     (_, in_filter), = db.deleted
@@ -187,9 +188,10 @@ def test_a_purge_that_fails_after_the_markers_takes_them_back_and_still_fails(qu
 def test_a_take_back_that_itself_fails_does_not_hide_the_purges_failure(quiet):
     """What reaches the caller is the PURGE's failure, not the clean-up's: the person reading the log is told what went wrong."""
     db = _DB(MEMBERS, fail_purge=True, fail_unmark=True)
-    with pytest.raises(RuntimeError) as raised:
+    with pytest.raises(plat.purge_requests.PurgeStopped) as raised:
         plat._purge(db, "FIRM-1", _ADMIN, "req-1")
-    assert "the purge function failed" in str(raised.value), str(raised.value)
+    assert raised.value.deleted_any is False
+    assert "the purge function failed" in str(raised.value.__cause__), str(raised.value.__cause__)
     assert db.deleted == [] and ("delete", "closed_account_markers") in db.order
 
 

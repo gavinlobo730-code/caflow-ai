@@ -119,7 +119,8 @@ export default function PlatformAdminPage() {
     const [s, f, r] = await Promise.all([api.platform.stats(), api.platform.firms(), api.platform.listPurgeRequests()]);
     setStats(s.data);
     setFirms(arrayOrEmpty(f.data));
-    setPurgeReqs(arrayOrEmpty<PurgeRequestRow>(r.data?.waiting));
+    // The deletes still open: waiting, under way or stopped part-way (POST-A-700).
+    setPurgeReqs(arrayOrEmpty<PurgeRequestRow>(r.data?.open));
   }, []);
 
   // Gate: must be signed in AND a platform admin. Authorization (is_platform_admin)
@@ -185,6 +186,15 @@ export default function PlatformAdminPage() {
     setDataErr("");
     load().catch((e) => setDataErr(cleanErr(e, "Could not load platform data.")));
   }, [gate, load]);
+
+  // While a permanent delete runs (in steps on the server, POST-A-700), the list is read again every few seconds, so its progress and
+  // its end are seen without a reload.
+  const deleteUnderWay = purgeReqs.some((r) => r.under_way);
+  useEffect(() => {
+    if (gate !== "ok" || !deleteUnderWay) return;
+    const timer = setTimeout(() => { load().catch(() => {}); }, 4000);
+    return () => clearTimeout(timer);
+  }, [gate, deleteUnderWay, purgeReqs, load]);
 
   function notify(msg: string, ok: boolean) {
     setToast({ msg, ok });
@@ -289,7 +299,8 @@ export default function PlatformAdminPage() {
     try {
       await stepUpWithCode(code);
       await api.platform.confirmPurge(confirmTarget.id, purgeName);
-      notify(`Permanently deleted ${confirmTarget.firm_name}`, true);
+      // The confirmation STARTS the delete, which runs in steps on the server (POST-A-700); the list says how far it has got.
+      notify(`The permanent delete of ${confirmTarget.firm_name} has started; the list below shows how far it has got.`, true);
       setConfirmTarget(null);
       await load();
       setDetail(null);
@@ -425,10 +436,11 @@ export default function PlatformAdminPage() {
       {/* POST-B-324: the central list of due-date extensions, recorded from notifications that were read. */}
       <DueDateExtensionsPanel />
 
-      {/* Permanent deletes asked for and waiting (POST-B-350): each waits 24 hours, can be cancelled, and is confirmed again to delete */}
+      {/* Permanent deletes asked for (POST-B-350): each waits 24 hours, can be cancelled, and is confirmed again to delete; a confirmed
+          one runs in steps and says how far it has got, and one that stopped part-way is carried on (POST-A-700). */}
       {purgeReqs.length > 0 && (
-        <section aria-label="Permanent deletes waiting" className="rounded-xl border border-state-problem-border bg-white p-4 space-y-2">
-          <p className="text-sm font-semibold text-ps-ink">Permanent deletes waiting</p>
+        <section aria-label="Permanent deletes asked for" className="rounded-xl border border-state-problem-border bg-white p-4 space-y-2">
+          <p className="text-sm font-semibold text-ps-ink">Permanent deletes asked for</p>
           <ul className="divide-y divide-ps-border">
             {purgeReqs.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm flex-wrap">
@@ -436,14 +448,21 @@ export default function PlatformAdminPage() {
                   <p className="text-ps-ink font-medium">{r.firm_name}</p>
                   <p className="text-xs text-ps-hint">
                     Asked by {r.requested_by ?? "a platform administrator"}.{" "}
-                    {r.can_confirm_now ? "The 24-hour wait is over: it can be confirmed now." : `It can be confirmed from ${r.wipe_after_words ?? "the end of its 24-hour wait"}.`}
+                    {r.status === "waiting" && r.can_confirm_now ? "The 24-hour wait is over: it can be confirmed now." : r.state_words}
                   </p>
                 </div>
                 <div className="flex items-center gap-3 text-xs">
-                  <Button variant="plain" size="none" onClick={() => cancelPurge(r)} disabled={actionInFlight}
-                    className="text-ps-label hover:underline">Cancel the request</Button>
-                  <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight || !r.can_confirm_now}
-                    className="text-state-problem hover:underline font-medium disabled:opacity-50">Confirm and delete</Button>
+                  {r.status === "waiting" && <>
+                    <Button variant="plain" size="none" onClick={() => cancelPurge(r)} disabled={actionInFlight}
+                      className="text-ps-label hover:underline">Cancel the request</Button>
+                    <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight || !r.can_confirm_now}
+                      className="text-state-problem hover:underline font-medium disabled:opacity-50">Confirm and delete</Button>
+                  </>}
+                  {r.can_carry_on && (
+                    <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight}
+                      className="text-state-problem hover:underline font-medium disabled:opacity-50">Carry on with the delete</Button>
+                  )}
+                  {r.under_way && <span className="text-ps-label">Under way</span>}
                 </div>
               </li>
             ))}
@@ -466,7 +485,9 @@ export default function PlatformAdminPage() {
               <p className="text-sm text-ps-label flex items-start gap-2">
                 <AlertTriangle size={16} className="text-state-problem shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
-                This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data, now. This cannot be undone.
+                {confirmTarget.can_carry_on
+                  ? <>Part of <span className="font-semibold">{confirmTarget.firm_name}</span>&apos;s data has already been removed. This <span className="font-semibold text-state-problem">irreversibly</span> finishes the delete from where it stopped.</>
+                  : <>This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data. The delete runs in steps after you confirm, and this page shows how far it has got. This cannot be undone.</>}
                 </span>
               </p>
               <div>

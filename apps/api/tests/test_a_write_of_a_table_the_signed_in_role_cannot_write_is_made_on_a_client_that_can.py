@@ -55,6 +55,10 @@ DEPTH = 5
 
 #: (file, function): why the write is safe although the rule cannot trace its client. Shrink-only.
 REVIEWED: dict[tuple[str, str], str] = {
+    ("routers/platform.py", "_purge_steps"):
+        "the permanent delete's last step writes `platform_audit`, a platform table no firm reads, on the client it is handed; its one "
+        "production caller, `_carry_out`, hands it `get_service_supabase()`, and the other, `_purge`, is the same two halves in place "
+        "for the tests. The rule cannot trace the background thread the confirmation starts it on (POST-A-700).",
     ("services/document_header_writer.py", "<module>"):
         "the six UPDATE statements are held in lambdas at module level, one literal chain per table so the firm-scope reader can read each; "
         "the only caller is `update_header`, which hands them the client `header_writer` returns (the privileged one wherever there is one) "

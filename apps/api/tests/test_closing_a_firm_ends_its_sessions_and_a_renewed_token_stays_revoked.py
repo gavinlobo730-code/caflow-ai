@@ -112,6 +112,7 @@ class _Query:
     def __init__(self, db, table): self.db, self.table_name = db, table; self._eq = {}; self._update = None; self._single = False
     def select(self, *a, **k): return self
     def eq(self, col, val): self._eq[col] = val; return self
+    def in_(self, col, vals): self._eq[col] = tuple(vals); return self       # the open requests of a firm (POST-A-700)
     def maybe_single(self): self._single = True; return self
     def limit(self, n): return self
     def insert(self, row): self.db.inserted.append((self.table_name, row)); return self
@@ -134,7 +135,7 @@ class _DB:
         self.rpc_calls.append((fn, params))
         self.order.append(("rpc", len(self.updates)))
         class _R:
-            def execute(_s): return _Rows({"clients_deleted": 0, "users_deleted": 2})
+            def execute(_s): return _Rows({"done": True, "clients_deleted": 0, "users_deleted": 2})
         return _R()
 
 

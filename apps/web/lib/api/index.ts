@@ -80,12 +80,18 @@ export interface PurgeRequestRow {
   id: string;
   firm_id: string;
   firm_name: string;
-  status: "waiting" | "cancelled" | "wiped" | "failed";
+  status: "waiting" | "running" | "cancelled" | "wiped" | "failed";
   requested_by: string | null;
   requested_at: string;
   wipe_after: string;
   wipe_after_words: string | null;
   can_confirm_now: boolean;
+  /** POST-A-700: the delete runs in steps; whether it is under way, may be carried on, and its state in the server's words. */
+  under_way: boolean;
+  can_carry_on: boolean;
+  state_words: string;
+  failure: string | null;
+  progress: { steps_done: number | null; steps_total: number | null; rows_deleted: number | null };
   cancelled_by: string | null;
   confirmed_by: string | null;
 }
@@ -7954,7 +7960,7 @@ export const api = {
     requestPurge: (firmId: string, firmName: string) =>
       request<ApiResp<PurgeRequestRow>>(`/api/platform/firms/${encodeURIComponent(firmId)}/purge-requests`,
         { method: "POST", body: JSON.stringify({ firm_name: firmName }) }),
-    listPurgeRequests: () => request<ApiResp<{ waiting: PurgeRequestRow[]; ended: PurgeRequestRow[] }>>("/api/platform/purge-requests"),
+    listPurgeRequests: () => request<ApiResp<{ open: PurgeRequestRow[]; ended: PurgeRequestRow[] }>>("/api/platform/purge-requests"),
     cancelPurge: (requestId: string) =>
       request<ApiResp<PurgeRequestRow>>(`/api/platform/purge-requests/${encodeURIComponent(requestId)}/cancel`, { method: "POST" }),
     confirmPurge: (requestId: string, firmName: string) =>
