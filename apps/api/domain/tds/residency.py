@@ -481,6 +481,23 @@ _SECTIONS_WITH_NO_FIGURE_AND_THE_REASON: dict[str, str] = {
     ),
 }
 
+#: THE THREE THE REGISTRY HOLDS FROM FY 2026-27 THAT A SUPPLIER MAY NEVER CARRY (POST-A-591).
+#:
+#: Read from the Income-tax Act 2025 s. 393(1) Table Sl. No. 8(iv), (v) and (vi). Each is computed on the TDS register, where a CA
+#: records the deduction with its own base, and refused on a supplier because the base is not a bill the client receives. In a year
+#: whose figures were not read (FY 2025-26 under the 1961 Act), `_SECTIONS_WITH_NO_FIGURE_AND_THE_REASON` above answers instead.
+_REGISTER_ONLY_AND_WHY: dict[str, str] = {
+    "194R": ("Section 194R (Sl. No. 8(iv) of the 2025 Act's table) is deducted on a BENEFIT OR PERQUISITE your client gives a resident, "
+             "often in kind, not on a bill it receives, so a supplier cannot carry it. Record it on the TDS screen, where it is "
+             "computed at 10% once the year's value for that person passes ₹20,000."),
+    "194O": ("Section 194O (Sl. No. 8(v)) is deducted by an e-commerce OPERATOR on the gross amount of a participant's sale it "
+             "facilitates, not on a bill the operator receives, so a supplier cannot carry it. Record it on the TDS screen, where it "
+             "is computed at 0.1%."),
+    "194S": ("Section 194S (Sl. No. 8(vi)) is deducted on the consideration for transferring a VIRTUAL DIGITAL ASSET, which is not a "
+             "bill, so a supplier cannot carry it. Record it on the TDS screen, where it is computed at 1% once the year's "
+             "consideration passes ₹10,000."),
+}
+
 #: A SECTION WHERE THE CLIENT IS THE DEDUCTEE, NOT THE DEDUCTOR (TDS-23).
 #:
 #: §194N charges "every person, being ... a banking company ..., a
@@ -533,8 +550,12 @@ SECTION_206C_TCS = "206C"
 
 
 def deduction_section_refusal(section: Optional[str],
-                              fy: Optional[str] = None) -> Optional[str]:
+                              fy: Optional[str] = None, *, on: str = "bill") -> Optional[str]:
     """Why the engine cannot withhold under this section at all, or None.
+
+    `on` says where the deduction is recorded: "bill" (a supplier's section, a purchase bill, the supplier screen's dropdown) or
+    "register" (a deduction typed on the TDS screen). They differ for the three sections whose base is not a bill (POST-A-591):
+    held from FY 2026-27 and computed on the register, refused on a supplier.
 
     A COMPANION TO section_refusal ABOVE, AND A DIFFERENT QUESTION. That one
     asks whether the section fits the PAYEE; this asks whether the engine can
@@ -618,6 +639,9 @@ def deduction_section_refusal(section: Optional[str],
         )
 
     if code in tds_rates_for(fy).sections:
+        # POST-A-591: held for the year and computed on the TDS register, but never a supplier's section: the base is not a bill.
+        if on == "bill" and code in _REGISTER_ONLY_AND_WHY:
+            return _REGISTER_ONLY_AND_WHY[code]
         return None
 
     # s.192 and s.206C are excluded from the suggestion for the same reason

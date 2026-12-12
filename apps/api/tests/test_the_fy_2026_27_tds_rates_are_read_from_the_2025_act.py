@@ -39,7 +39,8 @@ def test_fy_2026_27_is_verified_and_the_latest_verified_year():
 
 def test_every_key_carries_last_years_figures_but_194q_s_no_pan_rate():
     old, new = TDS_RATES_BY_FY["2025-26"].sections, TDS_RATES_BY_FY["2026-27"].sections
-    assert set(old) == set(new)
+    # FY 2026-27 adds the three read from the 2025 Act's table for the TDS register (POST-A-591); everything else is last year's keys.
+    assert set(new) == set(old) | {"194R", "194O", "194S"}
     for key in old:
         if key in ("194Q", "194J"):
             continue

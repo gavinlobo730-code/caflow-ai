@@ -66,3 +66,14 @@ test("against a server one deploy behind the filter still lists every section it
 test("nothing is offered before the server has answered", () => {
   assert.deepEqual(NO_SECTIONS, { labels: {}, deductible: [], challan: [], filterable: [] });
 });
+
+test("the TDS screen offers what the server marks for the register, falling back to the supplier flag (POST-A-591)", () => {
+  const answer = {
+    sections: [
+      { section: "194R", vendor_eligible: false, register_eligible: true },
+      { section: "192", vendor_eligible: false, register_eligible: false },
+      { section: "194J", vendor_eligible: true },
+    ],
+  } as unknown as Parameters<typeof sectionChoices>[0];
+  assert.deepEqual(sectionChoices(answer).deductible, ["194R", "194J"]);
+});

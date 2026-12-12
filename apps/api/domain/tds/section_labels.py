@@ -33,6 +33,10 @@ SECTION_LABELS: dict[str, str] = {
     "194K":  "Income from units",
     "194LA": "Compensation on immovable property",
     "194Q":  "Purchase of goods",
+    # POST-A-591: held from FY 2026-27, recorded on the TDS register (the 2025 Act's s. 393(1) Table Sl. No. 8(iv), (v), (vi)).
+    "194R":  "Benefit or perquisite of a business or profession",
+    "194O":  "E-commerce operator's payment to a participant",
+    "194S":  "Transfer of a virtual digital asset",
     "194T":  "Payments to partners of a firm",
     "195":   "Payments to non-residents",
     "206C":  "TCS on sale of goods",

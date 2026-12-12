@@ -73,12 +73,14 @@ FILEABLE_STATEMENTS = {"24Q", "26Q", "27Q", "27EQ"}
 #   was stamped 26Q by return_type_for, which routes on residency and never
 #   sees the section.
 VENDOR_INELIGIBLE = {SECTION_192_SALARY, "206C"}
+#: POST-A-591: held from FY 2026-27 and computed on the TDS register; a supplier never carries them, because their base is not a bill.
+REGISTER_ONLY = {"194R", "194O", "194S"}
 
 FYS = ("2025-26", "2026-27")
 
 
 def _vendor_eligible(fy: str) -> set[str]:
-    return set(tds_rates_for(fy).sections) - VENDOR_INELIGIBLE
+    return set(tds_rates_for(fy).sections) - VENDOR_INELIGIBLE - REGISTER_ONLY
 
 
 # ── The registry answers, or the vendor master refuses ──────────────────────
@@ -227,7 +229,7 @@ def test_a_section_outside_the_registry_is_refused_with_a_usable_sentence(fy):
     # compute. What it is NOT is unconditional: a NON-RESIDENT partner is still
     # refused, by `residency.section_refusal`, which is a different question
     # and a different function. See the test below.
-    for section in ("194IA", "194R", "194M", "194ZZ"):
+    for section in ("194IA", "194M", "194ZZ") + (("194R",) if fy < "2026-27" else ()):
         message = deduction_section_refusal(section, fy)
         assert message, f"{section} is not in the registry and must be refused"
         assert section in message, "the CA must be told WHICH section"
@@ -265,6 +267,8 @@ def test_a_firm_paying_its_own_partner_is_computed_not_refused(fy):
 
 @pytest.mark.parametrize("fy", FYS)
 def test_a_benefit_in_kind_is_refused_with_its_two_reasons(fy):
+    if fy >= "2026-27":
+        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
     """s.194R stays out, and the refusal says WHY rather than only that a rate
     is missing — the same distinction the property sections get. Its routing is
     fine (26Q, resident); what is missing is a threshold nobody has read off
@@ -424,7 +428,7 @@ def test_the_tds_deduction_picker_is_the_servers_list_which_excludes_section_192
     from routers import tds as tds_router
     page = (_WEB / "app" / "tds" / "page.tsx").read_text(encoding="utf-8")
     choices = (_WEB / "lib" / "tds" / "sectionChoices.ts").read_text(encoding="utf-8")
-    assert "const deductible = answer.sections.filter((s) => s.vendor_eligible !== false).map((s) => s.section);" in choices, (
+    assert "const deductible = answer.sections.filter((s) => (s.register_eligible ?? s.vendor_eligible) !== false).map((s) => s.section);" in choices, (
         "the deduction picker's list must be the server's, not a list the browser keeps")
     assert "choices.deductible" in page and "items={choices.deductible.length === 0" in page, "and the deduction form must be offered it"
     assert "SECTION_LABELS" not in page and "DEDUCTIBLE_SECTIONS" not in page, "the TDS screen keeps a list of sections of its own again"
@@ -486,6 +490,8 @@ def test_a_cash_withdrawal_says_the_CLIENT_is_the_deductee(fy):
 
 @pytest.mark.parametrize("fy", FYS)
 def test_an_e_commerce_operator_is_refused_on_its_BASE_not_only_its_rate(fy):
+    if fy >= "2026-27":
+        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
     """§194O routes fine — a resident participant, Form 26Q — so unlike the
     property sections it has nowhere wrong to go. What is missing is the base:
     the gross amount of the PARTICIPANT'S sale, which is not a bill the
@@ -498,6 +504,8 @@ def test_an_e_commerce_operator_is_refused_on_its_BASE_not_only_its_rate(fy):
 
 @pytest.mark.parametrize("fy", FYS)
 def test_a_virtual_digital_asset_is_refused_with_its_own_reason(fy):
+    if fy >= "2026-27":
+        pytest.skip("read from the 2025 Act and held from FY 2026-27 (POST-A-591): see the register tests below")
     message = deduction_section_refusal("194S", fy)
     assert message
     assert "virtual digital asset" in message.lower()
@@ -510,7 +518,9 @@ def test_none_of_the_three_is_offered_as_a_section_that_can_be_computed(code):
     """The refusal lists what the engine CAN do. Naming a section there that it
     then refuses would answer one refusal with another — the reason §192 and
     §206C are already excluded from that list."""
-    message = deduction_section_refusal("194ZZ") or ""
+    # Asked of the year whose figures were not read (FY 2025-26): from FY 2026-27, 194O and 194S are held for the register, and the
+    # list a supplier's refusal offers excludes them for another reason (their base is not a bill), held below.
+    message = deduction_section_refusal("194ZZ", "2025-26") or ""
     assert code not in message
 
 
@@ -521,3 +531,30 @@ def test_each_refused_section_says_something_DIFFERENT():
     answers = {c: deduction_section_refusal(c) for c in ("194R", "194O", "194S")}
     assert all(answers.values())
     assert len(set(answers.values())) == 3
+
+
+# ── POST-A-591: 194R, 194O and 194S from FY 2026-27, on the register and never on a supplier ─────────────────────────────
+
+@pytest.mark.parametrize("code,rate_bps,threshold", [("194R", 1000, 20_000_00), ("194O", 10, 0), ("194S", 100, 10_000_00)])
+def test_the_three_are_held_from_fy_2026_27_at_the_acts_figures(code, rate_bps, threshold):
+    rule = tds_rates_for("2026-27").sections[code]
+    assert (rule.individual_rate_bps, rule.company_rate_bps, rule.single_threshold_paise) == (rate_bps, rate_bps, threshold)
+    assert rule.register_note and not rule.rate_gap, "each says what the engine does not know, in its own field and not as a limb gap"
+    assert code not in tds_rates_for("2025-26").sections, "FY 2025-26 is the 1961 Act's, whose figures were not read"
+
+
+@pytest.mark.parametrize("code", sorted(REGISTER_ONLY))
+def test_on_a_supplier_they_are_refused_for_their_base_and_on_the_register_they_are_computed(code):
+    on_bill = deduction_section_refusal(code, "2026-27")
+    assert on_bill and "TDS screen" in on_bill and "supplier cannot carry it" in on_bill
+    assert deduction_section_refusal(code, "2026-27", on="register") is None
+    with pytest.raises(ValidationError):
+        VendorIn(client_id="c", name="V", tds_applicable=True, tds_section=code)
+
+
+def test_the_server_marks_them_for_the_register_and_not_for_a_supplier():
+    from routers import tds as tds_router
+    served = {s["section"]: s for s in tds_router.list_tds_sections(fy="2026-27", user={"firm_id": "f", "role": "Partner"})["data"]["sections"]}
+    for code in REGISTER_ONLY:
+        assert served[code]["vendor_eligible"] is False and served[code]["register_eligible"] is True, code
+    assert served["194J"]["vendor_eligible"] is True and served["194J"]["register_eligible"] is True
