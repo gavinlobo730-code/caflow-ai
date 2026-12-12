@@ -16,11 +16,14 @@ Two write paths for one fact is the shape this codebase refuses everywhere
 else (one posting kernel, one supplier master, one filing demo). The one that
 no screen could reach is the one that goes.
 """
-from typing import Annotated
+from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from models.common import api_response
 from models.fy import FYLabel
+from models.iso_date import OptionalIsoDate
+from pydantic import BaseModel
+from services.audit_service import audited
 from core import db_provider
 from core.ist_clock import fy_bounds, ist_today
 from core.permissions import rbac
@@ -87,3 +90,58 @@ _FIGURES = ("tasks_due", "filings_due", "wait_measured", "wait_unmeasured", "min
 def _has_any_figure(member: dict) -> bool:
     """A member who has left is listed only where the year holds something of theirs."""
     return any(int(member.get(k) or 0) for k in _FIGURES)
+
+
+# ── Appraisals (POST-A-589) ──────────────────────────────────────────────────
+
+class AppraisalIn(BaseModel):
+    """One member's appraisal for a year: a rating from 1 to 5, notes, and the increment decided (a monthly amount in paise and
+    the date it takes effect, both or neither). Nothing here is proposed by a formula."""
+    rating: int
+    notes: Optional[str] = None
+    increment_monthly_paise: Optional[int] = None
+    increment_effective_from: OptionalIsoDate = None
+
+
+@router.get("/appraisals")
+def list_appraisals(
+    financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
+    current_user: dict = Depends(rbac("team", "write")),
+):
+    """Every member's appraisal for a year, for whoever may manage the team (`team` `write`, a Partner's to start with), shown
+    beside the year's performance figures."""
+    from services import team_appraisal_service
+    rows = team_appraisal_service.for_year(current_user["firm_id"], financial_year)
+    return api_response(True, {"financial_year": financial_year, "appraisals": rows, "payroll_note": PAYROLL_NOTE})
+
+
+@router.get("/appraisals/mine")
+def my_appraisals(current_user: dict = Depends(rbac("identity", "read"))):
+    """The caller's own appraisals, every year, newest first, and nobody else's: the member is the signed-in person, so there is
+    no id for a caller to substitute."""
+    from services import team_appraisal_service
+    rows = team_appraisal_service.of_member(current_user["firm_id"], current_user["id"])
+    return api_response(True, {"appraisals": rows, "payroll_note": PAYROLL_NOTE})
+
+
+@router.put("/appraisals/{member_id}")
+@audited("team_appraisal", "save")
+def save_appraisal(
+    member_id: str,
+    body: AppraisalIn,
+    financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
+    current_user: dict = Depends(rbac("team", "write")),
+):
+    """Record or change one member's appraisal for a year. The member is asked to be the firm's first."""
+    from services import named_row_ownership, team_appraisal_service
+    named_row_ownership.member_is_the_firms(db_provider.service_db_or_none(), current_user["firm_id"], member_id)
+    row = team_appraisal_service.save(
+        current_user["firm_id"], member_id, financial_year, rating=body.rating, notes=body.notes,
+        increment_monthly_paise=body.increment_monthly_paise, increment_effective_from=body.increment_effective_from,
+        decided_by=current_user["id"])
+    return api_response(True, {"appraisal": row})
+
+
+#: Said wherever an increment is shown: it is recorded and does not yet change any salary.
+PAYROLL_NOTE = ("The increment is recorded here and does not yet change the practice's own payroll: how the arrears of a back-dated "
+                "increment are treated for PF wages and for income-tax deduction is to be read from the law before that is built.")

@@ -212,6 +212,10 @@ NOT_FOR_THE_API = {
     # the privileged client naming the firm and the member, and `authenticated`, `anon` and PUBLIC hold no privilege (a person's
     # session id and address are not for the browser's own role to read).
     "login_sessions",
+    # Migration 830 (POST-A-589): a team member's yearly appraisal. `services/team_appraisal_service` reads and writes it through the
+    # privileged client naming the firm, and the routes decide who sees which (a Partner every one, a member their own);
+    # `authenticated`, `anon` and PUBLIC hold no privilege and no policy exists.
+    "team_appraisals",
     # Migration 771 (POST-A-485, POST-A-497): a sign-up link as the server holds it (the hash of its secret and the firm and person names
     # typed on the form), one row per address and no firm, because the person has not signed up yet. `services/signup_link_service`
     # reads and writes it through the privileged client alone (`repositories/signup_link_repository`); `authenticated`, `anon` and

@@ -1044,6 +1044,16 @@ EXEMPT: dict[str, str] = {
     # income_tax, mca, report and tds besides. `rbac("team", "read")` gates it,
     # and it is explicitly not a security boundary — rbac() on each endpoint is
     # still the only thing that decides anything.
+    # ── /api/team: the appraisals (POST-A-589), which are about a member, not a client ──
+    # One appraisal per member per year; `team_appraisals` has no client column, a Partner (team:write) reads every member's and a
+    # member reads their own through /mine, the member taken from the token. No client is named, so there is no client to check.
+    "/api/team/appraisals":
+        "a member's yearly appraisal, held per member and year with no client column: team:write reads the year's; nothing names "
+        "a client",
+    "/api/team/appraisals/mine":
+        "the caller's own appraisals, addressed from the token with no id to substitute and no client column",
+    "/api/team/appraisals/{member_id}":
+        "records one member's appraisal (team:write); the member is asked to be the firm's, and the row has no client column",
     "/api/identity/role-matrix":
         "the RBAC matrix itself, not data: no table, no client_id, and the "
         "same answer for every firm. Gated on team:read; rbac() on each "
