@@ -112,6 +112,11 @@ services:
       # fabricate an extraction" and returns nothing rather than failing loud).
       - key: GEMINI_API_KEY
         sync: false
+      # The firms whose client AI reads the books (POST-B-082): comma-separated firm ids. Empty, the default, means none: the
+      # owner decided the assistant reads a client's books on the demo firm's made-up data first, and for real client data only
+      # once counsel's reading of the lawful basis is in (the owner's list, S1). Set it to the demo firm's id to try it there.
+      - key: AI_BOOK_LOOKUP_FIRMS
+        sync: false
 
       # --- Income tax e-filing ---------------------------------------------
       # The SW######## number the Income Tax Department issues to registered
