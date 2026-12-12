@@ -336,6 +336,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/tax/UnforeseenIncomePanel.tsx": ["[Date the income arose]"],
   "components/tax/HousePropertyWorksheet.tsx": ["[Loan taken on]", "[House completed on]"],
   "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date"],
+  "components/gst/Rule42Panel.tsx": ["#rule42-paid-on"],
   "app/income-tax/page.tsx": ["#itr-batch-filed-date", "#itr-add-due-date", "#itr-filed-modal-date"],
   "app/gst/page.tsx": ["#gst-add-filing-due-date", "#gst-add-filing-filed-on", "#gst-batch-filed-date", "#gst-filed-modal-date"],
   // The tenth slice (5-11-2026): the bank screens and the post-dated cheques panel.

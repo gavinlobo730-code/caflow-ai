@@ -12,6 +12,7 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { formatPaise } from "@/lib/money/format";
 import { computeRule42TrueUp, computeRule42Working, type Rule42HeadInput, type Rule42TrueUp, type Rule42Working } from "@/lib/data/gst";
 import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 
 const HEADS = [["igst", "IGST"], ["cgst", "CGST"], ["sgst", "SGST/UTGST"]] as const;
@@ -47,6 +48,8 @@ export function Rule42Panel({ clientId, period }: { clientId: string; period: st
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState<Rule42Working | null>(null);
+  // A "Paid on" the box cannot read is said and refused, never sent as "today" (the one rule every date box follows).
+  const dates = useDateProblems();
 
   async function compute() {
     setError(null);
@@ -61,6 +64,7 @@ export function Rule42Panel({ clientId, period }: { clientId: string; period: st
       declared[head] = row;
     }
     if (mode === "year") {
+      if (dates.first) { dates.refuseWith(setError); return; }
       const amounts = {} as Record<keyof typeof yearTyped, number>;
       const names = { reversedIgst: "IGST reversed in the year", reversedCgst: "CGST reversed in the year",
                       reversedSgst: "SGST/UTGST reversed in the year", exempt: "The year's exempt turnover", total: "The year's total turnover" };
@@ -152,7 +156,8 @@ export function Rule42Panel({ clientId, period }: { clientId: string; period: st
           ))}
           <label className="flex flex-col gap-1 text-ps-body">
             <span>Paid on (for the interest; blank is today)</span>
-            <DateInput aria-label="Paid on" value={paidOn} onChange={(v) => setPaidOn(v)} />
+            <DateInput id="rule42-paid-on" aria-label="Paid on" value={paidOn}
+              onChange={(v) => setPaidOn(v)} onStateChange={dates.watch("paidOn", "Paid on")} />
           </label>
         </div>
       )}
