@@ -191,8 +191,11 @@ def pin_timeline_event(
     firm_id = current_user.get("firm_id")
     if _USE_MOCK:
         raise HTTPException(status_code=503, detail="Pinning needs a live database.")
+    from core import db_provider
     from core.supabase_client import get_supabase
-    db = get_supabase()
+    # The privileged client carrying the signed-in person (POST-A-619), so the pin does not lean on the signed-in role's grant
+    # on the feed's table; the firm filter and the client's scope below are this door's own checks.
+    db = db_provider.privileged_for(get_supabase())
     rows = (db.table("client_timeline_events").select("id, client_id, is_pinned")
             .eq("id", str(event_id)).eq("firm_id", firm_id).limit(1).execute().data) or []
     if not rows:
