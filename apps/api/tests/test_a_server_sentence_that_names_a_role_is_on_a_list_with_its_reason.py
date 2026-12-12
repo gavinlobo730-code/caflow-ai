@@ -42,6 +42,7 @@ BY_DESIGN: dict[str, tuple[int, str]] = {
     "services/approval_service.py": (1, "the code lets only the requester or a Partner cancel a request, by role"),
     "services/mfa_reset_service.py": (9, "a lost authenticator is reset through the approval engine by a Partner who is not the asker, by role in the code (`_is_partner`)"),
     "services/named_row_ownership.py": (1, "tells the reader whom to ask: a Partner assigns a member to a client"),
+    "services/firm_closure_notice.py": (1, "tells the firm's staff who can take a client's books before a permanent delete: the books export asks `firm:admin` AND the Partner role itself (routers/data_export.py, POST-A-205)"),
 }
 
 
