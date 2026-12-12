@@ -47,7 +47,7 @@ class TestArchiveClient:
             mock_repo.archive.return_value = {**ACTIVE_CLIENT, "status": "archived"}
             result = archive_client(client_id="c-active", current_user=USER_PARTNER_A)
         assert result["data"]["client"]["status"] == "archived"
-        mock_repo.archive.assert_called_once_with("c-active", actor_id="u1")
+        mock_repo.archive.assert_called_once_with("c-active", actor_id="u1", firm_id="firm-aaa")
 
     def test_archive_already_archived_returns_409(self):
         from routers.clients import archive_client
@@ -95,7 +95,7 @@ class TestRestoreClient:
             mock_repo.restore.return_value = {**ARCHIVED_CLIENT, "status": "active"}
             result = restore_client(client_id="c-archived", current_user=USER_PARTNER_A)
         assert result["data"]["client"]["status"] == "active"
-        mock_repo.restore.assert_called_once_with("c-archived", actor_id="u1")
+        mock_repo.restore.assert_called_once_with("c-archived", actor_id="u1", firm_id="firm-aaa")
 
     def test_restore_active_client_returns_409(self):
         from routers.clients import restore_client
@@ -139,7 +139,7 @@ class TestDeleteClient:
             mock_repo.soft_delete.return_value = True
             result = delete_client(client_id="c-active", current_user=USER_PARTNER_A)
         assert result["success"] is True
-        mock_repo.soft_delete.assert_called_once_with("c-active", actor_id="u1")
+        mock_repo.soft_delete.assert_called_once_with("c-active", actor_id="u1", firm_id="firm-aaa")
 
     def test_delete_blocked_when_open_compliance_obligations(self):
         from routers.clients import delete_client

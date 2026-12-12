@@ -14,6 +14,7 @@ from __future__ import annotations
 from typing import Optional
 
 from core.db_paging import fetch_all
+from core import db_provider
 from domain.inventory import costing
 
 
@@ -126,7 +127,7 @@ def set_policy(db, *, firm_id: str, client_id: str, method: str,
     if refusal:
         return {"ok": False, "refusal": refusal}
 
-    db.table("clients").update(
+    db_provider.privileged_for(db).table("clients").update(
         {"inventory_costing_method": method.strip().lower()}
     ).eq("firm_id", firm_id).eq("id", client_id).execute()
     return {"ok": True, **read_policy(db, firm_id=firm_id, client_id=client_id),

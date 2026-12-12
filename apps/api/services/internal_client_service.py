@@ -193,7 +193,7 @@ def provision(
     derived_state_code = derive_state_code(state_code, state, gstin)
 
     try:
-        row = db.table("clients").insert({
+        row = db_provider.privileged_for(db).table("clients").insert({
             "firm_id": firm_id,
             "client_name": legal_name,
             "legal_name": legal_name,

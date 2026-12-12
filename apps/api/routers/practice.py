@@ -158,7 +158,7 @@ def update_practice_identity(
     if not before:
         return api_response(False, None, "Practice client not found.")
 
-    db.table("clients").update(update).eq("id", internal_client_id).eq("firm_id", firm_id).eq("is_internal", True).execute()
+    db_provider.privileged_for(db).table("clients").update(update).eq("id", internal_client_id).eq("firm_id", firm_id).eq("is_internal", True).execute()
 
     try:
         from services.audit_service import log_event

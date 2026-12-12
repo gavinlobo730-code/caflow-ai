@@ -14,6 +14,21 @@ if _USE_MOCK:
 _get_db = db_provider.request_db
 
 
+def _writer():
+    """The client that writes `clients` (POST-A-619, 12-12-2026, IST): the server's privileged client carrying the signed-in
+    person for the row-level edit log (core.db_provider.privileged_for, migration 547), so no write leans on the signed-in
+    role's grant, which a later migration takes away. Row security no longer scopes these writes, so each names its firm."""
+    return db_provider.privileged_for(_get_db())
+
+
+def _firm_required(firm_id: Optional[str]) -> str:
+    """The firm a privileged write of a client row is confined to. Refused when missing: a write keyed on the id alone was
+    scoped by row security on the request client, and is not on the privileged one."""
+    if not firm_id:
+        raise ValueError("A write of a client row must name its firm.")
+    return firm_id
+
+
 class ClientRepository(BaseRepository[dict]):
     """
     Authoritative client lifecycle model.
@@ -127,29 +142,30 @@ class ClientRepository(BaseRepository[dict]):
             MOCK_CLIENTS.append(record)
             CLIENT_INDEX[record["id"]] = record
             return record
-        result = _get_db().table("clients").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
+        result = _writer().table("clients").insert({**data, "created_at": self.now_iso(), "updated_at": self.now_iso()}).execute()
         return result.data[0]
 
-    def update(self, id: str, data: dict) -> Optional[dict]:
+    def update(self, id: str, data: dict, firm_id: Optional[str] = None) -> Optional[dict]:
         if _USE_MOCK:
             client = CLIENT_INDEX.get(id)
             if not client or client.get("deleted_at"):
                 return None
             client.update({**data, "updated_at": self.now_iso()})
             return client
-        result = _get_db().table("clients").update({**data, "updated_at": self.now_iso()}).eq("id", id).execute()
+        result = (_writer().table("clients").update({**data, "updated_at": self.now_iso()})
+                  .eq("id", id).eq("firm_id", _firm_required(firm_id)).execute())
         return result.data[0] if result.data else None
 
-    def archive(self, id: str, actor_id: Optional[str] = None) -> Optional[dict]:
+    def archive(self, id: str, actor_id: Optional[str] = None, firm_id: Optional[str] = None) -> Optional[dict]:
         from datetime import datetime, timezone
         return self.update(id, {
             "status": "archived",
             "is_archived": True,
             "archived_at": datetime.now(timezone.utc).isoformat(),
             "archived_by": actor_id,
-        })
+        }, firm_id=firm_id)
 
-    def restore(self, id: str, actor_id: Optional[str] = None) -> Optional[dict]:
+    def restore(self, id: str, actor_id: Optional[str] = None, firm_id: Optional[str] = None) -> Optional[dict]:
         # actor_id is accepted for audit symmetry with archive()/soft_delete()
         # even though restore stores no actor column (it clears archived_by).
         return self.update(id, {
@@ -157,9 +173,9 @@ class ClientRepository(BaseRepository[dict]):
             "is_archived": False,
             "archived_at": None,
             "archived_by": None,
-        })
+        }, firm_id=firm_id)
 
-    def soft_delete(self, id: str, actor_id: Optional[str] = None) -> bool:
+    def soft_delete(self, id: str, actor_id: Optional[str] = None, firm_id: Optional[str] = None) -> bool:
         if _USE_MOCK:
             client = CLIENT_INDEX.get(id)
             if not client:
@@ -169,11 +185,11 @@ class ClientRepository(BaseRepository[dict]):
             client["deleted_by"] = actor_id
             client["updated_at"] = self.now_iso()
             return True
-        result = _get_db().table("clients").update({
+        result = _writer().table("clients").update({
             "deleted_at": self.now_iso(),
             "is_deleted": True,
             "deleted_by": actor_id,
-        }).eq("id", id).execute()
+        }).eq("id", id).eq("firm_id", _firm_required(firm_id)).execute()
         return bool(result.data)
 
     def count(self, firm_id: Optional[str] = None, include_internal: bool = False) -> int:

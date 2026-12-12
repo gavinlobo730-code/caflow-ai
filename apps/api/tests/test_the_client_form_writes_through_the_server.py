@@ -40,7 +40,7 @@ def _row(**over):
 def _edit(body: dict, existing: dict | None = None):
     with patch("routers.clients.client_repo") as repo, patch("routers.clients.log_event"):
         repo.find_by_id.return_value = existing or _row()
-        repo.update.side_effect = lambda cid, updates: {**(existing or _row()), **updates}
+        repo.update.side_effect = lambda cid, updates, firm_id=None: {**(existing or _row()), **updates}
         resp = clients_router.update_client(client_id=CLIENT_ID, body=ClientUpdate(**body), current_user=USER)
         sent = repo.update.call_args.args[1] if repo.update.called else None
     return resp, sent
@@ -94,3 +94,17 @@ def test_a_create_takes_the_forms_address_and_advance_switch_and_leaves_an_unsta
     assert "gst_advance_tax_applicable" not in unstated, "NOT NULL DEFAULT false: an unstated switch is the column's"
     with pytest.raises(ValidationError):
         ClientCreate(client_name="Acme", entity_type="Proprietorship", pan=PAN, state_code="99x")
+
+
+def test_a_privileged_write_of_a_client_row_must_name_its_firm():
+    """The repository's writes moved to the privileged client (POST-A-619, the grants step), where row security no longer scopes
+    them, so each is confined to its firm and refused without one; the routes pass the caller's firm."""
+    import inspect
+
+    from repositories import client_repository as repo
+    with pytest.raises(ValueError):
+        repo._firm_required(None)
+    assert repo._firm_required("firm-1") == "firm-1"
+    src = inspect.getsource(repo.ClientRepository)
+    assert src.count('.eq("firm_id", _firm_required(firm_id))') == 2, "update and soft delete each name the firm"
+    assert "_get_db().table(\"clients\").insert" not in src and "_get_db().table(\"clients\").update" not in src
