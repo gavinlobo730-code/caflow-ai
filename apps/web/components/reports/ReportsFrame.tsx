@@ -22,7 +22,7 @@ import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { api } from "@/lib/api";
 import { useClientEntityType } from "@/lib/clients/useClientEntityType";
-import { usesScheduleIII } from "@/lib/entityObligations";
+import { usesScheduleIII, takesFirmLayout } from "@/lib/entityObligations";
 import {
   REPORT_GROUPS, groupsFor, searchGroups, favouriteReports, toggleFavourite, readFavourites, favouritesKey, opensElsewhere,
   reportAt, findReport, type ReportGroup,
@@ -99,12 +99,13 @@ export default function ReportsFrame({ children }: { children: ReactNode }) {
   // Schedule III binds companies, so its view is listed only once the client is known to be one.
   const entity = useClientEntityType(clientId);
   const company = !entity.loading && !entity.error && usesScheduleIII(entity.entityType);
+  const firmLayout = !entity.loading && !entity.error && takesFirmLayout(entity.entityType);
   // A report whose own read asks a permission the person does not hold is not offered (POST-A-454); one reached by a typed
   // address says so when it opens.
   const { can, resolved } = usePermissions();
   const groups = useMemo(
-    () => groupsFor(REPORT_GROUPS, { multiCurrency, company, may: resolved ? can : undefined }),
-    [multiCurrency, company, resolved, can]);
+    () => groupsFor(REPORT_GROUPS, { multiCurrency, company, firmLayout, may: resolved ? can : undefined }),
+    [multiCurrency, company, firmLayout, resolved, can]);
 
   const toggleStar = (id: string) => {
     const next = toggleFavourite(favourites, id);

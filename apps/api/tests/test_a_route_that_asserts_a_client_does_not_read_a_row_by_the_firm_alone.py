@@ -46,6 +46,9 @@ TIE_HELPER_SUFFIXES = ("_of_client", "_of_the_client", "_is_the_clients", "_are_
 #: fixed or its read is tied (the second test fails on a stale entry); a new handler that fires is fixed, or added here with its reason.
 _FROM_THIS_CLIENTS_OWN_DOCUMENTS = "the ids are read from this client's own invoices, bills and notes, not typed by the caller"
 REVIEWED: dict[tuple[str, str], str] = {
+    ("accounting.py", "get_final_accounts"): (
+        "the client row is the asserted client itself, and the chart's account names are read for the accounts on this "
+        "client's own balance buckets (a firm-level account has no client_id, so a client filter would drop its name)"),
     ("banking.py", "worth_a_look"): "the documents are the ones this client's own bank lines were matched to",
     ("gst.py", "gstr1_from_books_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS + " (customer and parent-invoice lookups of the return build)",
     ("gst.py", "gstr1_with_amendments_endpoint"): _FROM_THIS_CLIENTS_OWN_DOCUMENTS,

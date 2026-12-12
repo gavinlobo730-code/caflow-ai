@@ -2689,6 +2689,34 @@ export type AgeingPayablesTable = AgeingTable & {
   unclassified_vendors: { vendor_id: string | null; vendor_name: string; outstanding_paise: number }[];
 };
 
+/** One line of a final-accounts layout (POST-B-173): a Schedule III line's total, relabelled. Paise, the server's. */
+export type FinalAccountsLine = { line: string; label: string; paise: number };
+/** An expense account a firm's layout moved below the net profit, read from its name. */
+export type FinalAccountsTaken = { account_id: string; name: string; kind: "interest_on_capital" | "remuneration"; line: string; paise: number };
+/** An owner's or a partner's account: its opening, the year's credits and debits, and its closing. */
+export type FinalAccountsOwner = {
+  account_id: string; name: string; kind: "capital" | "current" | "drawings" | "other";
+  opening_paise: number; credits_paise: number; debits_paise: number; closing_paise: number;
+};
+/** The final accounts of a partnership firm, an LLP or a proprietorship, as `domain/reporting/non_corporate.py` lays them out. */
+export type FinalAccounts = {
+  client_id: string; financial_year: string; from: string; to: string; entity_type: string;
+  kind: "partnership" | "llp" | "proprietorship"; title: string;
+  trading: { credit: FinalAccountsLine[]; debit: FinalAccountsLine[]; gross_profit_paise: number };
+  profit_and_loss: {
+    gross_profit_paise: number; credit: FinalAccountsLine[]; debit: FinalAccountsLine[];
+    net_profit_before_tax_paise: number; tax: FinalAccountsLine[]; net_profit_paise: number;
+  };
+  appropriation: null | {
+    net_profit_paise: number; interest_on_capital: FinalAccountsTaken[]; remuneration: FinalAccountsTaken[];
+    interest_on_capital_paise: number; remuneration_paise: number; balance_paise: number;
+  };
+  owner_accounts: FinalAccountsOwner[];
+  profit_for_the_year_paise: number;
+  surplus_brought_forward_paise: number;
+  notes: string[];
+  warnings: string[];
+};
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
 /** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
 export type EwayBillRecordRow = {
@@ -5953,6 +5981,12 @@ export const api = {
      */
     /** A client's sales register (its invoices) or purchase register (its bills) for a financial year, summed by the server per
      *  month, per customer or supplier and in all (POST-A-681, migration 820). */
+    /** A partnership firm's, an LLP's or a proprietorship's final accounts in the practice layout (POST-B-173). A company is
+     *  refused with a sentence: its statements are the Schedule III ones. */
+    finalAccounts: (clientId: string, fy: string) => {
+      const q = new URLSearchParams({ client_id: clientId, fy });
+      return request<ApiResp<FinalAccounts>>(`/api/accounting/final-accounts?${q}`);
+    },
     documentRegister: (kind: "sales" | "purchases", clientId: string, fy: string) => {
       const q = new URLSearchParams({ client_id: clientId, fy });
       return request<ApiResp<DocumentRegister>>(`/api/accounting/registers/${kind}?${q}`);

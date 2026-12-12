@@ -112,6 +112,10 @@ const RelatedPartyReport = dynamic(() => import("@/components/related-parties/Re
 const DocumentRegisterReport = dynamic(() => import("@/components/reports/DocumentRegisterReport"), {
   ssr: false, loading: () => <LoadingRegion label="Opening the register"><SkeletonText lines={4} /></LoadingRegion>,
 });
+// A partnership firm's, an LLP's or a proprietorship's final accounts (POST-B-173), loaded only when opened.
+const FinalAccountsReport = dynamic(() => import("@/components/reports/FinalAccountsReport"), {
+  ssr: false, loading: () => <LoadingRegion label="Opening the final accounts"><SkeletonText lines={4} /></LoadingRegion>,
+});
 // Profit and loss by cost centre and the e-way bill register (11-12-2026, IST), loaded only when one is opened.
 const CostCentresReport = dynamic(() => import("@/components/accounting/CostCentresTab").then((m) => m.CostCentresTab), {
   ssr: false, loading: () => <LoadingRegion label="Opening the cost centres"><SkeletonText lines={4} /></LoadingRegion>,
@@ -264,6 +268,7 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
   switch (id) {
     case "pl": body = <ProfitAndLoss clientId={clientId} {...fy} onDrillDown={openDrillDown} ledgerSpan={ledgerSpan} />; break;
     case "bs": body = <BalanceSheet clientId={clientId} {...fy} onDrillDown={openDrillDown} ledgerSpan={ledgerSpan} />; break;
+    case "final-accounts": body = <FinalAccountsReport clientId={clientId} {...fy} />; break;
     case "cf": body = <CashFlow clientId={clientId} {...fy} ledgerSpan={ledgerSpan} />; break;
     case "tb": body = <TrialBalance clientId={clientId} {...fy} onDrillDown={openDrillDown} ledgerSpan={ledgerSpan} />; break;
     case "day-book": body = <JournalList clientId={clientId} {...fy} mode="day_book" />; break;

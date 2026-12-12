@@ -163,6 +163,14 @@ export function usesScheduleIII(entityType: EntityTypeInput): boolean {
   return isCompaniesActCompany(entityType);
 }
 
+/** The entity types the server lays out as a firm's or a proprietor's final accounts (POST-B-173,
+ *  `domain/reporting/non_corporate.KIND_OF_ENTITY`): a partnership firm, an LLP and a proprietorship. Used only to OFFER the
+ *  report; the server decides and refuses any other type with a sentence. */
+const FIRM_LAYOUT_ENTITY = new Set(["partnership", "llp", "proprietorship"]);
+export function takesFirmLayout(entityType: EntityTypeInput): boolean {
+  return FIRM_LAYOUT_ENTITY.has(key(entityType));
+}
+
 /** The canonical entity type as stored, for display; "" when unrecorded. */
 function shown(entityType: EntityTypeInput): string {
   return String(entityType ?? "").trim();

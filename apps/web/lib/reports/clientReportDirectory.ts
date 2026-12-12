@@ -23,7 +23,7 @@ export interface ReportEntry {
   keywords?: string;
   /** Listed only for a client whose foreign-currency books are switched on, or only for a Companies Act company (Schedule
    *  III binds companies, lib/entityObligations.usesScheduleIII, so it is not offered as a firm's or a proprietor's format). */
-  onlyWhen?: "multiCurrency" | "company";
+  onlyWhen?: "multiCurrency" | "company" | "firmLayout";
   /** The permission the report's own first read asks, so nobody is offered a report that refuses them on arrival
    *  (POST-A-454): Verify Books runs the reconciliation checks, which ask `accounting` `approve`. */
   requires?: readonly [string, string];
@@ -50,6 +50,11 @@ export const REPORT_GROUPS: ReportGroup[] = [
         desc: "Balance Sheet and Profit & Loss in the Schedule III layout, with the preceding year beside them",
         href: "reports?report=schedule-iii", statute: "Companies Act §129 with Schedule III", keywords: "schedule 3 financial statements comparatives",
         onlyWhen: "company" },
+      { id: "final-accounts", title: "Final accounts",
+        desc: "Trading and profit and loss account, the appropriation account and the partners' or proprietor's accounts, in the practice layout",
+        href: "reports?report=final-accounts", statute: "Practice layout; Partnership Act 1932 s.13",
+        keywords: "trading account partners capital current account appropriation drawings proprietor firm llp",
+        onlyWhen: "firmLayout" },
       { id: "cf", title: "Cash Flow", desc: "Indirect-method cash flow statement",
         href: "reports?report=cf", statute: "AS-3" },
       { id: "tb", title: "Trial Balance", desc: "Every account's debit and credit for the period",
@@ -256,13 +261,14 @@ export const REPORT_GROUPS: ReportGroup[] = [
  *  other. Until the client's entity type is known `company` is false, so the entry is not offered and then withdrawn. */
 export function groupsFor(
   groups: ReportGroup[],
-  opts: { multiCurrency: boolean; company?: boolean; may?: (resource: string, action: string) => boolean },
+  opts: { multiCurrency: boolean; company?: boolean; firmLayout?: boolean; may?: (resource: string, action: string) => boolean },
 ): ReportGroup[] {
   // `may` is the person's permissions once they are known; until then (or where no answer is given) nothing is withheld
   // for them, and a report that needs one says so when it is opened.
   const shown = (r: ReportEntry) =>
     (!r.requires || !opts.may || opts.may(r.requires[0], r.requires[1])) &&
-    (!r.onlyWhen || (r.onlyWhen === "multiCurrency" && opts.multiCurrency) || (r.onlyWhen === "company" && !!opts.company));
+    (!r.onlyWhen || (r.onlyWhen === "multiCurrency" && opts.multiCurrency) || (r.onlyWhen === "company" && !!opts.company)
+      || (r.onlyWhen === "firmLayout" && !!opts.firmLayout));
   return groups
     .map((g) => ({ ...g, reports: g.reports.filter(shown) }))
     .filter((g) => g.reports.length > 0);

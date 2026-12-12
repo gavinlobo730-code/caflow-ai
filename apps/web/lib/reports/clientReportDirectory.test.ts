@@ -48,7 +48,8 @@ test("a group's heading finds its reports, and a statute finds the report it gov
 test("the foreign-currency report is listed only for a client with those books switched on", () => {
   assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("fx"));
   assert.ok(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true })).includes("fx"));
-  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).length, ids(REPORT_GROUPS).length - 1);
+  // A company is shown everything but the foreign-currency report and the firm's or proprietor's final accounts.
+  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).length, ids(REPORT_GROUPS).length - 2);
 });
 
 test("the Schedule III statements are listed only for a Companies Act company, and not before that is known", () => {
@@ -57,7 +58,17 @@ test("the Schedule III statements are listed only for a Companies Act company, a
   assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("schedule-iii"));
   assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: false })).includes("schedule-iii"));
   assert.ok(ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).includes("schedule-iii"));
-  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true, company: false })).length, ids(REPORT_GROUPS).length - 1);
+  // Neither a company nor a firm (the entity type not yet known): Schedule III and the final accounts are both held back.
+  assert.equal(ids(groupsFor(REPORT_GROUPS, { multiCurrency: true, company: false })).length, ids(REPORT_GROUPS).length - 2);
+});
+
+test("a firm's, an LLP's or a proprietor's final accounts are listed only for one, and never beside Schedule III", () => {
+  // POST-B-173: the practice layout is for the entity types the server lays out (domain/reporting/non_corporate.KIND_OF_ENTITY);
+  // a company keeps Schedule III, and until the type is known neither is offered.
+  assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false })).includes("final-accounts"));
+  assert.ok(!ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, company: true })).includes("final-accounts"));
+  const firm = ids(groupsFor(REPORT_GROUPS, { multiCurrency: false, firmLayout: true }));
+  assert.ok(firm.includes("final-accounts") && !firm.includes("schedule-iii"));
 });
 
 test("the starred reports come back in the directory's order, and a star toggles", () => {
