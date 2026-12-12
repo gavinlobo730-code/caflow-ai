@@ -37,6 +37,7 @@ import { Modal } from "@/components/ui/modal";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Callout } from "@/components/ui/callout";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import type { EditorAccount } from "@/components/journal/JournalEditor";
 
 //: The five types chart_of_accounts.account_type allows. The Chart of Accounts
@@ -82,6 +83,7 @@ export function QuickAddLedger({ clientId, seedName, onCreated, onClose }: {
       const res = await api.accounting.createAccount(
         { name: name.trim(), code: code.trim(), account_type: type }, clientId,
       ) as { success: boolean; data?: CreatedRow | null; error?: string | null };
+      forgetAccountLists();
       if (!res.success || !res.data?.id) {
         throw new Error(res.error ?? "The ledger was not created.");
       }

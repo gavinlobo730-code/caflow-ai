@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Upload, CheckCircle, AlertCircle, X, FileText } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import { browserFailureOf, failureSentence, PlainFailure } from "@/lib/api/failureSentence";
 import { acceptedMappings, mappingProblem, type CaptionsPayload } from "@/lib/accounting/coaImportMapping";
 
@@ -166,7 +167,7 @@ export default function CoaImportPage() {
       let attempted = 0;
       let skipped = 0;
       try {
-        const res = await api.accounting.importAccounts(preview.map((r) => ({
+        const sent = api.accounting.importAccounts(preview.map((r) => ({
           account_code: r.account_code,
           account_name: r.account_name,
           account_type: r.account_type,
@@ -176,6 +177,8 @@ export default function CoaImportPage() {
           tax_category: r.tax_category || null,
           schedule_iii_mapping: r.schedule_iii_mapping || null,
         })));
+        // A request with no answer may still have landed (POST-A-414), so the cached charts are forgotten either way.
+        const res = await sent.finally(() => forgetAccountLists());
         inserted = res.data?.inserted ?? 0;
         attempted = res.data?.attempted ?? 0;
         skipped = res.data?.skipped ?? 0;

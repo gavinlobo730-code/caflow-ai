@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { parseCSV, buildParsedAccounts, type ParsedAccount, type ColumnMap } from "@/lib/accounting/trialBalanceParser";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 
@@ -135,6 +136,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
       // the only thing that makes a trial balance real — the reporting engine
       // reads journals, not account-master fields — and it refuses an
       // unbalanced trial balance rather than posting lopsided entries.
+      // The import makes the accounts the trial balance names, so the cached charts are forgotten whatever the answer (POST-A-124).
       const resp = await api.accounting.importTrialBalance({
         client_id: selectedClientId,
         opening_date: openingDate || null,
@@ -145,7 +147,7 @@ export default function TrialBalanceImport({ clientId: selectedClientId }: { cli
           credit_paise: acc.cr_paise,
           account_code: acc.account_code || null,
         })),
-      });
+      }).finally(() => forgetAccountLists());
       setImportResult(resp.data);
       setStep(4);
     } catch (e) {

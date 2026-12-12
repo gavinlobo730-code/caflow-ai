@@ -35,7 +35,7 @@ import { EditAccountModal } from "@/components/accounting/books/AccountModals";
 const LEDGER_PAGE_SIZE = 100;
 
 export function LedgerDrillDown({
-  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated, inline = false, onAccountChange,
+  accounts, clientId, financialYear, initialAccountId, onClose, onAccountUpdated, inline = false, onAccountChange, accountsCurrent = true,
 }: {
   accounts: Account[];
   clientId: string;
@@ -52,6 +52,9 @@ export function LedgerDrillDown({
   /** Told the account chosen, so Reports can keep it in the address (POST-A-707): a ledger of one account is then a link,
    *  a new tab and a report saved under "My reports". */
   onAccountChange?: (accountId: string) => void;
+  /** False while the chart in `accounts` is the cached one painted before the real read lands (POST-A-124): an account is not
+   *  edited from a list that may not be current, so Edit waits for it. */
+  accountsCurrent?: boolean;
 }) {
   const router = useRouter();
   const [accountId, setAccountId] = useState(initialAccountId);
@@ -312,7 +315,9 @@ export function LedgerDrillDown({
         {selectedAccount && (
           <button
             onClick={() => setEditing(true)}
-            className="ml-3 text-xs text-link hover:underline"
+            disabled={!accountsCurrent}
+            title={accountsCurrent ? undefined : "Waiting for the current chart of accounts"}
+            className="ml-3 text-xs text-link hover:underline disabled:cursor-wait disabled:opacity-60"
           >
             Edit
           </button>

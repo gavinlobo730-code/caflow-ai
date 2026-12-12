@@ -30,6 +30,7 @@ import { AddAccountModal } from "@/components/accounting/books/AccountModals";
 import { JournalList } from "@/components/accounting/books/JournalList";
 import { LedgerDrillDown } from "@/components/accounting/books/LedgerDrillDown";
 import { useClientAccounts } from "@/components/accounting/books/useClientAccounts";
+import { readAtText } from "@/lib/cache/readCache";
 import { ACCOUNTING_TAB_REPORTS } from "@/lib/reports/clientReportDirectory";
 
 // ── Tab definitions ────────────────────────────────────────────────────────
@@ -126,7 +127,7 @@ export default function AccountingPage() {
   }, [tabParams, tabRouter]);
   // The chart of accounts, read by the one hook Reports also uses for a ledger drill-down. `accountsError` keeps "the
   // read failed" apart from "the client has no accounts".
-  const { accounts, loading: accsLoading, error: accountsError, reload: loadAccounts } = useClientAccounts(clientId);
+  const { accounts, loading: accsLoading, error: accountsError, reload: loadAccounts, paintedFrom, refreshFailed, current: accountsCurrent } = useClientAccounts(clientId);
   // QuickBooks-style drill-down: set by clicking an account on the Chart of Accounts.
   const [drillDown, setDrillDown] = useState<{ accountId: string } | null>(null);
   const openDrillDown = useCallback((accountId: string) => setDrillDown({ accountId }), []);
@@ -159,7 +160,8 @@ export default function AccountingPage() {
           <AccountingDashboard clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} accounts={accounts} onNavigate={setTab} />
         )}
         {tab === "coa" && (
-          <ChartOfAccounts clientId={clientId} accounts={accounts} loading={accsLoading} error={accountsError} onRefresh={loadAccounts} onDrillDown={openDrillDown} />
+          <ChartOfAccounts clientId={clientId} accounts={accounts} loading={accsLoading} error={accountsError} onRefresh={loadAccounts} onDrillDown={openDrillDown}
+            paintedFrom={paintedFrom} refreshFailed={refreshFailed} />
         )}
         {tab === "journal" && (
           <JournalList clientId={clientId} financialYear={financialYear} onFinancialYearChange={setFinancialYear} />
@@ -180,6 +182,7 @@ export default function AccountingPage() {
       {drillDown && (
         <LedgerDrillDown
           accounts={accounts}
+          accountsCurrent={accountsCurrent}
           clientId={clientId}
           financialYear={financialYear}
           initialAccountId={drillDown.accountId}
@@ -486,7 +489,7 @@ function DashCard({ label, value, accent, action, href, note }: { label: string;
 
 // ── Chart of Accounts ──────────────────────────────────────────────────────
 
-function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDrillDown }: { clientId: string; accounts: Account[]; loading: boolean; error?: string | null; onRefresh: () => void; onDrillDown: (accountId: string) => void }) {
+function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDrillDown, paintedFrom, refreshFailed }: { clientId: string; accounts: Account[]; loading: boolean; error?: string | null; onRefresh: () => void; onDrillDown: (accountId: string) => void; paintedFrom: number | null; refreshFailed: boolean }) {
   const TYPE_ORDER = ["Asset", "Liability", "Equity", "Revenue", "Expense"];
   // ACC-30: POST /api/accounting/accounts has taken create requests since it
   // was built (rbac-guarded, firm_id-scoped, the real chart_of_accounts
@@ -531,6 +534,13 @@ function ChartOfAccounts({ clientId, accounts, loading, error, onRefresh, onDril
         </button>
       </div>
 
+      {paintedFrom !== null && (
+        <p role="status" className={`text-xs ${refreshFailed ? "text-state-attention" : "text-ps-hint"}`}>
+          {refreshFailed
+            ? `Showing the chart as it was read at ${readAtText(paintedFrom)}. It could not be refreshed, so it may not be current.`
+            : `Showing the chart as it was read at ${readAtText(paintedFrom)} while the current one loads…`}
+        </p>
+      )}
       <DataTable
         data={accounts}
         columns={columns}

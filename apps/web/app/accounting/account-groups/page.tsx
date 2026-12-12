@@ -9,6 +9,7 @@ import { getFirmId } from "@/lib/data/getFirmId";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { Can } from "@/components/Can";
@@ -90,6 +91,7 @@ function LedgerDialog({ account, onClose, onSaved }:
       const res = (account
         ? await api.accounting.updateAccount(account.id, body)
         : await api.accounting.createAccount(body)) as { success: boolean; error?: string | null; detail?: string };
+      forgetAccountLists();
       // Checked, not assumed: this router answers a refusal as HTTP 200 with
       // success:false, so an unchecked call would report "saved" for a request
       // the server declined.

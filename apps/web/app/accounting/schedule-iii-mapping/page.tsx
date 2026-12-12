@@ -33,6 +33,7 @@ import { getFirmId } from "@/lib/data/getFirmId";
 import { selectAll } from "@/lib/supabase/selectAll";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatPaise } from "@/lib/services/formatting";
@@ -165,6 +166,7 @@ export default function ScheduleIIIMappingPage() {
       const res = (await api.accounting.updateAccount(
         acc.id, { schedule_iii_mapping: value })) as
         { success: boolean; error?: string | null; detail?: string };
+      forgetAccountLists();
       // The router answers a refusal as HTTP 200 with {success:false}. An
       // unchecked call would show the CA a mapping the server declined —
       // exactly the bug the GST filing path had.
