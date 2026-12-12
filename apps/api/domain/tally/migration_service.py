@@ -901,7 +901,7 @@ def rollback_migration(firm_id: str, job_id: str, actor_id: str) -> dict:
         rec_type = item.get("created_record_type")
         if rec_id and rec_type in _ROLLBACK_TABLES:
             try:
-                sb.table(rec_type).delete().eq("id", rec_id).eq("firm_id", firm_id).execute()
+                db_provider.privileged_for(sb).table(rec_type).delete().eq("id", rec_id).eq("firm_id", firm_id).execute()
                 rolled_back += 1
             except Exception as e:
                 _logger.warning("Rollback failed for %s %s: %s", rec_type, rec_id, e)
