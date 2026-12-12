@@ -28,7 +28,10 @@ interface AiInsight {
  */
 export default function ClientAiPage() {
   const { clientId } = useClientNav();
-  const view = useSearchParams().get("view") === "insights" ? "insights" : "ask";
+  const params = useSearchParams();
+  const view = params.get("view") === "insights" ? "insights" : "ask";
+  // A question handed over from the general AI (its "Ask in … AI" button, 12-12-2026, IST): typed into the box, never sent.
+  const handedOver = params.get("q") ?? undefined;
   const tab = (on: boolean) =>
     `-mb-px border-b-2 px-3 py-2 text-sm font-medium ${on ? "border-brand text-brand" : "border-transparent text-ps-label hover:text-ps-ink"}`;
   return (
@@ -37,7 +40,7 @@ export default function ClientAiPage() {
         <Link href="?" replace scroll={false} aria-current={view === "ask" ? "page" : undefined} className={tab(view === "ask")}>Ask the AI</Link>
         <Link href="?view=insights" replace scroll={false} aria-current={view === "insights" ? "page" : undefined} className={tab(view === "insights")}>Insights (rule-based)</Link>
       </nav>
-      {view === "ask" ? <ClientAiChat clientId={clientId} /> : <RuleBasedInsights />}
+      {view === "ask" ? <ClientAiChat key={handedOver ?? ""} clientId={clientId} initialQuestion={handedOver} /> : <RuleBasedInsights />}
     </div>
   );
 }

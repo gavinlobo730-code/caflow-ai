@@ -30,12 +30,16 @@ interface Figures { revenue: number | null; net: number | null; assets: number |
 
 const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
 
-export function ClientAiChat({ clientId }: { clientId: string }) {
+export function ClientAiChat({ clientId, initialQuestion }: {
+  clientId: string;
+  /** A question handed over from the general AI (`?q=`): typed into the box for the person to read and send, never sent for them. */
+  initialQuestion?: string;
+}) {
   const [convs, setConvs] = useState<Conv[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [active, setActive] = useState<string | null>(null);
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => (initialQuestion ?? "").slice(0, 4000));
   const [sending, setSending] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
