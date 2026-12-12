@@ -2314,7 +2314,9 @@ class Phase2JournalService:
         account_name ILIKE as fallback. Mirrors the pattern in
         domain/reporting/resolver.py._by_key_or_name.
 
-        system_key lookup: firm-wide, not client-filtered (keys are stable).
+        system_key lookup: the client's own row carrying the key, then a firm-level row carrying it (POST-B-174). It used to be
+        firm-wide, so a key on ANOTHER client's ledger could be returned and the journal then refused by migration 360's trigger;
+        the client's own keyed ledger now also wins over the firm's, as the name fallback already let a client's own account in.
         name_pattern fallback: client_id OR NULL scope (mirrors the original behaviour).
 
         Raises:
@@ -2322,17 +2324,20 @@ class Phase2JournalService:
         """
         if system_key:
             try:
-                resp = (
+                q = (
                     db.table("chart_of_accounts")
-                    .select("id")
+                    .select("id, client_id")
                     .eq("firm_id", firm_id)
                     .eq("system_account_key", system_key)
                     .eq("is_active", True)
-                    .limit(1)
-                    .execute()
                 )
-                if resp.data:
-                    return resp.data[0]["id"]
+                q = q.or_(f"client_id.eq.{client_id},client_id.is.null") if client_id else q.is_("client_id", "null")
+                rows = q.execute().data or []
+                own = [r for r in rows if client_id and str(r.get("client_id") or "") == str(client_id)]
+                firm = [r for r in rows if not r.get("client_id")]
+                for tier in (own, firm):
+                    if tier:
+                        return tier[0]["id"]
             except Exception as e:
                 from core.observability import capture_posting_failure
                 capture_posting_failure(

@@ -49,11 +49,13 @@ def _make_svc():
 
 def _key_chain(mock_db, account_id: str):
     """Wire the key-lookup chain to return a single account row."""
+    # POST-B-174: the key lookup is narrowed to the client's own rows and the firm-level ones (`.or_`) and picks the client's own
+    # first, so the chain ends in `.or_(...)` and the row says which client it belongs to (none: firm-level).
     chain = MagicMock()
-    chain.execute.return_value = MagicMock(data=[{"id": account_id}])
+    chain.execute.return_value = MagicMock(data=[{"id": account_id, "client_id": None}])
     mock_db.table.return_value.select.return_value \
         .eq.return_value.eq.return_value \
-        .eq.return_value.limit.return_value = chain
+        .eq.return_value.or_.return_value = chain
     return chain
 
 
@@ -73,7 +75,7 @@ def _empty_chain(mock_db):
     chain = MagicMock()
     chain.execute.return_value = MagicMock(data=[])
     tbl = mock_db.table.return_value.select.return_value
-    tbl.eq.return_value.eq.return_value.eq.return_value.limit.return_value = chain
+    tbl.eq.return_value.eq.return_value.eq.return_value.or_.return_value = chain   # POST-B-174: the scoped key lookup
     tbl.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = chain
     return chain
 
@@ -112,7 +114,7 @@ class TestKeyResolutionFallback(unittest.TestCase):
         key_chain.execute.return_value = MagicMock(data=[])
         mock_db.table.return_value.select.return_value \
             .eq.return_value.eq.return_value \
-            .eq.return_value.limit.return_value = key_chain
+            .eq.return_value.or_.return_value = key_chain   # POST-B-174: the scoped key lookup
 
         name_chain = MagicMock()
         name_chain.execute.return_value = MagicMock(data=[{"id": "acct-sales-001"}])
@@ -189,7 +191,7 @@ class TestInterstateInvoicePosting(unittest.TestCase):
                 data=[{"id": accounts[idx % len(accounts)]}]
             )
             # Wire the entire chain to the result
-            inner.eq.return_value.eq.return_value.eq.return_value.limit.return_value = result_chain
+            inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = result_chain   # POST-B-174: the scoped key lookup
             inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = result_chain
             return inner
 
@@ -232,7 +234,7 @@ class TestInterstateInvoicePosting(unittest.TestCase):
             call_count["n"] += 1
             rc = MagicMock()
             rc.execute.return_value = MagicMock(data=[{"id": account_ids[idx % 3]}])
-            inner.eq.return_value.eq.return_value.eq.return_value.limit.return_value = rc
+            inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = rc   # POST-B-174: the scoped key lookup
             inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = rc
             return inner
 
@@ -323,7 +325,7 @@ class TestIntrastateInvoicePosting(unittest.TestCase):
             call_count["n"] += 1
             rc = MagicMock()
             rc.execute.return_value = MagicMock(data=[{"id": account_ids[idx % 4]}])
-            inner.eq.return_value.eq.return_value.eq.return_value.limit.return_value = rc
+            inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = rc   # POST-B-174: the scoped key lookup
             inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = rc
             return inner
 
@@ -408,14 +410,14 @@ class TestStandardCoAGSTFallback(unittest.TestCase):
             key_chain = MagicMock()
             # First two calls succeed via key; subsequent key lookups return empty
             if idx in key_results:
-                key_chain.execute.return_value = MagicMock(data=[{"id": key_results[idx]}])
+                key_chain.execute.return_value = MagicMock(data=[{"id": key_results[idx], "client_id": None}])
             else:
                 key_chain.execute.return_value = MagicMock(data=[])
 
             name_chain = MagicMock()
             name_chain.execute.return_value = MagicMock(data=[{"id": COMBINED_GST}])
 
-            inner.eq.return_value.eq.return_value.eq.return_value.limit.return_value = key_chain
+            inner.eq.return_value.eq.return_value.eq.return_value.or_.return_value = key_chain   # POST-B-174: the scoped key lookup
             inner.eq.return_value.or_.return_value.ilike.return_value.eq.return_value.limit.return_value = name_chain
             return inner
 

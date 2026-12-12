@@ -16,6 +16,7 @@ import logging
 from typing import Optional
 from core import db_provider
 from domain.payroll import ledger_accounts as payroll_ledgers
+from domain.accounting import control_accounts
 
 _USE_MOCK = not os.environ.get("SUPABASE_URL")
 _logger = logging.getLogger("caflow.coa_seed")
@@ -168,10 +169,14 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
 
 
 def standard_key(code: str, name: str) -> Optional[str]:
-    """The system_account_key a standard-chart row is seeded with: the payroll ledgers' keys (POST-A-083), so a firm onboarded
-    from today finds its payroll accounts by key after a rename, and nothing else (every other key stays as it was)."""
+    """The system_account_key a standard-chart row is seeded with: the payroll ledgers' keys (POST-A-083) and the control accounts'
+    the posting kernel asks for (POST-B-174, domain/accounting/control_accounts), so a firm onboarded from today finds its
+    receivable, payable, bank, GST, stock and sales ledgers by key after a rename. Every other row stays unkeyed."""
     ledger = payroll_ledgers.BY_CODE.get(code)
-    return ledger.key if ledger and ledger.name == name else None
+    if ledger and ledger.name == name:
+        return ledger.key
+    control = control_accounts.BY_CODE.get(code)
+    return control.key if control and control.name == name else None
 
 
 def firm_has_coa(firm_id: str) -> bool:

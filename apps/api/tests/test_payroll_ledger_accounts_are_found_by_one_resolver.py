@@ -195,8 +195,11 @@ def test_the_standard_chart_carries_every_payroll_ledger_under_its_canonical_nam
     for ledger in L.ALL:
         assert by_code.get(ledger.code) == ledger.name, ledger
         assert standard_key(ledger.code, ledger.name) == ledger.key
+    # Since POST-B-174 the control accounts are seeded with their keys as well (domain/accounting/control_accounts).
+    from domain.accounting import control_accounts
     assert [c for c, n, _t, _s in STANDARD_COA if standard_key(c, n)] and \
-        all(standard_key(c, n) in L.BY_KEY for c, n, _t, _s in STANDARD_COA if standard_key(c, n))
+        all(standard_key(c, n) in L.BY_KEY or standard_key(c, n) in control_accounts.BY_KEY
+            for c, n, _t, _s in STANDARD_COA if standard_key(c, n))
 
 
 def test_the_migrations_list_is_the_vocabulary():

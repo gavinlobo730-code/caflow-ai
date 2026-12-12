@@ -31,6 +31,10 @@ API = pathlib.Path(__file__).resolve().parent.parent
 #: its fallback is the old behaviour kept deliberately.
 RESOLVER = "domain/accounting/payment_account.py"
 
+#: The control-account vocabulary (POST-B-174) declares the pattern the resolver's fallback searches with, so a stamped key can be
+#: held to it; it decides no ledger and posts nothing, and a test holds its pattern to the resolver's own call.
+VOCABULARY = "domain/accounting/control_accounts.py"
+
 #: Sites that still name it, each with the finding that owns them and the phase
 #: that closes them. An entry here is a DEBT, not an exemption: the list may
 #: only shrink. Adding to it needs the same argument as adding to the money
@@ -82,7 +86,7 @@ def test_no_posting_path_names_the_generic_bank_ledger():
     offenders = {}
     for path in _posting_modules():
         rel = path.relative_to(API).as_posix()
-        if rel == RESOLVER:
+        if rel in (RESOLVER, VOCABULARY):
             continue
         lines = _names_the_generic_bank(path)
         if lines and rel not in STILL_NAMING_IT:
