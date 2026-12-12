@@ -68,6 +68,7 @@ KNOWN_JOBS = [
     "recurring_purchase_bills",
     "compliance_generation",
     "compliance_escalations",
+    "workflow_deadlines",
     "balance_cache_audit",
     "reconciliation_audit",
     "client_period_metrics",
@@ -439,19 +440,14 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #    obligations due in 7/3/1 days or overdue. Internal only (the mail goes to
         #    the preparer/reviewer/approver and never to a client); idempotent per
         #    (obligation, tier, day) and again per sent mail. No filing.
-        if _begin("compliance_escalations", fid, force):
-            t0 = _now_iso()
-            try:
-                from services.compliance_obligation_service import escalate
-                outcome = escalate(fid)
-                firm_result["compliance_escalations"] = outcome
-                _log_run("compliance_escalations", fid, "success", outcome, started_at=t0)
-            except Exception as e:
-                logger.error(f"Compliance escalations job failed for firm {fid}: {e}", exc_info=True)
-                firm_result["compliance_escalations"] = {"error": str(e)}
-                _log_run("compliance_escalations", fid, "failed", {"error": str(e)}, started_at=t0)
-        else:
-            firm_result["compliance_escalations"] = {"skipped": _skip_reason("compliance_escalations", fid)}
+        _claimed_step(_begin("compliance_escalations", fid, force), "compliance_escalations", fid, firm_result,
+                      _sweep_compliance_escalations)
+
+        # 7b. Workflow deadline triggers (POST-A-204) — start each active "when an obligation comes due" workflow once per open
+        #     obligation that falls inside its window (jobs/workflow_deadline_job.py says why it is once). After the obligations
+        #     are generated, so a new period's obligation can start its workflow the night it appears. Sends nothing by itself:
+        #     what a run does is its steps'.
+        _claimed_step(_begin("workflow_deadlines", fid, force), "workflow_deadlines", fid, firm_result, _sweep_workflow_deadlines)
 
         # 8. Balance-cache audit (reporting passbook) — re-derive every client's
         #    monthly buckets from scratch and self-heal any drift, so the
@@ -613,6 +609,35 @@ def _sweep_health_scores(fid: str, firm_result: dict) -> None:
         logger.error(f"Health scores job failed for firm {fid}: {e}", exc_info=True)
         firm_result["health_scores"] = {"error": str(e)}
         _log_run("health_scores", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_compliance_escalations(fid: str, firm_result: dict) -> None:
+    """Step 7 of the sweep, run once `_begin` has claimed it: log the run and keep the answer. Moved out of `run_daily_jobs`
+    unchanged (POST-A-204), so the step after it could be added without the function growing past its lint ceiling."""
+    t0 = _now_iso()
+    try:
+        from services.compliance_obligation_service import escalate
+        outcome = escalate(fid)
+        firm_result["compliance_escalations"] = outcome
+        _log_run("compliance_escalations", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Compliance escalations job failed for firm {fid}: {e}", exc_info=True)
+        firm_result["compliance_escalations"] = {"error": str(e)}
+        _log_run("compliance_escalations", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_workflow_deadlines(fid: str, firm_result: dict) -> None:
+    """Step 7b of the sweep, run once `_begin` has claimed it: log the run and keep the answer."""
+    t0 = _now_iso()
+    try:
+        from jobs.workflow_deadline_job import run_compliance_deadline_triggers_for_firm
+        outcome = run_compliance_deadline_triggers_for_firm(fid)
+        firm_result["workflow_deadlines"] = outcome
+        _log_run("workflow_deadlines", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Workflow deadline triggers failed for firm {fid}: {e}", exc_info=True)
+        firm_result["workflow_deadlines"] = {"error": str(e)}
+        _log_run("workflow_deadlines", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def _sweep_scheduled_reports(fid: str, firm_result: dict) -> None:
