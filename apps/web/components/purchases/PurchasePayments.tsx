@@ -125,6 +125,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   // save has to know which it was (frontend_ux-19).
   const dates = useDateProblems();
   const [amount, setAmount] = useState("");
+  // A DISCOUNT THE SUPPLIER ALLOWED AT SETTLEMENT (POST-B-172): the rest of the bills ticked below, books-only to Discount Received.
+  const [discount, setDiscount] = useState("");
   const [mode, setMode] = useState("bank");
   // WHICH ACCOUNT THE MONEY LEFT (ACC-03). `PurchasePaymentIn.bank_account_id`
   // has been accepted all along and neither vendor-payment door ever sent one,
@@ -215,7 +217,9 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
   const allocInvalid = allocEntries.some((e) => e.paise === null);
   const allocTotal = allocEntries.reduce((s, e) => s + (e.paise ?? 0), 0);
   const amountPaiseTyped = paiseFromRupeeInput((amount || "0").trim());
-  const unallocatedPaise = (amountPaiseTyped ?? 0) - allocTotal;
+  const discountPaise = paiseFromRupeeInput((discount || "0").trim());
+  // What the payment settles: what is paid, plus a discount received (the server's own sum; this only shows it).
+  const unallocatedPaise = (amountPaiseTyped ?? 0) + (discountPaise ?? 0) - allocTotal;
 
   /** Fill the payment down the open bills, oldest first, until it runs out. */
   function applyOldestFirst() {
@@ -283,6 +287,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
     setOpenBills(error ? [] : data ?? []);
     setBillId("");
     setAlloc({});
+    // A discount settles the bills ticked for THIS supplier, so a new supplier starts without one (POST-B-172).
+    setDiscount("");
   }
 
   // Opening or closing the form starts it afresh: a refusal over the date is said in the banner at the top of the tab, and neither it nor
@@ -316,9 +322,17 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                                   + "125000.50 (commas only where an amount is usually grouped, as in 1,25,000)." });
       return;
     }
-    if (!isForeign && allocTotal > amtPaise) {
+    if (discountPaise === null) {
+      setMsg({ type: "err", text: "The discount received must be a number of rupees, e.g. 2000 or 2000.50." });
+      return;
+    }
+    if (discountPaise > 0 && (isForeign || !allocEntries.length)) {
+      setMsg({ type: "err", text: "A discount received is recorded against the bills it settles: tick the bills to pay." });
+      return;
+    }
+    if (!isForeign && allocTotal > amtPaise + discountPaise) {
       setMsg({ type: "err", text: `Allocated ${fmt(allocTotal)} is more than the payment of `
-                                  + `${fmt(amtPaise)}. Reduce an allocation, or raise the amount.` });
+                                  + `${fmt(amtPaise + discountPaise)}. Reduce an allocation, or raise the amount.` });
       return;
     }
     const allocations = isForeign ? [] : allocEntries.map((e) => ({
@@ -345,6 +359,8 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           // which §194/§195 charge at payment as the earlier event.
           purchase_bill_id: isForeign ? (billId || undefined) : undefined,
           allocations: allocations.length ? allocations : undefined,
+          // Sent only when there is one; the server applies the rules (POST-B-172).
+          ...(!isForeign && (discountPaise ?? 0) > 0 ? { discount_paise: discountPaise } : {}),
           currency: isForeign ? currency : undefined,
           exchange_rate: isForeign ? exchangeRate : undefined,
         },
@@ -371,7 +387,7 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
           : `Payment recorded.${gapText ? " " + gapText : ""}`,
       });
       setShowForm(false);
-      setVendorId(""); setBillId(""); setAlloc({}); setAmount(""); setRefNo(""); setMode("bank");
+      setVendorId(""); setBillId(""); setAlloc({}); setAmount(""); setDiscount(""); setRefNo(""); setMode("bank");
       setCurrency(""); setExchangeRate("");
       load();
     } catch (e) {
@@ -680,13 +696,28 @@ export default function Payments({ clientId, financialYear, onFinancialYearChang
                   </table>
                 </div>
               )}
+              {/* POST-B-172: a discount settles the rest of ticked bills, and the server refuses one with nothing allocated, so the box is
+                  offered only where there are open bills to tick. */}
+              {!openBillsUnread && allocatableBills.length > 0 && (
+                <div className="flex items-center justify-between gap-3 px-3 py-2 border-t border-ps-border text-xs max-sm:flex-col max-sm:items-stretch">
+                  <label className="text-ps-label" htmlFor="payment-discount-received">
+                    Discount received (₹, optional)
+                    <span className="block text-3xs text-ps-hint">
+                      The rest of the ticked bills, which the supplier will not ask for. Booked to Discount Received; no GST changes.
+                    </span>
+                  </label>
+                  <input id="payment-discount-received" aria-label="Discount received (₹)" type="text" inputMode="decimal" autoComplete="off"
+                    value={discount} onChange={(e) => setDiscount(e.target.value)} placeholder="0.00"
+                    className="w-32 max-sm:w-full px-2 py-1 text-xs border border-ps-border rounded text-right font-mono" />
+                </div>
+              )}
               <div className="flex items-center justify-between px-3 py-2 border-t border-ps-border text-xs">
                 <span className="text-ps-label">Allocated</span>
                 <span className="tabular-nums font-semibold text-ps-ink">{fmt(allocTotal)}</span>
               </div>
               <div className="flex items-center justify-between px-3 py-2 border-t border-ps-border text-xs rounded-b-lg">
                 <span className="text-ps-label">
-                  Unallocated {unallocatedPaise > 0 ? "(recorded as an advance)" : ""}
+                  Unallocated {unallocatedPaise > 0 ? ((discountPaise ?? 0) > 0 ? "(with a discount, apply it all to bills)" : "(recorded as an advance)") : ""}
                 </span>
                 <span className={`tabular-nums font-semibold ${unallocatedPaise < 0 ? "text-state-problem" : "text-ps-ink"}`}>
                   {fmt(unallocatedPaise)}

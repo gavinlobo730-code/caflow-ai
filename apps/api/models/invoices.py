@@ -6,10 +6,10 @@ All monetary values in integer paise.
 """
 import uuid
 
-from pydantic import BaseModel, ConfigDict, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from domain.gst import uqc as _uqc
-from typing import ClassVar, FrozenSet, Optional, Any
+from typing import ClassVar, FrozenSet, Literal, Optional, Any
 from decimal import Decimal
 from domain.money_sentence import amount_text
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate, a_day_that_has_happened
@@ -843,6 +843,12 @@ class ReceiptIn(BaseModel):
     # invoice. Nothing SENT this until SALES-07 — the field, the journal leg and
     # the settlement arithmetic all worked and no screen filled it in.
     tds_paise: int = 0
+    # WHAT THE RECEIPT WRITES OFF (POST-B-172, migration 826): a shortfall the firm will not collect, books-only, to Bad Debts
+    # ('bad_debt') or Discount Allowed ('discount'), with no GST effect (a CGST s.34 credit note is a separate, deliberate act). The
+    # receipt then settles amount + TDS + this, and the whole of it must be applied to invoices: a write-off is the rest of an
+    # invoice, never a credit balance. Both or neither.
+    writeoff_paise: int = Field(0, ge=0)
+    writeoff_kind: Optional[Literal["bad_debt", "discount"]] = None
     # "bank_transfer" was never a valid value against the receipts.payment_mode
     # CHECK constraint (migration 050: bank/cash/cheque/upi/neft/rtgs/online,
     # widened by migration 161) — any caller relying on this default violated
@@ -886,6 +892,12 @@ class ReceiptIn(BaseModel):
     @classmethod
     def _registration_choice(cls, v: Optional[str]) -> Optional[str]:
         return registration_choice(v)
+
+    @model_validator(mode="after")
+    def _writeoff_has_its_kind(self):
+        if (self.writeoff_paise > 0) != (self.writeoff_kind is not None):
+            raise ValueError("A write-off needs both its amount and what it is (a bad debt or a discount allowed), or neither.")
+        return self
 
     @field_validator("gst_rate_bps")
     @classmethod
@@ -996,6 +1008,10 @@ class PurchasePaymentIn(BaseModel):
     # in two shapes, and a request carrying both is a caller who does not know
     # which one it means.
     allocations: Optional[list[PurchasePaymentAllocationIn]] = None
+    # A DISCOUNT RECEIVED AT SETTLEMENT (POST-B-172, migration 826): the rest of the bills this payment settles, which the supplier
+    # agreed not to ask for, books-only to Discount Received with no GST effect. The payment then settles amount + this, the whole of it
+    # applied to the bills it names (`allocations`); a payment that names no bills has nothing to take a discount on.
+    discount_paise: int = Field(0, ge=0)
 
 
 class PurchasePaymentAllocationsUpdateIn(BaseModel):

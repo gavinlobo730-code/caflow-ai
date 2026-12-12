@@ -132,6 +132,7 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     ("4006", "ROC Filing Fees",              "Revenue", "Professional Fees"),
     ("4101", "Interest Income",              "Revenue", "Other Income"),
     ("4102", "Other Income",                 "Revenue", "Other Income"),
+    ("4111", "Discount Received",            "Revenue", "Other Income"), # %Discount Received% (POST-B-172, migration 826)
     ("4901", "Profit on Asset Disposal",     "Revenue", "Other Income"), # %Profit on Asset Disposal%
     # ── Expenses ──
     ("5000", "Cost of Goods Sold",           "Expense", "Cost of Goods Sold"), # %Cost of Goods Sold% (domain/inventory_service.py)
@@ -159,6 +160,9 @@ STANDARD_COA: list[tuple[str, str, str, str]] = [
     # the same caption as 5002 — the caption total is unchanged, only the
     # note's sub-split. Migration 375 backfills it for existing firms.
     ("5016", "Contribution to Provident and Other Funds", "Expense", "Employee Benefits"),  # %Contribution to Provident%
+    # A receipt that settles an invoice short writes the rest off, books-only (POST-B-172, migration 826 adds both to existing charts).
+    ("5401", "Bad Debts",                    "Expense", "Other Expense"),      # %Bad Debts%
+    ("5411", "Discount Allowed",             "Expense", "Other Expense"),      # %Discount Allowed%
     ("5901", "Loss on Asset Disposal",       "Expense", "Other Expense"),      # %Loss on Asset Disposal%
 ]
 

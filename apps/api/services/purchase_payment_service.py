@@ -330,7 +330,13 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
             raise HTTPException(status_code=422, detail="This vendor is inactive. Reactivate the vendor before recording a payment.")
         vendor = _v[0]
 
+    # A DISCOUNT RECEIVED AT SETTLEMENT (POST-B-172): books-only, to Discount Received, part of what the payment settles.
+    discount_paise = int(data.get("discount_paise", 0) or 0)
     if db is not None and (data.get("currency") or "INR").strip().upper() != "INR":
+        if discount_paise:
+            # A foreign payment relieves each bill at its booked rate with an exchange difference; a discount in that currency is not
+            # built, so it is refused rather than posted at a guessed rate.
+            raise HTTPException(status_code=422, detail="A discount on a bill in a foreign currency is not supported yet.")
         return create_foreign_payment_core(firm_id, data, actor, db)
 
     amount_paise = int(data["amount_paise"])
@@ -338,12 +344,21 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
         raise HTTPException(status_code=422, detail="Payment amount must be positive.")
     allocations = data.get("allocations", [])
     total_allocated = sum(int(a.get("allocated_paise", 0)) for a in allocations)
-    if total_allocated > amount_paise:
+    settlement = amount_paise + discount_paise
+    if total_allocated > settlement:
         raise HTTPException(
             status_code=422,
-            detail=f"Total allocated ({rupee_text(total_allocated)}) exceeds payment amount ({rupee_text(amount_paise)}).",
+            detail=(f"Total allocated ({rupee_text(total_allocated)}) exceeds payment amount ({rupee_text(amount_paise)})."
+                    if not discount_paise else
+                    f"Total allocated ({rupee_text(total_allocated)}) exceeds what the payment settles ({rupee_text(settlement)}: "
+                    f"paid {rupee_text(amount_paise)} + discount received {rupee_text(discount_paise)})."),
         )
-    unallocated_paise = amount_paise - total_allocated
+    unallocated_paise = settlement - total_allocated
+    if discount_paise and unallocated_paise:
+        # A discount is the rest of the bills the supplier will not ask for; left unapplied it would be an advance nobody paid.
+        raise HTTPException(status_code=422, detail=(
+            f"A discount received settles the rest of the bills this payment pays, so the whole {rupee_text(settlement)} (paid + "
+            f"discount) must be applied to bills; {rupee_text(unallocated_paise)} is not."))
 
     period_validation_service.validate_posting_date(firm_id or "", data["payment_date"])
 
@@ -357,7 +372,7 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
             "id": payment_id, "firm_id": firm_id, "client_id": client_id,
             "vendor_id": data["vendor_id"], "purchase_bill_id": None,
             "payment_no": f"VPMT-{fy}-0001", "payment_date": data["payment_date"],
-            "amount_paise": amount_paise, "unallocated_paise": unallocated_paise,
+            "amount_paise": amount_paise, "unallocated_paise": unallocated_paise, "discount_paise": discount_paise,
             "payment_mode": data.get("payment_mode", "bank"),
             "bank_account_id": data.get("bank_account_id"),
             "reference_no": data.get("reference_no"), "notes": data.get("notes"),
@@ -403,6 +418,8 @@ def create_payment_core(firm_id: str, data: dict, actor: dict, db) -> dict:
         "payment_date":      data["payment_date"],
         "amount_paise":      amount_paise,
         "unallocated_paise": unallocated_paise,
+        # Books-only discount received (POST-B-172, migration 826): stored with the payment in the same transaction.
+        "discount_paise":    discount_paise,
         "payment_mode":      data.get("payment_mode", "bank"),
         "bank_account_id":   data.get("bank_account_id"),
         "reference_no":      data.get("reference_no"),
@@ -876,6 +893,9 @@ PAYMENT_THAT_NAMES_ITS_BILL_IS_NOT_REALLOCATED = (
     "To apply it differently, reverse it and record it again. Nothing was changed.")
 
 #: What a person reads when they re-allocate a payment that was made in a foreign currency.
+#: POST-B-172: a payment that took a discount received is reversed and recorded again, never re-allocated.
+DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED = ("This payment took a discount on the bills it settled, so its allocations are not moved: the "
+                                         "discount belongs to those bills. Reverse the payment and record it again to apply it differently.")
 FOREIGN_PAYMENT_IS_NOT_REALLOCATED = (
     "This payment is in {currency}. A payment in a foreign currency cannot be re-allocated yet, because re-allocation moves the rupee "
     "amounts only. Reverse the payment and record it again with the allocations you want. Nothing was changed.")
@@ -933,7 +953,8 @@ def update_allocations_core(firm_id: str, payment_id: str, allocations: list, ac
     duplicated at the call site, mirroring compliance_ops.py's
     assign_obligation/transition_obligation call-site convention.
     """
-    resp = (db.table("purchase_payments").select("amount_paise, client_id, vendor_id, txn_currency, purchase_bill_id, is_reversed")
+    resp = (db.table("purchase_payments").select("amount_paise, client_id, vendor_id, txn_currency, purchase_bill_id, is_reversed, "
+                                                  "discount_paise")
             .eq("id", payment_id).eq("firm_id", firm_id).limit(1).execute())
     if not resp.data:
         raise HTTPException(status_code=404, detail=f"Payment {payment_id} not found")
@@ -952,6 +973,10 @@ def update_allocations_core(firm_id: str, payment_id: str, allocations: list, ac
     paid_in = (str(resp.data[0].get("txn_currency") or "").strip() or "INR").upper()
     if paid_in != "INR":
         raise HTTPException(status_code=422, detail=FOREIGN_PAYMENT_IS_NOT_REALLOCATED.format(currency=paid_in))
+    # A payment that took a discount (POST-B-172) took it on THOSE bills: moving its allocations would move the discount onto bills it
+    # was never about, or leave it as an advance nobody paid.
+    if int(resp.data[0].get("discount_paise") or 0):
+        raise HTTPException(status_code=422, detail=DISCOUNTED_PAYMENT_IS_NOT_REALLOCATED)
     amount_paise = int(resp.data[0]["amount_paise"])
 
     total_requested = sum(int(a.get("allocated_paise", 0) or 0) for a in allocations)

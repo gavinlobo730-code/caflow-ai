@@ -175,6 +175,36 @@ def _assert_open_where_a_receipt_feeds_a_return(db, firm_id: str, client_id: str
     period_lock_service.assert_open(db, firm_id or "", client_id, receipt_date)
 
 
+def _refuse_what_a_foreign_receipt_cannot_carry(data: dict) -> None:
+    """TDS and a write-off on a foreign receipt are not built, so each is refused in words rather than posted at a guessed rate.
+    A foreign receipt settles each invoice at its own booked rate with a realised exchange difference (POST-B-172)."""
+    if int(data.get("tds_paise", 0) or 0) != 0:
+        raise HTTPException(status_code=422, detail="TDS on a foreign receipt is not supported yet.")
+    if int(data.get("writeoff_paise", 0) or 0) != 0:
+        raise HTTPException(status_code=422, detail="Writing off part of an invoice billed in a foreign currency is not supported yet.")
+
+
+def _settlement_and_unallocated(data: dict, amount_paise: int, tds_paise: int, writeoff_paise: int) -> tuple[int, int]:
+    """What a rupee receipt settles (cash, TDS at source and any write-off) and what of it is left unapplied, refusing an allocation
+    larger than the settlement and a write-off that leaves anything unapplied (POST-B-172): a write-off is the rest of an invoice the
+    customer will not pay, and left unapplied it would be a credit the customer holds."""
+    settlement = amount_paise + tds_paise + writeoff_paise
+    total_allocated = sum(int(a.get("allocated_paise", 0)) for a in data.get("allocations", []))
+    if total_allocated > settlement:
+        raise HTTPException(
+            status_code=422,
+            detail=f"Total allocated ({rupee_text(total_allocated)}) exceeds settlement value "
+                   f"({rupee_text(settlement)} = amount {rupee_text(amount_paise)} + TDS {rupee_text(tds_paise)}"
+                   + (f" + written off {rupee_text(writeoff_paise)}" if writeoff_paise else "") + ")",
+        )
+    unallocated_paise = settlement - total_allocated
+    if writeoff_paise and unallocated_paise:
+        raise HTTPException(status_code=422, detail=(
+            f"A write-off clears the rest of the invoices this receipt settles, so the whole {rupee_text(settlement)} (amount + TDS + "
+            f"written off) must be applied to invoices; {rupee_text(unallocated_paise)} is not."))
+    return settlement, unallocated_paise
+
+
 def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
     """Foreign customer receipt with realized FX (Multi-Currency Phase 4).
 
@@ -192,8 +222,7 @@ def create_foreign_receipt(firm_id: str, data: dict, actor: dict, db) -> dict:
 
     client_id = data["client_id"]
     ccy = (data.get("currency") or "").strip().upper()
-    if int(data.get("tds_paise", 0) or 0) != 0:
-        raise HTTPException(status_code=422, detail="TDS on a foreign receipt is not supported yet.")
+    _refuse_what_a_foreign_receipt_cannot_carry(data)
     period_validation_service.validate_posting_date(firm_id or "", data["receipt_date"])
     _assert_open_where_a_receipt_feeds_a_return(db, firm_id, client_id, data["receipt_date"])
 
@@ -810,18 +839,12 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
         return create_foreign_receipt(firm_id, data, actor, db)
     amount_paise = data["amount_paise"]
     tds_paise    = int(data.get("tds_paise", 0) or 0)   # TDS deducted by client (§194J)
-    settlement   = amount_paise + tds_paise              # value applied against invoices
+    # What the receipt writes off, books-only, to Bad Debts or Discount Allowed (POST-B-172): part of what it settles.
+    writeoff_paise = int(data.get("writeoff_paise", 0) or 0)
+    writeoff_kind  = data.get("writeoff_kind") if writeoff_paise else None
     allocations  = data.get("allocations", [])
-
-    # Validate allocation totals — integer arithmetic. Settlement includes TDS at source.
-    total_allocated = sum(int(a.get("allocated_paise", 0)) for a in allocations)
-    if total_allocated > settlement:
-        raise HTTPException(
-            status_code=422,
-            detail=f"Total allocated ({rupee_text(total_allocated)}) exceeds settlement value "
-                   f"({rupee_text(settlement)} = amount {rupee_text(amount_paise)} + TDS {rupee_text(tds_paise)})",
-        )
-    unallocated_paise = settlement - total_allocated
+    # Settlement includes TDS at source and any write-off; integer arithmetic.
+    settlement, unallocated_paise = _settlement_and_unallocated(data, amount_paise, tds_paise, writeoff_paise)
 
     # Posting date must not be in a locked financial year (migration 020).
     period_validation_service.validate_posting_date(firm_id or "", data["receipt_date"])
@@ -866,6 +889,8 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
             "receipt_date":      data["receipt_date"],
             "amount_paise":      amount_paise,
             "tds_paise":         tds_paise,
+            "writeoff_paise":    writeoff_paise,
+            "writeoff_kind":     writeoff_kind,
             "unallocated_paise": unallocated_paise,
             "payment_mode":      data.get("payment_mode", ""),
             "reference_no":      data.get("reference_no", ""),
@@ -925,6 +950,9 @@ def create_receipt_core(firm_id: str, data: dict, actor: dict, db) -> dict:
         "receipt_date":      data["receipt_date"],
         "amount_paise":      amount_paise,
         "tds_paise":         tds_paise,
+        # Books-only write-off (POST-B-172, migration 826): stored with the receipt by the same transaction.
+        "writeoff_paise":    writeoff_paise,
+        "writeoff_kind":     writeoff_kind,
         "unallocated_paise": unallocated_paise,
         "payment_mode":      data.get("payment_mode", ""),
         # ReceiptIn.bank_account_id has been ACCEPTED BY THE API since the model

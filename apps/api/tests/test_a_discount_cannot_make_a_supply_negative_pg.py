@@ -192,6 +192,10 @@ MAY_CARRY_A_DISCOUNT = {
     "sales_quotation_lines": "the per-line share of it",
     "sales_orders": "an acceptance becomes the invoice",
     "sales_order_lines": "the per-line share of it",
+    # POST-B-172, migration 826: a discount the supplier allowed when the bills were PAID. It reduces what the payment settles and is
+    # booked to Discount Received alone; it is not the value of a supply and moves no GST, because a post-supply discount changes the
+    # tax only through the supplier's §34 credit note (§15(3)(b)).
+    "purchase_payments": "a settlement discount on a payment, books-only, never the value of a supply",
 }
 
 #: The §34 notes. A post-supply discount is excluded only where it was agreed

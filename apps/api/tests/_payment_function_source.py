@@ -16,6 +16,7 @@ PURCHASE_PAYMENT_COLUMNS = frozenset({
     "is_reversed", "unallocated_paise", "bank_account_id",
     "tds_paise", "tds_base_paise", "tds_section", "tds_rate_bps", "tds_surcharge_paise", "tds_cess_paise", "tds_nature_of_income",
     "tds_basis", "tds_certificate_no",
+    "discount_paise",   # migration 826 (POST-B-172): a discount received at settlement
 })
 
 #: the one key of the payment payload that is not the row's: the record of the realised exchange difference
@@ -26,4 +27,5 @@ COLUMN_DEFAULTS = {
     "amount_paise": 0, "payment_mode": "bank", "txn_currency": "INR", "exchange_rate": 1, "rate_type": "booking",
     "rate_overridden": False, "is_reversed": False, "unallocated_paise": 0, "tds_paise": 0, "tds_base_paise": 0,
     "tds_surcharge_paise": 0, "tds_cess_paise": 0,
+    "discount_paise": 0,   # migration 826 (POST-B-172)
 }

@@ -332,6 +332,11 @@ def _create_purchase_payment(data: PurchasePaymentIn, current_user: dict):
     # this payment is, not merely which bill it happened to pay — writing it
     # from the allocation path would send a PARTLY allocated payment down the
     # legacy branch and roll back more than the payment ever settled.
+    if int(data.get("discount_paise") or 0) and not allocations:
+        # A discount received settles the rest of named bills (POST-B-172); a payment against one bill on its own row, or an advance,
+        # carries none. The bills to pay, with the discount, say which bills it is the rest of.
+        raise HTTPException(status_code=422, detail=(
+            "A discount received is recorded against the bills it settles: choose the bills to pay, then enter the discount."))
     if allocations and purchase_bill_id:
         raise HTTPException(
             status_code=422,

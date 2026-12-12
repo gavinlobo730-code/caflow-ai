@@ -77,6 +77,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("platform_purge_requests", "erase_after"): "migration 824 (POST-A-701): a confirmed permanent delete waits thirty minutes",
     ("platform_purge_requests", "sign_ins"): "migration 824 (POST-A-701): a confirmed permanent delete waits thirty minutes",
     ("fixed_assets", "component_of"): "migration 825 (POST-B-214): a significant part of an asset is recorded as its component",
+    ("receipts", "writeoff_paise"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
+    ("receipts", "writeoff_kind"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
+    ("purchase_payments", "discount_paise"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
 }
 
 
