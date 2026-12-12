@@ -47,6 +47,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 from tests.later_retier_788 import MIGRATION_788, before_788
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -177,6 +179,9 @@ def dsn(pg_template):
     d = f"{admin} dbname={name}"
     try:
         assert _psql(d, HAND_BACK_546).returncode == 0
+        # Migration 823 (POST-A-619) took the signed-in role's writes on `customers`; one test below measures how the audit trigger
+        # names a signed-in session's own write, so the privilege is handed back in this throwaway copy.
+        assert hand_back(d, ["customers"]) == ["customers"]
         auth = ", ".join(f"('{a}', '{n}@t.in')" for n, (_i, a, _r, _f) in PEOPLE.items())
         members = ", ".join(f"('{i}', '{f}', '{a}', '{n}@t.in', '{n}', '{r}', true)" for n, (i, a, r, f) in PEOPLE.items())
         seed = _psql(d, f"""

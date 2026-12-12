@@ -29,6 +29,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 from tests._signed_in_five_table_access import give_the_five_tables_access_back
 
 from tests._signed_in_payroll_writes import give_the_leave_and_feed_writes_back, give_the_signed_in_payroll_access_back, give_the_signed_in_writes_back
@@ -105,6 +107,9 @@ def db(pg_template):
     if _psql(admin_dsn, f'CREATE DATABASE "{name}" TEMPLATE "{pg_template.name}";').returncode != 0:
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={name}"
+    # Migration 823 (POST-A-619) took the signed-in role's writes on chart_of_accounts: this file measures the policies and
+    # triggers behind that privilege (the second lock), so the writes are handed back in this throwaway copy.
+    assert hand_back(dsn, ["chart_of_accounts"]) == sorted(["chart_of_accounts"])
     try:
         for mig in ("260_role_aware_write_policies.sql",
                     "261_role_aware_write_policies_part2.sql",

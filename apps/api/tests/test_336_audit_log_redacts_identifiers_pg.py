@@ -35,6 +35,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 _ADMIN = os.environ.get("HARNESS_PG")
@@ -74,6 +76,9 @@ def seeded(pg_template):
     if _psql(admin_dsn, f'CREATE DATABASE "{dbname}" TEMPLATE "{pg_template.name}";').returncode != 0:
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={dbname}"
+    # Migration 823 (POST-A-619) took the signed-in role's writes on customers: this file measures the policies and
+    # triggers behind that privilege (the second lock), so the writes are handed back in this throwaway copy.
+    assert hand_back(dsn, ["customers"]) == sorted(["customers"])
     try:
         assert "336_the_audit_log_stops_collecting_identifiers.sql" not in pg_template.failed
         seed = _psql(dsn, f"""

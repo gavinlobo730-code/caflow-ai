@@ -255,6 +255,13 @@ def world(seeded):
         # Migration 680 (POST-A-442) took INSERT, UPDATE and DELETE on mca_filings away from the signed-in role; its trigger stays as the
         # second lock and is measured the same way.
         assert hand_back(w.dsn, ["mca_filings"]) == ["mca_filings"]
+        # Migration 823 (POST-A-619) took the signed-in role's writes on `chart_of_accounts` and `clients` too: the screens write them
+        # through the API, which writes on its privileged client. 540's guards stay on both as the SECOND lock and this file measures
+        # them, so the chart's writes come back as the closed list's rollback gives them, and the client's as 540 left them (INSERT and
+        # UPDATE, never DELETE, which is what 540 took away).
+        assert hand_back(w.dsn, ["chart_of_accounts"]) == ["chart_of_accounts"]
+        given = _psql(w.dsn, "GRANT INSERT, UPDATE ON public.clients TO authenticated;")
+        assert given.returncode == 0, given.stderr
         yield w
     finally:
         _psql(admin_dsn, f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE);')
@@ -434,6 +441,8 @@ def _acl(dsn: str, grantee: str) -> list[str]:
 
 
 def test_the_signed_in_and_anonymous_roles_hold_only_what_the_product_uses_on_clients(world):
+    # The `world` copy carries the INSERT and UPDATE 540 left (823 took them, and the fixture hands them back to measure 540's
+    # guards): what 540 itself holds is that nothing beyond them comes back. 823's own file holds that production keeps SELECT alone.
     assert _acl(world.dsn, "authenticated") == ["INSERT", "SELECT", "UPDATE"], _acl(world.dsn, "authenticated")
     assert _acl(world.dsn, "anon") == [] and _acl(world.dsn, "PUBLIC") == []
     auth, anon = _privs(world.dsn, "authenticated"), _privs(world.dsn, "anon")
@@ -525,7 +534,9 @@ def test_with_the_privilege_handed_back_the_policy_still_refuses_everyone_but_a_
 
 
 def test_what_the_product_does_to_a_client_still_works(world):
-    """The browser reads, inserts and updates clients and the API reads and updates them under the caller's own sign-in."""
+    """An ordinary rename and insert of a client pass 540's guards (the second lock). Since migration 823 the browser reads clients
+    and the API writes them on its privileged client; the INSERT and UPDATE are handed back in this copy (the `world` fixture) so
+    that what is measured here is 540's guards and not the privilege."""
     assert _count_op(world.dsn, "manager_a", f"UPDATE clients SET client_name = 'Renamed' WHERE id = '{CLIENT_A}'") == "1"
     assert _count_op(world.dsn, "partner", f"UPDATE clients SET client_name = 'Renamed' WHERE id = '{CLIENT_B}'") == "1"
     assert _count_op(world.dsn, "partner", f"INSERT INTO clients (firm_id, client_name, entity_type) VALUES ('{FIRM}', 'New', 'Proprietorship')") == "1"

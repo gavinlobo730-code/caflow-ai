@@ -31,6 +31,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 API_ROOT = Path(__file__).resolve().parents[1]
 RUNNER = API_ROOT / "scripts" / "db" / "apply_migrations.py"
 MIGRATIONS = API_ROOT / "migrations"
@@ -120,6 +122,9 @@ def db(pg_template):
     if _psql(admin_dsn, f'CREATE DATABASE "{dbname}" TEMPLATE "{pg_template.name}";').returncode != 0:
         pytest.skip("could not create throwaway db")
     dsn = f"{admin} dbname={dbname}"
+    # Migration 823 (POST-A-619) took the signed-in role's writes on gstr1_returns, gstr3b_returns: this file measures the policies and
+    # triggers behind that privilege (the second lock), so the writes are handed back in this throwaway copy.
+    assert hand_back(dsn, ["gstr1_returns", "gstr3b_returns"]) == sorted(["gstr1_returns", "gstr3b_returns"])
     try:
         auth_rows = ", ".join(f"('{v}', '{k}@m491.test')" for k, v in AUTH.items())
         users = ", ".join(f"('{USER[k]}', '{FIRM}', '{AUTH[k]}', '{k}@m491.test', '{k}', '{role}', true)"

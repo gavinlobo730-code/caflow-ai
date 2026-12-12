@@ -1253,11 +1253,13 @@ CONTROLS = (
      "migration 488 rolled back: a Reviewer assigned to the client writes its returns, filings, year-end records and "
      "company registrations again",
      lambda: _migration_sql("488_a_reviewer_cannot_write_the_tax_filing_year_end_or_company_filing_tables_rollback.sql"),
-     ("gstr1_returns", "gstr3b_returns", "gstr2a_records", "gstr2b_reconciliations", "itr_filings",
+     # `gstr1_returns` and `gstr3b_returns` left this list with migration 823 (POST-A-619): no signed-in role holds a write on them at all,
+     # so rolling back 488 changes nothing there and the control cannot turn a cell red on them.
+     ("gstr2a_records", "gstr2b_reconciliations", "itr_filings",
       "tax_computation_snapshots", "tax_disallowances", "brought_forward_losses", "form_26as_uploads",
       "form_26as_reconciliations", "xbrl_packages", "year_end_adjustments", "year_end_engagements",
       "year_end_exports", "financial_statement_versions", "mca_companies", "mca_directors"),
-     {("reviewer", "gstr1_returns", "insert"), ("reviewer", "itr_filings", "update"),
+     {("reviewer", "itr_filings", "update"),
       ("reviewer", "year_end_engagements", "delete"), ("reviewer", "mca_directors", "insert"),
       ("reviewer", "tax_disallowances", "update"), ("reviewer", "xbrl_packages", "insert")}),
     ("reviewer-writes-slice-3-489-reopened",

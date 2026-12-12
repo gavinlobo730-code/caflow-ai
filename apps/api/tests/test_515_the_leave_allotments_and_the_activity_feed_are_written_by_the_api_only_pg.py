@@ -117,16 +117,16 @@ def test_a_signed_in_role_cannot_insert_into_the_feed(db, role):
 
 
 @_NEEDS_PG
-def test_the_pin_button_and_reading_are_unaffected(db):
-    """The revoke did not overreach: the feed's pin is a column-level UPDATE on is_pinned (migration 494) and both tables are
-    still read by a signed-in session. (`leave_balances` stopped being readable in migration 549, which this module does not
+def test_reading_is_unaffected_and_the_pin_moved_to_the_server(db):
+    """The revoke did not overreach: both tables are still read by a signed-in session. The feed's pin was a column-level UPDATE on
+    is_pinned (migration 494), which 515 left; since POST-A-619 the pin goes through the API and migration 823 took that column grant
+    too, so a signed-in session pins nothing now. (`leave_balances` stopped being readable in migration 549, which this module does not
     measure: the reading privilege is given back first, so what is proved is that 515 left it.)"""
     give_the_signed_in_payroll_access_back(db)
-    assert _ok(db, "SELECT has_column_privilege('authenticated','public.client_timeline_events','is_pinned','UPDATE');") == "t"
+    assert _ok(db, "SELECT has_column_privilege('authenticated','public.client_timeline_events','is_pinned','UPDATE');") == "f"
     assert not _holds(db, "authenticated", "client_timeline_events", "UPDATE")
     pinned = _as_manager(db, f"UPDATE client_timeline_events SET is_pinned = true WHERE id = '{EVENT}';")
-    assert pinned.returncode == 0, pinned.stderr
-    assert _ok(db, f"SELECT is_pinned FROM client_timeline_events WHERE id = '{EVENT}';") == "t"
+    assert pinned.returncode != 0 and "permission denied" in pinned.stderr, pinned.stderr
     for table in ("leave_balances", "client_timeline_events"):
         assert _holds(db, "authenticated", table, "SELECT"), table
     seen = _as_manager(db, "SELECT count(*) FROM leave_balances;")
@@ -169,6 +169,7 @@ def test_515_removes_what_the_platform_grants_and_what_reaches_a_role_another_wa
         GRANT INSERT ON public.client_timeline_events TO PUBLIC;
         GRANT UPDATE (year) ON public.leave_balances TO authenticated;
         GRANT INSERT (title) ON public.client_timeline_events TO anon;
+        GRANT UPDATE (is_pinned) ON public.client_timeline_events TO authenticated;
     """)
     assert _holds(db, "authenticated", "client_timeline_events", "INSERT")
     r = _psql(db, MIGRATION.read_text(encoding="utf-8"), tuples=False)
@@ -180,7 +181,7 @@ def test_515_removes_what_the_platform_grants_and_what_reaches_a_role_another_wa
             assert not _holds(db, role, "client_timeline_events", verb), (role, verb)
         assert not _holds_a_column_write(db, role, "leave_balances", "UPDATE")
         assert not _holds_a_column_write(db, role, "client_timeline_events", "INSERT")
-    # the pin button survived
+    # 515 itself left the pin's column grant (given above, as 494 had it); migration 823 is what took it, later.
     assert _ok(db, "SELECT has_column_privilege('authenticated','public.client_timeline_events','is_pinned','UPDATE');") == "t"
 
 

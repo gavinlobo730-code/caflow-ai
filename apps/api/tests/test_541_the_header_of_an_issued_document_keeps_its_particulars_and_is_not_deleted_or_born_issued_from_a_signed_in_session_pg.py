@@ -42,6 +42,8 @@ from pathlib import Path
 
 import pytest
 
+from tests._signed_in_writes_handed_back import hand_back
+
 from tests._signed_in_document_writes import give_the_signed_in_writes_back
 
 API_ROOT = Path(__file__).resolve().parents[1]
@@ -714,6 +716,9 @@ def test_a_partners_delete_of_a_customer_cascades_to_its_issued_documents_withou
     deleted at all.)"""
     cust = _rows(world.dsn, "SELECT id FROM customers LIMIT 1")[0][0]
     assert _rows(world.dsn, f"SELECT count(*) FROM client_sales_invoices WHERE customer_id = '{cust}' AND status <> 'draft'")[0][0] != "0"
+    # A signed-in session holds no DELETE on `customers` since migration 823 (POST-A-619: the API writes it). The privilege is handed
+    # back for this one statement, because what is under test is the header trigger on the cascade, not who may delete a customer.
+    assert hand_back(world.dsn, ["customers"]) == ["customers"]
     out = _op(world.dsn, "partner", f"DELETE FROM customers WHERE id = '{cust}'")
     assert _wrote(out), out
 

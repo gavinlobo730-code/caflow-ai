@@ -201,13 +201,20 @@ def test_the_service_role_can_write_it(db):
     assert r.returncode == 0, r.stderr
 
 
-def test_the_firm_level_screens_own_save_can_write_the_ten_columns_as_authenticated(db):
-    """`saveGSTR3BReturn` upserts `gstr3b_returns` over PostgREST as the member."""
-    r = _psql(db, _as(AUTH_PARTNER) + _return(
+def test_the_servers_build_writes_the_ten_columns_and_a_signed_in_session_cannot(db):
+    """The GSTR-3B is built and kept by the server since POST-A-619 (`POST /api/gst-workspace/gstr3b/build`, on the API's privileged
+    client), and migration 823 took the signed-in role's write on `gstr3b_returns`: the service role writes the ten columns, and the
+    browser's old upsert as the member is refused by the privilege."""
+    r = _psql(db, "SET ROLE service_role; " + _return(
         "062026",
         f", {FULL_CLOSING}, credit_opening_source",
         ", 1, 2, 3, 4, '2026-06-30', 'previous_return'"))
     assert r.returncode == 0, r.stderr
+    refused = _psql(db, _as(AUTH_PARTNER) + _return(
+        "072026",
+        f", {FULL_CLOSING}, credit_opening_source",
+        ", 1, 2, 3, 4, '2026-07-31', 'previous_return'"))
+    assert refused.returncode != 0 and "permission denied for table gstr3b_returns" in refused.stderr, refused.stderr
 
 
 def test_the_chain_lookup_finds_the_return_ending_the_day_before(db):

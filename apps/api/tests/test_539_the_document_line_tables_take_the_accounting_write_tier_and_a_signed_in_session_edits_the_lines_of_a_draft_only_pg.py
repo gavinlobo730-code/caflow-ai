@@ -549,6 +549,12 @@ def test_deleting_an_issued_document_removes_its_lines_without_the_trigger_refus
         owner = "customer" if parent in ("client_sales_invoices", "credit_notes", "sales_debit_notes") else "vendor"
         party = _rows(world.dsn, f"SELECT {owner}_id FROM {parent} WHERE id = '{pid}'")[0][0]
         target = f"DELETE FROM {owner}s WHERE id = '{party}';"
+        if owner == "customer":
+            # A signed-in session holds no DELETE on `customers` since migration 823 (POST-A-619: only the API writes it). The privilege is
+            # given back for this one statement's sake, because what is under test is the line trigger's branch for a document that is
+            # gone, not who may delete a customer.
+            granted = _psql(world.dsn, "GRANT DELETE ON customers TO authenticated;")
+            assert granted.returncode == 0, granted.stderr
     r = _psql(world.dsn, _as("partner") + target)
     assert "cannot be changed from a signed-in session" not in r.stderr, r.stderr
     assert r.returncode == 0, r.stderr
