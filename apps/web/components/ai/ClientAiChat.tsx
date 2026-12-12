@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Send, Plus, Pencil, Trash2, Check, X, Sparkles } from "lucide-react";
+import { Pencil, Trash2, Check, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
 import { ReplyText } from "@/components/ai/ReplyText";
+import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, NewChatButton } from "@/components/ai/ChatLook";
 import { formatPaise } from "@/lib/services/formatting";
 import { fyRangeFor } from "@/lib/dates/periods";
 import { todayIstISO } from "@/lib/dates/format";
@@ -15,15 +16,12 @@ import { getCurrentFinancialYear } from "@/lib/workspace/ClientNavContext";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 
-const USER_BUBBLE = "bg-brand text-white";
-const AI_BUBBLE = "border border-ps-border bg-ps-bg text-ps-ink";
-
 /**
  * The AI inside a client's workspace (POST-A-677, the owner's design of 7-12-2026, IST). It reads this client's data only:
  * the outstanding work and the books' own totals for the year to date, which the server puts in the prompt. Its chats are
  * kept on the server, the person's own, named from their first question, with Rename and Delete; they survive a new chat,
  * another computer and a private window. The key figures beside the chat are the statements' own totals, read from the
- * server; nothing is added up here.
+ * server; nothing is added up here. It wears the general AI's look (`ChatLook`), so the two read as one product.
  */
 
 interface Conv { id: string; title: string; last_message_at?: string | null }
@@ -151,7 +149,7 @@ export function ClientAiChat({ clientId }: { clientId: string }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <aside aria-label="Your chats about this client" className="rounded-xl border border-ps-border bg-white p-3 shadow-sm lg:w-60 lg:shrink-0">
-        <Button type="button" onClick={startNew} disabled={sending} className="w-full justify-center gap-1.5 text-xs"><Plus size={13} /> New chat</Button>
+        <NewChatButton onClick={startNew} disabled={sending} />
         <div className="mt-3 space-y-1 max-lg:max-h-48 max-lg:overflow-y-auto">
           {listError ? <p className="px-1 text-xs text-state-problem">{listError}</p>
             : convs === null ? <LoadingRegion label="Reading your chats"><SkeletonText lines={3} /></LoadingRegion>
@@ -183,38 +181,29 @@ export function ClientAiChat({ clientId }: { clientId: string }) {
       </aside>
 
       <section aria-label="Chat" className="min-w-0 flex-1 rounded-xl border border-ps-border bg-white shadow-sm">
-        <div className="max-h-[60vh] min-h-[16rem] space-y-3 overflow-y-auto p-4">
+        <div className="max-h-[60vh] min-h-[16rem] overflow-y-auto px-4 py-4">
           {turns.length === 0 && !sending && (
-            <div className="py-8 text-center text-ps-hint">
-              <Sparkles size={20} className="mx-auto mb-2 text-brand" aria-hidden />
-              <p className="text-sm font-medium text-ps-ink">Ask about this client</p>
-              <p className="mt-1 text-xs">For example: what is the profit this year, what is still to be filed, who owes the most.</p>
-            </div>
+            <ChatEmpty title="Ask about this client"
+              text="For example: what is the profit this year, what is still to be filed, who owes the most." />
           )}
           {turns.map((t, i) => (
-            <div key={i} className={`flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
-              <div className={`max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${t.role === "user" ? USER_BUBBLE : AI_BUBBLE}`}>
+            <div key={i} className={`mb-4 flex ${t.role === "user" ? "justify-end" : "justify-start"}`}>
+              {t.role === "assistant" && <AiAvatar />}
+              <div className={`max-w-[85%] ${t.role === "user" ? BUBBLE_USER : BUBBLE_AI}`}>
                 {t.role === "assistant" ? <ReplyText text={t.content} /> : <span className="whitespace-pre-wrap">{t.content}</span>}
               </div>
             </div>
           ))}
-          {sending && <p className="text-xs text-ps-hint" role="status">PracticeSync AI is answering…</p>}
+          {sending && <AiTyping />}
           <div ref={endRef} />
         </div>
         <div className="border-t border-ps-border p-3">
           {error && <Callout tone="problem" className="mb-2">{error}</Callout>}
-          <AiDisclosure surface="assistant" className="mb-2" />
-          <p className="mb-2 text-3xs text-ps-hint">
-            Sent with your question: this client&apos;s outstanding work in each module and the books&apos; totals for the year to
-            date. No client name, document, ledger line, employee record, GSTIN or PAN is sent.
-          </p>
-          <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); send(); }}>
-            <textarea aria-label="Your question about this client" value={input} rows={2} maxLength={4000}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-              className="min-w-0 flex-1 resize-none rounded-lg border border-ps-border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand" />
-            <Button type="submit" disabled={sending || !input.trim()} aria-label="Ask" className="gap-1.5"><Send size={14} /> Ask</Button>
-          </form>
+          <ChatComposer value={input} onChange={setInput} onSend={send} disabled={sending}
+            label="Your question about this client" placeholder="Ask about this client…" />
+          <AiDisclosure surface="assistant" compact className="mt-2" details={
+            <>Sent with your question: this client&apos;s outstanding work in each module and the books&apos; totals for the year to
+            date. No client name, document, ledger line, employee record, GSTIN or PAN is sent.</>} />
         </div>
       </section>
 

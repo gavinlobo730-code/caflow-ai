@@ -69,3 +69,19 @@ test("an id is passed through, so the control it is about can describe itself by
 test("no surface renders an empty notice", () => {
   for (const s of SURFACES) assert.ok(text(render(s)).trim().length > 40, s);
 });
+
+test("compact, a chat screen shows its one line and a Details button, and not the whole sentence until it is opened", async () => {
+  const { AI_DISCLOSURE_SHORT } = await import("../../lib/ai/disclosure.ts");
+  for (const surface of ["copilot", "assistant"] as AiDisclosureSurface[]) {
+    const html = renderToStaticMarkup(React_.createElement(AiDisclosure as never, { surface, compact: true }));
+    assert.ok(text(html).includes(AI_DISCLOSURE_SHORT[surface]!), `${surface}: the one line is not shown`);
+    assert.match(html, /<button[^>]*aria-expanded="false"[^>]*>Details<\/button>/, `${surface}: no closed Details button`);
+    assert.ok(!text(html).includes(AI_DISCLOSURES[surface].sentence), `${surface}: the whole sentence shows before Details`);
+  }
+});
+
+test("a surface with no one line shows its whole sentence even when asked to be compact", () => {
+  const html = renderToStaticMarkup(React_.createElement(AiDisclosure as never, { surface: "invoice_extraction", compact: true }));
+  assert.ok(text(html).includes(AI_DISCLOSURES.invoice_extraction.sentence));
+  assert.doesNotMatch(html, /<button/);
+});

@@ -2,19 +2,18 @@
 
 import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
-  Send, Plus, Sparkles, ThumbsUp, ThumbsDown,
-  Users, Shield, Zap,
-  MessageSquare, Clock, Trash2, Pencil, Check, X,
+  Sparkles, ThumbsUp, ThumbsDown, Users, Shield, Zap, MessageSquare, Clock, Trash2, Pencil, Check, X,
 } from "lucide-react";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { BORDER, BRAND, BRAND_SURFACE } from "@/lib/design/tokens";
+import { BRAND } from "@/lib/design/tokens";
 import { formatDate } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReplyText } from "@/components/ai/ReplyText";
 import { Button } from "@/components/ui/button";
 import { AiDisclosure } from "@/components/ai/AiDisclosure";
+import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, NewChatButton } from "@/components/ai/ChatLook";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { MyTasksPanel, ProposedTaskChangeCard, type MyTask, type ProposedTaskChange } from "@/components/ai/MyTasks";
 import { failureSentence } from "@/lib/api/failureSentence";
@@ -116,18 +115,9 @@ function MessageBubble({ msg, onRate, clients, onTasksChanged }: {
   const isUser = msg.role === "user";
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"} mb-4`}>
-      {!isUser && (
-        <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 mr-2 mt-1"
-          style={{ backgroundColor: BRAND }}>
-          <Sparkles size={13} className="text-white" />
-        </div>
-      )}
+      {!isUser && <AiAvatar />}
       <div className={`max-w-[85%] ${isUser ? "order-first" : ""}`}>
-        <div className={`rounded-2xl px-4 py-3 text-sm leading-relaxed ${
-          isUser
-            ? "bg-brand text-white rounded-tr-sm"
-            : "bg-white border border-ps-border text-ps-ink rounded-tl-sm shadow-sm"
-        }`}>
+        <div className={isUser ? BUBBLE_USER : BUBBLE_AI}>
           {/* A reply's light markdown is drawn, so its bold marks never show as typed (POST-A-677). */}
           {isUser ? <span className="whitespace-pre-wrap">{msg.content}</span> : <ReplyText text={msg.content} />}
         </div>
@@ -435,14 +425,7 @@ export default function CopilotPage() {
         {/* Sidebar — conversation history */}
         <div className="w-64 bg-white border-r border-ps-border flex flex-col flex-shrink-0 max-sm:w-full max-sm:max-h-40 max-sm:border-r-0 max-sm:border-b">
           <div className="p-3 border-b border-ps-border">
-            <Button variant="plain" size="none" disabled={actionInFlight}
-              onClick={newConversation}
-              className="w-full flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-lg text-white transition-colors"
-              style={{ backgroundColor: BRAND }}
-            >
-              <Plus size={14} />
-              New Conversation
-            </Button>
+            <NewChatButton onClick={newConversation} disabled={actionInFlight} />
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {conversationsError ? (
@@ -536,16 +519,8 @@ export default function CopilotPage() {
               {/* Messages area */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 max-sm:px-4">
                 {messages.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center">
-                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
-                      style={{ backgroundColor: BRAND_SURFACE }}>
-                      <Sparkles size={28} style={{ color: BRAND }} />
-                    </div>
-                    <h2 className="text-lg font-semibold text-brand mb-1">Ask PracticeSync AI</h2>
-                    <p className="text-sm text-ps-label mb-6 max-w-sm">
-                      Ask about GST, TDS, income tax and company law, your firm&apos;s counts, or your own tasks. It reads no
-                      client&apos;s figures: a question about one client is answered inside that client.
-                    </p>
+                  <ChatEmpty title="Ask PracticeSync AI"
+                    text="Ask about GST, TDS, income tax and company law, your firm's counts, or your own tasks. It reads no client's figures: a question about one client is answered inside that client.">
                     <div className="grid grid-cols-2 gap-2 max-w-lg">
                       {suggestions.slice(0, 6).map((q: string, i: number) => (
                         <Button variant="plain" size="none" disabled={actionInFlight}
@@ -557,29 +532,14 @@ export default function CopilotPage() {
                         </Button>
                       ))}
                     </div>
-                  </div>
+                  </ChatEmpty>
                 ) : (
                   <div className="max-w-3xl mx-auto">
                     {messages.map((msg: Message) => (
                       <MessageBubble key={msg.id} msg={msg} clients={clients} onTasksChanged={() => { void loadMyTasks(); }}
                         onRate={(id, rating) => { void rateMessage(id, rating); }} />
                     ))}
-                    {sending && (
-                      <div className="flex justify-start mb-4">
-                        <div className="w-7 h-7 rounded-full flex items-center justify-center mr-2 flex-shrink-0"
-                          style={{ backgroundColor: BRAND }}>
-                          <Sparkles size={13} className="text-white" />
-                        </div>
-                        <div className="bg-white border border-ps-border rounded-2xl rounded-tl-sm px-4 py-3">
-                          <div className="flex gap-1">
-                            {[0,1,2].map(i => (
-                              <div key={i} className="w-2 h-2 rounded-full bg-brand-light animate-bounce"
-                                style={{ animationDelay: `${i * 150}ms` }} />
-                            ))}
-                          </div>
-                        </div>
-                      </div>
-                    )}
+                    {sending && <AiTyping />}
                     <div ref={messagesEndRef} />
                   </div>
                 )}
@@ -610,31 +570,13 @@ export default function CopilotPage() {
                     <button onClick={() => setChatError(null)} className="text-state-problem hover:text-ps-ink shrink-0">✕</button>
                   </div>
                 )}
-                <AiDisclosure surface="copilot" className="max-w-3xl mx-auto mb-2" />
-                <div className="max-w-3xl mx-auto flex items-end gap-3">
-                  <div className="flex-1 relative">
-                    <textarea aria-label="Your question for PracticeSync AI"
-                      value={input}
-                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setInput(e.target.value)}
-                      onKeyDown={(e: React.KeyboardEvent<HTMLTextAreaElement>) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); } }}
-                      placeholder="Ask about tax or your tasks…"
-                      rows={1}
-                      className="w-full px-4 py-3 text-sm border border-ps-border rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand-light leading-relaxed"
-                      style={{ minHeight: "48px", maxHeight: "140px" }}
-                    />
-                  </div>
-                  <Button variant="plain" size="none"
-                    aria-label="Send"
-                    onClick={() => sendMessage()}
-                    disabled={actionInFlight || !input.trim()}
-                    className="flex-shrink-0 w-11 h-11 rounded-xl flex items-center justify-center disabled:opacity-40 transition-all"
-                    style={{ backgroundColor: input.trim() ? BRAND : BORDER }}
-                  >
-                    <Send size={15} className={input.trim() ? "text-white" : "text-ps-hint"} />
-                  </Button>
+                <div className="max-w-3xl mx-auto">
+                  <ChatComposer value={input} onChange={setInput} onSend={() => sendMessage()} disabled={actionInFlight}
+                    label="Your question for PracticeSync AI" placeholder="Ask about tax or your tasks…" />
+                  <AiDisclosure surface="copilot" compact className="mt-2" />
                 </div>
-                <p className="text-center text-3xs text-ps-disabled mt-2">
-                  AI responses are advisory — always verify with source documents. Never auto-submit to government portals.
+                <p className="text-center text-3xs text-ps-hint mt-1">
+                  Check an answer against the source before you rely on it.
                 </p>
               </div>
           </>

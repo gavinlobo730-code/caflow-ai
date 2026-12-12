@@ -28,6 +28,14 @@ CLIENTS = [{"id": "c1", "client_name": "Demo Fabrication Works Private Limited"}
     ("How many returns are overdue across the firm?", []),
     ("Is AB late?", []),                                     # a two-letter name is never looked for
     ("Sharma Tradersx", []),                                 # whole words only
+    # A name typed short or with a plural (12-12-2026, IST): the owner asked "what is the profit of the demo fabrications this
+    # month" and the check missed it, so the model answered with a table of blanks.
+    ("Okay what is the profit of the demo fabrications this momth", ["c1"]),
+    ("profit of Demo Fabrication Works", ["c1"]),
+    ("Demo Fabrication's receivables", ["c1"]),
+    ("what does sharma owe", []),                            # one word left after the trade word is never matched alone
+    ("is the demo working", []),                             # one word of a longer name is not the name
+    ("fabrication rules under GST", []),
 ])
 def test_which_questions_name_a_client(question, ids):
     assert [c["id"] for c in clients_named(question, CLIENTS)] == ids
@@ -94,3 +102,13 @@ def test_every_screen_a_link_names_exists():
     app = pathlib.Path(__file__).resolve().parents[2] / "web" / "app"
     for _, href, _ in FIRM_SCREENS:
         assert (app / href.strip("/") / "page.tsx").is_file(), href
+
+
+def test_the_firm_copilot_is_told_it_has_no_clients_books_and_how_to_read_this_month():
+    """The owner's question of 12-12-2026 (IST) reached the model under a short name, and the reply was a table of blank figures
+    "to be pulled from the client's sales ledger", for April when it was December. The brief now says it holds no client's
+    figures, must not draw a template of blanks, and reads "this month" from the DATE line."""
+    prompt = svc._system_prompt()
+    assert "You hold no single client's books" in prompt
+    assert "Never draw a table, layout or template of blank or" in prompt
+    assert '"this month"' in prompt and "DATE line" in prompt

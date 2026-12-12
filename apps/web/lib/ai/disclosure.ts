@@ -59,6 +59,16 @@ export interface AiDisclosureEntry {
   sentence: string;
 }
 
+/** The one line a chat screen shows under its box (the owner's request of 12-12-2026, IST: the full notice was too long to read
+ *  every time). It still says, before the click, that the question leaves India and what the service's terms say, word for word,
+ *  and the full sentence is one tap away under Details. Only the two chat screens, which a CA uses all day, use it; a screen that
+ *  sends a document keeps its full sentence in view. Kept apart from AI_DISCLOSURES so each entry there stays the shape the
+ *  Python guard reads. */
+export const AI_DISCLOSURE_SHORT: Partial<Record<AiDisclosureSurface, string>> = {
+  copilot: "Sent to an AI service outside India that does not store what it is sent; client names, PANs and GSTINs are replaced first.",
+  assistant: "Sent to an AI service outside India that does not store what it is sent, with this client's totals for the year; PANs and GSTINs are replaced first.",
+};
+
 export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
   // routers/document_intelligence_v1.py: a PDF with a text layer is read by Groq as text;
   // a photo, or a PDF with no text layer (up to three pages), is read by Google Gemini as images.
