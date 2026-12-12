@@ -12,6 +12,7 @@ import {
   AI_DISCLOSURES,
   AI_PROVIDER_NAMES,
   PROVIDER_TERMS,
+  type AiDisclosureSurface,
   type AiProvider,
 } from "./disclosure.ts";
 
