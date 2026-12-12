@@ -346,6 +346,8 @@ export interface EmployeeTaxDeclaration {
   fy: string;
   declaration: EmployeeDeclarationHead | null;
   items: EmployeeDeclarationLine[];
+  /** The statement's name for the year, the server's: Form 12BB to 2025-26, Form 124 from 2026-27 (POST-A-629). */
+  form_name?: string;
 }
 
 /** The body of `PUT /api/portal/employee/tax-declaration`: what the employee states, and nothing the CA verifies. */

@@ -286,13 +286,15 @@ def _declaration_view(db, employee: dict, fy: str) -> dict:
                      "other_income_declared_paise, house_property_loss_declared_paise, proofs_verified")
              .eq("employee_id", employee["employee_id"]).eq("firm_id", employee["firm_id"])
              .eq("fy", fy).limit(1).execute().data) or []
+    # The statement's name for this year (Form 12BB to 2025-26, Form 124 from 2026-27), the server's (POST-A-629 (e)).
+    form_name, form_rule = decl_domain.declaration_form(fy)
     if not heads:
-        return {"fy": fy, "declaration": None, "items": []}
+        return {"fy": fy, "declaration": None, "items": [], "form_name": form_name, "form_rule": form_rule}
     items = (privileged_for(db).table("payroll_it_declaration_items")
              .select("id, section, label, amount_declared_paise, amount_verified_paise, status")
              .eq("declaration_id", heads[0]["id"]).eq("firm_id", employee["firm_id"]).execute().data) or []
     items.sort(key=lambda i: str(i.get("section") or ""))
-    return {"fy": fy, "declaration": heads[0], "items": items}
+    return {"fy": fy, "declaration": heads[0], "items": items, "form_name": form_name, "form_rule": form_rule}
 
 
 @router.get("/tax-declaration")

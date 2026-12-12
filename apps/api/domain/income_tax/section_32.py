@@ -369,3 +369,4 @@ def compute(blocks: Sequence[Block], *, fy_end: date) -> Section32Result:
         short_term_capital_gain_paise=sum(r.short_term_capital_gain_paise for r in results),
         gaps=tuple(g for r in results for g in r.gaps),
     )
+

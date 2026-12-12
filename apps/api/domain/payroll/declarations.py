@@ -154,6 +154,21 @@ class DeclarationItem:
         return max(self.amount_declared_paise, self.amount_verified_paise)
 
 
+#: THE STATEMENT'S NAME CHANGED WITH THE ACT (POST-A-629 (e)). Up to FY 2025-26 it is Form 12BB under Rule 26C of the
+#: Income-tax Rules 1962; from tax year 2026-27 it is Form 124, "Statement showing particulars of claims by an employee for
+#: deduction of tax under section 392(5)(b)" [See rule 205] of the Income-tax Rules 2026, read 12-12-2026 in
+#: docs/compliance/sources/income-tax/income-tax-rules-2026-form-124.txt, whose note 3 keeps the landlord's PAN for a
+#: year's rent above one lakh rupees. Named by the year, never by today's date, so a 2025-26 declaration keeps its form.
+FORM_124_FROM_FY = "2026-27"
+
+
+def declaration_form(fy: Optional[str]) -> tuple[str, str]:
+    """(the statement's name, the rule that prescribes it) for the declaration's own year."""
+    if fy and fy >= FORM_124_FROM_FY:
+        return "Form 124", "rule 205 of the Income-tax Rules 2026"
+    return "Form 12BB", "Rule 26C"
+
+
 @dataclass
 class Declaration:
     """One employee's §192 declaration for one financial year."""
@@ -254,14 +269,15 @@ def validate(decl: Declaration) -> list[str]:
                 f"less than was claimed, never more — raise the declaration first."
             )
 
-    # Rule 26C: landlord's PAN once the year's rent passes ₹1,00,000.
+    # Rule 26C (Form 12BB), and note 3 of Form 124 from tax year 2026-27: landlord's PAN once the year's rent passes ₹1,00,000.
+    form, rule = declaration_form(decl.fy)
     rent = max(decl.rent_paid_declared_paise, decl.rent_paid_verified_paise)
     if rent > LANDLORD_PAN_RENT_THRESHOLD_PAISE:
         pan = decl.landlord_pan.strip().upper()
         if not pan:
             problems.append(
-                f"Rent of {rupee_text(rent)} exceeds ₹1,00,000, so Rule 26C requires "
-                f"the landlord's PAN in Form 12BB before the §10(13A) exemption can "
+                f"Rent of {rupee_text(rent)} exceeds ₹1,00,000, so {rule} requires "
+                f"the landlord's PAN in {form} before the §10(13A) exemption can "
                 f"be allowed."
             )
         elif not PAN_RE.match(pan):
@@ -269,7 +285,7 @@ def validate(decl: Declaration) -> list[str]:
                 f"Landlord PAN {pan!r} is not a valid PAN (AAAAA9999A)."
             )
     if rent > 0 and not decl.landlord_name.strip():
-        problems.append("Form 12BB needs the landlord's name against the rent claimed.")
+        problems.append(f"{form} needs the landlord's name against the rent claimed.")
 
     # Rule 26C: the lender's PAN is required for §24(b), with no threshold.
     interest = max(decl.home_loan_interest_declared_paise,
@@ -278,7 +294,7 @@ def validate(decl: Declaration) -> list[str]:
         pan = decl.lender_pan.strip().upper()
         if not pan:
             problems.append(
-                "Form 12BB requires the lender's PAN against interest claimed under "
+                f"{form} requires the lender's PAN against interest claimed under "
                 "§24(b). Unlike the landlord's, this one has no rent threshold — it "
                 "is required whenever the claim is made."
             )

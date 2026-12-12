@@ -467,7 +467,23 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
   clientId: string; fy: string; itrRows: ItrRow[]; onClose: () => void; onSaved: () => void;
 }) {
   const [blockKey, setBlockKey] = useState("");
-  const [rate, setRate] = useState("15");
+  // No rate is assumed (POST-A-634): the CA types it, or picks an Appendix I block below, which fills it to be confirmed.
+  const [rate, setRate] = useState("");
+  const [appendix, setAppendix] = useState<{ item: string; block: string; rate_percent: number }[] | null>(null);
+  const [appendixFailed, setAppendixFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    request<ApiEnvelope>("/api/income-tax/section-32/appendix-i")
+      .then((j) => {
+        const blocks = (j?.success ? (j.data as { blocks?: unknown })?.blocks : null);
+        if (live) {
+          if (Array.isArray(blocks)) setAppendix(blocks as { item: string; block: string; rate_percent: number }[]);
+          else setAppendixFailed(true);
+        }
+      })
+      .catch(() => { if (live) setAppendixFailed(true); }); // said beside the choice; the block can still be typed
+    return () => { live = false; };
+  }, []);
   const [openingRs, setOpeningRs] = useState("");
   const [assetsRemain, setAssetsRemain] = useState<"yes" | "no" | "unknown">("yes");
   const [notes, setNotes] = useState("");
@@ -485,7 +501,7 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
       return;
     }
     const ratePercent = Number(rate);
-    if (!Number.isInteger(ratePercent) || ratePercent < 0 || ratePercent > 100) {
+    if (!rate.trim() || !Number.isInteger(ratePercent) || ratePercent < 0 || ratePercent > 100) {
       setError("The rate is a whole per cent from Appendix I — 15 for plant and machinery, 40 for computers.");
       return;
     }
@@ -524,6 +540,22 @@ function AddBlockDialog({ clientId, fy, itrRows, onClose, onSaved }: {
         <button disabled={saving} onClick={onClose} className="text-xs px-4 py-2 border border-ps-border rounded-lg hover:bg-ps-bg disabled:opacity-50">Cancel</button>
         <Button size="sm" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save block"}</Button>
       </>}>
+
+        <label className="block text-xs font-medium text-ps-label">
+          From Appendix I (optional)
+          <select className={input} value="" disabled={!appendix}
+                  onChange={e => {
+                    const b = appendix?.[Number(e.target.value)];
+                    if (b) { setBlockKey(`${b.block} ${b.rate_percent}%`); setRate(String(b.rate_percent)); }
+                  }}>
+            <option value="">{appendix ? "Choose a block to fill the name and rate" : appendixFailed ? "The list could not be read; type the block" : "Loading the list…"}</option>
+            {(appendix ?? []).map((b, i) => <option key={b.item} value={i}>{b.item}: {b.block} ({b.rate_percent}%)</option>)}
+          </select>
+          <span className="block text-3xs text-ps-hint mt-1">
+            Fills the two boxes below for you to confirm. Which block an asset belongs to is your decision; a block the list
+            does not show is typed.
+          </span>
+        </label>
 
         <label className="block text-xs font-medium text-ps-label">
           Block

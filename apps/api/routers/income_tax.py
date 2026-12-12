@@ -2453,6 +2453,14 @@ def set_section_32_block_row(
     return api_response(True, (out.data or [{"block_key": req.block_key, "itr_schedule_row": req.itr_schedule_row}])[0])
 
 
+@router.get("/section-32/appendix-i")
+def section_32_appendix_i(current_user: dict = Depends(rbac("income_tax", "read"))):
+    """Appendix I's common blocks with their item and rate (POST-A-634), offered to the block register as a choice that
+    fills a new block's name and rate, which the CA confirms. Nothing is applied from it, and no client is read."""
+    from domain.income_tax import appendix_i
+    return api_response(True, {"source": appendix_i.APPENDIX_I_SOURCE, "blocks": list(appendix_i.APPENDIX_I_BLOCKS)})
+
+
 @router.get("/section-32/itr-rows")
 def section_32_itr_rows(
     current_user: dict = Depends(rbac("income_tax", "read")),

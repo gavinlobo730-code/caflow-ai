@@ -107,7 +107,10 @@ def _seed_declaration(db, *, employee=ME, firm=FIRM, client=CLIENT, verified=Fal
 def test_with_nothing_filed_the_read_says_so(world):
     client, _ = world
     r = client.get("/api/portal/employee/tax-declaration", params={"financial_year": FY})
-    assert r.status_code == 200 and r.json()["data"] == {"fy": FY, "declaration": None, "items": []}
+    from domain.payroll.declarations import declaration_form
+    form_name, form_rule = declaration_form(FY)
+    assert r.status_code == 200 and r.json()["data"] == {"fy": FY, "declaration": None, "items": [],
+                                                         "form_name": form_name, "form_rule": form_rule}
 
 
 def test_the_read_is_the_callers_own_declaration_and_its_lines_in_the_columns_the_form_shows(world):
