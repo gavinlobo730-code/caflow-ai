@@ -26,7 +26,7 @@ import { openTdsDeductionForm } from "../flows.mjs";
 export const group = "typed-deductions-named";
 
 /** services/tds_return_service.EXCLUDED_TYPED_REASON. */
-const TYPED_REASON = "Their register rows are recorded for another statement, so they are not in this one's totals. Key them on the statement they are recorded for, or correct the register row if they belong on this one.";
+const TYPED_REASON = "Their register rows are recorded for another statement, so they are not in this one's totals. One recorded for the non-resident statement is carried by that statement built from the books; key any other on the statement it is recorded for, or correct the register row if it belongs on this one.";
 
 const ROW_ONE = { id: "t1", deductee_name: "Acme Services", deductee_pan: "AAACA1234A", section: "194J", section_1961: "194J", transaction_date: "2025-10-12", payment_amount_paise: 10000000, tds_paise: 1000000 };
 const ROW_TWO = { id: "t2", deductee_name: "Late Co", deductee_pan: null, section: "393(1)", section_1961: "194H", transaction_date: "2025-12-05", payment_amount_paise: 4000000, tds_paise: 80000 };

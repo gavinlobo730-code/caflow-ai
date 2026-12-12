@@ -597,13 +597,16 @@ def test_the_read_is_scoped_to_the_firm_and_the_client_and_pages():
     assert '.gte("transaction_date", start).lte("transaction_date", end)' in src
 
 
-def test_only_the_26q_builder_carries_the_key():
+def test_only_the_26q_builder_names_the_typed_rows_it_leaves_out():
+    """`excluded_typed` is the 26Q's; `typed_on_statement` is the 26Q's and, since POST-B-135, the 27Q's too; the 24Q carries neither."""
     import inspect
     from services import tds_return_service as m
+    assert "excluded_typed" in inspect.getsource(m.tds_26q_from_books)
+    assert "excluded_typed" not in inspect.getsource(m.tds_27q_from_books)
     for key in ("excluded_typed", "typed_on_statement"):
-        assert key in inspect.getsource(m.tds_26q_from_books)
-        assert key not in inspect.getsource(m.tds_27q_from_books)
         assert key not in inspect.getsource(m.tds_24q_from_books)
+    for fn in (m.tds_26q_from_books, m.tds_27q_from_books):
+        assert "typed_on_statement" in inspect.getsource(fn)
 
 
 # ── the browser drive speaks the server's sentences ──────────────────────────

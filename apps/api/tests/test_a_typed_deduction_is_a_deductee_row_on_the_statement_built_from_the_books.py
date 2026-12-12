@@ -15,9 +15,11 @@ WHAT IS HELD HERE
     * the statement's totals hold the typed tax, and the tie-out with the TDS Payable account compares the documents' tax alone (`books_paise`), with the typed tax
       beside it (`typed_paise`), because no journal stands behind a typed deduction;
     * a row naming a supplier now recorded as non-resident, and a row recorded for another statement, are named with the typed deductions left out and not
-      carried; the first is NOT put in the non-resident note, which sends the CA to the 27Q built from the books, because that statement does not carry it;
+      carried; the first is NOT put in the non-resident note (which is about bills and advances), and since POST-B-135 the 27Q built from the books carries it,
+      and the sentence says so;
     * a typed row that may be a document already on the statement is named, never dropped; the note says which rows name no supplier;
-    * a 2025-Act statement carries the row's payment code (or names why not), and 27Q and 24Q carry no typed rows.
+    * a 2025-Act statement carries the row's payment code (or names why not); the 27Q carries the typed rows of non-residents and those recorded for it
+      (POST-B-135), with their tax outside its tie-out and a sentence about the three tax columns, and the 24Q carries none.
 """
 from __future__ import annotations
 
@@ -165,10 +167,9 @@ def test_a_quarter_with_no_typed_row_reports_a_typed_tax_of_nothing():
 
 # ── what is not carried, and what is named ───────────────────────────────────
 
-def test_a_typed_row_naming_a_non_resident_supplier_is_left_out_with_the_typed_deductions_and_not_sent_to_the_27q():
-    """The non-resident note says "Build 27Q for the same quarter to file them", and the 27Q built from the books reads bills and advances only, so a typed row
-    put there was on neither statement while the screen said it would be on 27Q (the review of POST-A-078). It is named with the typed deductions left out, in a
-    sentence that says the 27Q built from the books does not carry it."""
+def test_a_typed_row_naming_a_non_resident_supplier_is_left_off_the_26q_and_carried_by_the_27q():
+    """It was on neither statement while the screen said it belonged on 27Q (the review of POST-A-078); since POST-B-135 the 27Q built from the books carries it,
+    and the 26Q's sentence says so."""
     db = FakeDB()
     _vendor(db, "v-nr", name="Overseas Co", pan=None, status="non_resident")
     db.seed("tds_deductions", _typed("t1", vendor="v-nr"))
@@ -178,15 +179,19 @@ def test_a_typed_row_naming_a_non_resident_supplier_is_left_out_with_the_typed_d
     left = out["excluded_typed"]
     assert left["count"] == 1 and left["tds_paise"] == 10_000_00 and [d["id"] for d in left["deductions"]] == ["t1"]
     assert left["reason"].startswith("The supplier it names is now recorded as non-resident, so it belongs on Form 27Q under Rule 31A(4)(b)")
-    assert "built from the books carries purchase bills and advances only" in left["reason"]
-    assert "from the TDS register" in left["reason"] and "correct the supplier's record" in left["reason"]
+    assert "the Form 27Q built from the books carries it" in left["reason"]
+    assert "Correct the supplier's record" in left["reason"]
     assert "another statement" not in left["reason"]
     assert out["reconciliation"]["typed_paise"] == 0
-    # THE PREMISE OF THE SENTENCE, held: the 27Q built from the books for the same quarter does not carry the typed row. If it ever does, the row belongs in the
-    # non-resident note and this sentence is wrong.
-    from services.tds_return_service import tds_27q_from_books
+    # THE PREMISE OF THE SENTENCE, held: the 27Q built from the books for the same quarter carries the typed row, its tax outside the tie-out.
+    from services.tds_return_service import TYPED_NON_RESIDENT_SPLIT, tds_27q_from_books
     q27 = tds_27q_from_books(db, FIRM, CLIENT, "2025-26", "Q3", "MUMP12345A", "Client Pvt Ltd", "AAACC1111C", "Mumbai")
-    assert q27["deductee_count"] == 0
+    assert q27["deductee_count"] == 1 and q27["typed_on_statement"] == {"count": 1, "tds_paise": 10_000_00, "ids": ["t1"]}
+    row = q27["deductees"][0]
+    assert (row["deductee_name"], row["tds_deducted_paise"], row["surcharge_paise"], row["cess_paise"]) == ("Overseas Co", 10_000_00, 0, 0)
+    assert q27["reconciliation"]["typed_paise"] == 10_000_00 and q27["reconciliation"]["books_paise"] == 0
+    assert TYPED_NON_RESIDENT_SPLIT in q27["statutory_gaps"]
+    assert q27["source"] == "posted_purchase_bills_and_advances_and_typed_deductions"
 
 
 def test_a_bill_of_a_non_resident_supplier_still_goes_to_the_non_resident_note():
@@ -337,12 +342,24 @@ def test_a_1961_act_statement_asks_a_typed_row_for_no_code():
 
 # ── the other builders, and the read ─────────────────────────────────────────
 
-def test_the_27q_and_24q_builders_carry_no_typed_rows():
+def test_the_24q_builder_carries_no_typed_rows_and_the_27q_only_those_it_should():
     import inspect
     from services import tds_return_service as m
-    for fn in (m.tds_27q_from_books, m.tds_24q_from_books):
-        src = inspect.getsource(fn)
-        assert "typed_on_statement" not in src and "_typed_deductions_in_quarter" not in src
+    src = inspect.getsource(m.tds_24q_from_books)
+    assert "typed_on_statement" not in src and "_typed_deductions_in_quarter" not in src
+    assert "_typed_for_the_non_resident_statement" in inspect.getsource(m.tds_27q_from_books)
+
+
+def test_the_27q_carries_a_row_recorded_for_it_and_leaves_a_resident_supplier_and_a_row_with_no_supplier_to_the_26q():
+    from services.tds_return_service import tds_27q_from_books
+    db = FakeDB()
+    _vendor(db, "v-res", name="Local Co", status="resident")
+    db.seed("tds_deductions", _typed("t1", return_type="27Q", name="Recorded for 27Q", pan=None))
+    db.seed("tds_deductions", _typed("t2", vendor="v-res", day="2025-11-01"))
+    db.seed("tds_deductions", _typed("t3", day="2025-11-02"))
+    q27 = tds_27q_from_books(db, FIRM, CLIENT, "2025-26", "Q3", "MUMP12345A", "Client Pvt Ltd", "AAACC1111C", "Mumbai")
+    assert q27["typed_on_statement"]["ids"] == ["t1"]
+    assert q27["deductees"][0]["deductee_name"] == "Recorded for 27Q" and q27["deductees"][0]["deductee_pan"] == "PANNOTAVBL"
 
 
 def test_the_typed_read_asks_for_everything_the_row_is_built_from():

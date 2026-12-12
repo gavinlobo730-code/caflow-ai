@@ -244,8 +244,9 @@ def _typed_deductions_in_quarter(db, firm_id: str, client_id: str, start: str, e
 #: and that they are not on the statement. Since POST-A-078 carried the typed rows, this is the sentence for the ones whose register row names another statement;
 #: a typed row whose supplier is now recorded as non-resident is left out too, and `_excluded_typed_reason` words that one.
 EXCLUDED_TYPED_REASON = (
-    "Their register rows are recorded for another statement, so they are not in this one's totals. Key them on the statement they are "
-    "recorded for, or correct the register row if they belong on this one."
+    "Their register rows are recorded for another statement, so they are not in this one's totals. One recorded for the non-resident "
+    "statement is carried by that statement built from the books; key any other on the statement it is recorded for, or correct the "
+    "register row if it belongs on this one."
 )
 
 #: The sentence the two return screens show after the count and the tax of the typed deductions the statement CARRIES (POST-A-078). The lead, from the count and
@@ -263,15 +264,14 @@ def _excluded_typed_reason(other_statement: list[dict], non_resident: list[dict]
     THE SECOND IS NOT THE NON-RESIDENT NOTE'S (the review of POST-A-078). That note tells the CA to build the 27Q for the same quarter, and `tds_27q_from_books`
     reads purchase bills and advances only, so a typed row moved there would be on neither statement while the screen said it was on the other. This says so: the
     payment belongs on the non-resident statement under Rule 31A(4)(b), the one built from the books does not carry it, and the CA keys it there from the register
-    or corrects the supplier's record."""
+    or corrects the supplier's record. Since POST-B-135 that statement carries such a row (`_typed_for_the_non_resident_statement`), and the sentence says so."""
     if not non_resident:
         return EXCLUDED_TYPED_REASON
     form = _vocabulary.statement_form(_vocabulary.NON_RESIDENT, fy_label=fy)
     one = len(non_resident) == 1
     tail = (
-        f" now recorded as non-resident, so {'it belongs' if one else 'they belong'} on Form {form} under Rule 31A(4)(b) and not on this statement, and the "
-        f"Form {form} built from the books carries purchase bills and advances only, not deductions typed on the TDS screen. Key {'it' if one else 'them'} on "
-        f"Form {form} from the TDS register, or correct the supplier's record where the supplier is a resident.")
+        f" now recorded as non-resident, so {'it belongs' if one else 'they belong'} on Form {form} under Rule 31A(4)(b) and not on this statement; the "
+        f"Form {form} built from the books carries {'it' if one else 'them'} (POST-B-135). Correct the supplier's record where the supplier is a resident.")
     if not other_statement:
         return ("The supplier it names is" if one else "The suppliers they name are") + tail
     alone = len(other_statement) == 1
@@ -286,6 +286,28 @@ def _on_this_statement(row: dict) -> bool:
     """Whether a typed row belongs on the 26Q: its `return_type` is the register's routing key (migration 037, '26Q' by default, and the typed door never sets
     another), so a row recorded for another statement is left to it and named, never carried here."""
     return (str(row.get("return_type") or "").strip() or FORM_26Q) == FORM_26Q
+
+
+#: The 27Q's sentence when it carries typed rows (POST-B-135): a typed row stores one figure for the tax withheld, and the statement has three columns.
+TYPED_NON_RESIDENT_SPLIT = (
+    "Deductions typed on the TDS screen for a non-resident record one figure for the tax withheld, so the statement shows it as tax with no "
+    "surcharge or cess; where the payment carried either, split it on the statement as keyed. Nothing records which journal, if any, carries "
+    "a typed deduction, so its tax is outside the tie-out with the TDS Payable account."
+)
+
+
+def _typed_for_the_non_resident_statement(typed_rows: list[dict], vendors: dict[str, dict]) -> list[dict]:
+    """The typed rows the 27Q carries (POST-B-135): those recorded for it (`return_type` 27Q), and those still routed to the 26Q whose supplier is now recorded
+    as non-resident, which the 26Q leaves out and names (`_excluded_typed_reason`). A row that names no supplier is not here: its payee's residence is not
+    recorded, and the 26Q carries it as a payment to a resident and says so."""
+    out = []
+    for r in typed_rows:
+        routed = str(r.get("return_type") or "").strip() or FORM_26Q
+        if routed == "27Q":
+            out.append(r)
+        elif routed == FORM_26Q and is_non_resident((vendors.get(r.get("vendor_id")) or {}).get("residential_status")):
+            out.append(r)
+    return out
 
 
 def _typed_rate_bps(rate_pct) -> int:
@@ -976,17 +998,22 @@ def tds_27q_from_books(
     """
     start, end, due_date = quarter_dates(fy, quarter)
 
+    typed_rows = _typed_deductions_in_quarter(db, firm_id, client_id, start, end)
     events = (
         [_as_deduction_event(b, kind="bill")
          for b in _posted_vendor_tds_bills_including_nil_195(db, firm_id, client_id, start, end)]
         + [_as_deduction_event(p, kind="advance")
            for p in _withholding_advances(db, firm_id, client_id, start, end)]
     )
-    vendors = _vendors_by_id(db, firm_id, {e["vendor_id"] for e in events if e.get("vendor_id")})
+    vendors = _vendors_by_id(db, firm_id, ({e["vendor_id"] for e in events if e.get("vendor_id")}
+                                           | {r["vendor_id"] for r in typed_rows if r.get("vendor_id")}))
     events = [
         e for e in events
         if is_non_resident((vendors.get(e.get("vendor_id")) or {}).get("residential_status"))
     ]
+    # POST-B-135: the deductions typed on the TDS screen that belong here (`_typed_for_the_non_resident_statement`), the ones the 26Q leaves out and names.
+    typed_events = [_as_deduction_event(r, kind="typed") for r in _typed_for_the_non_resident_statement(typed_rows, vendors)]
+    events = events + typed_events
 
     # §192 is salary and belongs on 24Q whoever the employee is; everything else
     # recorded for this quarter is available to this return. Excluded by section
@@ -1012,8 +1039,9 @@ def tds_27q_from_books(
             reason = (f"Nil withheld under section {e['section'] or '195'} — basis "
                       f"'{e.get('basis') or 'not recorded'}'.")
         deductees.append(TDS27QDeducteeRecord(
-            deductee_name=vendor.get("name") or "Unknown Vendor",
-            deductee_pan=(vendor.get("pan") or "PANNOTAVBL").strip().upper() or "PANNOTAVBL",
+            # A typed row names its payee itself; the supplier's record, where it names one, is preferred, as on the 26Q.
+            deductee_name=vendor.get("name") or e.get("deductee_name") or "Unknown Vendor",
+            deductee_pan=(vendor.get("pan") or e.get("deductee_pan") or "PANNOTAVBL").strip().upper() or "PANNOTAVBL",
             section=e["section"],
             # The NATURE of the income, which is what §115A and Part II rate on
             # — not the kind of work, which is what the resident series asks.
@@ -1056,7 +1084,9 @@ def tds_27q_from_books(
     tds_payable_id = _find_account_by_exact_name(db, firm_id, client_id, "TDS Payable")
     journal_ids = [e["journal_entry_id"] for e in events if e.get("journal_entry_id")]
     gl_paise = _gl_movement_for_entries(db, firm_id, client_id, tds_payable_id, journal_ids)
-    books_paise = payload.total_tds_deducted_paise
+    # The typed rows' tax is outside the tie-out, as on the 26Q: nothing records which journal, if any, carries a deduction typed on the TDS screen.
+    typed_paise = sum(e["tds_paise"] for e in typed_events)
+    books_paise = payload.total_tds_deducted_paise - typed_paise
     # A NIL REMITTANCE MOVES NO LEDGER, so a quarter of nothing but nils
     # reconciles at zero against zero and that is correct, not a coincidence.
     matched = tds_payable_id is not None and books_paise == gl_paise
@@ -1069,8 +1099,9 @@ def tds_27q_from_books(
         "act": _vocabulary.vocabulary_for(fy).act_name,
         "statutory_gaps": ([g.note for g in _vocabulary.vocabulary_for(fy).gaps()]
                            + _pay_notes + _sec_gaps
-                           + _credit_moved_gaps(db, firm_id, events, mapping)),
-        "source": "posted_purchase_bills_and_advances",
+                           + _credit_moved_gaps(db, firm_id, events, mapping)
+                           + ([TYPED_NON_RESIDENT_SPLIT] if typed_events else [])),
+        "source": "posted_purchase_bills_and_advances_and_typed_deductions",
         "tan": payload.tan,
         "deductor_name": payload.deductor_name,
         "deductor_pan": payload.deductor_pan,
@@ -1119,7 +1150,10 @@ def tds_27q_from_books(
             "account_found": tds_payable_id is not None,
             "matched": matched,
             "journal_entry_count": len(set(journal_ids)),
+            "typed_paise": typed_paise,
         },
+        "typed_on_statement": {"count": len(typed_events), "tds_paise": typed_paise,
+                               "ids": [e["id"] for e in typed_events]},
     }
     result["keying_sheet"] = _keying_sheet.build(result)
     return result
