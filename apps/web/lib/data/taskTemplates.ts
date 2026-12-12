@@ -51,13 +51,14 @@ export async function createTaskTemplate(payload: {
   return resp.data.template;
 }
 
+/** An edit: a field left out is kept; `null` takes away an optional default that was on file (the description, the estimate, the default role; POST-A-399). */
 export async function updateTaskTemplate(id: string, payload: Partial<{
   name: string;
-  description: string;
+  description: string | null;
   default_priority: string;
-  estimated_hours: number;
+  estimated_hours: number | null;
   tags: string[];
-  default_assignee_role: string;
+  default_assignee_role: string | null;
 }>): Promise<TaskTemplate> {
   const resp = await apiFetch<{ template: TaskTemplate }>(`/api/task-templates/${id}`, {
     method: "PUT",

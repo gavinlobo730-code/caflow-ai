@@ -278,6 +278,13 @@ EMPLOYEE_IDENTIFIERS = {"pan": "PAN", "uan": "UAN", "esi_number": "ESI number", 
                         "bank_ifsc": "IFSC"}
 EMPLOYEE_IDENTIFIER_WHY = ("The salary TDS statement, the PF and ESI returns and the salary payment read it, so an employee who has none any more is "
                            "recorded as left or corrected, not left blank.")
+#: Two more facts an edit corrects and does not remove (POST-A-399, 12-12-2026), each with its own reason because different things read them: the
+#: employee form used to send an emptied code or date of birth as nothing, so the stored one stayed while the form said it was saved.
+EMPLOYEE_KEPT_FACTS = {
+    "employee_code": ("employee code", "The bulk import matches an employee on it, so a mistaken one is corrected, not left blank."),
+    "date_of_birth": ("date of birth", "The salary tax worked out under the old regime reads it to tell a senior citizen, so a mistaken one is "
+                                       "corrected, not left blank."),
+}
 
 
 class EmployeeUpdateIn(BaseModel):

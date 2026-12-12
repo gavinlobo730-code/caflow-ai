@@ -19,7 +19,7 @@ import logging
 
 from models.common import api_response
 from models.clearable import patch_dict, removed_identifier_problem
-from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn,
+from models.payroll import (EMPLOYEE_IDENTIFIER_WHY, EMPLOYEE_IDENTIFIERS, EMPLOYEE_KEPT_FACTS, EmployeeIn, EmployeeUpdateIn, SalaryStructureIn, PayrollRunIn,
                            RunStatusIn, PayrollDisburseIn, DeclarationIn, DeclarationVerifyIn,
                            StatutoryIdentityIn, PTRegistrationIn,
                            AttendanceIn, LeaveBalanceIn, PayrollSettingsIn, PTSlabSetIn,
@@ -2479,10 +2479,14 @@ def update_employee(
         return api_response(True, update)
     # An identifier emptied over a stored one is refused in a sentence rather than kept while the screen says "saved". The row is read only when
     # the request sent one of them empty.
-    if any(k in data.model_fields_set and not str(getattr(data, k) or "").strip() for k in EMPLOYEE_IDENTIFIERS):
-        held = (db.table("payroll_employees").select(", ".join(EMPLOYEE_IDENTIFIERS))
+    # The employee code and the date of birth are corrected and not removed the same way, each with its own reason (EMPLOYEE_KEPT_FACTS).
+    kept = (*EMPLOYEE_IDENTIFIERS, *EMPLOYEE_KEPT_FACTS)
+    if any(k in data.model_fields_set and not str(getattr(data, k) or "").strip() for k in kept):
+        held = (db.table("payroll_employees").select(", ".join(kept))
                 .eq("id", employee_id).eq("firm_id", current_user["firm_id"]).maybe_single().execute().data) or {}
         removed = removed_identifier_problem(data, held, EMPLOYEE_IDENTIFIERS, why=EMPLOYEE_IDENTIFIER_WHY)
+        for field, (label, why) in EMPLOYEE_KEPT_FACTS.items():
+            removed = removed or removed_identifier_problem(data, held, {field: label}, why=why)
         if removed:
             raise HTTPException(status_code=422, detail=removed)
     # The PF election (payroll-22) is judged against the row it lands on: a

@@ -15,7 +15,7 @@ import pytest
 from fastapi import HTTPException
 
 import routers.payroll as pr
-from models.payroll import EMPLOYEE_IDENTIFIERS, EmployeeUpdateIn
+from models.payroll import EMPLOYEE_IDENTIFIERS, EMPLOYEE_KEPT_FACTS, EmployeeUpdateIn
 from tests.e2e_harness import FakeDB, wire_e2e
 
 FIRM = "F1"
@@ -31,7 +31,8 @@ def db(monkeypatch):
     d.seed("payroll_employees", {
         "id": "e-01", "firm_id": FIRM, "client_id": "CLI", "name": "Asha", "designation": "Analyst", "department": "Accounts",
         "pan": "ABCPA1234K", "uan": "100200300401", "esi_number": "3100123456", "bank_account_no": "000123456789",
-        "bank_ifsc": "HDFC0001234", "bank_name": "HDFC Bank", "pf_applicable": True, "status": "active", "is_active": True})
+        "bank_ifsc": "HDFC0001234", "bank_name": "HDFC Bank", "pf_applicable": True, "status": "active", "is_active": True,
+        "employee_code": "EMP-007", "date_of_birth": "1960-05-14"})
     return d
 
 
@@ -69,6 +70,24 @@ def test_an_identifier_on_file_emptied_is_refused_in_a_sentence_and_nothing_is_w
     assert refused.value.detail.startswith(f"The {EMPLOYEE_IDENTIFIERS[field]} on file can be corrected but not removed")
     assert "documents already issued to this party" not in refused.value.detail, "the party masters' sentence is not true of an employee"
     assert _row(db) == before, "a refused edit wrote something"
+
+
+@pytest.mark.parametrize("field", sorted(EMPLOYEE_KEPT_FACTS))
+def test_an_employee_code_or_date_of_birth_on_file_emptied_is_refused_with_its_own_reason(db, field):
+    """12-12-2026: the form used to send an emptied code or date of birth as nothing, so the stored one stayed while it said "saved"."""
+    before = dict(_row(db))
+    with pytest.raises(HTTPException) as refused:
+        pr.update_employee("e-01", EmployeeUpdateIn(**{field: None, "designation": "Senior Analyst"}), CALLER)
+    label, why = EMPLOYEE_KEPT_FACTS[field]
+    assert refused.value.status_code == 422
+    assert refused.value.detail == f"The {label} on file can be corrected but not removed: enter the corrected {label}. {why}"
+    assert _row(db) == before, "a refused edit wrote something"
+
+
+def test_an_employee_code_or_date_of_birth_emptied_over_nothing_is_not_refused_and_a_correction_is_written(db):
+    _row(db)["employee_code"] = None
+    pr.update_employee("e-01", EmployeeUpdateIn(employee_code=None, date_of_birth="1961-05-14"), CALLER)
+    assert (_row(db)["employee_code"], _row(db)["date_of_birth"]) == (None, "1961-05-14")
 
 
 def test_an_identifier_emptied_over_nothing_is_not_refused(db):

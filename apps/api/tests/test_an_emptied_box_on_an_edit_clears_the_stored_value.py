@@ -43,6 +43,7 @@ from models.invoices import (InvoiceLineIn, PurchaseBillIn, PurchaseBillLineIn, 
                              SalesInvoiceUpdateIn)
 from tests.e2e_harness import FakeDB, seed_standard_coa, wire_e2e
 
+from routers.task_templates import TemplateUpdate
 from routers.relationships import ENTITY_IDENTIFIERS, EntityUpdateIn
 from routers.lifecycle import LeadUpdateIn
 from models.firm_hsn_library import FirmHsnLibraryUpdateIn
@@ -414,6 +415,9 @@ SETTING_MODELS = [
     # POST-A-399, fifth slice: a code in the firm's own HSN/SAC library. Its rate is only what a new line is pre-filled with, never what a
     # document is taxed at, so "no rate recorded" is its own answer; held by tests/test_an_emptied_box_on_an_entity_a_lead_or_a_library_code_clears_it.py.
     (FirmHsnLibraryUpdateIn, "firm_hsn_library"),
+    # POST-A-399, 12-12-2026: a firm's own task template. Its description, estimate and default role are optional defaults a new task copies,
+    # and "none" is each one's own answer; held by tests/test_an_emptied_box_on_a_task_template_clears_it.py.
+    (TemplateUpdate, "task_templates"),
 ]
 MASTER_FIGURES_WHOSE_NULL_IS_AN_ANSWER = {
     "credit_limit_paise",  # "no limit recorded", against 0 which is cash only (migrations 378 and 414)

@@ -22,6 +22,7 @@ import {
 import { getClients } from "@/lib/data/clients";
 import type { TaskTemplate, Client } from "@/lib/types";
 import { arrayOrEmpty } from "@/lib/api/shape";
+import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { Callout } from "@/components/ui/callout";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
@@ -62,6 +63,8 @@ export default function TaskTemplatesPage() {
   const [error, setError] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // What the template held when the edit opened, so an emptied box is sent as "take it away" and an untouched empty one as nothing (POST-A-399).
+  const [onFile, setOnFile] = useState<TaskTemplate | null>(null);
   const [form, setForm] = useState<FormState>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -101,6 +104,7 @@ export default function TaskTemplatesPage() {
 
   const openEdit = (t: TaskTemplate) => {
     setEditingId(t.id);
+    setOnFile(t);
     setForm({
       name: t.name,
       description: t.description ?? "",
@@ -116,18 +120,27 @@ export default function TaskTemplatesPage() {
     if (!form.name.trim()) return;
     setSaving(true);
     try {
-      const payload = {
-        name: form.name.trim(),
-        description: form.description.trim() || undefined,
-        default_priority: form.default_priority,
-        estimated_hours: form.estimated_hours ? parseInt(form.estimated_hours) : undefined,
-        tags: form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [],
-        default_assignee_role: form.default_assignee_role || undefined,
-      };
+      const hours = form.estimated_hours ? parseInt(form.estimated_hours) : null;
+      const tags = form.tags ? form.tags.split(",").map(t => t.trim()).filter(Boolean) : [];
       if (editingId) {
-        await updateTaskTemplate(editingId, payload);
+        // An edit says which boxes the person emptied: null takes away what was on file, and an empty box over nothing is not sent.
+        await updateTaskTemplate(editingId, {
+          name: form.name.trim(),
+          description: editedText(form.description, onFile?.description),
+          default_priority: form.default_priority,
+          estimated_hours: editedChoice(hours, onFile?.estimated_hours ?? null),
+          tags,
+          default_assignee_role: editedText(form.default_assignee_role, onFile?.default_assignee_role),
+        });
       } else {
-        await createTaskTemplate(payload);
+        await createTaskTemplate({
+          name: form.name.trim(),
+          description: form.description.trim() || undefined,
+          default_priority: form.default_priority,
+          estimated_hours: hours ?? undefined,
+          tags,
+          default_assignee_role: form.default_assignee_role || undefined,
+        });
       }
       setShowForm(false);
       setEditingId(null);
