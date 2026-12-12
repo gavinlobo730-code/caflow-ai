@@ -435,7 +435,11 @@ UNFIXED: dict[str, str] = {}
 # 478 (5-12-2026, POST-B-147): one more, unreadable by construction. A salary TDS certificate's three steps (assigning it to an
 # employee, showing it, withdrawing it) go through one conditional write, `.update(change)` with the step's own fields, so no literal
 # payload exists to read; every column a step can write is named in the select list or the insert payload of the same router.
-MAX_UNREADABLE = 478
+# 482 (12-12-2026, POST-A-619): four more, the build-and-keep's insert and update of the GSTR-1 and GSTR-3B row it built
+# (routers/gst_workspace._keep_built_return), which decides insert or update for both tables from one record, as the
+# plain saves beside it do. Its columns are the ones lib/data/gst.ts wrote as literals until this change, which the
+# frontend scan checked against the schema, and the mock test pins every key it writes.
+MAX_UNREADABLE = 482
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

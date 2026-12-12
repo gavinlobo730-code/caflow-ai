@@ -458,7 +458,11 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     # 83 -> 72 on 8-12-2026 (POST-B-309, step one): lib/data/gst.ts saveGSTR3BReturn stopped writing the fourteen per-head
     # gstr3b_returns columns nothing reads, ahead of migration 818 dropping them. The scan counted eleven of the fourteen (83 on
     # main's file, 72 on this one, measured both ways); the other three sat under comment lines it does not count.
-    assert len(scan_writes(WEB)) >= 72, "write scan found too little — parser likely broke"
+    # 72 -> 35 on 12-12-2026 (POST-A-619): lib/data/gst.ts's two draft-return saves moved to the server's build-and-keep
+    # (routers/gst_workspace), taking their literal columns with them: the old file alone counts 37, so 72 - 37 = 35,
+    # measured both ways. The columns those saves wrote are now written by the server and held by
+    # tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
+    assert len(scan_writes(WEB)) >= 35, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG

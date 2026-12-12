@@ -487,7 +487,10 @@ def _registration_refusal(status: str, firm_id: str, rec: dict) -> Optional[str]
 # real filings.
 from services.filing_demo.common import filing_simulation_enabled  # noqa: E402,F401
 from models.fy import FYLabel
-from routers.gst import FromBooksRequest, GSTR1FromBooksRequest  # noqa: E402
+from models.gst_from_books import FromBooksRequest, GSTR1FromBooksRequest  # noqa: E402
+# The from-books builds themselves, called by the build-and-keep doors so the figures kept are that endpoint's own,
+# refusals included, and not a copy of its glue (POST-A-619). On tests/fixtures/upward_imports.txt with that reason.
+import routers.gst as _from_books  # noqa: E402
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
@@ -1059,8 +1062,7 @@ def build_and_keep_gstr3b(req: FromBooksRequest, current_user: dict = Depends(rb
     """
     # Asked here as well as inside the build, so this door states its own client scope (the build asks it again).
     assert_client_access(current_user, req.client_id)
-    from routers.gst import gstr3b_from_books_endpoint
-    data = gstr3b_from_books_endpoint(req, current_user)["data"]
+    data = _from_books.gstr3b_from_books_endpoint(req, current_user)["data"]
     net = (data.get("working") or {}).get("net_payable") or {}
     now = datetime.utcnow().isoformat()
     record = {
@@ -1109,8 +1111,7 @@ def build_and_keep_gstr1(req: GSTR1FromBooksRequest, current_user: dict = Depend
     """
     # Asked here as well as inside the build, so this door states its own client scope (the build asks it again).
     assert_client_access(current_user, req.client_id)
-    from routers.gst import gstr1_from_books_endpoint
-    data = gstr1_from_books_endpoint(req, current_user)["data"]
+    data = _from_books.gstr1_from_books_endpoint(req, current_user)["data"]
     errors = list(data.get("validation_errors") or [])
     ready = not errors and not (data.get("payload_gaps") or [])
     now = datetime.utcnow().isoformat()

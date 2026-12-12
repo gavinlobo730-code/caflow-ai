@@ -25,6 +25,7 @@ a router must not import another router | routers.firm_hsn_library | routers.sal
 a router must not import another router | routers.firm_hsn_library | routers.sales_invoices | 1
 a router must not import another router | routers.firm_hsn_library | routers.service_catalogue | 1
 a router must not import another router | routers.firm_hsn_rate_history | routers.firm_hsn_library | 1
+a router must not import another router | routers.gst_workspace | routers.gst | 1
 a router must not import another router | routers.lifecycle | routers.engagement_letters | 2
 a router must not import another router | routers.portal_employee | routers.payroll | 3
 a router must not import another router | routers.purchase_bills | routers.vendors | 3
