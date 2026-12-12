@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from fastapi.responses import JSONResponse
 from models.common import api_response
 from repositories.document_repository import document_repo
+from services import workflow_events
 from services.activity_service import log_activity
 from services.audit_service import log_event
 from core.exceptions import NotFoundError
@@ -167,6 +168,8 @@ def upload_document(
             )
         except Exception as swallowed:
             capture_soft_failure(swallowed, operation="documents.upload_audit_local", firm_id=firm_id, document_id=doc.get("id"))
+        # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
+        workflow_events.document_uploaded(firm_id, client_id, doc, document_type)
         return api_response(True, {"document": doc, "download_url": None})
 
     # The server's client, bound to this firm's and this client's folder (POST-A-339): the route has asked who the caller is and
@@ -233,6 +236,8 @@ def upload_document(
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="documents.upload_audit", firm_id=firm_id, document_id=doc.get("id"))
 
+    # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
+    workflow_events.document_uploaded(firm_id, client_id, doc, document_type)
     return api_response(True, {"document": doc, "download_url": download_url})
 
 

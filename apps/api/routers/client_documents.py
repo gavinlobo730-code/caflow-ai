@@ -54,6 +54,7 @@ from core.storage_door import storage_folder
 from core.uploads import MB, accept_upload, safe_path_segment
 from models.common import api_response
 from models.fy import OptionalFYLabel
+from services import workflow_events
 from services.audit_service import log_event
 from services.internal_client_service import assert_partner_for_internal_id
 from core.db_provider import privileged_for
@@ -291,6 +292,8 @@ def upload_client_document(
             "financial_year": financial_year or None,
         }
         _MOCK_ROWS.append(row)
+        # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
+        workflow_events.document_uploaded(firm_id, client_id, row, doc_type)
         return api_response(True, {"document": _public(row)})
 
     store = _storage(firm_id, client_id)
@@ -325,6 +328,8 @@ def upload_client_document(
     row = (written.data or [{}])[0]
     _audit(current_user, row.get("id"), "upload", new={"file_name": accepted.display_name, "client_id": client_id,
                                                          "doc_type": doc_type, "version": version})
+    # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
+    workflow_events.document_uploaded(firm_id, client_id, row, doc_type)
     return api_response(True, {"document": _public(row)})
 
 
