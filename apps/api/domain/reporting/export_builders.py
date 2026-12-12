@@ -52,6 +52,8 @@ BALANCE_SHEET = "balance-sheet"
 SCHEDULE_III_TREND = "schedule-iii-trend"
 BUDGET = "budget-vs-actuals"
 SCHEDULE_III = "schedule-iii"
+MSME_43BH = "msme-43bh"
+AIS_REVIEW = "ais-review"
 
 #: A sheet's name may not carry these, nor exceed 31 characters.
 _SHEET_BAD = re.compile(r"[\[\]:*?/\\]")
@@ -793,4 +795,87 @@ def schedule_iii_document(d: dict) -> ReportDocument:
         period=f"{fy_start} to {fy_end}" if fy_start else f"Year ending {fy_end}",
         tables=(Table(columns=columns, rows=tuple(rows)),), notes=tuple(notes),
         file_stem=f"schedule-iii-{fy_start or 'to'}-{fy_end}", sheet_name="Schedule III",
+    )
+
+
+# ── The income-tax workings: MSME section 43B(h) and the AIS review (POST-B-171) ─────────────────────────────────────────────
+
+def msme_43bh_document(w: dict) -> ReportDocument:
+    """The section 43B(h) working the screen shows, bill by bill, with the year's add-back and release and the MSMED section 16 interest.
+    Every figure is the working's own (services/msme_43bh_service.for_financial_year); nothing is added up here but the column totals
+    the working's own totals are checked against."""
+    fy = str(w.get("financial_year") or "")
+    bills = list(w.get("bills") or [])
+    columns = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0), Column("date", "Bill date", TEXT, 0.9),
+               Column("limit", "MSMED s.15 limit (days)", INT, 0.8), Column("due", "Due by", TEXT, 0.9),
+               Column("total", "Invoice total", MONEY, 1.1), Column("claimed", "Deduction claimed", MONEY, 1.1),
+               Column("in_time", "Paid in time", MONEY, 1.1), Column("late", "Paid late", MONEY, 1.1),
+               Column("unpaid", "Still unpaid", MONEY, 1.1), Column("disallowed", "Disallowed this year", MONEY, 1.1),
+               Column("basis", "Basis", TEXT, 2.4))
+    rows = [Row((b.get("vendor_name") or "", b.get("bill_no") or "", b.get("bill_date") or "",
+                 b.get("limit_days"), b.get("due_by") or "", int(b.get("total_paise") or 0), int(b.get("deductible_paise") or 0),
+                 int(b.get("paid_in_time_paise") or 0), int(b.get("paid_late_paise") or 0), int(b.get("unpaid_paise") or 0),
+                 int(b.get("disallowed_paise") or 0), b.get("reason") or "")) for b in bills]
+    disallowed = int(w.get("disallowed_paise") or 0)
+    rows.append(Row(("Disallowed this year (added back)", "", "", None, "", None, None, None, None, None, disallowed, ""), EMPHASIS))
+    rows.append(Row(("Allowed on payment this year (an earlier year's disallowance paid)", "", "", None, "", None, None, None, None,
+                     None, int(w.get("allowed_on_payment_paise") or 0), ""), EMPHASIS))
+    tables = [Table(columns=columns, rows=tuple(rows), heading="Section 43B(h): sums payable to micro and small enterprises")]
+    interest = w.get("msmed_interest") or {}
+    amounts = list(interest.get("amounts") or [])
+    if amounts:
+        icols = (Column("vendor", "Supplier", TEXT, 2.0), Column("bill", "Bill no", TEXT, 1.0),
+                 Column("principal", "Principal", MONEY, 1.1), Column("from", "From", TEXT, 0.9), Column("to", "To", TEXT, 0.9),
+                 Column("months", "Monthly rests", INT, 0.8), Column("interest", "Interest (MSMED s.16)", MONEY, 1.2),
+                 Column("basis", "Basis", TEXT, 2.6))
+        irows = [Row((a.get("vendor_name") or "", a.get("bill_no") or "", int(a.get("principal_paise") or 0), a.get("from_date") or "",
+                      a.get("to_date") or "", a.get("months"), None if a.get("interest_paise") is None else int(a["interest_paise"]),
+                      a.get("reason") or "")) for a in amounts]
+        tables.append(Table(columns=icols, rows=tuple(irows),
+                            heading="MSMED section 16 interest, disallowed by section 23 whether or not it is paid"))
+    notes = ["CA review required: a working for the tax computation. Nothing is filed. The first proviso to section 43B does not reach "
+             "clause (h), so paying before the return's due date does not save a deduction."]
+    for text in list(w.get("gaps") or []) + list(interest.get("gaps") or []) + list(w.get("caveats") or []):
+        if text:
+            notes.append(str(text))
+    return ReportDocument(
+        report_id=MSME_43BH, title="MSME section 43B(h) working", subject="", period=f"FY {fy}",
+        tables=tuple(tables), notes=tuple(notes), landscape=True, file_stem=f"msme-43bh-{fy}", sheet_name="43B(h)",
+    )
+
+
+#: The AIS review's line statuses, worded as the screen words them (components/tax/AisReview.tsx).
+AIS_STATUS_WORDS = {"not_reviewed": "Not reviewed", "matched": "Agreed", "amount_mismatch": "Differs",
+                    "not_in_books": "Not in books", "explained": "Explained"}
+
+
+def ais_review_document(statement: dict, assessment_year: str) -> ReportDocument:
+    """The AIS review the screen shows: each line of the Annual Information Statement, what the books carry for it and the CA's
+    conclusion. A line nobody has reviewed says so in words; its books figure and difference are empty, never noughts."""
+    lines = list(statement.get("records") or [])
+    if not lines:
+        raise ExportRefused("This assessment year has no AIS statement uploaded, so there is nothing to export.")
+    columns = (Column("category", "Information category", TEXT, 1.8), Column("type", "Type", TEXT, 1.2),
+               Column("payer", "Payer / deductor", TEXT, 1.8), Column("source", "Source", TEXT, 1.0),
+               Column("ais", "AIS amount", MONEY, 1.1), Column("tds", "TDS deducted", MONEY, 1.0),
+               Column("books", "Amount in books", MONEY, 1.1), Column("diff", "Difference", MONEY, 1.0),
+               Column("status", "Status", TEXT, 0.9), Column("note", "Note", TEXT, 2.0))
+    rows = []
+    for r in lines:
+        books = r.get("books_amount_paise")
+        amount = int(r.get("amount_paise") or 0)
+        rows.append(Row((r.get("information_label") or "", r.get("transaction_type") or "", r.get("payer") or "",
+                         "AIS (published)" if r.get("source") == "json" else "Added by the firm",
+                         amount, int(r.get("tds_deducted_paise") or 0),
+                         None if books is None else int(books), None if books is None else amount - int(books),
+                         AIS_STATUS_WORDS.get(r.get("status") or "not_reviewed", str(r.get("status") or "")), r.get("note") or "")))
+    summary = statement.get("summary") or {}
+    notes = ["A line nobody has reviewed is marked Not reviewed and has no books figure: a nought there would be a claim about the books.",
+             "No tax figure is estimated here."]
+    if summary.get("tax_impact_refused"):
+        notes.append(str(summary["tax_impact_refused"]))
+    return ReportDocument(
+        report_id=AIS_REVIEW, title="AIS review", subject="", period=f"AY {assessment_year}",
+        tables=(Table(columns=columns, rows=tuple(rows)),), notes=tuple(notes), landscape=True,
+        file_stem=f"ais-review-ay-{assessment_year}", sheet_name="AIS review",
     )

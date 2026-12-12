@@ -5519,6 +5519,12 @@ export const api = {
         `/api/income-tax/msme-43bh?client_id=${encodeURIComponent(client_id)}` +
         `&fy=${encodeURIComponent(fy)}` +
         (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`)),
+    /** The same working as a server-made PDF or spreadsheet (POST-B-171), headed by the practice and the client. */
+    msme43bhExport: (client_id: string, fy: string, format: "pdf" | "xlsx", bankRateBps?: number) =>
+      downloadFile(
+        `/api/income-tax/msme-43bh/export?client_id=${encodeURIComponent(client_id)}&fy=${encodeURIComponent(fy)}&format=${format}` +
+        (bankRateBps === undefined ? "" : `&bank_rate_bps=${bankRateBps}`),
+        `msme-43bh-${fy}.${format}`),
     /** The Form 3CD register for one client and one previous year.
      *
      *  `nature` (business|profession) is needed only to resolve clause 8 —
@@ -9729,6 +9735,12 @@ export const api = {
         `/api/ais/statement?client_id=${encodeURIComponent(clientId)}` +
         `&assessment_year=${encodeURIComponent(assessmentYear)}` +
         (uploadId ? `&upload_id=${encodeURIComponent(uploadId)}` : "")),
+    /** The AIS review as a server-made PDF or spreadsheet (POST-B-171). */
+    statementExport: (clientId: string, assessmentYear: string, format: "pdf" | "xlsx", uploadId?: string) =>
+      downloadFile(
+        `/api/ais/statement/export?client_id=${encodeURIComponent(clientId)}&assessment_year=${encodeURIComponent(assessmentYear)}` +
+        `&format=${format}` + (uploadId ? `&upload_id=${encodeURIComponent(uploadId)}` : ""),
+        `ais-review-ay-${assessmentYear}.${format}`),
     upload: (body: { client_id: string; assessment_year: string; raw: string;
                      file_name?: string }) =>
       request<ApiResp<AISStatement>>(

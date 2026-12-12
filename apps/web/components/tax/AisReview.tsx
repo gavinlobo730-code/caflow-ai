@@ -32,11 +32,6 @@
 
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-// xlsx is fetched by the export click below and is NOT imported here: a static
-// `import * as XLSX from "xlsx"` put SheetJS (135 KB gzip) in this page's first
-// load for a button most visits never press. Namespace object, never `.default`
-// (scripts/a-dynamic-xlsx-import-has-no-default.test.ts); the rule that no file
-// imports it statically is scripts/the-spreadsheet-library-is-not-in-the-first-load.test.ts.
 import { api, type AISLine, type AISStatement } from "@/lib/api";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
 import { assessmentYearChoices, financialYearForAy } from "@/lib/income-tax/assessmentYear";
@@ -54,7 +49,7 @@ import {
   Upload,
 } from "lucide-react";
 import { Callout } from "@/components/ui/callout";
-import { buildWorkbook } from "@/lib/export/xlsx";
+import ReportExportButtons from "@/components/accounting/ReportExportButtons";
 import { downloadCsv, toCsvRows } from "@/lib/export/csv";
 import { objectWithLists } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
@@ -305,36 +300,6 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
       csv);
   }
 
-  async function exportXLSX() {
-    if (!exportRows.length) return;
-    let XLSX: typeof import("xlsx");
-    try {
-      XLSX = await import("xlsx");
-    } catch {
-      setError("Could not load the Excel writer. Check your connection and try again.");
-      return;
-    }
-    // THE CSV AND THE WORKBOOK WANT DIFFERENT THINGS and `exportRows` is shared.
-    // A CSV cell must be a bare string with no grouping and no ₹; a workbook
-    // cell must be a NUMBER or `=SUM()` returns 0. So the money columns are
-    // re-typed here, on the way into the sheet, and `exportRows` is left as the
-    // CSV's. "Not reviewed" stays the word it is — a zero in that column would
-    // be a claim about the books.
-    const MONEY = ["AIS Amount (₹)", "TDS Deducted (₹)", "Amount in Books (₹)",
-                   "Difference (₹)"];
-    const sheetRows = exportRows.map((row) => {
-      const out: Record<string, string | number | null> = { ...row };
-      for (const h of MONEY) {
-        const v = row[h as keyof typeof row];
-        if (typeof v === "string" && /^-?\d+(\.\d+)?$/.test(v)) out[h] = Number(v);
-      }
-      return out;
-    });
-    const wb = buildWorkbook(XLSX, { rows: sheetRows, moneyColumns: MONEY,
-                                     sheetName: "AIS review" });
-    XLSX.writeFile(wb, `AIS_${client?.client_name ?? "Client"}_AY${assessmentYear}_${todayIstISO()}.xlsx`);
-  }
-
   const summary = statement?.summary;
   const lines = statement?.records ?? [];
 
@@ -343,9 +308,9 @@ export default function AisReview({ clientId: fixedClientId }: { clientId?: stri
       <button onClick={exportCSV} className="flex items-center gap-2 px-4 py-2 bg-white border border-ps-border text-ps-body text-sm font-medium rounded-lg hover:bg-ps-bg transition-colors">
         <Download className="w-4 h-4" /> CSV
       </button>
-      <button onClick={exportXLSX} className="flex items-center gap-2 px-4 py-2 bg-white border border-ps-border text-ps-body text-sm font-medium rounded-lg hover:bg-ps-bg transition-colors">
-        <Download className="w-4 h-4" /> Excel
-      </button>
+      {/* The PDF and the spreadsheet are built by the server from the same statement (POST-B-171); the CSV stays the plain rows. */}
+      <ReportExportButtons clientId={clientId} formats={["pdf", "xlsx"]} noun="review"
+        download={(format) => api.ais.statementExport(clientId, assessmentYear, format, statement?.upload?.id ?? undefined)} />
     </div>
   ) : null;
 

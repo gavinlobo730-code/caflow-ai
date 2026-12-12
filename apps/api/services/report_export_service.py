@@ -279,6 +279,16 @@ def export_report(report: str, fmt: str, *, svc, db, firm_id: str, client_id: st
     return _render(doc, fmt, db=db, firm_id=firm_id, client_id=client_id, generated_on=generated_on)
 
 
+def export_built(doc: ReportDocument, fmt: str, *, db, firm_id: str, client_id: str,
+                 generated_on: Optional[str] = None) -> ExportedFile:
+    """A document a screen's own working built (the income-tax workings, POST-B-171), as a file with the practice's letterhead. The
+    route computes the working with the function its screen calls, under the screen's own permission, and the builder in
+    export_builders lays it out; this renders it the way every live report is rendered."""
+    if fmt not in (PDF, XLSX):
+        raise ExportRefused("A working is offered as pdf or xlsx.")
+    return _render(doc, fmt, db=db, firm_id=firm_id, client_id=client_id, generated_on=generated_on)
+
+
 def export_for_schedule(report: str, formats: tuple[str, ...], *, svc, db, firm_id: str, client_id: str,
                         params: Optional[dict] = None, generated_on: Optional[str] = None) -> list[ExportedFile]:
     """A scheduled report as one file per format, every file drawn from ONE reading of the books (PRE-B-002).

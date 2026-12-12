@@ -943,9 +943,70 @@ def test_a_schedule_iii_caption_that_does_not_add_up_is_not_printed_and_a_missin
 
 def test_no_screen_builds_a_report_workbook_in_the_browser_any_more():
     """The trend, the export page's three statements, budget against actuals and the Schedule III statements are downloaded from
-    the server; the browser's workbook writer stays only for an import template, which is not a report, and for the two income-tax
-    workings that follow (POST-B-171)."""
+    the server, and so are the two income-tax workings (MSME section 43B(h) and the AIS review); the browser's workbook writer stays
+    only for an import template, which is not a report (POST-B-171)."""
     for rel in ("app/clients/[id]/reports/trend/page.tsx", "components/reports/ExportAndShare.tsx",
-                "components/accounting/BudgetVsActuals.tsx", "components/accounting/ScheduleIIIStatements.tsx"):
+                "components/accounting/BudgetVsActuals.tsx", "components/accounting/ScheduleIIIStatements.tsx",
+                "components/tax/Msme43bh.tsx", "components/tax/AisReview.tsx"):
         src = (WEB / rel).read_text()
         assert "buildWorkbook" not in src and 'import("xlsx")' not in src, f"{rel} still builds a workbook in the browser"
+
+
+# ── The two income-tax workings, rendered through the same door (POST-B-171) ─────────────────────────────────────────────────
+
+def _msme_working():
+    return {"financial_year": "2026-27", "disallowed_paise": 50_000, "allowed_on_payment_paise": 0, "gaps": ["One supplier is unclassified."],
+            "caveats": [], "bills": [{"vendor_name": "Small Co", "bill_no": "B-1", "bill_date": "2026-05-01", "limit_days": 15,
+                                      "due_by": "2026-05-16", "total_paise": 118_000, "deductible_paise": 100_000,
+                                      "paid_in_time_paise": 50_000, "paid_late_paise": 0, "unpaid_paise": 50_000,
+                                      "disallowed_paise": 50_000, "reason": "unpaid at the year end"}],
+            "msmed_interest": {"amounts": [{"vendor_name": "Small Co", "bill_no": "B-1", "principal_paise": 50_000,
+                                            "from_date": "2026-05-17", "to_date": "2027-03-31", "months": 10, "interest_paise": None,
+                                            "reason": "the RBI changed the Bank Rate during the period"}], "gaps": []}}
+
+
+def test_an_msme_working_file_carries_the_working_and_says_what_it_could_not_charge():
+    doc = B.msme_43bh_document(_msme_working())
+    out = ex.export_built(doc, "pdf", db=FakeDB(), firm_id=FIRM, client_id=CLIENT, generated_on="2026-10-01")
+    text = pdf_text(out.content)
+    assert "MSME section 43B(h) working" in text and "Small Co" in text and rupees_paise(50_000) in text
+    assert "One supplier is unclassified." in text and "first proviso to section 43B does not reach" in text
+    interest = doc.tables[1].rows[0].cells
+    assert interest[6] is None, "an interest the working could not charge is an empty cell, never a nought"
+    sheet = ex.export_built(doc, "xlsx", db=FakeDB(), firm_id=FIRM, client_id=CLIENT, generated_on="2026-10-01")
+    assert sheet.filename == "msme-43bh-2026-27.xlsx"
+    assert _formula_elements(sheet.content) == []
+
+
+def test_an_ais_review_file_marks_an_unreviewed_line_in_words_and_leaves_its_books_figure_blank():
+    statement = {"records": [
+        {"information_label": "Interest from savings", "transaction_type": "SFT-005", "payer": "Bank", "source": "json",
+         "amount_paise": 10_000, "tds_deducted_paise": 0, "books_amount_paise": None, "status": "not_reviewed", "note": None},
+        {"information_label": "Professional fees", "transaction_type": "TDS-194J", "payer": "Acme", "source": "manual",
+         "amount_paise": 100_000, "tds_deducted_paise": 10_000, "books_amount_paise": 90_000, "status": "amount_mismatch",
+         "note": "credit note"}], "summary": {"tax_impact_refused": "No tax figure is estimated here."}}
+    doc = B.ais_review_document(statement, "2027-28")
+    first, second = (r.cells for r in doc.tables[0].rows)
+    assert first[6] is None and first[7] is None and first[8] == "Not reviewed"
+    assert second[6] == 90_000 and second[7] == 10_000 and second[8] == "Differs" and second[3] == "Added by the firm"
+    out = ex.export_built(doc, "xlsx", db=FakeDB(), firm_id=FIRM, client_id=CLIENT, generated_on="2026-10-01")
+    assert out.filename == "ais-review-ay-2027-28.xlsx" and _formula_elements(out.content) == []
+    with pytest.raises(ExportRefused, match="no AIS statement"):
+        B.ais_review_document({"records": []}, "2027-28")
+
+
+def test_the_ais_words_are_the_screens():
+    src = (WEB / "components" / "tax" / "AisReview.tsx").read_text()
+    for word in B.AIS_STATUS_WORDS.values():
+        assert f'"{word}"' in src, f"the screen does not call a status {word!r}"
+
+
+def test_the_two_working_routes_ask_their_screens_permissions():
+    import ast as _ast
+    for rel, func, perm in (("routers/income_tax.py", "msme_section_43bh_export", '"income_tax", "compute"'),
+                            ("routers/ais.py", "export_statement", '"income_tax", "read"')):
+        src = (API / rel).read_text()
+        fn = next(n for n in _ast.walk(_ast.parse(src)) if isinstance(n, _ast.FunctionDef) and n.name == func)
+        body = _ast.get_source_segment(src, fn)
+        assert f"rbac({perm})" in body and "assert_client_access(current_user, client_id)" in body
+        assert "export_built(" in body

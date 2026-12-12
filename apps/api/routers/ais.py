@@ -13,7 +13,7 @@ services/ais_service give it the shape 26AS has had since migration 156.
 from __future__ import annotations
 
 import logging
-from typing import Annotated, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -132,6 +132,36 @@ def get_statement(
         assessment_year=assessment_year,
         upload_id=upload_id,
     ))
+
+
+@router.get("/statement/export")
+def export_statement(
+    client_id: str,
+    assessment_year: Annotated[AYLabel, Query()],
+    format: Literal["pdf", "xlsx"] = Query("pdf"),
+    upload_id: Optional[str] = None,
+    current_user: dict = Depends(rbac("income_tax", "read")),
+):
+    """The AIS review as a server-made PDF or spreadsheet (POST-B-171): the statement the screen shows, read by the same function
+    under the same permission, laid out by export_builders and headed by the practice and the client."""
+    from fastapi.responses import Response
+    from core import db_provider
+    from domain.reporting import export_builders as B
+    from domain.reporting.export_document import ExportRefused
+    from services import report_export_service as exports
+    assert_client_access(current_user, client_id)
+    db = db_provider.service_db_or_none()
+    if db is None:
+        raise HTTPException(status_code=503, detail="Exports are built from the live books and are unavailable without the database.")
+    statement = ais_service.get_statement(firm_id=current_user["firm_id"], client_id=client_id,
+                                          assessment_year=assessment_year, upload_id=upload_id)
+    try:
+        out = exports.export_built(B.ais_review_document(statement, str(assessment_year)), format, db=db,
+                                   firm_id=current_user["firm_id"], client_id=client_id)
+    except ExportRefused as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+    return Response(content=out.content, media_type=out.media_type,
+                    headers={"Content-Disposition": f'attachment; filename="{out.filename}"'})
 
 
 @router.put("/records/{record_id}/working")
