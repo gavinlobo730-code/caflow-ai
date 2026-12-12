@@ -40,3 +40,13 @@ test("a chat about one client opens in that client's own AI from the Copilot's l
   assert.match(src, /conv\.context_type === "client" && conv\.context_id \? \(/);
   assert.match(src, /href=\{`\/clients\/\$\{encodeURIComponent\(conv\.context_id\)\}\/ai-insights\/`\}/);
 });
+
+test("a long line wraps inside the answer's card: the text beside a bullet or a number may shrink and break", () => {
+  // The owner's screenshot of 12-12-2026 (IST): on an iPhone a numbered line with a bold run ran past the card's right edge.
+  const src = read("components/ai/ReplyText.tsx");
+  assert.match(src, /const TEXT = `min-w-0 flex-1 \$\{WRAP\}`/);
+  assert.match(src, /const WRAP = "\[overflow-wrap:anywhere\]"/);
+  assert.equal((src.match(/className=\{TEXT\}/g) || []).length, 2, "the bullet's and the number's text both take it");
+  const look = read("components/ai/ChatLook.tsx");
+  for (const b of ["BUBBLE_USER", "BUBBLE_AI"]) assert.match(look, new RegExp(`${b} = "min-w-0[^"]*\\[overflow-wrap:anywhere\\]"`));
+});

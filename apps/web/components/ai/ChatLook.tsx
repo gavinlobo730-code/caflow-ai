@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
  * the box to type in is the same rounded box with a send button beside it.
  */
 
-export const BUBBLE_USER = "rounded-2xl rounded-tr-sm bg-brand px-4 py-3 text-sm leading-relaxed text-white";
-export const BUBBLE_AI = "rounded-2xl rounded-tl-sm border border-ps-border bg-white px-4 py-3 text-sm leading-relaxed text-ps-ink shadow-sm";
+export const BUBBLE_USER = "min-w-0 rounded-2xl rounded-tr-sm bg-brand px-4 py-3 text-sm leading-relaxed text-white [overflow-wrap:anywhere]";
+export const BUBBLE_AI = "min-w-0 rounded-2xl rounded-tl-sm border border-ps-border bg-white px-4 py-3 text-sm leading-relaxed text-ps-ink shadow-sm [overflow-wrap:anywhere]";
 
 /** The AI's mark beside an answer. */
 export function AiAvatar() {

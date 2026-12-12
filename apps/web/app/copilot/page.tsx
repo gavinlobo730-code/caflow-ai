@@ -116,7 +116,7 @@ function MessageBubble({ msg, onRate, clients, onTasksChanged }: {
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"} mb-4`}>
       {!isUser && <AiAvatar />}
-      <div className={`max-w-[85%] ${isUser ? "order-first" : ""}`}>
+      <div className={`min-w-0 max-w-[85%] ${isUser ? "order-first" : ""}`}>
         <div className={isUser ? BUBBLE_USER : BUBBLE_AI}>
           {/* A reply's light markdown is drawn, so its bold marks never show as typed (POST-A-677). */}
           {isUser ? <span className="whitespace-pre-wrap">{msg.content}</span> : <ReplyText text={msg.content} />}
