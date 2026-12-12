@@ -923,6 +923,71 @@ export async function fetchRule43Working(
 }
 
 
+/** One head of the Rule 42 working (POST-B-093), in paise. */
+export interface Rule42HeadWorking { c1: number; c2: number; d1: number; d2: number; c3: number; reversal: number }
+export interface Rule42Working {
+  period: string;
+  heads: { igst: Rule42HeadWorking; cgst: Rule42HeadWorking; sgst: Rule42HeadWorking };
+  exempt_turnover_paise: number;
+  total_turnover_paise: number;
+  turnover_source: "books" | "supplied";
+  non_business_common: boolean;
+  reversal_total_paise: number;
+  caveats: string[];
+  how_to_declare: string;
+}
+export interface Rule42HeadInput { t: number; t1: number; t2: number; t3: number; t4: number }
+
+/** CGST Rule 42 for one tax period: the common credit on inputs and input services attributable to exempt supplies (D1) and to
+ *  non-business use (D2), head by head. T to T4 are the CA's own determination (Rule 42(1)(g)); E and F are read off the books.
+ *  # CA REVIEW REQUIRED — this computes; it posts no journal and files nothing. */
+export async function computeRule42Working(
+  clientId: string,
+  period: string,        // MMYYYY
+  declared: { igst: Rule42HeadInput; cgst: Rule42HeadInput; sgst: Rule42HeadInput },
+  nonBusinessCommon: boolean,
+): Promise<Rule42Working> {
+  return apiPost<Rule42Working>("/api/gst-workspace/itc/rule-42",
+    { client_id: clientId, period, declared, non_business_common: nonBusinessCommon });
+}
+
+export interface Rule42TrueUpHead {
+  final_paise: number;
+  reversed_monthly_paise: number;
+  further_reversal_paise: number;
+  credit_back_paise: number;
+}
+export interface Rule42TrueUp {
+  financial_year: string;
+  heads: { igst: Rule42TrueUpHead; cgst: Rule42TrueUpHead; sgst: Rule42TrueUpHead };
+  further_reversal_paise: number;
+  credit_back_paise: number;
+  interest: { section: string; base_paise: number; rate_bps: number; days: number; interest_paise: number; basis: string; caveats: string[] };
+  interest_to: string;
+  by_return: string;
+  caveats: string[];
+}
+
+/** CGST Rule 42(2), the year-end true-up: the year's final D1 + D2 against what the year's returns reversed, head by head, with section
+ *  50(1) interest on a further reversal. The year's T to T4, E and F and what was reversed are the CA's figures.
+ *  # CA REVIEW REQUIRED — this computes; it posts no journal and files nothing. */
+export async function computeRule42TrueUp(
+  clientId: string,
+  financialYear: string,
+  declared: { igst: Rule42HeadInput; cgst: Rule42HeadInput; sgst: Rule42HeadInput },
+  nonBusinessCommon: boolean,
+  reversed: { igst: number; cgst: number; sgst: number },
+  turnover: { exempt: number; total: number },
+  paidOn: string | null,
+): Promise<Rule42TrueUp> {
+  return apiPost<Rule42TrueUp>("/api/gst-workspace/itc/rule-42/year", {
+    client_id: clientId, financial_year: financialYear, declared, non_business_common: nonBusinessCommon,
+    reversed_igst_paise: reversed.igst, reversed_cgst_paise: reversed.cgst, reversed_sgst_paise: reversed.sgst,
+    exempt_turnover_paise: turnover.exempt, total_turnover_paise: turnover.total, paid_on: paidOn,
+  });
+}
+
+
 /**
  * Compute GSTR-3B for a client and period.
  * Fetches data from Supabase, computes via API, stores result.

@@ -52,6 +52,7 @@ import {
 import { periodEndDate, splitRule37Bills } from "@/lib/gst/rule37Period";
 import { financialYearOfMonth } from "@/lib/dates/periods";
 import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
+import { Rule42Panel } from "@/components/gst/Rule42Panel";
 import { Callout } from "@/components/ui/callout";
 import { DateInput } from "@/components/ui/date-input";
 import { PageHeader } from "@/components/ui/page-header";
@@ -1217,6 +1218,9 @@ export default function GSTR3BPage() {
               </section>
             );
           })()}
+
+          {/* Rule 42 — inputs and input services used partly for exempt supplies (POST-B-093): the CA declares T to T4, the server works it out */}
+          {clientId && yearMonth && <Rule42Panel key={`${clientId}-${yearMonth}`} clientId={clientId} period={toPeriod(yearMonth)} />}
 
           {/* Rule 43 — the capital-goods twin, and reported the same way */}
           {(rule43 || rule43Error) && (() => {
