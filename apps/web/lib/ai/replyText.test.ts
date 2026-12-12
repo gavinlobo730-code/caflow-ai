@@ -23,3 +23,19 @@ test("headings, bullets, numbered lines and blank lines are told apart", () => {
 test("markup in a reply stays text", () => {
   assert.deepEqual(readReply("<b>hi</b>"), [{ kind: "para", segments: [{ text: "<b>hi</b>", bold: false }] }]);
 });
+
+test("a table written in pipes is read as a heading row and body rows, the rule line dropped", () => {
+  const blocks = readReply("Profit:\n| Item | Amount (₹) |\n|------|-----------:|\n| **Revenue** | 12,00,000 |\n| Net profit | 3,40,000 |\nDone.");
+  assert.deepEqual(blocks.map((b) => b.kind), ["para", "table", "para"]);
+  const t = blocks[1];
+  assert.ok(t.kind === "table");
+  if (t.kind !== "table") return;
+  assert.deepEqual(t.head.map((c) => c.map((s) => s.text).join("")), ["Item", "Amount (₹)"]);
+  assert.equal(t.rows.length, 2);
+  assert.deepEqual(t.rows[0][0], [{ text: "Revenue", bold: true }]);
+  assert.equal(t.rows[1][1][0].text, "3,40,000");
+});
+
+test("a pipe line with no rule under it stays a line of text", () => {
+  assert.deepEqual(readReply("| just | a line |").map((b) => b.kind), ["para"]);
+});

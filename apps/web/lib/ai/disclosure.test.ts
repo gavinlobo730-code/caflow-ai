@@ -12,6 +12,7 @@ import {
   AI_DISCLOSURES,
   AI_PROVIDER_NAMES,
   PROVIDER_TERMS,
+  type AiDisclosureSurface,
   type AiProvider,
 } from "./disclosure.ts";
 
@@ -130,4 +131,19 @@ test("what is said about identifiers matches what the redactor does", () => {
   assert.match(AI_DISCLOSURES.invoice_extraction.sentence, /GSTIN/);
   assert.doesNotMatch(AI_DISCLOSURES.notice_extraction.sentence, /replaced/);
   assert.match(AI_DISCLOSURES.notice_extraction.sentence, /as written/);
+});
+
+test("a chat screen's one line still says it leaves India and what the service's terms say, word for word", async () => {
+  // The owner's request of 12-12-2026 (IST): the full notice under a chat box was too long to read every time. The line that
+  // replaces it on the two chat screens keeps the two facts a CA is owed before the click; the full sentence is under Details.
+  const { AI_DISCLOSURE_SHORT } = await import("./disclosure.ts");
+  const chats = Object.keys(AI_DISCLOSURE_SHORT) as AiDisclosureSurface[];
+  assert.deepEqual(chats.sort(), ["assistant", "copilot"], "only the two chat screens carry a one-line notice");
+  for (const s of chats) {
+    const line = AI_DISCLOSURE_SHORT[s]!;
+    assert.match(line, /outside India/, `${s}'s line does not say where it goes`);
+    for (const p of AI_DISCLOSURES[s].providers) assert.ok(line.includes(PROVIDER_TERMS[p]), `${s}'s line drops ${p}'s terms`);
+    assert.ok(!/\n/.test(line) && /[.]$/.test(line), `${s}'s line is not one plain sentence`);
+    assert.ok(line.length < AI_DISCLOSURES[s].sentence.length, `${s}'s line is not shorter than the full sentence`);
+  }
 });

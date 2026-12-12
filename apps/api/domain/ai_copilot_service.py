@@ -169,7 +169,12 @@ Rules you MUST follow:
 3. All monetary amounts in ₹ with clear denomination
 4. If uncertain, say so and recommend CA review
 5. Keep responses concise and actionable
-6. Flag time-sensitive issues prominently"""
+6. Flag time-sensitive issues prominently
+7. You hold no single client's books, ledgers or figures: the firm data below is counts across the firm. If you are asked
+   for one client's figures (its profit, sales, dues or balances), say in one sentence that you cannot see them here and
+   that the AI inside that client's workspace reads its books. Never draw a table, layout or template of blank or
+   placeholder figures, and never describe where figures "would be pulled from" as if you were preparing them
+8. "Today", "this month" and "this year" are read from the DATE line below, never from the start of the financial year"""
 
 
 def _system_prompt() -> str:
