@@ -90,7 +90,9 @@ def _minimal(**overrides) -> ClientCreate:
 
 def test_the_payload_the_door_used_to_send_is_refused_by_this_schema(dsn):
     """The premise. Without it the next test could pass against a schema that tolerated the null."""
-    old = {**_minimal().model_dump(), "firm_id": FIRM}
+    # The advance-tax switch the form sends since POST-A-619 is left out here, as the door leaves it out when not stated:
+    # this premise is about the registration type, and Postgres names only the first NOT NULL column it trips on.
+    old = {**{k: v for k, v in _minimal().model_dump().items() if k != "gst_advance_tax_applicable"}, "firm_id": FIRM}
     assert old["gst_registration_type"] is None
     r = _insert_like_postgrest(dsn, old)
     assert r.returncode != 0
@@ -121,10 +123,12 @@ def test_a_registration_type_the_caller_states_is_kept(dsn):
 
 
 def test_every_other_field_of_the_body_still_reaches_the_row(dsn):
-    """Only the not-stated key is dropped: the rest of the dump is what the door always sent."""
+    """Only the not-stated keys are dropped (the registration type, and since POST-A-619 the advance-tax switch, each over a
+    NOT NULL DEFAULT column): the rest of the dump is what the door always sent."""
+    from routers.clients import _OMITTED_WHEN_NOT_STATED
     body = _minimal(gstin=None, mobile="9999999999", email="a@b.in", city="Pune", state="Maharashtra",
                     state_code="27", notes="seeded")
     row = _new_client_row(body, FIRM)
-    assert {k: v for k, v in row.items() if k != "gst_registration_type"} == {
-        **{k: v for k, v in body.model_dump().items() if k != "gst_registration_type"}, "firm_id": FIRM}
+    assert {k: v for k, v in row.items() if k not in _OMITTED_WHEN_NOT_STATED} == {
+        **{k: v for k, v in body.model_dump().items() if k not in _OMITTED_WHEN_NOT_STATED}, "firm_id": FIRM}
     assert _insert_like_postgrest(dsn, row).returncode == 0
