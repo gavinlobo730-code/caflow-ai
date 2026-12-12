@@ -63,7 +63,7 @@ domain/gst/gstr2b.py | arg-type | 6
 domain/gst/gstr4_annual.py | arg-type | 2
 domain/gst/gstr4_annual.py | assignment | 2
 domain/gst/gstr4_annual.py | attr-defined | 1
-domain/gst/gstr9_builder.py | arg-type | 14
+domain/gst/gstr9_builder.py | arg-type | 13
 domain/gst/gstr9c.py | operator | 4
 domain/gst/itc_time_bar.py | arg-type | 2
 domain/gst/itc_time_bar.py | index | 1
