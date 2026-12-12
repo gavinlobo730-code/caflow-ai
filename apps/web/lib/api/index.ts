@@ -2717,6 +2717,14 @@ export type FinalAccounts = {
   notes: string[];
   warnings: string[];
 };
+/** One checklist item of a task, as the server replays it from the task's timeline (POST-A-199). */
+export type TaskChecklistItem = {
+  item_id: string; title: string; done: boolean;
+  added_by: string | null; added_at: string | null; ticked_by: string | null; ticked_at: string | null;
+};
+export type TaskChecklist = { items: TaskChecklistItem[]; done: number; total: number };
+/** One comment on a task: its words, who wrote it and the members it mentions (internal ids). */
+export type TaskComment = { id: string; body: string; mentions: string[]; author_id: string | null; author_name: string | null; created_at: string | null };
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
 /** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
 export type EwayBillRecordRow = {
@@ -7696,6 +7704,19 @@ export const api = {
       request(`/api/tasks/${taskId}/dependencies`, { method: "POST", body: JSON.stringify({ depends_on_task_id: dependsOnTaskId }) }),
     removeDependency: (taskId: string, dependencyId: string) =>
       request(`/api/tasks/${taskId}/dependencies/${dependencyId}`, { method: "DELETE" }),
+    /** A task's checklist, replayed by the server from its timeline (POST-A-199): the items, and the count done of the total. */
+    checklist: (taskId: string) => request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`),
+    addChecklistItem: (taskId: string, title: string) =>
+      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist`, { method: "POST", body: JSON.stringify({ title }) }),
+    tickChecklistItem: (taskId: string, itemId: string, done: boolean) =>
+      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist/${encodeURIComponent(itemId)}`, { method: "PATCH", body: JSON.stringify({ done }) }),
+    removeChecklistItem: (taskId: string, itemId: string) =>
+      request<ApiResp<TaskChecklist>>(`/api/tasks/${taskId}/checklist/${encodeURIComponent(itemId)}`, { method: "DELETE" }),
+    /** A task's comments, oldest first. A mention names members by their internal id; the server asks each is the firm's and
+     *  can open the task's client, and notifies them. */
+    comments: (taskId: string) => request<ApiResp<{ comments: TaskComment[]; total: number }>>(`/api/tasks/${taskId}/comments`),
+    addComment: (taskId: string, body: string, mentions: string[]) =>
+      request<ApiResp<{ comment: TaskComment | null }>>(`/api/tasks/${taskId}/comments`, { method: "POST", body: JSON.stringify({ body, mentions }) }),
   },
   // Phase 10 — Workflow Automation Engine
   workflowEngine: {

@@ -135,6 +135,30 @@ class NotificationService:
             _mail_new_assignee(task, new_assignee, reassigned_by)
 
     @staticmethod
+    def notify_mentioned(task: dict, member_id: str, author: dict, body: str) -> Optional[dict]:
+        """An in-app notification to a member mentioned in a comment on a task (POST-A-199). The member was asked to be the firm's
+        and to reach the task's client before this is called. The comment's first 140 characters are the body, so the bell says
+        what was asked without opening the task. Never raises: a comment is saved whether or not its notification is."""
+        try:
+            excerpt = body if len(body) <= 140 else body[:139].rstrip() + "…"
+            return notifications_repo.create({
+                "firm_id": task.get("firm_id"),
+                "user_id": member_id,
+                "type": "task_mention",
+                "title": f"{author.get('full_name') or author.get('email') or 'A colleague'} mentioned you on: {task.get('title')}",
+                "body": excerpt,
+                "severity": "info",
+                "client_id": task.get("client_id"),
+                "metadata": {"task_id": task.get("id"), "mentioned_by": author.get("id")},
+                "is_read": False,
+                "is_archived": False,
+            })
+        except Exception as e:                                       # noqa: BLE001
+            import logging
+            logging.getLogger("caflow").error(f"Failed to create task_mention notification: {e}")
+            return None
+
+    @staticmethod
     def notify_due_soon(task: dict, assignee_user: dict) -> Optional[dict]:
         """
         Create notification when task is due in 3 days.
