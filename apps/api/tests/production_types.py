@@ -76,6 +76,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # in the snapshot now. An entry belongs here only for a migration this branch has not merged yet.
     ("platform_purge_requests", "erase_after"): "migration 824 (POST-A-701): a confirmed permanent delete waits thirty minutes",
     ("platform_purge_requests", "sign_ins"): "migration 824 (POST-A-701): a confirmed permanent delete waits thirty minutes",
+    ("fixed_assets", "component_of"): "migration 825 (POST-B-214): a significant part of an asset is recorded as its component",
 }
 
 

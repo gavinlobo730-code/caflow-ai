@@ -468,6 +468,10 @@ class FixedAssetIn(BaseModel):
     #: Who the asset is in the keeping of (migration 591). Moving it later is a movement, with a date (`POST .../movements`).
     custodian: Optional[str] = Field(None, max_length=200)
     notes: Optional[str] = None
+    #: The asset this one is a significant part of (Schedule II para 4(a), POST-B-214, migration 825): a part whose cost is significant
+    #: and whose useful life differs is depreciated over its own life, so it is recorded as its own asset with its own cost and life,
+    #: and this names the whole asset it belongs to. None for a whole asset.
+    component_of: Optional[str] = None
 
     _place_and_keeper_are_lines = field_validator("location", "custodian", mode="before")(lambda cls, v: one_line(v))
 
@@ -693,6 +697,9 @@ class FixedAssetUpdateIn(BaseModel):
     #: the history (migration 591).
     custodian: Optional[str] = Field(None, max_length=200)
     notes: Optional[str] = None
+    #: Tier A (POST-B-214): record the asset as a significant part of another, or send null to make it a whole asset again. The link
+    #: changes no figure; the asset keeps its own cost, life and depreciation.
+    component_of: Optional[str] = None
 
     _place_and_keeper_are_lines = field_validator("location", "custodian", mode="before")(lambda cls, v: one_line(v))
     it_block_key: Optional[str] = None

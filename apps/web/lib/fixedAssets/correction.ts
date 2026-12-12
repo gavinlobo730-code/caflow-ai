@@ -35,6 +35,8 @@ export interface CorrectableAsset {
   // Tier A on the server: a classification and a fact, with no GL consequence.
   it_block_key?: string | null;
   put_to_use_date?: string | null;
+  /** The asset this one is a significant part of (Schedule II para 4(a), POST-B-214); null for a whole asset. */
+  component_of?: string | null;
 }
 
 export interface CorrectionForm {
@@ -48,6 +50,7 @@ export interface CorrectionForm {
   useful_life_years: string;
   it_block_key: string;
   put_to_use_date: string;
+  component_of: string;
   reason: string;
 }
 
@@ -65,6 +68,7 @@ export function formFor(asset: CorrectableAsset): CorrectionForm {
     useful_life_years: asset.useful_life_years != null ? String(asset.useful_life_years) : "",
     it_block_key:      asset.it_block_key ?? "",
     put_to_use_date:   asset.put_to_use_date ?? "",
+    component_of:      asset.component_of ?? "",
     reason:            "",
   };
 }
@@ -114,6 +118,11 @@ export function changedFields(asset: CorrectableAsset, form: CorrectionForm): Co
     // belongs to the next previous year entirely — substituting one for the
     // other would allow a full year's depreciation on it.
     body.put_to_use_date = form.put_to_use_date.trim() || null;
+  }
+
+  // Recorded as a part of another asset, or a whole asset again (null): a classification that posts nothing.
+  if (form.component_of !== base.component_of) {
+    body.component_of = form.component_of || null;
   }
 
   if (Object.keys(body).length === 0) return { ok: false, error: "Nothing has been changed." };

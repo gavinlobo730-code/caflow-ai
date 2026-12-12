@@ -28,7 +28,7 @@ const OVER: Record<string, number> = {
   "app/clients/[id]/tax/computation/page.tsx": 2760,
   "components/payroll/PayrollWorkspace.tsx": 2762,
   "components/gst/GstWorkspace.tsx": 2500,
-  "components/fixed-assets/FixedAssetsWorkspace.tsx": 2625,
+  "components/fixed-assets/FixedAssetsWorkspace.tsx": 2615,
 };
 
 function lines(rel: string): number {

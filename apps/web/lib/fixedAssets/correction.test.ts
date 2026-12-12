@@ -145,3 +145,15 @@ test("a keeper corrected is sent trimmed, a cleared one as null, and an unchange
   assert.equal(changedFields(kept, formFor(kept)).ok, false, "unchanged means unchanged");
   assert.equal(formFor(ASSET).custodian, "", "an asset nobody keeps opens with a blank box");
 });
+
+test("recording an asset as a part of another sends the link, making it whole again sends null, and an unchanged link nothing (POST-B-214)", () => {
+  const linked = changedFields(ASSET, { ...formFor(ASSET), component_of: "plane-id" });
+  assert.equal(linked.ok, true);
+  if (linked.ok) assert.deepEqual(linked.body, { component_of: "plane-id" });
+  const part = { ...ASSET, component_of: "plane-id" };
+  assert.equal(formFor(part).component_of, "plane-id");
+  const whole = changedFields(part, { ...formFor(part), component_of: "" });
+  assert.equal(whole.ok, true);
+  if (whole.ok) assert.deepEqual(whole.body, { component_of: null });
+  assert.equal(changedFields(part, formFor(part)).ok, false, "unchanged means unchanged");
+});
