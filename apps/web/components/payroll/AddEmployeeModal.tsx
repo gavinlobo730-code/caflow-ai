@@ -38,6 +38,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { api } from "@/lib/api";
 import { removedEmployeeIdentifiers, type EmployeeIdentifier } from "@/lib/payroll/employeeIdentifiers";
+import { editedChoice, editedText } from "@/lib/forms/editedValue";
 import { PT_STATES, type Client, type Employee } from "@/components/payroll/shared";
 
 export function AddEmployeeModal({
@@ -247,11 +248,11 @@ export function AddEmployeeModal({
         bank_account_no: form.bank_account_no.trim() || null,
         bank_ifsc: form.bank_ifsc.trim().toUpperCase() || null,
         bank_name: form.bank_name.trim() || null,
-        // undefined, not null: migration 333 puts a NOT-BLANK check on the
-        // code, and Postgres will not read "" as a date. Both columns mean
-        // "unknown" when absent.
-        employee_code: form.employee_code.trim() || undefined,
-        date_of_birth: form.date_of_birth || undefined,
+        // Never "": migration 333 puts a NOT-BLANK check on the code, and Postgres will not read "" as a date. An empty box over nothing
+        // is not sent; on an edit, a box emptied over a value on file is sent as null, which the server refuses in a sentence (both are
+        // corrected, not removed: POST-A-399), so the form no longer says "saved" while the old value stays.
+        employee_code: editedText(form.employee_code, isEdit ? employee?.employee_code : null),
+        date_of_birth: editedChoice(form.date_of_birth || null, isEdit ? employee?.date_of_birth ?? null : null),
         aadhaar_last4: aadhaarDigits ? aadhaarDigits.slice(-4) : undefined,
       };
       if (isEdit && employee) {

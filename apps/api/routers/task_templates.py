@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from typing import Optional
+from typing import ClassVar, FrozenSet, Optional
 from models.common import api_response
 from core.permissions import rbac
 from core.authz import assert_client_access
@@ -8,6 +8,7 @@ from services import named_row_ownership
 from domain.practice import task_estimate
 from repositories.task_template_repository import task_template_repo
 from models.iso_date import OptionalIsoDate
+from models.clearable import patch_dict
 from core.observability import capture_soft_failure
 
 router = APIRouter(prefix="/api/task-templates", tags=["task-templates"])
@@ -23,6 +24,11 @@ class TemplateCreate(BaseModel):
 
 
 class TemplateUpdate(BaseModel):
+    """An edit of a firm's own task template. A field that is ABSENT is left as it is (POST-A-399): the three below may also be taken
+    away, by sending them as null (or, for text, blank), because each is an optional default a new task copies and "none" is its own
+    answer (no description, no estimate, no default role). The name and the priority are what every template carries and are only
+    changed, and an empty tag list is already how the tags are cleared."""
+    CLEARABLE: ClassVar[FrozenSet[str]] = frozenset({"description", "estimated_hours", "default_assignee_role"})
     name: Optional[str] = None
     description: Optional[str] = None
     default_priority: Optional[str] = None
@@ -80,7 +86,7 @@ def update_template(template_id: str, body: TemplateUpdate, current_user: dict =
         raise HTTPException(status_code=404, detail="Template not found")
     if not tpl.get("firm_id"):
         raise HTTPException(status_code=403, detail="Cannot edit system templates")
-    updates = {k: v for k, v in body.model_dump().items() if v is not None}
+    updates = patch_dict(body)
     updated = task_template_repo.update(template_id, updates, firm_id=firm_id)
     if not updated:
         raise HTTPException(status_code=404, detail="Template not found")

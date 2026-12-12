@@ -14,10 +14,12 @@ PATCH handler that still drops nulls is on `tests/fixtures/patch_handlers_that_c
     * a handler that was converted and is still on the list fails (the list is deleted from in the commit that converts, so it can only shrink);
     * a handler that reads through `patch_dict` must take a body model that names something it may clear, so the reader is never a no-op in disguise.
 
-It finds a handler by its `@router.patch` decorator and its read by the call or the comprehension anywhere inside it. WHAT IT DOES NOT SEE, and `_NOT_SEEN` below names it so the sentence
+It finds a handler by its `@router.patch` or `@router.put` decorator (an edit is an edit whichever verb it came in on; the PUT doors joined the
+scan on 12-12-2026, when the task template's edit was found dropping an emptied description) and its read by the call or the comprehension
+anywhere inside it. WHAT IT DOES NOT SEE, and `_NOT_SEEN` below names it so the sentence
 cannot go stale: a handler that hands the body on to a helper or a service that drops the nulls (`routers/tasks.py::update_task` reads through `_changes_in`, which keeps the explicit null of
 `due_date` and `assigned_to` on purpose; the sales cycle's `update_quotation`, `update_order` and `update_challan` and the purchase cycle's `update_order` and `update_receipt` hand
-`payload.model_dump()` to a service that drops every null), a `@router.put`, and a service that reads a body it was given; the services' own reads are the ones in `services/`.
+`payload.model_dump()` to a service that drops every null), and a service that reads a body it was given; the services' own reads are the ones in `services/`.
 """
 from __future__ import annotations
 
@@ -39,6 +41,8 @@ _NOT_SEEN = [
     "routers/sales_cycle.py::update_quotation", "routers/sales_cycle.py::update_order", "routers/sales_cycle.py::update_challan",
     "routers/purchase_cycle.py::update_order", "routers/purchase_cycle.py::update_receipt",
 ]
+#: The decorators of an edit door.
+_EDIT_VERBS = ("patch", "put")
 #: The two names a pydantic model dumps itself under.
 _DUMPS = ("model_dump", "dict")
 
@@ -68,14 +72,14 @@ def _drops_nulls(sub: ast.AST) -> bool:
 
 
 def _patch_handlers():
-    """{"routers/x.py::handler": (drops_nulls, reads_patch_dict)} for every function decorated `@router.patch(...)`."""
+    """{"routers/x.py::handler": (drops_nulls, reads_patch_dict)} for every function decorated `@router.patch(...)` or `@router.put(...)`."""
     out = {}
     for path in sorted((API / "routers").glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
-            if not any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr == "patch" for d in node.decorator_list):
+            if not any(isinstance(d, ast.Call) and isinstance(d.func, ast.Attribute) and d.func.attr in _EDIT_VERBS for d in node.decorator_list):
                 continue
             none = helper = False
             for sub in ast.walk(node):
@@ -98,6 +102,9 @@ def test_the_scan_sees_the_patch_handlers_and_every_way_of_reading_them():
     # one handler of each spelling, so a scan that learned only one of them cannot pass
     assert found["routers/accounting.py::update_account"][0], "the exclude_none spelling is no longer seen"
     assert found["routers/cost_centres.py::update_cost_centre"][0], "the dict-comprehension spelling is no longer seen"
+    # and a PUT door, so a scan that went back to PATCH only cannot pass
+    assert found["routers/task_recurring.py::update_recurring"][0], "a @router.put door is no longer scanned"
+    assert found["routers/task_templates.py::update_template"][1], "the task template's PUT edit no longer reads through patch_dict"
 
 
 def test_the_detector_reads_every_spelling_it_knows_and_nothing_else():

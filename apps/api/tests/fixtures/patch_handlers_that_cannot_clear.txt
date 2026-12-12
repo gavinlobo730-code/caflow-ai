@@ -8,7 +8,10 @@
 #
 # Two handlers already clear a few named columns by their own means: routers/service_catalogue.py update_service (two columns, through `model_fields_set`; listed all the same, because
 # every other field of its drops its null) and routers/tasks.py update_task, which is not listed because it hands its body to a helper the scan does not see (it keeps the explicit
-# null of `due_date` and `assigned_to`). A `@router.put` is not in this scan.
+# null of `due_date` and `assigned_to`). A `@router.put` door is scanned too since 12-12-2026: routers/task_templates.py update_template was
+# converted that day (a template's description, estimate and default role are cleared), and the two PUT doors below stay listed by decision:
+# routers/billing.py put_reminder_settings carries one switch and nothing a person empties, and routers/task_recurring.py update_recurring
+# has no screen that edits it (each is converted when a screen that edits its text is built).
 #
 # routers/accounting.py update_journal_entry STAYS on this list by decision and not by omission (22-11-2026): the one optional text it carries from a screen is the
 # reference, which every entry has and which is corrected and never removed. Its model refuses a blank one and the editor refuses an emptied box, in one sentence
@@ -16,6 +19,7 @@
 routers/accounting.py::update_account
 routers/accounting.py::update_journal_entry
 routers/banking.py::update_reconciliation
+routers/billing.py::put_reminder_settings
 routers/bills_of_entry.py::update_bill_of_entry
 routers/compliance_records.py::update_compliance_record
 routers/cost_centres.py::update_cost_centre
@@ -25,6 +29,7 @@ routers/engagements.py::update_engagement
 routers/knowledge.py::update_instruction
 routers/mca_workspace.py::update_director
 routers/task_recurring.py::update_assignment_rule
+routers/task_recurring.py::update_recurring
 routers/tds_workspace.py::update_deduction
 routers/time_tracking.py::update_entry
 routers/workflow_builder.py::update_template
