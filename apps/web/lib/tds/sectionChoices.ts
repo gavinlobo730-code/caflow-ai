@@ -41,7 +41,9 @@ export function sectionChoices(answer: { sections: TDSSection[]; challan_section
   for (const s of answer.sections) if (s.label) labels[s.section] = s.label;
   for (const c of answer.challan_sections ?? []) if (c.label) labels[c.section] = c.label;
   const challan = answer.challan_sections ?? parentsOf(answer.sections).map((section) => ({ section, label: labels[section] ?? null }));
-  const deductible = answer.sections.filter((s) => s.vendor_eligible !== false).map((s) => s.section);
+  // What the TDS screen may record: the server's `register_eligible` (194R, 194O and 194S are recorded here, never on a supplier,
+  // POST-A-591), or `vendor_eligible` from a server one deploy behind.
+  const deductible = answer.sections.filter((s) => (s.register_eligible ?? s.vendor_eligible) !== false).map((s) => s.section);
   const filterable = [...deductible];
   // The challan list holds every parent the registry has, so it also holds §192, §206C and §194N, which the form no longer offers
   // and which a row recorded before the save refused them still carries: a filter that could not select them would hide those rows.

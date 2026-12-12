@@ -362,6 +362,9 @@ export interface TDSSection {
    *  frontend deployed ahead of the backend keeps working — `?? true` is the
    *  behaviour that existed before the flag. */
   vendor_eligible?: boolean;
+  /** Whether the TDS screen may record a deduction under it (POST-A-591): 194R, 194O and 194S are recorded there and never carried by
+   *  a supplier. Absent from a server one deploy behind, which then offers what `vendor_eligible` offers. */
+  register_eligible?: boolean;
   section_197_eligible?: boolean;
   /** TDS-30. The limits a CA may record on a supplier for this section, as the
    *  server serves them — empty for every section but 194A, whose ₹10,000 /

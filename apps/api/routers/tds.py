@@ -420,6 +420,9 @@ def list_tds_sections(fy: OptionalFYLabel = None, user: dict = Depends(rbac("tds
             # by the screen keeping its own exclusion list — which is how the
             # Schedule III caption list drifted in both directions at once.
             "vendor_eligible": deduction_section_refusal(sec) is None,
+            # WHETHER THE TDS SCREEN MAY RECORD A DEDUCTION UNDER IT (POST-A-591): the same function, asked for the register, where
+            # the three sections whose base is not a bill (194R, 194O, 194S) are computed and a supplier may not carry them.
+            "register_eligible": deduction_section_refusal(sec, rates.fy, on="register") is None,
             # WHICH LIMIT a CA may record on a supplier for this section
             # (TDS-30). Empty for every section but 194A, whose ₹10,000 / ₹50,000
             # / ₹1,00,000 hang on who pays and who is paid. Served so no screen

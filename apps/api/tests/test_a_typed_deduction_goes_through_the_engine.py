@@ -146,12 +146,12 @@ def test_a_section_the_engine_answers_wrongly_for_is_refused_before_it_is_asked(
 
 
 def test_every_section_the_server_marks_unavailable_for_a_deduction_is_refused_by_the_save(app_db):
-    """The rule, not three spellings of it: `vendor_eligible` on GET /api/tds/sections and this save are one function's answer, so
-    a section added to the registry that the function refuses is refused here as well."""
+    """The rule, not three spellings of it: `register_eligible` on GET /api/tds/sections and this save are one function's answer
+    (asked for the register), so a section added to the registry that the function refuses is refused here as well."""
     from domain.tds.residency import deduction_section_refusal
     from domain.tds.section_rates import tds_rates_for
     app, db = app_db
-    refused = [s for s in tds_rates_for("2026-27").sections if deduction_section_refusal(s, "2026-27")]
+    refused = [s for s in tds_rates_for("2026-27").sections if deduction_section_refusal(s, "2026-27", on="register")]
     assert {"192", "206C"} <= set(refused), refused
     for section in refused:
         r = _post(app, section=section, payment_amount_paise=50_00_000_00)
@@ -417,3 +417,31 @@ def test_a_partner_still_corrects_and_removes_one(app_db, monkeypatch):
     gone = _client(app, PARTNER).delete(f"/api/tds-workspace/deductions/{row_id}")
     assert gone.status_code == 200 and gone.json()["success"] is True, gone.text
     assert db._tables.get("tds_deductions", []) == []
+
+
+# ── POST-A-591: 194R, 194O and 194S are recorded on the register from FY 2026-27 ─────────────────────────────────────────
+
+def test_a_benefit_is_ten_percent_once_the_years_value_passes_twenty_thousand(app_db):
+    app, _ = app_db
+    below = _post(app, section="194R", deductee_pan=PAN_INDIVIDUAL, payment_amount_paise=15_000_00)
+    assert below.status_code == 200, below.text
+    assert below.json()["data"]["tds_paise"] == 0
+    above = _post(app, section="194R", deductee_pan=PAN_INDIVIDUAL, payment_amount_paise=25_000_00, transaction_date="2026-07-01")
+    assert above.status_code == 200, above.text
+    # The year's aggregate (₹15,000 + ₹25,000) passes ₹20,000, and s. 393(1)(a) deducts "on the entire amount": the engine takes the
+    # earlier ₹15,000 with this one, as it does for every section with a year's aggregate.
+    assert above.json()["data"]["tds_paise"] == 4_000_00
+
+
+def test_an_operators_deduction_is_point_one_percent_and_a_digital_asset_one_percent(app_db):
+    app, _ = app_db
+    eco = _post(app, section="194O", deductee_pan=PAN_COMPANY, payment_amount_paise=10_00_000_00)
+    assert eco.status_code == 200 and eco.json()["data"]["tds_paise"] == 1_000_00
+    vda = _post(app, section="194S", deductee_pan=PAN_COMPANY, payment_amount_paise=1_00_000_00)
+    assert vda.status_code == 200 and vda.json()["data"]["tds_paise"] == 1_000_00
+
+
+def test_in_fy_2025_26_the_three_are_still_refused_with_their_reasons(app_db):
+    app, _ = app_db
+    r = _post(app, section="194R", transaction_date="2025-10-01")
+    assert r.status_code == 422 and "194R" in r.json().get("detail", r.text)

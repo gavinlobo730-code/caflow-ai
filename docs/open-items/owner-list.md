@@ -15,6 +15,16 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0t. 12 DECEMBER 2026, EVENING (IST): documents for the weeks-sized tax items (nothing is blocked tonight; the rest of the 31 carries on)
+
+Three of the seven tax items cannot be built until their primary text is read (your standing rule: never from memory). Download each official PDF and send it as before.
+
+1. **Returns for FY 2024-25 and earlier** (POST-A-609): the **Finance (No. 2) Act 2024** (the rates for FY 2024-25) and the **Finance Act 2023** (FY 2023-24), each the full Act from India Code or the Gazette. The slabs, rebates, surcharge, entity rates and presumptive limits of each year are taken from them; until then an earlier year is computed at a substituted year's rates and the screen says so.
+2. **An LLP's Form 8 and Form 11** (POST-A-614): the **Limited Liability Partnership Rules, 2009** as amended (rules 24 and 25 say what the two forms carry) and the **current Form 8 and Form 11** themselves from the MCA site (the forms change by notification). The LLP Act is already held.
+3. **Sales made through an e-commerce operator, GSTR-3B Table 3.1.1** (POST-B-094): **section 9(5) of the CGST Act** (from India Code), **Notification 17/2017-Central Tax (Rate)** as amended (the services the operator pays tax on), and **Notification 14/2022-Central Tax** (the GSTR-3B form that added Table 3.1.1). Without them it is not settled which supplies the operator pays for.
+
+Built tonight from texts already held, waiting to merge: the TDS sections for a benefit, an e-commerce operator's payment and a digital asset (from the 2025 Act), Rule 42's credit reversal (from the CGST Rules), and the non-resident statement carrying deductions typed for a non-resident. The tax-collection item (POST-A-590) is next: the 2025 Act's s. 394 and the Finance Act 2026's new rates are held, so collection at source can be built; **the TCS statement's form number and due dates are in the Income-tax Rules 2026, which are not held** (only some of its forms are): please send the **Income-tax Rules, 2026** in full when you can.
+
 ## 0s. 12 DECEMBER 2026 (IST): questions for a CA from the hours and days items (nothing is blocked; each is said on the screen meanwhile)
 
 1. **Company MAT credit, the fifteen-year limit** (POST-A-637 built without it). The Income-tax Act 2025's s. 206(3)(b)(iii), as the Finance Act 2026 substituted it, stops the set-off after "the fifteenth tax year immediately succeeding the tax year in which the tax credit first became allowable under section 115JAA". The 1961 Act made the credit allowable in an assessment year. Question for a CA: is that "tax year" the financial year whose profits bore the MAT, or the year matching the assessment year? Meanwhile the CA types the last tax year from their own working and the screen says the product does not convert it.

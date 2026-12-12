@@ -782,6 +782,16 @@ def _mirrors_a_document(db, firm_id: str, client_id: str, vendor_id: str, when: 
                for a in advances)
 
 
+def _rate_gaps(rates_confirmed: bool, section_rule) -> list[str]:
+    """What the typed deduction's charge does not know about the year's rates and the section. An unconfirmed year is said, and so is
+    what the engine does not know about who pays or who is paid under the section (POST-A-591: 194R's specified person, 194O's small
+    participant, 194S's smaller payer), beside the deduction rather than guessed."""
+    out = [] if rates_confirmed else [manual_register.GAP_RESIDENT_RATES_UNVERIFIED]
+    if section_rule is not None and section_rule.register_note:
+        out.append(section_rule.register_note)
+    return out
+
+
 def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
                               exclude_id: Optional[str] = None, current_user: Optional[dict] = None) -> dict:
     """Run one hand-entered deduction through the engine and return the row to
@@ -816,7 +826,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     # with no word that nothing was withheld), and section 206C is tax collected and not deducted, which computes 0.1% of every
     # rupee and files it on the wrong statement. The deduction form does not offer either (`vendor_eligible` on `GET /api/tds/sections`
     # is this same function), so the save refuses what the form hides.
-    refusal = deduction_section_refusal(section, manual_register.fy_label(when))
+    refusal = deduction_section_refusal(section, manual_register.fy_label(when), on="register")
     if refusal:
         raise HTTPException(status_code=422, detail=refusal)
 
@@ -901,8 +911,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     # THE RATES OF A YEAR NOBODY HAS CONFIRMED. The bill and advance paths raise this gap (services/tds_register_service.py) and this door never did: the registry
     # substitutes its latest verified year for one it does not hold, and Finance Act 2025 raised most thresholds, so s.194J at Rs 40,000 typed for FY 2024-25 comes
     # back nil where Rs 4,000 was due (domain/tds/residency.py). The typed form answered it as confidently as any other.
-    if not rates_confirmed:
-        gaps.append(manual_register.GAP_RESIDENT_RATES_UNVERIFIED)
+    gaps.extend(_rate_gaps(rates_confirmed, section_rule))
     # `aggregate_tested` is the one fact the screen's sentence "…and with the payments already counted for this payee in the year it is below the section's yearly
     # threshold too" rests on: the register WAS asked and the read ran, for a payee who HAS a key (a supplier, or a usable PAN), in a year whose rates are
     # confirmed, and the section HAS a yearly limb to add them up against. Four sections deliberately have none (s.194I tests a month, s.194B a single

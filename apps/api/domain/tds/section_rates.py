@@ -212,6 +212,10 @@ class TDSSectionRule:
     # goods) takes the 5%, in FY 2026-27 under that provision and in FY 2025-26
     # under the 1961 Act's s. 206AA(1) second proviso (POST-A-638).
     no_pan_rate_bps: int | None = None
+    # WHAT THE ENGINE DOES NOT KNOW ABOUT WHO PAYS OR WHO IS PAID UNDER THIS SECTION, said beside every deduction computed under it
+    # (POST-A-591). Not `rate_gap`, which is about a limb's own rate: these are facts the Act turns on (the payer's earlier turnover,
+    # a participant's exemption) that no record here holds, and the engine takes the direction that cannot under-deduct.
+    register_note: str | None = None
 
 
 #: THE THREE THINGS A VENDOR CAN SAY ABOUT ITS §194A INTEREST (TDS-30).
@@ -713,6 +717,32 @@ _SECTIONS_2026_27: dict[str, TDSSectionRule] = {
     "194J": replace(_SECTIONS_2025_26["194J"], rate_gap=_194J_RATE_GAP_FROM_2026_27),
     # Restated under the 2025 Act's own provision, s. 397(2)(b)(i)(C); the figure is FY 2025-26's.
     "194Q": replace(_SECTIONS_2025_26["194Q"], no_pan_rate_bps=500),
+    # POST-A-591: the three the registry refused for want of a reading, read from the Income-tax Act 2025 s. 393(1) Table Sl. No. 8
+    # (docs/compliance/sources/income-tax/income-tax-act-2025.txt) and its s. 393(4) Table, unamended by the Finance Act 2026 (its
+    # s. 84 touches Sl. No. 3 and sub-sections (4), (6) and (7) only). The base of each is not a purchase bill (a benefit the client
+    # gives, a sale an operator facilitates, a transfer of a digital asset), so a supplier may never carry one
+    # (`residency.deduction_section_refusal(on="bill")`) and each is recorded on the TDS register, where the engine computes it.
+    # s. 393(1)(a) deducts "on the entire amount ... where the amount or aggregate of amounts exceeds the threshold limit".
+    "194R": TDSSectionRule(
+        20_000_00, 1000, 1000, aggregate_threshold_paise=20_000_00,
+        register_note=("Sl. No. 8(iv) binds a SPECIFIED PERSON (s. 402(37)): any payer that is not an individual or HUF, and an "
+                  "individual or HUF whose turnover in the year before exceeded one crore (business) or fifty lakh (profession). "
+                  "The engine does not know the client's earlier turnover, so it deducts; an individual or HUF payer under those "
+                  "limits owes no deduction. A benefit in kind is recorded at its value, and Note 6 requires the tax to be paid "
+                  "before the benefit is given where the cash part cannot cover it.")),
+    "194O": TDSSectionRule(
+        0, 10, 10, no_pan_rate_bps=500,
+        register_note=("Sl. No. 8(v) is 0.1% of the GROSS amount of the participant's sale, with no threshold, deducted by the "
+                  "e-commerce operator. Section 393(4) Table Sl. No. 11 excuses a participant who is an individual or HUF whose gross "
+                  "for the year does not exceed ₹5,00,000 and who has given the operator a PAN or Aadhaar; the engine does not know "
+                  "that, so it deducts. Where no PAN is furnished the rate is 5% (s. 397(2)(b)(i)(C)).")),
+    "194S": TDSSectionRule(
+        10_000_00, 100, 100, aggregate_threshold_paise=10_000_00,
+        register_note=("Sl. No. 8(vi) is 1% of the consideration for a virtual digital asset. Section 393(4) Table Sl. No. 12 excuses "
+                  "a year's consideration up to ₹10,000, or ₹50,000 where the payer is an individual or HUF with turnover in the "
+                  "year before within one crore (business) or fifty lakh (profession) or with no business income; the engine "
+                  "applies the ₹10,000, which cannot under-deduct. Note 6 requires the tax to be paid before release where the "
+                  "consideration is another asset or in kind.")),
 }
 
 #: The first financial year a payee engaged only in operating a call centre is
