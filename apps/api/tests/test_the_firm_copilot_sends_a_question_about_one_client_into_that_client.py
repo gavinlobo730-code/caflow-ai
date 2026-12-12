@@ -80,7 +80,7 @@ def test_a_question_about_a_client_is_sent_into_the_client_and_never_to_the_mode
     out = _chat(s, "Is GSTR-3B for Sharma Traders filed?")
     assert not called, "the question went to the model"
     assert out["ask_inside_client"] == [{"id": "c2", "client_name": "Sharma Traders"}]
-    assert "Sharma Traders" in out["message"]["content"] and "inside that client" in out["message"]["content"]
+    assert "Sharma Traders" in out["message"]["content"] and "the AI inside Sharma Traders reads its books" in out["message"]["content"]
     assert out["message"]["metadata"]["ask_inside_client"] == out["ask_inside_client"]
 
 
@@ -112,3 +112,14 @@ def test_the_firm_copilot_is_told_it_has_no_clients_books_and_how_to_read_this_m
     assert "You hold no single client's books" in prompt
     assert "Never draw a table, layout or template of blank or" in prompt
     assert '"this month"' in prompt and "DATE line" in prompt
+
+
+def test_the_hand_over_says_in_plain_words_where_to_ask():
+    """The owner's design of 12-12-2026 (IST): a question about one client asked of the firm AI is handed to that client's AI,
+    said plainly, with a button beside it on the screen."""
+    from domain.ai.firm_or_client_question import ask_inside_the_client
+    one = ask_inside_the_client([{"id": "c1", "client_name": "Demo Fabrication Works Private Limited"}])
+    assert one.startswith("This question is about Demo Fabrication Works Private Limited.")
+    assert "the AI inside Demo Fabrication Works Private Limited reads its books" in one and "your question goes with you" in one
+    two = ask_inside_the_client([{"id": "c1", "client_name": "A Co"}, {"id": "c2", "client_name": "B Co"}])
+    assert "more than one client" in two and "Choose the client below" in two

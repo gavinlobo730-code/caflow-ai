@@ -107,11 +107,14 @@ def clients_named(question: str, clients: Iterable[dict]) -> list[dict]:
 
 
 def ask_inside_the_client(named: list[dict]) -> str:
-    """The answer to a question about one client, in words; the screen offers the picker beside it."""
-    who = named[0]["client_name"] if len(named) == 1 else "one client"
-    return (f"That question is about {who}. The firm copilot answers questions about the whole firm, from counts; a "
-            f"question about one client is asked inside that client, where the assistant reads that client's own books. "
-            f"Choose the client below to ask it there.")
+    """The answer to a question about one client, in words; the screen puts a button beside it that opens that client's own AI
+    with the question already typed (the owner's design, 12-12-2026, IST)."""
+    if len(named) == 1:
+        who = named[0]["client_name"]
+        return (f"This question is about {who}. Here I see only your firm's counts, not one client's books; "
+                f"the AI inside {who} reads its books. Ask it there: your question goes with you.")
+    return ("This question names more than one client. Here I see only your firm's counts, not one client's books; each "
+            "client's own AI reads its books. Choose the client below and ask it there.")
 
 
 def firm_screens(context_type: str) -> list[dict]:

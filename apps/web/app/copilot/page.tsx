@@ -53,20 +53,35 @@ type ClientChoice = { id: string; client_name?: string };
 
 /** A question about one client is asked inside that client (POST-A-646): a picker of the clients this person may open (the
  *  server's list, already narrowed to them), starting at the one the question named, and a link into its assistant. */
-function AskInsideClient({ named, clients }: { named: { id: string; client_name: string }[]; clients: ClientChoice[] }) {
-  const choices = clients.length ? clients : named;
+function AskInsideClient({ named, clients, question }: {
+  named: { id: string; client_name: string }[]; clients: ClientChoice[]; question: string;
+}) {
+  // THE HAND-OVER (the owner's design, 12-12-2026, IST): a question about one client is asked in that client's own AI, which
+  // reads its books. One button opens it with the question already typed, so the person reads it and presses Send there; nothing
+  // is sent for them. Where the question named more than one client, a choice comes first.
+  const choices = named.length > 1 ? named : (clients.length && !named.length ? clients : named);
   const [chosen, setChosen] = useState<string>(named[0]?.id ?? choices[0]?.id ?? "");
   if (!choices.length) return null;
+  const name = choices.find((c) => c.id === chosen)?.client_name ?? "the client";
+  const href = `/clients/${encodeURIComponent(chosen)}/ai-insights/${question ? `?q=${encodeURIComponent(question)}` : ""}`;
   return (
-    <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
-      <label htmlFor={`ask-inside-${named[0]?.id ?? "client"}`} className="text-2xs text-ps-label">Ask inside</label>
-      <select id={`ask-inside-${named[0]?.id ?? "client"}`} value={chosen} onChange={(e) => setChosen(e.target.value)}
-        className="text-xs border border-ps-border rounded px-2 py-1 bg-white text-ps-ink">
-        {choices.map((c) => <option key={c.id} value={c.id}>{c.client_name ?? c.id}</option>)}
-      </select>
-      {/* The AI inside that client's workspace, which reads that client only (POST-A-677). */}
-      <Link href={`/clients/${encodeURIComponent(chosen)}/ai-insights/`}
-        className="text-2xs font-medium text-brand underline underline-offset-2">Open its AI</Link>
+    <div className="mt-2 rounded-xl border border-brand-light bg-brand-surface p-3">
+      {choices.length > 1 && (
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <label htmlFor={`ask-inside-${named[0]?.id ?? "client"}`} className="text-xs text-ps-label">Which client?</label>
+          <select id={`ask-inside-${named[0]?.id ?? "client"}`} value={chosen} onChange={(e) => setChosen(e.target.value)}
+            className="min-w-0 max-w-full rounded-lg border border-ps-border bg-white px-2 py-1.5 text-xs text-ps-ink">
+            {choices.map((c) => <option key={c.id} value={c.id}>{c.client_name ?? c.id}</option>)}
+          </select>
+        </div>
+      )}
+      <Link href={href}
+        className="inline-flex max-w-full items-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-sm font-medium text-brand-dark hover:bg-gold-hover">
+        <Sparkles size={14} aria-hidden className="shrink-0" />
+        <span className="min-w-0 truncate">Ask inside {name}</span>
+        <span aria-hidden className="shrink-0">→</span>
+      </Link>
+      <p className="mt-1.5 text-3xs text-ps-label">Opens that client&apos;s AI with your question typed in; press Send there.</p>
     </div>
   );
 }
@@ -109,8 +124,10 @@ function relativeAge(s: string) {
 
 // ── Message bubble ────────────────────────────────────────────────────────────
 
-function MessageBubble({ msg, onRate, clients, onTasksChanged }: {
+function MessageBubble({ msg, onRate, clients, onTasksChanged, question }: {
   msg: Message; onRate: (id: string, rating: number) => void; clients: ClientChoice[]; onTasksChanged: () => void;
+  /** The person's message this reply answers, carried into a client's AI by the hand-over button. */
+  question?: string;
 }) {
   const isUser = msg.role === "user";
   return (
@@ -128,7 +145,7 @@ function MessageBubble({ msg, onRate, clients, onTasksChanged }: {
           <p className="mt-1.5 px-1 text-3xs text-ps-label">{msg.metadata.proposal_note}</p>
         )}
         {!isUser && (msg.metadata?.ask_inside_client?.length ?? 0) > 0 && (
-          <AskInsideClient named={msg.metadata!.ask_inside_client!} clients={clients} />
+          <AskInsideClient named={msg.metadata!.ask_inside_client!} clients={clients} question={question ?? ""} />
         )}
         {!isUser && (msg.metadata?.links?.length ?? 0) > 0 && (
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 px-1">
@@ -535,8 +552,9 @@ export default function CopilotPage() {
                   </ChatEmpty>
                 ) : (
                   <div className="max-w-3xl mx-auto">
-                    {messages.map((msg: Message) => (
+                    {messages.map((msg: Message, i: number) => (
                       <MessageBubble key={msg.id} msg={msg} clients={clients} onTasksChanged={() => { void loadMyTasks(); }}
+                        question={i > 0 && messages[i - 1].role === "user" ? messages[i - 1].content : undefined}
                         onRate={(id, rating) => { void rateMessage(id, rating); }} />
                     ))}
                     {sending && <AiTyping />}
