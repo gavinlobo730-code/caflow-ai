@@ -98,14 +98,89 @@ def list_templates(
     trigger_type: Optional[str] = None,
     is_active: Optional[bool] = None,
     search: Optional[str] = None,
+    include_archived: bool = False,
     limit: int = Query(50, le=200),
     offset: int = 0,
     current_user: dict = Depends(rbac("task", "read")),
 ):
     firm_id = current_user["firm_id"]
     templates = _repo().list_templates(firm_id, category=category, trigger_type=trigger_type,
-                                        is_active=is_active, search=search, limit=limit, offset=offset)
+                                        is_active=is_active, search=search, limit=limit, offset=offset,
+                                        include_archived=include_archived)
     return api_response(True, {"templates": templates, "total": len(templates)})
+
+
+# ── The builder: what it may offer, the six starters, archive ─────────────────
+
+@router.get("/builder-options")
+def builder_options(current_user: dict = Depends(rbac("task", "read"))):
+    """What the workflow builder offers (POST-A-200): the triggers that fire, the steps the engine carries out, and which of
+    the six CA starter workflows the firm has installed. The screen draws its choices from this answer, so it never offers
+    a trigger nothing fires or a step that would be skipped."""
+    from services import workflow_starters as starters
+    have = {row.get("starter_key"): row for row in _repo().starter_rows(current_user["firm_id"])}
+    return api_response(True, {
+        "triggers": [{"key": key, "label": label} for key, label in starters.LIVE_TRIGGERS.items()],
+        "step_kinds": [{"key": key, "label": label} for key, label in starters.STEP_KINDS],
+        "starter_days_before": starters.STARTER_DAYS_BEFORE,
+        "deadline_kinds": [{"key": key, "label": label} for key, label in starters.DEADLINE_KINDS.items()],
+        "starters": [
+            {"starter_key": s.key, "name": starters.template_row(s)["name"], "description": s.description,
+             "installed": s.key in have, "template_id": (have.get(s.key) or {}).get("id"),
+             "archived": bool((have.get(s.key) or {}).get("archived_at"))}
+            for s in starters.STARTERS
+        ],
+    })
+
+
+@router.post("/starters/install")
+def install_starters(current_user: dict = Depends(rbac("task", "write"))):
+    """Install the CA starter workflows the firm does not have yet, PAUSED: nothing starts until somebody switches one on.
+    A second press installs nothing (each starter is held once per firm, migration 481)."""
+    from services import workflow_starters as starters
+    installed = _repo().install_starters(
+        current_user["firm_id"],
+        [(starters.template_row(s), starters.steps(s)) for s in starters.STARTERS],
+        user_id=current_user.get("auth_user_id"),
+    )
+    return api_response(True, {"installed": len(installed),
+                               "names": [t.get("name") for t in installed]})
+
+
+def _set_archived(current_user: dict, template_id: str, archived: bool) -> dict:
+    firm_id = current_user["firm_id"]
+    template = _repo().get_template(firm_id, template_id)
+    if not template or template.get("firm_id") != firm_id:
+        raise HTTPException(404, "Workflow template not found")
+    if archived:
+        in_flight = _repo().count_instances(firm_id, template_id, IN_FLIGHT_STATUSES)
+        if in_flight:
+            raise HTTPException(
+                409,
+                f"This workflow has {_runs(in_flight)} still in progress. Cancel those runs or let them finish, "
+                "then archive it.",
+            )
+    updated = _repo().set_archived(firm_id, template_id, archived, current_user.get("auth_user_id"))
+    if not updated:
+        raise HTTPException(404, "Workflow template not found")
+    return updated
+
+
+@router.post("/templates/{template_id}/archive")
+def archive_template(template_id: str, current_user: dict = Depends(rbac("task", "write"))):
+    """Archive a workflow: hidden from the list, paused, never started, and every run kept on record (which a delete of a
+    workflow that has run cannot do)."""
+    updated = _set_archived(current_user, template_id, True)
+    return api_response(True, {"template_id": template_id, "archived_at": updated.get("archived_at"),
+                               "is_active": updated.get("is_active")})
+
+
+@router.post("/templates/{template_id}/restore")
+def restore_template(template_id: str, current_user: dict = Depends(rbac("task", "write"))):
+    """Bring an archived workflow back to the list, still paused."""
+    updated = _set_archived(current_user, template_id, False)
+    return api_response(True, {"template_id": template_id, "archived_at": updated.get("archived_at"),
+                               "is_active": updated.get("is_active")})
 
 
 @router.post("/templates")
@@ -196,6 +271,8 @@ def toggle_template(
     template = _repo().get_template(firm_id, template_id)
     if not template:
         raise HTTPException(404, "Workflow template not found")
+    if template.get("archived_at") and not template["is_active"]:
+        raise HTTPException(409, "This workflow is archived. Restore it before switching it on.")
     updated = _repo().update_template(firm_id, template_id, {"is_active": not template["is_active"]})
     return api_response(True, {"is_active": updated["is_active"]})
 

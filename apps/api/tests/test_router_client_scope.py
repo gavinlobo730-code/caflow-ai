@@ -1136,6 +1136,15 @@ EXEMPT: dict[str, str] = {
         "same table, addressed by id.",
     "/api/workflows/templates/{template_id}/toggle":
         "same table: enabling or disabling a firm-level definition.",
+    "/api/workflows/templates/{template_id}/archive":
+        "same table: archiving a firm-level definition (POST-A-200).",
+    "/api/workflows/templates/{template_id}/restore":
+        "same table: restoring a firm-level definition (POST-A-200).",
+    "/api/workflows/builder-options":
+        "what the workflow builder may offer, and which of the six starter definitions the firm has installed: "
+        "workflow_templates rows with firm_id and no client (POST-A-200).",
+    "/api/workflows/starters/install":
+        "installs the six starter DEFINITIONS into workflow_templates, firm property with no client (POST-A-200).",
     "/api/workflows/schedules":
         "workflow_schedules has firm_id and nothing else (migration 068) — when "
         "a firm-level definition runs, not who it runs for.",

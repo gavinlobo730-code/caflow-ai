@@ -128,7 +128,7 @@ const FROZEN_BARE: Record<string, Frozen> = {
   "app/settings/audit-log/page.tsx": ntd(1, "an append-only log; nothing a person can add"),
   "app/team/login-history/page.tsx": ntd(1, "an append-only log; nothing a person can add"),
   "app/work/page.tsx": ntd(1, "a personal history of completed work"),
-  "app/workflows/page.tsx": ntd(2, "no workflow can be created from the product yet and the sentence says so, and a run history"),
+  "app/workflows/page.tsx": ntd(1, "a run history: a run is made by a workflow starting, never added by hand (the workflow list itself offers New workflow, POST-A-200)"),
   "components/banking/AccountsPanel.tsx": ntd(1, "the transactions of one imported statement; the statement is the record"),
   "components/gst/Gstr4AnnualPanel.tsx": ntd(1, "rows derived from the books"),
   "components/gst/Gstr8Panel.tsx": ntd(1, "rows derived from the books"),

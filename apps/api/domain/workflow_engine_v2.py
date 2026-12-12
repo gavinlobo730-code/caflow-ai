@@ -151,6 +151,13 @@ class WorkflowEngineV2:
         template = self._repo.get_template(firm_id, template_id)
         if not template:
             return []
+        if template.get("archived_at"):
+            return [{
+                "status": "not_started",
+                "template_id": template["id"],
+                "reason": "archived",
+                "message": "This workflow is archived, so it does not start. Restore it first.",
+            }]
         trigger_type = template["trigger_type"]
         idempotency_key = self._idempotency_key(firm_id, trigger_type, client_id, trigger_data)
         if not self._evaluate_trigger(trigger_type, trigger_data):
@@ -681,6 +688,18 @@ class WorkflowEngineV2:
 
         return {}, step.get("next_step_id")
 
+    @staticmethod
+    def _task_due_date(params: dict, instance: dict, context: dict) -> Optional[str]:
+        """The day a step's task is due: the date the step names, or, for a step that says `due_on_the_deadline` (the starter
+        workflows started by a compliance deadline, POST-A-200), the due date of the obligation that started the run. A date
+        that cannot be read is no date, never a guess."""
+        if params.get("due_date"):
+            return params.get("due_date")
+        if not params.get("due_on_the_deadline"):
+            return None
+        day = _iso_day((instance.get("trigger_data") or {}).get("due_date") or context.get("due_date"))
+        return day.isoformat() if day else None
+
     # Task priority CHECK vocabulary (migration 002) — clamp workflow params
     # so a template typo can't fail an otherwise-valid task insert.
     _TASK_PRIORITIES = {"low", "medium", "high", "critical"}
@@ -737,7 +756,7 @@ class WorkflowEngineV2:
                     or f"Created by workflow instance {instance['id']}",
                 "status": "todo",
                 "priority": priority,
-                "due_date": params.get("due_date"),
+                "due_date": self._task_due_date(params, instance, context),
                 "completed_at": None,
             }
             # A step that says how long its task takes — `estimated_minutes`, or

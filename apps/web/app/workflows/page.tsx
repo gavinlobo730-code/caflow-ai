@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button";
 import React, { useEffect, useState, useCallback } from "react";
 import {
-  Play, Pause, CheckCircle2, Search, Zap, RefreshCw, Activity,
+  Play, Pause, CheckCircle2, Search, Zap, RefreshCw, Activity, Plus, Pencil, Archive, RotateCcw,
 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
@@ -13,6 +13,11 @@ import { objectWithLists } from "@/lib/api/shape";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { EmptyState } from "@/components/ui/states";
+import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import {
+  WorkflowBuilderDialog, RunForClientDialog, type BuilderOptions, type EditableTemplate,
+} from "@/components/workflows/WorkflowBuilder";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -24,6 +29,8 @@ interface WorkflowTemplate {
   trigger_type: string;
   is_active: boolean;
   is_system: boolean;
+  starter_key?: string | null;
+  archived_at?: string | null;
   execution_count: number;
   success_count: number;
   failure_count: number;
@@ -100,6 +107,9 @@ const TRIGGER_LABELS: Record<string, string> = {
   ai_risk_detected: "AI Risk Detected",
   ai_opportunity_detected: "AI Opportunity",
   scheduled: "Scheduled",
+  manual: "Started by hand for a client",
+  compliance_deadline: "A compliance deadline is coming up",
+  document_uploaded: "A document is uploaded",
 };
 
 function fmtDuration(ms?: number): string {
@@ -140,6 +150,14 @@ export default function WorkflowsPage() {
   // the tiles or the tab: a tile reading 0 would be a statement about the firm, and nothing is known about the firm here.
   const { can } = usePermissions();
   const mayReadStats = can("analytics", "read");
+  const mayWrite = can("task", "write");
+  // The builder (POST-A-200): what it may offer comes from the server, so it never offers a trigger nothing fires.
+  const [options, setOptions] = useState<BuilderOptions | null>(null);
+  const [optionsError, setOptionsError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<EditableTemplate | "new" | null>(null);
+  const [running, setRunning] = useState<WorkflowTemplate | null>(null);
+  const [showArchived, setShowArchived] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -147,11 +165,20 @@ export default function WorkflowsPage() {
       const params: Record<string, string> = {};
       if (category !== "all") params.category = category;
       if (search) params.search = search;
-      const [tplRes, analyticsRes] = await Promise.all([
+      if (showArchived) params.include_archived = "true";
+      const [tplRes, analyticsRes, optionsRes] = await Promise.all([
         api.workflowEngine.listTemplates(params) as Promise<{ data: { templates: WorkflowTemplate[] } }>,
         mayReadStats ? api.workflowEngine.analytics() as Promise<{ data: WorkflowAnalytics }> : Promise.resolve(null),
+        (api.workflowEngine.builderOptions() as Promise<{ data: BuilderOptions }>).catch((e: unknown) => {
+          setOptionsError(e instanceof Error ? e.message : "What the workflow builder offers could not be read.");
+          return null;
+        }),
       ]);
       setTemplates(tplRes.data?.templates || []);
+      if (optionsRes?.data) {
+        setOptions(objectWithLists<BuilderOptions>(optionsRes.data, "triggers", "step_kinds", "deadline_kinds", "starters") || null);
+        setOptionsError(null);
+      }
       setAnalytics(analyticsRes ? objectWithLists<WorkflowAnalytics>(analyticsRes.data, "by_template") || null : null);
       setLoadError(null);
     } catch (e) {
@@ -160,7 +187,7 @@ export default function WorkflowsPage() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, mayReadStats]);
+  }, [search, category, mayReadStats, showArchived]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -176,6 +203,45 @@ export default function WorkflowsPage() {
       setToggling(null);
     }
   };
+
+  const openEditor = async (id: string) => {
+    setToggleError(null);
+    try {
+      const res = await api.workflowEngine.getTemplate(id) as { data?: EditableTemplate };
+      if (!res?.data) throw new Error("The workflow could not be read.");
+      setEditing(res.data);
+    } catch (e) {
+      setToggleError(e instanceof Error ? e.message : "The workflow could not be read. Please try again.");
+    }
+  };
+
+  const setArchived = async (id: string, archive: boolean) => {
+    setToggleError(null);
+    try {
+      const res = archive ? await api.workflowEngine.archiveTemplate(id) : await api.workflowEngine.restoreTemplate(id);
+      const answer = res as { success?: boolean; error?: string | null } | null;
+      if (answer && answer.success === false) throw new Error(answer.error || "The workflow could not be changed.");
+      setNotice(archive ? "Archived. Its runs stay on record, and it starts nothing." : "Restored, paused.");
+      await load();
+    } catch (e) {
+      setToggleError(e instanceof Error ? e.message : "The workflow could not be changed. Please try again.");
+    }
+  };
+
+  const installStarters = async () => {
+    setToggleError(null);
+    try {
+      const res = await api.workflowEngine.installStarters() as { success?: boolean; error?: string | null; data?: { installed?: number } };
+      if (res?.success === false) throw new Error(res.error || "The starter workflows could not be installed.");
+      const n = res?.data?.installed ?? 0;
+      setNotice(n > 0 ? `${n} starter workflow${n === 1 ? "" : "s"} installed, paused. Switch on the ones you want.` : "The starter workflows were already installed.");
+      await load();
+    } catch (e) {
+      setToggleError(e instanceof Error ? e.message : "The starter workflows could not be installed. Please try again.");
+    }
+  };
+
+  const startersToInstall = (options?.starters ?? []).filter((st) => !st.installed);
 
   const filtered = templates.filter((t: WorkflowTemplate) => {
     const q = search.toLowerCase();
@@ -212,8 +278,11 @@ export default function WorkflowsPage() {
                 <RefreshCw size={14} />
                 Refresh
               </button>
-              {/* "New Workflow" button removed — it had no handler (dead button) and no
-                  builder flow exists yet. Re-add wired to a builder when implemented. */}
+              {mayWrite && options && (
+                <Button variant="default" size="sm" onClick={() => setEditing("new")} className="gap-1.5">
+                  <Plus size={14} /> New workflow
+                </Button>
+              )}
             </div>
           }
         />
@@ -251,8 +320,8 @@ export default function WorkflowsPage() {
 
         {/* Filters */}
         {tab === "templates" && (
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1 max-w-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-[12rem] flex-1 max-w-sm">
               <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ps-hint" />
               <input aria-label="Search workflows"
                 type="text"
@@ -273,6 +342,32 @@ export default function WorkflowsPage() {
                 <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1).replace("_"," ")}</option>
               ))}
             </select>
+            <label className="flex items-center gap-2 text-sm text-ps-label">
+              <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} />
+              Show archived
+            </label>
+          </div>
+        )}
+
+        {notice && (
+          <div role="status" className="flex items-center justify-between gap-2 rounded-lg border border-state-ready-border bg-state-ready-surface px-3 py-2">
+            <p className="text-xs text-state-ready">{notice}</p>
+            <button onClick={() => setNotice(null)} className="shrink-0 text-xs text-state-ready hover:underline">Dismiss</button>
+          </div>
+        )}
+        {optionsError && (
+          <p role="alert" className="text-xs text-state-problem">{optionsError} New workflows cannot be made until it is read; reload to try again.</p>
+        )}
+        {tab === "templates" && mayWrite && startersToInstall.length > 0 && (
+          <div className="rounded-xl border border-ps-border bg-white p-4 shadow-sm" data-workflow-starters="">
+            <p className="text-sm font-semibold text-ps-body">
+              {startersToInstall.length === 6 ? "Six CA starter workflows are ready to install" : `${startersToInstall.length} starter workflows are not installed yet`}
+            </p>
+            <p className="mt-1 text-xs text-ps-label">
+              {startersToInstall.map((st) => st.name).join(", ")}. Each lays out a return&apos;s work as tasks for the client. They install
+              paused: none starts by itself until you switch it on.
+            </p>
+            <Button variant="outline" size="sm" className="mt-3" onClick={() => installStarters()}>Install the starter workflows</Button>
           </div>
         )}
 
@@ -292,18 +387,23 @@ export default function WorkflowsPage() {
               <button onClick={() => load()} className="mt-3 text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg">Retry</button>
             </div>
           ) : filtered.length === 0 ? (
-            <div className="text-center py-16">
-              <Zap size={40} className="mx-auto text-ps-disabled mb-3" />
-              <p className="text-ps-label">No workflow templates are configured yet</p>
-              <p className="text-sm text-ps-hint mt-1">Templates for common firm workflows are planned; none exist to run yet</p>
-            </div>
+            <EmptyState
+              icon={<Zap size={40} className="text-ps-disabled" />}
+              title={search || category !== "all" ? "No workflow matches this search" : "The firm has no workflows yet"}
+              description="Make one with New workflow, or install the CA starter workflows above. A workflow lays out work as tasks, notifications, approvals and waits."
+              action={options ? (
+                <EmptyStateActions>
+                  <EmptyStateAction requires={["task", "write"]} icon={<Plus size={14} />} label="New workflow" onClick={() => setEditing("new")} />
+                </EmptyStateActions>
+              ) : undefined}
+            />
           ) : (
             <div className="grid gap-4">
               {filtered.map((template: WorkflowTemplate) => {
                 const analyticsRow = analytics?.by_template?.find((a: WorkflowAnalytics["by_template"][number]) => a.template_id === template.id);
                 return (
                   <div key={template.id} className="bg-white border border-ps-border rounded-xl p-5 hover:shadow-sm transition-shadow">
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div className="flex items-start gap-3 flex-1 min-w-0">
                         <div className="mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
                           style={{ backgroundColor: template.is_active ? BRAND_SURFACE : MUTED }}>
@@ -315,6 +415,12 @@ export default function WorkflowsPage() {
                             {template.is_system && (
                               <span className="text-3xs bg-brand-surface text-brand px-2 py-0.5 rounded-full font-medium">SYSTEM</span>
                             )}
+                            {template.starter_key && (
+                              <span className="text-3xs bg-ps-muted text-ps-body px-2 py-0.5 rounded-full font-medium">STARTER</span>
+                            )}
+                            {template.archived_at && (
+                              <span className="text-3xs bg-ps-muted text-ps-label px-2 py-0.5 rounded-full font-medium">ARCHIVED</span>
+                            )}
                             <span className={`text-3xs px-2 py-0.5 rounded-full font-medium ${CATEGORY_COLORS[template.category] || CATEGORY_COLORS.general}`}>
                               {template.category.toUpperCase().replace("_", " ")}
                             </span>
@@ -322,7 +428,7 @@ export default function WorkflowsPage() {
                           {template.description && (
                             <p className="text-xs text-ps-label mt-1 line-clamp-1">{template.description}</p>
                           )}
-                          <div className="flex items-center gap-4 mt-2 text-xs text-ps-hint">
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-ps-hint">
                             <span className="flex items-center gap-1">
                               <Activity size={11} />
                               Trigger: <strong className="text-ps-label">{TRIGGER_LABELS[template.trigger_type] || template.trigger_type}</strong>
@@ -338,16 +444,41 @@ export default function WorkflowsPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="flex flex-wrap items-center gap-2 sm:justify-end sm:flex-shrink-0">
+                        {mayWrite && !template.is_system && !template.archived_at && (
+                          <>
+                            <Button variant="plain" size="none" spinner={false} onClick={() => setRunning(template)}
+                              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
+                              <Play size={11} /> Run for a client
+                            </Button>
+                            {options && (
+                              <Button variant="plain" size="none" spinner={false} onClick={() => openEditor(template.id)}
+                                className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
+                                <Pencil size={11} /> Edit
+                              </Button>
+                            )}
+                            <Button variant="plain" size="none" onClick={() => setArchived(template.id, true)}
+                              className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
+                              <Archive size={11} /> Archive
+                            </Button>
+                          </>
+                        )}
+                        {mayWrite && template.archived_at && (
+                          <Button variant="plain" size="none" onClick={() => setArchived(template.id, false)}
+                            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg border border-ps-border bg-white text-ps-label hover:bg-ps-bg">
+                            <RotateCcw size={11} /> Restore
+                          </Button>
+                        )}
                         {analyticsRow?.pending_approvals ? (
                           <span className="text-xs bg-state-attention-surface text-state-attention px-2 py-0.5 rounded-full font-medium">
                             {analyticsRow.pending_approvals} pending
                           </span>
                         ) : null}
-                        {/* Toggle active */}
+                        {/* Toggle active: a workflow started by hand has nothing to switch on (POST-A-200). */}
+                        {template.trigger_type !== "manual" && (
                         <Button variant="plain" size="none" spinner={false}
                           onClick={() => toggle(template.id)}
-                          disabled={toggling === template.id || template.is_system}
+                          disabled={toggling === template.id || template.is_system || Boolean(template.archived_at)}
                           className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors ${
                             template.is_active
                               ? "bg-state-ready-surface text-state-ready border-state-ready-border hover:bg-state-ready-hover"
@@ -357,6 +488,7 @@ export default function WorkflowsPage() {
                         >
                           {template.is_active ? <><Play size={11} /> Active</> : <><Pause size={11} /> Inactive</>}
                         </Button>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -405,6 +537,21 @@ export default function WorkflowsPage() {
         {/* Instances Tab */}
         {tab === "instances" && <WorkflowInstancesTab />}
       </div>
+      {editing && options && (
+        <WorkflowBuilderDialog
+          options={options}
+          template={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); setNotice("Workflow saved."); load(); }}
+        />
+      )}
+      {running && (
+        <RunForClientDialog
+          template={running}
+          onClose={() => setRunning(null)}
+          onStarted={(message) => { setRunning(null); setNotice(message); }}
+        />
+      )}
     </div>
   );
 }
