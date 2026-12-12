@@ -312,7 +312,7 @@ def update_client(client_id: str, body: ClientUpdate, current_user: dict = Depen
     # pre-change frequency after the write would silently read the value the
     # write just set (old_freq == new_freq always, every switch a no-op).
     old_gst_filing_frequency = existing.get("gst_filing_frequency")
-    updated = client_repo.update(client_id, updates)
+    updated = client_repo.update(client_id, updates, firm_id=firm_id)
     log_event(firm_id, "client", client_id, "update",
               actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
               old_data={k: existing.get(k) for k in updates}, new_data=updates)
@@ -359,7 +359,7 @@ def archive_client(client_id: str, current_user: dict = Depends(rbac("client", "
     if client.get("status") == "archived":
         raise HTTPException(status_code=409, detail="Client is already archived")
     actor_id = current_user.get("auth_user_id")
-    updated = client_repo.archive(client_id, actor_id=actor_id)
+    updated = client_repo.archive(client_id, actor_id=actor_id, firm_id=firm_id)
     log_event(firm_id, "client", client_id, "archive",
               actor_id=actor_id, actor_email=current_user.get("email"),
               old_data={"status": client.get("status")},
@@ -377,7 +377,7 @@ def restore_client(client_id: str, current_user: dict = Depends(rbac("client", "
     if client.get("status") != "archived":
         raise HTTPException(status_code=409, detail="Client is not archived")
     actor_id = current_user.get("auth_user_id")
-    updated = client_repo.restore(client_id, actor_id=actor_id)
+    updated = client_repo.restore(client_id, actor_id=actor_id, firm_id=firm_id)
     log_event(firm_id, "client", client_id, "restore",
               actor_id=actor_id, actor_email=current_user.get("email"),
               old_data={"status": "archived"},
@@ -409,7 +409,7 @@ def delete_client(client_id: str, current_user: dict = Depends(rbac("client", "d
         )
 
     actor_id = current_user.get("auth_user_id")
-    success = client_repo.soft_delete(client_id, actor_id=actor_id)
+    success = client_repo.soft_delete(client_id, actor_id=actor_id, firm_id=firm_id)
     if not success:
         raise HTTPException(status_code=500, detail="Delete failed")
     log_event(firm_id, "client", client_id, "delete",

@@ -220,7 +220,7 @@ def set_basis(db, *, firm_id: str, client_id: str, basis: Optional[str],
     prior = (db.table("clients").select("landed_cost_basis").eq("firm_id", firm_id).eq("id", client_id).limit(1).execute().data)
     if not prior:
         return {"ok": False, "refusal": "That client is not on this firm's books."}
-    db.table("clients").update({"landed_cost_basis": basis}).eq(
+    privileged_for(db).table("clients").update({"landed_cost_basis": basis}).eq(
         "firm_id", firm_id).eq("id", client_id).execute()
     return {"ok": True, "scope": "client", "basis": basis, "was": prior[0].get("landed_cost_basis")}
 

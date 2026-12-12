@@ -16,6 +16,7 @@ from core.permissions import rbac
 from services.audit_service import audited
 from core.authz import assert_client_access
 from core.feature_flags import multi_currency_platform_enabled
+from core import db_provider
 from domain.currency import resolve_currency_policy
 from domain.currency import currency_service
 
@@ -252,7 +253,7 @@ def set_client_currency_policy(
                         "another currency (presentation and translation) is not "
                         "built, so the policy would stay inactive."))
 
-    res = (db.table("clients").update({"multi_currency_enabled": bool(enabled)})
+    res = (db_provider.privileged_for(db).table("clients").update({"multi_currency_enabled": bool(enabled)})
            .eq("id", client_id).eq("firm_id", firm_id).execute())
     if not (getattr(res, "data", None) or []):
         raise HTTPException(status_code=404, detail="Client not found.")

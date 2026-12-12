@@ -1127,7 +1127,7 @@ def convert_lead(
             "updated_at":  now,
         }
         try:
-            client_res = db.table("clients").insert(new_client).execute()
+            client_res = privileged_for(db).table("clients").insert(new_client).execute()
             client_id = (client_res.data or [new_client])[0]["id"]
         except HTTPException:
             raise
@@ -1970,7 +1970,7 @@ def complete_onboarding_checklist(
 
     # Mark client as active
     try:
-        db.table("clients").update({"status": "active", "updated_at": now}).eq("id", wf["client_id"]).eq("firm_id", current_user["firm_id"]).execute()
+        privileged_for(db).table("clients").update({"status": "active", "updated_at": now}).eq("id", wf["client_id"]).eq("firm_id", current_user["firm_id"]).execute()
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="lifecycle.onboarding_client_activate", firm_id=current_user.get("firm_id"), client_id=wf.get("client_id"))
 

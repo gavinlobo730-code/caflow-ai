@@ -328,7 +328,7 @@ def _enable_portal(firm_id: str, client_id: str, db) -> None:
     if _USE_MOCK:
         return
     try:
-        db.table("clients").update({"portal_enabled": True, "portal_invited_at": _now()}) \
+        db_provider.privileged_for(db).table("clients").update({"portal_enabled": True, "portal_invited_at": _now()}) \
           .eq("id", client_id).eq("firm_id", firm_id).execute()
     except Exception as swallowed:
         capture_soft_failure(swallowed, operation="portal_access.enable", firm_id=firm_id, client_id=client_id)
