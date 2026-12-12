@@ -425,7 +425,7 @@ export default function CopilotPage() {
         {/* Sidebar — conversation history */}
         <div className="w-64 bg-white border-r border-ps-border flex flex-col flex-shrink-0 max-sm:w-full max-sm:max-h-40 max-sm:border-r-0 max-sm:border-b">
           <div className="p-3 border-b border-ps-border">
-            <NewChatButton onClick={newConversation} disabled={actionInFlight} />
+            <NewChatButton onClick={newConversation} disabled={actionInFlight} label="New Conversation" />
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-1">
             {conversationsError ? (
@@ -576,7 +576,7 @@ export default function CopilotPage() {
                   <AiDisclosure surface="copilot" compact className="mt-2" />
                 </div>
                 <p className="text-center text-3xs text-ps-hint mt-1">
-                  Check an answer against the source before you rely on it.
+                  AI responses are advisory — always verify with source documents. Never auto-submit to government portals.
                 </p>
               </div>
           </>

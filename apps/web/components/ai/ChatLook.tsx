@@ -39,11 +39,12 @@ export function AiTyping() {
   );
 }
 
-/** A new chat: the product's main button. */
-export function NewChatButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
+/** A new chat: the product's main button. Both screens pass the same words, "New Conversation", the general AI's own, which
+ *  the public site's drawing of that screen copies from that page (apps/marketing productWords). */
+export function NewChatButton({ onClick, disabled, label }: { onClick: () => void; disabled?: boolean; label: string }) {
   return (
     <Button type="button" onClick={onClick} disabled={disabled} className="w-full justify-center gap-1.5 text-sm">
-      <Plus size={14} /> New chat
+      <Plus size={14} /> {label}
     </Button>
   );
 }

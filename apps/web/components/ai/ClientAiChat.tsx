@@ -149,7 +149,7 @@ export function ClientAiChat({ clientId }: { clientId: string }) {
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
       <aside aria-label="Your chats about this client" className="rounded-xl border border-ps-border bg-white p-3 shadow-sm lg:w-60 lg:shrink-0">
-        <NewChatButton onClick={startNew} disabled={sending} />
+        <NewChatButton onClick={startNew} disabled={sending} label="New Conversation" />
         <div className="mt-3 space-y-1 max-lg:max-h-48 max-lg:overflow-y-auto">
           {listError ? <p className="px-1 text-xs text-state-problem">{listError}</p>
             : convs === null ? <LoadingRegion label="Reading your chats"><SkeletonText lines={3} /></LoadingRegion>
