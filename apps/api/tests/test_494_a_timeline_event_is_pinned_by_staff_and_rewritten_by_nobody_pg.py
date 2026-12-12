@@ -99,17 +99,18 @@ def _changed(dsn: str, who: str, set_clause: str) -> subprocess.CompletedProcess
     return _as(dsn, who, f"UPDATE client_timeline_events SET {set_clause} WHERE id = '{EVENT}';")
 
 
-def test_authenticated_can_update_is_pinned_and_nothing_else(db):
-    assert _updatable_columns(db) == ["is_pinned"]
+def test_authenticated_updates_no_column_since_the_pin_moved_to_the_server(db):
+    """Migration 494 left `authenticated` the column UPDATE of `is_pinned` so the feed could pin an event from the browser. Since
+    POST-A-619 the feed pins through `PATCH /api/timeline/events/{id}/pin`, which writes on the privileged client carrying the person,
+    and migration 823 took the column grant with the table's other writes, so a signed-in session updates no column of the feed."""
+    assert _updatable_columns(db) == []
     assert _ok(db, "SELECT has_table_privilege('authenticated','public.client_timeline_events','UPDATE');") == "f"
 
 
 @pytest.mark.parametrize("who", ["reviewer", "manager"])
-def test_staff_pin_and_unpin_an_event(db, who):
+def test_staff_no_longer_pin_an_event_from_their_own_session(db, who):
     r = _changed(db, who, "is_pinned = true")
-    assert r.returncode == 0, r.stderr
-    assert _ok(db, f"SELECT is_pinned FROM client_timeline_events WHERE id = '{EVENT}';") == "t"
-    assert _changed(db, who, "is_pinned = false").returncode == 0
+    assert r.returncode != 0 and "permission denied" in r.stderr, r.stderr
     assert _ok(db, f"SELECT is_pinned FROM client_timeline_events WHERE id = '{EVENT}';") == "f"
 
 

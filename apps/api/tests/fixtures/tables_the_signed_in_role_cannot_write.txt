@@ -29,6 +29,7 @@
 # 707 closes compliance_calendar (POST-A-208): the filing calendar is written by the API's privileged client (the add and Mark Filed), naming the firm and the client, since the change that shipped before it. Migration 804 then dropped the table (POST-B-326), so it is no longer listed.
 # 715 creates gstr2b_bulk_drops and gstr2b_bulk_drop_files (POST-A-057) with no signed-in privilege at all: the API's privileged client is their one reader and writer.
 # 778 closes time_entries (POST-A-546): its three writers moved to the server's own client in the change before it.
+# 823 closes clients, customers, chart_of_accounts, client_timeline_events, gstr1_returns and gstr3b_returns (POST-A-619): the screens write them through the API, and the API writes them with its privileged client, since the changes that shipped before it.
 account_group_mappings
 account_period_balances
 activity_logs
@@ -66,6 +67,7 @@ bonus_declarations
 bonus_disqualifications
 capital_gain_reinvestments
 capital_gains
+chart_of_accounts
 client_documents
 client_gst_registrations
 client_gst_turnover
@@ -78,13 +80,16 @@ client_pt_registrations
 client_sales_invoice_lines
 client_sales_invoices
 client_statutory_identity
+client_timeline_events
 client_year_locks
+clients
 compliance_effort_estimates
 compliance_records
 credit_note_allocations
 credit_note_lines
 credit_notes
 currencies
+customers
 debit_note_allocations
 debit_note_lines
 debit_notes
@@ -134,9 +139,11 @@ gst_challans
 gst_credit_ledger_openings
 gst_portal_snapshots
 gst_sync_jobs
+gstr1_returns
 gstr2b_bulk_drop_files
 gstr2b_bulk_drops
 gstr2b_uploads
+gstr3b_returns
 gstr4_annual_b2b_rc_supplies
 gstr4_annual_b2b_supplies
 gstr4_annual_import_of_services
