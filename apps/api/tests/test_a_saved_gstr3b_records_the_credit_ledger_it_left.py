@@ -18,7 +18,6 @@ the browser against a copy of itself.
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
 
 import pytest
@@ -169,26 +168,19 @@ def test_recompute_rewrites_all_ten_columns_so_a_stale_closing_is_never_chained(
 
 # ── The two browser doors ───────────────────────────────────────────────────
 
-def test_the_firm_level_save_writes_the_ten_columns_from_the_servers_block():
-    """`saveGSTR3BReturn` writes straight over PostgREST, so nothing server-side
-    can add the credit columns to it — it has to name them."""
+def test_the_firm_level_save_is_the_servers_and_takes_the_block_whole():
+    """`saveGSTR3BReturn` wrote straight over PostgREST and had to name the ten columns itself. Since POST-A-619 the
+    firm-level screen's build is kept by the server (`build_and_keep_gstr3b`), which turns the build's own block into the
+    columns through `credit_ledger.statement_columns`, the one place this file's API save also uses, and leaves the row
+    as it was when the block is not whole (POST-A-360). Its behaviour is held by
+    tests/test_a_gst_return_is_built_and_kept_by_the_server.py."""
+    import inspect
     src = (WEB / "lib" / "data" / "gst.ts").read_text(encoding="utf-8")
-    fn = src[src.index("export async function saveGSTR3BReturn"):]
-    upsert = fn[fn.index(".upsert({"):fn.index("}, {")] if "}, {" in fn else fn
-    # POST-A-360: the block is taken whole or not at all (`wholeCreditLedger`), so a block missing a part leaves the row as it was
-    # rather than storing half a ledger; every column still comes from the server's block, through that one name.
-    assert re.search(r"const ledger = wholeCreditLedger\(result\.credit_ledger\);", fn), "the save no longer reads the server's block whole"
-    for col in TEN_COLUMNS:
-        assert re.search(rf"\b{col}:\s*ledger\?\.", upsert), (
-            f"the firm-level GSTR-3B save no longer writes {col} from the server's block")
-
-
-def test_the_firm_level_save_never_computes_a_ledger_figure():
-    """Every figure is the server's: no arithmetic between the block and the column."""
-    src = (WEB / "lib" / "data" / "gst.ts").read_text(encoding="utf-8")
-    for line in src.splitlines():
-        if re.match(r"\s*credit_(opening|closing)_", line):
-            assert not re.search(r"[-+*/]\s*\w|Number\(|parseFloat|parseInt|\|\|\s*0", line.split(":", 1)[1]), line
+    assert "export async function saveGSTR3BReturn" not in src, "the browser's own GSTR-3B save is back"
+    assert '"/api/gst-workspace/gstr3b/build"' in src
+    keep = inspect.getsource(gw.build_and_keep_gstr3b)
+    assert 'credit_ledger.statement_columns(data.get("credit_ledger"))' in keep
+    assert "except credit_ledger.CreditLedgerError" in keep
 
 
 def test_the_client_workspace_save_sends_the_block_it_was_served():

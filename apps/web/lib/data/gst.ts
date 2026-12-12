@@ -28,18 +28,6 @@ import { fetchBounded, jsonPlain, type Doing } from "@/lib/api/failureSentence";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 import type { CreditLedgerBlock } from "@/lib/api";
 import { getFirmId } from "./getFirmId";
-import { objectOrNull } from "@/lib/api/shape";
-
-/**
- * The credit-ledger block whole, or not at all (POST-A-360). The save below read `credit_ledger?.opening.balance.igst_paise`, which
- * guards the block and nothing in it: a block without `opening` threw, and one with an opening and no closing would have stored half a
- * ledger. A block missing any part is treated as absent, which leaves whatever the row already records, never a partial or a zero.
- */
-function wholeCreditLedger(block: CreditLedgerBlock | undefined): CreditLedgerBlock | undefined {
-  const b = objectOrNull<CreditLedgerBlock>(block);
-  if (!b || !objectOrNull(b.opening) || !objectOrNull(b.opening.balance) || !objectOrNull(b.closing)) return undefined;
-  return b;
-}
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -951,7 +939,11 @@ export async function computeGSTR3B(
   gstin?: string,
 ): Promise<GSTR3BComputeResult> {
   const period = toPeriod(yearMonth);
-  const result = await apiPost<FromBooksGSTR3B>("/api/gst/gstr3b/from-books", {
+  // BUILT AND KEPT BY THE SERVER IN ONE REQUEST (POST-A-619, 12-12-2026, IST). This used to ask the server to build the
+  // return and then write the row itself over PostgREST, so rbac() and the person's own grid never ran on the save of
+  // the draft a return is approved and filed from. The server's build-and-keep refuses a filed return, voids an
+  // approval only in the hands of someone who may approve, and keeps the period the build answers (GST-11).
+  const result = await apiPost<FromBooksGSTR3B>("/api/gst-workspace/gstr3b/build", {
     client_id: clientId,
     period,
     ...(gstin ? { gstin } : {}),
@@ -982,147 +974,13 @@ export async function computeGSTR3B(
     credit_ledger: result.credit_ledger,
   };
 
-  // `result.period`, NEVER the month that was asked for (GST-11). A QRMP
-  // registration's return is keyed on its QUARTER's first month, so saving
-  // under the requested month would open a second row for one quarter —
-  // migration 390 keys `gstr3b_returns` on (client_id, period, gstin) — and
-  // the `filings` row the period lock reads would then name a period no
-  // stored return matches.
-  await saveGSTR3BReturn(clientId, result.period, result.gstin, shaped);
+  // The server keeps it under `result.period`, NEVER the month that was asked
+  // for (GST-11). A QRMP registration's return is keyed on its QUARTER's first
+  // month, so keeping it under the requested month would open a second row for
+  // one quarter — migration 390 keys `gstr3b_returns` on (client_id, period,
+  // gstin) — and the `filings` row the period lock reads would then name a
+  // period no stored return matches.
   return shaped;
-}
-
-export async function saveGSTR3BReturn(
-  clientId: string,
-  period: string,
-  gstin: string,
-  result: GSTR3BComputeResult,
-): Promise<void> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  const w = result.working;
-  const ledger = wholeCreditLedger(result.credit_ledger);
-  // Same normalisation the backend's `_existing_return` applies before
-  // matching (routers/gst_workspace.py) — the unique index below is a raw
-  // string compare, so a case mismatch would open a second row instead of
-  // revising the first.
-  const gstinKey = (gstin || "").trim().toUpperCase();
-
-  // Migration 390 (GST-20) narrowed the unique key from a plain
-  // `UNIQUE (client_id, period)` to an EXPRESSION index —
-  // `(client_id, period, COALESCE(gstin, ''))` — so a client with more than
-  // one GST registration can hold a return per registration for one month.
-  // `.upsert(..., { onConflict })` asks PostgREST to emit
-  // `ON CONFLICT (col, col, ...)` over the RAW column names it is given, and
-  // Postgres's conflict-target inference requires that clause to name an
-  // index verbatim; no index exists on the bare columns
-  // (client_id, period, gstin), only on the COALESCE expression. So
-  // `onConflict: "client_id,period,gstin"` 400s with 42P10 exactly as
-  // `onConflict: "client_id,period"` did — there is no column-list value that
-  // resolves against an expression index. This looks the existing return up
-  // itself — the same shape `routers/gst_workspace._existing_return` uses
-  // server-side — and then conflicts on the PRIMARY KEY, which is a real
-  // constraint on a raw column. `gstin` is always a real, non-empty
-  // registration string by the time this is called — the backend's
-  // from-books resolver refuses to answer otherwise — so matching on it
-  // directly agrees with COALESCE(gstin, '') for every row this path can
-  // produce (confirmed against production: zero `gstr3b_returns` rows
-  // currently hold a NULL gstin).
-  const { data: existing, error: findError } = await sb
-    .from("gstr3b_returns")
-    .select("id, status")
-    .eq("firm_id", firmId)
-    .eq("client_id", clientId)
-    .eq("period", period)
-    .eq("gstin", gstinKey)
-    .maybeSingle();
-  if (findError) throw new Error(`Failed to save GSTR-3B: ${findError.message}`);
-
-  // A FILED RETURN IS NOT REBUILT (POST-A-224). Every Compute click lands here,
-  // and the upsert below writes `status: "draft"` over whatever the row held,
-  // so a return the CA had filed on the portal came back as an unfiled draft
-  // with a CA Approve button — its ARN, filing date and approver still on the
-  // row, the `filings` row (the period lock) still in place, and the stored
-  // figures no longer the ones that were filed. The server's own save refuses it
-  // (CGST §39: a filed return cannot be revised; a correction is declared in a
-  // later period) and so does its recompute, in these words.
-  if (existing?.status === "submitted") {
-    throw new Error(
-      `GSTR-3B for ${fromPeriod(period)} has already been filed and cannot be changed. ` +
-      "Corrections are declared as an amendment in a later return.");
-  }
-
-  // ONE write with the payload written out inline, not a named object passed
-  // to an insert-or-update pair: tests/test_frontend_columns_exist_pg.py can
-  // only check the columns of a literal payload against the schema, and a
-  // named one would take these ~30 columns out of that check while the
-  // browser went on writing every one of them.
-  const { error } = await sb.from("gstr3b_returns").upsert({
-    ...(existing ? { id: existing.id } : {}),
-    firm_id: firmId,
-    client_id: clientId,
-    period,
-    // Use string (gstin) not from clients table to avoid stale data. This
-    // was missing entirely — the field never reached the row, so every
-    // GSTR-3B saved by this path stored `gstin` as NULL and a client with
-    // more than one GST registration (GST-20, migration 390) could never
-    // hold more than one month's 3B between them via this screen.
-    gstin: gstinKey,
-    // The per-head outward, ITC, book-ITC, 2A and reverse-charge columns of
-    // migration 036 are NOT written (POST-B-309): no reader in the product
-    // reads them (the return's figures are read from payload_json, which the
-    // GSTR-9 builder also uses), the server's own save never wrote them, and
-    // the next migration drops them. Writing a column nothing reads is how a
-    // stale figure ends up looking like a computed one.
-    net_igst_paise: w.net_payable.igst_paise,
-    net_cgst_paise: w.net_payable.cgst_paise,
-    net_sgst_paise: w.net_payable.sgst_paise,
-    // Migration 339. The three above are the Table 6 SET-OFF residual; these
-    // two are what the CA actually pays. §49(4) allows the credit ledger to
-    // pay only "output tax" and §2(82) excludes "tax payable by him on reverse
-    // charge basis" from that, so Table 3.1(d) is always cash and always on
-    // top. Stored beside the residual rather than instead of it: a reader has
-    // to be able to tell a return carrying reverse charge from one where the
-    // credit simply ran out.
-    rcm_cash_paise: w.net_payable.rcm_cash_paise,
-    cash_payable_paise: w.net_payable.challan_total_paise,
-    // gst-06 — the electronic credit ledger this return opened with and left,
-    // per head, stored so the NEXT return's opening is this one's closing
-    // (`credit_closing_as_of` is the exact key it looks the chain up by).
-    // Written out key by key for the reason the payload above is: a literal
-    // payload is the only kind tests/test_frontend_columns_exist_pg can check.
-    // `undefined` drops the key, so a backend that sent no block leaves
-    // whatever the row already records — never a stored zero. Every figure is
-    // the server's; nothing is computed here.
-    credit_opening_igst_paise: ledger?.opening?.balance?.igst_paise,
-    credit_opening_cgst_paise: ledger?.opening?.balance?.cgst_paise,
-    credit_opening_sgst_paise: ledger?.opening?.balance?.sgst_paise,
-    credit_opening_cess_paise: ledger?.opening?.balance?.cess_paise,
-    credit_closing_igst_paise: ledger?.closing?.igst_paise,
-    credit_closing_cgst_paise: ledger?.closing?.cgst_paise,
-    credit_closing_sgst_paise: ledger?.closing?.sgst_paise,
-    credit_closing_cess_paise: ledger?.closing?.cess_paise,
-    credit_closing_as_of: ledger?.closing_as_of,
-    credit_opening_source: ledger?.opening?.source,
-    payload_json: result.payload,
-    validation_errors: result.validation_warnings,
-    status: "draft",
-    // Rebuilding changes what the return says, so an approval of the earlier
-    // figures no longer applies to it — the same thing the server's recompute
-    // does (routers/gst_workspace.py), and not leaving an approver on a draft.
-    ca_approved_by: null,
-    ca_approved_at: null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "id" });
-  if (error) {
-    // Migration 491: a return that has been APPROVED changes only in the hands of someone who may approve GST
-    // returns, so an Executive's rebuild of one is refused by row security. Say so, not "violates a policy".
-    if (existing?.status === "ca_approved" && /row-level security/i.test(error.message)) {
-      throw new Error(
-        `GSTR-3B for ${fromPeriod(period)} has been approved, so only someone who may approve GST returns can rebuild it.`);
-    }
-    throw new Error(`Failed to save GSTR-3B: ${error.message}`);
-  }
 }
 
 /**
@@ -1236,7 +1094,8 @@ export async function buildGSTR1(
   // one file this screen produces is the one to upload — the server decides
   // that, and only the OPT-OUT is sent. Sending `true` would freeze today's
   // default into every caller; omitting it leaves the server's own.
-  const result = await apiPost<FromBooksGSTR1>("/api/gst/gstr1/from-books", {
+  // Built and kept by the server in one request (POST-A-619), as GSTR-3B above.
+  const result = await apiPost<FromBooksGSTR1>("/api/gst-workspace/gstr1/build", {
     client_id: clientId,
     period,
     ...(options.includeAmendments === false ? { include_amendments: false } : {}),
@@ -1273,92 +1132,9 @@ export async function buildGSTR1(
     ca_review_required: true,
   };
 
-  // The SERVER's key — see computeGSTR3B. A quarter is stored under its first
-  // month whichever of its three months was asked for.
-  await saveGSTR1Return(clientId, result.period, result.gstin, shaped);
+  // The SERVER keeps it under its own key — see computeGSTR3B. A quarter is
+  // stored under its first month whichever of its three months was asked for.
   return shaped;
-}
-
-export async function saveGSTR1Return(
-  clientId: string,
-  period: string,
-  gstin: string,
-  result: GSTR1BuildResult,
-): Promise<void> {
-  const sb = getSupabaseClient();
-  const firmId = await getFirmId();
-  // Same normalisation the backend's `_existing_return` applies before
-  // matching (routers/gst_workspace.py) — the unique index below is a raw
-  // string compare, so a case mismatch would open a second row instead of
-  // revising the first.
-  const gstinKey = (gstin || "").trim().toUpperCase();
-
-  // ONE PREDICATE, used for both the status and its timestamp, so they cannot
-  // disagree about the same return.
-  //
-  // "validated" is a claim that the checks RAN AND PASSED. It used to be
-  // unconditional, under a comment saying a result in hand is a validated one
-  // — true while the validator was unreachable from this path, false the
-  // moment it was wired in. A gap counts the same as an error: a return that
-  // leaves a document out is not one whose checks passed, and the CA has to
-  // act on it before filing (record the recipient's GSTIN, or fold the note
-  // into Table 7).
-  const readyToFile =
-    result.validation_errors.length === 0 && result.payload_gaps.length === 0;
-
-  // Same 42P10 cause and fix as saveGSTR3BReturn above — migration 390's
-  // unique index is the expression `(client_id, period, COALESCE(gstin, ''))`,
-  // which `.upsert({ onConflict })` cannot target by column list. Look the
-  // existing return up, then conflict on the primary key; the payload stays
-  // inline for the same schema-guard reason given there.
-  const { data: existing, error: findError } = await sb
-    .from("gstr1_returns")
-    .select("id, status")
-    .eq("firm_id", firmId)
-    .eq("client_id", clientId)
-    .eq("period", period)
-    .eq("gstin", gstinKey)
-    .maybeSingle();
-  if (findError) throw new Error(`Failed to save GSTR-1: ${findError.message}`);
-
-  // A FILED RETURN IS NOT REBUILT (POST-A-224) — see saveGSTR3BReturn. The upsert
-  // below writes `validated` or `draft` over whatever the row held, and the
-  // server's save refuses a submitted GSTR-1 in these words (CGST §37).
-  if (existing?.status === "submitted") {
-    throw new Error(
-      `GSTR-1 for ${fromPeriod(period)} has already been filed and cannot be changed. ` +
-      "Corrections are declared as an amendment in a later return.");
-  }
-
-  const { error } = await sb.from("gstr1_returns").upsert({
-    ...(existing ? { id: existing.id } : {}),
-    firm_id: firmId,
-    client_id: clientId,
-    period,
-    gstin: gstinKey,
-    payload_json: result.payload,
-    summary_json: result.summary,
-    validation_errors: [...result.validation_errors, ...result.validation_warnings],
-    // "validated" means the checks RAN AND PASSED, which is a different claim
-    // from "the builder did not raise". It used to be unconditional, under a
-    // comment saying a result in hand is a validated one — true while the
-    // validator was unreachable from this path and false the moment it was
-    // wired in. A return carrying an error the portal will reject is a draft.
-    status: readyToFile ? "validated" : "draft",
-    validated_at: readyToFile ? new Date().toISOString() : null,
-    // A rebuild voids an earlier approval — see saveGSTR3BReturn.
-    ca_approved_by: null,
-    ca_approved_at: null,
-    updated_at: new Date().toISOString(),
-  }, { onConflict: "id" });
-  if (error) {
-    // See saveGSTR3BReturn: migration 491.
-    if (existing?.status === "ca_approved" && /row-level security/i.test(error.message)) {
-      throw new Error(
-        `GSTR-1 for ${fromPeriod(period)} has been approved, so only someone who may approve GST returns can rebuild it.`);
-    }
-    throw new Error(`Failed to save GSTR-1: ${error.message}`);
-  }
 }
 
 /** CA approves GSTR-1. Through the API for the reasons given on approveGSTR3B. */

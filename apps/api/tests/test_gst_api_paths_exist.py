@@ -59,7 +59,10 @@ def test_the_scan_finds_the_calls():
     paths = _called_paths()
     assert len(paths) >= 3, f"only found {sorted(paths)}"
     assert "/api/gst-workspace/itc/rule37" in paths, sorted(paths)
-    assert "/api/gst/gstr3b/from-books" in paths, sorted(paths)
+    # The browser called /api/gst/gstr3b/from-books until POST-A-619 (12-12-2026, IST); the server builds and keeps the
+    # return through the workspace door now, which is the /api/gst/ path this scan is known to find.
+    assert "/api/gst-workspace/gstr3b/build" in paths, sorted(paths)
+    assert "/api/gst/gstr1/irn-check" in paths, sorted(paths)
 
 
 def test_both_gst_prefixes_really_are_different(registered):

@@ -153,6 +153,9 @@ NOT_YET: dict[str, str] = {
         "return for a filed period should be refused is its own question.",
     "routers/gst_workspace.py:save_gstr3b":
         "Same as save_gstr1 — the return row, not a journal.",
+    "routers/gst_workspace.py:_keep_built_return":
+        "Same as save_gstr1 — the return row the build-and-keep writes (POST-A-619), not a journal; a filed return of the "
+        "same period is refused by its own check.",
     "routers/gst_workspace.py:save_gstr9":
         "Same as save_gstr1, and GSTR-9 is annual, so the period test differs.",
     "routers/tds_workspace.py:create_challan":

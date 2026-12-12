@@ -50,33 +50,37 @@ test("neither list is replaced by an empty array on the way through", () => {
   assert.match(src, /validation_warnings:\s*result\.validation_warnings/);
 });
 
+// THE STATUS IS THE SERVER'S SINCE POST-A-619 (12-12-2026, IST): the browser no longer writes the row, the server's
+// build-and-keep does, so the three rules below read that function. Its behaviour is held in Python too, by
+// apps/api/tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
+function keepGstr1(): string {
+  const src = fs.readFileSync(path.resolve(WEB, "..", "api", "routers", "gst_workspace.py"), "utf8");
+  const start = src.indexOf("def build_and_keep_gstr1(");
+  assert.ok(start >= 0, "the server's GSTR-1 build-and-keep is gone — has it been renamed?");
+  const end = src.indexOf("\n@router.", start + 10);
+  return src.slice(start, end === -1 ? undefined : end);
+}
+
 test("status is not unconditionally validated", () => {
-  const src = code("lib/data/gst.ts");
-  assert.doesNotMatch(src, /status:\s*"validated"\s*,/,
-    'an unconditional status: "validated" claims the checks passed without ' +
-    "looking at them");
-  assert.match(src, /status:\s*readyToFile \? "validated" : "draft"/);
+  const fn = keepGstr1();
+  assert.doesNotMatch(fn, /"status":\s*"validated"\s*,/,
+    'an unconditional status "validated" claims the checks passed without looking at them');
+  assert.match(fn, /"status":\s*"validated" if ready else "draft"/);
+  assert.doesNotMatch(code("lib/data/gst.ts"), /status:\s*"validated"\s*,/, "the browser decides a status again");
 });
 
 test("one predicate decides the status, and it reads BOTH lists", () => {
-  // Named rather than inlined twice, so the status and its timestamp cannot
-  // disagree about the same return — and asserted on the predicate rather than
-  // on a spelling of the condition, which is what the first version of this
-  // test did and what broke it the next time the condition grew a term.
-  const src = code("lib/data/gst.ts");
-  const decl = /const readyToFile\s*=([\s\S]*?);/.exec(src);
-  assert.ok(decl, "saveGSTR1Return must name the condition it files on");
-  assert.match(decl![1], /validation_errors/,
-    "an error the portal rejects must stop a return being called validated");
+  // Named rather than inlined twice, so the status and its timestamp cannot disagree about the same return.
+  const decl = /ready = (.*)/.exec(keepGstr1());
+  assert.ok(decl, "the build-and-keep must name the condition it files on");
+  assert.match(decl![1], /errors/, "an error the portal rejects must stop a return being called validated");
   assert.match(decl![1], /payload_gaps/,
-    "so must a document the payload does not carry — filing SHORT is the " +
-    "failure a CA hears about from the recipient, not from us");
+    "so must a document the payload does not carry — filing SHORT is the failure a CA hears about from the recipient");
 });
 
 test("validated_at is not stamped on a draft", () => {
-  // A timestamp saying when it was validated, on a return that was not, is the
-  // same false claim in a second column.
-  assert.match(code("lib/data/gst.ts"), /validated_at:\s*readyToFile \?/);
+  // A timestamp saying when it was validated, on a return that was not, is the same false claim in a second column.
+  assert.match(keepGstr1(), /"validated_at":\s*now if ready else None/);
 });
 
 test("both status values are ones the table's CHECK accepts", () => {
@@ -87,7 +91,7 @@ test("both status values are ones the table's CHECK accepts", () => {
   const allowed = new Set([...check![1].matchAll(/'([^']+)'/g)].map((m) => m[1]));
   for (const v of ["draft", "validated"]) {
     assert.ok(allowed.has(v),
-      `lib/data/gst.ts writes "${v}" and the CHECK rejects it — the write ` +
+      `the server writes "${v}" and the CHECK rejects it — the write ` +
       "fails and the screen shows a state the database never took.");
   }
 });
