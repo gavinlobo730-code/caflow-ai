@@ -32,6 +32,7 @@ import { usePermissions } from "@/lib/auth/AuthContext";
 import { EngagementPicker } from "@/components/time/EngagementPicker";
 import { UnbilledWorkPanel } from "@/components/time/UnbilledWorkPanel";
 import { BillingRatesPanel } from "@/components/time/BillingRatesPanel";
+import { EngagementBudgetsPanel } from "@/components/time/EngagementBudgetsPanel";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/states";
@@ -347,6 +348,7 @@ export default function TimeTrackingPage() {
 
       {canSeeBilling && tab === "unbilled" && <UnbilledWorkPanel clients={clients} canEdit={canEditRates} />}
       {canSeeBilling && tab === "rates" && <BillingRatesPanel clients={clients} canEdit={canEditRates} />}
+      {canSeeBilling && tab === "rates" && <EngagementBudgetsPanel clients={clients} canEdit={canEditRates} />}
 
       {(tab === "mine" || !canSeeBilling) && (<>
       {/* Live Timer */}

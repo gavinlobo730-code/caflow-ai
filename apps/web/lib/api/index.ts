@@ -2727,6 +2727,13 @@ export type TaskChecklist = { items: TaskChecklistItem[]; done: number; total: n
   obligation?: { moved: boolean; note: string } };
 /** One comment on a task: its words, who wrote it and the members it mentions (internal ids). */
 export type TaskComment = { id: string; body: string; mentions: string[]; author_id: string | null; author_name: string | null; created_at: string | null };
+/** One engagement's budget and what of it is used, as the server works it out (POST-B-325). Shares are basis points. */
+export type EngagementBudget = {
+  engagement_id: string; client_id: string | null; service_type: string | null; status: string | null;
+  budget_minutes: number | null; budget_fee_paise: number | null; budget_alert_percent: number | null;
+  entries: number; used_minutes: number; used_fee_paise: number; unpriced_entries: number; unreadable_minutes_entries: number;
+  hours_used_bps: number | null; fee_used_bps: number | null; alert_reached: boolean; over_budget: boolean; sentence: string;
+};
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
 /** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
 export type EwayBillRecordRow = {
@@ -5382,6 +5389,13 @@ export const api = {
         `/api/engagements/${id}/billable-rate`, {
           method: "PUT", body: JSON.stringify({ billable_rate_paise: billableRatePaise }),
         }),
+    /** Every engagement the caller can see with its hour and fee budget, what of each its time entries have used and whether it
+     *  has reached its alert level (POST-B-325). Use is worked out by the server on this read. */
+    budgets: () => request<ApiResp<{ budgets: EngagementBudget[]; total: number }>>("/api/engagements/budgets"),
+    /** Set or clear an engagement's budget: minutes, paise and a percentage, each null to clear. */
+    setBudget: (id: string, body: { budget_minutes: number | null; budget_fee_paise: number | null; budget_alert_percent: number | null }) =>
+      request<ApiResp<{ engagement_id: string; budget_minutes: number | null; budget_fee_paise: number | null; budget_alert_percent: number | null }>>(
+        `/api/engagements/${encodeURIComponent(id)}/budget`, { method: "PUT", body: JSON.stringify(body) }),
   },
   compliance: {
     // Recording that a calendar obligation was filed — and, for a GST return,
