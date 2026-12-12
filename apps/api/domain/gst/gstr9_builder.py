@@ -491,6 +491,12 @@ _SIX_A1 = ("ITC of the preceding financial year availed in this year's GSTR-3B (
 _SIX_A2 = "Net ITC of the financial year availed through GSTR-3B (6A less 6A1)"
 
 
+def _row_of(code: str, label: str, heads: dict[str, int]) -> Row:
+    """A row from a dict of the four heads (and a taxable value), each field named so the type checker can follow it."""
+    return Row(code, label, txval=heads.get("txval", 0), iamt=heads.get("iamt", 0), camt=heads.get("camt", 0),
+               samt=heads.get("samt", 0), csamt=heads.get("csamt", 0))
+
+
 def _six_a_split(rows: list[Row], total: dict[str, int], inputs: AnnualInputs,
                  gaps: list[str]) -> Optional[dict[str, int]]:
     """6A1 and 6A2 (FY 2024-25 onwards): the preceding year's credit, which is the CA's figure, and this year's own, 6A less
@@ -505,9 +511,9 @@ def _six_a_split(rows: list[Row], total: dict[str, int], inputs: AnnualInputs,
             "belongs to (Notification 13/2025-Central Tax, from FY 2024-25).")
         return None
     prior = _heads(inputs.itc_of_preceding_fy)
-    rows.append(Row("6A1", _SIX_A1, **prior))
+    rows.append(_row_of("6A1", _SIX_A1, prior))
     own_year = {k: total[k] - prior[k] for k in total}
-    rows.append(Row("6A2", _SIX_A2, **own_year))
+    rows.append(_row_of("6A2", _SIX_A2, own_year))
     return own_year
 
 
@@ -804,8 +810,8 @@ def _table_8(table_6: list[Row], two_b: Optional[dict[str, int]],
                 "Table 8H1 — IGST on this year's imports of goods availed in the next financial year — is a fact about returns "
                 "this year's consolidation cannot see (Notification 13/2025-Central Tax).")
         else:
-            rows.append(Row("8H1", "IGST credit availed on import of goods in next financial year",
-                            **_heads(inputs.igst_imports_availed_next_fy)))
+            rows.append(_row_of("8H1", "IGST credit availed on import of goods in next financial year",
+                                _heads(inputs.igst_imports_availed_next_fy)))
         rows.append(Row("8I", "Difference [G less (H + H1)]", note="Follows 8G, which the portal fills from customs data."))
     return rows
 
