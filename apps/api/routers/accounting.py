@@ -212,6 +212,111 @@ def create_account(
 #: Fields AccountUpdateIn accepts that chart_of_accounts has no column for.
 #: `description` is the whole set today; accepting one and silently dropping it
 #: is the lie this endpoint was fixed for, so it is refused rather than ignored.
+class AccountImportRow(BaseModel):
+    """One account of an imported chart: the columns the import screen reads from the file (POST-A-619)."""
+    account_code: str
+    account_name: str
+    account_type: Literal["asset", "liability", "equity", "income", "expense"]
+    account_subtype: Optional[str] = None
+    parent_group: Optional[str] = None
+    sub_group: Optional[str] = None
+    tax_category: Optional[str] = None
+    schedule_iii_mapping: Optional[str] = None
+
+
+class AccountImportIn(BaseModel):
+    accounts: list[AccountImportRow] = Field(..., min_length=1, max_length=2000)
+
+
+def _clean(v: Optional[str]) -> Optional[str]:
+    return (v or "").strip() or None
+
+
+def _firm_chart_codes(db, firm_id: str) -> set[str]:
+    """Every code in the firm's SHARED chart (the accounts no client owns), read in pages: the import's duplicate check, so a
+    code past PostgREST's cut must still be seen."""
+    from core.db_paging import fetch_all
+    held = fetch_all(lambda: db.table("chart_of_accounts").select("id, account_code")
+                     .eq("firm_id", firm_id).is_("client_id", "null"),
+                     label="the firm's shared chart", strict=True)
+    return {(r.get("account_code") or "").strip().upper() for r in held}
+
+
+def _insert_into_firm_chart(db, firm_id: str, rows: list[AccountImportRow]) -> None:
+    """The new accounts, in ONE statement, as accounts of the firm's shared chart (no client)."""
+    db.table("chart_of_accounts").insert([{
+        "firm_id": firm_id,
+        "client_id": None,
+        "account_code": r.account_code.strip(),
+        "account_name": r.account_name.strip(),
+        "account_type": r.account_type,
+        "account_subtype": _clean(r.account_subtype),
+        "parent_group": _clean(r.parent_group),
+        "sub_group": _clean(r.sub_group),
+        "tax_category": _clean(r.tax_category),
+        "schedule_iii_mapping": _clean(r.schedule_iii_mapping),
+        "is_active": True,
+    } for r in rows]).execute()
+
+
+def _mock_firm_chart(firm_id: str, rows: list[AccountImportRow] | None = None) -> set[str]:
+    """Mock mode: the codes of the firm's shared chart, after adding `rows` where the single create keeps them."""
+    for r in rows or []:
+        accounting_service.create_account({
+            "account_code": r.account_code.strip(), "account_name": r.account_name.strip(),
+            "account_type": r.account_type, "account_subtype": _clean(r.account_subtype),
+            "parent_group": _clean(r.parent_group), "sub_group": _clean(r.sub_group),
+            "schedule_iii_mapping": _clean(r.schedule_iii_mapping), "is_active": True,
+            "client_id": None, "firm_id": firm_id})
+    return {(a.get("account_code") or "").strip().upper() for a in accounting_service.list_accounts()
+            if a.get("firm_id") in (None, firm_id) and not a.get("client_id")}
+
+
+@router.post("/accounts/import")
+def import_accounts(body: AccountImportIn, current_user: dict = Depends(rbac("accounting", "write"))):
+    """Add an imported chart of accounts to the firm's SHARED chart, in one statement (POST-A-619, 12-12-2026, IST).
+
+    The import screen used to read the chart and insert the new rows itself over PostgREST, so rbac() and the person's
+    own grid never ran. The rules are the screen's, now the server's: a code the firm's shared chart already holds is
+    skipped and counted, a code given twice in the file is refused before anything is written (the table's unique code
+    would refuse the whole statement anyway, with no word of which code), and the new rows go in one statement, so a
+    refusal adds nothing and the count is never "all but one". The request names no client: the shared chart is the firm's.
+    """
+    firm_id = current_user["firm_id"]
+    seen: set[str] = set()
+    twice: list[str] = []
+    for row in body.accounts:
+        code = row.account_code.strip()
+        if not code:
+            raise HTTPException(status_code=422, detail="Every account needs a code: it is what the chart is ordered and matched by.")
+        if code.upper() in seen:
+            twice.append(code)
+        seen.add(code.upper())
+    if twice:
+        raise HTTPException(status_code=422, detail=(
+            f"The file gives the same account code more than once ({', '.join(sorted(set(twice)))}). "
+            "Each code may appear once; nothing was imported."))
+    db = _prod_db()
+    existing = _firm_chart_codes(db, firm_id) if db is not None else _mock_firm_chart(firm_id)
+    new = [r for r in body.accounts if r.account_code.strip().upper() not in existing]
+    skipped = len(body.accounts) - len(new)
+    if new and db is None:
+        try:
+            _mock_firm_chart(firm_id, new)
+        except ValidationError as e:
+            raise HTTPException(status_code=422, detail=str(e)) from e
+    elif new:
+        try:
+            _insert_into_firm_chart(db, firm_id, new)
+        except Exception as e:                                      # noqa: BLE001
+            log_door_failure(_logger, e, "import_accounts failed for firm %s", firm_id)
+            raise HTTPException(status_code=422,
+                                detail=document_failure_detail(e, action="import the chart of accounts")) from e
+    log_event(firm_id, "chart_of_accounts", firm_id, "import", actor_id=current_user.get("auth_user_id"),
+              new_data={"inserted": len(new), "skipped": skipped, "codes": [r.account_code.strip() for r in new][:200]})
+    return api_response(True, {"inserted": len(new), "attempted": len(new), "skipped": skipped})
+
+
 _NO_COLUMN = frozenset({"description"})
 
 

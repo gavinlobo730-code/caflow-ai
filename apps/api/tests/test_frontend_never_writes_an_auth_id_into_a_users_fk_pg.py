@@ -169,7 +169,9 @@ def test_the_scan_reads_real_frontend_writes():
     # 6 -> 3 on 12-12-2026 (POST-A-619): app/clients/page.tsx 1 -> 0 (the client import's insert went to POST /api/clients) and
     # components/sales/SalesCustomers.tsx 2 -> 0 (the customer switch went to PATCH /api/customers/{id}). 6 - 3 = 3 exactly, and no
     # other page moved. The floor follows the count down; the two assertions below are what keep the scan from passing on nothing.
-    assert len(seen) >= 3, (
+    # 3 -> 2 the same day (POST-A-619, third part): components/ClientTimeline.tsx 1 -> 0, the pin went to
+    # PATCH /api/timeline/events/{id}/pin. 3 - 1 = 2 exactly: the two left are the notice tracker's (POST-B-123).
+    assert len(seen) >= 2, (
         f"only {len(seen)} frontend write payloads found — the scan is not "
         "reading the code it claims to")
     assert "it_notices" in seen, (

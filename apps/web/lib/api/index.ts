@@ -5686,6 +5686,12 @@ export const api = {
       amount_paise?: number;
       visibility?: string;
     }) => request("/api/timeline/events", { method: "POST", body: JSON.stringify(body) }),
+    /** Pin or unpin an event through the server (POST-A-619): it asks the person's permission and the client's scope, where
+     *  the feed used to write `is_pinned` over PostgREST. */
+    pin: (eventId: string, pinned: boolean) =>
+      request<ApiResp<{ id: string; is_pinned: boolean }>>(`/api/timeline/events/${encodeURIComponent(eventId)}/pin`, {
+        method: "PATCH", body: JSON.stringify({ pinned }),
+      }),
   },
   /** POST-B-324: the central list of due-date extensions, as a firm reads it. */
   dueDateExtensions: {
@@ -5757,6 +5763,12 @@ export const api = {
   },
   accounting: {
     accounts: () => request("/api/accounting/accounts"),
+    /** Add an imported chart to the firm's shared chart in one statement (POST-A-619): codes already held are skipped and
+     *  counted, a code given twice is refused before anything is written. */
+    importAccounts: (accounts: unknown[]) =>
+      request<ApiResp<{ inserted: number; attempted: number; skipped: number }>>("/api/accounting/accounts/import", {
+        method: "POST", body: JSON.stringify({ accounts }),
+      }),
     // `client_id` is a QUERY param on the backend (POST /api/accounting/accounts),
     // never part of the body — omitting it creates a firm-level account every
     // client shares, which is the right default for nothing a CA types from a

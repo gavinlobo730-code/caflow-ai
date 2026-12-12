@@ -11,7 +11,8 @@ import {
   getClientTimeline,
   type TimelineEvent, type EventCategory,
 } from "@/lib/services/timeline";
-import { getSupabaseClient } from "@/lib/supabase/client";
+import { api } from "@/lib/api";
+import { failureSentence } from "@/lib/api/failureSentence";
 import { TimelineSkeleton } from "@/components/ui/skeleton";
 import { arrayOrEmpty } from "@/lib/api/shape";
 import { formatDate } from "@/lib/dates/format";
@@ -183,15 +184,12 @@ export function ClientTimeline({ clientId, financialYear }: ClientTimelineProps)
   async function togglePin(event: TimelineEvent) {
     setPinning(event.id);
     try {
-      const supabase = getSupabaseClient();
-      const { error } = await supabase
-        .from("client_timeline_events")
-        .update({ is_pinned: !event.is_pinned })
-        .eq("id", event.id);
-      // The answer used to be ignored, so a refused update (production had no UPDATE grant at all until migration
-      // 494 gave `is_pinned` back) showed the event pinned and the next load put it back.
-      if (error) {
-        setMoreError(`Couldn't ${event.is_pinned ? "unpin" : "pin"} that event: ${error.message}`);
+      // Through the server (POST-A-619), which asks the permission and the client's scope. A refusal is said, never shown
+      // as pinned (the answer used to be ignored, and the next load put the pin back).
+      try {
+        await api.timeline.pin(event.id, !event.is_pinned);
+      } catch (e) {
+        setMoreError(failureSentence(e, `Couldn't ${event.is_pinned ? "unpin" : "pin"} that event.`, "write"));
         return;
       }
       setEvents((prev) =>

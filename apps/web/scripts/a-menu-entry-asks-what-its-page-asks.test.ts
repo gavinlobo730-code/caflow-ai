@@ -66,7 +66,10 @@ test("the earlier fee receivables are on the Partner's own menu, and billing rea
 
 test("Import COA asks accounting write, the tier of the chart's write policy, and the page writes the chart", () => {
   assert.equal(panelPair("AccountingPanel", "/accounting/coa-import"), "accounting:write");
-  assert.match(read(WEB, "app", "accounting", "coa-import", "page.tsx"), /\.from\("chart_of_accounts"\)\.insert\(/);
+  // The page writes the chart through the server since POST-A-619 (12-12-2026, IST), whose door asks the same pair.
+  assert.match(read(WEB, "app", "accounting", "coa-import", "page.tsx"), /api\.accounting\.importAccounts\(/);
+  assert.match(read(API, "routers", "accounting.py"),
+    /@router\.post\("\/accounts\/import"\)\ndef import_accounts\(body: AccountImportIn, current_user: dict = Depends\(rbac\("accounting", "write"\)\)\)/);
   // 260 wrote the chart's tier as Manager; migration 788 (POST-B-349) moved every policy that asks accounting write to Executive, the
   // chart's included, with the API's table, so the screen, the API and the policy still agree.
   assert.match(read(API, "migrations", "260_role_aware_write_policies.sql"), /\['chart_of_accounts',\s*'Manager',\s*'Manager'\]/);

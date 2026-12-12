@@ -308,8 +308,8 @@ const PAGED_READS_THAT_FEED_A_FIGURE: Record<string, string[]> = {
 /** The (screen, table) pairs whose reads are not a figure but are the ONLY place a record can be found, or the check that
  *  decides whether to write one. Kept apart from the list above so neither claim has to be softened to cover both. */
 const PAGED_READS_THAT_ARE_THE_ONLY_WAY_TO_FIND_OR_CHECK_A_RECORD: Record<string, string[]> = {
-  // The duplicate check of the chart-of-accounts import: a code past the cut would be inserted a second time.
-  "app/accounting/coa-import/page.tsx": ["chart_of_accounts"],
+  // The chart-of-accounts import's duplicate check left this list on 12-12-2026 (POST-A-619): the server makes it, paged with
+  // core.db_paging.fetch_all (routers/accounting.import_accounts), and the page reads the chart no longer.
   // The firm-level chart, where a statement line or a group is set: an account past the cut could not be reached.
   "app/accounting/schedule-iii-mapping/page.tsx": ["chart_of_accounts"],
   "app/accounting/account-groups/page.tsx": ["chart_of_accounts"],

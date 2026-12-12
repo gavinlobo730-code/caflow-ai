@@ -4,12 +4,9 @@ import { Button } from "@/components/ui/button";
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { Upload, CheckCircle, AlertCircle, X, FileText } from "lucide-react";
-import { getSupabaseClient } from "@/lib/supabase/client";
-import { getFirmId } from "@/lib/data/getFirmId";
-import { selectAll } from "@/lib/supabase/selectAll";
 import { PageHeader } from "@/components/ui/page-header";
 import { api } from "@/lib/api";
-import { browserFailureOf, failureSentence } from "@/lib/api/failureSentence";
+import { browserFailureOf, failureSentence, PlainFailure } from "@/lib/api/failureSentence";
 import { acceptedMappings, mappingProblem, type CaptionsPayload } from "@/lib/accounting/coaImportMapping";
 
 type AccountType = "Asset" | "Liability" | "Equity" | "Revenue" | "Expense";
@@ -160,55 +157,35 @@ export default function CoaImportPage() {
     if (!preview.length) return;
     setImporting(true);
     try {
-      const fid = await getFirmId();
-      const sb = getSupabaseClient();
-
-      // Fetch existing codes. This read IS the duplicate check, so it has to see EVERY firm-level
-      // code: PostgREST cuts a response at ~1000 rows without a word, and a code past the cut
-      // would read as "not there yet" and be inserted a second time. A failed read must stop the
-      // import too. It used to be ignored, which left no existing codes at all and inserted the
-      // whole file over a chart that was already there. `.order("id")` is the unique tiebreaker
-      // the OFFSET paging needs; it is not in the projection.
-      const { data: existing, error: existingErr } = await selectAll<{ account_code: string }>(() => sb
-        .from("chart_of_accounts")
-        .select("account_code")
-        .eq("firm_id", fid)
-        .is("client_id", null)
-        .order("id"));
-      if (existingErr) {
-        throw new Error(`The existing chart of accounts could not be read, so nothing was imported: ${existingErr.message}`);
-      }
-      const existingCodes = new Set(existing.map(a => a.account_code.toUpperCase()));
-
-      const toInsert = preview.filter(r => !existingCodes.has(r.account_code.toUpperCase()));
-      const skipped = preview.length - toInsert.length;
+      // THROUGH THE SERVER (POST-A-619, 12-12-2026, IST). This screen used to read the firm's chart and insert the new rows
+      // itself over PostgREST, so rbac() and the person's own grid never ran. The server now reads every firm-level code
+      // (paged, so a code past PostgREST's cut is still seen), skips and counts the ones already held, refuses a code given
+      // twice before writing anything, and inserts the rest in ONE statement, so a refusal added nothing.
       const errors: ImportError[] = [];
       let inserted: number | null = 0;
-
-      if (toInsert.length > 0) {
-        const { error: err } = await sb.from("chart_of_accounts").insert(
-          toInsert.map(r => ({
-            firm_id: fid,
-            client_id: null,
-            account_code: r.account_code,
-            account_name: r.account_name,
-            account_type: r.account_type,
-            account_subtype: r.account_subtype || null,
-            parent_group: r.parent_group || null,
-            sub_group: r.sub_group || null,
-            tax_category: r.tax_category || null,
-            schedule_iii_mapping: r.schedule_iii_mapping || null,
-            is_active: true,
-          }))
-        );
-        if (err) errors.push({ row: 0, message: err.message });
-        // ONE insert statement for every row, so a refusal added nothing: the count was `rows - errors`, which said all but one were
-        // imported when none was (POST-A-414). A request that got no answer may have gone through, so its count is not known.
-        if (err) inserted = browserFailureOf(err) === "no_answer" ? null : 0;
-        else inserted = toInsert.length;
+      let attempted = 0;
+      let skipped = 0;
+      try {
+        const res = await api.accounting.importAccounts(preview.map((r) => ({
+          account_code: r.account_code,
+          account_name: r.account_name,
+          account_type: r.account_type,
+          account_subtype: r.account_subtype || null,
+          parent_group: r.parent_group || null,
+          sub_group: r.sub_group || null,
+          tax_category: r.tax_category || null,
+          schedule_iii_mapping: r.schedule_iii_mapping || null,
+        })));
+        inserted = res.data?.inserted ?? 0;
+        attempted = res.data?.attempted ?? 0;
+        skipped = res.data?.skipped ?? 0;
+      } catch (err) {
+        errors.push({ row: 0, message: failureSentence(err, "The chart was not imported.", "write") });
+        // A request that got no answer may have gone through, so its count is not known (POST-A-414); a refusal added nothing.
+        inserted = (err instanceof PlainFailure && err.kind === "no_answer") || browserFailureOf(err) === "no_answer" ? null : 0;
       }
 
-      setResult({ inserted, attempted: toInsert.length, skipped, errors });
+      setResult({ inserted, attempted, skipped, errors });
       setStep("done");
     } catch (e) {
       setResult({ inserted: 0, attempted: 0, skipped: 0, errors: [{ row: 0, message: failureSentence(e, "Import failed", "write") }] });
