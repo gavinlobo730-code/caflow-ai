@@ -202,4 +202,9 @@ def pin_timeline_event(
             .eq("id", str(event_id)).eq("firm_id", firm_id).execute().data) or []
     if not done:
         raise HTTPException(status_code=409, detail="The event was not changed; reload the feed and try again.")
+    # The feed's table has no row-level audit trigger, so who pinned is recorded here, as the signed-in person.
+    from services.audit_service import log_event
+    log_event(firm_id, "client_timeline_event", str(event_id), "pin" if body.pinned else "unpin",
+              actor_id=current_user.get("auth_user_id"), old_data={"is_pinned": bool(rows[0].get("is_pinned"))},
+              new_data={"is_pinned": body.pinned})
     return api_response(True, {"id": str(event_id), "is_pinned": bool(done[0].get("is_pinned"))})
