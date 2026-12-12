@@ -64,10 +64,13 @@ def test_the_browser_no_longer_writes_the_leave_allotments():
 
 
 @pytest.mark.skipif(not WEB.is_dir(), reason="frontend not in this checkout")
-def test_the_browser_only_pins_an_event_it_never_inserts_one():
+def test_the_browser_never_writes_a_timeline_event():
+    # The pin was the last browser write of the feed; it goes through PATCH /api/timeline/events/{id}/pin since POST-A-619
+    # (12-12-2026, IST), which asks the permission and the client's scope.
     verbs = _web_chain_verbs("client_timeline_events")
-    assert set(verbs) == {"update"}, verbs
-    assert verbs["update"] == {"components/ClientTimeline.tsx"}, verbs
+    assert set(verbs) == set(), verbs
+    feed = (WEB / "components/ClientTimeline.tsx").read_text(encoding="utf-8")
+    assert "api.timeline.pin(" in feed
 
 
 @pytest.mark.skipif(not WEB.is_dir(), reason="frontend not in this checkout")

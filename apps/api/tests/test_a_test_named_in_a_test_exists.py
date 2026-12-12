@@ -40,6 +40,7 @@ WRAPPED = re.compile(r"\n[ \t]*#[ \t]*(_[a-z0-9_]+)")
 #: Tokens that name something that is not a test, or name one that was deleted ON PURPOSE in a sentence that says so.
 EXEMPT: dict[str, str] = {
     "test_debt_mf_is_flagged_as_slab_rate_estimate": "historical: the header describes what a deleted test wrongly asserted",
+    "test_the_old_windowed_scan_could_not_see_a_long_write": "historical: the note in test_direct_write_tables_are_role_guarded.py says it was deleted on 12-12-2026 (POST-A-619) and why",
     "test_the_shipped_engagement_default_is_one_the_server_will_accept": "historical: the comment says it 'lived here' and what replaced it",
     "test_health": "historical: a deleted file (tests/test_health.py) the header explains was copying the formula",
     "test_health_engine": "historical: a deleted file (tests/test_health_engine.py), as above",

@@ -212,10 +212,14 @@ def test_the_scan_finds_direct_writes_at_all():
     # red test about the floor and not about a write. 10 -> 5 on 4-12-2026 (POST-B-014): tax_audits, loans, fixed_deposits and
     # tax_planning_records went behind the API and the scan finds 7 (clients, customers, chart_of_accounts, users,
     # client_timeline_events, the GST draft saves; POST-A-619 lists them), so 5 is still well above the zero a broken scan reports.
-    assert len(found) >= 5, (
+    # 5 -> 1 on 12-12-2026 (POST-A-619): the GST draft saves, clients, customers, the chart import and the timeline pin went
+    # behind the API, and the scan finds it_notices (POST-B-123 holds it) plus two tables named only in test fixtures. The
+    # named assertion is what keeps the scan honest now; when it_notices moves too, the scan has nothing left to find.
+    assert len(found) >= 1, (
         f"only {len(found)} direct-write tables found; the .from(...).insert() "
         "pattern this scan depends on has probably changed"
     )
+    assert "it_notices" in found, "the notice tracker's write is no longer seen by the scan"
 
 
 def test_no_unaccounted_direct_write_table_appears():
@@ -279,75 +283,9 @@ def test_every_open_table_carries_the_question_that_blocks_it():
 
 # ── the blind spot itself, pinned ────────────────────────────────────────────
 
-def test_the_old_windowed_scan_could_not_see_a_long_write():
-    """The bug this file had, kept as a test so it cannot come back.
-
-    The previous scan capped a chain's tail at 400 characters. `[^;]` forbids
-    the tail from ending anywhere but the statement's `;`, so a statement longer
-    than that cannot match AT ALL — and the table then usually still appears via
-    some shorter READ chain elsewhere in the file, which is why it looked
-    accounted for rather than missing.
-
-    Measured against the real tree, and against a browser write that ACTUALLY
-    ESCAPES the old cap, rather than a named one.
-
-    It has now gone stale twice, and the second time is why the rule below is
-    what it is. It first pointed at app/tds/page.tsx's tds_deductions insert
-    (464 characters); Phase 3b deleted that insert, which is what the screen
-    rewrite was for, and the test correctly failed rather than passing on a
-    premise that had gone. It was re-pointed at "the LONGEST write anywhere",
-    and that held until lib/data/tds.ts's tds_returns upsert was deleted too —
-    at which point the longest became mca_filings at 624 characters, which the
-    old regex CAN see, because that table also appears in a SHORT write chain
-    elsewhere in the same file and `old_writes` is a set of tables.
-
-    So "longest" was never the property. The property is "a write whose
-    statement runs past the old cap AND which the old scan therefore misses" —
-    six of those exist today, `loans` at 559 characters being the longest. Ask
-    for that directly, and the test survives any of them being fixed until
-    none is left, which is the state its own failure message describes.
-    """
-    old_chain = re.compile(
-        r'\.from\("([a-z_]+)"\)((?:[^;]|\n){0,400}?)(?=\.from\("|;|\Z)', re.S)
-
-    hidden = []   # (length, table, path, verb offset) — seen by the new scan only
-    any_write = False
-    for path in WEB.rglob("*.ts*"):
-        if set(path.parts) & {"node_modules", ".next", "out", ".vercel"}:
-            continue
-        try:
-            src = _strip_comments(path.read_text(encoding="utf-8"))
-        except (UnicodeDecodeError, OSError):                 # pragma: no cover
-            continue
-        # PER FILE, because both scans answer per file: a table counts as seen
-        # by the old regex if ANY chain in the file matched with a write verb,
-        # which is exactly how the four originals looked accounted for.
-        old_writes = {t for t, tail in old_chain.findall(src) if _WRITE.search(tail)}
-        new_writes = {t for t, tail in _chains(src) if _WRITE.search(tail)}
-        for table, tail in _chains(src):
-            m = _WRITE.search(tail)
-            if not m:
-                continue
-            any_write = True
-            if (table not in old_writes and table in new_writes
-                    and m.start() < 400 < len(tail)):
-                hidden.append((len(tail), table, path, m.start()))
-
-    assert any_write, "no browser writes found at all — the scan is broken"
-    assert hidden, (
-        "every browser write is now visible to the old 400-character scan, so "
-        "this test no longer measures anything. That is a GOOD state; delete "
-        "this test rather than weakening it.")
-
-    length, table, path, verb_at = max(hidden)
-    # ...and it is the LENGTH that hid it, not the table or the verb: the write
-    # verb itself sits well inside the old cap, so a scan that stopped at the
-    # verb would have found it and a scan that had to reach the ';' did not.
-    assert verb_at < 400 < length, (
-        f"{table} in {path.name}: the write verb is {verb_at} characters in — "
-        f"inside the old 400-char cap — but the statement runs {length} "
-        "characters to its ';', and that is what the old pattern had to "
-        "consume before it could match")
+# test_the_old_windowed_scan_could_not_see_a_long_write was deleted on 12-12-2026 (POST-A-619), as its own failure message
+# asked: the last browser write long enough to escape the old 400-character scan (the chart-of-accounts import) moved to
+# the API, so every browser write left is visible to both scans and the test measured nothing.
 
 
 def test_the_tds_tier_matches_the_endpoints_it_mirrors():

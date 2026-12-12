@@ -163,7 +163,8 @@ test("the screens POST-A-414 found that still write from the browser are judged 
   // `the-tax-audit-screen-asks-who-may-close-an-audit.test.ts` holds that it names the table nowhere. The Sales page's
   // customer switch was the first; it saves through the server since POST-A-619 (12-12-2026, IST), held by
   // `the-client-form-writes-through-the-server.test.ts`.
-  for (const f of ["components/tax/ItNoticesTracker.tsx", "app/accounting/coa-import/page.tsx"]) {
+  // The chart-of-accounts import was the third; it imports through the server since POST-A-619 too.
+  for (const f of ["components/tax/ItNoticesTracker.tsx"]) {
     const sf = parse(f, fs.readFileSync(path.join(WEB, f), "utf8"));
     let n = 0;
     walk(sf, (node) => { if (ts.isAwaitExpression(node) && ts.isCallExpression(node.expression) && isClientWrite(node.expression)) n++; });

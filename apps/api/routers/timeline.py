@@ -168,3 +168,43 @@ def write_timeline_event(
             detail="The event could not be recorded on the client's activity feed. Nothing else was changed; try again.",
         ) from exc
     return api_response(True, event)
+
+
+class TimelinePinIn(BaseModel):
+    pinned: bool
+
+
+@router.patch("/events/{event_id}/pin")
+def pin_timeline_event(
+    event_id: UUID,
+    body: TimelinePinIn,
+    current_user: dict = Depends(rbac("timeline", "write")),
+):
+    """Pin or unpin an event on a client's activity feed (POST-A-619, 12-12-2026, IST).
+
+    The feed's pin button wrote `is_pinned` over PostgREST, so rbac() and the person's own grid never ran on it. The event is
+    found in the caller's firm and must belong to a client they may act on: 404 otherwise, the same answer as an event that does
+    not exist. Only `is_pinned` changes; the event itself is history and is never rewritten.
+    """
+    from core.authz import assert_client_access
+
+    firm_id = current_user.get("firm_id")
+    if _USE_MOCK:
+        raise HTTPException(status_code=503, detail="Pinning needs a live database.")
+    from core.supabase_client import get_supabase
+    db = get_supabase()
+    rows = (db.table("client_timeline_events").select("id, client_id, is_pinned")
+            .eq("id", str(event_id)).eq("firm_id", firm_id).limit(1).execute().data) or []
+    if not rows:
+        raise HTTPException(status_code=404, detail="Event not found")
+    assert_client_access(current_user, rows[0].get("client_id"), detail="Event not found")
+    done = (db.table("client_timeline_events").update({"is_pinned": body.pinned})
+            .eq("id", str(event_id)).eq("firm_id", firm_id).execute().data) or []
+    if not done:
+        raise HTTPException(status_code=409, detail="The event was not changed; reload the feed and try again.")
+    # The feed's table has no row-level audit trigger, so who pinned is recorded here, as the signed-in person.
+    from services.audit_service import log_event
+    log_event(firm_id, "client_timeline_event", str(event_id), "pin" if body.pinned else "unpin",
+              actor_id=current_user.get("auth_user_id"), old_data={"is_pinned": bool(rows[0].get("is_pinned"))},
+              new_data={"is_pinned": body.pinned})
+    return api_response(True, {"id": str(event_id), "is_pinned": bool(done[0].get("is_pinned"))})

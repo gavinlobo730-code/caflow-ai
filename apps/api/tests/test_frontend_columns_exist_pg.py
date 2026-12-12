@@ -464,7 +464,9 @@ def test_the_filter_and_write_scans_find_enough_to_be_meaningful(schema):
     # tests/test_a_gst_return_is_built_and_kept_by_the_server.py.
     # 35 -> 18 the same day (POST-A-619, second part): the client form, the client import and the customer switch write
     # through the server now, taking their 17 literal columns with them (35 on the first part's files, 18 here).
-    assert len(scan_writes(WEB)) >= 18, "write scan found too little — parser likely broke"
+    # 18 -> 17 (POST-A-619, third part): the timeline pin's literal column left with it; the chart import's rows were built in
+    # a .map callback, which this scan never counted (18 on the second part's files, 17 here).
+    assert len(scan_writes(WEB)) >= 17, "write scan found too little — parser likely broke"
 
 
 @_NEEDS_PG
