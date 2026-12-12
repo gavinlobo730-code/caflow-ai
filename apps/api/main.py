@@ -581,6 +581,9 @@ app.include_router(email_webhooks.router)
 # Intentionally public, like the hosted payment link. NOT behind _CLIENT_GUARD.
 from routers import engagement_sign_public
 app.include_router(engagement_sign_public.router)
+# Public proposal acceptance (POST-A-201): like the letter signing page, no staff guard; the token is the credential.
+from routers import proposal_public
+app.include_router(proposal_public.router)
 # Demo requests from the marketing site. Public for the same reason the two
 # above are: the sender has no account, which is the point. It reads nothing,
 # writes no row and takes no firm_id — a honeypot, a rate limit and Pydantic's

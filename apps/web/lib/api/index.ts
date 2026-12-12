@@ -3692,6 +3692,23 @@ export type BillUploadItem = {
   created_at: string;
   may_read_again?: boolean;
 };
+/** A fee proposal as the server stores it (POST-A-201). Only what the screens read is typed. */
+export type Proposal = {
+  id: string;
+  proposal_no: string | null;
+  lead_id: string | null;
+  client_id: string | null;
+  title: string;
+  fee_paise: number | null;
+  total_value_paise: number | null;
+  valid_until: string | null;
+  status: "Draft" | "Sent" | "Accepted" | "Rejected" | "Expired";
+  sent_at: string | null;
+  viewed_at?: string | null;
+  accepted_at: string | null;
+  accepted_by_name?: string | null;
+  created_at: string;
+};
 
 export type Vendor = {
   id: string;
@@ -7674,6 +7691,20 @@ export const api = {
   guide: {
     where: (question: string, offered: string[]) =>
       request<ApiResp<unknown>>("/api/guide/where", { method: "POST", body: JSON.stringify({ question, offered }) }),
+  },
+  /** Fee proposals to a lead or client (POST-A-201): list, create, and the link the client accepts it through (shown once). */
+  proposals: {
+    list: (params?: { lead_id?: string; status?: string }) => {
+      const q = new URLSearchParams();
+      if (params?.lead_id) q.set("lead_id", params.lead_id);
+      if (params?.status) q.set("status", params.status);
+      return request<ApiResp<Proposal[]>>(`/api/lifecycle/proposals${q.toString() ? `?${q}` : ""}`);
+    },
+    create: (body: { lead_id?: string | null; title: string; description?: string | null; total_value_paise: number; valid_days?: number }) =>
+      request<ApiResp<Proposal>>("/api/lifecycle/proposals", { method: "POST", body: JSON.stringify(body) }),
+    makeLink: (id: string) =>
+      request<ApiResp<{ id: string; status: string; link: string | null; note: string }>>(
+        `/api/lifecycle/proposals/${encodeURIComponent(id)}/link`, { method: "POST" }),
   },
   onboarding: {
     /** Start a 10-step Product Bible Ch. 7 onboarding checklist for a client. */

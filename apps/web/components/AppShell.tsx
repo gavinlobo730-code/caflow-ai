@@ -70,6 +70,7 @@ const NO_SHELL_PREFIXES = [
   "/auth",
   "/portal",
   "/sign",
+  "/proposal",
 ];
 
 const NO_SHELL_EXACT = ["/onboarding"];

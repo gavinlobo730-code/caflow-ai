@@ -83,6 +83,12 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("receipts", "writeoff_paise"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
     ("receipts", "writeoff_kind"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
     ("purchase_payments", "discount_paise"): "migration 826 (POST-B-172): a receipt that settles an invoice short writes the rest off",
+    ("proposals", "sign_token"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("proposals", "viewed_at"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("proposals", "accepted_by_name"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("proposals", "accepted_ip"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("proposals", "accepted_user_agent"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("proposals", "rejected_reason"): "migration 832 (POST-A-201): a proposal accepted once through a link",
 }
 
 

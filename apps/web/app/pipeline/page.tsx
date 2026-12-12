@@ -29,6 +29,7 @@ import { formatPaise } from "@/lib/money/format";
 
 import { Callout } from "@/components/ui/callout";
 import { PageHeader } from "@/components/ui/page-header";
+import { ProposalsPanel } from "@/components/pipeline/ProposalsPanel";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { readWindow } from "@/lib/lists/readWindow";
@@ -1160,6 +1161,9 @@ export default function PipelinePage() {
         })}
       </div>
       )}
+
+      {/* Fee proposals to the leads (POST-A-201): a link the client accepts or declines once. */}
+      <ProposalsPanel leads={leads.map((l) => ({ id: l.id, label: l.businessName || l.name || "Unnamed lead" }))} />
 
       {/* Modals */}
       <AddLeadModal

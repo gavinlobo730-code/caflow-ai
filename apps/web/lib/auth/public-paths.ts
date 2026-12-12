@@ -14,6 +14,8 @@ export const PUBLIC_PREFIXES = [
   "/portal",
   "/platform",
   "/sign",
+  // The public proposal acceptance page (POST-A-201): a client reads and accepts a fee proposal from a link, no login.
+  "/proposal",
 ];
 
 /**

@@ -28,6 +28,7 @@ a router must not import another router | routers.firm_hsn_rate_history | router
 a router must not import another router | routers.gst_workspace | routers.gst | 1
 a router must not import another router | routers.lifecycle | routers.engagement_letters | 2
 a router must not import another router | routers.portal_employee | routers.payroll | 3
+a router must not import another router | routers.proposal_public | routers.lifecycle | 1
 a router must not import another router | routers.purchase_bills | routers.vendors | 4
 a router must not import another router | routers.report_exports | routers.accounting | 1
 a router must not import another router | routers.scheduler_status | routers.scheduler_trigger | 1

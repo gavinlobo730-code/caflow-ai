@@ -72,6 +72,11 @@ const FROZEN: Record<string, { count: number; kind: "different-shell" | "print-o
     kind: "different-shell",
     reason: "the public engagement-letter signing page: a prospect's card, no shell, no login",
   },
+  "app/proposal/page.tsx": {
+    count: 2,
+    kind: "different-shell",
+    reason: "the public proposal page (POST-A-201): a client's card from a link, no shell, no login",
+  },
   "app/login/page.tsx": {
     count: 1,
     kind: "different-shell",
