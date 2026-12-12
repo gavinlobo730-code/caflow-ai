@@ -24,6 +24,8 @@ import { VerificationTab } from "@/components/fixed-assets/VerificationTab";
 import { OpeningRegisterImportButton } from "@/components/fixed-assets/OpeningRegisterImport";
 import { AmortisationReclassification } from "@/components/fixed-assets/AmortisationReclassification";
 import { AssetMovements } from "@/components/fixed-assets/AssetMovements";
+import { ComponentOfField, withComponentsUnderTheirAsset } from "@/components/fixed-assets/AssetComponents";
+import type { LifeState, RemainingLife, RemainingLifeYear, UnfinishedReversal } from "@/lib/fixedAssets/depreciationShapes";
 import { openedAt } from "@/lib/accounting/sourceDocument";
 import { PAYMENT_MODES, isCashMode } from "@/lib/payments/modes";
 import { Callout, GapList } from "@/components/ui/callout";
@@ -99,6 +101,8 @@ interface Asset {
    *  that reads as "not set". */
   it_block_key?: string | null;
   put_to_use_date?: string | null;
+  /** The asset this row is a significant part of (Schedule II para 4(a), POST-B-214, migration 825); null for a whole asset. */
+  component_of?: string | null;
 }
 
 // fixed_assets has no status column (migration 025/054) — routers/
@@ -185,39 +189,6 @@ interface ScheduleRow {
    *  reason beside the zero, because a zero with no reason reads as "nothing
    *  to depreciate". */
   statutory_gap?: string | null;
-}
-
-/** One financial year of an asset's remaining life (POST-A-115), as `GET /api/fixed-assets/{id}/remaining-life` serves it: what
- *  the monthly postings will charge, computed with the rule a posting charges by. Shown as served; nothing here adds it up. */
-interface RemainingLifeYear {
-  financial_year: string;
-  year_figure_paise: number;
-  first_month: string;
-  last_month: string;
-  months: number;
-  opening_wdv_paise: number;
-  charge_paise: number;
-  closing_wdv_paise: number;
-}
-
-interface RemainingLife {
-  starts_at: string;
-  start_note: string | null;
-  years: RemainingLifeYear[];
-  total_paise: number;
-  ends: "fully_depreciated" | "nil_charge" | "limit" | "not_depreciable" | "no_basis" | null;
-  end_note: string | null;
-}
-
-/** An opened row's projection: asked for when the row is opened, one asset at a time. */
-type LifeState = { state: "loading" } | { state: "ok"; life: RemainingLife } | { state: "failed"; message: string };
-
-interface UnfinishedReversal {
-  month: string;
-  started_at: string | null;
-  free_at: string | null;
-  can_finish_now: boolean;
-  sentence: string;
 }
 
 /** What the create form says under the rate (or life) field. It repeats the
@@ -378,7 +349,7 @@ export function RegisterTab({ clientId, openDoc }:
       const supabase = getSupabaseClient();
       const { data, error } = await selectAll(() => supabase
         .from("fixed_assets")
-        .select("id, asset_code, asset_name, asset_category, location, custodian, purchase_date, purchase_cost_paise, salvage_value_paise, depreciation_method, wdv_rate_percent, useful_life_years, accumulated_depreciation_paise, is_disposed, notes, it_block_key, put_to_use_date")
+        .select("id, asset_code, asset_name, asset_category, location, custodian, purchase_date, purchase_cost_paise, salvage_value_paise, depreciation_method, wdv_rate_percent, useful_life_years, accumulated_depreciation_paise, is_disposed, notes, it_block_key, put_to_use_date, component_of")
         .eq("client_id", clientId)
         .eq("is_disposed", false)
         // SOFT-DELETED ASSETS ARE NOT ON THE REGISTER, and this read was the one
@@ -399,7 +370,7 @@ export function RegisterTab({ clientId, openDoc }:
         current_wdv_paise: a.purchase_cost_paise - a.accumulated_depreciation_paise,
         lifecycle: assetLifecycle(a),
       }));
-      setAssets(rows);
+      setAssets(withComponentsUnderTheirAsset(rows));
       setLoadFailed(false);
     } catch {
       setAssets([]); setLoadFailed(true);
@@ -523,7 +494,14 @@ export function RegisterTab({ clientId, openDoc }:
                       {expanded === a.id ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                     </td>
                     <td className="px-2 py-2.5 font-mono text-3xs text-ps-hint">{a.asset_code ?? "—"}</td>
-                    <td className="px-3 py-2.5 font-medium text-ps-ink">{a.asset_name}</td>
+                    <td className={`px-3 py-2.5 font-medium text-ps-ink${a.component_of ? " pl-7" : ""}`}>
+                      {a.asset_name}
+                      {a.component_of && (
+                        <span className="block text-3xs font-normal text-ps-label">
+                          Component of {assets.find((p) => p.id === a.component_of)?.asset_code ?? "another asset"}, depreciated over its own life
+                        </span>
+                      )}
+                    </td>
                     <td className="px-3 py-2.5 text-ps-label">{a.asset_category}</td>
                     <td className="px-3 py-2.5 text-ps-label">{formatDate(a.purchase_date)}</td>
                     <td className="px-3 py-2.5 text-right font-mono text-ps-ink">{fmt(a.purchase_cost_paise)}</td>
@@ -592,9 +570,12 @@ export function RegisterTab({ clientId, openDoc }:
         </div>
       )}
 
-      {showAdd && <AddAssetDrawer clientId={clientId} onClose={() => setShowAdd(false)} onSaved={load} />}
+      {showAdd && <AddAssetDrawer clientId={clientId} wholeAssets={assets.filter((x) => !x.component_of)}
+        onClose={() => setShowAdd(false)} onSaved={load} />}
       {correcting && (
-        <CorrectAssetDrawer asset={correcting} onClose={() => setCorrecting(null)} onSaved={load} />
+        <CorrectAssetDrawer asset={correcting} onClose={() => setCorrecting(null)} onSaved={load}
+          hasComponents={assets.some((c) => c.component_of === correcting.id)}
+          wholeAssets={assets.filter((x) => !x.component_of && x.id !== correcting.id)} />
       )}
       {deleting && (
         <DeleteAssetDialog asset={deleting} onClose={() => setDeleting(null)} onSaved={load} />
@@ -620,7 +601,8 @@ export function RegisterTab({ clientId, openDoc }:
 // out ("reverse it a month at a time", "the year already carries…"). Nothing
 // here recomputes a rate: the Schedule II table is served, never mirrored.
 
-function CorrectAssetDrawer({ asset, onClose, onSaved }: { asset: Asset; onClose: () => void; onSaved: () => void }) {
+function CorrectAssetDrawer({ asset, onClose, onSaved, wholeAssets, hasComponents }:
+    { asset: Asset; onClose: () => void; onSaved: () => void; wholeAssets: Asset[]; hasComponents: boolean }) {
   const [form, setForm] = useState<CorrectionForm>(() => formFor(asset));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -712,6 +694,9 @@ function CorrectAssetDrawer({ asset, onClose, onSaved }: { asset: Asset; onClose
           </div>
         ))}
 
+        <ComponentOfField value={form.component_of} onChange={(v) => set("component_of", v)} choices={wholeAssets}
+          hasComponents={hasComponents} />
+
         {error && <Callout tone="problem">{error}</Callout>}
 
         <div className="flex gap-2 pt-2">
@@ -770,7 +755,8 @@ function DeleteAssetDialog({ asset, onClose, onSaved }: { asset: Asset; onClose:
 
 // ── Add Asset Drawer ────────────────────────────────────────────────────────
 
-function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onClose: () => void; onSaved: () => void }) {
+function AddAssetDrawer({ clientId, onClose, onSaved, wholeAssets }:
+    { clientId: string; onClose: () => void; onSaved: () => void; wholeAssets: Asset[] }) {
   const [categories, setCategories] = useState<AssetCategory[]>([]);
   const [catsLoading, setCatsLoading] = useState(true);
   const [catsFailed, setCatsFailed] = useState(false);
@@ -781,6 +767,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
     asset_code:            "",
     location:              "",
     custodian:             "",
+    component_of:          "",
     purchase_date:         todayIstISO(),
     purchase_cost_paise:   "",
     salvage_value_paise:   "0",
@@ -967,6 +954,7 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
       const body = {
         client_id:             clientId,
         asset_name:            form.asset_name,
+        component_of:          form.component_of || undefined,
         asset_category:        form.asset_category,
         asset_code:            form.asset_code || undefined,
         location:              form.location || undefined,
@@ -1061,6 +1049,8 @@ function AddAssetDrawer({ clientId, onClose, onSaved }: { clientId: string; onCl
               <input className={INPUT} value={form.custodian} maxLength={200} onChange={e => setForm(f => ({ ...f, custodian: e.target.value }))} placeholder="Accounts department" />
             </Field>
           </div>
+          <ComponentOfField value={form.component_of} onChange={(v) => setForm(f => ({ ...f, component_of: v }))} choices={wholeAssets}
+            hasComponents={false} />
           {catsFailed && (
             <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2 text-state-attention text-2xs flex items-center justify-between gap-3">
               {/* No fallback list: a category picked from a stale copy of the
@@ -2293,7 +2283,7 @@ export function AssetMovementTab({ clientId, financialYear }: { clientId: string
       if (!list.success) throw new Error(list.error ?? "Failed to load");
       setMovement(objectWithLists<MovementResponse>(mv.data, "classes") ?? null);
       const rows = ((list.data ?? []) as Omit<Asset, "lifecycle">[]).map((a) => ({ ...a, lifecycle: assetLifecycle(a) }));
-      setAssets(rows);
+      setAssets(withComponentsUnderTheirAsset(rows));
       setLoadFailed(false);
     } catch {
       setAssets([]); setMovement(null); setLoadFailed(true);

@@ -32,7 +32,7 @@ from domain.fixed_assets import integrity as fa_integrity
 from domain.fixed_assets.asset_ledger import AccumulatedLedgerUnavailable, accumulated_account_pointer
 from services.fixed_asset_accumulated_ledger import (
     CHECKS_NOT_RUN_SENTENCE, birth_pointer, birth_pointer_fields, checks_could_not_run, fetch_facts as fetch_accumulated_facts)
-from services import named_row_ownership
+from services import fixed_asset_components, named_row_ownership
 from services.fixed_asset_ledger_links import fetch_ledger_links
 from domain.fixed_assets import schedule_ii
 from domain.gst import section_18_6 as s186
@@ -175,7 +175,10 @@ _TIER_A_FIELDS = frozenset({"asset_name", "location", "custodian", "notes",
                             # domain/income_tax/additional_depreciation, and
                             # answering it later is a correction to a
                             # CLASSIFICATION rather than to an estimate.
-                            "additional_depreciation_eligible"})
+                            "additional_depreciation_eligible",
+                            # POST-B-214, migration 825: which asset this row is a significant part of. The link changes no figure and
+                            # posts nothing: the component already carries its own cost, life and depreciation.
+                            "component_of"})
 _TIER_B_FIELDS = frozenset({
     "purchase_cost_paise", "asset_category", "purchase_date",
     "acquisition_mode", "vendor_id", "purchase_bill_id", "bank_account_id",
@@ -706,6 +709,10 @@ def create_asset(
                         f"this client. Asset codes are the identity every "
                         f"acquisition and depreciation journal reference is "
                         f"built from, so two assets cannot share one."))
+    # A SIGNIFICANT PART OF ANOTHER ASSET (Schedule II para 4(a), POST-B-214): the asset it is a part of is a live, undisposed whole
+    # asset of this client, asked before anything is written.
+    fixed_asset_components.assert_parent(db, current_user["firm_id"], client_id, data.component_of)
+
     asset_code = data.asset_code or "FA-{:04d}".format(next_sequence(
         db, "fixed_assets", "FA-",
         firm_id=current_user["firm_id"], client_id=client_id))
@@ -715,6 +722,7 @@ def create_asset(
         "client_id":                   client_id,
         "asset_code":                  asset_code,
         "asset_name":                  data.asset_name,
+        "component_of":                data.component_of,
         "asset_category":              data.asset_category,
         "purchase_date":               data.purchase_date,
         "purchase_cost_paise":         capitalised_cost,
@@ -1585,6 +1593,7 @@ def dispose_asset(
     # claim described above, so an unassigned caller never reaches the ledger.
     if not can_access_client(current_user, asset.get("client_id")):
         raise HTTPException(status_code=404, detail="Asset not found")
+    fixed_asset_components.refuse_disposal_with_live_components(db, current_user["firm_id"], asset["client_id"], asset_id)
 
     disposal_type   = data.disposal_type
     sale_proceeds   = data.sale_proceeds_paise
@@ -2016,6 +2025,11 @@ def correct_asset(
     tier_b = set(changes) & _TIER_B_FIELDS
     tier_c = set(changes) & _TIER_C_FIELDS
 
+    # Recording the asset as a part of another, or as a whole asset again (POST-B-214): the parent is asked as the create door asks it,
+    # and an asset with components of its own is not made a component.
+    if changes.get("component_of"):
+        fixed_asset_components.assert_parent(db, firm_id, client_id, changes["component_of"], asset_id=asset_id)
+
     # THE ROWS A CORRECTION NAMES ARE THIS CLIENT'S (POST-A-338), asked before anything is reversed or reposted: the create door asks
     # the same three, and this door copies them onto the register and into the new acquisition journal.
     named_row_ownership.vendor_is_the_clients(db, firm_id, client_id, changes.get("vendor_id"))
@@ -2215,6 +2229,7 @@ def delete_asset(
     if not asset or not can_access_client(current_user, asset.get("client_id")):
         raise HTTPException(status_code=404, detail="Asset not found")
     firm_id, client_id = current_user["firm_id"], asset["client_id"]
+    fixed_asset_components.refuse_deletion_with_live_components(db, firm_id, client_id, asset_id)
 
     posted_month = _month_label(asset.get("depreciation_posted_through"))
     # AN OPENING ASSET'S "POSTED THROUGH" IS ITS POSITION, NOT A CHARGE (accounting-18).
