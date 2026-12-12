@@ -1684,6 +1684,23 @@ def get_document_register(
     return api_response(True, document_register_service.register(current_user["firm_id"], client_id, kind, fy))
 
 
+@router.get("/final-accounts")
+def get_final_accounts(
+    fy: Annotated[FYLabel, Query(description="The financial year, e.g. 2026-27")],
+    client_id: str = Query(..., description="Required: the final accounts are one client's"),
+    current_user: dict = Depends(rbac("accounting", "read")),
+):
+    """A partnership firm's, an LLP's or a proprietorship's final accounts in the practice layout (POST-B-173): the trading
+    account, the profit and loss account, for a firm or an LLP the appropriation account, and the owners' or partners'
+    accounts. It rearranges the Schedule III statements for the same year and adds nothing to them
+    (domain/reporting/non_corporate.py says what it decides and what it does not). A company, or any other kind of client,
+    is refused with a sentence, because its statements are the Schedule III ones. Read on the privileged client after the
+    caller's access to the client is asked here."""
+    assert_client_access(current_user, client_id)
+    from services import non_corporate_layout_service
+    return api_response(True, non_corporate_layout_service.layout(current_user["firm_id"], client_id, fy))
+
+
 @router.get("/schedule-iii/ageing")
 def get_schedule_iii_ageing(
     client_id: str = Query(..., description="Required — this is a note to ONE client's balance sheet"),

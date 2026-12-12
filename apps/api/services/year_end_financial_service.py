@@ -337,6 +337,8 @@ def generate_financial_statements(
     fy_start: str,
     fy_end: str,
     rounding_unit: str | None = None,
+    *,
+    with_accounts: bool = False,
 ) -> Dict[str, Any]:
     """
     Generate Schedule III financial statements from the General Ledger.
@@ -837,6 +839,9 @@ def generate_financial_statements(
     rounding = _rounding_block(total_income, rounding_unit, cur, prior)
 
     return {
+        # POST-B-173: the per-account balances, asked for by the firm's and proprietor's layout only (`_accounts_block`).
+        **(_accounts_block(all_account_ids, mapping_lookup, raw_balances, _prior_cum_raw if has_prior_period else {},
+                           fy_debit_totals, fy_credit_totals) if with_accounts else {}),
         "rounding": rounding,
         "balance_sheet": {
             "equity_and_liabilities": bs_eq_lib,
@@ -921,6 +926,26 @@ def generate_financial_statements(
         "client_id":          client_id,
         "firm_id":            firm_id,
     }
+
+
+def _accounts_block(account_ids, mapping_lookup: dict, raw_balances: dict, opening_raw: dict,
+                    fy_debit: dict, fy_credit: dict) -> Dict[str, Any]:
+    """The per-account balances the statements' line totals are the sums of, for a layout that rearranges them (POST-B-173,
+    domain/reporting/non_corporate.py). Normal-signed exactly as `_aggregate` signs them: a profit and loss line is the year's
+    window and a balance-sheet line is cumulative to the year end, with its opening (cumulative to the day before the year)
+    and the year's own debits and credits beside it. Only `with_accounts=True` adds it, so no other caller's answer, snapshot
+    or hash changes."""
+    return {"accounts": [
+        {
+            "account_id":      acct_id,
+            "schedule_line":   (mapping_lookup.get(acct_id) or {}).get("schedule_line", "other_current_assets"),
+            "balance_paise":   raw_balances.get(acct_id, 0),
+            "opening_paise":   opening_raw.get(acct_id, 0),
+            "fy_debit_paise":  fy_debit.get(acct_id, 0),
+            "fy_credit_paise": fy_credit.get(acct_id, 0),
+        }
+        for acct_id in sorted(account_ids)
+    ]}
 
 
 def compute_trial_balance_hash(balances: dict) -> str:

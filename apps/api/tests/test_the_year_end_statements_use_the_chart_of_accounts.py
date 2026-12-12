@@ -276,3 +276,39 @@ def test_the_accounts_read_is_bounded_by_accounts_not_by_transactions():
     _statements(books)
     assert books.tables_read.count("chart_of_accounts") == 1, books.tables_read
     assert books.tables_read.count("account_group_mappings") == 1, books.tables_read
+
+
+# ── POST-B-173: the per-account balances a layout rearranges ─────────────────
+
+def _statements_with_accounts(books: _Books) -> dict:
+    import unittest.mock as m
+    import services.year_end_financial_service as mod
+
+    with m.patch.object(mod, "_USE_MOCK", False):
+        return mod.generate_financial_statements(
+            books, client_id="C1", firm_id="F1", fy_start="2026-04-01", fy_end="2027-03-31", with_accounts=True)
+
+
+def test_the_accounts_asked_for_add_up_to_every_line_the_statements_show():
+    """The partnership and proprietor layout (domain/reporting/non_corporate.py) rearranges these balances, so they must be the
+    very figures the statements' lines are the sums of: each line's total is the sum of its accounts', on both statements."""
+    doc = _statements_with_accounts(_Books(mappings=[]))
+    by_line: dict = {}
+    for a in doc["accounts"]:
+        by_line[a["schedule_line"]] = by_line.get(a["schedule_line"], 0) + a["balance_paise"]
+    bs, pl = doc["balance_sheet"], doc["profit_loss"]
+    shown = {**bs["assets"], **bs["equity_and_liabilities"], **pl["income"], **pl["expenses"]}
+    for line, total in shown.items():
+        if line == "reserves_and_surplus":
+            # The statements add the year's profit to the surplus (it is never posted there); the accounts do not.
+            assert total == by_line.get(line, 0) + bs["surplus_carried_forward_paise"], line
+            continue
+        assert total == by_line.get(line, 0), line
+
+
+def test_a_caller_that_does_not_ask_gets_the_same_answer_as_before():
+    """Every other caller (the statements screen, the snapshot, the notes, the exports, the MCA demo) gets no new key."""
+    plain = _statements(_Books(mappings=[]))
+    asked = _statements_with_accounts(_Books(mappings=[]))
+    assert "accounts" not in plain
+    assert {k: v for k, v in asked.items() if k != "accounts"} == plain
