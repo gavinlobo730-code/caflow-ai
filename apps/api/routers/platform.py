@@ -23,6 +23,7 @@ answers a session older than the marker from that row.
 """
 import logging
 import threading
+import time
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -33,6 +34,7 @@ from services.audit_service import log_event
 from services import platform_notice
 from services import due_date_extension_service
 from services import platform_purge_request_service as purge_requests
+from services import firm_closure_notice
 
 router = APIRouter(prefix="/api/platform", tags=["platform"])
 _logger = logging.getLogger("caflow.platform")
@@ -347,12 +349,104 @@ def _purge(db, firm_id: str, admin: dict, request_id: str) -> dict:
     return _purge_steps(db, firm_id, (firm or {}).get("name"), admin, request_id, marked=marked)
 
 
+#: How often the timer of a scheduled delete looks again (so a cancel is seen and a restart costs at most this much of the wait).
+_SCHEDULE_TICK_SECONDS = 15
+
+
+def _tell_the_firm(firm_id: str, make, firm_name: str, when_words: str) -> None:
+    """Mail everyone with a sign-in in the firm (POST-A-701). Never raises: a mail is not a lock."""
+    try:
+        everyone = firm_closure_notice.people(get_service_supabase(), firm_id)
+        firm_closure_notice.tell(everyone, make, firm_name, when_words)
+    except Exception:                                    # noqa: BLE001 — logged; the delete's own steps do not wait on mail
+        _logger.exception("the people of firm %s could not be told by mail", firm_id)
+
+
+def _prepare_delete(db, row) -> list[str]:
+    """Just before a delete begins: hold the firm's sign-ins on the request (who is told when it is done, whose account is removed),
+    then mark its people as closed (POST-A-499). Raises when the markers cannot be written, and the request is given back."""
+    firm_id = str(row["target_firm_id"])
+    everyone = firm_closure_notice.people(db, firm_id)
+    purge_requests.keep_sign_ins(db, str(row["id"]), [p.__dict__ for p in everyone])
+    return _mark_for_purge(db, firm_id)
+
+
+def _after_scheduling(row: dict, admin: dict) -> None:
+    """A delete was just confirmed (POST-A-701): tell the firm's people it is erased in thirty minutes, then wait those minutes."""
+    _tell_the_firm(str(row["target_firm_id"]), firm_closure_notice.scheduled_mail, str(row.get("firm_name") or ""),
+                   purge_requests.ist_words(purge_requests._parse(row.get("erase_after"))))
+    _wait_then_begin(str(row["id"]), admin)
+
+
+def _wait_then_begin(request_id: str, admin: dict) -> None:
+    """The one timer: wait until the confirmed delete's `erase_after`, looking again every few seconds so a cancel ends the wait, then
+    begin it in place. A delete that was cancelled, or begun by somebody else, is left alone."""
+    db = get_service_supabase()
+    while True:
+        try:
+            row = purge_requests.get(db, request_id)
+        except Exception:                                # noqa: BLE001 — logged; the list shows a due delete with a Begin button
+            _logger.exception("the timer of permanent-delete request %s could not read it", request_id)
+            return
+        if row.get("status") != "scheduled":
+            return
+        erase_after = purge_requests._parse(row.get("erase_after"))
+        now = datetime.now(timezone.utc)
+        if erase_after is not None and now >= erase_after:
+            break
+        time.sleep(_SCHEDULE_TICK_SECONDS)
+    try:
+        purge_requests.begin(db, request_id, now=datetime.now(timezone.utc), prepare=lambda r: _prepare_delete(db, r),
+                             start=lambda r, marked, resume: _carry_out(dict(r), admin, marked or [], resume))
+    except purge_requests.PurgeRefused:
+        return                                           # cancelled at the last moment, or begun elsewhere
+    except Exception:                                    # noqa: BLE001 — logged; the request was given back, nothing was deleted
+        _logger.exception("the scheduled permanent delete %s could not begin", request_id)
+
+
+def resume_scheduled_deletes() -> int:
+    """After a restart: set the timer again for every confirmed delete still in its thirty minutes (or past them), so a confirmed
+    delete is not left waiting on a timer that died with the process. Called from the boot thread; answers how many."""
+    try:
+        rows = purge_requests.due(get_service_supabase(), now=datetime.now(timezone.utc))
+    except Exception:                                    # noqa: BLE001 — logged; the list still offers Begin once it is due
+        _logger.exception("the scheduled permanent deletes could not be read at boot")
+        return 0
+    for row in rows:
+        admin = {"auth_user_id": row.get("confirmed_by_auth_id"), "email": row.get("confirmed_by_email")}
+        _spawn(lambda rid=str(row["id"]), who=admin: _wait_then_begin(rid, who))
+    return len(rows)
+
+
+def _tell_closed_and_remove_sign_ins(db, request_id: str, firm_name: str) -> dict:
+    """After a delete is done (POST-A-701): remove every sign-in tied to the firm that opens nothing else, tell each person, and clear
+    the sign-ins held on the request. Never raises: the firm is gone either way."""
+    try:
+        held = purge_requests.get(db, request_id).get("sign_ins") or []
+        everyone = [firm_closure_notice.Person(**p) for p in held if isinstance(p, dict) and p.get("auth_user_id")]
+        to_remove, kept = firm_closure_notice.sign_ins_to_remove(db, everyone)
+        removed, not_removed = firm_closure_notice.remove_sign_ins(db, to_remove)
+        done_words = purge_requests.ist_words(datetime.now(timezone.utc))
+        keep = set(kept)
+        firm_closure_notice.tell([p for p in everyone if p.auth_user_id not in keep], firm_closure_notice.closed_mail, firm_name,
+                                 done_words, sign_in_kept=False)
+        firm_closure_notice.tell([p for p in everyone if p.auth_user_id in keep], firm_closure_notice.closed_mail, firm_name,
+                                 done_words, sign_in_kept=True)
+        purge_requests.forget_sign_ins(db, request_id)
+        return {"sign_ins_removed": removed, "sign_ins_not_removed": not_removed, "sign_ins_kept": len(kept)}
+    except Exception:                                    # noqa: BLE001 — logged; the delete has committed
+        _logger.exception("the people of a deleted firm could not all be told, or their sign-ins removed")
+        return {"sign_ins_not_handled": True}
+
+
 def _carry_out(row: dict, admin: dict, marked: list[str], resume: bool) -> None:
-    """The background half of a confirmation: every step, then the request records how it ended, in words (POST-A-700)."""
+    """The background half of a confirmation: every step, then the request records how it ended, in words (POST-A-700), and the
+    firm's people are told and their sign-ins removed (POST-A-701)."""
     db = get_service_supabase()
     request_id, firm_id = str(row["id"]), str(row["target_firm_id"])
     try:
         out = _purge_steps(db, firm_id, row.get("firm_name"), admin, request_id, marked=marked or [], resume=resume)
+        out["removed"].update(_tell_closed_and_remove_sign_ins(db, request_id, str(row.get("firm_name") or "")))
         purge_requests.finished(db, request_id, outcome=out["removed"])
     except purge_requests.PurgeStopped as stop:
         _logger.exception("the permanent delete of firm %s stopped before its last step", firm_id)
@@ -425,6 +519,8 @@ def request_purge(firm_id: str, body: PurgeNameBody, admin: dict = Depends(requi
         raise _purge_refused(e) from None
     platform_notice.later(platform_notice.note_action, admin, "platform_purge_requested", firm_id, firm.get("name"),
                           f"It can be confirmed from {made['wipe_after_words']}; it may be cancelled before then.")
+    # POST-A-701: everyone with a sign-in in the firm is told now, with the exact time and what to download first.
+    _spawn(lambda: _tell_the_firm(firm_id, firm_closure_notice.requested_mail, str(firm.get("name") or ""), made["wipe_after_words"]))
     return api_response(True, made)
 
 
@@ -458,8 +554,9 @@ def confirm_purge_request(request_id: str, body: PurgeNameBody, admin: dict = De
     try:
         out = purge_requests.confirm(
             db, request_id, admin=admin, typed_name=body.firm_name, now=datetime.now(timezone.utc),
-            prepare=lambda row: _mark_for_purge(db, str(row["target_firm_id"])),
-            start=lambda row, marked, resume: _spawn(lambda: _carry_out(dict(row), admin, marked or [], resume)))
+            prepare=lambda row: _prepare_delete(db, row),
+            start=lambda row, marked, resume: _spawn(lambda: _carry_out(dict(row), admin, marked or [], resume)),
+            scheduled=lambda row: _spawn(lambda: _after_scheduling(dict(row), admin)))
     except purge_requests.PurgeRefused as e:
         raise _purge_refused(e) from None
     return api_response(True, out)

@@ -18,11 +18,17 @@ WHAT THIS MODULE HOLDS
       happened in words: a delete that stopped before anything was removed goes back to `waiting` (the firm is whole), and one that
       stopped part-way is `failed`, with how far it got, and may be carried on (`confirm` again, the name typed, no second wait). A
       `running` request with no step for two minutes (the server restarted under it) may be carried on the same way.
+    * A CONFIRMED DELETE WAITS THIRTY MINUTES (POST-A-701, migration 824). A first confirmation after the 24 hours no longer begins the
+      delete: it records the confirmation and `erase_after`, thirty minutes on (`scheduled`), the caller mails the firm's people, and the
+      delete may still be cancelled. Once `erase_after` has passed, `begin` claims it (`running`, only from `scheduled`, so a cancel that
+      won the race wins) and hands it to the caller as a confirmation used to. A scheduled request whose time has passed with nothing
+      begun (the server restarted under it) is begun by the same confirmation, the name typed again.
     * The fresh code is the route's (`require_platform_admin_mfa`, a code entered in the last few minutes), for the request, the
       cancel and the confirmation alike.
 
 WHAT IT DOES NOT DO
-    Nothing here runs by itself: no job, sweep or timer confirms a request. It never deletes a firm whose request is not waiting.
+    Nothing here CONFIRMS a request by itself: no job, sweep or timer does. The one timer is the router's, which begins a delete an
+    administrator has already confirmed, once its thirty minutes are up. It never deletes a firm whose request was not confirmed.
 """
 from __future__ import annotations
 
@@ -35,8 +41,13 @@ from domain.money_text import group_indian
 #: How long a request waits before it may be confirmed. Migration 792's CHECK holds the same figure.
 WAIT = timedelta(hours=24)
 
-#: The statuses of a request that is still open: one a firm at a time (migration 822's index holds the same three).
-OPEN = ("waiting", "running", "failed")
+#: How long a confirmed delete waits, and may be cancelled, before it begins. Migration 824's CHECK holds the same figure.
+ERASE_WINDOW = timedelta(minutes=30)
+
+#: The statuses of a request that is still open: one a firm at a time (migration 824's index holds the same four).
+OPEN = ("waiting", "scheduled", "running", "failed")
+#: The statuses a request may be cancelled from: before anything has begun.
+CANCELLABLE = ("waiting", "scheduled")
 
 #: A running delete with no step for this long has stopped (the server restarted under it), and may be carried on.
 STALE_AFTER = timedelta(minutes=2)
@@ -47,6 +58,7 @@ NAME_MISMATCH = ("The name typed is not this firm's name. Type the firm's name e
 ONE_WAITING = ("A permanent delete of this firm has already been asked for and is still open. Confirm, carry on with or cancel "
                "that one; nothing is deleted until it is confirmed after its wait.")
 UNDER_WAY = "This delete is under way; the list shows how far it has got."
+SCHEDULED = ("This delete is confirmed and will begin at {when}; it can still be cancelled until then. Nothing has been deleted.")
 NOTHING_DELETED = ("The delete stopped before anything was removed: the firm and its data are as they were, and its people were not "
                    "signed out. Confirm the delete again to try once more.")
 SAME_ADMIN = ("You asked for this permanent delete, so another platform administrator must confirm it. Nothing has been deleted.")
@@ -114,6 +126,14 @@ def _state_words(row: Mapping, *, now: datetime) -> str:
         wipe_after = _parse(row.get("wipe_after"))
         said = f"Can be confirmed from {ist_words(wipe_after)}." if wipe_after else "Waiting."
         return f"{row['failure']} {said}" if row.get("failure") else said
+    if status == "scheduled":
+        erase_after = _parse(row.get("erase_after"))
+        if erase_after and now >= erase_after:
+            return (f"Confirmed by {row.get('confirmed_by_email') or 'an administrator'}; due to begin at {ist_words(erase_after)} and "
+                    "not begun yet. Press Begin the delete to start it now, or cancel it.")
+        when = ist_words(erase_after) if erase_after else "thirty minutes after the confirmation"
+        return (f"Confirmed by {row.get('confirmed_by_email') or 'an administrator'}. The firm will be erased at {when} unless it is "
+                "cancelled before then; its people have been told.")
     if status == "running" and _stale(row, now=now):
         return (f"The delete stopped part-way: no step for over two minutes, after {done} of {total} steps. Press Carry on with "
                 "the delete to finish it from where it stopped.")
@@ -128,11 +148,16 @@ def _view(row: Mapping, *, now: datetime) -> dict:
     wipe_after = _parse(row.get("wipe_after"))
     waiting = row.get("status") == "waiting"
     progress = row.get("progress") or {}
+    erase_after = _parse(row.get("erase_after"))
+    scheduled = row.get("status") == "scheduled"
     return {
         "id": row.get("id"), "firm_id": row.get("target_firm_id"), "firm_name": row.get("firm_name"),
         "status": row.get("status"), "requested_by": row.get("requested_by_email"), "requested_at": row.get("requested_at"),
         "wipe_after": row.get("wipe_after"), "wipe_after_words": ist_words(wipe_after) if wipe_after else None,
         "can_confirm_now": bool(waiting and wipe_after and now >= wipe_after),
+        "erase_after": row.get("erase_after"), "erase_after_words": ist_words(erase_after) if erase_after else None,
+        "can_cancel": row.get("status") in CANCELLABLE,
+        "can_begin_now": bool(scheduled and erase_after and now >= erase_after),
         "can_carry_on": row.get("status") == "failed" or _stale(row, now=now),
         "under_way": row.get("status") == "running" and not _stale(row, now=now),
         "state_words": _state_words(row, now=now), "failure": row.get("failure"),
@@ -149,7 +174,8 @@ def admin_count(db) -> int:
 def get(db, request_id: str) -> dict:
     rows = (db.table("platform_purge_requests")
             .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
-                    "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome, progress, last_step_at, failure")
+                    "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome, progress, last_step_at, failure, "
+                    "erase_after, sign_ins")
             .eq("id", request_id).limit(1).execute().data or [])
     if not rows:
         raise PurgeRefused(404, NOT_FOUND)
@@ -157,17 +183,18 @@ def get(db, request_id: str) -> dict:
 
 
 def list_requests(db, *, now: datetime, recent: int = 20) -> dict:
-    """The requests still open (waiting, under way or stopped part-way), oldest first, and the most recent that ended, newest
+    """The requests still open (waiting, scheduled, under way or stopped part-way), oldest first, and the most recent that ended, newest
     first."""
     still_open = (db.table("platform_purge_requests")
                   .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, "
                           "status, cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome, progress, "
-                          "last_step_at, failure")
+                          "last_step_at, failure, erase_after")
                   .in_("status", list(OPEN))
                   .order("requested_at").order("id").execute().data or [])
     ended = (db.table("platform_purge_requests")
              .select("id, target_firm_id, firm_name, requested_by_auth_id, requested_by_email, requested_at, wipe_after, status, "
-                     "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome, progress, last_step_at, failure")
+                     "cancelled_by_email, cancelled_at, confirmed_by_email, confirmed_at, outcome, progress, last_step_at, failure, "
+                     "erase_after")
              .in_("status", ["cancelled", "wiped"])
              .order("requested_at", desc=True).order("id").limit(recent).execute().data or [])
     return {"open": [_view(r, now=now) for r in still_open], "ended": [_view(r, now=now) for r in ended]}
@@ -194,14 +221,15 @@ def request(db, firm: Mapping, *, admin: Mapping, typed_name: object, now: datet
 
 
 def cancel(db, request_id: str, *, admin: Mapping, now: datetime) -> dict:
-    """Cancel a waiting request. It stays on the record with who cancelled it and when."""
+    """Cancel a waiting request, or a confirmed one in its thirty minutes (POST-A-701). It stays on the record with who cancelled it and
+    when (and, for a confirmed one, who confirmed it)."""
     row = get(db, request_id)
-    if row.get("status") != "waiting":
-        raise PurgeRefused(409, "This request is no longer waiting, so there is nothing to cancel.")
+    if row.get("status") not in CANCELLABLE:
+        raise PurgeRefused(409, "This delete has begun or ended, so there is nothing to cancel.")
     rows = (db.table("platform_purge_requests")
             .update({"status": "cancelled", "cancelled_by_auth_id": admin.get("auth_user_id"),
                      "cancelled_by_email": admin.get("email"), "cancelled_at": now.isoformat()})
-            .eq("id", request_id).eq("status", "waiting").execute().data or [])
+            .eq("id", request_id).eq("status", str(row.get("status"))).execute().data or [])
     if not rows:
         raise PurgeRefused(409, "This request changed while you were looking at it. Refresh the page.")
     return _view({**row, **rows[0]}, now=now)
@@ -209,9 +237,17 @@ def cancel(db, request_id: str, *, admin: Mapping, now: datetime) -> dict:
 
 def may_confirm(db, row: Mapping, *, admin: Mapping, typed_name: object, now: datetime) -> str:
     """Every refusal a confirmation can meet, in the order a person can do something about it. Answers "start" for a waiting request
-    after its wait, or "resume" for a delete that stopped part-way (failed, or running with no step for two minutes), which needs
-    the name typed again and no second wait. Raises PurgeRefused otherwise."""
+    after its wait, "begin" for a confirmed delete whose thirty minutes have passed with nothing begun, or "resume" for a delete that
+    stopped part-way (failed, or running with no step for two minutes); the last two need the name typed again and no second wait.
+    Raises PurgeRefused otherwise."""
     status = row.get("status")
+    if status == "scheduled":
+        erase_after = _parse(row.get("erase_after"))
+        if erase_after is None or now < erase_after:
+            raise PurgeRefused(409, SCHEDULED.format(when=ist_words(erase_after) if erase_after else "its time"))
+        if not name_matches(typed_name, row.get("firm_name")):
+            raise PurgeRefused(422, NAME_MISMATCH)
+        return "begin"
     if status == "running" and not _stale(row, now=now):
         raise PurgeRefused(409, UNDER_WAY)
     if status == "failed" or (status == "running" and _stale(row, now=now)):
@@ -233,41 +269,88 @@ def may_confirm(db, row: Mapping, *, admin: Mapping, typed_name: object, now: da
 
 
 def confirm(db, request_id: str, *, admin: Mapping, typed_name: object, now: datetime,
-            prepare: Callable[[Mapping], Any], start: Callable[[Mapping, Any, bool], None]) -> dict:
-    """Confirm a waiting request after its wait, or carry on a delete that stopped part-way, and hand it to the caller to carry out.
+            prepare: Callable[[Mapping], Any], start: Callable[[Mapping, Any, bool], None],
+            scheduled: Callable[[Mapping], None]) -> dict:
+    """Confirm a waiting request after its wait, begin a confirmed one whose thirty minutes have passed, or carry on a delete that
+    stopped part-way.
 
-    The request is CLAIMED first (`running`, moved only from the status it was read in, so a second confirmation that raced the first
-    claims nothing). A new delete then calls `prepare(row)` (the router marks the firm's people as closed), and a `prepare` that raises
-    gives the request back (`waiting`, the confirmation cleared) and the error goes to the route: nothing was deleted. Then
-    `start(row, prepared, resume)` sets the delete going in the background and this answers at once; the list shows its progress,
-    and `finished` or `stopped` records how it ended. Carrying on does not prepare again: the people were marked when it began."""
+    A FIRST confirmation SCHEDULES the delete (POST-A-701): it records who confirmed it and when, and `erase_after` thirty minutes on,
+    moving the request only from `waiting` (so a second confirmation that raced the first records nothing), then calls
+    `scheduled(row)` (the router mails the firm's people and sets a timer that calls `begin`). Nothing is deleted, and the request can
+    still be cancelled. A confirmation of a scheduled request whose time has passed with nothing begun begins it at once, through
+    `begin`; one of a delete that stopped part-way carries it on, as before."""
     row = get(db, request_id)
     how = may_confirm(db, row, admin=admin, typed_name=typed_name, now=now)
-    claim: dict[str, Any] = {"status": "running", "failure": None, "last_step_at": now.isoformat()}
     if how == "start":
-        claim.update({"confirmed_by_auth_id": admin.get("auth_user_id"), "confirmed_by_email": admin.get("email"),
-                      "confirmed_at": now.isoformat()})
+        claim = {"status": "scheduled", "confirmed_by_auth_id": admin.get("auth_user_id"), "confirmed_by_email": admin.get("email"),
+                 "confirmed_at": now.isoformat(), "erase_after": (now + ERASE_WINDOW).isoformat(), "failure": None}
+        rows = (db.table("platform_purge_requests").update(claim)
+                .eq("id", request_id).eq("status", "waiting").execute().data or [])
+        if not rows:
+            raise PurgeRefused(409, "This request changed while you were looking at it. Refresh the page.")
+        made = {**row, **rows[0], **claim}
+        scheduled(made)
+        return _view(made, now=now) | {"scheduled": True}
+    if how == "begin":
+        return begin(db, request_id, now=now, prepare=prepare, start=start)
+    claim = {"status": "running", "failure": None, "last_step_at": now.isoformat()}
     rows = (db.table("platform_purge_requests").update(claim)
             .eq("id", request_id).eq("status", str(row.get("status"))).execute().data or [])
     if not rows:
         raise PurgeRefused(409, "This request changed while you were looking at it. Refresh the page.")
     claimed = {**row, **rows[0], **claim}
-    prepared: Any = None
-    if how == "start":
-        try:
-            prepared = prepare(claimed)
-        except Exception:
-            give_back(db, request_id, failure=None)
-            raise
-    start(claimed, prepared, how == "resume")
+    start(claimed, None, True)
     return _view(claimed, now=now) | {"started": True}
+
+
+def begin(db, request_id: str, *, now: datetime, prepare: Callable[[Mapping], Any],
+          start: Callable[[Mapping, Any, bool], None]) -> dict:
+    """Begin a scheduled delete whose thirty minutes have passed (the router's timer, or a confirmation after a restart).
+
+    CLAIMED first (`running`, moved only from `scheduled` and only once `erase_after` has passed, so a cancel that came first wins and
+    nothing is begun early). Then `prepare(row)` (the router reads the firm's sign-ins and marks its people as closed); a `prepare` that
+    raises gives the request back (`waiting`, the confirmation cleared) and the error goes on: nothing was deleted. Then
+    `start(row, prepared, False)` carries the delete out."""
+    row = get(db, request_id)
+    erase_after = _parse(row.get("erase_after"))
+    if row.get("status") != "scheduled" or erase_after is None or now < erase_after:
+        raise PurgeRefused(409, "This delete is not due to begin, or was cancelled.")
+    claim = {"status": "running", "failure": None, "last_step_at": now.isoformat()}
+    rows = (db.table("platform_purge_requests").update(claim)
+            .eq("id", request_id).eq("status", "scheduled").lte("erase_after", now.isoformat()).execute().data or [])
+    if not rows:
+        raise PurgeRefused(409, "This delete is not due to begin, or was cancelled.")
+    claimed = {**row, **rows[0], **claim}
+    try:
+        prepared = prepare(claimed)
+    except Exception:
+        give_back(db, request_id, failure=None)
+        raise
+    start(claimed, prepared, False)
+    return _view(claimed, now=now) | {"started": True}
+
+
+def due(db, *, now: datetime) -> list[dict]:
+    """Every scheduled request, with when it is due: the timers the router sets again after a restart."""
+    return (db.table("platform_purge_requests").select("id, erase_after, confirmed_by_auth_id, confirmed_by_email")
+            .eq("status", "scheduled").order("erase_after").execute().data or [])
+
+
+def keep_sign_ins(db, request_id: str, sign_ins: list[dict]) -> None:
+    """Hold the firm's sign-ins on the request while the delete runs (its rows are gone once it has)."""
+    db.table("platform_purge_requests").update({"sign_ins": sign_ins}).eq("id", request_id).execute()
+
+
+def forget_sign_ins(db, request_id: str) -> None:
+    """Clear them once the people are told and their accounts removed: the record of a purge keeps no address of those it removed."""
+    db.table("platform_purge_requests").update({"sign_ins": None}).eq("id", request_id).execute()
 
 
 def give_back(db, request_id: str, *, failure: Optional[str]) -> None:
     """Return a running request to waiting, its confirmation cleared: nothing of the firm was deleted."""
     (db.table("platform_purge_requests")
      .update({"status": "waiting", "confirmed_by_auth_id": None, "confirmed_by_email": None, "confirmed_at": None,
-              "failure": failure})
+              "erase_after": None, "sign_ins": None, "failure": failure})
      .eq("id", request_id).eq("status", "running").execute())
 
 

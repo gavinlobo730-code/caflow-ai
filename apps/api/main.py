@@ -761,6 +761,14 @@ def _boot_background() -> None:
     # POST-A-339: the audit-header probe, now (and again by the watcher if the schema only turns healthy later).
     _probe_audit_actor()
 
+    # POST-A-701: a permanent delete an administrator confirmed waits thirty minutes on a timer in this process; after a restart the
+    # timer is set again for each one still scheduled, so a confirmed delete neither runs early nor is left waiting on a dead timer.
+    try:
+        from routers.platform import resume_scheduled_deletes
+        resume_scheduled_deletes()
+    except Exception:
+        _logger.exception("the scheduled permanent deletes could not be set going again")
+
     # POST-A-653: the due-date extensions the repository holds, read from their notifications, are written to the list the
     # calendar reads and applied, so a deploy that adds one moves the obligations it covers. Before the scheduler, whose jobs
     # read the calendar. Non-fatal: the list as it stood stays in force.
