@@ -80,12 +80,18 @@ export interface PurgeRequestRow {
   id: string;
   firm_id: string;
   firm_name: string;
-  status: "waiting" | "running" | "cancelled" | "wiped" | "failed";
+  status: "waiting" | "scheduled" | "running" | "cancelled" | "wiped" | "failed";
   requested_by: string | null;
   requested_at: string;
   wipe_after: string;
   wipe_after_words: string | null;
   can_confirm_now: boolean;
+  /** POST-A-701: a confirmed delete waits thirty minutes (`scheduled`, with `erase_after`), may be cancelled in them, and once due
+   * with nothing begun (a restart) is begun by the same confirmation. */
+  erase_after: string | null;
+  erase_after_words: string | null;
+  can_cancel: boolean;
+  can_begin_now: boolean;
   /** POST-A-700: the delete runs in steps; whether it is under way, may be carried on, and its state in the server's words. */
   under_way: boolean;
   can_carry_on: boolean;

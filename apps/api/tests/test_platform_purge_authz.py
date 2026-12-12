@@ -38,6 +38,7 @@ class _FakeQuery:
     def in_(self, *a, **k): return self
     def order(self, *a, **k): return self
     def limit(self, *a, **k): return self
+    def lte(self, *a, **k): return self
     def maybe_single(self): return self
     def insert(self, *a, **k): return self
     def upsert(self, *a, **k): return self
@@ -100,8 +101,21 @@ def test_platform_admin_without_mfa_cannot_purge(monkeypatch):
     assert r.json()["detail"] == pa.SECOND_FACTOR_SENTENCE
 
 
-def test_platform_admin_with_mfa_reaches_purge_rpc_once(monkeypatch):
+def test_platform_admin_with_mfa_schedules_a_waiting_request_and_reaches_no_rpc(monkeypatch):
+    """A first confirmation after the 24 hours schedules the delete thirty minutes on (POST-A-701) and deletes nothing."""
     db = _FakeDB(firm={"id": "FIRM-1", "name": "Acme & Co"})
+    c = _client(monkeypatch, is_admin=True, aal="aal2", fake_db=db)
+    r = c.post(_CONFIRM, json=_NAME)
+    assert r.status_code == 200 and r.json()["success"] is True, r.text
+    assert r.json()["data"]["status"] == "scheduled" and r.json()["data"]["scheduled"] is True
+    assert db.rpc_calls == [], "nothing is deleted inside the thirty minutes"
+
+
+def test_platform_admin_with_mfa_reaches_purge_rpc_once(monkeypatch):
+    """A confirmed delete whose thirty minutes have passed with nothing begun (a restart) is begun by the confirmation."""
+    due = {**_REQUEST, "status": "scheduled", "confirmed_by_auth_id": "u1", "confirmed_at": "2026-12-02T11:00:00+00:00",
+           "erase_after": "2026-12-02T11:30:00+00:00"}
+    db = _FakeDB(firm={"id": "FIRM-1", "name": "Acme & Co"}, request=due)
     c = _client(monkeypatch, is_admin=True, aal="aal2", fake_db=db)
     r = c.post(_CONFIRM, json=_NAME)
     assert r.status_code == 200 and r.json()["success"] is True, r.text

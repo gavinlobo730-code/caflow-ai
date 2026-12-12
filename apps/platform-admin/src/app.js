@@ -263,9 +263,13 @@ async function load() {
     cell(row, w.firm_name); cell(row, w.requested_by); cell(row, when(w.requested_at)); cell(row, w.state_words);
     const actions = cell(row, "");
     actions.textContent = "";
+    // A confirmed delete waits thirty minutes before it begins and can be cancelled in them (POST-A-701); once due with nothing
+    // begun (a restart), it is begun with the firm's name typed again.
     const choices = w.status === "waiting"
       ? [["Confirm the delete", confirmPurge, w.can_confirm_now], ["Cancel", cancelPurge, true]]
-      : w.can_carry_on ? [["Carry on with the delete", carryOnPurge, true]] : [];
+      : w.status === "scheduled"
+        ? (w.can_begin_now ? [["Begin the delete", beginPurge, true], ["Cancel", cancelPurge, true]] : [["Cancel", cancelPurge, true]])
+        : w.can_carry_on ? [["Carry on with the delete", carryOnPurge, true]] : [];
     if (choices.length === 0) actions.textContent = "Under way";
     for (const [label, fn, ready] of choices) {
       const b = document.createElement("button");
@@ -280,7 +284,7 @@ async function load() {
   labelCells(purgeRows);
   $("purges-empty").hidden = open.length > 0;
   $("purges").closest(".table-card").hidden = open.length === 0;
-  refreshWhileUnderWay(open.some((w) => w.under_way));
+  refreshWhileUnderWay(open.some((w) => w.under_way || w.status === "scheduled"));
   const log = $("activity");
   log.replaceChildren();
   for (const a of activity || []) {
@@ -394,13 +398,26 @@ async function purge(f) {
 }
 
 async function confirmPurge(w) {
-  const answer = await confirmAction({ title: `Permanently delete ${w.firm_name} now?`, go: "Delete permanently", typedName: w.firm_name, danger: true,
-    text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup. The delete runs in "
-      + "steps after you confirm, and this page shows how far it has got." });
+  const answer = await confirmAction({ title: `Permanently delete ${w.firm_name}?`, go: "Delete permanently", typedName: w.firm_name, danger: true,
+    text: "This removes the firm and all of its data and cannot be undone. The database has no daily backup. The firm's people "
+      + "are told it is erased in thirty minutes; it can still be cancelled until then, and then the delete runs in steps and this "
+      + "page shows how far it has got." });
+  const out = await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
+    { method: "POST", body: { firm_name: answer.name } }));
+  const at = out && out.erase_after_words ? out.erase_after_words : "in thirty minutes";
+  say(`The permanent delete of ${w.firm_name} is confirmed and begins at ${at}. Its people have been told; it can be cancelled until then.`);
+  $("people").hidden = true;
+  await load();
+}
+
+// A confirmed delete whose thirty minutes have passed with nothing begun (the server restarted under its timer) is begun here: the
+// same confirmation, the name typed again, no second wait (POST-A-701).
+async function beginPurge(w) {
+  const answer = await confirmAction({ title: `Begin deleting ${w.firm_name} now?`, go: "Begin the delete", typedName: w.firm_name, danger: true,
+    text: "This delete was confirmed and its thirty minutes are up. It removes the firm and all of its data and cannot be undone." });
   await withCode(answer, () => api(`/api/platform/purge-requests/${encodeURIComponent(w.id)}/confirm`,
     { method: "POST", body: { firm_name: answer.name } }));
-  say(`The permanent delete of ${w.firm_name} has started. It runs in steps; the list below shows how far it has got and how it ended.`);
-  $("people").hidden = true;
+  say(`The permanent delete of ${w.firm_name} has begun; the list below shows how far it has got.`);
   await load();
 }
 

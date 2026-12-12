@@ -234,7 +234,13 @@ test("a confirmed permanent delete is shown under way, refreshed while it runs, 
   assert.match(fn("carryOnPurge"), /typedName: w\.firm_name/);
   assert.match(fn("carryOnPurge"), /withCode\(answer/);
   assert.match(fn("carryOnPurge"), /\/purge-requests\/\$\{encodeURIComponent\(w\.id\)\}\/confirm`,\s*\{ method: "POST", body: \{ firm_name: answer\.name \} \}/);
-  assert.match(app, /refreshWhileUnderWay\(open\.some\(\(w\) => w\.under_way\)\)/, "the list reads itself again while a delete runs");
+  assert.match(app, /refreshWhileUnderWay\(open\.some\(\(w\) => w\.under_way \|\| w\.status === "scheduled"\)\)/,
+    "the list reads itself again while a delete runs, and while a confirmed one waits its thirty minutes (POST-A-701)");
+  // POST-A-701: a confirmed delete waits thirty minutes; it is cancelled in them, and begun with the name typed once due.
+  assert.match(app, /w\.status === "scheduled"/);
+  assert.match(fn("beginPurge"), /typedName: w\.firm_name/);
+  assert.match(fn("beginPurge"), /withCode\(answer/);
+  assert.match(fn("confirmPurge"), /thirty minutes/, "the confirmation says the delete waits thirty minutes and can be cancelled");
   assert.doesNotMatch(fn("confirmPurge"), /was permanently deleted/, "the confirmation starts the delete; it does not claim it ended");
   const html = src("index.html");
   assert.match(html, /<th scope="col">State<\/th>/);

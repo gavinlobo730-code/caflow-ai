@@ -89,7 +89,11 @@ routers/identity.py | _live_invitation | repo:user_repo.find_by_invite_token | r
 routers/identity.py | accept_invite | call:_already_joined | read | 1 | principal-lookup | chain=a9773370db
 routers/identity.py | accept_invite | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=eba3cfce3b
 routers/onboarding.py | create_firm | users | read | 1 | principal-lookup | chain=80fa1b7331
+routers/platform.py | _carry_out | call:_tell_closed_and_remove_sign_ins | read | 1 | platform-admin | chain=9f85935fb1
 routers/platform.py | _count | <dynamic> | read | 1 | platform-admin | chain=aa2acdb6da
+routers/platform.py | _tell_closed_and_remove_sign_ins | call:sign_ins_to_remove | read | 1 | platform-admin | chain=0a9fbf8f7f
+routers/platform.py | _wait_then_begin | call:_carry_out | read | 1 | platform-admin | chain=cd5a887921
+routers/platform.py | confirm_purge_request | call:_carry_out | read | 1 | platform-admin | chain=4d65be2d4c
 routers/portal_employee.py | employee_portal_access | call:get_current_portal_employee | read | 1 | principal-lookup | chain=d8936a1848
 routers/portal_self.py | _is_a_staff_sign_in | repo:user_repo.find_linked_member | read | 1 | principal-lookup | chain=2159616477
 routers/portal_self.py | portal_memberships | call:list_portal_memberships | read | 1 | principal-lookup | chain=169d79b984
@@ -115,6 +119,10 @@ services/employee_portal_service.py | _find_pending_by_token | payroll_employees
 services/employee_portal_service.py | _update | payroll_employees | update | 1 | helper-of-allowlisted-call | chain=c609a1f4b6
 services/employee_portal_service.py | accept_employee_invite | call:_update | update | 1 | bearer-token | token=portal_invite_token_hash chain=bbe2d24e52
 services/employee_portal_service.py | revoke_employee_portal | call:_update | update | 1 | looked-up-first | lookup=_employee chain=9bd7bb716a
+services/firm_closure_notice.py | _still_linked | client_portal_users | read | 1 | helper-of-allowlisted-call | chain=3508df3005
+services/firm_closure_notice.py | _still_linked | payroll_employees | read | 1 | helper-of-allowlisted-call | chain=b3dccc57ce
+services/firm_closure_notice.py | _still_linked | users | read | 1 | helper-of-allowlisted-call | chain=43c3018946
+services/firm_closure_notice.py | sign_ins_to_remove | call:_still_linked | read | 1 | helper-of-allowlisted-call | chain=f59a57f38f
 services/inventory_location_service.py | transfer | call:_last_ledger_row | read | 1 | gated-in-function | gate=position_detail chain=2b5045e795
 services/invoice_pdf_service.py | get_invoice_pdf | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/invoices.py::download_invoice_pdf chain=d8c084d357
 services/invoice_pdf_service.py | get_invoice_pdf | repo:engagement_repo.find_by_id | read | 1 | gated-by-route | route=routers/invoices.py::download_invoice_pdf chain=b1909d040d

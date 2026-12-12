@@ -189,7 +189,7 @@ export default function PlatformAdminPage() {
 
   // While a permanent delete runs (in steps on the server, POST-A-700), the list is read again every few seconds, so its progress and
   // its end are seen without a reload.
-  const deleteUnderWay = purgeReqs.some((r) => r.under_way);
+  const deleteUnderWay = purgeReqs.some((r) => r.under_way || r.status === "scheduled");
   useEffect(() => {
     if (gate !== "ok" || !deleteUnderWay) return;
     const timer = setTimeout(() => { load().catch(() => {}); }, 4000);
@@ -298,9 +298,13 @@ export default function PlatformAdminPage() {
     setPurgeBusy(true); setPurgeErr("");
     try {
       await stepUpWithCode(code);
-      await api.platform.confirmPurge(confirmTarget.id, purgeName);
-      // The confirmation STARTS the delete, which runs in steps on the server (POST-A-700); the list says how far it has got.
-      notify(`The permanent delete of ${confirmTarget.firm_name} has started; the list below shows how far it has got.`, true);
+      const begun = confirmTarget.status !== "waiting";
+      const out = await api.platform.confirmPurge(confirmTarget.id, purgeName);
+      // A FIRST confirmation schedules the delete thirty minutes on and tells the firm's people (POST-A-701); a delete that stopped
+      // part-way, or one whose thirty minutes passed with nothing begun, begins now and runs in steps (POST-A-700).
+      notify(begun
+        ? `The permanent delete of ${confirmTarget.firm_name} has begun; the list below shows how far it has got.`
+        : `The permanent delete of ${confirmTarget.firm_name} is confirmed and begins at ${out?.data?.erase_after_words ?? "thirty minutes from now"}. Its people have been told; it can be cancelled until then.`, true);
       setConfirmTarget(null);
       await load();
       setDetail(null);
@@ -458,6 +462,15 @@ export default function PlatformAdminPage() {
                     <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight || !r.can_confirm_now}
                       className="text-state-problem hover:underline font-medium disabled:opacity-50">Confirm and delete</Button>
                   </>}
+                  {/* POST-A-701: a confirmed delete waits thirty minutes and can be cancelled in them; once due with nothing begun it is begun here. */}
+                  {r.status === "scheduled" && <>
+                    <Button variant="plain" size="none" onClick={() => cancelPurge(r)} disabled={actionInFlight}
+                      className="text-ps-label hover:underline">Cancel the delete</Button>
+                    {r.can_begin_now && (
+                      <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight}
+                        className="text-state-problem hover:underline font-medium disabled:opacity-50">Begin the delete</Button>
+                    )}
+                  </>}
                   {r.can_carry_on && (
                     <Button variant="plain" size="none" onClick={() => openConfirm(r)} disabled={actionInFlight}
                       className="text-state-problem hover:underline font-medium disabled:opacity-50">Carry on with the delete</Button>
@@ -487,7 +500,9 @@ export default function PlatformAdminPage() {
                 <span>
                 {confirmTarget.can_carry_on
                   ? <>Part of <span className="font-semibold">{confirmTarget.firm_name}</span>&apos;s data has already been removed. This <span className="font-semibold text-state-problem">irreversibly</span> finishes the delete from where it stopped.</>
-                  : <>This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data. The delete runs in steps after you confirm, and this page shows how far it has got. This cannot be undone.</>}
+                  : confirmTarget.can_begin_now
+                    ? <>This delete was confirmed and its thirty minutes are up. It <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data, in steps, and this page shows how far it has got.</>
+                    : <>This <span className="font-semibold text-state-problem">irreversibly</span> deletes <span className="font-semibold">{confirmTarget.firm_name}</span> and all of its data. Its people are told it is erased in thirty minutes, and it can still be cancelled until then; then the delete runs in steps and this page shows how far it has got. This cannot be undone.</>}
                 </span>
               </p>
               <div>
