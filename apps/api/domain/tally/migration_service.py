@@ -832,7 +832,7 @@ def _import_single_item(
     # sites rather than shared through a constant.
     if item_type == "customer":
         resolved = party_identifiers.resolve(data.get("gstin"), data.get("pan"))
-        res = sb.table("customers").insert({
+        res = db_provider.privileged_for(sb).table("customers").insert({
             "firm_id": firm_id,
             "client_id": client_id,
             "name": data.get("name", ""),

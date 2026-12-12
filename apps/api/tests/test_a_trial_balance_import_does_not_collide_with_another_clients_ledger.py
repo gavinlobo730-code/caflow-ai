@@ -137,5 +137,8 @@ def test_the_chart_is_read_with_the_privileged_client_where_there_is_one(monkeyp
     monkeypatch.setattr(core.db_provider, "service_db_or_none", lambda: privileged)
     tbi._resolve_or_create_accounts(request, FIRM, ME, [tb("Bank", code="TB-BANK")])
     assert privileged.reads >= 1
-    created = [r for r in request.rows if r["id"].startswith("new-")]
-    assert len(created) == 1 and created[0]["account_code"] == "TB-BANK-2", created        # the insert is the caller's own
+    # The insert is the server's on its privileged client, carrying the person (POST-A-619, 12-12-2026, IST), so it no longer
+    # leans on the signed-in role's grant on chart_of_accounts; the code it chooses still sees every client's ledger.
+    created = [r for r in privileged.rows if r["id"].startswith("new-")]
+    assert len(created) == 1 and created[0]["account_code"] == "TB-BANK-2", created
+    assert not [r for r in request.rows if r["id"].startswith("new-")], "the insert went through the caller's own client"

@@ -150,7 +150,7 @@ def _resolve_or_create_accounts(db, firm_id: str, client_id: str,
             n += 1
         used_codes.add(code.upper())
 
-        created = (db.table("chart_of_accounts").insert({
+        created = (db_provider.privileged_for(db).table("chart_of_accounts").insert({
             "firm_id": firm_id,
             # Firm-level, shared by every client of the firm. See module docstring.
             "client_id": None,
