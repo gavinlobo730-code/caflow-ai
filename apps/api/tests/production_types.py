@@ -89,6 +89,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("proposals", "accepted_ip"): "migration 832 (POST-A-201): a proposal accepted once through a link",
     ("proposals", "accepted_user_agent"): "migration 832 (POST-A-201): a proposal accepted once through a link",
     ("proposals", "rejected_reason"): "migration 832 (POST-A-201): a proposal accepted once through a link",
+    ("client_documents", "folder"): "migration 834 (POST-A-203): a client document is filed in a folder",
 }
 
 

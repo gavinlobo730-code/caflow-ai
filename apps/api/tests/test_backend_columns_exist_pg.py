@@ -442,7 +442,9 @@ UNFIXED: dict[str, str] = {}
 # 483 (13-12-2026, POST-A-202): one more, the document acceptance's write while a request is still sent
 # (services/document_acceptance_service._update_while_sent), one conditional `.update(changes)` for the four steps that answer
 # or withdraw a request; every column a step writes is named in the same module's select lists and insert payload.
-MAX_UNREADABLE = 483
+# 484 (13-12-2026, POST-A-203): one more, a document's details edit (routers/client_documents.update_document_details), which
+# writes only the fields the request sent (name, folder, type, year) to every live version; each is named in the module's model.
+MAX_UNREADABLE = 484
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

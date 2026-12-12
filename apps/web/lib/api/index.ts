@@ -420,6 +420,8 @@ export interface ClientDocumentRow {
   uploaded_by: string | null;
   version: number | null;
   parent_document_id: string | null;
+  /** The folder within the client, a slash path ("Audit 2025-26/Bank"); null is the client's top level (POST-A-203). */
+  folder?: string | null;
   created_at: string;
   /** Present only when the list was asked `withLinks`; null when that one link could not be made. */
   download_url?: string | null;
@@ -463,12 +465,31 @@ export interface DeletedClientDocumentRow {
   deleted_by_name: string | null;
 }
 
+/** A document type the firm added beyond the six built in (POST-A-203). */
+export interface ClientDocumentType {
+  id: string;
+  name: string;
+}
+
+/** What a stored document's details edit may send (POST-A-203); only the fields sent change, and `folder: null` is the top level. */
+export interface ClientDocumentDetails {
+  description?: string;
+  folder?: string | null;
+  doc_type?: string;
+  financial_year?: string | null;
+}
+
 export interface ClientDocumentList {
   documents: ClientDocumentRow[];
   returned: number;
   /** With `withLinks`: how many documents have no link (their button must not look like a working one). */
   without_link: number;
+  /** Every type a document may be filed under: the six built in, then the firm's own (POST-A-203). */
   categories: string[];
+  built_in_categories?: string[];
+  firm_types?: ClientDocumentType[];
+  /** Every folder in use with its parent levels, sorted (POST-A-203). */
+  folders?: string[];
   /** The largest file the server accepts, served so a screen states the real bound. */
   max_upload_bytes: number;
 }
@@ -5759,6 +5780,17 @@ export const api = {
     /** Restore a deleted document: it is live again in every list and, where it was shared, in the client's portal. */
     restore: (docId: string) =>
       request<ApiResp<{ restored: boolean }>>(`/api/client-documents/${docId}/restore`, { method: "POST" }),
+    /** Rename, move, retype or re-year a document; the server makes the change to every live version of it (POST-A-203). */
+    update: (docId: string, details: ClientDocumentDetails) =>
+      request<ApiResp<{ document: ClientDocumentRow; versions_changed: number }>>(`/api/client-documents/${docId}`, {
+        method: "PATCH", body: JSON.stringify(details),
+      }),
+    /** The six built-in types and the firm's own. */
+    types: () => request<ApiResp<{ built_in: string[]; firm_types: ClientDocumentType[] }>>(`/api/client-documents/types`),
+    addType: (name: string) =>
+      request<ApiResp<{ type: ClientDocumentType }>>(`/api/client-documents/types`, { method: "POST", body: JSON.stringify({ name }) }),
+    removeType: (typeId: string) =>
+      request<ApiResp<{ removed: ClientDocumentType }>>(`/api/client-documents/types/${encodeURIComponent(typeId)}`, { method: "DELETE" }),
   },
   /** The Tax Audit tracker (POST-B-014). The server asks the approver rule, the dates and the one-audit-per-year rule, and an
    *  audit that becomes filed closes the calendar's Tax Audit obligation; `obligation` says what became of it. */
