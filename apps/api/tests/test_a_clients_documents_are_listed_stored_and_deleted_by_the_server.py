@@ -240,7 +240,8 @@ def test_a_client_with_more_documents_than_the_row_cap_lists_all_of_them(world):
     world.db.tables["client_documents"] = [_row(i) for i in range(2300)]
     body = cd.list_client_documents(client_id=CLIENT, with_links=False, current_user=USER)["data"]
     assert body["returned"] == 2300 == len({d["id"] for d in body["documents"]})
-    selects = [e for e in world.db.log if e[0] == "select"]
+    # The documents' own pages; the list also reads the firm's document types once (POST-A-203), which is not a page of these.
+    selects = [e for e in world.db.log if e[0] == "select" and e[1] == "client_documents"]
     assert len(selects) == 3, "2,300 rows are three pages of at most 1,000"
 
 

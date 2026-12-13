@@ -21,6 +21,11 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { DeletedDocuments } from "@/components/documents/DeletedDocuments";
+import { DocumentDetailsDialog } from "@/components/documents/DocumentDetailsDialog";
+import { DocumentTypesDialog } from "@/components/documents/DocumentTypesDialog";
+import { Select } from "@/components/ui/field";
+import { YearPicker } from "@/components/ui/year-picker";
+import type { ClientDocumentType } from "@/lib/api";
 
 interface ClientDocument {
   id: string;
@@ -36,7 +41,15 @@ interface ClientDocument {
   created_at: string;
   version: number | null;
   parent_document_id: string | null;
+  // POST-A-203: the folder within the client (null is the top level), the type it is filed under and its financial year.
+  folder?: string | null;
+  doc_type?: string | null;
+  financial_year?: string | null;
 }
+
+/** The folder filter's two choices that are not a folder: every document, and the client's top level. */
+const ALL = "__all__";
+const TOP = "__top__";
 
 /** The document's display name, and the key version history groups on.
  *
@@ -61,12 +74,15 @@ export default function DocumentsPage() {
   // Asking a client to accept a stored PDF from a link (POST-A-202) is a document write.
   const mayAskAcceptance = usePermissions().can("document", "write");
   const [acceptanceFor, setAcceptanceFor] = useState<ClientDocument | null>(null);
+  // Renaming, moving, filing under a type and adding the firm's own types are document writes (POST-A-203).
+  const mayWriteDocument = usePermissions().can("document", "write");
   // A timeline event records WHEN SOMETHING HAPPENED, so its financial year is
   // the one we are actually in. It used to be whatever year the client header
   // was set to, which meant browsing back to FY 2024-25 and then marking a
   // filing done today stamped the event into 2024-25 and hid it from this
-  // year's feed. Nothing on this page is filtered by year, so there is no
-  // picker to move here — only a wrong value to stop reading.
+  // year's feed. The year filter below chooses documents by the year stored on
+  // each (POST-A-203) and has nothing to do with the header's year, so neither
+  // moves the year a timeline event is stamped with.
   const { clientId } = useClientNav();
   const [documents, setDocuments] = useState<ClientDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -96,6 +112,25 @@ export default function DocumentsPage() {
   // once, and the second could act on what the first was still changing.
   const actionInFlight = rowBusy || uploading;
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // POST-A-203: the types and folders the server served with the list, the three filters, and the two dialogs.
+  const [categories, setCategories] = useState<string[]>([]);
+  const [builtIn, setBuiltIn] = useState<string[]>([]);
+  const [firmTypes, setFirmTypes] = useState<ClientDocumentType[]>([]);
+  const [folders, setFolders] = useState<string[]>([]);
+  const [folderFilter, setFolderFilter] = useState<string>(ALL);
+  const [typeFilter, setTypeFilter] = useState<string>("");
+  const [yearFilter, setYearFilter] = useState<string>("");
+  const [uploadFolder, setUploadFolder] = useState("");
+  const [uploadType, setUploadType] = useState("Other");
+  const [uploadYear, setUploadYear] = useState("");
+  const [detailsFor, setDetailsFor] = useState<ClientDocument | null>(null);
+  const [showTypes, setShowTypes] = useState(false);
+  // Choosing rows to draw by what the server stored on each; every total on this tab stays the whole list's.
+  const shown = documents.filter((d) =>
+    (folderFilter === ALL || (folderFilter === TOP ? !d.folder : d.folder === folderFilter))
+    && (!typeFilter || d.doc_type === typeFilter)
+    && (!yearFilter || d.financial_year === yearFilter));
+  const yearsInUse = Array.from(new Set(documents.map((d) => d.financial_year).filter((y): y is string => !!y))).sort().reverse();
 
   async function loadDocuments() {
     setRowBusy(true);
@@ -112,6 +147,10 @@ export default function DocumentsPage() {
       if (!body) throw new Error("The list of documents came back in a shape this screen cannot read.");
       const data = body.documents as ClientDocument[];
       setMaxUploadMb(typeof body.max_upload_bytes === "number" ? Math.floor(body.max_upload_bytes / (1024 * 1024)) : null);
+      setCategories(Array.isArray(body.categories) ? body.categories : []);
+      setBuiltIn(Array.isArray(body.built_in_categories) ? body.built_in_categories : []);
+      setFirmTypes(Array.isArray(body.firm_types) ? body.firm_types : []);
+      setFolders(Array.isArray(body.folders) ? body.folders : []);
       setDocuments(data);
       setLoadError(null);
     } catch (e) {
@@ -147,12 +186,20 @@ export default function DocumentsPage() {
       form.append("file", uploadFile);
       form.append("client_id", clientId);
       form.append("description", uploadLabel.trim());
-      if (parentDoc) form.append("parent_document_id", parentDoc.id);
+      if (parentDoc) {
+        // A new version keeps its parent's folder and type unless the form changed them (the server applies the same rule).
+        form.append("parent_document_id", parentDoc.id);
+      } else {
+        form.append("doc_type", uploadType);
+        if (uploadFolder.trim()) form.append("folder", uploadFolder.trim());
+        if (uploadYear) form.append("financial_year", uploadYear);
+      }
       await api.clientDocuments.upload(form, setSent);
 
       setShowUploadModal(false);
       setUploadFile(null);
       setUploadLabel("");
+      setUploadYear("");
       await loadDocuments();
 
       // Emit timeline event
@@ -228,17 +275,50 @@ export default function DocumentsPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-4">
-      <div className="flex items-center justify-between">
+      {/* On a phone the count and the two buttons stack; from a tablet's width they share one row. */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-sm font-semibold text-ps-body">
           Documents ({loading ? "…" : documents.length})
+          {!loading && shown.length !== documents.length && (
+            <span className="ml-2 text-xs font-normal text-ps-label">{shown.length} shown</span>
+          )}
         </h2>
-        <button
-          onClick={() => { setShowUploadModal(true); setUploadError(null); }}
-          className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
-        >
-          <Upload size={13} /> Upload Document
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {mayWriteDocument && (
+            <button onClick={() => setShowTypes(true)}
+              className="text-xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-body">
+              Manage types
+            </button>
+          )}
+          <button
+            onClick={() => {
+              setShowUploadModal(true); setUploadError(null);
+              setUploadFolder(folderFilter !== ALL && folderFilter !== TOP ? folderFilter : "");
+            }}
+            className="flex items-center gap-1.5 text-xs bg-gold text-brand-dark px-3 py-1.5 rounded-lg hover:bg-gold-hover"
+          >
+            <Upload size={13} /> Upload Document
+          </button>
+        </div>
       </div>
+
+      {!loading && !loadError && documents.length > 0 && (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <Select aria-label="Folder" size="sm" value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)}>
+            <option value={ALL}>All folders</option>
+            <option value={TOP}>Top level only</option>
+            {folders.map((f) => <option key={f} value={f}>{f}</option>)}
+          </Select>
+          <Select aria-label="Type" size="sm" value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+            <option value="">All types</option>
+            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
+          </Select>
+          <Select aria-label="Financial year" size="sm" value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
+            <option value="">All years</option>
+            {yearsInUse.map((y) => <option key={y} value={y}>FY {y}</option>)}
+          </Select>
+        </div>
+      )}
 
       {actionError && <Callout tone="problem">{actionError}</Callout>}
 
@@ -277,7 +357,14 @@ export default function DocumentsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
-                {documents.map((doc) => {
+                {shown.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-5 py-8 text-center text-xs text-ps-hint">
+                      <div>No document matches these choices. Choose All folders, All types and All years to see every document.</div>
+                    </td>
+                  </tr>
+                )}
+                {shown.map((doc) => {
                   const versionCount = documents.filter(
                     (d) => docLabel(d).toLowerCase() === docLabel(doc).toLowerCase()
                   ).length;
@@ -292,6 +379,10 @@ export default function DocumentsPage() {
                             </span>
                           )}
                         </div>
+                        <p className="mt-0.5 text-xs font-normal text-ps-label break-words">
+                          {[doc.folder ? `In ${doc.folder}` : null, doc.doc_type, doc.financial_year ? `FY ${doc.financial_year}` : null]
+                            .filter(Boolean).join(" · ")}
+                        </p>
                       </td>
                       <td className="px-3 py-3 text-xs text-ps-label font-mono max-w-[200px] truncate">
                         {doc.file_name}
@@ -311,6 +402,12 @@ export default function DocumentsPage() {
                           {(doc.mime_type === "application/pdf" || doc.file_name.toLowerCase().endsWith(".pdf")) && (
                             <button onClick={() => setAcceptanceFor(doc)} className="flex items-center gap-1 text-xs text-link hover:underline">
                               Client acceptance
+                            </button>
+                          )}
+                          {mayWriteDocument && (
+                            <button disabled={actionInFlight} onClick={() => setDetailsFor(doc)}
+                              className="flex items-center gap-1 text-xs text-link hover:underline">
+                              Details
                             </button>
                           )}
                           {versionCount > 1 && (
@@ -389,6 +486,23 @@ export default function DocumentsPage() {
               <p className="text-xs text-ps-hint mt-1">{uploadFile.name} — {formatFileSize(uploadFile.size)}</p>
             )}
           </div>
+          <div>
+            <label htmlFor="upload-folder" className="block text-xs font-medium text-ps-body mb-1">Folder</label>
+            <input id="upload-folder" type="text" list="upload-folders" value={uploadFolder} maxLength={200}
+              onChange={(e) => setUploadFolder(e.target.value)} placeholder="Top level, or e.g. Audit 2025-26/Bank"
+              className="w-full px-3 py-2 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
+            <datalist id="upload-folders">{folders.map((f) => <option key={f} value={f} />)}</datalist>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="upload-type" className="block text-xs font-medium text-ps-body mb-1">Type</label>
+              <Select id="upload-type" value={uploadType} onChange={(e) => setUploadType(e.target.value)}>
+                {(categories.length ? categories : ["Other"]).map((c) => <option key={c} value={c}>{c}</option>)}
+              </Select>
+            </div>
+            <YearPicker label="Financial year" value={uploadYear} onChange={setUploadYear} placeholder="Not set" />
+          </div>
+          <p className="text-xs text-ps-hint">A new version of an existing document keeps that document&apos;s folder and type.</p>
           {uploadError && <Callout tone="problem">{uploadError}</Callout>}
         </div>
         <UploadProgress progress={sent} what="the document" />
@@ -420,6 +534,16 @@ export default function DocumentsPage() {
             </Button>
           </div>
         </Modal>
+      )}
+
+      {detailsFor && (
+        <DocumentDetailsDialog doc={detailsFor} categories={categories} folders={folders}
+          onClose={() => setDetailsFor(null)}
+          onSaved={() => { setDetailsFor(null); void loadDocuments(); }} />
+      )}
+      {showTypes && (
+        <DocumentTypesDialog builtIn={builtIn} firmTypes={firmTypes}
+          onClose={() => setShowTypes(false)} onChanged={() => { void loadDocuments(); }} />
       )}
 
       {/* Version History Modal */}

@@ -43,6 +43,7 @@ from datetime import date
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from pydantic import BaseModel
 
 from core import db_provider
 from core.authz import assert_client_access, can_access_client
@@ -54,6 +55,8 @@ from core.storage_door import storage_folder
 from core.uploads import MB, accept_upload, safe_path_segment
 from models.common import api_response
 from models.fy import OptionalFYLabel
+from domain.documents import folders as doc_folders
+from services import client_document_types as doc_types
 from services import workflow_events
 from services.audit_service import log_event
 from services.internal_client_service import assert_partner_for_internal_id
@@ -72,9 +75,9 @@ BUCKET = "Documents"
 #: in the browser and nothing enforced it.
 MAX_BYTES = 25 * MB
 
-#: The categories the vault files a document under. `client_documents.doc_type` has no constraint of its own, so the
-#: route is the vocabulary: a free string here is whatever a caller typed.
-CATEGORIES = ("Identity", "GST", "Income Tax", "MCA", "Financials", "Other")
+#: The six categories the vault has always filed a document under. `client_documents.doc_type` has no constraint of its own, so the
+#: route is the vocabulary: these six plus the types the firm added (`services/client_document_types`, POST-A-203).
+CATEGORIES = doc_types.BUILT_IN
 
 #: How long a signed link lives. One document opened now, and a whole list of links minted for a page that stays open.
 LINK_SECONDS = 300
@@ -143,7 +146,7 @@ def _own_row(current_user: dict, doc_id: str) -> dict:
         # (POST-B-017) is not found here: it is not opened, versioned or deleted again, only restored.
         res = (privileged_for(db).table("client_documents").select(
             "id, client_id, firm_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
-            "financial_year, uploaded_by, version, parent_document_id, created_at")
+            "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
             .eq("id", doc_id).eq("firm_id", current_user["firm_id"]).is_("deleted_at", "null").execute())
         row = (res.data or [None])[0]
     if not row or row.get("firm_id") != current_user["firm_id"] or not can_access_client(current_user, row.get("client_id")):
@@ -215,7 +218,7 @@ def list_client_documents(
         rows = fetch_all(
             lambda: privileged_for(db).table("client_documents").select(
                 "id, client_id, file_name, description, doc_type, file_path, file_size, mime_type, expiry_date, "
-                "financial_year, uploaded_by, version, parent_document_id, created_at")
+                "financial_year, uploaded_by, version, parent_document_id, folder, created_at")
             .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
             "id", label="client_documents")
     rows = [_public(r) for r in rows]
@@ -233,8 +236,14 @@ def list_client_documents(
             # A link opens the file without asking the API again, so handing out the links is the read (POST-B-008).
             personal_data_access.record(current_user, kind="document", what=f"links to {len(rows) - unlinked} documents of the vault",
                                         route="/api/client-documents", client_id=client_id, record_type="client_documents")
+    firm_types = doc_types.firm_types(db, current_user["firm_id"])
     return api_response(True, {"documents": rows, "returned": len(rows), "without_link": unlinked,
-                               "categories": list(CATEGORIES),
+                               # The six built in, then the firm's own types (POST-A-203); the vault draws a tab for each.
+                               "categories": list(CATEGORIES) + [t["name"] for t in firm_types if t["name"] not in CATEGORIES],
+                               "built_in_categories": list(CATEGORIES),
+                               "firm_types": firm_types,
+                               # Every folder in use with its parent levels, so the tab draws the tree from the answer alone.
+                               "folders": doc_folders.in_use([r.get("folder") for r in rows]),
                                # Served so the upload form states the real bound and the browser carries no copy of it.
                                "max_upload_bytes": MAX_BYTES})
 
@@ -250,6 +259,8 @@ def upload_client_document(
     expiry_date: Annotated[Optional[str], Form()] = None,
     financial_year: Annotated[OptionalFYLabel, Form()] = None,
     parent_document_id: Annotated[Optional[str], Form()] = None,
+    # The folder within the client ("Audit 2025-26/Bank"), POST-A-203. Left out, a new version takes its parent's.
+    folder: Annotated[Optional[str], Form()] = None,
     current_user: dict = Depends(rbac("document", "write")),
 ):
     """Store one file against one client and write its record, or neither.
@@ -258,8 +269,8 @@ def upload_client_document(
     version itself, so the number is not whatever the browser counted."""
     assert_partner_for_internal_id(client_id, current_user)
     assert_client_access(current_user, client_id)
-    if doc_type is not None and doc_type not in CATEGORIES:
-        raise HTTPException(status_code=422, detail=f"doc_type must be one of: {', '.join(CATEGORIES)}.")
+    doc_type = doc_types.resolve(_db(), current_user["firm_id"], doc_type)
+    filed_in = _folder(folder)
     expiry = _expiry(expiry_date)
     label = (description or "").strip() or None
     firm_id = current_user["firm_id"]
@@ -270,8 +281,11 @@ def upload_client_document(
         if parent.get("client_id") != client_id:
             raise HTTPException(status_code=422, detail="That earlier version belongs to a different client.")
         version, parent_id = int(parent.get("version") or 1) + 1, parent["id"]
-        if doc_type is None and parent.get("doc_type") in CATEGORIES:
+        # A parent whose stored type is not one of the firm's (a stray legacy word) falls back to Other, never to that word.
+        if doc_type is None and parent.get("doc_type") in doc_types.vocabulary(_db(), firm_id):
             doc_type = parent["doc_type"]
+        if folder is None:
+            filed_in = parent.get("folder")
     doc_type = doc_type or "Other"
 
     accepted = accept_upload(file, max_bytes=MAX_BYTES)
@@ -290,6 +304,7 @@ def upload_client_document(
             "mime_type": accepted.content_type, "expiry_date": expiry, "version": version,
             "parent_document_id": parent_id, "uploaded_by": current_user.get("id"),
             "financial_year": financial_year or None,
+            "folder": filed_in,
         }
         _MOCK_ROWS.append(row)
         # POST-A-204: the firm's "when a document is uploaded" workflows start, once per document; never undoes the upload.
@@ -319,6 +334,7 @@ def upload_client_document(
             # The INTERNAL id (public.users), never the sign-in id: the column is a foreign key to users.
             "uploaded_by": current_user.get("id"),
             "financial_year": financial_year or None,
+            "folder": filed_in,
         }).execute()
     except Exception:
         # The file is stored and the record is not: take the file out again, so nothing is left in the bucket that
@@ -402,6 +418,86 @@ def delete_client_document(
     return api_response(True, {"deleted": True, "restorable": True})
 
 
+class DocumentDetailsIn(BaseModel):
+    """What may be changed on a stored document after it was uploaded (POST-A-203). Only the fields sent are changed; a folder
+    sent as null moves the document to the client's top level."""
+    description: Optional[str] = None
+    folder: Optional[str] = None
+    doc_type: Optional[str] = None
+    financial_year: OptionalFYLabel = None
+
+
+@router.patch("/{doc_id}")
+def update_client_document(
+    doc_id: str,
+    body: DocumentDetailsIn,
+    current_user: dict = Depends(rbac("document", "write")),
+):
+    """Rename a document, move it to a folder, change its type or its financial year. The change is made to every live version
+    of it, so the history stays one document; the file itself and where it is stored do not change."""
+    row = _own_row(current_user, doc_id)
+    assert_partner_for_internal_id(row["client_id"], current_user)
+    assert_client_access(current_user, row["client_id"])
+    sent = body.model_fields_set
+    changes: dict = {}
+    if "description" in sent:
+        label = " ".join(str(body.description or "").split())
+        if not label:
+            raise HTTPException(status_code=422, detail="Give the document a name.")
+        if len(label) > 200:
+            raise HTTPException(status_code=422, detail="A document's name can be at most 200 characters.")
+        changes["description"] = label
+    if "folder" in sent:
+        changes["folder"] = _folder(body.folder)
+    if "doc_type" in sent:
+        changes["doc_type"] = doc_types.resolve(_db(), current_user["firm_id"], body.doc_type) or "Other"
+    if "financial_year" in sent:
+        changes["financial_year"] = body.financial_year or None
+    if not changes:
+        raise HTTPException(status_code=422, detail="Nothing to change was sent.")
+    ids = _versions_of(current_user, row)
+    db = _db()
+    if db is None:
+        for r in _MOCK_ROWS:
+            if str(r["id"]) in ids and r["firm_id"] == current_user["firm_id"]:
+                r.update(changes)
+    else:
+        (privileged_for(db).table("client_documents").update(changes)
+         .in_("id", ids).eq("firm_id", current_user["firm_id"]).eq("client_id", row["client_id"])
+         .is_("deleted_at", "null").execute())
+    _audit(current_user, doc_id, "update",
+           old={k: row.get(k) for k in changes}, new={**changes, "versions_changed": len(ids)})
+    return api_response(True, {"document": _public({**row, **changes}), "versions_changed": len(ids)})
+
+
+class DocumentTypeIn(BaseModel):
+    name: str
+
+
+@router.get("/types")
+def list_document_types(current_user: dict = Depends(rbac("document", "read"))):
+    """The six built-in types and the firm's own (POST-A-203)."""
+    return api_response(True, {"built_in": list(CATEGORIES), "firm_types": doc_types.firm_types(_db(), current_user["firm_id"])})
+
+
+@router.post("/types")
+def add_document_type(body: DocumentTypeIn, current_user: dict = Depends(rbac("document", "write"))):
+    """Add a document type to the firm. A name that is already a type, without case, is refused."""
+    added = doc_types.add(_db(), current_user, body.name)
+    log_event(current_user["firm_id"], "client_document_type", added.get("id"), "create",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), new_data={"name": added.get("name")})
+    return api_response(True, {"type": added})
+
+
+@router.delete("/types/{type_id}")
+def remove_document_type(type_id: str, current_user: dict = Depends(rbac("document", "write"))):
+    """Remove one of the firm's own types; a type documents are filed under is refused with how many."""
+    gone = doc_types.remove(_db(), current_user, type_id, _MOCK_ROWS)
+    log_event(current_user["firm_id"], "client_document_type", type_id, "delete",
+              actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"), old_data={"name": gone.get("name")})
+    return api_response(True, {"removed": gone})
+
+
 @router.get("/deleted")
 def list_deleted_client_documents(
     client_id: str = Query(...),
@@ -478,6 +574,43 @@ def _now_instant() -> str:
 
 
 # ── small helpers ────────────────────────────────────────────────────────────
+
+def _folder(value: Optional[str]) -> Optional[str]:
+    """The folder to store for what the request named (`domain/documents/folders`), or a 422 in its own words."""
+    try:
+        return doc_folders.normalise(value)
+    except doc_folders.FolderRefused as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+def _versions_of(current_user: dict, row: dict) -> list[str]:
+    """The ids of every live version of this document: the chain `parent_document_id` links, read both ways from this one row,
+    within its own client. A rename, a move or a new type applies to all of them, so the history stays one document."""
+    db = _db()
+    firm_id, client_id = current_user["firm_id"], row["client_id"]
+    if db is None:
+        rows = [r for r in _MOCK_ROWS if r["firm_id"] == firm_id and r["client_id"] == client_id and not r.get("deleted_at")]
+    else:
+        rows = fetch_all(
+            lambda: privileged_for(db).table("client_documents").select("id, parent_document_id")
+            .eq("firm_id", firm_id).eq("client_id", client_id).is_("deleted_at", "null"),
+            "id", label="client_documents.versions")
+    linked: dict[str, set[str]] = {}
+    for r in rows:
+        rid, parent = str(r.get("id")), r.get("parent_document_id")
+        linked.setdefault(rid, set())
+        if parent:
+            linked[rid].add(str(parent))
+            linked.setdefault(str(parent), set()).add(rid)
+    seen, todo = set(), [str(row["id"])]
+    while todo:
+        rid = todo.pop()
+        if rid in seen:
+            continue
+        seen.add(rid)
+        todo.extend(linked.get(rid, ()))
+    return sorted(seen & {str(r.get("id")) for r in rows})
+
 
 def _expiry(value: Optional[str]) -> Optional[str]:
     """An expiry date as the calendar date it names, or None for none; a value that is not one is a 422."""
