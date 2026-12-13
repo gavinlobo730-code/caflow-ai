@@ -7,6 +7,7 @@
 # Sorted.
 a router must not import another router | routers.clients | routers.engagement_letters | 1
 a router must not import another router | routers.credit_notes | routers.sales_invoices | 1
+a router must not import another router | routers.document_acceptance | routers.client_documents | 1
 a router must not import another router | routers.einvoice | routers.sales_invoices | 2
 a router must not import another router | routers.engagement_letters | routers.lifecycle | 2
 a router must not import another router | routers.engagement_sign_public | routers.engagement_letters | 1
@@ -73,6 +74,7 @@ services must not import routers | services.collections_service | routers.custom
 services must not import routers | services.collections_service | routers.receipts | 1
 services must not import routers | services.collections_service | routers.sales_invoices | 2
 services must not import routers | services.compliance_obligation_service | routers.vendors | 1
+services must not import routers | services.document_acceptance_service | routers.client_documents | 1
 services must not import routers | services.filing_season_service | routers.income_tax | 1
 services must not import routers | services.form_3cd_service | routers.accounting | 1
 services must not import routers | services.late_interest_service | routers.sales_invoices | 1

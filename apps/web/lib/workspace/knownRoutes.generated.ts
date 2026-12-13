@@ -5,6 +5,7 @@
 // Consumed by lib/workspace/routeManifest.ts.
 export const KNOWN_ROUTE_SHAPES: string[][] = [
   [],
+  ["accept"],
   ["accounting"],
   ["accounting","account-groups"],
   ["accounting","banking"],

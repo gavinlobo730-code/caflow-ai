@@ -67,6 +67,11 @@ function h1s(src: string): Array<string | null> {
 // navigation around it, which a CA never moves between and which has no
 // "primary action" row — or a heading that is not on screen at all.
 const FROZEN: Record<string, { count: number; kind: "different-shell" | "print-only"; reason: string }> = {
+  "app/accept/page.tsx": {
+    count: 2,
+    kind: "different-shell",
+    reason: "the public document acceptance page (POST-A-202): a client's card from a link, no shell, no login",
+  },
   "app/sign/page.tsx": {
     count: 2,
     kind: "different-shell",

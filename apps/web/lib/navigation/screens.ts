@@ -306,6 +306,7 @@ export const UNLISTED: Record<string, string> = {
   "/join": "signed-out — reached from an invitation link",
   "/sign": "signed-out — a client signs an engagement letter from an emailed link",
   "/proposal": "signed-out — a client accepts or declines a fee proposal from a link (POST-A-201)",
+  "/accept": "signed-out — a client accepts or declines a stored document from a link (POST-A-202)",
   "/auth/reset-password": "signed-out",
   "/auth/account-closed": "signed-out — reached when the server says the account is closed (POST-A-482)",
   "/portal/login": "signed-out, client portal",

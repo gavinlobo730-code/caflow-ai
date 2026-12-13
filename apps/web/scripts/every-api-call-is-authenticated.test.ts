@@ -48,6 +48,9 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "out", ".vercel", "scripts"]
 // A path listed here must have NO rbac() guard in apps/api — if one is added,
 // the entry becomes a hole rather than an exemption.
 const PUBLIC_PATHS: Record<string, string> = {
+  "/api/public/document-acceptance":
+    "routers/document_acceptance.py — a tokenised link the CLIENT opens to accept or decline a stored document (POST-A-202); " +
+    "the token is the credential and there is no signed-in user to carry",
   "/api/public/engagement-letters":
     "routers/engagement_sign_public.py — a tokenised link the CLIENT opens " +
     "with no login. The 256-bit bearer token in the URL is the credential; " +

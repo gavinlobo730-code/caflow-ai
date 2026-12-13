@@ -439,7 +439,10 @@ UNFIXED: dict[str, str] = {}
 # (routers/gst_workspace._keep_built_return), which decides insert or update for both tables from one record, as the
 # plain saves beside it do. Its columns are the ones lib/data/gst.ts wrote as literals until this change, which the
 # frontend scan checked against the schema, and the mock test pins every key it writes.
-MAX_UNREADABLE = 482
+# 483 (13-12-2026, POST-A-202): one more, the document acceptance's write while a request is still sent
+# (services/document_acceptance_service._update_while_sent), one conditional `.update(changes)` for the four steps that answer
+# or withdraw a request; every column a step writes is named in the same module's select lists and insert payload.
+MAX_UNREADABLE = 483
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

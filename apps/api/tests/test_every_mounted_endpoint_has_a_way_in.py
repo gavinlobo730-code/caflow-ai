@@ -210,9 +210,10 @@ BUDGET: dict[str, int] = {
     "/api/reminders": 3, "/api/tds": 3, "/api/accounting": 1,
     "/api/assignments": 2, "/api/customers": 2, "/api/form-26as": 1,
     "/api/identity": 2, "/api/insights": 2, "/api/notifications": 1,
-    # /api/public: the letter's sign and reject, and the proposal's accept and decline (POST-A-201), are posted by their public pages
-    # through a path built from the token and the action, which the scan cannot read as a literal.
-    "/api/public": 4, "/api/sales-cycle": 3,
+    # /api/public: the letter's sign and reject, the proposal's accept and decline (POST-A-201) and the document acceptance's accept
+    # and decline (POST-A-202) are posted by their public pages through a path built from the token and the action, which the scan
+    # cannot read as a literal.
+    "/api/public": 6, "/api/sales-cycle": 3,
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
     "/api/document-intelligence-v2": 1, "/api/documents": 1,
@@ -362,7 +363,11 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # 186 -> 181 on 3-12-2026 (POST-B-193): the five earlier fee routes the demo seeder kept alive were deleted once it billed on the sales
 # engine (`/api/invoices` 4 -> 0, `/api/billing` 5 -> 4).
 # 180 -> 181 on 7-12-2026 (POST-A-642): `/api/security` 0 -> 1, the posture answer kept for the operator after its panel was taken off.
-TOTAL_BUDGET = 181
+# 181 -> 183 on 12-12-2026 (POST-A-202): `/api/public` 2 -> 4, the document acceptance page posts accept and decline through a path built
+# from the token, the shape the engagement letter's page already has.
+# 183 stays 183 on 13-12-2026 (POST-A-201): `/api/public` 4 -> 6, the proposal page posts accept and decline the same way, and
+# `/api/lifecycle` 4 -> 2, the proposal routes the pipeline's panel now calls.
+TOTAL_BUDGET = 183
 
 
 # ---------------------------------------------------------------------------
