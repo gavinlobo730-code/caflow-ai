@@ -202,19 +202,25 @@ class WorkflowRepository(BaseRepository):
                      user_id: Optional[str] = None) -> Optional[dict]:
         """Archive a template (hidden, paused, never started) or restore it (shown again, still paused). Archiving keeps
         every run on record, which a delete would not (POST-A-200, migration 481)."""
-        changes: dict[str, Any] = {"archived_at": _now() if archived else None, "updated_by": user_id,
-                                   "updated_at": _now()}
-        if archived:
-            changes["is_active"] = False
+        stamp = _now()
         if _USE_MOCK:
+            changes: dict[str, Any] = ({"archived_at": stamp, "is_active": False, "updated_by": user_id, "updated_at": stamp}
+                                       if archived else {"archived_at": None, "updated_by": user_id, "updated_at": stamp})
             for t in MOCK_TEMPLATES:
                 if t["id"] == template_id and t["firm_id"] == firm_id:
                     t.update(changes)
                     return t
             return None
         db = _write_db()
-        result = (db.table("workflow_templates").update(changes)
-                  .eq("id", template_id).eq("firm_id", firm_id).execute())
+        # Each shape is written literally at the call, so the schema check can read every column it names.
+        if archived:
+            result = (db.table("workflow_templates")
+                      .update({"archived_at": stamp, "is_active": False, "updated_by": user_id, "updated_at": stamp})
+                      .eq("id", template_id).eq("firm_id", firm_id).execute())
+        else:
+            result = (db.table("workflow_templates")
+                      .update({"archived_at": None, "updated_by": user_id, "updated_at": stamp})
+                      .eq("id", template_id).eq("firm_id", firm_id).execute())
         return (result.data or [None])[0]
 
     def create_template(self, firm_id: str, data: dict, user_id: Optional[str] = None) -> dict:
