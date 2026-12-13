@@ -225,6 +225,10 @@ def test_no_mutating_route_is_guarded_by_a_read_level_action():
         "/api/copilot/conversations/{conversation_id}",
         "/api/copilot/conversations/{conversation_id}/messages",
         "/api/copilot/messages/{message_id}/feedback",
+        # A comment on a task (POST-A-199) writes one note on the task's own timeline and changes nothing of the task, the client's
+        # books or a return: who may see the task may speak on it, so a Reviewer leaves review notes as comments. The task's own
+        # changes (status, assignee, checklist) keep their write-level actions; the comment is audited and names its author.
+        "/api/tasks/{task_id}/comments",
     }
 
     offenders = _read_level_offenders(main.app.routes, ALLOWED)
