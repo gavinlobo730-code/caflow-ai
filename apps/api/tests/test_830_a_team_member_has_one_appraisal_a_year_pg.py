@@ -119,3 +119,19 @@ def test_a_member_of_another_firm_is_refused(dsn):
     as_decider = _psql(dsn, f"INSERT INTO team_appraisals (firm_id, member_id, financial_year, rating, decided_by) "
                             f"VALUES ('{FIRM}', '{ASHA}', '2026-27', 4, '{other}');")
     assert as_decider.returncode != 0
+
+
+def test_the_table_keeps_an_edit_log(dsn):
+    """A personnel decision is audited row by row: the audit trigger is on the table, and a change leaves an audit row."""
+    trig = _psql(dsn, "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.team_appraisals'::regclass "
+                      "AND tgname = 'trg_audit_capture' AND NOT tgisinternal;", tuples=True)
+    assert trig.returncode == 0, trig.stderr
+    assert trig.stdout.strip() == "1"
+    # The trigger records a write that names who made it (a signed-in caller, or the person the API carries); the Partner here.
+    write = _psql(dsn, f"""SET request.jwt.claims = '{{"sub":"{PARTNER_AUTH}"}}';
+        INSERT INTO team_appraisals (firm_id, member_id, financial_year, rating, decided_by)
+             VALUES ('{FIRM}', '{ASHA}', '2026-27', 4, '{PARTNER}');""")
+    assert write.returncode == 0, write.stderr
+    logged = _psql(dsn, "SELECT count(*) FROM audit_log WHERE metadata->>'table' = 'team_appraisals';", tuples=True)
+    assert logged.returncode == 0, logged.stderr
+    assert int(logged.stdout.strip()) == 1

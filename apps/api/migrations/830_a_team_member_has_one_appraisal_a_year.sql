@@ -29,6 +29,11 @@ CREATE INDEX IF NOT EXISTS idx_team_appraisals_firm_year ON public.team_appraisa
 -- The member and the person who decided name rows of `users`; the database refuses a member of another firm.
 SELECT public.guard_member_firm('public.team_appraisals');
 
+-- A personnel decision keeps an edit log: the row-level audit trigger records every insert, change and delete with who made it.
+DROP TRIGGER IF EXISTS trg_audit_capture ON public.team_appraisals;
+CREATE TRIGGER trg_audit_capture AFTER INSERT OR UPDATE OR DELETE ON public.team_appraisals
+    FOR EACH ROW EXECUTE FUNCTION public.audit_capture();
+
 ALTER TABLE public.team_appraisals ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.team_appraisals FROM PUBLIC;
 REVOKE ALL ON public.team_appraisals FROM anon, authenticated;
