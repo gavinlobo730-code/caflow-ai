@@ -32,6 +32,8 @@ domain/ai_copilot_service.py | AICopilotService._build_context | repo:client_rep
 domain/ai_copilot_service.py | AICopilotService.chat | repo:ai_copilot_repo.list_messages | read | 1 | gated-by-route | route=routers/ai_copilot_v2.py::send_message via=chat chain=179dbaabc5
 domain/inventory_service.py | _last_ledger_row | inventory_stock_ledger | read | 1 | helper-of-allowlisted-call | chain=694ad9ea63
 domain/memory_pipeline.py | MemoryPipeline.compute_client_profile | repo:client_repo.find_by_id | read | 1 | gated-by-route | route=routers/memory_intelligence.py::compute_client_profile chain=d575bf57a8
+jobs/data_export_job.py | claim_next | data_export_jobs | read | 1 | system-job | chain=a029ec766f
+jobs/data_export_job.py | tick | data_export_jobs | read | 2 | system-job | chain=92d9274525
 jobs/scheduler.py | _all_runs_today | scheduler_runs | read | 1 | system-job | chain=b4369a5596
 jobs/scheduler.py | _last_run_for_job | scheduler_runs | read | 1 | system-job | chain=7b00eaa17b
 jobs/scheduler.py | _list_firm_ids | tasks | read | 1 | system-job | chain=ea69865595

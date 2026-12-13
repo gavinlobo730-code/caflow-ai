@@ -5,6 +5,8 @@ import { Download, Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
 import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { exportErrorMessage } from "@/lib/export/reportExport";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 /**
  * "Take this client's books with you": one ZIP of CSV files with a manifest (POST-A-205, slice 1).
@@ -21,6 +23,8 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  // POST-A-205, slice 5: the same export prepared in the background, for a client too large to read inside one request.
+  const [queued, setQueued] = useState(false);
 
   if (userRole !== "Partner" || !can("firm", "admin")) return null;
 
@@ -41,6 +45,21 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
     }
   }
 
+  async function prepare() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    setQueued(false);
+    try {
+      const res = await api.dataExport.askJob(clientId);
+      if (!res?.success) throw new Error(res?.error || "The export was not asked for.");
+      setQueued(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The export was not asked for.");
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm" data-testid="books-export-card">
       <div className="px-5 py-4 border-b border-ps-border">
@@ -74,8 +93,22 @@ export default function BooksExportCard({ clientId }: { clientId: string }) {
             {busy ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
             {busy ? "Preparing the files…" : "Download books (CSV)"}
           </button>
+          <Button
+            variant="plain" size="none" spinner={false}
+            onClick={prepare}
+            disabled={busy || !clientId}
+            className="inline-flex items-center gap-1.5 text-2xs px-3 py-1.5 border border-ps-border rounded-lg hover:bg-ps-bg text-ps-label disabled:opacity-50"
+          >
+            Prepare in the background
+          </Button>
           {done && !error && <span className="text-3xs text-ps-label">Downloaded. Check manifest.json inside the file before relying on it.</span>}
         </div>
+        {queued && !error && (
+          <p className="text-3xs text-ps-label">
+            Asked for. It is prepared in the background and kept for seven days on{" "}
+            <Link href="/settings/data-export" className="text-link underline">Settings, Data export</Link>, where you download it.
+          </p>
+        )}
         {problem && (
           <p role="alert" className="text-3xs text-state-problem">
             The export found a problem in itself: {problem}. Open manifest.json in the file for what it is.

@@ -22,15 +22,20 @@ import hashlib
 import logging
 import threading
 
+from typing import Optional
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import Response
+from pydantic import BaseModel
 
 from core import db_provider
 from core.authz import assert_client_access, firmwide_roles_label, is_firmwide
 from core.permissions import can_user, rbac
 from domain.reporting.export_document import ExportRefused
+from models.common import api_response
 from services import audit_service
 from services import client_books_export_service as books
+from services import data_export_job_service as jobs
 from services import personal_data_access
 
 _logger = logging.getLogger("caflow.data_export")
@@ -46,7 +51,8 @@ _running: set[str] = set()
 _running_lock = threading.Lock()
 
 
-def _record_the_request_or_refuse(*, firm_id: str, client_id: str, actor: dict) -> None:
+def _record_the_request_or_refuse(*, firm_id: str, client_id: Optional[str], actor: dict, entity_type: str = "client_books_export",
+                                  entity_id: Optional[str] = None) -> None:
     """Write the audit row that says who asked for the export, or refuse. Not `audit_service.log_event`, which swallows its failures."""
     from core.supabase_client import get_service_supabase
     try:
@@ -54,12 +60,12 @@ def _record_the_request_or_refuse(*, firm_id: str, client_id: str, actor: dict) 
             "firm_id": firm_id,
             "actor_id": actor.get("auth_user_id"),          # the AUTH id: that is the audit log's flavour of actor
             "actor_email": actor.get("email"),
-            "entity_type": "client_books_export",
-            "entity_id": client_id,
+            "entity_type": entity_type,
+            "entity_id": entity_id or client_id,
             "action": "export_requested",
             "old_data": None,
             "new_data": {"schema": books.SCHEMA},
-            "metadata": {"client_id": client_id},
+            "metadata": {"client_id": client_id, "scope": "client" if client_id else "firm"},
         }).execute()
     except Exception as exc:                                # noqa: BLE001
         from core.observability import capture_soft_failure
@@ -129,3 +135,71 @@ def _export(current_user: dict, firm_id: str, client_id: str, db) -> Response:
     personal_data_access.record(current_user, kind="export", what="the client's books (ZIP of CSV files)",
                                 route="/api/data-export/client-books", client_id=client_id, record_type="client_books")
     return Response(content=out.content, media_type="application/zip", headers=headers)
+
+
+# ── the export prepared in the background (POST-A-205, slice 5) ───────────────────────────────────────────────────────────────────
+
+class ExportJobIn(BaseModel):
+    """`client_id` names one client; left out, the export is the whole firm's."""
+    client_id: Optional[str] = None
+
+
+def _partner_only(current_user: dict, what: str) -> None:
+    if not is_firmwide(current_user):
+        raise HTTPException(status_code=403, detail=f"{what} can be exported by {firmwide_roles_label()} only.")
+
+
+@router.post("/jobs")
+def ask_for_an_export(body: ExportJobIn, current_user: dict = Depends(rbac("firm", "admin"))):
+    """Queue a books export for one client or the whole firm, to be prepared in the background and kept for seven days.
+    The audit row is written first, and if it cannot be, nothing is queued."""
+    _partner_only(current_user, "A client's books" if body.client_id else "The whole firm's books")
+    if body.client_id:
+        assert_client_access(current_user, body.client_id)
+    db = _prod_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="The export is built from the live books and is unavailable without the database.")
+    readable = frozenset(t for t in books.TIERS if can_user(current_user, t, "read"))
+    if not readable:
+        raise HTTPException(status_code=422, detail="You are blocked from every part of the books this export carries, so there is nothing it may hand you.")
+    _record_the_request_or_refuse(firm_id=current_user["firm_id"], client_id=body.client_id, actor=current_user,
+                                  entity_type="books_export_job", entity_id=body.client_id or current_user["firm_id"])
+    job = jobs.request(db, current_user, body.client_id, readable)
+    from jobs import data_export_job
+    data_export_job.start_soon()
+    return api_response(True, {"job": job})
+
+
+@router.get("/jobs")
+def list_exports(current_user: dict = Depends(rbac("firm", "admin"))):
+    """The firm's latest exports, newest first, with where each stands and when its file goes."""
+    _partner_only(current_user, "The firm's exports")
+    db = _prod_db()
+    if db is None:
+        return api_response(True, {"jobs": [], "available": False})
+    return api_response(True, {"jobs": jobs.jobs(db, current_user["firm_id"]), "available": True, "keep_days": jobs.KEEP_DAYS})
+
+
+@router.get("/jobs/{job_id}/link")
+def export_link(job_id: str, current_user: dict = Depends(rbac("firm", "admin"))):
+    """A link to a finished export's file for ten minutes. Handing it over is a read of every client in the file, recorded first."""
+    _partner_only(current_user, "The firm's exports")
+    db = _prod_db()
+    if db is None:
+        raise HTTPException(status_code=503, detail="The export is unavailable without the database.")
+    job = jobs.own_job(db, current_user["firm_id"], job_id)
+    if job.get("client_id"):
+        assert_client_access(current_user, str(job["client_id"]))
+    job, url = jobs.link(db, current_user["firm_id"], job_id)
+    if job.get("client_id"):
+        personal_data_access.record(current_user, kind="export", what="the client's books (ZIP of CSV files, prepared in the background)",
+                                    route="/api/data-export/jobs/{job_id}/link", client_id=str(job["client_id"]), record_type="client_books")
+    else:
+        ids = [c.get("client_id") for c in ((job.get("summary") or {}).get("clients") or []) if c.get("status") == "written"]
+        personal_data_access.record_for_clients(current_user, ids, kind="export", what="the whole firm's books (ZIP of CSV files)",
+                                                route="/api/data-export/jobs/{job_id}/link", record_type="client_books")
+    audit_service.log_event(current_user["firm_id"], "books_export_job", job_id, "export_downloaded",
+                            actor_id=current_user.get("auth_user_id"), actor_email=current_user.get("email"),
+                            metadata={"client_id": job.get("client_id")})
+    return api_response(True, {"url": url, "expires_in_seconds": jobs.LINK_SECONDS})
+

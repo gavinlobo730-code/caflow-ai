@@ -228,6 +228,9 @@ NOT_FOR_THE_API = {
     # Migration 835 (POST-B-322): the firm's rule for reminding clients of open document requests. `services/client_reminder_service` reads and writes it through the privileged client naming the firm, and
     # `authenticated`, `anon` and PUBLIC hold no privilege; its policies are defence in depth.
     "client_reminder_settings",
+    # Migration 836 (POST-A-205): a books export prepared in the background. `services/data_export_job_service` reads and writes it through the privileged client naming the firm, and
+    # `authenticated`, `anon` and PUBLIC hold no privilege; its policies are defence in depth.
+    "data_export_jobs",
     # Migration 771 (POST-A-485, POST-A-497): a sign-up link as the server holds it (the hash of its secret and the firm and person names
     # typed on the form), one row per address and no firm, because the person has not signed up yet. `services/signup_link_service`
     # reads and writes it through the privileged client alone (`repositories/signup_link_repository`); `authenticated`, `anon` and

@@ -128,6 +128,8 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/settings/data-protection", { all: [["firm", "admin"]] }],
   // POST-B-322: switching the rule on mails the firm's clients in its name, so the page is a firm administrator's.
   ["/settings/client-reminders", { all: [["firm", "admin"]] }],
+  // POST-A-205: the whole firm's books, a Partner's (the server asks the Partner role as well).
+  ["/settings/data-export", { all: [["firm", "admin"]] }],
   ["/settings/branding", { all: [read("branding")] }],
   ["/settings/email-templates", { all: [read("branding")] }],
   ["/settings/invoice-settings", { all: [read("branding")] }],

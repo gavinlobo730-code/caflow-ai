@@ -698,6 +698,9 @@ def start_scheduler() -> None:
     # and is safe beside a second instance (rows are claimed with SKIP LOCKED).
     _scheduler.add_job(drain_email_outbox, CronTrigger(minute="*"), id="email_outbox",
                        max_instances=1, coalesce=True)
+    # A books export asked for in the background (POST-A-205): the request starts its own builder, and this tick builds what a
+    # restart left queued, marks a job a vanished server left running as failed, and removes files whose seven days are up.
+    _scheduler.add_job(tick_data_exports, CronTrigger(minute="*"), id="data_exports", max_instances=1, coalesce=True)
     _scheduler.start()
     logger.info("Background scheduler started (daily automation at 06:00 IST; "
                 "workflow schedule tick and mail outbox drain every minute)")
@@ -711,6 +714,15 @@ def drain_email_outbox() -> None:
         email_outbox_service.drain()
     except Exception as e:  # pragma: no cover - defensive
         logger.error(f"Mail outbox drain failed: {e}", exc_info=True)
+
+
+def tick_data_exports() -> None:
+    """The per-minute tick for background books exports (POST-A-205). Never raises."""
+    try:
+        from jobs import data_export_job
+        data_export_job.tick()
+    except Exception as e:  # pragma: no cover - defensive
+        logger.error(f"Data export tick failed: {e}", exc_info=True)
 
 
 def stop_scheduler() -> None:

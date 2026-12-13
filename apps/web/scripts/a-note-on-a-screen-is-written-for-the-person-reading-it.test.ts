@@ -59,6 +59,10 @@ const ROLE_CLAIM = /\bPartners?[- ]only\b|\bOnly (?:a )?Partners?\b(?! of\b)|\bM
  * there before this rule and nobody has yet read what the server asks for it (POST-A-554). Remove an entry when its sentence goes.
  */
 const ROLE_CLAIMS_ALLOWED: Record<string, { claim: "true" | "unchecked"; why: string }> = {
+  "app/settings/data-export/page.tsx": {
+    claim: "true",
+    why: "routers/data_export.py asks firm:admin AND the role (is_firmwide), so the firm's books are a Partner's whatever is ticked (POST-A-205)",
+  },
   "app/practice/page.tsx": { claim: "true", why: "My practice is the Partner's alone (guardrail G1); the access table's rule for it is the role, which no tick opens" },
   "components/practice/PartnerGuard.tsx": { claim: "true", why: "the notice of the same rule (G1)" },
   "components/onboarding/FirstRunChecklist.tsx": { claim: "true", why: "the first-day steps that live in My practice (G1)" },

@@ -109,6 +109,11 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         says: "Who created, changed or deleted a client, a document or a ledger entry, and when.",
       },
       {
+        href: "/settings/data-export",
+        label: "Data export",
+        says: "Take the whole firm's books with you in one file, prepared in the background and kept for seven days.",
+      },
+      {
         href: "/settings/data-protection",
         label: "Data protection",
         says: "The register of people's requests about their data, the breach register, and the record of processing.",
