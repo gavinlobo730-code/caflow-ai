@@ -47,6 +47,16 @@ const READERS: Record<string, string> = {
   "components/purchases/PurchaseVendors.tsx": "the Vendors tab (its own file since POST-A-133) paints its last list; its own supplier writes forget the family",
   "app/accounting/suppliers/page.tsx": "does not read: its supplier writes forget the cached supplier lists",
   "app/migration/page.tsx": "does not read: a Tally import or rollback writes both masters and forgets both lists",
+  // The chart of accounts (POST-A-124, third slice).
+  "lib/data/accountLists.ts": "defines the chart-of-accounts reader and its forget",
+  "components/accounting/books/useClientAccounts.ts": "reads the chart through readAccountList; says when a painted chart was read and that it is not current",
+  "app/clients/[id]/accounting/page.tsx": "draws the chart the hook reads: says when a painted chart was read, and holds the ledger view's Edit until the current one lands",
+  "app/accounting/coa-import/page.tsx": "does not read: an imported chart forgets the cached charts",
+  "app/accounting/schedule-iii-mapping/page.tsx": "does not read: a mapping saved on an account forgets the cached charts",
+  "app/accounting/account-groups/page.tsx": "does not read: a ledger created or edited here forgets the cached charts",
+  "components/journal/QuickAddLedger.tsx": "does not read: a ledger added from a journal forgets the cached charts",
+  "components/accounting/books/AccountModals.tsx": "does not read: an account added or edited forgets the cached charts",
+  "components/accounting/TrialBalanceImport.tsx": "does not read: a trial-balance import makes accounts and forgets the cached charts",
 };
 
 const files = walk("app").concat(walk("components"), walk("lib"));
@@ -59,7 +69,7 @@ test("the request layer and the Supabase client do not import the cache: a read 
 });
 
 test("only the listed files use the cache", () => {
-  const users = importers(/readCache|reportCache|getClientsStale|partyLists/).filter((f) => !f.endsWith(".test.ts"));
+  const users = importers(/readCache|reportCache|getClientsStale|partyLists|accountLists/).filter((f) => !f.endsWith(".test.ts"));
   const unlisted = users.filter((f) => !(f in READERS));
   assert.deepEqual(unlisted, [], `a file uses the read cache without being listed (and reviewed) in READERS: ${unlisted.join(", ")}`);
   for (const f of Object.keys(READERS)) assert.ok(fs.existsSync(path.join(WEB, f)), `${f} is listed but does not exist`);
@@ -137,5 +147,52 @@ test("every write of a customer or a supplier is followed by the forget of that 
     }
   }
   assert.ok(seen >= 15, `only ${seen} customer or supplier writes found: the scan has gone blind`);
+  assert.deepEqual(missing, []);
+});
+
+// ── The chart of accounts (POST-A-124, third slice) ─────────────────────────────────────────────────────────────────────────────
+
+test("the cached chart is read through the one hook, and the screen that draws it says when a painted chart was read", () => {
+  assert.deepEqual(importers(/readAccountList\b/).filter((f) => f !== "lib/data/accountLists.ts"), ["components/accounting/books/useClientAccounts.ts"]);
+  const page = read("app/clients/[id]/accounting/page.tsx");
+  assert.match(page, /readAtText\(paintedFrom\)/, "the Chart of Accounts paints a chart without saying when it was read");
+  assert.match(page, /could not be refreshed, so it may not be current/);
+});
+
+test("an account is not edited from a painted chart: the ledger view's Edit waits for the current one", () => {
+  const drill = strip(read("components/accounting/books/LedgerDrillDown.tsx"));
+  assert.match(drill, /disabled=\{!accountsCurrent\}/);
+  for (const f of ["app/clients/[id]/accounting/page.tsx", "app/clients/[id]/reports/page.tsx"]) {
+    const src = strip(read(f));
+    const opened = (src.match(/<LedgerDrillDown\b/g) ?? []).length;
+    const told = (src.match(/accountsCurrent=\{/g) ?? []).length;
+    assert.ok(opened > 0 && told === opened, `${f} opens a ledger view without saying whether its chart is current`);
+  }
+});
+
+/** Where an account is written from the browser, by RULE: the three account calls of the typed client, the trial-balance import (which
+ *  makes the accounts it names), and a PostgREST write on the table (the call chain read up to its statement's end). */
+function accountWriteSites(code: string): number[] {
+  const res = [
+    /api\.accounting\.(createAccount|updateAccount|importAccounts|importTrialBalance)\(/g,
+    /\.from\("chart_of_accounts"\)[^;]*?\.(insert|update|upsert|delete)\(/g,
+  ];
+  const out: number[] = [];
+  for (const re of res) for (const m of code.matchAll(re)) out.push(m.index! + m[0].length);
+  return out;
+}
+
+test("every write of an account is followed by the forget of the cached charts", () => {
+  const missing: string[] = [];
+  let seen = 0;
+  for (const f of files) {
+    if (f.split(path.sep).join("/") === "lib/api/index.ts") continue;
+    const code = strip(read(f));
+    for (const at of accountWriteSites(code)) {
+      seen += 1;
+      if (!code.slice(at, at + NEAR).includes("forgetAccountLists()")) missing.push(`${f}: an account write at offset ${at} is not followed by forgetAccountLists()`);
+    }
+  }
+  assert.ok(seen >= 7, `only ${seen} account writes found: the scan has gone blind`);
   assert.deepEqual(missing, []);
 });

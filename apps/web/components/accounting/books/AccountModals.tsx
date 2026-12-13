@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { api } from "@/lib/api";
+import { forgetAccountLists } from "@/lib/data/accountLists";
 import { Callout } from "@/components/ui/callout";
 import { Field, Input, Select } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
@@ -54,6 +55,7 @@ export function AddAccountModal({ clientId, onClose, onSaved }: {
       };
       const j = await api.accounting.createAccount(body, firmWide ? undefined : clientId) as
         { success: boolean; data?: unknown; error?: string | null };
+      forgetAccountLists();
       if (!j.success) throw new Error(j.error ?? "Failed to create the account.");
       onSaved(); onClose();
     } catch (e: unknown) {
@@ -145,6 +147,7 @@ export function EditAccountModal({ account, onClose, onSaved }: {
       if (Object.keys(body).length === 0) { onClose(); return; }
       const j = await api.accounting.updateAccount(account.id, body) as
         { success: boolean; data?: unknown; error?: string | null };
+      forgetAccountLists();
       if (!j.success) throw new Error(j.error ?? "Failed to update the account.");
       onSaved(); onClose();
     } catch (e: unknown) {

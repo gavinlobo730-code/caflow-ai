@@ -497,7 +497,7 @@ function OpenReport({ clientId, id }: { clientId: string; id: string }) {
 /** The ledger of any account. The account chosen is kept in the address (POST-A-707), so the ledger of one account can be
  *  linked, opened in a new tab and saved under "My reports"; the dates follow the year being looked at. */
 function AccountLedger({ clientId, financialYear }: { clientId: string; financialYear: string }) {
-  const { accounts, reload } = useClientAccounts(clientId);
+  const { accounts, reload, current } = useClientAccounts(clientId);
   const params = useSearchParams();
   const router = useRouter();
   const account = params.get("account") ?? "";
@@ -507,7 +507,7 @@ function AccountLedger({ clientId, financialYear }: { clientId: string; financia
     router.replace(`?${next.toString()}`, { scroll: false });
   };
   return (
-    <LedgerDrillDown inline accounts={accounts} clientId={clientId} financialYear={financialYear}
+    <LedgerDrillDown inline accounts={accounts} accountsCurrent={current} clientId={clientId} financialYear={financialYear}
       initialAccountId={account} onClose={() => {}} onAccountUpdated={reload} onAccountChange={keepAccount} />
   );
 }
@@ -515,10 +515,11 @@ function AccountLedger({ clientId, financialYear }: { clientId: string; financia
 function DrillDown({ clientId, financialYear, accountId, onClose }: {
   clientId: string; financialYear: string; accountId: string; onClose: () => void;
 }) {
-  const { accounts, reload } = useClientAccounts(clientId);
+  const { accounts, reload, current } = useClientAccounts(clientId);
   return (
     <LedgerDrillDown
       accounts={accounts}
+      accountsCurrent={current}
       clientId={clientId}
       financialYear={financialYear}
       initialAccountId={accountId}
