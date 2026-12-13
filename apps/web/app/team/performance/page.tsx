@@ -6,7 +6,8 @@
  * records is named with why under the table, never shown as a zero, and a moment that was not recorded is counted apart.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type TeamPerformance, type TeamPerformanceMember } from "@/lib/api";
+import { api, type TeamAppraisal, type TeamPerformance, type TeamPerformanceMember } from "@/lib/api";
+import { AppraisalDialog, appraisalSummary } from "@/components/team/Appraisals";
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { financialYearChoicesAround } from "@/lib/dates/periods";
 import { formatDate } from "@/lib/dates/format";
@@ -52,6 +53,23 @@ export default function TeamPerformancePage() {
   const [data, setData] = useState<TeamPerformance | null>(null);
   const [error, setError] = useState("");
   const ticket = useRef(0);
+  // POST-A-589: the year's appraisals beside the figures, and the box a Partner records one in.
+  const [appraisals, setAppraisals] = useState<Record<string, TeamAppraisal>>({});
+  const [payrollNote, setPayrollNote] = useState("");
+  const [appraising, setAppraising] = useState<TeamPerformanceMember | null>(null);
+  const [appraisalError, setAppraisalError] = useState("");
+  useEffect(() => {
+    let live = true;
+    setAppraisals({}); setAppraisalError("");
+    api.team.appraisals(fy).then((res) => {
+      if (!live) return;
+      if (!res?.success) { setAppraisalError(res?.error || "The year's appraisals could not be read."); return; }
+      const d = objectOrNull<{ appraisals: TeamAppraisal[]; payroll_note: string }>(res.data);
+      setAppraisals(Object.fromEntries(arrayOrEmpty<TeamAppraisal>(d?.appraisals).map((a) => [a.member_id, a])));
+      setPayrollNote(String(d?.payroll_note ?? ""));
+    }).catch((e) => { if (live) setAppraisalError(e instanceof Error ? e.message : "The year's appraisals could not be read."); });
+    return () => { live = false; };
+  }, [fy]);
 
   const load = useCallback(async () => {
     const mine = ++ticket.current;
@@ -82,6 +100,7 @@ export default function TeamPerformancePage() {
         {data && <span className="text-xs text-ps-hint">Overdue as of {formatDate(data.as_of)}{data.scoped ? " · your clients only" : ""}</span>}
       </div>
       {error && <p role="alert" className="text-sm text-state-problem">{error}</p>}
+      {appraisalError && <p role="alert" className="text-sm text-state-problem">{appraisalError} The figures below are unaffected.</p>}
       {data === null && !error ? (
         <LoadingRegion label="Counting the team's work">
           <Skeleton className="h-40 w-full" />
@@ -100,6 +119,7 @@ export default function TeamPerformancePage() {
                 <th className="py-2 pr-4 font-medium">Hours logged</th>
                 <th className="py-2 pr-4 font-medium">Clients</th>
                 <th className="py-2 pr-4 font-medium">Late on their clients</th>
+                <th className="py-2 pr-4 font-medium">Appraisal</th>
               </tr>
             </thead>
             <tbody>
@@ -119,12 +139,25 @@ export default function TeamPerformancePage() {
                   <Cell main={String(m.clients_carried)} />
                   <Cell main={`${m.client_filings_late} late`}
                         sub={m.client_filings_overdue ? `${m.client_filings_overdue} still overdue` : undefined} />
+                  <td className="py-2 pr-4 align-top">
+                    <span className="text-ps-ink">{appraisalSummary(appraisals[m.user_id]).main}</span>
+                    <span className="block text-3xs text-ps-hint">{appraisalSummary(appraisals[m.user_id]).sub}</span>
+                    <button type="button" onClick={() => setAppraising(m)} className="mt-1 text-3xs text-link hover:underline">
+                      {appraisals[m.user_id] ? "Change" : "Appraise"}
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       ) : null}
+      {appraising && (
+        <AppraisalDialog memberName={appraising.name || appraising.email || "this member"} memberId={appraising.user_id}
+          financialYear={fy} existing={appraisals[appraising.user_id]} payrollNote={payrollNote}
+          onClose={() => setAppraising(null)}
+          onSaved={(a) => { setAppraisals((all) => ({ ...all, [a.member_id]: a })); setAppraising(null); }} />
+      )}
       {data && (data.not_counted ?? []).length > 0 && (
         <div className="text-xs text-ps-label">
           <p className="font-medium text-ps-body">Not counted yet</p>

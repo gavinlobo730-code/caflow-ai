@@ -2734,6 +2734,12 @@ export type EngagementBudget = {
   entries: number; used_minutes: number; used_fee_paise: number; unpriced_entries: number; unreadable_minutes_entries: number;
   hours_used_bps: number | null; fee_used_bps: number | null; alert_reached: boolean; over_budget: boolean; sentence: string;
 };
+/** One member's appraisal for a year (POST-A-589): the Partner's rating and notes and the increment decided. */
+export type TeamAppraisal = {
+  id: string; member_id: string; financial_year: string; rating: number; notes: string | null;
+  increment_monthly_paise: number | null; increment_effective_from: string | null; decided_by: string | null;
+  decided_at: string | null; updated_at: string | null;
+};
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
 /** One e-way bill record as the server stores it. The status is one of the four the table allows (migration 319). */
 export type EwayBillRecordRow = {
@@ -5776,6 +5782,18 @@ export const api = {
     /** POST-B-344: each member's work for a financial year, counted by the server for the caller's own clients. */
     performance: (financialYear: string) =>
       request<ApiResp<TeamPerformance>>(`/api/team/performance?${new URLSearchParams({ financial_year: financialYear })}`),
+    /** Every member's appraisal for a year (POST-A-589), for whoever may manage the team. */
+    appraisals: (financialYear: string) =>
+      request<ApiResp<{ financial_year: string; appraisals: TeamAppraisal[]; payroll_note: string }>>(
+        `/api/team/appraisals?${new URLSearchParams({ financial_year: financialYear })}`),
+    /** The signed-in person's own appraisals, every year, newest first. */
+    myAppraisals: () => request<ApiResp<{ appraisals: TeamAppraisal[]; payroll_note: string }>>("/api/team/appraisals/mine"),
+    /** Record or change one member's appraisal for a year. */
+    saveAppraisal: (memberId: string, financialYear: string, body: {
+      rating: number; notes: string | null; increment_monthly_paise: number | null; increment_effective_from: string | null;
+    }) => request<ApiResp<{ appraisal: TeamAppraisal }>>(
+      `/api/team/appraisals/${encodeURIComponent(memberId)}?${new URLSearchParams({ financial_year: financialYear })}`,
+      { method: "PUT", body: JSON.stringify(body) }),
   },
   reminders: {
     list: (params?: { client_id?: string; status?: string }) => {

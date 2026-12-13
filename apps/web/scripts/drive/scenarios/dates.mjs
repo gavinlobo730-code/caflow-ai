@@ -1410,6 +1410,28 @@ export async function openRule42TrueUp(env) {
   stub.forgetWrites();
 }
 
+/** Team > Performance with one member and no appraisal yet, the appraisal box open with a rating chosen and an increment typed, so
+ *  only "Takes effect from" is left (POST-A-589). The save is refused by the stub: the row is about the date the request carries. */
+export async function openTeamAppraisal(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { team: ["read", "write"] } }) });
+  const zero = { tasks_due: 0, tasks_on_time: 0, tasks_late: 0, tasks_done_when_unrecorded: 0, tasks_overdue: 0, tasks_open: 0,
+    filings_due: 0, filings_on_time: 0, filings_late: 0, filings_filed_undated: 0, filings_not_required: 0, filings_overdue: 0,
+    filings_open: 0, wait_median_days: null, wait_measured: 0, wait_unmeasured: 0, minutes_logged: 0, clients_carried: 0,
+    client_filings_late: 0, client_filings_overdue: 0 };
+  stub.route({ method: "GET", re: /api\/team\/performance\?/, reply: () => ok({ financial_year: "2026-27", from: "2026-04-01", to: "2027-03-31",
+    as_of: "2026-10-08", scoped: false, not_counted: [],
+    members: [{ user_id: "u-asha", name: "Asha Rao", email: "asha@example.com", role: "Executive", is_active: true, ...zero }] }) });
+  stub.route({ method: "GET", re: /api\/team\/appraisals\?/, reply: () => ok({ financial_year: "2026-27", appraisals: [], payroll_note: "" }) });
+  stub.route({ method: "PUT", re: /api\/team\/appraisals\/u-asha\?/, ...refuse("The appraisal is not saved in this drive.") });
+  await page.goto(`${env.base}/team/performance/`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Appraise", exact: true }).click();
+  await page.getByRole("button", { name: "4", exact: true }).click();
+  await page.getByLabel("Increment, ₹ a month").fill("5000");
+  await stub.quiet();
+  stub.forgetWrites();
+}
+
 /** A client's GST page (compliance) on its GSTR-1 or GSTR-3B tab with one approved return, "Mark as filed" open: the dialog that records a filing and locks the period. */
 function openClientGstFiling(tab, { second = false } = {}) {
   const [label, route, id] = tab === "gstr1" ? ["GSTR-1", "gstr1", "g1-1"] : ["GSTR-3B", "gstr3b", "g3-1"];
@@ -2472,6 +2494,12 @@ const EDITORS = [
     open: openRule42TrueUp,
     fields: [{ box: (p) => p.locator("#rule42-paid-on"), label: "Paid on", key: "paid_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("button", { name: "Work out the true-up", exact: true }), write: /gst-workspace\/itc\/rule-42\/year$/,
+  },
+  {
+    id: "team-appraisal-increment-from", title: "Team > Performance > Appraise: the day an increment takes effect (optional)",
+    open: openTeamAppraisal,
+    fields: [{ box: (p) => p.locator("#appraisal-increment-from"), label: "Takes effect from", key: "increment_effective_from", full: "01/04/2027", iso: "2027-04-01" }],
+    save: (p) => p.getByRole("button", { name: "Save appraisal", exact: true }), write: /api\/team\/appraisals\/u-asha\?/,
   },
   {
     id: "itr-mark-filed", shortForm: "15/01/2026", title: "Income Tax > ITR tracker: the date a return was filed (Mark ITR as Filed)", open: openItrTracker("single"), cleared: "Filing date is required",

@@ -18,6 +18,7 @@ import { isValidPan } from "@/lib/identifiers/pan";
 import { RefusalText } from "@/components/auth/RefusalText";
 import { isMfaRefusal } from "@/lib/auth/mfaRefusal";
 import { PageHeader } from "@/components/ui/page-header";
+import { MyAppraisals } from "@/components/team/Appraisals";
 import { istToday } from "@/lib/dateMath";
 
 // ─── Indian states list ────────────────────────────────────────────────────
@@ -474,6 +475,8 @@ function SettingsHome() {
               </Button>
             </div>
           </div>
+          {/* POST-A-589: the signed-in person's own appraisals; nothing shows until one is recorded. */}
+          <MyAppraisals />
         </>
       )}
 
