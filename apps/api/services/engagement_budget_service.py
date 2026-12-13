@@ -13,7 +13,6 @@ from core.db_paging import fetch_all_in
 from domain.practice import engagement_budget as eb
 
 
-
 def set_budget(firm_id: str, engagement_id: str, minutes: Optional[int], fee_paise: Optional[int],
                alert_percent: Optional[int]) -> dict:
     problem = eb.budget_problem(minutes, fee_paise, alert_percent)
@@ -28,7 +27,9 @@ def set_budget(firm_id: str, engagement_id: str, minutes: Optional[int], fee_pai
             raise HTTPException(status_code=404, detail="Engagement not found")
         e.update(values)
         return {"engagement_id": engagement_id, **values}
-    res = db.table("fee_engagements").update(values).eq("firm_id", firm_id).eq("id", engagement_id).execute()
+    res = db.table("fee_engagements").update({
+        "budget_minutes": minutes, "budget_fee_paise": fee_paise, "budget_alert_percent": alert_percent,
+    }).eq("firm_id", firm_id).eq("id", engagement_id).execute()
     if not res.data:
         raise HTTPException(status_code=404, detail="Engagement not found")
     return {"engagement_id": engagement_id, **values}
