@@ -15,6 +15,10 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
+
+1. **GSTR-9C Table 17A, late fee for integrated tax** (POST-A-600 is built). Notification 13/2025-Central Tax gives Table 17 a row for integrated tax beside central and State tax, and its instruction says the fee is payable as per section 47(2). The product works out rows B and C from the annual-return fee (half under each Act) and leaves row A for the CA, because whether a late fee is charged for integrated tax is not settled by any text it holds. Question for a CA, with the texts: is a section 47(2) late fee charged under the IGST Act for a late annual return, and if so at what figure (section 20 of the IGST Act and any notification or circular on late fees under it)? Meanwhile row A shows "Not worked out" with that reason, and the CA records what the portal shows in the paid column.
+
 ## 0t. 12 DECEMBER 2026, EVENING (IST): documents for the weeks-sized tax items (nothing is blocked tonight; the rest of the 31 carries on)
 
 Three of the seven tax items cannot be built until their primary text is read (your standing rule: never from memory). Download each official PDF and send it as before.

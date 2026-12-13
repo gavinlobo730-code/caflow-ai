@@ -8,7 +8,7 @@ database handle to resolve itself.
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Optional
 
 from fastapi import HTTPException
@@ -20,6 +20,77 @@ from core.db_provider import privileged_for
 def _first(rows) -> Optional[dict]:
     rows = rows or []
     return rows[0] if rows else None
+
+
+def _iso_or_none(value: Any) -> Optional[str]:
+    """A date the CA stated, as the ISO text the column takes; None stays None."""
+    if value is None or value == "":
+        return None
+    return value.isoformat() if hasattr(value, "isoformat") else str(value)
+
+
+def _date_or_none(value: Any) -> Optional[date]:
+    if value is None or value == "":
+        return None
+    if isinstance(value, date):
+        return value
+    return date.fromisoformat(str(value)[:10])
+
+
+def gstr9_furnished_on(db, firm_id: str, client_id: str, gstin: str, financial_year: str) -> Optional[date]:
+    """The IST day this registration's GSTR-9 for the year was furnished, or None where none is recorded.
+
+    The same store and the same reading as `gst_amendment_service.annual_returns_filed` (`gstr1_returns`, return type gstr9,
+    submitted, its stamp converted to the Indian day), narrowed to the ONE registration a GSTR-9C reconciles: a client with two
+    registrations files two annual returns, and the other one's date is not this one's.
+    """
+    from core.ist_clock import ist_date_of
+    rows = (db.table("gstr1_returns").select("submitted_at")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("gstin", gstin)
+            .eq("return_type", "gstr9").eq("status", "submitted").eq("financial_year", financial_year)
+            .limit(10).execute().data) or []
+    days = [d for d in (ist_date_of(r.get("submitted_at")) for r in rows) if d is not None]
+    # The earliest wins if a year somehow carries two: the annual return was furnished when it was first furnished.
+    return min(days) if days else None
+
+
+def table17_for(db, firm_id: str, client_id: str, gstin: str, financial_year: str,
+                recon_row: Optional[dict]) -> tuple[Any, Optional[date]]:
+    """GSTR-9C Table 17 for one registration and year (POST-A-600).
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+
+    The payable column is CGST Act s.47(2)'s annual-return fee, from `late_filing.late_fee` and nowhere else: the GSTR-9's due
+    date from `compliance_engine.gstr9_due_date`, the day it was furnished from the books, whether a 9C was due and when it was
+    furnished as the CA states them (migration 837), and an aggregate turnover only where the band cannot depend on which year's
+    turnover sets it. The State's own turnover, which caps the fee, is not held, so the fee is uncapped and says so.
+    """
+    from domain import compliance_engine
+    from domain.gst import gstr9c as g9c
+    from domain.gst import late_filing
+    from services import client_gst_turnover_service as turnover
+    from core.ist_clock import normalise_fy_label
+
+    row = recon_row or {}
+    fy = normalise_fy_label(financial_year)
+    start = int(fy[:4])
+    preceding = f"{start - 1}-{str(start)[2:]}"
+    filed = gstr9_furnished_on(db, firm_id, client_id, gstin, fy)
+    extra: list[str] = []
+    fee: Any = None
+    if filed is not None:
+        aggregate, band_gap = g9c.annual_fee_turnover(
+            turnover.turnover_for_fy(db, firm_id, client_id, fy),
+            turnover.turnover_for_fy(db, firm_id, client_id, preceding))
+        if band_gap:
+            extra.append(band_gap)
+        fee = late_filing.late_fee(
+            return_type="gstr9", financial_year=fy, due_date=compliance_engine.gstr9_due_date(start + 1),
+            filed_on=filed, aggregate_turnover_paise=aggregate, state_turnover_paise=None,
+            gstr9c_required=row.get("gstr9c_required"), gstr9c_filed_on=_date_or_none(row.get("gstr9c_furnished_on")))
+    return g9c.table17(fee=fee, paid_igst_paise=row.get("late_fee_paid_igst_paise"),
+                       paid_cgst_paise=row.get("late_fee_paid_cgst_paise"),
+                       paid_sgst_paise=row.get("late_fee_paid_sgst_paise"), extra_gaps=extra), filed
 
 
 def _is_ecommerce_year(financial_year: str) -> bool:
@@ -62,7 +133,8 @@ def get_reconciliation(db, firm_id: str, client_id: str, gstin: str,
             "unreconciled_itc_tax_igst_paise, unreconciled_itc_tax_cgst_paise, "
             "unreconciled_itc_tax_sgst_paise, unreconciled_itc_tax_cess_paise, "
             "unreconciled_itc_interest_paise, unreconciled_itc_penalty_paise, "
-            "itc_reasons_16, notes, created_at, updated_at")
+            "itc_reasons_16, gstr9c_required, gstr9c_furnished_on, late_fee_paid_igst_paise, "
+            "late_fee_paid_cgst_paise, late_fee_paid_sgst_paise, notes, created_at, updated_at")
                   .eq("firm_id", firm_id).eq("client_id", client_id)
                   .eq("gstin", gstin).eq("financial_year", financial_year)
                   .is_("deleted_at", "null").limit(1).execute().data)
@@ -116,6 +188,11 @@ def save_reconciliation(db, firm_id: str, client_id: str, *, gstin: str,
                     "unreconciled_itc_interest_paise": fields.get("unreconciled_itc_interest_paise"),
                     "unreconciled_itc_penalty_paise": fields.get("unreconciled_itc_penalty_paise"),
                     "itc_reasons_16": fields.get("itc_reasons_16") or [],
+                    "gstr9c_required": fields.get("gstr9c_required"),
+                    "gstr9c_furnished_on": _iso_or_none(fields.get("gstr9c_furnished_on")),
+                    "late_fee_paid_igst_paise": fields.get("late_fee_paid_igst_paise"),
+                    "late_fee_paid_cgst_paise": fields.get("late_fee_paid_cgst_paise"),
+                    "late_fee_paid_sgst_paise": fields.get("late_fee_paid_sgst_paise"),
                     "notes": fields.get("notes"),
                     "updated_at": datetime.now(timezone.utc).isoformat(),
                 })
@@ -161,6 +238,11 @@ def save_reconciliation(db, firm_id: str, client_id: str, *, gstin: str,
         "unreconciled_itc_interest_paise": fields.get("unreconciled_itc_interest_paise"),
         "unreconciled_itc_penalty_paise": fields.get("unreconciled_itc_penalty_paise"),
         "itc_reasons_16": fields.get("itc_reasons_16") or [],
+        "gstr9c_required": fields.get("gstr9c_required"),
+        "gstr9c_furnished_on": _iso_or_none(fields.get("gstr9c_furnished_on")),
+        "late_fee_paid_igst_paise": fields.get("late_fee_paid_igst_paise"),
+        "late_fee_paid_cgst_paise": fields.get("late_fee_paid_cgst_paise"),
+        "late_fee_paid_sgst_paise": fields.get("late_fee_paid_sgst_paise"),
         "notes": fields.get("notes"),
         "created_by": actor_id,
     }).execute().data or []
@@ -350,6 +432,8 @@ def gstr9c_statement(db, firm_id: str, client_id: str, financial_year: str,
         is_ecommerce_year=_is_ecommerce_year(financial_year),
     )
 
+    t17, gstr9_on = table17_for(db, firm_id, client_id, registration.gstin, financial_year, recon_row)
+
     def _line_dict(l) -> dict:
         return {"table_ref": l.table_ref, "rate_description": l.rate_description,
                "taxable_value_paise": l.taxable_value_paise, "igst_paise": l.igst_paise,
@@ -421,6 +505,17 @@ def gstr9c_statement(db, firm_id: str, client_id: str, financial_year: str,
         "part_v": {
             "lines": [_line_dict(l) for l in stmt.part_v.lines],
             "total_paise": stmt.part_v.total_paise,
+        },
+        "table17": {
+            "rows": [{"code": r.code, "head": r.head, "payable_paise": r.payable_paise, "paid_paise": r.paid_paise}
+                     for r in t17.rows],
+            "days_late": t17.days_late,
+            "gstr9_furnished_on": gstr9_on.isoformat() if gstr9_on else None,
+            "gstr9c_required": (recon_row or {}).get("gstr9c_required"),
+            "gstr9c_furnished_on": _iso_or_none((recon_row or {}).get("gstr9c_furnished_on")),
+            "notes": t17.notes,
+            "gaps": t17.gaps,
+            "source": t17.source,
         },
         "gaps": stmt.gaps,
         "threshold_table": list(g9c.THRESHOLD_TABLE),

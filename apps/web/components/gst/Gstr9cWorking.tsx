@@ -31,6 +31,9 @@ import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import { objectOrNull, arrayOrEmpty } from "@/lib/api/shape";
 import { Button } from "@/components/ui/button";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { DateInput } from "@/components/ui/date-input";
+import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { formatDate, todayIstISO } from "@/lib/dates/format";
 
 function money(paise: number | null | undefined): string {
   return paise == null ? "—" : formatPaise(paise);
@@ -71,13 +74,18 @@ type MoneyKey =
   | "itc_booked_this_fy_claimed_later_fy_paise"
   | "unreconciled_itc_tax_igst_paise" | "unreconciled_itc_tax_cgst_paise"
   | "unreconciled_itc_tax_sgst_paise" | "unreconciled_itc_tax_cess_paise"
-  | "unreconciled_itc_interest_paise" | "unreconciled_itc_penalty_paise";
+  | "unreconciled_itc_interest_paise" | "unreconciled_itc_penalty_paise"
+  | "late_fee_paid_igst_paise" | "late_fee_paid_cgst_paise" | "late_fee_paid_sgst_paise";
+
+/** Whether a GSTR-9C is due, as the CA states it: "" is not stated, never "no". */
+type DueKey = "" | "yes" | "no";
 
 type ReasonsKey = "turnover_reasons" | "taxable_turnover_reasons" | "itc_reasons" | "itc_reasons_16";
 
-function emptyForm(): Record<MoneyKey, string> & Record<ReasonsKey, string> & { act_name: string } {
+function emptyForm(): Record<MoneyKey, string> & Record<ReasonsKey, string>
+  & { act_name: string; gstr9c_required: DueKey; gstr9c_furnished_on: string } {
   return {
-    act_name: "",
+    act_name: "", gstr9c_required: "", gstr9c_furnished_on: "",
     turnover_per_audited_fs_paise: "", unbilled_revenue_begin_paise: "",
     unadjusted_advances_end_paise: "", deemed_supply_paise: "",
     credit_notes_issued_post_fy_paise: "", trade_discount_not_permissible_paise: "",
@@ -94,6 +102,7 @@ function emptyForm(): Record<MoneyKey, string> & Record<ReasonsKey, string> & { 
     unreconciled_itc_tax_igst_paise: "", unreconciled_itc_tax_cgst_paise: "",
     unreconciled_itc_tax_sgst_paise: "", unreconciled_itc_tax_cess_paise: "",
     unreconciled_itc_interest_paise: "", unreconciled_itc_penalty_paise: "",
+    late_fee_paid_igst_paise: "", late_fee_paid_cgst_paise: "", late_fee_paid_sgst_paise: "",
     turnover_reasons: "", taxable_turnover_reasons: "", itc_reasons: "", itc_reasons_16: "",
   };
 }
@@ -130,6 +139,13 @@ const TABLE16_FIELDS: [MoneyKey, string][] = [
   ["unreconciled_itc_penalty_paise", "Penalty"],
 ];
 
+// Table 17 (Notification 13/2025-Central Tax): the fee PAID under each head is the CA's; the payable fee is worked out by the server.
+const TABLE17_FIELDS: [MoneyKey, string][] = [
+  ["late_fee_paid_igst_paise", "17A · Late fee paid, integrated tax"],
+  ["late_fee_paid_cgst_paise", "17B · Late fee paid, central tax"],
+  ["late_fee_paid_sgst_paise", "17C · Late fee paid, State or UT tax"],
+];
+
 function MoneyRow({ label, value, onChange }: {
   label: string; value: string; onChange: (v: string) => void;
 }) {
@@ -159,6 +175,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const dates = useDateProblems();
 
   const [rateWiseLines, setRateWiseLines] = useState<Record<string, Gstr9cRateWiseLine[]>>(
     { "9": [], "11": [], "partv": [] });
@@ -174,7 +191,9 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
         setReconciliationId(String(row.id));
         setForm({
           act_name: (row.act_name as string) ?? "",
-          ...Object.fromEntries(([...TABLE5_FIELDS, ...TABLE12_FIELDS, ...TABLE16_FIELDS,
+          gstr9c_required: row.gstr9c_required === true ? "yes" : row.gstr9c_required === false ? "no" : "",
+          gstr9c_furnished_on: typeof row.gstr9c_furnished_on === "string" ? row.gstr9c_furnished_on.slice(0, 10) : "",
+          ...Object.fromEntries(([...TABLE5_FIELDS, ...TABLE12_FIELDS, ...TABLE16_FIELDS, ...TABLE17_FIELDS,
             ["exempt_nil_nongst_turnover_paise", ""], ["zero_rated_no_tax_turnover_paise", ""],
             ["reverse_charge_turnover_paise", ""], ["ecommerce_9_5_turnover_paise", ""],
             ["turnover_after_adjustments_paise", ""],
@@ -222,18 +241,21 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
   }, [financialYear]);
 
   const save = useCallback(async () => {
+    if (dates.first) { dates.refuseWith(setSaveError); return; }
     setSaving(true);
     setSaveError(null);
     try {
       const parsed: Record<string, unknown> = {
         client_id: clientId, financial_year: financialYear,
         act_name: form.act_name || null,
+        gstr9c_required: form.gstr9c_required === "yes" ? true : form.gstr9c_required === "no" ? false : null,
+        gstr9c_furnished_on: form.gstr9c_furnished_on || null,
         turnover_reasons: form.turnover_reasons.split("\n").map((s) => s.trim()).filter(Boolean),
         taxable_turnover_reasons: form.taxable_turnover_reasons.split("\n").map((s) => s.trim()).filter(Boolean),
         itc_reasons: form.itc_reasons.split("\n").map((s) => s.trim()).filter(Boolean),
         itc_reasons_16: form.itc_reasons_16.split("\n").map((s) => s.trim()).filter(Boolean),
       };
-      for (const [key] of [...TABLE5_FIELDS, ...TABLE12_FIELDS, ...TABLE16_FIELDS,
+      for (const [key] of [...TABLE5_FIELDS, ...TABLE12_FIELDS, ...TABLE16_FIELDS, ...TABLE17_FIELDS,
         ["exempt_nil_nongst_turnover_paise"], ["zero_rated_no_tax_turnover_paise"],
         ["reverse_charge_turnover_paise"], ["ecommerce_9_5_turnover_paise"],
         ["turnover_after_adjustments_paise"],
@@ -253,7 +275,7 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
     } finally {
       setSaving(false);
     }
-  }, [clientId, financialYear, form]);
+  }, [clientId, financialYear, form, dates]);
 
   const compute = useCallback(async () => {
     setComputing(true);
@@ -398,6 +420,35 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
         </label>
       </Section>
 
+      <Section title="Table 17 — Late fee payable and paid"
+        subtitle="The fee payable is worked out from the annual return; what was paid, and whether a 9C was due, are yours.">
+        <label className="text-2xs flex items-center justify-between gap-3 py-1">
+          <span className="text-ps-body flex-1">Was a GSTR-9C due for this registration and year?</span>
+          <select value={form.gstr9c_required}
+            onChange={(e) => setForm((f) => ({ ...f, gstr9c_required: e.target.value as DueKey }))}
+            className="px-2 py-1 border border-ps-border rounded w-32">
+            <option value="">Not stated</option>
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        </label>
+        <div className="text-2xs flex items-center justify-between gap-3 py-1">
+          <label htmlFor="gstr9c-furnished-on" className="text-ps-body flex-1">Day the GSTR-9C was furnished</label>
+          <DateInput id="gstr9c-furnished-on" value={form.gstr9c_furnished_on} notAfter={todayIstISO()}
+            onChange={(v) => setForm((f) => ({ ...f, gstr9c_furnished_on: v }))}
+            onStateChange={dates.watch("gstr9cFurnishedOn", "Day the GSTR-9C was furnished", { afterMax: true })}
+            wrapperClassName="w-40" className="px-2 py-1 border border-ps-border rounded w-40 text-2xs" />
+        </div>
+        <p className="text-3xs text-ps-hint">
+          Where a GSTR-9C is due and was furnished after the GSTR-9, the fee runs to the GSTR-9C&apos;s day
+          (Circular 246/03/2025-GST).
+        </p>
+        {TABLE17_FIELDS.map(([key, label]) => (
+          <MoneyRow key={key} label={label} value={form[key]}
+            onChange={(v) => setForm((f) => ({ ...f, [key]: v }))} />
+        ))}
+      </Section>
+
       <RateWiseSection title="Part V — Additional Liability Due to Non-Reconciliation" tableRef="partv"
         clientId={clientId} reconciliationId={reconciliationId}
         lines={rateWiseLines["partv"]} onChange={(rows) => setRateWiseLines((r) => ({ ...r, "partv": rows }))} />
@@ -456,6 +507,44 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
                 </tbody>
               </table>
             </div>
+
+            {statement.table17 && (
+              <div className="space-y-1.5">
+                <p className="text-2xs font-semibold text-ps-ink">Table 17 — Late fee payable and paid</p>
+                <div className="ps-table-scroll">
+                  <table className="w-full text-2xs">
+                    <thead>
+                      <tr className="text-ps-label text-left border-b border-ps-border bg-ps-bg">
+                        <th className="py-1.5 pr-3 font-semibold">Head</th>
+                        <th className="py-1.5 pr-3 font-semibold text-right">Payable</th>
+                        <th className="py-1.5 font-semibold text-right">Paid</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {statement.table17.rows.map((r) => (
+                        <tr key={r.code} className="border-b border-ps-border last:border-0">
+                          <td className="py-1.5 pr-3">{r.code} · {r.head}</td>
+                          <td className="py-1.5 pr-3 text-right font-mono">{r.payable_paise == null ? "Not worked out" : money(r.payable_paise)}</td>
+                          <td className="py-1.5 text-right font-mono">{r.paid_paise == null ? "Not recorded" : money(r.paid_paise)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-3xs text-ps-hint">
+                  {statement.table17.gstr9_furnished_on
+                    ? `GSTR-9 furnished on ${formatDate(statement.table17.gstr9_furnished_on)}`
+                    : "GSTR-9 not recorded as furnished"}
+                  {statement.table17.days_late != null && ` · ${statement.table17.days_late} day(s) late`}
+                </p>
+                <GapList gaps={statement.table17.gaps} tone="withheld" title="What Table 17 does not work out" />
+                {statement.table17.notes.length > 0 && (
+                  <ul className="text-3xs text-ps-hint list-disc pl-4 space-y-0.5">
+                    {statement.table17.notes.map((n) => <li key={n}>{n}</li>)}
+                  </ul>
+                )}
+              </div>
+            )}
 
             <details className="text-2xs">
               <summary className="cursor-pointer text-ps-hint">Reference — when this return is required (never decided by this screen)</summary>

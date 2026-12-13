@@ -3310,6 +3310,18 @@ export type Gstr9cWorking = {
     lines: Gstr9cRateWiseLine[];
     total_paise: Record<string, number>;
   };
+  /** Table 17 (Notification 13/2025-Central Tax): the payable fee from the annual-return rule (CGST s.47(2)), the paid fee the CA
+   *  recorded. `payable_paise` null means not worked out (the reason is in `gaps`); `paid_paise` null means not recorded. */
+  table17: {
+    rows: { code: "A" | "B" | "C"; head: string; payable_paise: number | null; paid_paise: number | null }[];
+    days_late: number | null;
+    gstr9_furnished_on: string | null;
+    gstr9c_required: boolean | null;
+    gstr9c_furnished_on: string | null;
+    notes: string[];
+    gaps: string[];
+    source: string;
+  };
   gaps: string[];
   threshold_table: { up_to_paise: number | null; gstr9_required: boolean;
     gstr9c_required: boolean; label: string }[];
@@ -9319,6 +9331,11 @@ export const api = {
     saveReconciliation: (body: {
       client_id: string; gstin?: string; financial_year: string;
       act_name?: string | null;
+      gstr9c_required?: boolean | null;
+      gstr9c_furnished_on?: string | null;
+      late_fee_paid_igst_paise?: number | null;
+      late_fee_paid_cgst_paise?: number | null;
+      late_fee_paid_sgst_paise?: number | null;
       turnover_per_audited_fs_paise?: number | null;
       unbilled_revenue_begin_paise?: number | null;
       unadjusted_advances_end_paise?: number | null;
