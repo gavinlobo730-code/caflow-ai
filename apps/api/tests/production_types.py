@@ -74,6 +74,11 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # column a merged migration adds and the fixture holds them all (md5 9b0a96cdd92b152445c4e33a69efa2a1 over 5,483 columns in 354
     # tables, both sides ordered by C collation). The thirteen entries for migrations 769, 770, 776, 793 and 794 that were here are
     # in the snapshot now. An entry belongs here only for a migration this branch has not merged yet.
+    ("gstr9c_reconciliations", "gstr9c_required"): "migration 837 (POST-A-600): GSTR-9C Table 17, whether a 9C was due, when it was furnished and the late fee paid",
+    ("gstr9c_reconciliations", "gstr9c_furnished_on"): "migration 837 (POST-A-600): GSTR-9C Table 17, whether a 9C was due, when it was furnished and the late fee paid",
+    ("gstr9c_reconciliations", "late_fee_paid_igst_paise"): "migration 837 (POST-A-600): GSTR-9C Table 17, whether a 9C was due, when it was furnished and the late fee paid",
+    ("gstr9c_reconciliations", "late_fee_paid_cgst_paise"): "migration 837 (POST-A-600): GSTR-9C Table 17, whether a 9C was due, when it was furnished and the late fee paid",
+    ("gstr9c_reconciliations", "late_fee_paid_sgst_paise"): "migration 837 (POST-A-600): GSTR-9C Table 17, whether a 9C was due, when it was furnished and the late fee paid",
     ("fee_engagements", "budget_minutes"): "migration 829 (POST-B-325): an engagement holds an hour and a fee budget and the level it alerts at",
     ("fee_engagements", "budget_fee_paise"): "migration 829 (POST-B-325): an engagement holds an hour and a fee budget and the level it alerts at",
     ("fee_engagements", "budget_alert_percent"): "migration 829 (POST-B-325): an engagement holds an hour and a fee budget and the level it alerts at",

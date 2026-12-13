@@ -61,11 +61,12 @@ def table17_for(db, firm_id: str, client_id: str, gstin: str, financial_year: st
     # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
 
     The payable column is CGST Act s.47(2)'s annual-return fee, from `late_filing.late_fee` and nowhere else: the GSTR-9's due
-    date from `compliance_engine.gstr9_due_date`, the day it was furnished from the books, whether a 9C was due and when it was
+    date in force from `dates_in_force.gstr9` on the late fee's clock, the day it was furnished from the books, whether a 9C was due and when it was
     furnished as the CA states them (migration 837), and an aggregate turnover only where the band cannot depend on which year's
     turnover sets it. The State's own turnover, which caps the fee, is not held, so the fee is uncapped and says so.
     """
-    from domain import compliance_engine
+    from domain.compliance import dates_in_force
+    from domain.compliance.due_date_extensions import CLOCK_LATE_FEE
     from domain.gst import gstr9c as g9c
     from domain.gst import late_filing
     from services import client_gst_turnover_service as turnover
@@ -84,8 +85,16 @@ def table17_for(db, firm_id: str, client_id: str, gstin: str, financial_year: st
             turnover.turnover_for_fy(db, firm_id, client_id, preceding))
         if band_gap:
             extra.append(band_gap)
+        # The date in force, a recorded extension included (POST-A-624), on the late fee's own clock, which an extension moves
+        # only where its notification says so; the answer says when the fee is still counted from the rule's date.
+        state_code = gstin[:2] if gstin and gstin[:2].isdigit() else None
+        deadline = dates_in_force.gstr9(start + 1, state_code)
+        fee_from = dates_in_force.gstr9(start + 1, state_code, clock=CLOCK_LATE_FEE)
+        clock_note = dates_in_force.charged_from_note("late fee", deadline, fee_from)
+        if clock_note:
+            extra.append(clock_note)
         fee = late_filing.late_fee(
-            return_type="gstr9", financial_year=fy, due_date=compliance_engine.gstr9_due_date(start + 1),
+            return_type="gstr9", financial_year=fy, due_date=fee_from,
             filed_on=filed, aggregate_turnover_paise=aggregate, state_turnover_paise=None,
             gstr9c_required=row.get("gstr9c_required"), gstr9c_filed_on=_date_or_none(row.get("gstr9c_furnished_on")))
     return g9c.table17(fee=fee, paid_igst_paise=row.get("late_fee_paid_igst_paise"),

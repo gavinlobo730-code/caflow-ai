@@ -338,6 +338,8 @@ const DRIVEN: Record<string, string[]> = {
   "components/gst/Itc04Panel.tsx": ["#itc04-came-back-on", "#itc04-challan-date"],
   "components/team/Appraisals.tsx": ["#appraisal-increment-from"],
   "components/gst/Rule42Panel.tsx": ["#rule42-paid-on"],
+  // POST-A-600: GSTR-9C Table 17, the day the 9C was furnished (the late fee runs to it where it came after the GSTR-9).
+  "components/gst/Gstr9cWorking.tsx": ["#gstr9c-furnished-on"],
   "app/income-tax/page.tsx": ["#itr-batch-filed-date", "#itr-add-due-date", "#itr-filed-modal-date"],
   "app/gst/page.tsx": ["#gst-add-filing-due-date", "#gst-add-filing-filed-on", "#gst-batch-filed-date", "#gst-filed-modal-date"],
   // The tenth slice (5-11-2026): the bank screens and the post-dated cheques panel.
