@@ -524,8 +524,12 @@ export default function Gstr9cWorking({ clientId, financialYear }: { clientId: s
                       {statement.table17.rows.map((r) => (
                         <tr key={r.code} className="border-b border-ps-border last:border-0">
                           <td className="py-1.5 pr-3">{r.code} · {r.head}</td>
-                          <td className="py-1.5 pr-3 text-right font-mono">{r.payable_paise == null ? "Not worked out" : money(r.payable_paise)}</td>
-                          <td className="py-1.5 text-right font-mono">{r.paid_paise == null ? "Not recorded" : money(r.paid_paise)}</td>
+                          <td className="py-1.5 pr-3 text-right">{r.payable_paise == null
+                            ? <span className="text-ps-hint">Not worked out</span>
+                            : <span className="font-mono">{money(r.payable_paise)}</span>}</td>
+                          <td className="py-1.5 text-right">{r.paid_paise == null
+                            ? <span className="text-ps-hint">Not recorded</span>
+                            : <span className="font-mono">{money(r.paid_paise)}</span>}</td>
                         </tr>
                       ))}
                     </tbody>
