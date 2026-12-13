@@ -13,12 +13,13 @@ import os
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from core.authz import assert_client_access
 from core.permissions import rbac
 from models.common import api_response
 from models.fy import FYLabel
+from models.iso_date import OptionalIsoDate, a_day_that_has_happened
 
 router = APIRouter(prefix="/api/gstr9c", tags=["gstr9c"])
 
@@ -75,6 +76,20 @@ class ReconciliationIn(BaseModel):
     unreconciled_itc_interest_paise: Optional[int] = None
     unreconciled_itc_penalty_paise: Optional[int] = None
     itc_reasons_16: list[str] = []
+    # Table 17 (Notification 13/2025-Central Tax; POST-A-600): whether a 9C is due and when it was furnished, as the CA states
+    # them (the fee runs to the 9C's date where one is due and came after the GSTR-9), and the late fee paid under each head.
+    gstr9c_required: Optional[bool] = None
+    gstr9c_furnished_on: OptionalIsoDate = None
+    late_fee_paid_igst_paise: Optional[int] = Field(default=None, ge=0)
+    late_fee_paid_cgst_paise: Optional[int] = Field(default=None, ge=0)
+    late_fee_paid_sgst_paise: Optional[int] = Field(default=None, ge=0)
+
+    @field_validator("gstr9c_furnished_on")
+    @classmethod
+    def _furnished_on_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "gstr9c_furnished_on",
+                                       "The day the GSTR-9C was furnished cannot be after today's date in India.",
+                                       a_blank_is_no_date=True)
     notes: Optional[str] = None
 
 

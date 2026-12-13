@@ -1432,6 +1432,22 @@ export async function openTeamAppraisal(env) {
   stub.forgetWrites();
 }
 
+/** A client's GST page on its GSTR-9 tab, the GSTR-9C working's Table 17 open, nothing recorded yet: "Day the GSTR-9C was furnished"
+ *  (POST-A-600). The save is refused by the stub: the row is about the date the request carries. */
+export async function openGstr9cTable17(env) {
+  const { page, stub } = env;
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "approve", "compute"] } }) });
+  stub.route({ method: "GET", re: /api\/gst-workspace\/returns\?/, reply: () => ok({ gstr1: [], gstr3b: [] }) });
+  stub.route({ method: "GET", re: /api\/gstr9c\/reconciliation\?/, reply: () => ok(null) });
+  stub.route({ method: "POST", re: /api\/gstr9c\/reconciliation$/, ...refuse("The GSTR-9C reconciliation is not saved in this drive.") });
+  await page.goto(env.at("/compliance/gst/"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "GSTR-9", exact: true }).click();
+  await page.getByRole("button", { name: /^Table 17 — Late fee payable and paid/ }).click();
+  await page.locator("#gstr9c-furnished-on").waitFor();
+  await stub.quiet();
+  stub.forgetWrites();
+}
+
 /** A client's GST page (compliance) on its GSTR-1 or GSTR-3B tab with one approved return, "Mark as filed" open: the dialog that records a filing and locks the period. */
 function openClientGstFiling(tab, { second = false } = {}) {
   const [label, route, id] = tab === "gstr1" ? ["GSTR-1", "gstr1", "g1-1"] : ["GSTR-3B", "gstr3b", "g3-1"];
@@ -2494,6 +2510,12 @@ const EDITORS = [
     open: openRule42TrueUp,
     fields: [{ box: (p) => p.locator("#rule42-paid-on"), label: "Paid on", key: "paid_on", full: "05/10/2026", iso: "2026-10-05" }],
     save: (p) => p.getByRole("button", { name: "Work out the true-up", exact: true }), write: /gst-workspace\/itc\/rule-42\/year$/,
+  },
+  {
+    id: "gstr9c-furnished-on", title: "GST > GSTR-9 > Prepare FORM GSTR-9C, Table 17: the day the GSTR-9C was furnished (optional)",
+    open: openGstr9cTable17,
+    fields: [{ box: (p) => p.locator("#gstr9c-furnished-on"), label: "Day the GSTR-9C was furnished", key: "gstr9c_furnished_on", full: "15/09/2026", iso: "2026-09-15" }],
+    save: (p) => p.getByRole("button", { name: "Save reconciliation", exact: true }), write: /api\/gstr9c\/reconciliation$/,
   },
   {
     id: "team-appraisal-increment-from", title: "Team > Performance > Appraise: the day an increment takes effect (optional)",

@@ -109,7 +109,10 @@ THE ONE THING THIS MODULE MUST NEVER DO: DECIDE ELIGIBILITY
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
+
+if TYPE_CHECKING:
+    from domain.gst.late_filing import LateFee
 
 VERIFIED = False
 
@@ -334,6 +337,113 @@ class Gstr9cStatement:
     table16: Table16
     part_v: PartV
     gaps: list[str]
+
+
+
+# ── Table 17 — "Late fee payable and paid" (POST-A-600) ───────────────────────────────────────────────────────────────────────
+#
+# Inserted after Part V by Notification 13/2025-Central Tax (17-09-2025), read from its official copy (stored at
+# docs/compliance/sources/gst-notifications/13-2025-central-tax.txt): three rows, A Integrated Tax, B Central Tax and C State
+# Tax/UT Tax, each with a Payable and a Paid column, and the instruction "Late fee will be payable as per section 47(2)."
+#
+# THE PAYABLE COLUMN IS THE ANNUAL-RETURN FEE, SPLIT BY ACT. `domain/gst/late_filing.late_fee(return_type="gstr9", ...)` is the
+# one place the s.47(2) fee is worked out (Notification 7/2023's bands, Circular 246/03/2025-GST para 3.3 on a 9C furnished
+# after the GSTR-9, Notification 08/2025's waiver), and every figure there is the COMBINED one, the central figure doubled for
+# the State mirror. So row B is half and row C is half; nothing here re-derives a rate.
+#
+# ROW A IS NOT WORKED OUT. Section 47(2) is charged under the CGST Act and under each State's Act; whether a fee is charged for
+# integrated tax is a reading this product does not hold, so the row is left for the CA with the reason, never shown as nil.
+#
+# THE PAID COLUMN IS THE CA'S, row by row (migration 837). NULL is "not recorded", never a nil payment.
+
+TABLE17_SOURCE = ("Notification 13/2025-Central Tax (17-09-2025): FORM GSTR-9C Table 17, \"Late fee payable and paid\", "
+                  "and its instruction that the fee is payable as per section 47(2).")
+
+GAP_TABLE17_IGST_NOT_WORKED_OUT = (
+    "Table 17A (integrated tax) is not worked out: section 47(2) is charged under the CGST Act and under each State's Act, "
+    "and whether a fee is charged for integrated tax is a reading this product does not hold. Record what the portal shows."
+)
+GAP_TABLE17_GSTR9_NOT_FURNISHED = (
+    "Table 17's payable fee is not worked out: the GSTR-9 for this registration and year is not recorded as furnished, so "
+    "the fee is still running and has no figure yet."
+)
+GAP_TABLE17_BAND_UNSETTLED = (
+    "Which year's aggregate turnover sets the fee band (Notification 7/2023) is not read here, and this year's and the "
+    "preceding year's recorded turnover do not both fall in the same band, so the lowest band was assumed and Table 17B "
+    "and 17C may be understated."
+)
+
+
+@dataclass(frozen=True)
+class Table17Row:
+    code: str                       # "A", "B" or "C", the form's own row letters
+    head: str
+    payable_paise: Optional[int]    # None: not worked out (the reason is in Table17.gaps)
+    paid_paise: Optional[int]       # None: not recorded by the CA
+
+
+@dataclass(frozen=True)
+class Table17:
+    rows: list[Table17Row]
+    days_late: Optional[int]
+    notes: list[str]
+    gaps: list[str]
+    source: str = TABLE17_SOURCE
+
+
+def _fee_band_index(turnover_paise: int) -> int:
+    from domain.gst.late_filing import GSTR9_FEE_BANDS
+    for i, band in enumerate(GSTR9_FEE_BANDS):
+        if band.upto_aggregate_paise is None or turnover_paise <= band.upto_aggregate_paise:
+            return i
+    return len(GSTR9_FEE_BANDS) - 1
+
+
+def annual_fee_turnover(this_fy_paise: Optional[int], preceding_fy_paise: Optional[int]) -> tuple[Optional[int], Optional[str]]:
+    """The aggregate turnover to hand the s.47(2) fee, and what the answer must say about it.
+
+    Notification 7/2023 bands the per-day fee by aggregate turnover, and which financial year's turnover sets the band is not
+    read here. So a band is used only where it cannot depend on that answer: both years are recorded and both fall in the
+    same band. Otherwise the figure is withheld (the fee then takes the lowest band and says so), and where at least one year
+    IS recorded the answer names why it was not used, because "no turnover recorded" would then be untrue.
+    """
+    if this_fy_paise is None and preceding_fy_paise is None:
+        return None, None
+    if (this_fy_paise is not None and preceding_fy_paise is not None
+            and _fee_band_index(this_fy_paise) == _fee_band_index(preceding_fy_paise)):
+        return this_fy_paise, None
+    return None, GAP_TABLE17_BAND_UNSETTLED
+
+
+def table17(*, fee: "LateFee | dict | None", paid_igst_paise: Optional[int], paid_cgst_paise: Optional[int],
+            paid_sgst_paise: Optional[int], extra_gaps: Optional[list[str]] = None) -> Table17:
+    """GSTR-9C Table 17 from the annual-return fee (a `late_filing.LateFee`, a refusal dict, or None where the GSTR-9 is not
+    furnished) and the CA's recorded payments. CGST Act s.47(2); Notification 13/2025-Central Tax for the table."""
+    gaps: list[str] = [GAP_TABLE17_IGST_NOT_WORKED_OUT, *(extra_gaps or [])]
+    notes: list[str] = []
+    central: Optional[int] = None
+    state: Optional[int] = None
+    days: Optional[int] = None
+    if fee is None:
+        gaps.append(GAP_TABLE17_GSTR9_NOT_FURNISHED)
+    elif isinstance(fee, dict):
+        days = fee.get("days")
+        gaps.append(str(fee.get("reason") or "The annual-return fee for this year is not held."))
+        notes.extend(str(n) for n in (fee.get("notes") or []))
+    else:
+        combined = int(fee.fee_paise)
+        days = int(fee.days)
+        # Half under each Act. The combined figure is the central one doubled, so it is even wherever no State-turnover cap
+        # cut it; where one did, the odd paisa sits with the central row and the two still add up to the combined fee.
+        state = combined // 2
+        central = combined - state
+        notes.extend(str(n) for n in (fee.caveats or ()))
+    rows = [
+        Table17Row(code="A", head="Integrated Tax", payable_paise=None, paid_paise=paid_igst_paise),
+        Table17Row(code="B", head="Central Tax", payable_paise=central, paid_paise=paid_cgst_paise),
+        Table17Row(code="C", head="State Tax/UT Tax", payable_paise=state, paid_paise=paid_sgst_paise),
+    ]
+    return Table17(rows=rows, days_late=days, notes=notes, gaps=gaps)
 
 
 def _rate_wise_total(lines: list[RateWiseLine]) -> dict[str, int]:
