@@ -1061,6 +1061,16 @@
   ]
  },
  {
+  "id": "firm:/settings/data-export",
+  "name": "Data export",
+  "section": "Settings",
+  "words": [
+   "export the firm",
+   "take my data",
+   "download everything"
+  ]
+ },
+ {
   "id": "firm:/settings/security",
   "name": "Security",
   "section": "Settings",

@@ -215,6 +215,7 @@ Who is offered each link, which is who may open the page. Changing what is on a 
 | Your authenticator app and password | `/settings/security` | nothing: every member's | yes | yes | yes | yes |
 | Team access | `/team` | `team` `read` or `assignment` `read` or `approval` `read` or `workload` `read` or `team` `write` and `team` `read` | yes | yes | - | - |
 | Audit log | `/settings/audit-log` | `audit` `read` | yes | - | - | - |
+| Data export | `/settings/data-export` | `firm` `admin` | yes | - | - | - |
 | Data protection | `/settings/data-protection` | `firm` `admin` | yes | - | - | - |
 | Branding | `/settings/branding` | `branding` `read` | yes | yes | - | - |
 | Invoice numbering | `/settings/invoice-settings?part=numbering` | `branding` `read` | yes | yes | - | - |

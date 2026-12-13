@@ -394,7 +394,8 @@ def test_only_a_partner_holds_the_permission_the_door_asks():
     tree = ast.parse(inspect.getsource(route))
     asks = [(n.args[0].value, n.args[1].value)
             for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "rbac"]
-    assert asks == [("firm", "admin")]
+    # Every route of the door asks the same pair: the synchronous export and, since POST-A-205 slice 5, the three background routes.
+    assert len(asks) == 4 and set(asks) == {("firm", "admin")}
 
 
 def test_the_router_is_mounted_behind_the_client_scope_and_the_two_factor_guard():
