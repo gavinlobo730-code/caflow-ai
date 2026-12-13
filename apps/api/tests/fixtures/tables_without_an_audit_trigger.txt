@@ -39,6 +39,7 @@ client_portal_sessions
 client_profile_history
 client_profiles
 client_pt_registrations
+client_reminder_settings
 client_sales_invoice_lines
 client_statutory_identity
 client_timeline_events

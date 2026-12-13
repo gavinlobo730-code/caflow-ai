@@ -138,6 +138,28 @@ def document_requested(firm_id: str, client_id: str, request: dict) -> dict:
         return {"contacts": 0, "emailed": 0, "reason": "The client could not be notified right now."}
 
 
+def document_request_chased(firm_id: str, client_id: str, request: dict, firm_message: Optional[str]) -> dict:
+    """Remind the client's portal contacts of an open document request, by the firm's own rule (POST-B-322).
+
+    Called only by `services/client_reminder_service`, and only for a firm that has switched its rule on. It goes through the same
+    door as the request's own notice, so the deployment's mail switch, a suppressed address and the day's dedupe all apply: a run
+    made twice in one day reminds once."""
+    try:
+        def send(contact, firm_name, practice_name, practice_email) -> bool:
+            return email_service.send_document_request_chase(
+                contact["email"], contact.get("name") or "", firm_name,
+                request.get("title") or "A document",
+                # The Indian day it was asked for, worked out by the caller from the stored instant (never its UTC date).
+                mail.pretty_date(request.get("asked_on")),
+                mail.pretty_date(request["due_date"]) if request.get("due_date") else None,
+                portal_login_url(), firm_message, sender_name=practice_name, reply_to=practice_email)
+        return _notify_contacts(firm_id, client_id, "document_request_chase",
+                                Ref("document_request", str(request.get("id"))), send)
+    except Exception:                                           # noqa: BLE001
+        _logger.warning("caflow.portal_notice: document-request reminder failed", exc_info=True)
+        return {"contacts": 0, "emailed": 0, "reason": "The client could not be reminded right now."}
+
+
 def ca_message_posted(firm_id: str, client_id: str) -> dict:
     """Mail the client's portal contacts that their accountant wrote to them.
 

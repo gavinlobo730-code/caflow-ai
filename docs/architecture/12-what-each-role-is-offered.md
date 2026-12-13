@@ -222,6 +222,7 @@ Who is offered each link, which is who may open the page. Changing what is on a 
 | Invoice templates | `/settings/invoice-templates` | `branding` `read` | yes | yes | - | - |
 | Email templates | `/settings/email-templates` | `branding` `read` | yes | yes | - | - |
 | HSN and SAC codes | `/settings/firm-hsn-library` | `accounting` `read` | yes | yes | yes | - |
+| Client reminders | `/settings/client-reminders` | `firm` `admin` | yes | - | - | - |
 | Scheduled reports | `/settings/scheduled-reports` | nothing: every member's | yes | yes | yes | yes |
 | Professional tax and other statutory values | `/settings/statutory-values` | `payroll` `read` | yes | yes | - | - |
 | DTAA treaty rates | `/settings/treaty-rates` | `tds` `read` | yes | yes | yes | yes |

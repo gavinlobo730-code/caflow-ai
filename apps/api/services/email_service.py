@@ -509,6 +509,38 @@ def send_document_request_notice(
     return _send(to, subject, intro + rest, sender_name=sender_name, reply_to=reply_to)
 
 
+def send_document_request_chase(
+    to: str,
+    contact_name: str,
+    firm_name: str,
+    request_title: str,
+    asked_on: str,
+    due_date: Optional[str],
+    login_url: str,
+    firm_message: Optional[str],
+    *,
+    sender_name: Optional[str] = None,
+    reply_to: Optional[str] = None,
+) -> bool:
+    """Remind a client's portal contact of a document their accountant asked for and has not received (POST-B-322).
+
+    Sent only by a firm's own rule, switched on by the firm (`services/client_reminder_service`). THE PRACTICE IS THE SENDER, as on
+    the request's own notice. The firm's own words, where it wrote some, open the mail as a paragraph of plain text (escaped, line
+    breaks kept); the request, the day it was asked for, its due date and the sign-in link always follow, so the firm's words
+    cannot leave the client without what was asked for. The subject is fixed: the request's title is typed text."""
+    needed = (f"<tr><td><strong>Needed by</strong></td><td>{_esc(due_date)}</td></tr>" if due_date else "")
+    subject = _oneline(f"Reminder: {firm_name} is waiting for {request_title}")
+    words = (f"<p>{_esc(firm_message).replace(chr(10), '<br>')}</p>" if firm_message and firm_message.strip()
+             else f"<p><strong>{_esc(firm_name)}</strong> is still waiting for a document it asked you for.</p>")
+    html = (f"<p>Dear {_esc(contact_name or 'Client')},</p>{words}"
+            f'<table cellpadding="8"><tr><td><strong>Request</strong></td><td>{_esc(request_title)}</td></tr>'
+            f"<tr><td><strong>Asked for on</strong></td><td>{_esc(asked_on)}</td></tr>{needed}</table>"
+            f'<p><a href="{_esc(login_url)}">Sign in to your portal</a> to see the request, or reply to this email.</p>'
+            f"<p>This reminder was sent because {_esc(firm_name)} has switched on automatic reminders for documents it "
+            f"has asked for. Reply to this email if you have already sent it.</p>")
+    return _send(to, subject, html, sender_name=sender_name, reply_to=reply_to)
+
+
 def send_portal_message_notice(
     to: str,
     contact_name: str,

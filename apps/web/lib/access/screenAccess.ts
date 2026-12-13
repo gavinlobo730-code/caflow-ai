@@ -126,6 +126,8 @@ export const SCREEN_RULES: ReadonlyArray<readonly [prefix: string, rule: AccessR
   ["/settings/audit-log", { all: [read("audit")] }],
   // The data-protection registers (POST-B-009): requests about a person's data and breaches, the firm's own admin pair.
   ["/settings/data-protection", { all: [["firm", "admin"]] }],
+  // POST-B-322: switching the rule on mails the firm's clients in its name, so the page is a firm administrator's.
+  ["/settings/client-reminders", { all: [["firm", "admin"]] }],
   ["/settings/branding", { all: [read("branding")] }],
   ["/settings/email-templates", { all: [read("branding")] }],
   ["/settings/invoice-settings", { all: [read("branding")] }],

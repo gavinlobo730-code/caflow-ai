@@ -1051,6 +1051,16 @@
   ]
  },
  {
+  "id": "firm:/settings/client-reminders",
+  "name": "Client reminders",
+  "section": "Settings",
+  "words": [
+   "document reminders",
+   "chase documents",
+   "automatic emails"
+  ]
+ },
+ {
   "id": "firm:/settings/security",
   "name": "Security",
   "section": "Settings",
