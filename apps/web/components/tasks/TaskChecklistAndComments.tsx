@@ -15,7 +15,8 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 function readChecklist(res: { success: boolean; data?: unknown; error?: string | null }): TaskChecklist | string {
   const d = objectOrNull<TaskChecklist>(res.data);
   if (!res.success || !d) return res.error || "The checklist could not be read.";
-  return { items: arrayOrEmpty(d.items), done: Number(d.done ?? 0), total: Number(d.total ?? 0) };
+  return { items: arrayOrEmpty(d.items), done: Number(d.done ?? 0), total: Number(d.total ?? 0),
+    ...(d.obligation && typeof d.obligation.note === "string" ? { obligation: { moved: Boolean(d.obligation.moved), note: d.obligation.note } } : {}) };
 }
 
 /** A task's checklist (POST-A-199): items added, ticked and removed through the server, which keeps each step on the task's
@@ -58,6 +59,9 @@ export function ChecklistSection({ taskId }: { taskId: string }) {
       <h5 className="text-xs font-semibold uppercase tracking-wide text-ps-label">
         Checklist{list && list.total > 0 ? ` · ${list.done} of ${list.total} done` : ""}
       </h5>
+      {list?.obligation && (
+        <p role="status" className={`text-xs ${list.obligation.moved ? "text-state-ready" : "text-state-attention"}`}>{list.obligation.note}</p>
+      )}
       {error && <p role="alert" className="text-xs text-state-problem">{error}</p>}
       {!list && !error && <LoadingRegion label="Loading the checklist"><SkeletonText lines={2} /></LoadingRegion>}
       {list && (list.items ?? []).length === 0 && (

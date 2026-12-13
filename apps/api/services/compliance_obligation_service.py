@@ -1946,12 +1946,19 @@ def my_obligations(firm_id: str, user_id: str, today: Optional[date] = None,
             unassigned += 1
         if roles:
             mine.append((r, roles))
+    # An obligation the person is working as their OWN open task is on My Work once, as that task (POST-A-206); one worked as
+    # somebody else's task stays here and says whose work it is.
+    from services.obligation_work_service import linked_open_tasks
+    worked = linked_open_tasks(firm_id, [str(r.get("id")) for r, _ in mine])
+    as_my_task = [r for r, _ in mine if str((worked.get(str(r.get("id"))) or {}).get("assignee_id") or "") == uid and uid]
+    mine = [(r, roles) for r, roles in mine if r not in as_my_task]
     names, _staff = _dashboard_names(firm_id, {str(r.get("client_id")) for r, _ in mine if r.get("client_id")}, set())
     out = [{
         "id": r.get("id"), "client_id": r.get("client_id"), "client_name": names.get(str(r.get("client_id") or "")),
         "obligation_type": r.get("obligation_type"), "compliance_type": r.get("compliance_type"),
         "period_label": r.get("period_label"), "due_date": r.get("due_date"), "status": r.get("status"),
         "my_roles": roles, "overdue": is_overdue(r, today),
+        "worked_as_task_id": (worked.get(str(r.get("id"))) or {}).get("id"),
     } for r, roles in mine]
     out.sort(key=lambda x: (str(x.get("due_date") or "9999"), str(x.get("id") or "")))
     return {
@@ -1959,6 +1966,7 @@ def my_obligations(firm_id: str, user_id: str, today: Optional[date] = None,
         "total": len(out),
         "overdue": sum(1 for x in out if x["overdue"]),
         "unassigned_in_scope": unassigned,
+        "shown_as_your_tasks": len(as_my_task),
         "as_at": today.isoformat(),
     }
 

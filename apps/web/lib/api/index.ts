@@ -2722,7 +2722,9 @@ export type TaskChecklistItem = {
   item_id: string; title: string; done: boolean;
   added_by: string | null; added_at: string | null; ticked_by: string | null; ticked_at: string | null;
 };
-export type TaskChecklist = { items: TaskChecklistItem[]; done: number; total: number };
+export type TaskChecklist = { items: TaskChecklistItem[]; done: number; total: number;
+  /** Set when ticking the last stage of a task that works an obligation (POST-A-206): whether it was sent for review, in words. */
+  obligation?: { moved: boolean; note: string } };
 /** One comment on a task: its words, who wrote it and the members it mentions (internal ids). */
 export type TaskComment = { id: string; body: string; mentions: string[]; author_id: string | null; author_name: string | null; created_at: string | null };
 /** One row of a sales or purchase register: a month, or a customer or supplier. Every figure is the server's, in paise. */
@@ -6808,6 +6810,9 @@ export const api = {
     runEscalations: () => request("/api/compliance/run-escalations", { method: "POST" }),
     /** The caller's own open obligations, the ones they are named on as preparer, reviewer or approver (POST-A-206). */
     mine: () => request<ApiResp<Record<string, unknown>>>(`/api/compliance/obligations/mine`),
+    /** Work an obligation as one task with its stages as a checklist; the open one it already has, if any (POST-A-206). */
+    workAsTask: (recordId: string) => request<ApiResp<{ task: { id: string; title: string }; checklist: TaskChecklist; created: boolean }>>(
+      `/api/compliance/obligations/${encodeURIComponent(recordId)}/work`, { method: "POST" }),
   },
   // R3.13c — canonical client health engine (Product Bible Ch.16, routers/health.py).
   // Replaces the frontend's direct-Supabase health-score-compute.ts.

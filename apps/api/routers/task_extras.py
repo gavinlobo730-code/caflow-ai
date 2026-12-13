@@ -216,13 +216,18 @@ def add_checklist_item(task_id: str, body: ChecklistItemIn, current_user: dict =
 def tick_checklist_item(task_id: str, item_id: str, body: ChecklistTickIn,
                         current_user: dict = Depends(rbac("task", "write"))):
     from domain import task_checklist as tc
-    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    task = _task_or_404(task_id, current_user)
+    _assert_task_scope(current_user, task)
     current = _checklist(task_id, current_user["firm_id"])
     if not any(i["item_id"] == item_id for i in current["items"]):
         raise HTTPException(status_code=404, detail="That checklist item is not on this task.")
     task_extras_repo.log_event(task_id=task_id, event_type=tc.TICKED, firm_id=current_user["firm_id"], **_actor(current_user),
                                new_value={"item_id": item_id, "done": body.done})
-    return api_response(True, _checklist(task_id, current_user["firm_id"]))
+    after = _checklist(task_id, current_user["firm_id"])
+    # A task that works an obligation sends it for review when its last stage is ticked (POST-A-206).
+    from services import obligation_work_service
+    moved = obligation_work_service.after_tick(current_user, task, after, body.done)
+    return api_response(True, {**after, **({"obligation": moved} if moved else {})})
 
 
 @router.delete("/{task_id}/checklist/{item_id}")
