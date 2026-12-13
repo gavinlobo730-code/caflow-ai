@@ -2,6 +2,8 @@
 import { FigureTile, type FigureTone } from "@/components/ui/figure-tile";
 
 import { EntityLookup } from "@/components/lookups/EntityLookup";
+import { ChecklistSection, CommentsSection } from "@/components/tasks/TaskChecklistAndComments";
+import { TaskBoard } from "@/components/tasks/TaskBoard";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
 import {
@@ -413,6 +415,8 @@ function DetailPanel({ task, clients, teamMembers, allTasks, transitions, onClos
               </div>
 
               <DependenciesSection taskId={task.id} allTasks={allTasks} />
+              <ChecklistSection taskId={task.id} />
+              <CommentsSection taskId={task.id} teamMembers={teamMembers} />
             </>
           )}
         </div>
@@ -450,6 +454,7 @@ export default function TasksPage() {
   // What the server said when it refused a move, a delete or a bulk action. A change is shown at once and put back by a
   // re-read when it is refused, so the sentence is what tells the person why the row came back.
   const [actionError, setActionError] = useState<string | null>(null);
+  const [view, setView] = useState<"list" | "board">("list");
   // The server's status machine; null until read (or if it could not be), when every move is offered.
   const [transitions, setTransitions] = useState<Record<string, string[]> | null>(null);
 
@@ -750,8 +755,24 @@ export default function TasksPage() {
       {actionError && <Callout tone="problem">{actionError}</Callout>}
       {taskAddressMiss && <Callout tone="attention">{taskAddressMiss}</Callout>}
 
+      {/* List or board (POST-A-199): the same tasks, the board a column per status with a "Move to" choice per card. */}
+      <div role="group" aria-label="Show the tasks as" className="inline-flex rounded-lg border border-ps-border bg-white p-0.5 text-xs">
+        {(["list", "board"] as const).map((v) => (
+          <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}
+            className={`rounded-md px-3 py-1 ${view === v ? "bg-brand text-white" : "text-ps-body hover:bg-ps-bg"}`}>
+            {v === "list" ? "List" : "Board"}
+          </button>
+        ))}
+      </div>
+
+      {view === "board" && (
+        <TaskBoard tasks={tasks} statuses={Object.keys(STATUS_LABEL) as TaskStatus[]} statusLabel={STATUS_LABEL}
+          transitions={transitions} onMove={handleMove} onOpen={(t) => setDetailTask(t)}
+          clientName={(id) => clients.find((c) => c.id === id)?.client_name ?? "—"} />
+      )}
+
       {/* Task list — shared DataTable (global search, sort, filters, pagination, export, prefs) */}
-      <DataTable
+      {view === "list" && <DataTable
         data={tasks}
         columns={columns}
         filters={filters}
@@ -794,7 +815,7 @@ export default function TasksPage() {
             </Button>
           </div>
         )}
-      />
+      />}
 
       {/* Move quick-action row (for the currently-open task) */}
       {detailTask && (

@@ -213,6 +213,19 @@ class TaskExtrasRepository(BaseRepository[dict]):
         }).execute()
         return result.data[0]
 
+    def get_events(self, task_id: str, *, firm_id: str, event_types: tuple[str, ...]) -> list[dict]:
+        """A task's timeline events of the given types (POST-A-199: its checklist and its comments), on the caller's own session
+        like every other read of the timeline, and scoped by the firm as well as the task."""
+        result = (
+            _get_db().table("task_timeline_events")
+            .select("id, event_type, actor_id, actor_name, new_value, created_at")
+            .eq("task_id", task_id)
+            .eq("firm_id", firm_id)
+            .in_("event_type", list(event_types))
+            .execute()
+        )
+        return result.data or []
+
     def find_events_by_type(self, task_id: str, event_type: str) -> list[dict]:
         """Find all timeline events of a specific type for a task."""
         result = (

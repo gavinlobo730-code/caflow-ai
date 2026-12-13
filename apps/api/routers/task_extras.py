@@ -155,6 +155,126 @@ def get_timeline(task_id: str, current_user: dict = Depends(rbac("task", "read")
     return api_response(True, {"events": events, "total": len(events)})
 
 
+# ── Checklist and comments (POST-A-199) ───────────────────────────────────────
+# Both are events on the task's own timeline, replayed by domain/task_checklist.py, which says why there are no tables of their
+# own. Reading follows the timeline's own rule (task:read, the caller's assignment); writing a checklist item or ticking one is
+# task:write; a comment is task:read, because a reviewer who may not edit a task is exactly who leaves a note on it.
+
+class ChecklistItemIn(BaseModel):
+    title: str
+
+
+class ChecklistTickIn(BaseModel):
+    done: bool
+
+
+class CommentIn(BaseModel):
+    body: str
+    #: Internal ids of the members this comment mentions, each asked to be a member of the firm who can open the task's client.
+    mentions: list[str] = []
+
+
+def _task_or_404(task_id: str, current_user: dict) -> dict:
+    """The task by id within the caller's firm; each route then asks its client itself (`_assert_task_scope`)."""
+    task = task_repo.find_by_id(task_id, firm_id=current_user.get("firm_id"))
+    if not task:
+        raise HTTPException(status_code=404, detail="Task not found")
+    return task
+
+
+def _checklist(task_id: str, firm_id: str) -> dict:
+    from domain import task_checklist as tc
+    return tc.replay(task_extras_repo.get_events(task_id, firm_id=firm_id, event_types=tc.CHECKLIST_EVENTS))
+
+
+def _actor(current_user: dict) -> dict:
+    return {"actor_id": current_user.get("id"), "actor_name": current_user.get("full_name") or current_user.get("email")}
+
+
+@router.get("/{task_id}/checklist")
+def get_checklist(task_id: str, current_user: dict = Depends(rbac("task", "read"))):
+    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    return api_response(True, _checklist(task_id, current_user["firm_id"]))
+
+
+@router.post("/{task_id}/checklist")
+@audited("task", "add_checklist_item")
+def add_checklist_item(task_id: str, body: ChecklistItemIn, current_user: dict = Depends(rbac("task", "write"))):
+    import uuid
+    from domain import task_checklist as tc
+    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    problem = tc.item_problem(body.title)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    task_extras_repo.log_event(task_id=task_id, event_type=tc.ADDED, firm_id=current_user["firm_id"], **_actor(current_user),
+                               new_value={"item_id": str(uuid.uuid4()), "title": body.title.strip()})
+    return api_response(True, _checklist(task_id, current_user["firm_id"]))
+
+
+@router.patch("/{task_id}/checklist/{item_id}")
+@audited("task", "tick_checklist_item")
+def tick_checklist_item(task_id: str, item_id: str, body: ChecklistTickIn,
+                        current_user: dict = Depends(rbac("task", "write"))):
+    from domain import task_checklist as tc
+    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    current = _checklist(task_id, current_user["firm_id"])
+    if not any(i["item_id"] == item_id for i in current["items"]):
+        raise HTTPException(status_code=404, detail="That checklist item is not on this task.")
+    task_extras_repo.log_event(task_id=task_id, event_type=tc.TICKED, firm_id=current_user["firm_id"], **_actor(current_user),
+                               new_value={"item_id": item_id, "done": body.done})
+    return api_response(True, _checklist(task_id, current_user["firm_id"]))
+
+
+@router.delete("/{task_id}/checklist/{item_id}")
+@audited("task", "remove_checklist_item")
+def remove_checklist_item(task_id: str, item_id: str, current_user: dict = Depends(rbac("task", "write"))):
+    from domain import task_checklist as tc
+    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    current = _checklist(task_id, current_user["firm_id"])
+    if not any(i["item_id"] == item_id for i in current["items"]):
+        raise HTTPException(status_code=404, detail="That checklist item is not on this task.")
+    task_extras_repo.log_event(task_id=task_id, event_type=tc.REMOVED, firm_id=current_user["firm_id"], **_actor(current_user),
+                               new_value={"item_id": item_id})
+    return api_response(True, _checklist(task_id, current_user["firm_id"]))
+
+
+@router.get("/{task_id}/comments")
+def get_comments(task_id: str, current_user: dict = Depends(rbac("task", "read"))):
+    from domain import task_checklist as tc
+    _assert_task_scope(current_user, _task_or_404(task_id, current_user))
+    rows = tc.comments(task_extras_repo.get_events(task_id, firm_id=current_user["firm_id"], event_types=(tc.COMMENT,)))
+    return api_response(True, {"comments": rows, "total": len(rows)})
+
+
+@router.post("/{task_id}/comments")
+@audited("task", "add_comment")
+def add_comment(task_id: str, body: CommentIn, current_user: dict = Depends(rbac("task", "read"))):
+    from core import db_provider
+    from domain import task_checklist as tc
+    from services import named_row_ownership
+    task = _task_or_404(task_id, current_user)
+    _assert_task_scope(current_user, task)
+    problem = tc.comment_problem(body.body)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    firm_id = current_user["firm_id"]
+    db = db_provider.service_db_or_none()
+    mentioned = list(dict.fromkeys(m for m in body.mentions if m))
+    for member_id in mentioned:
+        # A REQUEST THAT NAMES A PERSON ASKS WHETHER THEY ARE A MEMBER OF THE CALLER'S FIRM, and whether they can open the client the
+        # task is about: a mention tells them something about that client.
+        named_row_ownership.member_is_the_firms(db, firm_id, member_id)
+        if task.get("client_id"):
+            named_row_ownership.member_reaches_client(db, firm_id, member_id, task.get("client_id"))
+    event = task_extras_repo.log_event(task_id=task_id, event_type=tc.COMMENT, firm_id=firm_id, **_actor(current_user),
+                                       new_value={"body": body.body.strip(), "mentions": mentioned})
+    from services.notification_service import notification_service
+    for member_id in mentioned:
+        if member_id != current_user.get("id"):
+            notification_service.notify_mentioned(task, member_id, current_user, body.body.strip())
+    return api_response(True, {"comment": tc.comments([event])[0] if event else None})
+
+
 # ── Firm-wide tag list ────────────────────────────────────────────────────────
 
 @router.get("/tags/all")
