@@ -47,6 +47,7 @@ const PAGES: Record<string, "layout" | "style"> = {
   "app/portal/activate/page.tsx": "layout",
   "app/portal/employee/activate/page.tsx": "layout",
   "app/sign/page.tsx": "layout",
+  "app/proposal/page.tsx": "layout",
   "app/join/page.tsx": "layout",
   "app/not-found.tsx": "layout",
 };
@@ -57,6 +58,7 @@ const ERROR_BOUNDARIES = [
   "app/signup/error.tsx",
   "app/join/error.tsx",
   "app/sign/error.tsx",
+  "app/proposal/error.tsx",
   "app/auth/error.tsx",
   "app/portal/error.tsx",
 ];

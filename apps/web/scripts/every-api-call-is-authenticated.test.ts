@@ -52,6 +52,9 @@ const PUBLIC_PATHS: Record<string, string> = {
     "routers/engagement_sign_public.py — a tokenised link the CLIENT opens " +
     "with no login. The 256-bit bearer token in the URL is the credential; " +
     "every query is constrained to that token's row.",
+  "/api/public/proposals":
+    "routers/proposal_public.py — a tokenised link the CLIENT opens to accept or decline a fee proposal (POST-A-201); " +
+    "the token is the credential and there is no signed-in user to carry",
 };
 
 /** Anything that proves the call carries the token. */

@@ -134,6 +134,7 @@ export const KNOWN_ROUTE_SHAPES: string[][] = [
   ["practice","instructions"],
   ["practice","profitability"],
   ["practice","revenue"],
+  ["proposal"],
   ["relationships"],
   ["relationships",":entity_id"],
   ["relationships","cross-client"],

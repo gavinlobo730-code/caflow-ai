@@ -167,7 +167,7 @@ BUDGET: dict[str, int] = {
     # through the API now, so that door is reached, and the new unread count and
     # mark-read endpoints are reached from the same screen.
     "/api/automation": 3, "/api/gst-portal": 5,
-    "/api/itr": 4, "/api/lifecycle": 4, "/api/portal": 3,
+    "/api/itr": 4, "/api/lifecycle": 2, "/api/portal": 3,
     # /api/risks 5 -> 3 on 24-09-2026: `app/risks/page.tsx` derived its
     # whole register in the browser from six PostgREST reads and called no
     # endpoint on this prefix at all. It asks GET /register now, and the
@@ -210,7 +210,9 @@ BUDGET: dict[str, int] = {
     "/api/reminders": 3, "/api/tds": 3, "/api/accounting": 1,
     "/api/assignments": 2, "/api/customers": 2, "/api/form-26as": 1,
     "/api/identity": 2, "/api/insights": 2, "/api/notifications": 1,
-    "/api/public": 2, "/api/sales-cycle": 3,
+    # /api/public: the letter's sign and reject, and the proposal's accept and decline (POST-A-201), are posted by their public pages
+    # through a path built from the token and the action, which the scan cannot read as a literal.
+    "/api/public": 4, "/api/sales-cycle": 3,
     "/api/scheduler": 2, "/api/settings": 2, "/api/vendors": 1,
     "/api/approvals": 1,
     "/api/document-intelligence-v2": 1, "/api/documents": 1,

@@ -8,10 +8,11 @@ All monetary values stored in integer paise (₹1 = 100 paise) — never float.
 """
 from core.ist_clock import ist_today
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Annotated, Any, Optional, ClassVar, FrozenSet
 from datetime import datetime, timezone
 import logging
+import os
 import uuid
 
 from models.common import api_response
@@ -651,6 +652,8 @@ class ProposalIn(BaseModel):
     description: Optional[str] = None
     total_value_paise: int = 0
     valid_until: OptionalIsoDate = None
+    #: How many days from today the proposal holds, where no date is given (POST-A-201): the server works out the day, the Indian one.
+    valid_days: Optional[int] = Field(default=None, ge=1, le=365)
     status: str = "Draft"
 
 
@@ -1350,7 +1353,7 @@ def create_proposal(
         "scope_of_work":      data.description,   # schema canonical column
         "total_value_paise":  int(data.total_value_paise),
         "fee_paise":          int(data.total_value_paise),  # schema canonical column
-        "valid_until":        data.valid_until,
+        "valid_until":        data.valid_until or _valid_until_from_days(data.valid_days),
         "status":             data.status,
         "created_at":         now,
         "updated_at":         now,
@@ -1376,6 +1379,57 @@ def create_proposal(
         actor_id=current_user.get("auth_user_id"),
     )
     return api_response(True, row)
+
+
+def _valid_until_from_days(days: Optional[int]) -> Optional[str]:
+    """The Indian day `days` after today, or None."""
+    if not days:
+        return None
+    from datetime import timedelta
+    from core.ist_clock import ist_today
+    return (ist_today() + timedelta(days=int(days))).isoformat()
+
+
+@router.post("/proposals/{proposal_id}/link")
+@audited("proposal", "make_link")
+def make_proposal_link(proposal_id: str, current_user: dict = Depends(rbac("client", "write"))):
+    """Make the link the client opens to accept or decline the proposal (POST-A-201). The link is in this answer only: the server
+    keeps its hash, so it cannot be shown again, and making a new one stops the earlier link working. A Draft becomes Sent."""
+    from domain.engagement import sign_token as token_form
+    db = _db()
+    _assert_row_scope(db, current_user, "proposals", proposal_id, "Proposal", _MOCK_PROPOSALS)
+    firm_id = current_user["firm_id"]
+    if not db:
+        row = next((p for p in _MOCK_PROPOSALS if p["id"] == proposal_id), None)
+    else:
+        row = (db.table("proposals").select("id, status, proposal_no").eq("id", proposal_id).eq("firm_id", firm_id)
+               .limit(1).execute().data or [None])[0]
+    if not row:
+        raise HTTPException(status_code=404, detail="Proposal not found")
+    if row.get("status") not in ("Draft", "Sent"):
+        raise HTTPException(status_code=409, detail=f"This proposal is {row.get('status')}; a link is made only for a draft or a sent one.")
+    token, stored = token_form.new_token()
+    now = datetime.now(timezone.utc).isoformat()
+    first_send = row.get("status") == "Draft"
+    if not db:
+        row.update({"sign_token": stored, "status": "Sent", "updated_at": now, **({"sent_at": now} if first_send else {})})
+    elif first_send:
+        from core import db_provider
+        db_provider.service_db().table("proposals").update({
+            "sign_token": stored, "status": "Sent", "sent_at": now, "updated_at": now,
+        }).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+    else:
+        from core import db_provider
+        db_provider.service_db().table("proposals").update({
+            "sign_token": stored, "status": "Sent", "updated_at": now,
+        }).eq("id", proposal_id).eq("firm_id", firm_id).execute()
+    base = os.environ.get("FRONTEND_URL", "").strip().rstrip("/")
+    link = f"{base}/proposal/?t={token}" if base else None
+    return api_response(True, {
+        "id": proposal_id, "status": "Sent", "link": link,
+        "note": ("Copy the link now: it is shown only this once, and making a new one stops this one working."
+                 if link else "The link could not be made because the app's address is not set on this server (FRONTEND_URL)."),
+    })
 
 
 @router.patch("/proposals/{proposal_id}/status")
