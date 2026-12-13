@@ -71,6 +71,13 @@ targetRules = ["generic-api-key"]
 regexTarget = "line"
 regexes = ['''^\s*\{\s*key:\s*"[a-z][a-z0-9]*(?:_[a-z0-9]+)+",\s*label:\s*"''']
 
+# ── a date box's field in the nightly browser drive is a label, not a credential ─────────────────────────────
+[[allowlists]]
+description = "A field of the browser drive's date scenarios (apps/web/scripts/drive/scenarios): `label: \"Day the GSTR-9C was furnished\", key: \"gstr9c_furnished_on\", full: \"15/09/2026\"`. The `key` is the request field the drive reads back (lower-case words joined by underscores, here with the form's own number in it), the `label` before it is the box's name and the `full` after it is the date typed; the word `key` is all it shares with a credential. Matched by the WHOLE SHAPE on its line (a label, then a snake_case key, then a dd/mm/yyyy date), only for the noisy generic rule, so every vendor rule still applies to the same line. It has to be here and not only fixed in the file because the commit that added the line stays in every pull request range and in the weekly full-history scan (POST-A-600)."
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = ['''label:\s*"[^"]*",\s*key:\s*"[a-z][a-z0-9]*(?:_[a-z0-9]+)+",\s*full:\s*"[0-9]{2}/[0-9]{2}/[0-9]{4}"''']
+
 # ── test fixtures ───────────────────────────────────────────────────────────────────────────────
 [[allowlists]]
 description = "Ids, UUIDs and section codes in test fixtures trip the entropy rule. ONLY the generic rule is silenced here; the vendor rules still fire inside tests."
