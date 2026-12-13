@@ -225,6 +225,9 @@ NOT_FOR_THE_API = {
     # Migration 834 (POST-A-203): the firm's own document types, beside the built-in ones. `services/client_document_types` reads and writes it through the privileged client naming the firm, and
     # `authenticated`, `anon` and PUBLIC hold no privilege; its policies are defence in depth.
     "client_document_types",
+    # Migration 835 (POST-B-322): the firm's rule for reminding clients of open document requests. `services/client_reminder_service` reads and writes it through the privileged client naming the firm, and
+    # `authenticated`, `anon` and PUBLIC hold no privilege; its policies are defence in depth.
+    "client_reminder_settings",
     # Migration 771 (POST-A-485, POST-A-497): a sign-up link as the server holds it (the hash of its secret and the firm and person names
     # typed on the form), one row per address and no firm, because the person has not signed up yet. `services/signup_link_service`
     # reads and writes it through the privileged client alone (`repositories/signup_link_repository`); `authenticated`, `anon` and

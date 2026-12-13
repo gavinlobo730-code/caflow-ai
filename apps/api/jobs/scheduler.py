@@ -69,6 +69,7 @@ KNOWN_JOBS = [
     "compliance_generation",
     "compliance_escalations",
     "workflow_deadlines",
+    "client_document_reminders",
     "balance_cache_audit",
     "reconciliation_audit",
     "client_period_metrics",
@@ -278,7 +279,8 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
     # Recurring generation handles all firms in one pass when firm_id is None,
     # but we run per-firm so the run log and failures are firm-scoped.
     for fid in firm_ids:
-        firm_result: dict = {}
+        # Filed under the firm before the steps run, so each step's answer lands in the result as it is written.
+        firm_result: dict = results["firms"].setdefault(fid, {})
 
         # 1. Recurring task generation
         if _begin("recurring_generation", fid, force):
@@ -449,6 +451,11 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     what a run does is its steps'.
         _claimed_step(_begin("workflow_deadlines", fid, force), "workflow_deadlines", fid, firm_result, _sweep_workflow_deadlines)
 
+        # 7c. Automatic reminders to clients about open document requests (POST-B-322). A firm whose own rule is off is skipped
+        #     inside the service before anything is read, so nothing goes to a client by itself until the firm switches it on.
+        _claimed_step(_begin("client_document_reminders", fid, force), "client_document_reminders", fid, firm_result,
+                      _sweep_client_document_reminders)
+
         # 8. Balance-cache audit (reporting passbook) — re-derive every client's
         #    monthly buckets from scratch and self-heal any drift, so the
         #    incrementally-maintained passbook can never silently diverge from
@@ -550,8 +557,6 @@ def run_daily_jobs(firm_id: Optional[str] = None, force: bool = False) -> dict:
         #     deliberately: it profiles the state the ten jobs above have settled.
         _claimed_step(_begin("memory_pipeline", fid, force), "memory_pipeline", fid, firm_result, _sweep_memory_pipeline)
 
-        results["firms"][fid] = firm_result
-
     _close_sweep(firm_ids)
     return results
 
@@ -624,6 +629,21 @@ def _sweep_compliance_escalations(fid: str, firm_result: dict) -> None:
         logger.error(f"Compliance escalations job failed for firm {fid}: {e}", exc_info=True)
         firm_result["compliance_escalations"] = {"error": str(e)}
         _log_run("compliance_escalations", fid, "failed", {"error": str(e)}, started_at=t0)
+
+
+def _sweep_client_document_reminders(fid: str, firm_result: dict) -> None:
+    """Step 7c of the sweep, run once `_begin` has claimed it (POST-B-322): a firm's automatic reminders to its clients about open
+    document requests. Log the run and keep the answer; a failure is the firm's step failing, never the run."""
+    t0 = _now_iso()
+    try:
+        from services.client_reminder_service import run_reminders
+        outcome = run_reminders(fid)
+        firm_result["client_document_reminders"] = outcome
+        _log_run("client_document_reminders", fid, "success", outcome, started_at=t0)
+    except Exception as e:
+        logger.error(f"Client document reminders failed for firm {fid}: {e}", exc_info=True)
+        firm_result["client_document_reminders"] = {"error": str(e)}
+        _log_run("client_document_reminders", fid, "failed", {"error": str(e)}, started_at=t0)
 
 
 def _sweep_workflow_deadlines(fid: str, firm_result: dict) -> None:

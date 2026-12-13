@@ -383,6 +383,9 @@ app.include_router(tasks.router, dependencies=_STAFF)
 # endpoints returned hardcoded, never-persisted data with zero frontend
 # callers. The real engine is workflow_builder_router (registered below).
 app.include_router(reminders.router, dependencies=_STAFF)
+# POST-B-322: a firm's automatic reminders to clients about documents it asked for, off until the firm switches them on.
+from routers import client_reminders  # noqa: E402
+app.include_router(client_reminders.router, dependencies=_STAFF)
 app.include_router(team.router, dependencies=_MFA_GUARD)
 app.include_router(accounting.router, dependencies=_STAFF)
 # Multi-Currency Phase 1 — read-only currency master + policy resolution. The

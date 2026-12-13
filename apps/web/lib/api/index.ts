@@ -479,6 +479,51 @@ export interface ClientDocumentDetails {
   financial_year?: string | null;
 }
 
+/** A firm's rule for automatic reminders to clients about open document requests (POST-B-322). OFF until `automatic_on`. */
+export interface ClientReminderRule {
+  automatic_on: boolean;
+  chase_every_days: number;
+  chase_at_most: number;
+  message: string | null;
+  updated_at: string | null;
+  saved: boolean;
+}
+
+/** One open document request and where it stands against the firm's rule; every date is the server's. */
+export interface ClientReminderStanding {
+  id: string;
+  client_id: string | null;
+  client_name?: string | null;
+  title: string | null;
+  due_date: string | null;
+  asked_on: string;
+  reminders_sent: number;
+  last_reminded_on: string | null;
+  next_due_on: string | null;
+  due_today: boolean;
+}
+
+/** One automatic reminder the rule sent, from the practice mail log. */
+export interface ClientReminderLogRow {
+  id: string;
+  request_id: string | null;
+  request_title: string | null;
+  client_id: string | null;
+  client_name: string | null;
+  to: string | null;
+  status: string | null;
+  detail: string | null;
+  sent_for_date: string | null;
+  created_at: string | null;
+}
+
+export interface ClientRemindersOverview {
+  rule: ClientReminderRule;
+  mail_enabled: boolean;
+  open_requests: ClientReminderStanding[];
+  log: ClientReminderLogRow[];
+}
+
 export interface ClientDocumentList {
   documents: ClientDocumentRow[];
   returned: number;
@@ -5791,6 +5836,14 @@ export const api = {
       request<ApiResp<{ type: ClientDocumentType }>>(`/api/client-documents/types`, { method: "POST", body: JSON.stringify({ name }) }),
     removeType: (typeId: string) =>
       request<ApiResp<{ removed: ClientDocumentType }>>(`/api/client-documents/types/${encodeURIComponent(typeId)}`, { method: "DELETE" }),
+  },
+  /** A firm's automatic reminders to clients about open document requests (POST-B-322). */
+  clientReminders: {
+    overview: () => request<ApiResp<ClientRemindersOverview>>("/api/client-reminders"),
+    saveRule: (rule: { automatic_on: boolean; chase_every_days: number; chase_at_most: number; message: string | null }) =>
+      request<ApiResp<{ firm_id: string; rule: ClientReminderRule }>>("/api/client-reminders/rule", {
+        method: "PUT", body: JSON.stringify(rule),
+      }),
   },
   /** The Tax Audit tracker (POST-B-014). The server asks the approver rule, the dates and the one-audit-per-year rule, and an
    *  audit that becomes filed closes the calendar's Tax Audit obligation; `obligation` says what became of it. */

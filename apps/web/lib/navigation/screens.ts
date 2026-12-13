@@ -225,6 +225,7 @@ export const SCREENS: Screen[] = [
   firm("/settings/journal-approval", "Journal approval", "Settings", ["manual journal", "maker checker", "approve journals"]),
   firm("/settings/multi-currency", "Multi-currency", "Settings", ["fx", "foreign currency", "as-11"]),
   firm("/settings/scheduled-reports", "Scheduled reports", "Settings", ["email reports", "subscriptions"]),
+  firm("/settings/client-reminders", "Client reminders", "Settings", ["document reminders", "chase documents", "automatic emails"]),
   firm("/settings/security", "Security", "Settings", ["2fa", "sessions", "password policy"]),
   firm("/settings/statutory-values", "Statutory values", "Settings", ["rates", "limits", "pt slabs"]),
   firm("/settings/treaty-rates", "DTAA treaty rates", "Settings", ["dtaa", "treaty", "90(2)", "trc"]),

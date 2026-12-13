@@ -83,6 +83,8 @@ EVENT_TYPES: tuple[str, ...] = tuple(EVENTS)
 CLIENT_NOTICE_EVENTS: tuple[str, ...] = (
     "document_request_notice",
     "portal_message_notice",
+    # POST-B-322: an automatic reminder about an open document request, sent only by a firm's own rule once switched on.
+    "document_request_chase",
 )
 
 #: An overdue reminder repeats at most this often. Seven, because the

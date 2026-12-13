@@ -153,6 +153,11 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         says: "The HSN and SAC codes your firm bills against. You keep this list; nothing is suggested or shipped.",
       },
       {
+        href: "/settings/client-reminders",
+        label: "Client reminders",
+        says: "Remind clients by email of documents you have asked for. Off until you switch it on; every reminder sent is listed.",
+      },
+      {
         href: "/settings/scheduled-reports",
         label: "Scheduled reports",
         says: "Plan which report of which client is prepared, and when. Nothing is emailed by itself: you check the prepared report and press Send.",
