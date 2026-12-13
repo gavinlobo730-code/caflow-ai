@@ -581,6 +581,7 @@ def _through_double_star(star, name, rel, line, enclosing, sites, defined, seen,
 CALLED_ON_A_FACTORY: dict[tuple[str, str], tuple[str, str]] = {
     ("repositories/ai_copilot_repository.py", "create_conversation"): ("routers/ai_copilot_v2.py", "_repo"),
     ("repositories/workflow_repository.py", "create_template"): ("routers/workflow_builder.py", "_repo"),
+    ("repositories/workflow_repository.py", "install_starters"): ("routers/workflow_builder.py", "_repo"),
     ("repositories/workflow_repository.py", "update_template"): ("routers/workflow_builder.py", "_repo"),
     ("repositories/workflow_repository.py", "create_schedule"): ("routers/workflow_builder.py", "_repo"),
     ("repositories/workflow_repository.py", "resolve_failure"): ("routers/workflow_builder.py", "_repo"),

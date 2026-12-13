@@ -104,7 +104,7 @@ BUDGET: dict[str, int] = {
     "/api/payments": 1,
     # /api/banking 8 -> 6 on 18-10-2026 (POST-A-117): the saved statement layouts are listed beside the statement import, with
     # the Forget that deletes one, so both halves of `/statements/column-mappings` have a screen.
-    "/api/workflows": 13, "/api/year-end": 11, "/api/banking": 6,
+    "/api/workflows": 9, "/api/year-end": 11, "/api/banking": 6,
     # /api/copilot 8 -> 6 on 01-10-2026 (ai-10): `POST /actions` and `GET
     # /summaries` were DELETED, not wired — the first marked a row `executed`
     # having executed nothing, the second filtered an in-memory fixture list.
@@ -367,7 +367,9 @@ NOT_REACHED_BY_A_SCREEN: dict[tuple[str, str], str] = {
 # from the token, the shape the engagement letter's page already has.
 # 183 stays 183 on 13-12-2026 (POST-A-201): `/api/public` 4 -> 6, the proposal page posts accept and decline the same way, and
 # `/api/lifecycle` 4 -> 2, the proposal routes the pipeline's panel now calls.
-TOTAL_BUDGET = 183
+# 183 -> 179 on 13-12-2026 (POST-A-200): `/api/workflows` 13 -> 9, the workflow builder now calls the template, schedule
+# and failure routes it was built to call.
+TOTAL_BUDGET = 179
 
 
 # ---------------------------------------------------------------------------

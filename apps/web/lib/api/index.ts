@@ -7957,6 +7957,11 @@ export const api = {
       request(`/api/workflows/templates/${id}/toggle`, { method: "POST" }),
     triggerTemplate: (id: string, body?: unknown) =>
       request(`/api/workflows/templates/${id}/trigger`, { method: "POST", body: JSON.stringify(body || {}) }),
+    // POST-A-200: what the builder may offer, the six starters, archive and restore.
+    builderOptions: () => request("/api/workflows/builder-options"),
+    installStarters: () => request("/api/workflows/starters/install", { method: "POST" }),
+    archiveTemplate: (id: string) => request(`/api/workflows/templates/${id}/archive`, { method: "POST" }),
+    restoreTemplate: (id: string) => request(`/api/workflows/templates/${id}/restore`, { method: "POST" }),
     listInstances: (params?: Record<string, string>) =>
       request(`/api/workflows/instances${params ? "?" + new URLSearchParams(params) : ""}`),
     getInstance: (id: string) => request(`/api/workflows/instances/${id}`),

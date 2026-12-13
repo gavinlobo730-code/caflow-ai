@@ -104,9 +104,14 @@ class WorkflowRepository(BaseRepository):
         search: Optional[str] = None,
         limit: int = 50,
         offset: int = 0,
+        include_archived: bool = False,
     ) -> list[dict]:
+        """The firm's templates (and the system ones). An ARCHIVED template (migration 481) is left out unless asked for: it
+        is hidden from the list, never fires and never starts by hand (POST-A-200)."""
         if _USE_MOCK:
             templates = [t for t in MOCK_TEMPLATES if t["firm_id"] in (firm_id, "system")]
+            if not include_archived:
+                templates = [t for t in templates if not t.get("archived_at")]
             if category:
                 templates = [t for t in templates if t["category"] == category]
             if trigger_type:
@@ -132,6 +137,8 @@ class WorkflowRepository(BaseRepository):
             query = query.eq("is_active", is_active)
         if search:
             query = query.ilike("name", f"%{search}%")
+        if not include_archived:
+            query = query.is_("archived_at", "null")
         query = query.range(offset, offset + limit - 1).order("created_at", desc=True)
         result = query.execute()
         return result.data or []
@@ -159,6 +166,62 @@ class WorkflowRepository(BaseRepository):
         template = result.data
         template["steps"] = self.list_steps(template_id)
         return template
+
+    def starter_rows(self, firm_id: str) -> list[dict]:
+        """The firm's installed starter workflows (POST-A-200), archived ones included: which of the six it has, and whether
+        each is switched on. A starter's key is unique per firm (migration 481), archived or not."""
+        if _USE_MOCK:
+            return [{k: t.get(k) for k in ("id", "name", "starter_key", "is_active", "archived_at")}
+                    for t in MOCK_TEMPLATES if t.get("firm_id") == firm_id and t.get("starter_key")]
+        db = _get_db()
+        return (db.table("workflow_templates").select("id, name, starter_key, is_active, archived_at")
+                .eq("firm_id", firm_id).not_.is_("starter_key", "null").execute().data) or []
+
+    def install_starters(self, firm_id: str, starters: list[tuple[dict, list[dict]]],
+                         user_id: Optional[str] = None) -> list[dict]:
+        """Install each starter the firm does not have yet, paused, with its steps; answer the ones installed now.
+
+        A second press installs nothing, and a second tab pressing at the same moment is refused by the unique key
+        (firm, starter) and skipped here, so a firm never holds a starter twice. Each template goes in with its steps the
+        way any saved template does, so a step that fails to store takes its template back out."""
+        from core.db_errors import error_code
+        have = {row.get("starter_key") for row in self.starter_rows(firm_id)}
+        installed: list[dict] = []
+        for template, steps in starters:
+            if template.get("starter_key") in have:
+                continue
+            try:
+                installed.append(self.create_template(firm_id, {**template, "steps": steps}, user_id))
+            except Exception as exc:
+                if error_code(exc) == "23505":
+                    continue
+                raise
+        return installed
+
+    def set_archived(self, firm_id: str, template_id: str, archived: bool,
+                     user_id: Optional[str] = None) -> Optional[dict]:
+        """Archive a template (hidden, paused, never started) or restore it (shown again, still paused). Archiving keeps
+        every run on record, which a delete would not (POST-A-200, migration 481)."""
+        stamp = _now()
+        if _USE_MOCK:
+            changes: dict[str, Any] = ({"archived_at": stamp, "is_active": False, "updated_by": user_id, "updated_at": stamp}
+                                       if archived else {"archived_at": None, "updated_by": user_id, "updated_at": stamp})
+            for t in MOCK_TEMPLATES:
+                if t["id"] == template_id and t["firm_id"] == firm_id:
+                    t.update(changes)
+                    return t
+            return None
+        db = _write_db()
+        # Each shape is written literally at the call, so the schema check can read every column it names.
+        if archived:
+            result = (db.table("workflow_templates")
+                      .update({"archived_at": stamp, "is_active": False, "updated_by": user_id, "updated_at": stamp})
+                      .eq("id", template_id).eq("firm_id", firm_id).execute())
+        else:
+            result = (db.table("workflow_templates")
+                      .update({"archived_at": None, "updated_by": user_id, "updated_at": stamp})
+                      .eq("id", template_id).eq("firm_id", firm_id).execute())
+        return (result.data or [None])[0]
 
     def create_template(self, firm_id: str, data: dict, user_id: Optional[str] = None) -> dict:
         if _USE_MOCK:

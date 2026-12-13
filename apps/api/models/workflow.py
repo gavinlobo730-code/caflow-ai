@@ -24,6 +24,9 @@ TriggerType = Literal[
     "ai_risk_detected", "ai_opportunity_detected",
     # Schedule (synthetic trigger for schedule-based workflows)
     "scheduled",
+    # The three the workflow builder offers (POST-A-200): a person starts it for one client; the nightly sweep fires a
+    # compliance deadline and a stored document fires an upload (POST-A-204). services/workflow_starters.LIVE_TRIGGERS.
+    "manual", "compliance_deadline", "document_uploaded",
 ]
 
 StepType = Literal["trigger", "condition", "action", "approval", "delay", "branch"]
