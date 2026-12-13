@@ -8,10 +8,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gatedBy, gatePair, innerPair, routePair } from "./buttonGates.ts";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const WEB = join(import.meta.dirname, "..");
 const API = join(WEB, "..", "api");
-const read = (...p: string[]) => readFileSync(join(...p), "utf8");
+// The GST screen is five files since POST-A-133 (three tabs load when opened); a rule about it reads all five.
+const read = (...p: string[]) => (join(...p) === join(WEB, "components", "gst", "GstWorkspace.tsx") ? gstWorkspaceSource(WEB) : readFileSync(join(...p), "utf8"));
 const router = (name: string) => read(API, "routers", name);
 
 type Row = { what: string; file: string[]; anchor: string; gate: string; nth?: number; server: () => string };

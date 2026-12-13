@@ -13,12 +13,14 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 const PAGE = path.join("components", "gst", "GstWorkspace.tsx");
 
 function code(rel: string): string {
-  return fs.readFileSync(path.join(WEB, rel), "utf8")
+  // The GST screen is five files since POST-A-133; a rule about it reads all five.
+  return (rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : fs.readFileSync(path.join(WEB, rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/^\s*\/\/.*$/gm, " ");
 }

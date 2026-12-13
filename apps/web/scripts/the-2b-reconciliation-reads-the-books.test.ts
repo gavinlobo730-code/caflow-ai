@@ -15,6 +15,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const ROOT = path.join(import.meta.dirname, "..");
 const GST_TAB = "components/gst/GstWorkspace.tsx";
@@ -23,7 +24,8 @@ const PURCHASES = "app/clients/[id]/purchases/page.tsx";
 const OLD_SCREEN = "app/gst/reconciliation/page.tsx";
 
 function code(rel: string): string {
-  return fs.readFileSync(path.join(ROOT, rel), "utf8")
+  // The GST screen is five files since POST-A-133; a rule about it reads all five.
+  return (rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(ROOT) : fs.readFileSync(path.join(ROOT, rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
 }

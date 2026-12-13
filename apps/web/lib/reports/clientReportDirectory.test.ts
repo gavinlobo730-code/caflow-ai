@@ -209,7 +209,9 @@ test("a GST return read in Reports is the GST screen's own tab, read only, with 
   assert.match(view, /<GstReadOnly\.Provider value=\{true\}>/, "the tabs are not drawn read only");
   for (const tab of ["GSTR1Tab", "GSTR3BTab", "GSTR9Tab", "FilingHistoryTab"]) assert.match(view, new RegExp(`<${tab} clientId=\\{clientId\\} />`));
   assert.match(view, /href=\{`\/clients\/\$\{clientId\}\/compliance\/gst\?tab=\$\{worked\.tab\}`\}/, "no link to where it is worked");
-  const ws = fs.readFileSync(path.join(web, "components/gst/GstWorkspace.tsx"), "utf8");
+  // The GST screen is five files since POST-A-133 (its GSTR-9 tab among the three it loads when opened); the rule reads all five.
+  const { gstWorkspaceSource } = await import("../../scripts/gstWorkspaceFiles.ts");
+  const ws = gstWorkspaceSource(web);
   // Read only means every may-do answer is no, and the "not shown to you" sentences are not said.
   assert.equal((ws.match(/const canDo = \(resource: string, action: string\) => !readOnly && canPermission\(resource, action\);/g) ?? []).length, 3);
   assert.equal((ws.match(/const permissionsRead = permissionsResolved && !readOnly;/g) ?? []).length, 3);

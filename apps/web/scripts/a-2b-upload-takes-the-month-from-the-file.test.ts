@@ -23,11 +23,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
-const PAGE = stripComments(fs.readFileSync(
-  path.join(WEB, "components/gst/GstWorkspace.tsx"), "utf8"));
+const PAGE = stripComments(gstWorkspaceSource(WEB));
 
 /** The GSTR-2B tab's own source — from its function to the next top-level one. */
 function tab(): string {

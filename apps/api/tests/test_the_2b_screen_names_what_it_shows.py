@@ -27,7 +27,8 @@ from domain.gst.itc_matching import BookBill, PortalDocument, defaulters, reconc
 API_ROOT = Path(__file__).resolve().parents[1]
 WEB = API_ROOT.parent / "web"
 BUCKETS = WEB / "lib" / "gst" / "recon2bBuckets.ts"
-PAGE = WEB / "components" / "gst" / "GstWorkspace.tsx"
+# The 2B reconciliation tab is in a file of its own since POST-A-133 (loaded when the tab is opened).
+PAGE = WEB / "components" / "gst" / "Gstr2bTab.tsx"
 
 GSTIN_A = "29AAAAA1111A1Z5"
 GSTIN_B = "29BBBBB2222B1Z5"

@@ -26,11 +26,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
 
 function code(rel: string): string {
-  return fs.readFileSync(path.join(WEB, rel), "utf8")
+  return (rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : fs.readFileSync(path.join(WEB, rel), "utf8"))
     .replace(/\/\*[\s\S]*?\*\//g, " ")
     .replace(/^\s*\/\/.*$/gm, " ");
 }

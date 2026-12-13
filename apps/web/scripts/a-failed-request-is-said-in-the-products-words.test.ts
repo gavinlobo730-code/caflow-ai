@@ -22,6 +22,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const WEB = path.join(import.meta.dirname, "..");
 const HELPER = "lib/api/failureSentence.ts";
@@ -64,7 +65,8 @@ const CONVERTED_IN_410 = [
 ];
 
 function read(rel: string): string {
-  return fs.readFileSync(path.join(WEB, rel), "utf8");
+  // The GST screen is five files since POST-A-133 (three tabs load when opened); a rule about it reads all five.
+  return rel === "components/gst/GstWorkspace.tsx" ? gstWorkspaceSource(WEB) : fs.readFileSync(path.join(WEB, rel), "utf8");
 }
 
 function parse(rel: string, src: string): ts.SourceFile {
