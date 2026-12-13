@@ -444,7 +444,10 @@ UNFIXED: dict[str, str] = {}
 # or withdraw a request; every column a step writes is named in the same module's select lists and insert payload.
 # 484 (13-12-2026, POST-A-203): one more, a document's details edit (routers/client_documents.update_document_details), which
 # writes only the fields the request sent (name, folder, type, year) to every live version; each is named in the module's model.
-MAX_UNREADABLE = 484
+# 485 (13-12-2026, POST-B-082): one more, the client AI's overdue-obligation lookup (services/ai_book_lookups), which filters
+# `or_(overdue_filter(today))`: the shared predicate every reader uses to say overdue (an obligation is overdue by its date, and
+# one function says so), so no literal or_ string exists to read; its select list beside it names the columns.
+MAX_UNREADABLE = 485
 
 
 def _psql(dsn: str, sql: str) -> subprocess.CompletedProcess:

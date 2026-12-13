@@ -26,7 +26,10 @@ import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
  */
 
 interface Conv { id: string; title: string; last_message_at?: string | null }
-interface Turn { role: "user" | "assistant"; content: string }
+/** What the server read from the books for a question (POST-B-082): shown under the reply, so the person sees what it was given. */
+interface FactLine { label: string; amount_paise: number | null; note?: string | null }
+interface Fact { key: string; title: string; lines: FactLine[]; unread?: string | null }
+interface Turn { role: "user" | "assistant"; content: string; facts?: Fact[]; withheld?: boolean }
 interface Figures { revenue: number | null; net: number | null; assets: number | null; failed: boolean }
 
 const failure = (e: unknown, fallback: string) => (e instanceof Error && e.message ? e.message : fallback);
@@ -117,10 +120,10 @@ export function ClientAiChat({ clientId, initialQuestion }: {
     setInput("");
     try {
       const res = (await api.assistant.ask({ question, client_id: clientId, ...(active ? { conversation_id: active } : {}) })) as
-        { success?: boolean; data?: { answer?: string; conversation_id?: string } | null; error?: string | null };
+        { success?: boolean; data?: { answer?: string; conversation_id?: string; facts?: Fact[]; withheld?: boolean } | null; error?: string | null };
       const answer = res.success && typeof res.data?.answer === "string" ? res.data.answer : "";
       if (!answer) throw new Error(res.error || "The AI did not answer.");
-      const reply: Turn = { role: "assistant", content: answer };
+      const reply: Turn = { role: "assistant", content: answer, facts: arrayOrEmpty<Fact>(res.data?.facts), withheld: Boolean(res.data?.withheld) };
       setTurns((t) => [...t, reply]);
       const kept = res.data?.conversation_id;
       if (kept && kept !== active) setActive(kept);
@@ -207,6 +210,7 @@ export function ClientAiChat({ clientId, initialQuestion }: {
               {t.role === "assistant" && <AiAvatar />}
               <div className={`max-w-[85%] ${t.role === "user" ? BUBBLE_USER : BUBBLE_AI}`}>
                 {t.role === "assistant" ? <ReplyText text={t.content} /> : <span className="whitespace-pre-wrap">{t.content}</span>}
+                {t.role === "assistant" && (t.facts ?? []).length > 0 && <BooksRead facts={t.facts ?? []} withheld={Boolean(t.withheld)} />}
               </div>
             </div>
           ))}
@@ -219,7 +223,10 @@ export function ClientAiChat({ clientId, initialQuestion }: {
             label="Your question about this client" placeholder="Ask about this client…" />
           <AiDisclosure surface="assistant" compact className="mt-2" details={
             <>Sent with your question: this client&apos;s outstanding work in each module and the books&apos; totals for the year to
-            date. No client name, document, ledger line, employee record, GSTIN or PAN is sent.</>} />
+            date. Where the firm&apos;s AI reads the books (switched on for the demo firm only until the privacy reading is in), the
+            figures read for a question go too: GST, receivable, payable and TDS amounts, the largest open invoices and bills by
+            number, and overdue returns, all listed under the reply. No client or party name, document file, ledger line, employee
+            record, GSTIN or PAN is sent.</>} />
         </div>
       </section>
 
@@ -236,6 +243,30 @@ export function ClientAiChat({ clientId, initialQuestion }: {
           </dl>
         )}
       </aside>
+    </div>
+  );
+}
+
+/** The figures the server read from the books for this question (POST-B-082), as it read them. */
+function BooksRead({ facts, withheld }: { facts: Fact[]; withheld: boolean }) {
+  return (
+    <div className={`mt-3 rounded-lg border px-3 py-2 text-xs ${withheld ? "border-state-attention-border bg-state-attention-surface" : "border-ps-border bg-white"}`}
+      data-books-read="">
+      <p className="font-semibold text-ps-body">Read from the books for this question</p>
+      {facts.map((f) => (
+        <div key={f.key} className="mt-2">
+          <p className="font-medium text-ps-label">{f.title}</p>
+          {f.unread && <p className="text-ps-hint">{f.unread}</p>}
+          <ul className="mt-1 space-y-0.5">
+            {(f.lines ?? []).map((l, i) => (
+              <li key={i} className="flex flex-wrap justify-between gap-x-3 text-ps-body">
+                <span className="min-w-0">{l.label}{l.note && l.note !== "none" ? ` (${l.note})` : ""}</span>
+                {l.amount_paise !== null && <span className="tabular-nums">{formatPaise(l.amount_paise)}</span>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </div>
   );
 }

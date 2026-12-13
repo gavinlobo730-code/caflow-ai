@@ -368,6 +368,22 @@ def _books_brief(client_id: str, current_user: dict) -> str:
     return build_books_brief(fy, start, end, pl, bs)
 
 
+def _book_facts(question: str, client_id: str, current_user: dict) -> list:
+    """The lookups the question points to, run for this client, or [] where the firm's AI does not read the books yet or the
+    question names nothing in them (POST-B-082, `services/ai_book_lookups`). The client was asserted by the caller."""
+    from core import db_provider
+    from core.ist_clock import ist_today
+    from services import ai_book_lookups as book_lookups
+
+    firm_id = current_user.get("firm_id")
+    if not book_lookups.enabled_for(firm_id):
+        return []
+    keys = book_lookups.chosen(question)
+    if not keys:
+        return []
+    return book_lookups.run(keys, firm_id, client_id, db_provider.service_db_or_none(), ist_today())
+
+
 def _client_chat(current_user: dict, client_id: str, conversation_id: Optional[str]) -> tuple[Optional[str], list[dict]]:
     """The person's own chat about this client: (its id, its earlier turns), or (None, []) for a new one, which is started
     only once the model has answered so a failed call leaves no empty chat behind. A chat that is not theirs, not this
@@ -432,6 +448,7 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
             "not set."))
 
     messages = [{"role": "system", "content": build_system_prompt()}]
+    facts: list = []
 
     # When the question NAMES a date, pin the Act-transition rule to it so the
     # answer carries both numberings for an event on or after 01-04-2026. A
@@ -458,6 +475,11 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
             messages.append({"role": "system", "content": brief})
         # The books' own totals for the year to date, so "what is the profit?" has an answer (POST-A-677).
         messages.append({"role": "system", "content": _books_brief(request.client_id, current_user)})
+        # What the question points to in the books, read by the server, never asked for by the model (POST-B-082).
+        facts = _book_facts(request.question, request.client_id, current_user)
+        if facts:
+            from services import ai_book_lookups as book_lookups
+            messages.append({"role": "system", "content": book_lookups.as_prompt(facts)})
         # Inside a client the chat is kept on the server, the person's own; its earlier turns come from there.
         conversation_id, history = _client_chat(current_user, request.client_id, request.conversation_id)
         messages += history
@@ -486,6 +508,16 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
     # is a claim nobody checked. Only a source the product supplies is shown; this route supplies none.
     answer, _model_citation = split_source(full_answer)
 
+    # A reply to a question about the books may state only the figures the books gave (POST-B-082): one that names another
+    # rupee amount is withheld, and the figures read are shown instead.
+    withheld = False
+    if facts:
+        from services import ai_book_lookups as book_lookups
+        stray = book_lookups.ungrounded(answer, facts, [m["content"] for m in messages if m["role"] == "system"])
+        if stray:
+            logger.warning("assistant: a reply named %d figure(s) not read from the books, withheld", len(stray))
+            answer, withheld = book_lookups.WITHHELD, True
+
     if not request.client_id:
         return api_response(True, {"answer": answer})
     # Both turns are kept once the model has answered, so a failed call leaves no question without its reply and no empty
@@ -497,4 +529,5 @@ async def assistant(request: AssistantRequest, current_user: dict = Depends(rbac
             {"context_type": "client", "context_id": request.client_id})["id"]
     ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "user", request.question)
     ai_copilot_repo.add_message(current_user["firm_id"], conversation_id, "assistant", answer)
-    return api_response(True, {"answer": answer, "conversation_id": conversation_id})
+    return api_response(True, {"answer": answer, "conversation_id": conversation_id,
+                               "facts": [f.as_dict() for f in facts], "withheld": withheld})
