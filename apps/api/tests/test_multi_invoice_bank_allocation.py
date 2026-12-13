@@ -471,7 +471,7 @@ def test_multi_bill_foreign_payment_settles_two_bills_with_realized_fx(monkeypat
     # AP is credit-normal, so account_balance (debit - credit) reads negative.
     bill1 = _usd_bill(pb, vend["id"], 80.0, 100000, "USB-1")
     bill2 = _usd_bill(pb, vend["id"], 80.0, 100000, "USB-2")
-    assert account_balance(db, coa_id(db, FIRM, "ap")) == -16_000_000
+    assert account_balance(db, coa_id(db, FIRM, "ap", "CLI2")) == -16_000_000
 
     # Pay both bills in full, $2,000 total, at a WORSE rate (83) -> a realized loss.
     payment = pps.create_payment_core(FIRM, {
@@ -485,9 +485,9 @@ def test_multi_bill_foreign_payment_settles_two_bills_with_realized_fx(monkeypat
 
     # Both bills relieved EXACTLY at their booked rate (₹160,000 total), not the
     # cash rate — the extra ₹6,000 paid is a realized FX LOSS, not extra AP relief.
-    assert account_balance(db, coa_id(db, FIRM, "ap")) == 0
-    assert account_balance(db, coa_id(db, FIRM, "bank")) == -16_600_000   # cash paid at R1
-    assert account_balance(db, coa_id(db, FIRM, "fx_realized")) == 600_000  # debit = loss
+    assert account_balance(db, coa_id(db, FIRM, "ap", "CLI2")) == 0
+    assert account_balance(db, coa_id(db, FIRM, "bank", "CLI2")) == -16_600_000   # cash paid at R1
+    assert account_balance(db, coa_id(db, FIRM, "fx_realized", "CLI2")) == 600_000  # debit = loss
     b1 = db.table("purchase_bills").select("*").eq("id", bill1["id"]).execute().data[0]
     b2 = db.table("purchase_bills").select("*").eq("id", bill2["id"]).execute().data[0]
     assert b1["status"] == "paid" and b2["status"] == "paid"

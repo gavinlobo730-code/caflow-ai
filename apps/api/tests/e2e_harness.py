@@ -1537,10 +1537,12 @@ def account_balance(db: FakeDB, account_id: str) -> int:
     )
 
 
-def coa_id(db: FakeDB, firm_id: str, system_key: str) -> Optional[str]:
-    """Look up a seeded COA account id by system_account_key (for balance asserts)."""
+def coa_id(db: FakeDB, firm_id: str, system_key: str, client_id: Optional[str] = None) -> Optional[str]:
+    """Look up a seeded COA account id by system_account_key (for balance asserts). With `client_id`, the account of that client's own
+    chart: since migration 827 the posting kernel asks the key within the client's chart, so in a firm with two seeded clients the
+    first match firm-wide is the OTHER client's account."""
     for r in db.rows("chart_of_accounts"):
-        if r.get("firm_id") == firm_id and r.get("system_account_key") == system_key:
+        if r.get("firm_id") == firm_id and r.get("system_account_key") == system_key and (client_id is None or r.get("client_id") == client_id):
             return r["id"]
     return None
 
