@@ -2262,6 +2262,26 @@ def cancel_purchase_bill(
         raise HTTPException(status_code=document_failure_status(e), detail=document_failure_detail(e, action="cancel the purchase bill")) from e
 
 
+def _own_document_path(path: object, firm_id: str, client_id: str) -> Optional[str]:
+    """A stored file's path if it is in this firm's and client's own folder, else None."""
+    p = str(path or "")
+    return p if firm_id and client_id and p.startswith(f"{firm_id}/{client_id}/") and ".." not in p else None
+
+
+def _chosen_vendor(firm_id: str, client_id: str, vendor_id: str) -> Optional[str]:
+    """The vendor a person chose for an extracted bill, if it is this client's (POST-B-083), else None. Firm- and client-scoped:
+    a vendor of another client carries the wrong TDS section, PAN and state code."""
+    if _USE_MOCK:
+        from routers.vendors import MOCK_VENDORS
+        return next((v["id"] for v in MOCK_VENDORS if v.get("id") == vendor_id
+                     and v.get("client_id") in (None, client_id)), None)
+    from core.supabase_client import get_supabase
+    rows = (get_supabase().table("vendors").select("id")
+            .eq("firm_id", firm_id).eq("client_id", client_id).eq("id", vendor_id)
+            .limit(1).execute().data) or []
+    return rows[0]["id"] if rows else None
+
+
 def _match_extracted_vendor(db, firm_id: str, client_id: str, extracted: dict):
     """The vendor an extracted invoice names, by GSTIN and then by name.
 
@@ -2409,7 +2429,12 @@ def create_bill_from_document(
             except ValueError as exc:
                 raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-        if _USE_MOCK:
+        if data.vendor_id:
+            # A supplier a person chose in the review queue (POST-B-083): it must be one of this client's vendors.
+            vendor_id = _chosen_vendor(firm_id or "", client_id, data.vendor_id)
+            if not vendor_id:
+                raise HTTPException(status_code=422, detail="That supplier is not one of this client's vendors.")
+        elif _USE_MOCK:
             from routers.vendors import MOCK_VENDORS
             gstin = (extracted_data.get("gstin")
                      or extracted_data.get("vendor_gstin") or "").strip()
@@ -2447,6 +2472,9 @@ def create_bill_from_document(
             "lines":              lines,
             "is_ai_extracted":    True,
             "ai_extraction_data": extracted_data,
+            # The stored original, where the reading came from a file kept in this client's own folder (POST-B-083); a path
+            # outside it is not attached.
+            "document_url":       _own_document_path(extracted_data.get("document_url"), firm_id or "", client_id),
         }, current_user)
 
         # Separate audit event for document_extraction — tracks AI extraction

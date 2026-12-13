@@ -216,6 +216,9 @@ NOT_FOR_THE_API = {
     # privileged client naming the firm, and the routes decide who sees which (a Partner every one, a member their own);
     # `authenticated`, `anon` and PUBLIC hold no privilege and no policy exists.
     "team_appraisals",
+    # Migration 831 (POST-B-083): the batch bill upload queue, one row per uploaded file. `services/bill_upload_service` reads and writes it through the privileged client naming the firm, and
+    # `authenticated`, `anon` and PUBLIC hold no privilege; its policies are defence in depth.
+    "bill_upload_items",
     # Migration 771 (POST-A-485, POST-A-497): a sign-up link as the server holds it (the hash of its secret and the firm and person names
     # typed on the form), one row per address and no firm, because the person has not signed up yet. `services/signup_link_service`
     # reads and writes it through the privileged client alone (`repositories/signup_link_repository`); `authenticated`, `anon` and
