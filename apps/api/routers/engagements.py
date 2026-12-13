@@ -9,6 +9,7 @@ from repositories.client_repository import client_repo
 from models.fy import OptionalFYLabel
 from core import db_provider
 from services import named_row_ownership
+from services.audit_service import audited
 from models.iso_date import IsoDate, OptionalIsoDate, PatchIsoDate
 
 router = APIRouter(prefix="/api/engagements", tags=["engagements"])
@@ -112,6 +113,21 @@ def list_engagements(
     )
     engagements = filter_by_client(current_user, engagements)  # M2/M5: assignment scope
     return api_response(True, {"engagements": engagements, "total": len(engagements)})
+
+
+@router.get("/budgets")
+def list_engagement_budgets(
+    client_id: Optional[str] = None,
+    current_user: dict = Depends(rbac("billing", "read")),
+):
+    """Every engagement the caller can see with its budget, what of it is used and whether it has reached its alert level
+    (domain/practice/engagement_budget.py). Use is worked out from the time entries on this read, never stored."""
+    if client_id:
+        assert_client_access(current_user, client_id)
+    engagements = filter_by_client(current_user, engagement_repo.find_all(firm_id=current_user.get("firm_id"), client_id=client_id))
+    from services import engagement_budget_service
+    rows = engagement_budget_service.burns(current_user["firm_id"], engagements)
+    return api_response(True, {"budgets": rows, "total": len(rows)})
 
 
 @router.get("/{engagement_id}")
@@ -218,6 +234,29 @@ def set_engagement_billable_rate(
     from services import time_rates_service
     result = time_rates_service.set_engagement_rate(
         current_user["firm_id"], engagement["id"], body.billable_rate_paise)
+    return api_response(True, result)
+
+
+class EngagementBudgetIn(BaseModel):
+    """POST-B-325. Each part is optional and None CLEARS it (its own door for the reason the billable rate has one: PATCH drops
+    every null). Hours are sent as minutes and the fee in paise, both whole."""
+    budget_minutes: Optional[int] = None
+    budget_fee_paise: Optional[int] = None
+    budget_alert_percent: Optional[int] = None
+
+
+@router.put("/{engagement_id}/budget")
+@audited("engagement", "set_budget")
+def set_engagement_budget(
+    engagement_id: str,
+    body: EngagementBudgetIn,
+    current_user: dict = Depends(rbac("billing", "write")),
+):
+    """Set or clear an engagement's hour budget, fee budget and alert level (POST-B-325)."""
+    engagement = _assert_engagement_scope(current_user, engagement_repo.find_by_id(engagement_id))
+    from services import engagement_budget_service
+    result = engagement_budget_service.set_budget(
+        current_user["firm_id"], engagement["id"], body.budget_minutes, body.budget_fee_paise, body.budget_alert_percent)
     return api_response(True, result)
 
 
