@@ -79,7 +79,7 @@ const ALLOWED: Record<string, string> = {
   // due 31 December following the financial year" is the rule §44 states, in a
   // CA-review notice that explains why filing early shuts the correction window.
   // The dates the screen ACTS on come from the engine.
-  "components/gst/GstWorkspace.tsx": "a §44 citation in a review notice, not a computed deadline",
+  "components/gst/Gstr9Tab.tsx": "a §44 citation in a review notice, not a computed deadline (the GSTR-9 tab, in its own file since POST-A-133)",
 
   // `app/calendar/page.tsx` LEFT THIS LIST on 01-10-2026 (practice_management-17).
   // It built FOURTEEN deadlines from browser literals — GSTR-1, GSTR-3B, GSTR-9,

@@ -20,9 +20,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const page = readFileSync(resolve(WEB, "components/gst/GstWorkspace.tsx"), "utf8");
+const page = gstWorkspaceSource(WEB);
 
 /** The source of one top-level function component, from its `function Name(` to the next top-level `function `. */
 function component(name: string): string {

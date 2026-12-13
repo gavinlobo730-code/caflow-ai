@@ -20,12 +20,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripComments } from "./stripComments.ts";
+import { gstWorkspaceSource } from "./gstWorkspaceFiles.ts";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WEB = path.join(__dirname, "..");
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
-const PAGE = read("components/gst/GstWorkspace.tsx");
+const PAGE = stripComments(gstWorkspaceSource(WEB));
 const PROBABLE = read("components/gst/Probable2BMatches.tsx");
 
 function tab(): string {
