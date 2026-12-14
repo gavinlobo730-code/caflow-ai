@@ -37,7 +37,6 @@ IDs `POST-B-NNN` are stable: never renumber; add new items at the next free numb
 
 ## GST returns
 
-- **POST-B-109** · `gst-returns` · low · weeks · decided · waits on owner — **RCM documents: month-end self-invoice, cancelled registration, UQC gaps.** WAITING ON (sorted 30-11-2026; the build is decided): the statutory text on the self-invoice, a CGST Rules text later than June 2021 (weekend list, row 11). DECIDED 30-11-2026 under the owner's standing rule of that day (a feature the law requires is built, and Claude approves it without asking; the rule it rests on is read from the primary text first): build. domain/gst/rcm_documents.py (PUR-19, migration 388) records three refusals rather than guesses: no consolidated month-end self-invoice ([S], tied to the withdrawn Notification 8/2017-CT(R), so it needs a statutory reading first); a cancelled supplier registration is not modelled; and Rule 46(h)'s UQC is absent because purchase_bill_lines has no unit column. Whether s.9(4) applies stays the bill's own is_reverse_charge flag, the CA's answer. DECISION QUESTION: does any client need any of the three? Recommendation: reopen only with a client need. — _Sources:_ CLAUDE.md lines 1388-1395 (PUR-19); docs/audits/findings-status.json PUR-19 — _Refs:_ PUR-19
 
 ## GST e-invoice and e-way bill
 
