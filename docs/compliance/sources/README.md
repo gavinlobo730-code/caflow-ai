@@ -20,6 +20,11 @@ against.
 
 ## What is here, and what it settled
 
+### `icai/` — ICAI publications, cited and not reproduced
+The Compendium of Accounting Standards (as on 1 July 2019) and the Guidance Note on Tax Audit (Revised 2023), downloaded by Claude
+from ICAI's file server on 14-12-2026 (IST). They are ICAI's copyright and this repository is public, so `icai/README.md` records
+each one's address, SHA-256 and size and the paragraphs read, and not the text.
+
 ### `accounting-standards/` — India Code
 Fetched by Claude on **06-12-2026** (IST) from India Code (`indiacode.gov.in`): the Companies (Accounting Standards) Rules,
 2021, G.S.R. 432(E) of 23-06-2021, as the Gazette PDF attached to the Rules' record (585 pages), extracted to text with
