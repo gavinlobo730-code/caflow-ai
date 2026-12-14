@@ -15,3 +15,7 @@ dd6b8dc0336d89f8a244848df186b2a560cbfb42dcaadd214f29927f7369c5c5    212710  04-2
 1ffd501571369f6120f0705f4882e02ad7de9300bc76d0ea6f21ca48fd577200    92338  08-2026-central-tax.txt  (from b0cef674-notfctn_08_centraltax.pdf)
 5e436ec764873c7fbf394367e3ca03328b6ae9fde93c11123fd8bbff3e65efc8    313912  corrigendum-05-2026-central-tax-2026-11-18.txt  (from 0089b385-corri-noti-centraltax5-19112026.pdf)
 59ec18cf255e1adeaac315cfd959794c55cd2a6cfdd64271a8564bd88284d24b    121560  corrigendum-05-2026-central-tax-2026-11-25.txt  (from 1294c322-corri-noti-centraltax5-25112026.pdf)
+17527ea76fc0302c6398fbbd0c37eaa6ad42b254512b89c9b8948a22bac1364f    139652  17-2017-central-tax-rate.txt  (from 3f433137-download_7.pdf)
+79fc2fb7d31b537adbf4e15601ef0f38408f80ede78104e9884c6fad279a9769    138513  23-2017-central-tax-rate.txt  (from 6c04f346-download_8.pdf)
+93dbadd37e1459ec7fc3e55241ba6c3801a84e8712eaeac3156e0847b82a5290    123055  17-2021-central-tax-rate.txt  (from c2c66ab7-download_9.pdf)
+eb330e3a6b91ad96f65aaefb65698a18cbe284ce17c4fcfd0f3f8bcddb6cf01c    364174  14-2022-central-tax.txt  (from 6a797a80-14_2022_CT_Eng.pdf)
