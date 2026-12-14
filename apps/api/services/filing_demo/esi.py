@@ -29,6 +29,7 @@ HONESTY ABOUT THE SPLIT
     computes the exact shares from each IP's wages.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from services.filing_demo import common
 from core.db_provider import privileged_for
@@ -239,7 +240,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                    "monthly flow.",
             "software_permitted": False,
             "note": "ESIC exposes no public API for contribution filing; the "
-                    "employer portal is the only channel. PracticeSync "
+                    f"employer portal is the only channel. {PRODUCT_NAME} "
                     "prepares the figures and the employer files on the "
                     "portal.",
         },
@@ -255,7 +256,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "There is no registration to wait for here. ESIC publishes no API "
         "for the monthly contribution, and the only door is the "
         "establishment's own 17-digit employer code on esic.gov.in — which "
-        "belongs to the client, not to the firm. PracticeSync already "
+        f"belongs to the client, not to the firm. {PRODUCT_NAME} already "
         "produces the contribution file from a finalised payroll run, one "
         "line per IP number, so the step is an upload rather than a screen "
         "typed from a payroll register; the run keeps an employee who "

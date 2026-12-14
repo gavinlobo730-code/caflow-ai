@@ -46,6 +46,7 @@ today. A browser assembling that from four endpoints would be deciding it.
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing in this module transmits.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
 from typing import Optional
@@ -118,7 +119,7 @@ EPF_MARK_EXITS_FIRST = (
     "Before you upload, mark on the portal the exit of everyone who has left. EPFO's own FAQs say that exits not marked in "
     "time leave members treated as active, and that this may block future filings.")
 EPF_COMPARE_WITH_THE_PORTALS_LIST = (
-    "The portal checks a return against its own record of each member, which PracticeSync cannot see, so a file that is right "
+    f"The portal checks a return against its own record of each member, which {PRODUCT_NAME} cannot see, so a file that is right "
     "by your books can still disagree with it. Download the portal's Active Member List (an Excel file with each member's UAN, "
     "date of joining, date of exit, Aadhaar status and pension flags) and compare it with this file before you upload.")
 
@@ -391,7 +392,7 @@ def epf_obligation(
     # recorded here, and the sentence says so rather than leaving a CA to think a recorded return means the dues are paid.
     warnings.append(
         "Paying is a second act. After the return is approved the portal prepares the challan, issues its TRRN when you "
-        "finalise it, and takes the payment through your bank. PracticeSync records the return here and not the payment: "
+        f"finalise it, and takes the payment through your bank. {PRODUCT_NAME} records the return here and not the payment: "
         "keep the TRRN and the receipt from View/Pay Challan.")
     if identity_gaps:
         warnings.extend(identity_gaps)

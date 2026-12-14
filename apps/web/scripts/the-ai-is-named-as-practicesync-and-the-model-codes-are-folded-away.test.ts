@@ -6,9 +6,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { asRead } from "./brandSource.ts";
 
 const WEB = join(import.meta.dirname, "..");
-const read = (...p: string[]) => readFileSync(join(WEB, ...p), "utf8");
+const read = (...p: string[]) => asRead(readFileSync(join(WEB, ...p), "utf8"));
 const STATUS = read("app", "settings", "ai", "page.tsx");
 const USAGE = read("components", "settings", "AiUsagePanel.tsx");
 

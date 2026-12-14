@@ -18,6 +18,7 @@ Table mapping:
 All amounts in paise internally; converted to rupees (2 decimal) for GSTN JSON.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
 from typing import Optional, Sequence
@@ -841,7 +842,7 @@ GAP_HSN_RATE_NOT_ACCEPTED = "hsn_rate_not_one_the_portal_takes"
 GAP_HSN_DESC_IS_THE_LINES = "hsn_description_is_the_lines_not_gstns"
 HSN_DESC_IS_THE_LINES_REASON = (
     "In Table 12's two tabs, 'Description as per HSN Code' is GSTN's own description of the code, which the portal's "
-    "tool fills from its HSN master. PracticeSync does not hold that master (the firm's HSN library is the firm's own), "
+    f"tool fills from its HSN master. {PRODUCT_NAME} does not hold that master (the firm's HSN library is the firm's own), "
     "so the description recorded on the line is given there as well as in the taxpayer's description. Check it against "
     "the portal's description of each code before filing."
 )

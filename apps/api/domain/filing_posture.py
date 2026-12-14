@@ -58,6 +58,7 @@ WHAT THE WORDING MAY AND MAY NOT CLAIM
     be "planned", with what gates it.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, asdict
 
@@ -90,20 +91,20 @@ POSTURE = FilingPosture(
     headline="Demonstration — no return is being filed",
     body=(
         "A step-by-step walk-through of the real submission sequence. No data "
-        "leaves PracticeSync, no government system is contacted, and no filing "
+        f"leaves {PRODUCT_NAME}, no government system is contacted, and no filing "
         "status changes."
     ),
     roadmap=(
-        "PracticeSync prepares the return and you submit it on the authority's "
-        "own portal. Direct submission from within PracticeSync is planned: it "
+        f"{PRODUCT_NAME} prepares the return and you submit it on the authority's "
+        f"own portal. Direct submission from within {PRODUCT_NAME} is planned: it "
         "requires authorisation from GSTN, the Income Tax Department or NIC, "
         "which those bodies grant only to registered providers."
     ),
     disclaimer=(
         "DEMONSTRATION — nothing was transmitted to any government system and "
-        "nothing has been filed. No stored status has changed. PracticeSync "
+        f"nothing has been filed. No stored status has changed. {PRODUCT_NAME} "
         "prepares this return; submission happens on the authority's own "
-        "portal. Direct submission from within PracticeSync is planned and "
+        f"portal. Direct submission from within {PRODUCT_NAME} is planned and "
         "requires a registration with the relevant authority."
     ),
 )

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { LogoIcon } from "@/components/LogoIcon";
+import { AI_NAME, PRODUCT_NAME } from "../lib/brand.ts";
 
 /**
  * The page a person sees before they are inside the product (POST-A-446).
@@ -37,9 +38,9 @@ const WIDTH = {
 } as const;
 
 /** The product's name above the card: "PracticeSync AI" on the staff pages, "PracticeSync" on the portals' (above). */
-export type FrontDoorName = "PracticeSync AI" | "PracticeSync";
+export type FrontDoorName = typeof AI_NAME | typeof PRODUCT_NAME;
 
-export function FrontDoorWordmark({ name = "PracticeSync AI", className = "" }: { name?: FrontDoorName; className?: string }) {
+export function FrontDoorWordmark({ name = AI_NAME, className = "" }: { name?: FrontDoorName; className?: string }) {
   return (
     <div className={`flex flex-col items-center gap-3 ${className}`}>
       <LogoIcon size="lg" />

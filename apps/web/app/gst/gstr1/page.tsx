@@ -55,6 +55,7 @@ import { Modal } from "@/components/ui/modal";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { PRODUCT_NAME } from "@/lib/brand";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function r(rupees: number): string {
@@ -878,7 +879,7 @@ export default function GSTR1Page() {
           </>}>
             <p className="text-sm text-ps-label">
               After uploading the JSON to <strong>gst.gov.in</strong> and receiving the ARN,
-              enter it and the date you filed it below to record the filing in PracticeSync.
+              enter it and the date you filed it below to record the filing in {PRODUCT_NAME}.
             </p>
             <div>
               <label className="block text-sm font-medium text-ps-body mb-1">

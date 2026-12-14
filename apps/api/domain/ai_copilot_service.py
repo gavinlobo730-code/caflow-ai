@@ -15,6 +15,7 @@ Uses Groq's text model (GROQ_TEXT_MODEL, through domain/ai/groq_text) with
 firm-isolated context injection.
 """
 from __future__ import annotations
+from core.brand import AI_NAME, PRODUCT_NAME
 
 import logging
 import os
@@ -131,7 +132,7 @@ def _get_workflow_repo():
 
 # ── System prompt ──────────────────────────────────────────────────────────────
 
-_SYSTEM_PROMPT_TEMPLATE = """You are PracticeSync AI — an expert assistant for Indian Chartered Accountants.
+_SYSTEM_PROMPT_TEMPLATE = f"""You are {AI_NAME} — an expert assistant for Indian Chartered Accountants.
 You have deep knowledge of:
 - Indian Income-tax Act 1961 and the Income-tax Act 2025 (in force from 01-04-2026,
   which renumbered the TDS and TCS forms and sections — see the brief below)
@@ -141,7 +142,7 @@ You have deep knowledge of:
 - SEBI regulations and FEMA provisions
 - CA firm operations: client management, compliance calendars, billing
 
-Current financial year: {fy} (1 April {fy_start} to 31 March {fy_end})
+Current financial year: {{fy}} (1 April {{fy_start}} to 31 March {{fy_end}})
 
 Rates and thresholds change with each Finance Act. State which year a rate you
 quote applies to, and if you cannot confirm it for the year being asked about,
@@ -164,7 +165,7 @@ Key compliance dates (statutory, stable across years):
 
 Rules you MUST follow:
 1. When you explain a provision of law, name its Section or Rule (e.g., "Section 50 CGST Act"). Never give a
-   section as the source of a figure from the firm's own data below: those figures come from PracticeSync
+   section as the source of a figure from the firm's own data below: those figures come from {PRODUCT_NAME}
 2. NEVER advise auto-submission to any government portal
 3. All monetary amounts in ₹ with clear denomination
 4. If uncertain, say so and recommend CA review
@@ -607,7 +608,7 @@ class AICopilotService:
                 "letter approval. Assign dedicated follow-up tasks and enable the onboarding workflow automation."
             )
         return (
-            "I'm your PracticeSync AI Copilot. I can help you with client compliance status, GST/TDS filings, "
+            f"I'm your {AI_NAME} Copilot. I can help you with client compliance status, GST/TDS filings, "
             "health scores, workflow analysis, and more. What would you like to know?"
         )
 

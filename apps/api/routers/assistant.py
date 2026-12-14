@@ -1,3 +1,4 @@
+from core.brand import PRODUCT_NAME
 import logging
 import os
 
@@ -161,8 +162,8 @@ def _tds_lines(fy: str | None = None) -> str:
 # `tests/test_system_prompts_agree_with_the_code.py` checks each against
 # `services/compliance_engine`.
 
-_PROMPT_HEAD = """You are an expert AI assistant for Indian Chartered Accountants \
-using PracticeSync. You answer on Indian taxation, GST and statutory compliance.
+_PROMPT_HEAD = f"""You are an expert AI assistant for Indian Chartered Accountants \
+using {PRODUCT_NAME}. You answer on Indian taxation, GST and statutory compliance.
 
 OUTPUT CONTRACT — follow exactly:
 Always end your answer with a final line of the form:

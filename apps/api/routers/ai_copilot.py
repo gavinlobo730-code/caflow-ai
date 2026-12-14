@@ -2,6 +2,7 @@
 AI Copilot Router — Enhanced AI assistant with firm context.
 Different from /api/assistant (simple Q&A). Serves /api/ai-copilot.
 """
+from core.brand import AI_NAME
 import os
 import logging
 from fastapi import HTTPException, APIRouter, Depends
@@ -41,10 +42,10 @@ def _said(value) -> str:
 # and the configured fallback model, classifies a refusal into the sentence a CA
 # is told, and writes the usage row — so there is one place any of that can drift.
 
-COPILOT_SYSTEM_PROMPT = """You are PracticeSync AI Copilot — an intelligent assistant for Indian Chartered Accountants.
+COPILOT_SYSTEM_PROMPT = f"""You are {AI_NAME} Copilot — an intelligent assistant for Indian Chartered Accountants.
 
 You have access to the following firm context:
-{firm_context}
+{{firm_context}}
 
 You can help with:
 - Searching and summarizing client information

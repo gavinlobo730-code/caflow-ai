@@ -1,6 +1,7 @@
+import { AI_NAME } from "@/lib/brand";
 export const metadata = {
-  title: "PracticeSync AI — Client Portal",
-  description: "Client portal powered by PracticeSync AI",
+  title: `${AI_NAME} — Client Portal`,
+  description: `Client portal powered by ${AI_NAME}`,
 };
 
 export default function PortalLayout({ children }: { children: React.ReactNode }) {

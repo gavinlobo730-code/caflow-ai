@@ -34,6 +34,11 @@ would have been a document full of "n1 crore".
 import html
 import re
 import sys
+from pathlib import Path as _Path
+
+# The product's name, held once in apps/api/core/brand.py (POST-A-508), so a document's footer and author follow a rename.
+sys.path.insert(0, str(_Path(__file__).resolve().parents[2] / "apps" / "api"))
+from core.brand import PRODUCT_NAME  # noqa: E402
 
 from reportlab.lib import colors
 from reportlab.lib.enums import TA_LEFT
@@ -382,7 +387,7 @@ def build(md_path, pdf_path, title, subtitle):
             i += 1
         flow.append(Paragraph(inline(" ".join(buf)), S["body"]))
 
-    footer = (fm.get("footer") or ["PracticeSync"])[0]
+    footer = (fm.get("footer") or [PRODUCT_NAME])[0]
 
     class Numbered(pdfcanvas.Canvas):
         """Page 'N of M' needs the total before page 1 is drawn, so buffer."""
@@ -418,7 +423,7 @@ def build(md_path, pdf_path, title, subtitle):
     doc = BaseDocTemplate(pdf_path, pagesize=A4,
                           leftMargin=22 * mm, rightMargin=23 * mm,
                           topMargin=18 * mm, bottomMargin=18 * mm,
-                          title=title, author="PracticeSync")
+                          title=title, author=PRODUCT_NAME)
     frame = Frame(doc.leftMargin, doc.bottomMargin, WIDTH,
                   A4[1] - doc.topMargin - doc.bottomMargin, id="f")
     doc.addPageTemplates([PageTemplate(id="p", frames=[frame])])
@@ -429,4 +434,4 @@ def build(md_path, pdf_path, title, subtitle):
 if __name__ == "__main__":
     build(sys.argv[1], sys.argv[2],
           "Government API access — the verified position",
-          "PracticeSync · 11 September 2026")
+          f"{PRODUCT_NAME} · 11 September 2026")

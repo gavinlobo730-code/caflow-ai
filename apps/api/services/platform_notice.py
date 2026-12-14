@@ -23,6 +23,7 @@ so a refused first request, or a purge whose own audit row failed, would have to
 27-11-2026).
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import html
 import logging
@@ -133,7 +134,7 @@ def note_visit(admin: dict, address: Optional[str]) -> None:
                 f"{_transitional_line(admin)}"
                 "<p>If this was not you, change that account's password and its authenticator straight away, and "
                 "remove it from the platform list.</p>")
-        mailed = _send_to_all(db, "PracticeSync platform: a sign-in to the administration pages", body)
+        mailed = _send_to_all(db, f"{PRODUCT_NAME} platform: a sign-in to the administration pages", body)
         db.table("platform_audit").insert({
             "action": "platform_sign_in",
             "actor_auth_user_id": admin.get("auth_user_id") or None,
@@ -159,7 +160,7 @@ def note_action(admin: dict, action: str, firm_id: str, firm_name: Optional[str]
                 f"{extra}{_transitional_line(admin)}"
                 "<p>If this was not you, sign in to the platform pages, reverse what can be reversed, and change that "
                 "account's password and authenticator.</p>")
-        mailed = _send_to_all(db, f"PracticeSync platform: {SUBJECT_WORDS[action]}", body)
+        mailed = _send_to_all(db, f"{PRODUCT_NAME} platform: {SUBJECT_WORDS[action]}", body)
         if record:
             db.table("platform_audit").insert({
                 "action": action, "target_firm_id": firm_id, "firm_name": firm_name,

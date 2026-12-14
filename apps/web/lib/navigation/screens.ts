@@ -1,3 +1,4 @@
+import { AI_NAME } from "../brand.ts";
 /**
  * Every screen in this product, named the way a CA would look for it.
  *
@@ -208,7 +209,7 @@ export const SCREENS: Screen[] = [
   firm("/executive-dashboard", "Executive dashboard", "Insights", ["partner view", "mis"]),
   firm("/reports", "Reports", "Insights", ["statements", "mis"]),
   firm("/reports/cash-flow", "Cash flow", "Insights", ["as-3", "cash flow statement"]),
-  firm("/copilot", "PracticeSync AI", "Insights", ["ai", "assistant", "copilot", "ask", "chat", "my tasks"]),
+  firm("/copilot", AI_NAME, "Insights", ["ai", "assistant", "copilot", "ask", "chat", "my tasks"]),
   firm("/memory", "Practice memory", "Insights", ["what it remembers", "ai memory", "signals"]),
 
   // ── Settings ──────────────────────────────────────────────────────────────
@@ -218,7 +219,7 @@ export const SCREENS: Screen[] = [
   firm("/settings/branding", "Branding", "Settings", ["logo", "letterhead"]),
   firm("/settings/dsc-tracker", "DSC tracker", "Settings", ["digital signature", "dsc expiry", "token"]),
   firm("/settings/email-templates", "Email templates", "Settings", ["mail wording"]),
-  firm("/settings/ai", "PracticeSync AI status", "Settings", ["ai", "assistant", "groq", "gemini", "probe", "model"]),
+  firm("/settings/ai", `${AI_NAME} status`, "Settings", ["ai", "assistant", "groq", "gemini", "probe", "model"]),
   firm("/settings/firm-hsn-library", "HSN library", "Settings", ["hsn", "sac", "rate master"]),
   firm("/settings/invoice-settings", "Invoice numbering", "Settings", ["series", "prefix", "rule 46(b)"]),
   firm("/settings/invoice-templates", "Invoice templates", "Settings", ["layout", "pdf design"]),

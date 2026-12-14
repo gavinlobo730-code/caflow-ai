@@ -43,6 +43,7 @@ import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/Fili
 import { useFilingChoices } from "@/lib/mca/useFilingChoices";
 import { chosenCompany, preselectedYear } from "@/lib/mca/filingChoices";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -620,7 +621,7 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
             <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
             <p className="text-xs text-state-attention mt-1">
-              This records already-filed ROC forms. PracticeSync does NOT auto-submit to the MCA21 portal.
+              This records already-filed ROC forms. {PRODUCT_NAME} does NOT auto-submit to the MCA21 portal.
               Verify each SRN before saving.
             </p>
           </div>
@@ -1139,7 +1140,7 @@ export default function MCAPage() {
           />
           <p className="text-3xs text-ps-hint">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
-            All filings must be submitted manually on MCA21 portal. PracticeSync does not auto-submit.
+            All filings must be submitted manually on MCA21 portal. {PRODUCT_NAME} does not auto-submit.
           </p>
         </div>
       )}
@@ -1229,7 +1230,7 @@ export default function MCAPage() {
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
                 <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
                 <p className="text-xs text-state-attention mt-1">
-                  This records an already-filed ROC form. PracticeSync does NOT auto-submit to the MCA21 portal.
+                  This records an already-filed ROC form. {PRODUCT_NAME} does NOT auto-submit to the MCA21 portal.
                   Verify the SRN before saving.
                 </p>
               </div>

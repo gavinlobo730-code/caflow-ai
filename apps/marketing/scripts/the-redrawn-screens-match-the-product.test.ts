@@ -54,6 +54,7 @@ import {
   type Source,
 } from "../components/home/screens/productWords.ts";
 import { AI_DISCLOSURES } from "../../web/lib/ai/disclosure.ts";
+import { asRead } from "../../web/scripts/brandSource.ts";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const MARKETING = path.resolve(HERE, "..");
@@ -69,7 +70,7 @@ function read(source: Source): string {
     `${FROM[source]} (FROM.${source}) is gone. The drawing was copied from it: find where the product moved it, ` +
       "re-copy the words from there and point FROM at the new file.",
   );
-  return codeOf(fs.readFileSync(file, "utf8"), file);
+  return codeOf(asRead(fs.readFileSync(file, "utf8")), file);
 }
 
 const fold = (s: string) => s.replace(/\s+/g, " ").trim();

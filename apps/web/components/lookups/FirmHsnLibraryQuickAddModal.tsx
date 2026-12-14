@@ -23,6 +23,7 @@ import { Loader2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { api, type ApiResp } from "@/lib/api";
 import { GST_RATES } from "@/lib/invoices/shared";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 export interface FirmHsnLibraryRow {
   id: string;
@@ -93,7 +94,7 @@ export function FirmHsnLibraryQuickAddModal({
   return (
     <Modal
       title="Add to your Firm HSN/SAC Library"
-      note="This adds the code to your firm's own library so it — and every future line that reuses it — comes from one place you control. PracticeSync does not check or suggest whether this is the correct classification."
+      note={`This adds the code to your firm's own library so it — and every future line that reuses it — comes from one place you control. ${PRODUCT_NAME} does not check or suggest whether this is the correct classification.`}
       onClose={onClose}
       maxWidthClass="max-w-md"
     >

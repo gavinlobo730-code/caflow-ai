@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../brand.ts";
 /**
  * What this product says about filing — the browser's FALLBACK copy.
  *
@@ -33,17 +34,17 @@ export const FILING_POSTURE: FilingPosture = {
   headline: "Demonstration — no return is being filed",
   body:
     "A step-by-step walk-through of the real submission sequence. No data " +
-    "leaves PracticeSync, no government system is contacted, and no filing " +
+    `leaves ${PRODUCT_NAME}, no government system is contacted, and no filing ` +
     "status changes.",
   roadmap:
-    "PracticeSync prepares the return and you submit it on the authority's " +
-    "own portal. Direct submission from within PracticeSync is planned: it " +
+    `${PRODUCT_NAME} prepares the return and you submit it on the authority's ` +
+    `own portal. Direct submission from within ${PRODUCT_NAME} is planned: it ` +
     "requires authorisation from GSTN, the Income Tax Department or NIC, " +
     "which those bodies grant only to registered providers.",
   disclaimer:
     "DEMONSTRATION — nothing was transmitted to any government system and " +
-    "nothing has been filed. No stored status has changed. PracticeSync " +
+    `nothing has been filed. No stored status has changed. ${PRODUCT_NAME} ` +
     "prepares this return; submission happens on the authority's own " +
-    "portal. Direct submission from within PracticeSync is planned and " +
+    `portal. Direct submission from within ${PRODUCT_NAME} is planned and ` +
     "requires a registration with the relevant authority.",
 };

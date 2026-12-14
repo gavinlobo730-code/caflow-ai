@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../brand.ts";
 /**
  * What a screen tells the CA before it sends content to an AI service (PRE-A-006, POST-A-641).
  *
@@ -107,6 +108,6 @@ export const AI_DISCLOSURES: Record<AiDisclosureSurface, AiDisclosureEntry> = {
   // routers/guide.py: the question and the names of the product's own screens go to Groq, which answers with screen ids only.
   guide: {
     providers: ["groq"],
-    sentence: "Your question is sent to an AI service outside India that does not store what it is sent, with the names of PracticeSync's screens and nothing from your records. Anything shaped like a PAN or a GSTIN is replaced before it is sent; a name you type is sent as written.",
+    sentence: `Your question is sent to an AI service outside India that does not store what it is sent, with the names of ${PRODUCT_NAME}'s screens and nothing from your records. Anything shaped like a PAN or a GSTIN is replaced before it is sent; a name you type is sent as written.`,
   },
 };

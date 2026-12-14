@@ -55,6 +55,7 @@ import { FrontDoor } from "@/components/FrontDoor";
 import { passwordProblem } from "@/lib/auth/passwordRules";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const SESSION_WAIT_ATTEMPTS = 10;
 const SESSION_WAIT_INTERVAL_MS = 500;
@@ -201,7 +202,7 @@ export default function EmployeeActivatePage() {
   }
 
   const shell = (children: React.ReactNode) => (
-    <FrontDoor name="PracticeSync" width="wide">{children}</FrontDoor>
+    <FrontDoor name={PRODUCT_NAME} width="wide">{children}</FrontDoor>
   );
 
   if (stage === "verifying") {
@@ -253,7 +254,7 @@ export default function EmployeeActivatePage() {
             </h1>
             <p className="text-sm text-ps-label mt-1">
               {linked
-                ? "You already sign in to PracticeSync with this email address, so there is no new password to set: you sign in the same way as before. Your own payslips and leave balance are under My payslips in the account menu."
+                ? `You already sign in to ${PRODUCT_NAME} with this email address, so there is no new password to set: you sign in the same way as before. Your own payslips and leave balance are under My payslips in the account menu.`
                 : "You can now view your payslips and leave balance any time."}
             </p>
           </div>

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Panel, SerifHeading } from "@/components/cinematic";
 import { Reveal } from "@/components/motion";
 import { instrumentSerif, manrope } from "@/lib/fonts";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // PRE-B-015(a), an owner decision of 9 October 2026: the footer's Privacy link opens a plain, factual
 // summary of where the data is and where it goes, marked as a summary, with the full notice to follow.
@@ -27,7 +28,7 @@ import { instrumentSerif, manrope } from "@/lib/fonts";
 export const metadata = {
   title: "How we handle your data",
   description:
-    "A plain summary of where PracticeSync keeps your firm's records, where the application runs and which AI providers receive content. It is a summary, not the full privacy notice.",
+    `A plain summary of where ${PRODUCT_NAME} keeps your firm's records, where the application runs and which AI providers receive content. It is a summary, not the full privacy notice.`,
 };
 
 const WHERE: { title: string; body: string; figures?: string }[] = [
@@ -37,7 +38,7 @@ const WHERE: { title: string; body: string; figures?: string }[] = [
   },
   {
     title: "Run from Singapore",
-    body: "The PracticeSync API, which does the computing and the checking, runs on Render in Singapore.",
+    body: `The ${PRODUCT_NAME} API, which does the computing and the checking, runs on Render in Singapore.`,
   },
   {
     title: "Sent to AI providers outside India",

@@ -107,6 +107,7 @@ import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { istToday } from "@/lib/dateMath";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // ─── TDS section names ───────────────────────────────────────────────────────
 //
@@ -536,7 +537,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
         </div>
         <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
-          Deposit TDS to the government account via e-Pay Tax on incometax.gov.in (challan ITNS 281). PracticeSync does not auto-submit.
+          Deposit TDS to the government account via e-Pay Tax on incometax.gov.in (challan ITNS 281). {PRODUCT_NAME} does not auto-submit.
         </p>
     </Modal>
   );
@@ -1669,7 +1670,7 @@ export default function TDSPage() {
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2">
             {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
             <AlertCircle className="w-4 h-4 text-state-attention shrink-0 mt-0.5" />
-            <p className="text-sm text-state-attention">File 24Q/26Q returns manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (Form 16/16A, defaults, corrections). PracticeSync does not auto-submit to any government portal.</p>
+            <p className="text-sm text-state-attention">File 24Q/26Q returns manually on the Income Tax e-filing portal (incometax.gov.in), under the deductor&apos;s TAN login. TRACES is post-filing only (Form 16/16A, defaults, corrections). {PRODUCT_NAME} does not auto-submit to any government portal.</p>
           </div>
           <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
             <div className="px-5 py-4 border-b border-ps-border flex items-center justify-between">

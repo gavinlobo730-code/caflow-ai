@@ -36,6 +36,7 @@ import { ENTITY_TYPES } from "@/lib/clients/entityTypes";
 import { Button } from "@/components/ui/button";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
+import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 // The sign-up page's hand-over across the emailed link: lib/auth/signupStash (it now keeps the address too).
 function browserStorage(): Storage | null {
@@ -795,7 +796,7 @@ export default function OnboardingPage() {
         <div className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-ps-border p-8 text-center">
           <div className="flex items-center gap-2 justify-center mb-4">
             <LogoIcon size="sm" />
-            <span className="text-sm font-semibold text-ps-body">PracticeSync AI</span>
+            <span className="text-sm font-semibold text-ps-body">{AI_NAME}</span>
           </div>
           <h1 className="text-xl font-bold text-ps-ink mb-2">You are not signed in</h1>
           <p className="text-sm text-ps-label mb-6">
@@ -843,7 +844,7 @@ export default function OnboardingPage() {
         <div data-existing-practice="" className="w-full max-w-md bg-white rounded-2xl shadow-sm border border-ps-border p-8 text-center">
           <div className="flex items-center gap-2 justify-center mb-4">
             <LogoIcon size="sm" />
-            <span className="text-sm font-semibold text-ps-body">PracticeSync AI</span>
+            <span className="text-sm font-semibold text-ps-body">{AI_NAME}</span>
           </div>
           {/* An h2, not a third h1: a screen's own h1 is on a frozen list (scripts/a-screen-names-itself-through-one-component). */}
           <h2 className="text-xl font-bold text-ps-ink mb-2">This address already has a practice</h2>
@@ -881,7 +882,7 @@ export default function OnboardingPage() {
         <div className="mb-6">
           <div className="flex items-center gap-2 mb-1">
             <LogoIcon size="sm" />
-            <span className="text-sm font-semibold text-ps-body">PracticeSync AI</span>
+            <span className="text-sm font-semibold text-ps-body">{AI_NAME}</span>
           </div>
           <h1 className="text-2xl font-bold text-ps-ink mt-4">Welcome! Let&apos;s set up your firm</h1>
           <p className="text-sm text-ps-label mt-1">This takes about 2 minutes. You can always update these later in Settings.</p>
@@ -1143,7 +1144,7 @@ export default function OnboardingPage() {
               <h2 className="text-base font-semibold text-ps-ink">Import your HSN/SAC library</h2>
             </div>
             <p className="text-sm text-ps-label mb-5">
-              PracticeSync does not ship or suggest HSN/SAC classifications — you own and curate the codes your
+              {PRODUCT_NAME} does not ship or suggest HSN/SAC classifications — you own and curate the codes your
               firm bills against. Add a few now, import a list, or skip and add codes as you invoice.
             </p>
 

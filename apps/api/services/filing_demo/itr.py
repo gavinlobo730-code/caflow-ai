@@ -54,6 +54,7 @@ before 'filed' in domain/income_tax/itr_workflow.py's state machine: a draft
 has not finished review, and a filed return has nothing left to walk through.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from domain.income_tax import itr_json
 
@@ -107,7 +108,7 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
         "domain/income_tax/itr_json.py, which refuses to write a file rather "
         "than write a plausible one — the figures below are correct and "
         "correctly placed, and that is not the same as a return.",
-        ["What the portal needs", "State in PracticeSync today"],
+        ["What the portal needs", f"State in {PRODUCT_NAME} today"],
         [
             [{"text": f"The Department's JSON schema for {itr_form}"},
              {"text": schema_state}],
@@ -125,7 +126,7 @@ def _return_file_stage(itr_form: str, assessment_year: str) -> dict:
                       "built."}],
         ],
         footer=[{"text": "So: the figures are ready to key into the "
-                         "Department's own offline utility, and PracticeSync "
+                         f"Department's own offline utility, and {PRODUCT_NAME} "
                          "will not emit a .json that looks like a return and "
                          "fails at upload."},
                 {"text": ""}],
@@ -317,7 +318,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
              "Partner (firm / LLP)",
              "Authorised signatory"],
             "This is the taxpayer's verification, not the firm's. "
-            "PracticeSync prepares the return; the taxpayer (or the §140 "
+            f"{PRODUCT_NAME} prepares the return; the taxpayer (or the §140 "
             "signatory) verifies it — which is why filing can never be a "
             "single button on this side.",
         ),
@@ -338,7 +339,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.otp_stage(
             "An OTP would now be sent to the signatory's registered mobile "
             "for e-verification.",
-            "The code is entered on incometax.gov.in, never here. PracticeSync"
+            f"The code is entered on incometax.gov.in, never here. {PRODUCT_NAME}"
             " has no field that takes an OTP and will not have one when"
             " filing is real — a box in your practice software that"
             " accepts a portal credential is a credential-capture"
@@ -351,7 +352,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             # return. The "return file" stage above carries the detail; this
             # step must not quietly claim the file exists.
             {"key": "assemble",
-             "label": "Return file — NOT produced by PracticeSync "
+             "label": f"Return file — NOT produced by {PRODUCT_NAME} "
                       "(no SW######## provider id); on a real filing this is "
                       "the JSON you upload"},
             {"key": "authenticate",
@@ -392,7 +393,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                    "ITR today: a registered e-Return Intermediary (ERI) "
                    "files through the department's ERI APIs.",
             "software_permitted": True,
-            "note": "PracticeSync is not yet a registered ERI — which is "
+            "note": f"{PRODUCT_NAME} is not yet a registered ERI — which is "
                     "exactly why this is a demo. Until registration, the CA "
                     "files on the portal and records the acknowledgement "
                     "number here.",
@@ -413,7 +414,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "Department's UAT environment, and production access limited to four "
         "whitelisted INDIAN static IPs — the last is a hosting problem, not "
         "a coding one, since this API runs in Singapore. On the day it is "
-        "done, PracticeSync produces the return file and transmits it, and "
+        f"done, {PRODUCT_NAME} produces the return file and transmits it, and "
         "the CA stops re-keying the computation into an offline utility. "
         "What does NOT change: verification stays the taxpayer's under §140, "
         "and the 30-day clock still runs from transmission.",

@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/field";
 import { YearPicker } from "@/components/ui/year-picker";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /** How many years back the year picker reaches: a loss is carried forward for up to eight years. */
 const YEARS_OFFERED = 10;
@@ -73,7 +74,7 @@ export function LossHandEntryModal({
       <div className="space-y-3">
         {recording ? (
           <p className="text-xs text-ps-body">
-            Use this for a return filed before PracticeSync, or one whose saved computation was never pinned, so the loss record does not show
+            Use this for a return filed before {PRODUCT_NAME}, or one whose saved computation was never pinned, so the loss record does not show
             what that year used. Recording the same year again replaces it. A year that a filed return already holds is corrected on that
             return, not here. Your reason is kept with the change in the audit log.
           </p>

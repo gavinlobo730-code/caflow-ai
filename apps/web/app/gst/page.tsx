@@ -40,6 +40,7 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { Modal } from "@/components/ui/modal";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -424,7 +425,7 @@ function AddFilingModal({ clients, onClose, onAdded }: AddFilingModalProps) {
 
         <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
-          PracticeSync never auto-submits to the GST portal. Always file manually after CA review.
+          {PRODUCT_NAME} never auto-submits to the GST portal. Always file manually after CA review.
         </p>
     </Modal>
   );
@@ -562,7 +563,7 @@ function BatchMarkFiledModal({ selected, onClose, onSuccess }: BatchMarkFiledMod
           <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
             <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
             <p className="text-xs text-state-attention mt-1">
-              This records already-filed returns. PracticeSync does NOT auto-submit to the GST Portal.
+              This records already-filed returns. {PRODUCT_NAME} does NOT auto-submit to the GST Portal.
               Verify each acknowledgement number before saving.
             </p>
           </div>
@@ -1056,7 +1057,7 @@ export default function GSTPage() {
         <p className="text-3xs text-ps-hint">
           {/* CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT */}
           GSTR-1 (Section 37): 11th · GSTR-3B (Section 39): 20th · GSTR-9 (Section 44): 31 Dec ·
-          PracticeSync does not auto-submit to the GST portal — always file manually after CA review.
+          {PRODUCT_NAME} does not auto-submit to the GST portal — always file manually after CA review.
         </p>
       </div>
 
@@ -1109,7 +1110,7 @@ export default function GSTPage() {
               <div className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3">
                 <p className="text-xs font-semibold text-state-attention uppercase tracking-wide">CA Confirmation Required</p>
                 <p className="text-xs text-state-attention mt-1">
-                  This records an already-filed return. PracticeSync does NOT auto-submit to the GST Portal.
+                  This records an already-filed return. {PRODUCT_NAME} does NOT auto-submit to the GST Portal.
                   Verify the acknowledgement number before saving.
                 </p>
               </div>

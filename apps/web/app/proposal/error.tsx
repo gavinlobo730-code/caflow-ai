@@ -5,10 +5,11 @@
 // why the smoke walk fails on it rather than passing.
 
 import ModuleErrorBoundary from "@/components/ModuleErrorBoundary";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export default function Error(props: {
   error: Error & { digest?: string };
   reset: () => void;
 }) {
-  return <ModuleErrorBoundary {...props} moduleName="Proposal" frontDoor frontDoorName="PracticeSync" />;
+  return <ModuleErrorBoundary {...props} moduleName="Proposal" frontDoor frontDoorName={PRODUCT_NAME} />;
 }

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui";
 import { Check, Star, ArrowRight } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
 import { DEMO_BOOKINGS_OPEN } from "@/lib/site";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata = {
   title: "Pricing",
@@ -82,7 +83,7 @@ const TIERS: Tier[] = [
 const INCLUDED = [
   { title: "Database in Mumbai", desc: "Records sit in a Mumbai database. The servers that run the application are in Singapore, and the AI features call providers outside India." },
   { title: "Two-factor authentication", desc: "TOTP two-factor for Partners and Managers on firm administration, billing, payroll and approvals, and role-based access on every account." },
-  { title: "Nothing auto-submitted", desc: "PracticeSync prepares the return; a CA files it on the portal. The software never transmits anything to a government portal." },
+  { title: "Nothing auto-submitted", desc: `${PRODUCT_NAME} prepares the return; a CA files it on the portal. The software never transmits anything to a government portal.` },
   { title: "Indicative prices", desc: "The prices above are indicative. Final pricing is confirmed with you during onboarding, and there is no billing to set up before then." },
 ];
 
@@ -102,8 +103,8 @@ const FAQS = [
     a: "The database is in the Mumbai region; the application servers run in Singapore, and the AI features send the text or image of a document to an AI provider outside India. Partners and Managers use two-factor authentication on firm administration, billing, payroll and approvals, and everyone works under role-based access, so only your team sees your clients' information.",
   },
   {
-    q: "Does PracticeSync file returns for me?",
-    a: "No — and it is worth being precise about this. PracticeSync computes the return from your books. For GSTR-1 and GSTR-3B it produces the JSON file you upload; for the income-tax return and the TDS statements it lays the figures out for you to key into the government's own utility. You upload and sign it on the government portal yourself, then record it back here, which is what locks the period. The software never transmits anything to a portal, for GST, ITR, TDS or MCA.",
+    q: `Does ${PRODUCT_NAME} file returns for me?`,
+    a: `No — and it is worth being precise about this. ${PRODUCT_NAME} computes the return from your books. For GSTR-1 and GSTR-3B it produces the JSON file you upload; for the income-tax return and the TDS statements it lays the figures out for you to key into the government's own utility. You upload and sign it on the government portal yourself, then record it back here, which is what locks the period. The software never transmits anything to a portal, for GST, ITR, TDS or MCA.`,
   },
   {
     q: "Can I change plans later?",

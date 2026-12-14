@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "../icons";
 import { Reveal } from "../motion";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * The platform ecosystem (brief §5).
@@ -219,7 +220,7 @@ export function Ecosystem() {
               </svg>
             </span>
             <span className="mt-2.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-white/45">
-              PracticeSync
+              {PRODUCT_NAME}
             </span>
           </div>
 

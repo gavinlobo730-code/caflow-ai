@@ -43,6 +43,7 @@ nothing. See `_apply_proviso` for the rule and for what it refuses to assume.
 Integer paise throughout — never float in any stored or returned amount.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
 from datetime import date
@@ -185,7 +186,7 @@ _PROVISO_CAVEAT = (
     "arose AFTER that instalment's date, and only where the tax on that income "
     "is then paid in the instalments that remain — or, where none remains, by "
     "31 March. Payments are taken against each such income in the order it "
-    "arose, from the day it arose; that order is PracticeSync's method, as the "
+    f"arose, from the day it arose; that order is {PRODUCT_NAME}'s method, as the "
     "section names none.")
 
 

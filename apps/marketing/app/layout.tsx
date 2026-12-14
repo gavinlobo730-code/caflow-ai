@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { manrope } from "@/lib/fonts";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: {
-    default: "PracticeSync — AI practice management for Indian CAs",
-    template: "%s · PracticeSync",
+    default: `${PRODUCT_NAME} — AI practice management for Indian CAs`,
+    template: `%s · ${PRODUCT_NAME}`,
   },
   description:
     "One AI-first platform for Indian Chartered Accountants — GST, Income Tax, TDS and MCA compliance, accounting, payroll, client management and documents in one workspace, with the books on one ledger. Runs alongside Tally.",
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
     "income tax filing software",
     "TDS return software",
     "chartered accountant software",
-    "PracticeSync",
+    PRODUCT_NAME,
   ],
   /*
     `metadataBase` is what makes a RELATIVE image below resolve. Every consumer
@@ -36,11 +37,11 @@ export const metadata: Metadata = {
   */
   alternates: { canonical: "./" },
   openGraph: {
-    title: "PracticeSync — AI practice management for Indian CAs",
+    title: `${PRODUCT_NAME} — AI practice management for Indian CAs`,
     description:
       "Compliance, accounting, payroll and clients in one place — the AI-first platform for Indian CA firms.",
     type: "website",
-    siteName: "PracticeSync",
+    siteName: PRODUCT_NAME,
     locale: "en_IN",
     /*
       Rendered by scripts/build-og-image.mjs against the BUILT site, so the card
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
         url: "/og.jpg",
         width: 1200,
         height: 630,
-        alt: "PracticeSync — run your entire practice on one intelligent platform",
+        alt: `${PRODUCT_NAME} — run your entire practice on one intelligent platform`,
       },
     ],
   },
@@ -65,7 +66,7 @@ export const metadata: Metadata = {
   */
   twitter: {
     card: "summary_large_image",
-    title: "PracticeSync — AI practice management for Indian CAs",
+    title: `${PRODUCT_NAME} — AI practice management for Indian CAs`,
     description:
       "Compliance, accounting, payroll and clients in one place — the AI-first platform for Indian CA firms.",
     images: ["/og.jpg"],

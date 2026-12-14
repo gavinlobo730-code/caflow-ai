@@ -53,6 +53,7 @@ import { passwordProblem } from "@/lib/auth/passwordRules";
 import { onboardingProgress, passwordIsSetFor } from "@/lib/auth/onboardingProgress";
 import { isSamePasswordError } from "@/lib/auth/reauth";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 type Status = "checking" | "ready" | "other_account" | "done" | "error";
 
@@ -299,7 +300,7 @@ export default function JoinPage() {
             <h2 className="text-lg font-semibold text-ps-ink">You have been invited to join a practice</h2>
             <p className="text-sm text-ps-label">
               Press the button to sign in as the invited email address and join. If that address already has a
-              PracticeSync sign-in, sign in with it first and then open this link again.
+              {PRODUCT_NAME} sign-in, sign in with it first and then open this link again.
             </p>
             <Button
               variant="plain"

@@ -10,6 +10,7 @@ import { BeforeAfter } from "@/components/home/BeforeAfter";
 import { AiInAction } from "@/components/home/AiInAction";
 import { ProductShowcase } from "@/components/home/ProductShowcase";
 import { Grain, ScrollMarquee, CountUp } from "@/components/home/primitives";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
  * The homepage.
@@ -40,7 +41,7 @@ import { Grain, ScrollMarquee, CountUp } from "@/components/home/primitives";
  */
 
 export const metadata: Metadata = {
-  title: "PracticeSync — the AI-first platform for Indian CA firms",
+  title: `${PRODUCT_NAME} — the AI-first platform for Indian CA firms`,
   description:
     "Run your entire practice on one intelligent platform. Compliance, accounting, banking, payroll, clients and an AI assistant — built for Indian Chartered Accountants, with every return computed from your own books.",
 };
@@ -157,7 +158,7 @@ export default function HomePage() {
             { text: "Five tools. Five logins.", italic: true },
             { text: "One deadline through the cracks." },
           ]}
-          subtitle="PracticeSync runs alongside Tally and brings compliance, accounting, banking, payroll, clients and documents into one workspace on one ledger — where every return is computed from the books rather than assembled beside them."
+          subtitle={`${PRODUCT_NAME} runs alongside Tally and brings compliance, accounting, banking, payroll, clients and documents into one workspace on one ledger — where every return is computed from the books rather than assembled beside them.`}
         />
       </Panel>
 
@@ -224,7 +225,7 @@ export default function HomePage() {
           index="07"
           eyebrow="How filing works"
           lines={[{ text: "We compute it." }, { text: "You file it.", italic: true }]}
-          subtitle="PracticeSync reads your books and computes the return — GSTR-1 and GSTR-3B as the JSON you upload to the GST portal; GSTR-9, the income-tax return, 24Q and 26Q worked out and laid out for you to key into the government's own utilities. You upload and sign on the government portal, then record the ARN here and the period locks. No software files in your name."
+          subtitle={`${PRODUCT_NAME} reads your books and computes the return — GSTR-1 and GSTR-3B as the JSON you upload to the GST portal; GSTR-9, the income-tax return, 24Q and 26Q worked out and laid out for you to key into the government's own utilities. You upload and sign on the government portal, then record the ARN here and the period locks. No software files in your name.`}
         />
 
         <div className="mt-16 grid grid-cols-2 gap-x-10 gap-y-12 sm:grid-cols-4">
@@ -307,7 +308,7 @@ export default function HomePage() {
           </div>
         </CineReveal>
         <p className="mt-9 text-[13px] text-white/50">
-          Already using PracticeSync?{" "}
+          Already using {PRODUCT_NAME}?{" "}
           <a href="/access" className="underline underline-offset-4 hover:text-white">
             Sign in here
           </a>

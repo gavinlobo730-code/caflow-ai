@@ -44,6 +44,7 @@ import {
 } from "@/lib/onboarding/firstRun";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 const COLLAPSED_KEY = "ps.firstRun.collapsed";
 
@@ -169,7 +170,7 @@ export function FirstRunChecklist() {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="first-run-heading" className="text-base font-semibold text-ps-ink">
-            Getting started with PracticeSync
+            Getting started with {PRODUCT_NAME}
           </h2>
           <p className="mt-0.5 text-xs text-ps-hint">
             {progress.done} of {progress.total} done. Each step ticks itself when it happens.

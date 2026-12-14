@@ -4,13 +4,14 @@ import { api } from "@/lib/api";
 import type { Task, KanbanBoard, FirmUser } from "@/lib/types";
 import { addDaysISO } from "@/lib/sales/dateMath";
 import { todayIstISO } from "@/lib/dates/format";
+import { PRODUCT_NAME } from "../brand.ts";
 // ---------------------------------------------------------------------------
 // Dev-mode query timing — logs to console in development, silent in production.
 // ---------------------------------------------------------------------------
 function devTime(label: string, startMs: number) {
   if (process.env.NODE_ENV === "development") {
     // eslint-disable-next-line no-console
-    console.debug(`[PracticeSync/query] ${label}: ${Date.now() - startMs}ms`);
+    console.debug(`[${PRODUCT_NAME}/query] ${label}: ${Date.now() - startMs}ms`);
   }
 }
 

@@ -57,6 +57,7 @@ card said was done that was not, is the list to fix. Nothing in this repository 
 that for them.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -74,7 +75,7 @@ class StepDef:
 # meets the product in: somebody to do the work for, the books, the bank, the team.
 STEPS: tuple[StepDef, ...] = (
     StepDef("first_client", "Add your first client",
-            "Every ledger, return and deadline in PracticeSync belongs to a client, so "
+            f"Every ledger, return and deadline in {PRODUCT_NAME} belongs to a client, so "
             "nothing else can start until one exists."),
     StepDef("first_invoice", "Raise your first invoice",
             "An issued sales invoice posts to the client's books and is what the GST "

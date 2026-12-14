@@ -5,10 +5,11 @@ import { Logo } from "@/components/Logo";
 import { Building, Users, Receipt, ArrowRight, ArrowLeft, Check, Lock } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
 import { appLinks } from "@/lib/site";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to PracticeSync — choose the firm workspace or the client portal.",
+  description: `Sign in to ${PRODUCT_NAME} — choose the firm workspace or the client portal.`,
 };
 
 const VIGNETTE: CSSProperties = { boxShadow: "inset 0 0 200px rgba(0,0,0,0.5)" };
@@ -82,7 +83,7 @@ export default function AccessPage() {
           <div className="mx-auto max-w-xl text-center">
             <span className="block text-[12px] font-semibold uppercase tracking-[0.18em] text-white/50">Welcome back</span>
             <h1 className="fade-up mt-5 font-display text-[clamp(34px,5vw,52px)] font-normal leading-[1.1] tracking-[-0.015em] text-white">
-              Sign in to <span className="italic">PracticeSync.</span>
+              Sign in to <span className="italic">{PRODUCT_NAME}.</span>
             </h1>
             <p className="fade-up mt-4 text-[16px] text-slate-300" style={{ animationDelay: "150ms" }}>
               Choose how you&apos;d like to continue.

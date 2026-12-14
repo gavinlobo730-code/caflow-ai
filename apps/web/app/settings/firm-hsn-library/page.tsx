@@ -31,6 +31,7 @@ import { Modal } from "@/components/ui/modal";
 import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { readWindow } from "@/lib/lists/readWindow";
 import { windowDescription } from "@/lib/lists/window";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 type Filter = "active" | "archived";
 type TypeFilter = "all" | "goods" | "services";
@@ -263,7 +264,7 @@ export default function FirmHsnLibraryPage() {
           }
           subtitle={
             <>
-              The HSN/SAC codes your firm bills against. You add and curate every code here — PracticeSync does not ship a shared list or suggest a classification; every Product/Service and invoice line picks from this library.
+              The HSN/SAC codes your firm bills against. You add and curate every code here — {PRODUCT_NAME} does not ship a shared list or suggest a classification; every Product/Service and invoice line picks from this library.
             </>
           }
           actions={

@@ -68,6 +68,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -319,7 +320,7 @@ function BulkMarkFiledModal({
               CA Confirmation Required
             </p>
             <p className="text-xs text-state-attention mt-1">
-              This records already-filed returns. PracticeSync does NOT
+              This records already-filed returns. {PRODUCT_NAME} does NOT
               auto-submit to the Income Tax Portal. Verify every
               acknowledgement number before saving.
             </p>
@@ -1369,7 +1370,7 @@ export default function IncomeTaxPage() {
                   CA Confirmation Required
                 </p>
                 <p className="text-xs text-state-attention mt-1">
-                  This records an already-filed return. PracticeSync does NOT
+                  This records an already-filed return. {PRODUCT_NAME} does NOT
                   auto-submit to the Income Tax Portal. Verify the
                   acknowledgement number before saving.
                 </p>

@@ -6,6 +6,7 @@ import { useScreenAccess } from "@/lib/access/useScreenAccess";
 import { ALL_SCREENS } from "@/lib/navigation/screens";
 import { AREA_NAMES } from "@/lib/guide/whereIs";
 import RequestAccess from "@/components/auth/RequestAccess";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * THE ONE GATE ON EVERY FIRM SCREEN (POST-A-543): an address a person holds no tick for says so, in words, instead of
@@ -41,7 +42,7 @@ export default function ScreenAccessGate({ pathname, children }: { pathname: str
     <div className="mx-auto max-w-2xl p-4 sm:p-6" role="status" data-tick-gate={`${answer.ask[0]}:${answer.ask[1]}`}>
       <PageHeader
         title={`${what} is not part of your access`}
-        subtitle="Your Partner decides which parts of PracticeSync each person can open."
+        subtitle={`Your Partner decides which parts of ${PRODUCT_NAME} each person can open.`}
       />
       <p className="mt-4 text-sm text-ps-body">
         Nothing is shown to you here, and that is not the same as there being nothing. If you need this screen, ask for

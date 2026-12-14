@@ -1,3 +1,4 @@
+import { AI_NAME } from "../brand.ts";
 /**
  * What the import dialog's downloadable template contains, and what its last step
  * says about the rows it did not send (PRE-A-001, from driving the dialog).
@@ -39,7 +40,7 @@ export function templateSheetRows(columns: TemplateColumn[]): string[][] {
  *  date it holds. */
 export function templateInstructions(columns: TemplateColumn[]): string[][] {
   return [
-    ["PracticeSync AI — Import Template"],
+    [`${AI_NAME} — Import Template`],
     [""],
     ["INSTRUCTIONS:"],
     ["1. Do NOT change the header row (Row 1)."],

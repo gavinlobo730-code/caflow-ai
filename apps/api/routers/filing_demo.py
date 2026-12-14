@@ -24,6 +24,7 @@ WHAT THIS ROUTER IS AND IS NOT
     safe is that they cannot file.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import logging
 
@@ -301,5 +302,5 @@ def record(flow: str, body: RecordRequest,
     return api_response(True, {
         **(data if isinstance(data, dict) else {}),
         "simulated": True, "transmitted": False, "reference": reference,
-        "recorded": "Recorded in PracticeSync as a simulation: " + _RECORDED[flow],
+        "recorded": f"Recorded in {PRODUCT_NAME} as a simulation: " + _RECORDED[flow],
     })

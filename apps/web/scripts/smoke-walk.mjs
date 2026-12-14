@@ -123,6 +123,9 @@ import {
 } from "./walkAudits.mjs";
 import { CLIENT_UUID, knownRead } from "./walkStub.mjs";
 
+// The product's name, read from lib/brand.ts, which this plain-JavaScript walk cannot import (POST-A-508).
+const PRODUCT_NAME = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "brand.ts"), "utf8").match(/PRODUCT_NAME = "([^"]+)"/)[1];
+
 
 /**
  * Playwright is deliberately NOT a dependency of this package.
@@ -960,7 +963,7 @@ if (shots) {
     `<figure><a href="${file}"><img src="${file}" loading="lazy" alt="${route}"></a>` +
     `<figcaption>${route}</figcaption></figure>`).join("\n");
   fs.writeFileSync(path.join(shotDir, "index.html"),
-    `<!doctype html><meta charset="utf-8"><title>PracticeSync screens</title>` +
+    `<!doctype html><meta charset="utf-8"><title>${PRODUCT_NAME} screens</title>` +
     `<style>body{font:14px system-ui;margin:0;padding:24px;background:#F8FAFC;color:#0F172A}` +
     `h1{font-size:18px;margin:0 0 4px}p{color:#64748B;margin:0 0 24px}` +
     `.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px}` +

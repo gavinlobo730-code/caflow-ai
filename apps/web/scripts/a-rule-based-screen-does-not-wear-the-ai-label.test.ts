@@ -29,9 +29,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { asRead } from "./brandSource.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
-const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
+const read = (rel: string) => asRead(fs.readFileSync(path.join(WEB, rel), "utf8"));
 
 /** Comments carry the history of the old labels in the very words forbidden. */
 function code(rel: string): string {

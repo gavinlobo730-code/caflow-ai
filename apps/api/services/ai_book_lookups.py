@@ -19,6 +19,7 @@ WHICH FIRMS. `enabled_for` answers True in mock mode (no real data) and, against
 chat is exactly as before.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import logging
 import os
@@ -101,7 +102,7 @@ def gst_position(firm_id: str, client_id: str, db) -> Fact:
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .order("created_at", desc=True).limit(24).execute().data) or []
     if not rows:
-        fact.unread = "No GSTR-3B has been built for this client in PracticeSync."
+        fact.unread = f"No GSTR-3B has been built for this client in {PRODUCT_NAME}."
         return fact
     latest: dict[str, dict] = {}
     for row in rows:
@@ -215,7 +216,7 @@ def run(keys: list[str], firm_id: str, client_id: str, db, today: date) -> list[
 
 def as_prompt(facts: list[Fact]) -> str:
     """The block the model is given: the figures read, each worded once, and the rule that these are the only ones it may state."""
-    lines = ["FIGURES READ FROM THIS CLIENT'S BOOKS FOR THIS QUESTION, by PracticeSync just now. State a rupee amount ONLY if it is "
+    lines = [f"FIGURES READ FROM THIS CLIENT'S BOOKS FOR THIS QUESTION, by {PRODUCT_NAME} just now. State a rupee amount ONLY if it is "
              "written below or in the books block above, exactly as written; never add, subtract, round or work out another amount. "
              "If the answer needs a figure that is not here, say which screen has it."]
     for fact in facts:

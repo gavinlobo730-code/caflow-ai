@@ -38,6 +38,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 
+// The product's name, read from lib/brand.ts, which this plain-JavaScript script cannot import (POST-A-508).
+const PRODUCT_NAME = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "brand.ts"), "utf8").match(/PRODUCT_NAME = "([^"]+)"/)[1];
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, "..");
 const OUT = path.join(ROOT, "out");
@@ -125,7 +128,7 @@ ${css.map((h) => `<link rel="stylesheet" href="${h}">`).join("\n")}
     <div class="art"><img src="/hero/space-earth.webp" alt=""></div>
     <div class="scrim"></div>
     <div class="body">
-      <div class="lockup">${MARK}<span class="wordmark">PracticeSync</span></div>
+      <div class="lockup">${MARK}<span class="wordmark">${PRODUCT_NAME}</span></div>
       <div>
         <div class="eyebrow">The AI-first platform for Indian CA firms</div>
         <h1 class="font-display">Run your entire practice <em>on one intelligent platform.</em></h1>

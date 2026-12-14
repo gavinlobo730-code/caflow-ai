@@ -50,6 +50,7 @@ HONESTY ABOUT THE SPLIT
     fabricating an exact split the data does not contain.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from services.filing_demo import common
 from core.db_provider import privileged_for
@@ -387,7 +388,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                    "the return, so this walk-through states neither.",
             "software_permitted": False,
             "note": "EPFO exposes no public API for ECR upload; the employer "
-                    "portal is the only channel. PracticeSync prepares the "
+                    f"portal is the only channel. {PRODUCT_NAME} prepares the "
                     "figures and the employer files on the portal.",
         },
         # What changes when this is real. The gate here is not a registration
@@ -402,7 +403,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "would be the easy lie: EPFO publishes no API for ECR upload, and "
         "the only door is the employer's own establishment login on "
         "unifiedportal-emp.epfindia.gov.in — which belongs to the client, "
-        "not to the firm, and should stay that way. PracticeSync already "
+        f"not to the firm, and should stay that way. {PRODUCT_NAME} already "
         "produces the ECR .txt itself from a finalised payroll run, member "
         "by member with each UAN, and names every member the file cannot "
         "carry (no UAN, a ceiling breached) before the upload rather than "

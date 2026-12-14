@@ -9,6 +9,7 @@ role, force-logout (single + firm-wide), login history. Every mutation is writte
 to audit_log; session-affecting actions also record a login_events row and bump
 users.sessions_revoked_at so existing JWTs are rejected immediately.
 """
+from core.brand import PRODUCT_NAME
 from datetime import datetime, timezone
 from typing import Annotated, Optional
 
@@ -46,7 +47,7 @@ _CANONICAL = {r.value for r in Role}
 _INVALID_INVITE = "Invalid or expired invite."
 
 #: Why a sign-in that already belongs to a practice cannot accept another invitation (POST-A-445).
-ALREADY_A_MEMBER = ("This sign-in already belongs to a member of a practice on PracticeSync, and one sign-in can "
+ALREADY_A_MEMBER = (f"This sign-in already belongs to a member of a practice on {PRODUCT_NAME}, and one sign-in can "
                     "belong to one practice. Ask the practice that invited you to send the invitation to another "
                     "email address.")
 

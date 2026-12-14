@@ -20,6 +20,7 @@
  */
 
 import { mayOpen, type Asker, type Pair } from "../access/screenAccess.ts";
+import { AI_NAME } from "../brand.ts";
 
 export type SettingsGroupId = "profile" | "firm" | "security" | "documents" | "statutory" | "ai";
 
@@ -198,8 +199,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     links: [
       {
         href: "/settings/ai",
-        label: "PracticeSync AI status and allowance",
-        says: "Whether PracticeSync AI (the assistant, the copilot and the invoice and notice readers) can reach its two providers, and the firm's monthly allowance.",
+        label: `${AI_NAME} status and allowance`,
+        says: `Whether ${AI_NAME} (the assistant, the copilot and the invoice and notice readers) can reach its two providers, and the firm's monthly allowance.`,
       },
     ],
   },

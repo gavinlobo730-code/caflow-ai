@@ -22,6 +22,7 @@ through. It must be ca_approved: the demo starts where the real upload does.
 Read-only end to end — this module performs no write of any kind.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from core.ist_clock import ist_today
 from domain.tds import interest as tds_interest
@@ -266,7 +267,7 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
             ["Person responsible for paying / principal officer"],
             "This certification is the DEDUCTOR's — made by the person "
             "responsible for paying under IT Act §204 — never the CA "
-            "firm's. PracticeSync prepares the statement; the deductor's "
+            f"firm's. {PRODUCT_NAME} prepares the statement; the deductor's "
             "own signatory authorises the upload.",
         ),
         common.signature_stage([
@@ -280,7 +281,7 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
         common.otp_stage(
             "An EVC would now be sent to the mobile number and email "
             "registered for the deductor on the e-filing portal.",
-            "The code is entered on incometax.gov.in, never here. PracticeSync"
+            f"The code is entered on incometax.gov.in, never here. {PRODUCT_NAME}"
             " has no field that takes an OTP and will not have one when"
             " filing is real — a box in your practice software that"
             " accepts a portal credential is a credential-capture"
@@ -333,13 +334,13 @@ def build(db, firm_id: str, client_id: str, ref: dict, *, payroll_readable: bool
         # other flow and worth saying rather than implying a roadmap that has
         # no gate to pass. The Department publishes no filing API for TDS
         # statements at all; the upload is a human act on the portal.
-        "Nothing PracticeSync can register for changes this one, and that is "
+        f"Nothing {PRODUCT_NAME} can register for changes this one, and that is "
         "worth being straight about: the Income Tax Department publishes no "
         "filing API for TDS statements, so the .fvu upload under the "
         "deductor's TAN login stays a human act on incometax.gov.in (or a "
         "TIN-FC counter with a signed Form 27A). An ERI registration — the "
         "one that would let software file an ITR — does not reach quarterly "
-        "statements. What PracticeSync can do, and is where the effort "
+        f"statements. What {PRODUCT_NAME} can do, and is where the effort "
         "belongs, is everything up to the upload: the statement, the challan "
         "reconciliation the FVU will run, and the §234E exposure before it "
         "is charged rather than after.",

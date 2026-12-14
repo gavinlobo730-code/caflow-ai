@@ -36,6 +36,7 @@ import { FrontDoor } from "@/components/FrontDoor";
 import { passwordProblem } from "@/lib/auth/passwordRules";
 import { PasswordRules } from "@/components/auth/PasswordRules";
 import { authErrorMessage } from "@/lib/auth/authErrorMessage";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const SESSION_WAIT_ATTEMPTS = 10;
 const SESSION_WAIT_INTERVAL_MS = 500;
@@ -161,7 +162,7 @@ export default function PortalActivatePage() {
   }
 
   return (
-    <FrontDoor name="PracticeSync">
+    <FrontDoor name={PRODUCT_NAME}>
       {stage === "verifying" && (
         <div className="text-center py-8">
           <span className="inline-block w-6 h-6 border-2 border-ps-border border-t-brand-dark rounded-full animate-spin" />

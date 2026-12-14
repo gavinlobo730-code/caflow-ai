@@ -61,6 +61,7 @@ import pytest
 
 from domain.filing_posture import FORBIDDEN_REGISTRATION_CLAIMS
 from tests import _marketing_claims as marketing_claims
+from core.brand import as_read
 
 REPO = Path(__file__).resolve().parents[3]
 API = REPO / "apps" / "api"
@@ -282,7 +283,7 @@ def _text_variants(raw: str) -> tuple[str, str]:
 
 @functools.lru_cache(maxsize=None)
 def _file_variants(path: str) -> tuple[str, str]:
-    return _text_variants(Path(path).read_text(encoding="utf-8", errors="ignore"))
+    return _text_variants(as_read(Path(path).read_text(encoding="utf-8", errors="ignore")))
 
 
 def check(rows: list[Row], high_water: Optional[int], tree: Tree) -> list[Problem]:
@@ -483,7 +484,7 @@ def test_the_forbidden_list_is_held_once_and_compares_lowercase():
             path = Path(dirpath) / fn
             if not fn.endswith(".py") or path.relative_to(API).as_posix() == "domain/filing_posture.py":
                 continue
-            raw = path.read_text(encoding="utf-8", errors="ignore")
+            raw = as_read(path.read_text(encoding="utf-8", errors="ignore"))
             if "applied for" not in raw or "pending approval" not in raw:  # cheap prefilter
                 continue
             for node in ast.walk(ast.parse(raw)):

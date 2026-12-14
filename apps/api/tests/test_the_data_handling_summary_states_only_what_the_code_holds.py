@@ -69,6 +69,7 @@ from tests import _marketing_claims as ledger
 from tests._marketing_copy import MARKETING, blank_class_names, blank_comments, sentences_in_source
 from tests._marketing_vocabulary import topics_of
 from tests.health_double import StoredScoresFrom
+from core.brand import as_read
 
 API = Path(__file__).resolve().parents[1]
 REPO = API.parents[1]
@@ -148,7 +149,7 @@ def page_sentences_of(source: str, min_words: int) -> frozenset[str]:
 
 @functools.lru_cache(maxsize=None)
 def _page_sentences(min_words: int) -> frozenset[str]:
-    return page_sentences_of(PAGE.read_text(encoding="utf-8"), min_words)
+    return page_sentences_of(as_read(PAGE.read_text(encoding="utf-8")), min_words)
 
 
 def disagreement(sentences, facts) -> tuple[set[str], set[str]]:
@@ -158,7 +159,7 @@ def disagreement(sentences, facts) -> tuple[set[str], set[str]]:
 
 
 def _code(path: Path) -> str:
-    return blank_comments(path.read_text(encoding="utf-8"))
+    return blank_comments(as_read(path.read_text(encoding="utf-8")))
 
 
 def _tests_defined_here() -> set[str]:

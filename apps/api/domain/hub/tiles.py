@@ -48,6 +48,7 @@ client-level equivalent where one exists and are omitted where one does not —
 the service decides that, since it is the thing that knows what it fetched.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
 from enum import Enum
@@ -363,7 +364,7 @@ def not_recorded_caveat(not_recorded_paise: Optional[int]) -> Optional[str]:
     finished. Nothing to say for nil or an absent figure (the tile's own fetch failing is the service's third state)."""
     if not not_recorded_paise or not_recorded_paise <= 0:
         return None
-    return (f"{rupee_text(not_recorded_paise)} was deducted in quarters for which no challan is recorded in PracticeSync, so this "
+    return (f"{rupee_text(not_recorded_paise)} was deducted in quarters for which no challan is recorded in {PRODUCT_NAME}, so this "
             "figure cannot say whether it was deposited. Record the challan to have it counted.")
 
 

@@ -1,4 +1,5 @@
 "use client";
+import { PRODUCT_NAME } from "../lib/brand.ts";
 
 const SIZES: Record<string, { cls: string; rx: number }> = {
   sm: { cls: "w-7 h-7",   rx: 10 },
@@ -25,7 +26,7 @@ export function LogoIcon({ size = "md", spin = false }: { size?: "sm" | "md" | "
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className="w-3/4 h-3/4"
-        aria-label="PracticeSync"
+        aria-label={PRODUCT_NAME}
       >
         <circle cx="32" cy="32" r="24" stroke="rgba(27,30,51,0.16)" strokeWidth="3" />
         <circle
@@ -50,7 +51,7 @@ export function LogoWordmark({ size = "md" }: { size?: "sm" | "md" }) {
     <div className="flex items-center gap-2.5">
       <LogoIcon size={size} />
       <span className={`font-bold tracking-tight text-white ${size === "sm" ? "text-sm" : "text-base"}`}>
-        PracticeSync
+        {PRODUCT_NAME}
       </span>
     </div>
   );

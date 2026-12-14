@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRODUCT_NAME } from "../lib/brand.ts";
 
 // PracticeSync logo mark — the circular ring + accent arc + checkmark used on
 // the homepage (the canonical brand mark). `theme` picks stroke contrast for
@@ -53,13 +54,13 @@ export function Logo({
           `text-[17px]` sets font-size only and leaves line-height at `normal`
           (~1.5); because the bar centres the LINE BOX, the taller box landed the
           glyphs ~1px off on the same 68px bar. */}
-      <span className="text-[17px] font-bold leading-none tracking-tight">PracticeSync</span>
+      <span className="text-[17px] font-bold leading-none tracking-tight">{PRODUCT_NAME}</span>
     </span>
   );
 
   if (href === null) return inner;
   return (
-    <Link href={href} className="inline-flex" aria-label="PracticeSync home">
+    <Link href={href} className="inline-flex" aria-label={`${PRODUCT_NAME} home`}>
       {inner}
     </Link>
   );

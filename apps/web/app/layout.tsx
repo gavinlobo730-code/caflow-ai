@@ -9,11 +9,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { ConfirmDialogHost } from "@/components/ui/confirm-dialog";
 import { MonitoringInit } from "@/components/monitoring/MonitoringInit";
 import { KeyboardRoom } from "@/components/KeyboardRoom";
+import { AI_NAME } from "@/lib/brand";
 
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "PracticeSync AI",
+  title: AI_NAME,
   description: "AI-powered operating system for modern accounting and advisory firms",
   manifest: "/manifest.json",
   // NO `themeColor` HERE. Next 14 moved it out of `metadata`, so this key was

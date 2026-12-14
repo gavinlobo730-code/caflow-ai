@@ -7,6 +7,7 @@
  */
 import { formatWhole } from "@/lib/money/format";
 import { paiseFromRupeeInput, unreadableBoxesSentence, type TypedBox } from "@/lib/money/rupeeInput";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /** §115JB / §115JC as the server answers it, with the §115JAA credit brought forward and set off by s. 206(3). */
 export interface MinimumTaxAnswerData {
@@ -58,7 +59,7 @@ export function MatCreditRows({ rows, onChange }: { rows: MatCreditRow[]; onChan
       <button type="button" onClick={() => onChange([...rows, { amount: "", lastYear: "" }])}
         className="text-2xs text-link">+ Add a year&apos;s credit</button>
       <p className="text-3xs text-ps-hint mt-0.5">
-        The last tax year comes from your §115JAA working: PracticeSync does not turn an assessment year into a tax year.
+        The last tax year comes from your §115JAA working: {PRODUCT_NAME} does not turn an assessment year into a tax year.
         Credits are used in the order listed.
       </p>
     </div>

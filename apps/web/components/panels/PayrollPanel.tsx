@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { cn, isExactPath } from "@/lib/utils";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * The Payroll workspace's browse surface (PAY-28, plan item 2.9).
@@ -162,7 +163,7 @@ export function PayrollPanel() {
         {groups.length === 0 && (
           <p className="px-3 py-2 text-2xs text-white/80 leading-relaxed">
             Payroll is not part of your access. A Partner decides which parts of
-            PracticeSync each person can open, on the Team screen.
+            {PRODUCT_NAME} each person can open, on the Team screen.
           </p>
         )}
         {groups.map(({ heading, items }) => (

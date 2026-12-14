@@ -7,9 +7,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { CATALOGUE, catalogueText } from "./write-guide-screens.mjs";
 import { stripComments } from "./stripComments.ts";
+import { asRead } from "./brandSource.ts";
 
 const WEB = path.join(import.meta.dirname, "..");
-const read = (rel: string) => fs.readFileSync(path.join(WEB, rel), "utf8");
+const read = (rel: string) => asRead(fs.readFileSync(path.join(WEB, rel), "utf8"));
 const code = (rel: string) => stripComments(read(rel));
 
 test("the server's list of screens is the inventory as it stands", () => {

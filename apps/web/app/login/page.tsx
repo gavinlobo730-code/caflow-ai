@@ -13,6 +13,7 @@ import { PasswordField } from "@/components/auth/PasswordField";
 import { Shield, Zap, TrendingUp, ArrowRight } from "lucide-react";
 import { LogoIcon } from "@/components/LogoIcon";
 import { FrontDoorWordmark } from "@/components/FrontDoor";
+import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 // What the left half says the product does, and nothing it does not (POST-A-446). "All compliance in one place"
 // was the first line here and overstated it: the CA files every return on the portal, and the product does not hold
@@ -137,7 +138,7 @@ export default function LoginPage() {
       <div className="hidden lg:flex flex-col justify-between w-[420px] shrink-0">
         <div className="flex items-center gap-3 px-10 py-10">
           <LogoIcon size="md" />
-          <span className="text-base font-bold text-white tracking-tight">PracticeSync AI</span>
+          <span className="text-base font-bold text-white tracking-tight">{AI_NAME}</span>
         </div>
 
         <div className="px-10 pb-4 space-y-8">
@@ -164,7 +165,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="px-10 pb-8 text-2xs text-white">© 2026 PracticeSync AI</p>
+        <p className="px-10 pb-8 text-2xs text-white">© 2026 {AI_NAME}</p>
       </div>
 
       {/* The form, in a white card on the wash. */}
@@ -337,7 +338,7 @@ export default function LoginPage() {
             )}
 
             <p className="text-center text-sm text-ps-hint mt-6">
-              New to PracticeSync?{" "}
+              New to {PRODUCT_NAME}?{" "}
               <Link href="/signup" className="text-link hover:text-link-hover font-medium transition-colors">
                 Create your account →
               </Link>

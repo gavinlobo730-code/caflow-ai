@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { DeviceList } from "@/components/security/DeviceList";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * Who in the firm is signed in on which devices right now (POST-A-486), for a Partner or a Manager. A member on more than one device
@@ -42,7 +43,7 @@ export function SignedInNow({ canEnd }: { canEnd: boolean }) {
   async function signOut(member: FirmDeviceMember) {
     if (busyId) return;
     if (!(await confirmDialog({
-      message: `Sign ${member.name || "this member"} out of PracticeSync everywhere? Every session of theirs stops working here, and they must sign in again.`,
+      message: `Sign ${member.name || "this member"} out of ${PRODUCT_NAME} everywhere? Every session of theirs stops working here, and they must sign in again.`,
       confirmLabel: "Sign them out",
       danger: true,
     }))) return;
@@ -50,7 +51,7 @@ export function SignedInNow({ canEnd }: { canEnd: boolean }) {
     try {
       const res = await api.identity.forceLogout(member.user_id) as { success?: boolean; error?: string | null };
       if (res && res.success === false) { setError(res.error || "They could not be signed out."); return; }
-      setNotice(`${member.name || "The member"} was signed out of PracticeSync everywhere.`);
+      setNotice(`${member.name || "The member"} was signed out of ${PRODUCT_NAME} everywhere.`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : "They could not be signed out.");
@@ -100,7 +101,7 @@ export function SignedInNow({ canEnd }: { canEnd: boolean }) {
         ))}
         {members && (
           <p className="text-xs text-ps-label">
-            Lists the sessions PracticeSync has heard from in the last {minutes ?? "few"} minutes; each browser counts once. The address is the one our own
+            Lists the sessions {PRODUCT_NAME} has heard from in the last {minutes ?? "few"} minutes; each browser counts once. The address is the one our own
             server saw; it does not say where the person is. The address and browser a person signs in from are kept with the sign-in history below.
           </p>
         )}

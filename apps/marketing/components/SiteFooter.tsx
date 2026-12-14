@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Logo } from "./Logo";
 import { appLinks, CONTACT } from "@/lib/site";
+import { PRODUCT_NAME } from "../lib/brand.ts";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -91,7 +92,7 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
           <p className="text-[13px] text-slate-500">
-            © 2026 PracticeSync. Built for Indian Chartered Accountants.
+            © 2026 {PRODUCT_NAME}. Built for Indian Chartered Accountants.
           </p>
           <div className="flex items-center gap-5 text-[13px] text-slate-500">
             {/* A legal-looking label goes to a page named for it, and there is no Terms link because there is no

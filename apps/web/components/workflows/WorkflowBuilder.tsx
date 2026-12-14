@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { getClients } from "@/lib/data/clients";
 import type { Client } from "@/lib/types";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 export interface BuilderChoice { key: string; label: string }
 export interface StarterState {
@@ -250,7 +251,7 @@ export function WorkflowBuilderDialog({
         </div>
         {template && !offered && (
           <p className="text-xs text-state-attention">
-            This workflow was saved with a trigger nothing in PracticeSync fires, so it has never started by itself. Choose one of
+            This workflow was saved with a trigger nothing in {PRODUCT_NAME} fires, so it has never started by itself. Choose one of
             the triggers above to save it.
           </p>
         )}

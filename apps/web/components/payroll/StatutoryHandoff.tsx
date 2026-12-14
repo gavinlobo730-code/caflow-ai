@@ -55,6 +55,7 @@ import { formatMonthYear, formatDate, todayIstISO } from "@/lib/dates/format";
 import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 type PayrollRun = { id: string; month: string; status: string };
 
@@ -204,7 +205,7 @@ function RecordBack({ obligation, clientId, runId, onDone, onError }: {
         // The server's own judgement of whether somebody has something to do about it; the tone is its, not the browser's.
         attention = answers.some((a) => a.needs_action === true);
       }
-      onDone("Recorded. Nothing was transmitted — this only tells PracticeSync "
+      onDone(`Recorded. Nothing was transmitted — this only tells ${PRODUCT_NAME} `
              + "what you did on the portal."
              + (calendarNote ? ` ${calendarNote}` : ""), attention);
     } catch (e) {
@@ -665,7 +666,7 @@ function Retract({ clientId, remittanceId, onDone, onError }: {
     <div className="mt-2 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2
                     space-y-2">
       <p className="text-2xs text-state-attention">
-        This removes PracticeSync&apos;s record that the return was filed and the
+        This removes {PRODUCT_NAME}&apos;s record that the return was filed and the
         challan paid. It does not undo anything at the portal, and it does not
         touch the ledger — if a bank entry paid this, that entry stays. It does not
         change the compliance calendar either: if this entry closed an ESI deposit
@@ -964,7 +965,7 @@ export default function StatutoryHandoff({ clientId }: { clientId: string }) {
       {/* The one sentence that has to survive every redesign of this screen. */}
       <p className="text-2xs text-ps-label bg-brand-surface border border-brand-light
                     rounded-xl px-3 py-2">
-        You file these yourself, on the portals. PracticeSync computes the
+        You file these yourself, on the portals. {PRODUCT_NAME} computes the
         figures, builds the files and remembers what you filed — it transmits
         nothing, and it will never ask you for a portal password or an OTP.
         Those are typed on the portal, never here.
