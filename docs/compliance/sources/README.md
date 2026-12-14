@@ -238,6 +238,13 @@ to Seventh Amendment Rules 2026 as footnotes beside the text they change. It hol
 | `income-tax-rules-2026-pages-301-400.txt` | pages 301 to 400: rules 241 to 315 (rule 245, the Annual Information Statement in Form 168; income-tax practitioners; the allowances for Schedule III of the Act) |
 | `income-tax-rules-2026-pages-401-424.txt` | pages 401 to 424: rules 316 to 333 (electronic furnishing and payment) and Appendices I and II (the depreciation rates) |
 
+**Also added on 14-12-2026 (IST)**, sent by the owner: the **Finance Act 2023** (No. 8 of 2023, assented 31-03-2023), the
+Gazette text, recorded in `SHA256SUMS-2026-12-14.txt`.
+
+| File | What it is |
+|---|---|
+| `finance-act-2023.txt` | the Finance Act 2023 in full: Chapter II the rates (the First Schedule's Part I for AY 2023-24 and Part III for FY 2023-24), Chapter III the Income-tax Act amendments, and Chapter IV's GST part: sections 137 to 159 amend the CGST Act (sections 10, 16, 17, 23, 30, 37, 39, 44, 52, 54, 56, 62, 109, 110, 114, 117 to 119, 122, 132 and 138, a new 158A, and Schedule III) and the sections after them the IGST Act (POST-A-609 for the income-tax years; the CGST Act above for the rest) |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
@@ -257,6 +264,16 @@ Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative
 | File | What it is |
 |---|---|
 | `cgst-act-2017-sections-25-31.txt` | the CGST Act 2017, section 25 (registration; (4): each registration a distinct person) and section 31 (tax invoice; (3)(d) the receipt voucher for an advance, (3)(e) the refund voucher where no supply is made) (POST-A-608) |
+
+**Added on 14-12-2026 (IST)**, downloaded by the owner from CBIC's tax-information site (`taxinformation.cbic.gov.in`), the
+complete-Act PDF; `SHA256SUMS-2026-12-14.txt` records it. **The site's text reads "Last Updated: 28-September-2022"** and carries
+the Finance Act 2022's changes in force from 01-10-2022 and nothing later. The Act is brought forward from the GST chapters of the
+Finance Acts: 2023 (`income-tax/finance-act-2023.txt`, sections 137 to 162), 2024 and 2025 (still to fetch) and 2026
+(`income-tax/finance-act-2026-part-2.txt`, sections 153 to 156), and the CGST (Amendment) Act 2023 (still to fetch).
+
+| File | What it is |
+|---|---|
+| `cgst-act-2017-consolidated-to-2022-09-28.txt` | the CGST Act 2017 as amended to 01-10-2022, every section and Schedule, with the amending Acts and notifications as footnotes |
 
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
