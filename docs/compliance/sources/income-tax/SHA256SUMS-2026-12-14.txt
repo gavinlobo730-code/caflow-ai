@@ -11,3 +11,9 @@ bebc1bae8ccd53ab2fa445ec59f69afeaad6964af1bd45c86f82e78519c7b232    16121929  it
 6cd7947f048f5e8783259fc10b0f245aee5ee582eafdd3943cd6b4c3701ef47e    16108023  ita-1961-pages-0901-1000.txt  (from 9f0cde7a-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0901-1000.pdf)
 affa4c1176109845191754464f95fee8c275e601db72edb33c7cf8ace8635456    15876122  ita-1961-pages-1001-1100.txt  (from 1bd517ce-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-1001-1100.pdf)
 66e586b1c34b73d96b71aba7c714f1aa508a796097e67c5dac9ac84a27a94986     2635949  ita-1961-pages-1101-1117.txt  (from 80f22481-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-1101-1117.pdf)
+# And the Income-tax Rules 2026 as amended (G.S.R. 198(E) of 20-03-2026, the Department's consolidated PDF dated 23-10-2026, the corrigendum G.S.R. 286(E) of 16-04-2026 and the Second to Seventh Amendment Rules 2026 included), sent by the owner the same day and split by the owner into parts of 100 pages
+9e5d65d40cfc60fe6d085a9b48955958c72461221e99eea416b938a99070c70a    17475819  income-tax-rules-2026-pages-001-100.txt  (from 13676b4e-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-001-100.pdf)
+a091204efba54bd8eb391c8900c8f1d3c6a4f6d0211c6ff06257f9e4465345f1    17397096  income-tax-rules-2026-pages-101-200.txt  (from 69b16096-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-101-200.pdf)
+ea332f175d70e154a26c6e9ea323730c34233571ba49e9f08f734f08a2b9fdec    16711557  income-tax-rules-2026-pages-201-300.txt  (from d8d31a40-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-201-300.pdf)
+a3eb376579d2396a6a93f37e022b2ae3106c502691c298098fc34dccec4ab268    16674563  income-tax-rules-2026-pages-301-400.txt  (from aae28df2-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-301-400.pdf)
+36793777f97904b1561ed4fec0724fa92985263d7bea0a191a80319d94382dd5    4027841  income-tax-rules-2026-pages-401-424.txt  (from 238d2003-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-401-424.pdf)

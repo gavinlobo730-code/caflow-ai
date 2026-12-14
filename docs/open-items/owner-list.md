@@ -26,8 +26,12 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
    and III) and CBIC's tax-information site (the CGST Rules, the GST notifications and forms) refuse this environment from their
    own servers; allowing the hosts on our side does not help. Two hosts were added on 14-12-2026 with your approval
    (indiacode.nic.in and ICAI's file server); the first still answers with an error from India Code's own network.
-4. **Next, one at a time:** the Income-tax Rules 2026 (TCS), then the GST texts from CBIC's site, then the Companies Act's
-   Schedules II and III from India Code.
+4. **Received from you, later the same day:** the Income-tax Rules 2026 as amended, in five parts (stored; rules 1 to 333 and
+   Appendices I and II, with the April corrigendum; the forms of Appendix III are not in the PDF). They settle the statement and
+   certificate for tax collected at source and their dates (POST-A-590 and part (2) of POST-A-267 are Claude's to build;
+   research question S24 is answered) and confirm every renumbered TDS and TCS form (POST-C-108, apart from the transition
+   test). They hold neither the e-verification period (POST-B-120) nor anything on correction statements (POST-B-137).
+5. **Next, one at a time:** the GST texts from CBIC's site, then the Companies Act's Schedules II and III from India Code.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -147,7 +151,7 @@ On 30 November I read every official text this environment can reach: the GST po
 | 2 | **Income-tax Act 1961 as amended to 31 March 2026** (the Department's consolidated text) | the Income Tax Department's site | about a dozen sections the product quotes from summaries (new regime, AMT, capital gains, interest, deduction limits) |
 | 3 | **Income-tax Act 2025** as published, with the Department's table matching old sections to new | the Gazette or the Department's site | the new section numbers on every TDS screen from 1 April 2026 |
 | 4 | **Income-tax Rules 1962**, Appendix I (depreciation blocks) and Appendix II (Form 3CD) | the Department's site | the tax-audit report clauses and which asset falls in which block |
-| 5 | **Income-tax Rules 2026**: Form 26, Rule 215, Form 121, Forms 123 and 124 | the Department's site | the TDS certificate, the no-deduction declaration and the new salary forms |
+| 5 | **Income-tax Rules 2026**: Form 26, Rule 215, Form 121, Forms 123 and 124 (RECEIVED 05-12-2026; the whole Rules as amended RECEIVED 14-12-2026) | the Department's site | the TDS certificate, the no-deduction declaration and the new salary forms |
 | 6 | CBDT notifications of the **Cost Inflation Index** for 2025-26 and 2026-27, and the **salary TDS circular** for FY 2026-27 | the Department's site | marking the two index figures as read; this year's salary withholding |
 | 7 | Forms **141, 26QB, 26QC and 26QD** as notified | the Department's site | the property, rent and contractor challan-statements (POST-A-592) |
 | 8 | CBIC central tax notifications **13/2025 and 15/2025** | CBIC's tax-information site | the current GSTR-9 form and the Rs 2 crore annual-return exemption |
@@ -675,6 +679,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Ledger:** POST-A-267
 
 ### S24. Form 27EQ (tax collected at source): the statement's due dates, and its form number from 1-4-2026
+
+- **ANSWERED 14-12-2026 (IST), from the primary texts:** Form 27EQ, due 15 July, 15 October, 15 January and 15 May (rule 31AA(2) of the Income-tax Rules 1962, held since 05-12-2026); from tax year 2026-27 Form 143 under s. 397(3)(b), due 31 July, 31 October, 31 January and 31 May (rule 219(1) Sl. 4 and 219(4) of the Income-tax Rules 2026, received from the owner on 14-12-2026). The certificate is Form 27D, then Form 133, within fifteen days of the statement's due date (rule 37D(3); rule 215(1) Sl. 4). Nothing is left for a CA here; POST-A-267 part (2) and POST-A-590 are Claude's to build.
 
 - **Question:** What are the due dates of the quarterly statement of tax collected at source? The product holds the 1961 Act's pattern (fifteen days after the quarter, so 15 July, 15 October, 15 January and 15 May) only as a recollection and has not read it, and it is not the TDS statements' pattern (31 July, 31 October, 31 January, 31 May). From 1-4-2026, what is the statement's form number and which section and rule of the Income-tax Act 2025 and its Rules set its due dates (the product already carries Form 140 for a 26Q of 2026-27)?
 - **Needed:** The Rule of the 1961 Rules that sets the TCS statement's due date (the product cites Rule 31A(2) for the TDS statements) and the corresponding section and rule of the 2025 Act and Rules, with the form number.
