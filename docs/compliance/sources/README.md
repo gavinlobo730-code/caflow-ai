@@ -153,6 +153,32 @@ Fetched by Claude on **08-12-2026** (IST); text only, `SHA256SUMS-2026-12-08.txt
 | `08-2025-central-tax.txt` | Notification 08/2025-Central Tax (23-01-2025), from `gstcouncil.gov.in`: for FY 2017-18 to 2022-23, the fee beyond the GSTR-9's date is waived where the 9C was furnished by 31-03-2025, with no refund |
 | `circular-170-02-2022-gst.txt` | CBIC Circular 170/02/2022-GST (06-07-2022), from `gstcouncil.gov.in`: GSTR-3B Table 4(B)(1) for reversals absolute and not reclaimable, 4(B)(2) for those not permanent and reclaimable, with "such as" lists (POST-A-598) |
 
+### Added to `gst-notifications/` on 14-12-2026
+Downloaded by the owner from CBIC's tax-information site (`taxinformation.cbic.gov.in`) on **14-12-2026** (IST); text only,
+`SHA256SUMS-2026-12-14.txt` records the original PDFs. **The site's own consolidated CGST Rules still read "Last updated
+26-December-2022"** (the owner's download of 14-12-2026 is the same text, word for word, as
+`cgst-rules-consolidated-to-2022-12-26-part-*.txt`), so the Rules are brought forward from the amending notifications, year by
+year. Each notification names the one before it as the last amendment, which is how the chain is checked complete.
+
+| File | What it is |
+|---|---|
+| `04-2023-central-tax.txt` | Notification 04/2023-Central Tax (31-03-2023), the CGST (Amendment) Rules 2023: rule 8 and FORM GST REG-01. Names 26/2022 as the last amendment |
+| `38-2023-central-tax.txt` | Notification 38/2023-Central Tax (04-08-2023, G.S.R. 590(E)), the Second Amendment 2023: among others rules 43 (Explanation 1(c) omitted, Explanation 3 from 01-10-2023), 46(f) (the proviso on the recipient's address), 59, 88C, 89, 138E and the new 138F. Names 04/2023 |
+| `51-2023-central-tax.txt` | Notification 51/2023-Central Tax (29-09-2023, G.S.R. 707(E)), the Third Amendment 2023, in supersession of 45/2023: online money gaming (rules 14, 31A, 46(f), 64 and 87). Names 38/2023 |
+| `52-2023-central-tax.txt` | Notification 52/2023-Central Tax (26-10-2023), the Fourth Amendment 2023: rules 28, 142 and 159. Names 51/2023, so 2023 is complete |
+| `12-2024-central-tax.txt` | Notification 12/2024-Central Tax (10-07-2024, G.S.R. 376(E)), the CGST (Amendment) Rules 2024: among others rules 36(4), 37A, 59, 88B, 89, 96 and, from a date to be notified, 138(3). Names 52/2023 |
+| `20-2024-central-tax.txt` | Notification 20/2024-Central Tax (08-10-2024), the Second Amendment 2024: from 01-11-2024 the proviso to rule 46 that allowed a consolidated month-end self-invoice for section 9(4) supplies is omitted, and the new rule 47A requires the self-invoice under section 31(3)(f) within thirty days of receiving the supply (POST-B-109); also rules 36(3), 66 (GSTR-7 by the 10th), 86 and 88B. Names 12/2024 |
+| `07-2025-central-tax.txt` | Notification 07/2025-Central Tax (23-01-2025, G.S.R. 72(E)), the CGST (Amendment) Rules 2025: rules 16, 19 and 87. Names 20/2024 (G.S.R. 626(E) of 08-10-2024) |
+| `09-2025-central-tax.txt` | Notification 09/2025-Central Tax (11-02-2025): brings rules 2, 24, 27 and 32 of the 2024 Amendment Rules (12/2024) into force on 11-02-2025, among them the ENR-03 enrolment proviso to rule 138(3), and rules 8 and 37 and clause (ii) of rule 38 on 01-04-2025 |
+| `11-2025-central-tax.txt` | Notification 11/2025-Central Tax (27-03-2025, G.S.R. 201(E)), the Second Amendment 2025: rule 164. Names 07/2025 |
+| `18-2025-central-tax.txt` | Notification 18/2025-Central Tax (31-10-2025, G.S.R. 805(E)), the Fourth Amendment 2025: rules 9, 11 and 14 (registration). Names 13/2025 (G.S.R. 672(E) of 17-09-2025), which names 11/2025 |
+| `20-2025-central-tax.txt` | Notification 20/2025-Central Tax (31-12-2025), the Fifth Amendment 2025: rules 31C and 86B. Names 18/2025, so 2025 is complete |
+| `05-2026-central-tax.txt` | Notification 05/2026-Central Tax (26-10-2026, G.S.R. 919(E)), the CGST (Amendment) Rules 2026, in force from 01-11-2026 save as otherwise provided: among much else rule 62(5) (the composition annual return, GSTR-4, by 30 June, was 30 April), rule 63 (GSTR-5 by the 13th, was the 20th), rule 138(2A) (metro railway), the registration rules and forms, the GSTR-9 and GSTR-9C instructions (the 2023-24 and 2024-25 relaxations extended to 2025-26 onwards) and, **from 01-01-2027, FORM GST INV-01 schema version 1.2 with two new supply types, RCMDOM (a domestic supply from an unregistered person under reverse charge) and RCMIMP (import of services)** (POST-A-711). As published it named 18/2025 as the last amendment; the corrigendum of 18-11-2026 (item 40) corrects that to 20/2025 (G.S.R. 950(E) of 31-12-2025), so the chain has no gap |
+| `corrigendum-05-2026-central-tax-2026-11-18.txt` | The corrigenda of 18-11-2026 (listed on CBIC's site under 19-11-2026) to the English text of 05/2026 (G.S.R. 919(E), Gazette Issue No. 846): forty corrections of numbering, wording and the registration and refund forms, a proviso on revalidating RFD-05 and RFD-06 orders, and the note of the last amendment (item 40). None touches FORM GST INV-01 (item 67) or the rules on returns |
+| `corrigendum-05-2026-central-tax-2026-11-25.txt` | The corrigenda of 25-11-2026 to the same text: two more grounds in the registration rules on the Gazette's page 118 (no business from the declared place of business; an invoice or bill issued without a supply) |
+| `04-2026-central-tax.txt` | Notification 04/2026-Central Tax (26-10-2026), under rule 48(4): amends Notification 13/2020-Central Tax so that, **from 01-01-2027**, the e-invoice is required for a supply received from an unregistered person on which the recipient pays tax under reverse charge, and for an import of services, beside supplies to registered persons and exports (POST-A-711) |
+| `08-2026-central-tax.txt` | Notification 08/2026-Central Tax (25-11-2026), the CGST (Second Amendment) Rules 2026, from 01-12-2026: rule 20(5) and (6), cancellation of registration on application. Names 05/2026, so the chain is complete to 25-11-2026 |
+
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)
 and extracted to text with `pdftotext -layout`. `SHA256SUMS-2026-12-05.txt` records the

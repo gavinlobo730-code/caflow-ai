@@ -31,7 +31,15 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
    certificate for tax collected at source and their dates (POST-A-590 and part (2) of POST-A-267 are Claude's to build;
    research question S24 is answered) and confirm every renumbered TDS and TCS form (POST-C-108, apart from the transition
    test). They hold neither the e-verification period (POST-B-120) nor anything on correction statements (POST-B-137).
-5. **Next, one at a time:** the GST texts from CBIC's site, then the Companies Act's Schedules II and III from India Code.
+5. **Received from you, later still:** CBIC's consolidated CGST Rules (the same December 2022 text already held, so not stored
+   twice) and fourteen notifications of 2023 to 2026 that amend the Rules, bring an amendment into force or widen the e-invoice (13/2025 was
+   already held), chained complete to 25-11-2026. They
+   settle the month-end self-invoice for reverse charge (POST-B-109 is Claude's to build: the combined month-end invoice was
+   withdrawn from 01-11-2024 and a self-invoice is due within thirty days) and show one change that starts on 01-01-2027: a
+   self-invoice on a reverse-charge purchase from an unregistered supplier, and an import of services, then owe an e-invoice
+   (new item POST-A-711, Claude's to build now).
+6. **Received from you the same day:** the two corrigenda to Notification 05/2026 (18 and 25 November 2026). They correct numbering, wording and the registration forms, and neither touches the e-invoice change.
+7. **Then, one at a time:** the CGST Act, then the Companies Act's Schedules II and III from India Code.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -157,7 +165,7 @@ On 30 November I read every official text this environment can reach: the GST po
 | 8 | CBIC central tax notifications **13/2025 and 15/2025** | CBIC's tax-information site | the current GSTR-9 form and the Rs 2 crore annual-return exemption |
 | 9 | CBIC central tax notifications **01/2022, 17/2022, 10/2023 and 15/2024**, and whichever notification changed how often **ITC-04** is filed | CBIC's tax-information site | the e-invoice turnover steps (Rs 20, 10 and 5 crore), the e-commerce TCS rate, the job-work return's frequency |
 | 10 | The **GST rate and compensation cess notifications of 22 September 2025** | CBIC's tax-information site | the 5%, 18% and 40% rates and which goods still carry 28% and cess |
-| 11 | A **consolidated CGST Rules** later than June 2021, and the **GSTR-9 offline utility** | CBIC or the GST portal | every rule read in one current text instead of notification by notification |
+| 11 | A **consolidated CGST Rules** later than June 2021, and the **GSTR-9 offline utility** (14-12-2026: CBIC's own consolidated Rules still stop at 26-12-2022, so the Rules are brought forward instead from the fourteen notifications of 2023 to 2026 the owner downloaded, with 13/2025 already held, and the two corrigenda to 05/2026) | CBIC or the GST portal | every rule read in one current text instead of notification by notification |
 | 12 | The **EPF Scheme 2026** (wage ceiling, joint request, admin charge) | EPFO's site or the Gazette | PF figures under the Social Security Code |
 | 13 | The **Social Security (Central) Rules 2026** and ESIC's circular on the Code | the Gazette and ESIC's site | the ESI contribution base and periods (the old ESI rules lapsed on 20 November 2026) |
 | 14 | **S.O. 1420(E) of 29 March 2018** and any later gratuity-ceiling notification; the **commencement notifications of 21 November 2025** | the Gazette | the gratuity ceiling and the Codes' start date |
