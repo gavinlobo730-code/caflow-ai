@@ -84,6 +84,7 @@ Verified 2026-09-04; see docs/compliance/03-income-tax-and-tds.md.
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
 from datetime import date
@@ -443,7 +444,7 @@ def payment_code_gap() -> Gap:
         note=(f"TDS statements under the Income-tax Act 2025 carry a numeric "
               f"payment code ({lo}-{hi}) for each line, corresponding to an "
               f"entry in the s. 393 table (the TCS codes are a separate block "
-              f"PracticeSync has not read). PracticeSync holds a confirmed "
+              f"{PRODUCT_NAME} has not read). {PRODUCT_NAME} holds a confirmed "
               f"subset (see payment_code_for()) and not the rest, so some "
               f"lines' codes are not filled in — read those off the current "
               f"Rules and enter them on the portal. The section and every "

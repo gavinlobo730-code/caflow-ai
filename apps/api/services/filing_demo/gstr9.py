@@ -28,6 +28,7 @@ period='FY<financial_year>' (migration 053). They only ever hold status
 row existing, not on a status.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from domain.compliance import dates_in_force
 from services.compliance_engine import november_30_cutoff
@@ -237,7 +238,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "thereof has been/will be passed on to the recipient of supply.",
             "Authorised signatory",
             ["Authorised signatory on the GST registration"],
-            "This is the taxpayer's signatory, not the firm's. PracticeSync "
+            f"This is the taxpayer's signatory, not the firm's. {PRODUCT_NAME} "
             "prepares the annual return; the taxpayer signs it — which is "
             "why filing can never be a single button on this side.",
         ),
@@ -254,7 +255,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
             "and email as registered on the GST portal.",
-            "The code is entered on gst.gov.in, never here. PracticeSync"
+            f"The code is entered on gst.gov.in, never here. {PRODUCT_NAME}"
             " has no field that takes an OTP and will not have one when"
             " filing is real — a box in your practice software that"
             " accepts a portal credential is a credential-capture"
@@ -293,7 +294,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "software_permitted": False,
             "note": "Software filing needs GSP registration — a commercial "
                     "and compliance step, not a coding one. Until then, "
-                    "PracticeSync prepares and the CA files on the portal.",
+                    f"{PRODUCT_NAME} prepares and the CA files on the portal.",
         },
         # What changes when this is real — and the honest half is that GSTR-9
         # is the LEAST changed by it. The work in an annual return is the

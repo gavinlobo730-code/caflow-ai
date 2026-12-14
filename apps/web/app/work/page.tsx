@@ -26,6 +26,7 @@ import { ListWindowNotice } from "@/components/lists/ListWindowNotice";
 import { windowDescription } from "@/lib/lists/window";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const STATUS_COLORS: Record<TaskStatus, string> = {
   todo: "bg-ps-muted text-ps-label",
@@ -257,7 +258,7 @@ export default function WorkPage() {
 
       if (process.env.NODE_ENV === "development") {
         // eslint-disable-next-line no-console
-        console.debug(`[PracticeSync/work-page] total load: ${Date.now() - t0}ms`);
+        console.debug(`[${PRODUCT_NAME}/work-page] total load: ${Date.now() - t0}ms`);
       }
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : "Failed to load tasks");

@@ -13,6 +13,7 @@ WHAT A CALLER DOES WITH A REFUSAL. A model that is not configured (503), over th
 or that did not answer (502, 504) is answered with the sentence the chat door wrote. The screen then falls back to a plain
 search of the same list and says that it did, so a person is never left with nothing.
 """
+from core.brand import AI_NAME
 import logging
 import os
 
@@ -51,7 +52,7 @@ async def where_is(body: WhereIn, current_user: dict = Depends(rbac("ai", "read"
     if not api_key:
         # 503 and the variable's name, as the assistant answers: a missing key is a deployment setting.
         raise HTTPException(status_code=503, detail=(
-            "PracticeSync AI is not configured on this server: GROQ_API_KEY is not set."))
+            f"{AI_NAME} is not configured on this server: GROQ_API_KEY is not set."))
 
     try:
         reply = await groq_text.chat_detailed(

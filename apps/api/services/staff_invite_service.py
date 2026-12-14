@@ -21,6 +21,7 @@ What the screen is told about the mail is what the mail service answered: sent, 
 The cause of a failure is in the server log (`services/email_service`), never on the screen.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import hashlib
 import logging
@@ -54,7 +55,7 @@ SIGN_IN_REFUSAL = ("Could not sign you in from this invitation just now. Please 
 
 #: What the join page is told when the invitation's address already has a PracticeSync sign-in. The link does not
 #: sign anybody in as an existing account; that person signs in the usual way and then opens it.
-EXISTING_ACCOUNT = ("This email address already has a PracticeSync sign-in. Sign in with it first (if you never set a "
+EXISTING_ACCOUNT = (f"This email address already has a {PRODUCT_NAME} sign-in. Sign in with it first (if you never set a "
                     "password, use Forgot password on the sign-in page), then open this invitation's link again to "
                     "join.")
 

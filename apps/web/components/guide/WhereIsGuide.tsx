@@ -34,6 +34,7 @@ import { useScreenAccess } from "@/lib/access/useScreenAccess";
 import {
   MAX_QUESTION, answersFor, offeredIds, plainSearch, sentenceFor, type GuideAnswer, type Places,
 } from "@/lib/guide/whereIs";
+import { AI_NAME, PRODUCT_NAME } from "../../lib/brand.ts";
 
 type Outcome =
   | { by: "ai"; answers: GuideAnswer[] }
@@ -82,10 +83,10 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
     setOutcome(null);
     try {
       const ids = idsOf(await api.guide.where(asked, [...offered]));
-      if (ids === null) throw new Error("PracticeSync AI answered in a form this screen could not read.");
+      if (ids === null) throw new Error(`${AI_NAME} answered in a form this screen could not read.`);
       setOutcome({ by: "ai", answers: answersFor(ids, offered, openClient, places) });
     } catch (e) {
-      const reason = e instanceof Error && e.message ? e.message : "PracticeSync AI could not be reached.";
+      const reason = e instanceof Error && e.message ? e.message : `${AI_NAME} could not be reached.`;
       setOutcome({ by: "plain", answers: answersFor(plainSearch(asked, offered), offered, openClient, places), reason });
     } finally {
       setAsking(false);
@@ -124,7 +125,7 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
       <div aria-live="polite" data-where-is-answer={outcome ? outcome.by : asking ? "asking" : "none"}>
         {outcome?.by === "plain" && (
           <p role="status" className="mb-2 rounded-lg border border-state-attention-border bg-state-attention-surface px-3 py-2 text-xs text-state-attention">
-            PracticeSync AI could not be asked, so this is a plain search of the screens&apos; names. {outcome.reason}
+            {AI_NAME} could not be asked, so this is a plain search of the screens&apos; names. {outcome.reason}
           </p>
         )}
         {answers.length > 0 && (
@@ -159,10 +160,10 @@ function GuideDialog({ onClose }: { onClose: () => void }) {
         {outcome && answers.length === 0 && (
           <p className="text-sm text-ps-body">
             {outcome.by === "ai"
-              ? "No screen in PracticeSync matches that."
+              ? `No screen in ${PRODUCT_NAME} matches that.`
               : "The plain search found no screen with those words."}{" "}
             Try the form number or the section, for example 26Q or 43B(h). For a question about tax or law, ask{" "}
-            <Link href="/copilot/" onClick={onClose} className="font-medium text-brand underline underline-offset-2">PracticeSync AI</Link>.
+            <Link href="/copilot/" onClick={onClose} className="font-medium text-brand underline underline-offset-2">{AI_NAME}</Link>.
           </p>
         )}
       </div>

@@ -81,6 +81,7 @@ export async function fetchFilingDemoCapabilities(): Promise<{ enabled: boolean;
 import { FILING_POSTURE, type FilingPosture } from "@/lib/filing/posture";
 import { fetchBounded, jsonPlain, type Doing, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import { PRODUCT_NAME } from "../lib/brand.ts";
 
 interface Figure { label: string; paise?: number; text?: string }
 interface Cell { text?: string; paise?: number }
@@ -430,7 +431,7 @@ export default function FilingDemoWizard({
                       ))}
                     </div>
                     <p className="text-2xs text-ps-label mt-2">
-                      This is the portal&apos;s screen, not one PracticeSync has.
+                      This is the portal&apos;s screen, not one {PRODUCT_NAME} has.
                       Entered on the authority&apos;s own site.
                     </p>
                   </div>
@@ -483,7 +484,7 @@ export default function FilingDemoWizard({
                         flow, so no flow can leave it out. */}
                     <p className="text-sm font-bold text-state-ready">✓ Filing successful<DemoBadge /></p>
                     <p className="text-xs font-semibold text-state-attention">
-                      That is what the portal would say. This is PracticeSync,
+                      That is what the portal would say. This is {PRODUCT_NAME},
                       nothing was sent, and no return has been filed.
                     </p>
                     <div>
@@ -542,7 +543,7 @@ export default function FilingDemoWizard({
                       door a filing recorded after the portal uses, under the SIM-NOT-FILED reference, and transmits nothing. */}
                   {script.recordable && (
                     <div className="rounded border border-state-attention-border bg-white p-3 space-y-2">
-                      <p className="text-2xs font-semibold text-ps-body">Record this return as filed in PracticeSync</p>
+                      <p className="text-2xs font-semibold text-ps-body">Record this return as filed in {PRODUCT_NAME}</p>
                       <p className="text-2xs text-ps-label">
                         This marks the return filed here, as a simulation: its month is locked and its deadline closed,
                         under the reference {script.acknowledgement}. Nothing is sent to the portal.

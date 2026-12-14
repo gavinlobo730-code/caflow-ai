@@ -48,6 +48,7 @@ import {
 import { arrayOrEmpty, objectOrNull, objectWithLists } from "@/lib/api/shape";
 import { formatIstLabelled } from "@/lib/dates/formatIst";
 import { Button } from "@/components/ui/button";
+import { AI_NAME } from "@/lib/brand";
 
 const CHIP: Record<string, string> = {
   ready: "bg-state-ready-surface text-state-ready",
@@ -248,10 +249,10 @@ export default function AiStatusPage() {
         <PageHeader
           back={{ href: "/settings", label: "Settings" }}
           icon={<Cpu size={17} className="text-brand" />}
-          title="PracticeSync AI status"
+          title={`${AI_NAME} status`}
           subtitle={
             <>
-              PracticeSync AI — the assistant, the copilot and the invoice and notice readers — runs on
+              {AI_NAME} — the assistant, the copilot and the invoice and notice readers — runs on
               the two outside providers named below, outside India. This says whether each is answering.
               &quot;Check now&quot; sends one short fixed request — nothing about any client — and tells
               you in words if it did not answer. The exact models are under Technical details.

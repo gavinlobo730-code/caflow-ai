@@ -8,6 +8,7 @@ import type { KeyboardEvent } from "react";
 import { formatPaise } from "@/lib/money/format";
 import { paiseFromRupeeInput } from "@/lib/money/rupeeInput";
 import type { AmountsAre, InclusiveLineState } from "@/components/invoices/useInclusivePrices";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 export function AmountsAreSwitch({ id, value, onChange }: { id: string; value: AmountsAre; onChange: (v: AmountsAre) => void }) {
   return (
@@ -26,7 +27,7 @@ export function AmountsAreSwitch({ id, value, onChange }: { id: string; value: A
 export function AmountsAreNote() {
   return (
     <p className="mb-2 text-3xs text-ps-hint" data-amounts-are-note="">
-      Type each line&apos;s price including GST. PracticeSync works out the rate before GST on the server, and the document
+      Type each line&apos;s price including GST. {PRODUCT_NAME} works out the rate before GST on the server, and the document
       stores that rate and the tax separately, as it always does.
     </p>
   );

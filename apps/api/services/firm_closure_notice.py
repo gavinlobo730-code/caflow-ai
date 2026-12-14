@@ -27,6 +27,7 @@ SIGN-INS
     is for the lawyer (POST-B-259); 24 hours until then, since no real firm uses the product.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import html
 import logging
@@ -99,7 +100,7 @@ def _greeting(person: Person) -> str:
 def requested_mail(firm_name: str, not_before_words: str, person: Person) -> tuple[str, str]:
     """The first mail: the subject and the body."""
     firm = html.escape(firm_name)
-    body = (f"{_greeting(person)}<p>The PracticeSync account of <b>{firm}</b> has been asked to be <b>deleted permanently</b>, with all of "
+    body = (f"{_greeting(person)}<p>The {PRODUCT_NAME} account of <b>{firm}</b> has been asked to be <b>deleted permanently</b>, with all of "
             f"its data. It will not be deleted before <b>{html.escape(not_before_words)}</b> (India time), and a platform administrator "
             "must confirm it again after then; you will be told when that happens.</p>"
             f"<p>Before then: {html.escape(WHAT_TO_DOWNLOAD[person.kind])}</p>"
@@ -122,7 +123,7 @@ def closed_mail(firm_name: str, done_words: str, person: Person, *, sign_in_kept
     firm = html.escape(firm_name)
     sign_in = ("Your sign-in has been kept, because it still opens another firm's records; it no longer opens this firm's."
                if sign_in_kept else "Your sign-in to it has been removed.")
-    body = (f"{_greeting(person)}<p>The PracticeSync account of <b>{firm}</b> was permanently deleted at "
+    body = (f"{_greeting(person)}<p>The {PRODUCT_NAME} account of <b>{firm}</b> was permanently deleted at "
             f"<b>{html.escape(done_words)}</b> (India time), with all of its data. {sign_in}</p>")
     return f"{firm_name}: the firm's account has been closed", body
 

@@ -64,6 +64,7 @@ import { Modal } from "@/components/ui/modal";
 import { istToday } from "@/lib/dateMath";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { LoadingRegion } from "@/components/ui/skeleton";
+import { PRODUCT_NAME } from "@/lib/brand";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function r(paise: number): string {
@@ -1209,7 +1210,7 @@ export default function GSTR3BPage() {
                 )}
 
                 <div className="px-5 py-3 bg-state-attention-hover/60 border-t border-state-attention-border text-xs text-state-attention">
-                  <strong>Not included in Table 4(B) above.</strong> PracticeSync computes this return
+                  <strong>Not included in Table 4(B) above.</strong> {PRODUCT_NAME} computes this return
                   from posted books, and no journal has been posted for these reversals — so adding
                   them here would put the return out of step with the ledger and the reconciliation
                   would flag it. Post the reversal journal, then recompute and it will appear in
@@ -1462,7 +1463,7 @@ export default function GSTR3BPage() {
             <p className="text-sm text-ps-label">
               After uploading the JSON to <strong>gst.gov.in</strong> and receiving the Acknowledgment
               Reference Number (ARN), enter it and the date you filed it below to record the
-              filing in PracticeSync.
+              filing in {PRODUCT_NAME}.
             </p>
             <div>
               <label className="block text-sm font-medium text-ps-body mb-1">

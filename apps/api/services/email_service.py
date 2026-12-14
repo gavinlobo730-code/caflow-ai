@@ -2,6 +2,7 @@
 Email delivery via Resend API.
 All transactional emails for task lifecycle, invoice, compliance, and onboarding events.
 """
+from core.brand import AI_NAME, PRODUCT_NAME
 import contextvars
 import html as _html
 import os
@@ -18,7 +19,7 @@ from domain.money_sentence import rupee_text
 
 _logger = logging.getLogger("caflow.email")
 _RESEND_API_KEY = os.environ.get("RESEND_API_KEY", "")
-_FROM_EMAIL = env_or_default("EMAIL_FROM", "PracticeSync AI <noreply@caflow.ai>")
+_FROM_EMAIL = env_or_default("EMAIL_FROM", f"{AI_NAME} <noreply@caflow.ai>")
 
 
 # ── Who a mail is FROM and where a reply GOES (practice_management-04) ────────
@@ -326,7 +327,7 @@ def send_task_assigned(to: str, assignee_name: str, task_title: str, client_name
       <tr><td><strong>Client</strong></td><td>{client_name}</td></tr>
       <tr><td><strong>Due Date</strong></td><td>{due_date or 'Not set'}</td></tr>
     </table>
-    <p>Log in to PracticeSync AI to view and manage this task.</p>
+    <p>Log in to {AI_NAME} to view and manage this task.</p>
     """
     return _send(to, subject, html)
 
@@ -432,8 +433,8 @@ def send_attention_digest(to: str, recipient_name: str, subject: str, intro: str
         + "</ul>"
         for heading, lines in groups if lines
     )
-    open_link = (f'<p><a href="{_esc(link)}">Open PracticeSync AI</a></p>'
-                 if link else "<p>Log in to PracticeSync AI to action these.</p>")
+    open_link = (f'<p><a href="{_esc(link)}">Open {AI_NAME}</a></p>'
+                 if link else f"<p>Log in to {AI_NAME} to action these.</p>")
     html = f"<p>Hi {_esc(recipient_name or 'there')},</p><p>{_esc(intro)}</p>{body}{open_link}"
     return _send(to, _oneline(subject), html)
 
@@ -446,7 +447,7 @@ def send_client_wrote_to_staff(to: str, recipient_name: str, client_name: str,
     subject = _oneline(f"New portal message from {client_name}")
     html = (f"<p>Hi {_esc(recipient_name or 'there')},</p>"
             f"<p><strong>{_esc(client_name)}</strong> sent you a message on the client portal.</p>"
-            f'<p><a href="{_esc(link)}">Read it in PracticeSync AI</a></p>')
+            f'<p><a href="{_esc(link)}">Read it in {AI_NAME}</a></p>')
     return _send(to, subject, html)
 
 
@@ -572,11 +573,11 @@ def send_firm_invite(to: str, *, practice_name: Optional[str], inviter_name: Opt
     """
     practice = practice_name or "a practice"
     who = f"<strong>{_esc(inviter_name)}</strong> has invited you" if inviter_name else "You have been invited"
-    subject = _oneline(f"{inviter_name} invited you to join {practice} on PracticeSync AI" if inviter_name
-                       else f"You are invited to join {practice} on PracticeSync AI")
+    subject = _oneline(f"{inviter_name} invited you to join {practice} on {AI_NAME}" if inviter_name
+                       else f"You are invited to join {practice} on {AI_NAME}")
     ask = _esc(inviter_name) if inviter_name else "the practice"
     html = (f"<p>Hello,</p>"
-            f"<p>{who} to join <strong>{_esc(practice)}</strong> on PracticeSync AI as {_esc(role)}.</p>"
+            f"<p>{who} to join <strong>{_esc(practice)}</strong> on {AI_NAME} as {_esc(role)}.</p>"
             f'<p><a href="{_esc(invite_link)}" style="background:#4f46e5;color:white;padding:10px 20px;'
             f'text-decoration:none;border-radius:6px;">Accept the invitation</a></p>'
             f"<p>The link signs you in, works once, and can be used until {_esc(valid_until)}. "
@@ -595,9 +596,9 @@ def send_signup_link(to: str, *, firm_name: str, link: str, valid_until: str) ->
     nobody is asked to reply. `valid_until` is the expiry already worded for a person, in India's time, so the mail states the instant the
     server stored.
     """
-    subject = "Finish setting up your PracticeSync AI account"
+    subject = f"Finish setting up your {AI_NAME} account"
     html = (f"<p>Hello,</p>"
-            f"<p>Somebody asked to set up a practice called &ldquo;{_esc(firm_name)}&rdquo; on PracticeSync AI with this email address. "
+            f"<p>Somebody asked to set up a practice called &ldquo;{_esc(firm_name)}&rdquo; on {AI_NAME} with this email address. "
             f"If that was you, use the button below to carry on.</p>"
             f'<p><a href="{_esc(link)}" style="background:#4f46e5;color:white;padding:10px 20px;'
             f'text-decoration:none;border-radius:6px;">Continue setting up</a></p>'
@@ -881,7 +882,7 @@ def send_engagement_letter(
     closing = f"""
     <hr/>
     <p style="color:#64748b;font-size:13px;">This engagement letter was sent via
-    PracticeSync on behalf of {firm_name}. If you have any questions, simply
+    {PRODUCT_NAME} on behalf of {firm_name}. If you have any questions, simply
     reply to this email.</p>
     """
     html = intro + (letter_html or "") + closing

@@ -33,6 +33,7 @@ THE REAL CHANNEL THIS MIMICS
     coding step). The demo says so in real_channel.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from services.filing_demo import common
 
@@ -126,7 +127,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "knowledge and belief and nothing has been concealed therefrom.",
             "Authorised signatory",
             ["Authorised signatory on the GST registration"],
-            "This is the taxpayer's signatory, not the firm's. PracticeSync "
+            f"This is the taxpayer's signatory, not the firm's. {PRODUCT_NAME} "
             "prepares the statement; the taxpayer signs it — which is why "
             "filing can never be a single button on this side.",
         ),
@@ -142,7 +143,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
             "and email as registered on the GST portal.",
-            "The code is entered on gst.gov.in, never here. PracticeSync"
+            f"The code is entered on gst.gov.in, never here. {PRODUCT_NAME}"
             " has no field that takes an OTP and will not have one when"
             " filing is real — a box in your practice software that"
             " accepts a portal credential is a credential-capture"
@@ -180,7 +181,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "software_permitted": False,
             "note": "Software filing needs GSP registration — a commercial "
                     "and compliance step, not a coding one. Until then, "
-                    "PracticeSync prepares and the CA uploads.",
+                    f"{PRODUCT_NAME} prepares and the CA uploads.",
         },
         # What changes when this is real. GSP registration is the whole gate:
         # GSTN publishes no direct filing endpoint, so the software has to
@@ -190,7 +191,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "through which GSTN's return APIs are reached — there is no direct "
         "public endpoint, so no amount of code substitutes for it. On the day "
         "it is in place these same stages stay, and the last one stops being "
-        "a specimen: PracticeSync files the statement and records the real "
+        f"a specimen: {PRODUCT_NAME} files the statement and records the real "
         "ARN itself, instead of the CA re-keying the figures on gst.gov.in. "
         "What does NOT change is the signature — it is the taxpayer's DSC or "
         "EVC, given on the portal, and this app will still never hold it.",

@@ -37,6 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import ts from "typescript";
+import { asRead } from "./brandSource.ts";
 
 const WEB = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PAGE = "app/clients/[id]/year-end/xbrl/page.tsx";
@@ -201,7 +202,7 @@ function audit(src: string): Audit {
   return { unattributed, rawStatus, unlabelledStatuses, gatedWithoutSentence, gatedSites, sentenceName, sentence };
 }
 
-const page = audit(fs.readFileSync(path.join(WEB, PAGE), "utf8"));
+const page = audit(asRead(fs.readFileSync(path.join(WEB, PAGE), "utf8")));
 
 test("the screen is read: its sentence, its labels and its passed-state branch are found", () => {
   assert.ok(page.sentenceName, "no constant says what pre-scrutiny is; the sentence is missing or was split");

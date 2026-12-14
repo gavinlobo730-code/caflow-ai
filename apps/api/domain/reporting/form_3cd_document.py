@@ -35,6 +35,7 @@ WHAT IS REFUSED, AND WHAT IS NOT
     is worse than none, and no real register measured comes near it.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import re
 from typing import Any, Optional
@@ -281,12 +282,12 @@ def form_3cd_document(register: dict) -> ReportDocument:
         meta=(("Financial year", fy), ("Checklist", status_word), ("Clauses", answered)),
         notes=(
             "This is a working paper for the CA's review, built from the books as they stand and from the answers the CA has "
-            "recorded on the register. It is not Form 3CD as the Income Tax portal takes it: PracticeSync does not produce that "
+            f"recorded on the register. It is not Form 3CD as the Income Tax portal takes it: {PRODUCT_NAME} does not produce that "
             "file, and nothing here has been filed or submitted.",
-            "\"From the books\" means PracticeSync answered the clause from this client's records, by the module its basis names. Where the "
+            f"\"From the books\" means {PRODUCT_NAME} answered the clause from this client's records, by the module its basis names. Where the "
             "basis says a default was applied, or that nothing is recorded, that is what the answer is; \"No entries\" means none were found, "
-            "not that anyone confirmed there are none. \"Recorded by the CA\" means the CA typed it on the register and PracticeSync has not "
-            "checked it. \"Not answered here\" means PracticeSync gave no answer for the clause in this register, either because it does "
+            f"not that anyone confirmed there are none. \"Recorded by the CA\" means the CA typed it on the register and {PRODUCT_NAME} has not "
+            f"checked it. \"Not answered here\" means {PRODUCT_NAME} gave no answer for the clause in this register, either because it does "
             "not hold or derive that fact or because it could not resolve it this time; the basis says which, and the CA answers it in the "
             "report.",
             "Where a clause is answered from only part of what the form asks, its basis says which part and what is left to the CA, "

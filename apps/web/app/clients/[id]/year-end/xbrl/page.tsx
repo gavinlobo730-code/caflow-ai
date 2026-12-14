@@ -17,6 +17,7 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { errorMessage } from "@/lib/api";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // FROM THE CLOCK, NOT A LITERAL. This list ended at a year that is now in the
@@ -65,16 +66,16 @@ const STATUS_COLOR: Record<string, string> = {
 // reads as "MCA's validator passed", so a CA shown this screen could file on
 // it. The words below say whose check it is.
 const STATUS_LABEL: Record<string, string> = {
-  validation_pending: "PracticeSync check pending",
-  validation_failed: "PracticeSync check failed",
-  validated: "Passed PracticeSync check",
+  validation_pending: `${PRODUCT_NAME} check pending`,
+  validation_failed: `${PRODUCT_NAME} check failed`,
+  validated: `Passed ${PRODUCT_NAME} check`,
 };
 
 // Said wherever a package is shown as having passed. MCA's own tool and
 // pre-scrutiny are not run by this product and cannot be (pre-scrutiny is a
 // server-side MCA step exposed only through MCA's desktop tool).
 const PRACTICESYNC_CHECK_ONLY =
-  "This is PracticeSync's own completeness check of mandatory tags, numeric " +
+  `This is ${PRODUCT_NAME}'s own completeness check of mandatory tags, numeric ` +
   "values and the balance sheet equation. MCA's XBRL Validation Tool and " +
   "pre-scrutiny have not been run on this package; run both before filing.";
 
@@ -185,7 +186,7 @@ export default function XBRLPage() {
         await load();
       }
     } catch (e) {
-      setActionError(failureSentence(e, "Couldn't run PracticeSync's completeness check on the package.", "write"));
+      setActionError(failureSentence(e, `Couldn't run ${PRODUCT_NAME}'s completeness check on the package.`, "write"));
     } finally {
       setValidating(false);
     }
@@ -313,7 +314,7 @@ export default function XBRLPage() {
 
           {selected.validation_errors.length > 0 && (
             <div className="space-y-1">
-              <p className="text-3xs font-semibold text-state-problem">PracticeSync check errors</p>
+              <p className="text-3xs font-semibold text-state-problem">{PRODUCT_NAME} check errors</p>
               {selected.validation_errors.map((e, i) => (
                 <div key={i} className="flex items-start gap-1.5">
                   <XCircle size={10} className="text-state-problem mt-0.5 flex-shrink-0" />
@@ -342,7 +343,7 @@ export default function XBRLPage() {
             <div className="flex items-start gap-2 bg-state-ready-surface border border-state-ready-border rounded-lg p-3">
               <CheckCircle size={14} className="text-state-ready mt-0.5 flex-shrink-0" />
               <div className="space-y-1">
-                <p className="text-xs text-state-ready">Passed PracticeSync&apos;s completeness check — ready for review</p>
+                <p className="text-xs text-state-ready">Passed {PRODUCT_NAME}&apos;s completeness check — ready for review</p>
                 <p className="text-3xs text-state-ready">{PRACTICESYNC_CHECK_ONLY}</p>
               </div>
             </div>
@@ -355,7 +356,7 @@ export default function XBRLPage() {
               className="text-xs px-3 py-1.5 bg-gold text-brand-dark rounded-lg disabled:opacity-50 flex items-center gap-1 hover:bg-gold-hover"
             >
               {validating && <Loader2 size={10} className="animate-spin" />}
-              Run PracticeSync check
+              Run {PRODUCT_NAME} check
             </Button>
           </div>
         </div>

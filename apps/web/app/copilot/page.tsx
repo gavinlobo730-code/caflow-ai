@@ -17,6 +17,7 @@ import { AiAvatar, AiTyping, BUBBLE_AI, BUBBLE_USER, ChatComposer, ChatEmpty, Ne
 import { arrayOrEmpty, objectOrNull } from "@/lib/api/shape";
 import { MyTasksPanel, ProposedTaskChangeCard, type MyTask, type ProposedTaskChange } from "@/components/ai/MyTasks";
 import { failureSentence } from "@/lib/api/failureSentence";
+import { AI_NAME } from "@/lib/brand";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -415,7 +416,7 @@ export default function CopilotPage() {
               <Sparkles size={16} className="text-white" />
             </div>
           }
-          title="PracticeSync AI"
+          title={AI_NAME}
           subtitle="Tax law, your firm's counts and your own tasks. Each client has its own AI inside its workspace."
           actions={
             <>
@@ -536,7 +537,7 @@ export default function CopilotPage() {
               {/* Messages area */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 max-sm:px-4">
                 {messages.length === 0 ? (
-                  <ChatEmpty title="Ask PracticeSync AI"
+                  <ChatEmpty title={`Ask ${AI_NAME}`}
                     text="Ask about GST, TDS, income tax and company law, your firm's counts, or your own tasks. It reads no client's figures: a question about one client is answered inside that client.">
                     <div className="grid grid-cols-2 gap-2 max-w-lg">
                       {suggestions.slice(0, 6).map((q: string, i: number) => (
@@ -590,7 +591,7 @@ export default function CopilotPage() {
                 )}
                 <div className="max-w-3xl mx-auto">
                   <ChatComposer value={input} onChange={setInput} onSend={() => sendMessage()} disabled={actionInFlight}
-                    label="Your question for PracticeSync AI" placeholder="Ask about tax or your tasks…" />
+                    label={`Your question for ${AI_NAME}`} placeholder="Ask about tax or your tasks…" />
                   <AiDisclosure surface="copilot" compact className="mt-2" />
                 </div>
                 <p className="text-center text-3xs text-ps-hint mt-1">

@@ -31,6 +31,7 @@ import { todayIstISO } from "@/lib/dates/format";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
 import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -1288,7 +1289,7 @@ function CertificatesTab({ clientId }: { clientId: string }) {
           a CA one had been drafted (TDS-INCOME-TAX-33). IT Act §203 makes the
           deductor responsible for issuing the certificate. */}
       <div className="rounded border p-3 bg-state-attention-surface text-xs text-state-attention">
-        ⚠ This records a certificate in your register so you can track it. PracticeSync does not
+        ⚠ This records a certificate in your register so you can track it. {PRODUCT_NAME} does not
         produce the certificate itself: generate Form 16 / 16A on TRACES, sign and issue it, then
         record it here. IT Act §203.
       </div>

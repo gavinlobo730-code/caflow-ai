@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../brand.ts";
 // What the browser does when the server says the signed-in person's account has been closed (POST-A-482).
 //
 // A platform administrator suspends or deletes a firm, or a Partner removes a person; the API then refuses that
@@ -48,13 +49,13 @@ export function closedAccountWords(reason: string | null | undefined): ClosedAcc
   switch (reason) {
     case "firm-suspended":
       return {
-        heading: "Your firm's PracticeSync account has been suspended",
-        body: "You have been signed out. Nothing has been lost. Please contact whoever manages your firm's PracticeSync account.",
+        heading: `Your firm's ${PRODUCT_NAME} account has been suspended`,
+        body: `You have been signed out. Nothing has been lost. Please contact whoever manages your firm's ${PRODUCT_NAME} account.`,
       };
     case "firm-unavailable":
       return {
-        heading: "Your firm's PracticeSync account is closed",
-        body: "You have been signed out. Please contact whoever manages your firm's PracticeSync account.",
+        heading: `Your firm's ${PRODUCT_NAME} account is closed`,
+        body: `You have been signed out. Please contact whoever manages your firm's ${PRODUCT_NAME} account.`,
       };
     case "person-disabled":
       return {

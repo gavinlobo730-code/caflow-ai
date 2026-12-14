@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
 import { LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
 import { DeviceList } from "@/components/security/DeviceList";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * Where the person is signed in, and the way to end every other session without ending this one (POST-A-486).
@@ -65,9 +66,9 @@ export function MyDevicesCard() {
       let service = "";
       try {
         const { error: serviceError } = await getSupabaseClient().auth.signOut({ scope: "others" });
-        if (serviceError) service = " The sign-in service could not be asked to end them as well, so it may keep them until they expire. PracticeSync's own server refuses them from now on.";
+        if (serviceError) service = ` The sign-in service could not be asked to end them as well, so it may keep them until they expire. ${PRODUCT_NAME}'s own server refuses them from now on.`;
       } catch {
-        service = " The sign-in service could not be asked to end them as well, so it may keep them until they expire. PracticeSync's own server refuses them from now on.";
+        service = ` The sign-in service could not be asked to end them as well, so it may keep them until they expire. ${PRODUCT_NAME}'s own server refuses them from now on.`;
       }
       setNotice(`Your other sessions were signed out.${service}`);
       await load();
@@ -103,7 +104,7 @@ export function MyDevicesCard() {
             {summary.can_keep_this_session === false ? (
               <p className="text-sm font-medium text-ps-ink">
                 This device cannot be listed: this sign-in does not say which session it is.{" "}
-                {summary.count > 0 ? `PracticeSync knows of ${summary.count} other ${summary.count === 1 ? "session" : "sessions"} on your login.` : "PracticeSync knows of no other session on your login."}
+                {summary.count > 0 ? `${PRODUCT_NAME} knows of ${summary.count} other ${summary.count === 1 ? "session" : "sessions"} on your login.` : `${PRODUCT_NAME} knows of no other session on your login.`}
               </p>
             ) : (
               <p className="text-sm font-medium text-ps-ink">{summary.sentence}</p>
@@ -113,7 +114,7 @@ export function MyDevicesCard() {
             )}
             {summary.devices.length > 0 && <DeviceList devices={summary.devices} />}
             <p className="text-xs text-ps-label">
-              This lists the sessions PracticeSync has heard from in the last {summary.window_minutes} minutes, so a browser that was just closed
+              This lists the sessions {PRODUCT_NAME} has heard from in the last {summary.window_minutes} minutes, so a browser that was just closed
               can still be listed for a while. A session that has been quiet for longer is not listed but may still be signed in until you
               sign out of it or end it below. Each browser counts once: two browsers on one computer are two. Sessions are told apart by their
               sign-in, so a copy of this very session (a stolen sign-in) is not shown as another device; if you think that has happened, sign
@@ -133,7 +134,7 @@ export function MyDevicesCard() {
           </>
         )}
         <p className="text-xs text-ps-label">
-          PracticeSync records the address and the browser you sign in from and keeps them with your sign-in history, which people with access to your firm&apos;s
+          {PRODUCT_NAME} records the address and the browser you sign in from and keeps them with your sign-in history, which people with access to your firm&apos;s
           sign-in history can read. Nothing limits how many devices one login can be used on; the firm&apos;s other Partners are told in the app
           when a second one signs in.
         </p>

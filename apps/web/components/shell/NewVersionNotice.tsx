@@ -22,6 +22,7 @@ import { fetchBounded } from "@/lib/api/failureSentence";
 import {
   RELOADED_FOR_KEY, VERSION_PATH, cleanVersion, dueForLook, isNewer, mayLoadOnMove, readLiveVersion,
 } from "@/lib/version/newVersion";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /** The build this tab is running. Inlined at build time; null when the build had no id. */
 const BUILT = cleanVersion(process.env.NEXT_PUBLIC_BUILD_ID);
@@ -86,7 +87,7 @@ export function NewVersionNotice({ pathname }: { pathname: string }) {
     <div role="status" aria-live="polite" data-new-version={live === null ? "none" : "ready"} className="fixed bottom-4 left-4 z-[45] max-w-sm print:hidden">
       {live !== null && (
         <div className="rounded-xl border border-ps-border bg-white p-4 shadow-lg">
-          <p className="text-sm font-semibold text-ps-ink">A newer version of PracticeSync is ready</p>
+          <p className="text-sm font-semibold text-ps-ink">A newer version of {PRODUCT_NAME} is ready</p>
           <p className="mt-1 text-xs text-ps-body">
             It loads by itself the next time you move to another screen. To load it now, save what you are typing first.
           </p>

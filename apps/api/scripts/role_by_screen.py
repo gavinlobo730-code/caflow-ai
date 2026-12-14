@@ -26,6 +26,8 @@ ROLES = ("Partner", "Manager", "Executive", "Reviewer")
 
 sys.path.insert(0, str(API))
 
+from core.brand import as_read  # noqa: E402  (the path above makes core importable)
+
 
 def _role_sets() -> dict[tuple[str, str], frozenset[str]]:
     from core.permissions import PERMISSIONS
@@ -111,7 +113,7 @@ def _rule(text: str) -> dict:
 
 def _access_table() -> tuple[dict[str, dict], list[tuple[str, dict]]]:
     """(the rule of each area, the rule of each screen prefix), read from `apps/web/lib/access/screenAccess.ts`."""
-    src = (WEB / "lib" / "access" / "screenAccess.ts").read_text()
+    src = as_read((WEB / "lib" / "access" / "screenAccess.ts").read_text())
     areas_at = src.index("export const AREA_RULES")
     areas_src = src[src.index("{", src.index("=", areas_at)):src.index("\n};", areas_at)]
     areas = {m.group(1): _rule(m.group(2)) for m in re.finditer(r"(?m)^  ([a-z]+): (\{.*\}),\s*$", areas_src)}
@@ -176,7 +178,7 @@ def _settings_lines(sets, areas, screens) -> list[str]:
     to may be an area's screen (Team), so the area's rule is asked too, as the browser's `mayOpen` does. This says who may OPEN
     the page: changing what is on it is a second permission, and a person without that one is shown the page read-only."""
     lines: list[str] = []
-    settings = (WEB / "lib" / "settings" / "groups.ts").read_text()
+    settings = as_read((WEB / "lib" / "settings" / "groups.ts").read_text())
     lines += ["", "## Settings", "",
               "Who is offered each link, which is who may open the page. Changing what is on a page asks a second permission "
               "(the page's write), and a person who holds only the first is shown the page with its controls switched off.", "",
@@ -209,7 +211,7 @@ def _settings_lines(sets, areas, screens) -> list[str]:
 
 def _client_lines(sets) -> list[str]:
     lines: list[str] = []
-    nav = (WEB / "lib" / "workspace" / "ClientNavContext.tsx").read_text()
+    nav = as_read((WEB / "lib" / "workspace" / "ClientNavContext.tsx").read_text())
     lines += ["", "## A client's workspace", "",
               "Drawn for every client the person may open (a Partner every client, everyone else their assigned ones).",
               "", "| Section | Asks | " + " | ".join(ROLES) + " |", "|---|---|" + "---|" * len(ROLES)]
@@ -238,7 +240,7 @@ def _panel_lines(sets, tile_roles, labels, areas, screens) -> list[str]:
         "practice": "PracticePanel.tsx", "knowledge": "KnowledgePanel.tsx", "engagements": "EngagementsPanel.tsx",
     }
     for ws_id, fname in panels.items():
-        src = (WEB / "components" / "panels" / fname).read_text()
+        src = as_read((WEB / "components" / "panels" / fname).read_text())
         rows = []
         seen = set()
         for obj in _objects(src):
@@ -279,7 +281,7 @@ def _panel_lines(sets, tile_roles, labels, areas, screens) -> list[str]:
 
 def _area_of(href: str):
     """Which area owns an address: `lib/workspace/routeOwnership.ts`, read as the ordered list of prefixes it is."""
-    src = (WEB / "lib" / "workspace" / "routeOwnership.ts").read_text()
+    src = as_read((WEB / "lib" / "workspace" / "routeOwnership.ts").read_text())
     body = src[src.index("export function getActiveWorkspaceForPathname"):]
     path = re.split(r"[?#]", href)[0]
     for block in re.finditer(r"if \((.*?)\)\s*\n?\s*return \"([a-z]+)\";", body, re.S):
@@ -296,7 +298,7 @@ def build() -> str:
     areas, screens = _access_table()
 
     tiles = []
-    cfg = (WEB / "lib" / "workspace" / "workspaceConfig.ts").read_text()
+    cfg = as_read((WEB / "lib" / "workspace" / "workspaceConfig.ts").read_text())
     for obj in _objects(cfg[cfg.index("WORKSPACE_CONFIGS"):]):
         ws_id, label = _key(obj, "id"), _key(obj, "label")
         if not ws_id or not label or "defaultRoute" not in obj:

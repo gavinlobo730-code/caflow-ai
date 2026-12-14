@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { Plus, Send, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AI_NAME } from "../../lib/brand.ts";
 
 /**
  * The one look of a chat with PracticeSync AI, used by the general AI (the AI menu) and by the AI inside a client, so the two
@@ -26,7 +27,7 @@ export function AiAvatar() {
 /** The dots shown beside the AI's mark while an answer is being written. */
 export function AiTyping() {
   return (
-    <div className="mb-4 flex justify-start" role="status" aria-label="PracticeSync AI is answering">
+    <div className="mb-4 flex justify-start" role="status" aria-label={`${AI_NAME} is answering`}>
       <AiAvatar />
       <div className="rounded-2xl rounded-tl-sm border border-ps-border bg-white px-4 py-3">
         <div className="flex gap-1">

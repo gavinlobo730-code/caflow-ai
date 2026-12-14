@@ -6,6 +6,7 @@ import { Sparkles, ShieldAlert, BarChart3, Brain, TrendingUp } from "lucide-reac
 import { cn } from "@/lib/utils";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { useScreenAccess } from "@/lib/access/useScreenAccess";
+import { AI_NAME } from "../../lib/brand.ts";
 
 // `/reports/cash-flow` was on the Reports landing page and nowhere else, so
 // from inside it there was no way back to any sibling — the rule in
@@ -32,7 +33,7 @@ type AIItem = {
 export const AI_ITEMS: readonly AIItem[] = [
   // One general AI (POST-A-677): the AI Assistant page that stood beside it was retired into it. Each client has its own AI
   // inside its workspace, which reads that client only.
-  { href: "/copilot", label: "PracticeSync AI", icon: Sparkles },
+  { href: "/copilot", label: AI_NAME, icon: Sparkles },
   { href: "/memory", label: "Memory & Signals", icon: Brain, requires: ["copilot", "read"] },
   { href: "/risks", label: "Risk Intelligence", icon: ShieldAlert, requires: ["risk", "read"] },
   { href: "/reports", label: "Reports", icon: BarChart3 },

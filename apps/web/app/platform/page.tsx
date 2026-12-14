@@ -25,6 +25,7 @@ import { Modal } from "@/components/ui/modal";
 import { LoadingRegion } from "@/components/ui/skeleton";
 import { stepUpWithCode, withFreshCode } from "@/lib/auth/freshCodeStepUp";
 import { DueDateExtensionsPanel } from "@/components/platform/DueDateExtensionsPanel";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 interface FirmRow { id: string; name: string; created_at: string; users: number; clients: number; status: string }
 interface Stats { total_firms: number; active_firms: number; suspended_firms: number; total_users: number; total_clients: number }
@@ -362,7 +363,7 @@ export default function PlatformAdminPage() {
       <PageHeader
         icon={<div className="w-8 h-8 rounded-lg bg-brand-dark flex items-center justify-center"><ShieldCheck size={16} className="text-white" /></div>}
         title="Platform Admin"
-        subtitle="Manage firms using PracticeSync"
+        subtitle={`Manage firms using ${PRODUCT_NAME}`}
       />
 
       {toast && (

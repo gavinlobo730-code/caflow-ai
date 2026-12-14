@@ -66,6 +66,7 @@ Named, so the next reader does not add them by accident:
     produced for one validated client id.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from typing import Optional
 
@@ -177,7 +178,7 @@ def build_books_brief(fy_label: str, start: str, end: str, pl: Optional[dict], b
         return rupee_text(int(paise or 0), "Rs ")
 
     lines = [
-        "THIS CLIENT'S BOOKS (posted entries, accrual basis), as worked out by PracticeSync's own reporting. These figures "
+        f"THIS CLIENT'S BOOKS (posted entries, accrual basis), as worked out by {PRODUCT_NAME}'s own reporting. These figures "
         "are facts: read them out, do not recompute them, and do not work out any other figure from them. If a figure the "
         "CA asks for is not here, say the books screen in Reports has it.",
     ]

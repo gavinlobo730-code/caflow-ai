@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FrontDoor, type FrontDoorName } from "@/components/FrontDoor";
 import { isOutsideTheShell } from "@/components/AppShell";
 import { StuckLoadingNotice } from "@/components/ui/stuck-loading-notice";
+import { AI_NAME, PRODUCT_NAME } from "@/lib/brand";
 
 export default function NotFound() {
   const [redirecting, setRedirecting] = useState(false);
@@ -15,7 +16,7 @@ export default function NotFound() {
   // addresses take the portal's name, as their own pages do.
   const [outside] = useState(() => typeof window !== "undefined" && isOutsideTheShell(window.location.pathname));
   const [name] = useState<FrontDoorName>(() =>
-    typeof window !== "undefined" && /^\/(portal|sign)(\/|$)/.test(window.location.pathname) ? "PracticeSync" : "PracticeSync AI");
+    typeof window !== "undefined" && /^\/(portal|sign)(\/|$)/.test(window.location.pathname) ? PRODUCT_NAME : AI_NAME);
 
   useEffect(() => {
     const path = window.location.pathname;

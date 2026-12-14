@@ -1,3 +1,4 @@
+from core.brand import AI_NAME
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -177,7 +178,7 @@ async def _lifespan(_app: FastAPI):
 # APP_ENV keeps them OFF, which is how core/auth.py already reads it.
 from core.security_config import docs_kwargs, api_docs_enabled
 
-app = FastAPI(title="PracticeSync AI API", version="2.0.0", lifespan=_lifespan, **docs_kwargs())
+app = FastAPI(title=f"{AI_NAME} API", version="2.0.0", lifespan=_lifespan, **docs_kwargs())
 
 
 def _failure_response(request: Request, exc: Exception) -> JSONResponse:
@@ -827,7 +828,7 @@ def _boot_background() -> None:
 @app.get("/")
 def root():
     from models.common import api_response
-    data = {"message": "PracticeSync AI API v2.0"}
+    data = {"message": f"{AI_NAME} API v2.0"}
     if api_docs_enabled():
         # Pointing a stranger at a page that 404s is worse than saying nothing.
         data["docs"] = "/docs"

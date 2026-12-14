@@ -28,13 +28,14 @@ WHAT MAKES AN EVENT THE SAME EVENT ON THE NEXT DOWNLOAD
     reads no clock.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from typing import Iterable, Optional
 
 #: Written into every calendar so a person who finds the file knows where it came from.
-PRODID = "-//PracticeSync//Compliance calendar//EN"
+PRODID = f"-//{PRODUCT_NAME}//Compliance calendar//EN"
 #: The most octets on a content line before it is folded (RFC 5545 section 3.1).
 FOLD_AT = 75
 CRLF = "\r\n"

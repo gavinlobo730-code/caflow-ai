@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/states";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 interface EmployeeChoice { id: string; name: string }
 
@@ -114,7 +115,7 @@ export function SalaryTdsCertificatesPanel({ clientId, month }: { clientId: stri
             Salary TDS certificates from TRACES{list?.form ? ` (Form ${list.form})` : ""}
           </p>
           <p className="text-3xs text-ps-hint mt-1 max-w-[70ch]">
-            PracticeSync does not make these certificates. Download them from TRACES, unzip the download, and upload the PDF
+            {PRODUCT_NAME} does not make these certificates. Download them from TRACES, unzip the download, and upload the PDF
             files here. A file whose name carries an employee&apos;s PAN is matched to them; any other file is kept for you to
             assign. Nothing is shown to an employee in the portal until you show it.
           </p>

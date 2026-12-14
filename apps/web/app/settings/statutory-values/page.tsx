@@ -51,6 +51,7 @@ import { MONTH_ABBREVIATIONS as MONTHS, formatDate, todayIstISO } from "@/lib/da
 import { PageHeader } from "@/components/ui/page-header";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 function rupees(paise: number) {
   return "₹" + (paise / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 });
@@ -250,7 +251,7 @@ export default function StatutoryValuesPage() {
           title="Statutory values"
           subtitle={
             <>
-              Professional tax is set by each state. PracticeSync has the slabs of{" "}
+              Professional tax is set by each state. {PRODUCT_NAME} has the slabs of{" "}
               {modelled.length} state{modelled.length === 1 ? "" : "s"} built in. For any other state,
               payroll deducts no professional tax and names the gap on the run, until you record
               that state&apos;s slabs here from its own notification. What you record is used for
@@ -375,10 +376,10 @@ export default function StatutoryValuesPage() {
                   deduct nothing
                 </p>
                 <p className="text-xs text-ps-label mt-0.5">
-                  PracticeSync lists these as levying professional tax and has no slabs for
+                  {PRODUCT_NAME} lists these as levying professional tax and has no slabs for
                   them, so an employee in one of them has none withheld and the payroll run
                   names the gap. Record a state&apos;s slabs above if your firm has staff there.
-                  The list is PracticeSync&apos;s own and has not been confirmed against each
+                  The list is {PRODUCT_NAME}&apos;s own and has not been confirmed against each
                   state&apos;s current law, so check your state before relying on it.
                 </p>
                 <div className="flex flex-wrap gap-1.5 mt-2">

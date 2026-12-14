@@ -30,6 +30,7 @@ import { EmptyState } from "@/components/ui/states";
 import { Callout } from "@/components/ui/callout";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { usePermissions } from "@/lib/auth/AuthContext";
+import { PRODUCT_NAME } from "@/lib/brand";
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 async function getToken(): Promise<string> {
@@ -982,7 +983,7 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
           <div>
             <p className="text-sm font-medium">Confirm Filing — {confirmFiling.form_type as string}</p>
             <p className="text-xs text-state-attention mt-1">
-              This records an already-filed ROC form. PracticeSync does NOT auto-submit to the MCA21
+              This records an already-filed ROC form. {PRODUCT_NAME} does NOT auto-submit to the MCA21
               portal. Verify the SRN before confirming.
             </p>
           </div>
@@ -1111,7 +1112,7 @@ function McaOutOfScope({ clientId, entityType }: { clientId: string; entityType:
         <p className="text-xs leading-relaxed text-ps-label">{note}</p>
         {regime === "llp-act" && (
           <p className="text-xs leading-relaxed text-ps-label">
-            PracticeSync does not prepare Form 11 or Form 8 yet. Until it does, file them on
+            {PRODUCT_NAME} does not prepare Form 11 or Form 8 yet. Until it does, file them on
             the MCA portal and record the SRN against the client here.
           </p>
         )}

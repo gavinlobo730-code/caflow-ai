@@ -27,6 +27,7 @@ THE OUTCOME VOCABULARY IS NOT HERE. Which outcomes are answers and which are fai
 `domain/ai/gateway`'s; `fold` asks it, so a word added there is classified in one place.
 """
 from __future__ import annotations
+from core.brand import AI_NAME
 
 import datetime as _dt
 import re
@@ -260,14 +261,14 @@ def _add(into: dict, d: dict) -> None:
 #: the `feature` the gateway records with each call. A feature not listed here is shown by its key, as a code, and never
 #: given a guessed name.
 FEATURE_LABELS: dict[str, str] = {
-    "assistant": "PracticeSync AI inside a client",
-    "firm_copilot": "PracticeSync AI Copilot",
-    "invoice_extraction": "PracticeSync AI invoice reader",
-    "notice_extraction": "PracticeSync AI notice reader",
-    "statement_scan": "PracticeSync AI bank statement scan",
-    "statement_analysis": "PracticeSync AI statement analysis",
-    "practice_digest": "PracticeSync AI practice digest",
-    "guide": "PracticeSync AI \"Where is…?\" guide",
+    "assistant": f"{AI_NAME} inside a client",
+    "firm_copilot": f"{AI_NAME} Copilot",
+    "invoice_extraction": f"{AI_NAME} invoice reader",
+    "notice_extraction": f"{AI_NAME} notice reader",
+    "statement_scan": f"{AI_NAME} bank statement scan",
+    "statement_analysis": f"{AI_NAME} statement analysis",
+    "practice_digest": f"{AI_NAME} practice digest",
+    "guide": f"{AI_NAME} \"Where is…?\" guide",
 }
 
 #: The company each call went to, by the name the status page shows. The provider is never hidden behind the product's

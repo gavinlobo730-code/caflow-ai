@@ -40,6 +40,7 @@ CA is walking through. Read-only: a handful of header rows, no writes of any
 kind, and never per-transaction data.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from datetime import date
 
@@ -374,7 +375,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             director_options,
             "This is a DIRECTOR's signature — the DIN holder's own Class 3 "
             "DSC as registered on MCA V3, never the accounting firm's. "
-            "PracticeSync prepares the form; the company's director signs it.",
+            f"{PRODUCT_NAME} prepares the form; the company's director signs it.",
         ),
         common.signature_stage(_dsc_only(
             "Class 3 DSC associated with the director's DIN on MCA V3; "
@@ -457,7 +458,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                 "Nothing was filed.",
                 "To file for real: sign in to mca.gov.in (V3), fill and "
                 "sign the web form with the DSCs shown here, pay the fee, "
-                "then record the SRN in PracticeSync with Mark Filed (CA).",
+                f"then record the SRN in {PRODUCT_NAME} with Mark Filed (CA).",
             ],
         ),
     ]
@@ -477,7 +478,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
                    "the fee.",
             "software_permitted": False,
             "note": "MCA V3 is a portal-login flow with no public filing "
-                    "API — PracticeSync prepares the figures and evidence; "
+                    f"API — {PRODUCT_NAME} prepares the figures and evidence; "
                     "the signatories file on the portal.",
         },
         # What changes when this is real. MCA is the flow where the honest

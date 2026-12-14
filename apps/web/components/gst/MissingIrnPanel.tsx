@@ -32,6 +32,7 @@ import { formatPaise } from "@/lib/money/format";
 import { documentTarget } from "@/lib/accounting/sourceDocument";
 import { irnStateText, windowText, windowTone } from "@/lib/gst/irnWorklist";
 import { formatDate } from "@/lib/dates/format";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 const TONE_CLASS = {
   problem: "text-state-problem",
@@ -181,7 +182,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         {/* PREPARE-ONLY, said where the list is. The IRN is obtained on the IRP
             by a human and recorded here afterwards. */}
         <p className="text-xs text-ps-hint">
-          PracticeSync does not reach the IRP. Obtain the IRN there, then record it
+          {PRODUCT_NAME} does not reach the IRP. Obtain the IRN there, then record it
           against the invoice on the e-Invoice screen.
         </p>
       </div>

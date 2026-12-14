@@ -24,6 +24,7 @@ import { LoadingRegion, Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 const PAGE = 50;
 
@@ -160,7 +161,7 @@ function RequestsRegister() {
         <h2 id="dp-requests" className="text-sm font-semibold text-ps-ink">People&apos;s requests about their data</h2>
         <p className="text-xs text-ps-label mt-1">
           A request a person makes to see, correct or erase their data, a grievance, a withdrawal of consent or a nomination. The
-          day to answer by is the one your firm sets: PracticeSync does not compute the legal time limit, so confirm it with your adviser.
+          day to answer by is the one your firm sets: {PRODUCT_NAME} does not compute the legal time limit, so confirm it with your adviser.
         </p>
       </div>
 
@@ -320,7 +321,7 @@ function BreachRegister() {
       <div className="px-5 py-4 border-b border-ps-border">
         <h2 id="dp-breaches" className="text-sm font-semibold text-ps-ink">Breach register</h2>
         <p className="text-xs text-ps-label mt-1">
-          A breach of personal data, and when your firm told the Data Protection Board, the people affected and CERT-In. PracticeSync
+          A breach of personal data, and when your firm told the Data Protection Board, the people affected and CERT-In. {PRODUCT_NAME}
           does not compute the legal time limits for telling them, so confirm them with your adviser.
         </p>
       </div>
@@ -436,7 +437,7 @@ export default function DataProtectionPage() {
                 className="text-sm border border-ps-border px-3 py-1.5 rounded-md hover:bg-ps-bg disabled:opacity-50">
           {exporting ? "Preparing…" : "Download the record of processing (CSV)"}
         </button>
-        <p className="text-xs text-ps-label">What personal data PracticeSync holds, under which law it is kept and for how long; a period not yet established is said so.</p>
+        <p className="text-xs text-ps-label">What personal data {PRODUCT_NAME} holds, under which law it is kept and for how long; a period not yet established is said so.</p>
         {exportError && <p className="text-xs text-state-problem" role="alert">{exportError}</p>}
       </div>
       <RequestsRegister />

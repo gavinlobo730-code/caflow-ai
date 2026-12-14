@@ -32,6 +32,7 @@ WHAT IT REFUSES, AND WHY EACH REFUSAL IS ITS OWN
       caller could write a row against anybody's account in the database.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from datetime import datetime, timezone
 from typing import Optional
@@ -98,7 +99,7 @@ class PermissionWriteRefused(ValueError):
 # thing a signed-in session could open a file through, and 551 dropped them
 # (`tests/test_551_*_pg.py` holds that no signed-in session opens or stores one).
 DENIAL_REACH_NOTICE = (
-    "A block here is enforced by the PracticeSync server, which refuses that "
+    f"A block here is enforced by the {PRODUCT_NAME} server, which refuses that "
     "person's requests for that permission. Payroll and banking are reached "
     "only through that server: the database lets no signed-in browser session "
     "read or write the payroll records (employees, runs, payslips, attendance, "
@@ -110,7 +111,7 @@ DENIAL_REACH_NOTICE = (
     "bank balances are closed to it the same way, so a block on payroll or "
     "on banking is applied in one place, for everyone, an employee filing "
     "their own tax declaration included (the employee portal saves it "
-    "through the PracticeSync server). Billing works "
+    f"through the {PRODUCT_NAME} server). Billing works "
     "the same way for reading: a person blocked from reading billing cannot "
     "read the practice's fee engagements, fee invoices or fee receipts from "
     "the browser either. The list of client assignments is read the same "

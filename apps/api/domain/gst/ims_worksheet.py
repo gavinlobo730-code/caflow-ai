@@ -22,6 +22,7 @@ WHAT IT SUGGESTS, AND WHAT IT NEVER DOES
     nothing to the portal and changes no credit claimed.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from typing import Iterable, Literal
 
@@ -34,7 +35,7 @@ ACCEPT: Suggestion = "accept"
 PENDING: Suggestion = "pending"
 
 #: What the worksheet says about itself, once, wherever it is shown or downloaded.
-WHAT_THIS_IS = ("A worksheet for acting in the Invoice Management System on the GST portal. PracticeSync does not act on IMS: "
+WHAT_THIS_IS = (f"A worksheet for acting in the Invoice Management System on the GST portal. {PRODUCT_NAME} does not act on IMS: "
                 "each line is a suggestion read from this month's GSTR-2B reconciliation, and the CA decides and acts on the portal.")
 
 _NOTE_TYPES = {"credit_note", "debit_note", "credit note", "debit note", "c", "d", "cdnr", "cdnra"}

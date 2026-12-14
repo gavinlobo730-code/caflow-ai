@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useMenuDismiss } from "@/lib/ui/useMenuDismiss";
 import { UtilityCluster } from "@/components/shell/UtilityCluster";
 import { useFirmAreas } from "@/components/shell/firmAreas";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * THE NAVY BAR ACROSS THE TOP OF EVERY SCREEN, IN BOTH SHELLS (POST-A-679, the owner's design L1 with E1d's colours and the
@@ -70,11 +71,11 @@ export function TopBar({
         <span className="hidden text-xs font-medium sm:inline">Menu</span>
       </button>
 
-      <Link href="/" className="flex shrink-0 items-center gap-2 rounded-lg pr-1" aria-label="PracticeSync, Home">
+      <Link href="/" className="flex shrink-0 items-center gap-2 rounded-lg pr-1" aria-label={`${PRODUCT_NAME}, Home`}>
         <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-xs font-bold text-white" aria-hidden>
           P
         </span>
-        <span className="hidden text-sm font-semibold tracking-tight text-white sm:inline">PracticeSync</span>
+        <span className="hidden text-sm font-semibold tracking-tight text-white sm:inline">{PRODUCT_NAME}</span>
       </Link>
 
       <nav aria-label="Firm areas" className="ml-3 hidden items-center gap-0.5 lg:flex">

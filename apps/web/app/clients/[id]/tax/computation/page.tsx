@@ -28,6 +28,7 @@ import { toast } from "@/components/ui/use-toast";
 import { EmptyState } from "@/components/ui/states";
 import Link from "next/link";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 // WHAT THE PAYABLE FIGURE IS CALLED. The engine sets payable.net_payable_paise
 // to total_tax_paise - tds_and_advance_paise (domain/income_tax/itr_engine.py):
@@ -2205,7 +2206,7 @@ export default function TaxComputationPage() {
                   >
                     Advance Tax screen
                   </Link>
-                  ; a §234F fee is not computed by PracticeSync.
+                  ; a §234F fee is not computed by {PRODUCT_NAME}.
                 </p>
                 <MinimumTaxAnswer minimum={computeResult.minimum_tax} />
                 {computeResult.assessee?.workings?.length ? (

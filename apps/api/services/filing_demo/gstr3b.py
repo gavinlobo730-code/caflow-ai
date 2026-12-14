@@ -60,6 +60,7 @@ through. It must be ca_approved: the walk-through starts where filing does.
 Read-only end to end — this module performs no write of any kind.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from services.filing_demo import common
 
@@ -326,7 +327,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "gets one GSTR-2B for the quarter, generated on the 14th of the month "
         "after it (Q27). Reverse-charge documents and import records from "
         "ICEGATE do not pass through IMS and go straight to GSTR-2B (Q8). "
-        "PracticeSync does not act on IMS: this happens on the portal, and "
+        f"{PRODUCT_NAME} does not act on IMS: this happens on the portal, and "
         "this step is here so it is not skipped by accident. The FAQs are "
         "GSTN's, from its tutorial site, read on 8 December 2026.",
         ["Action on the record", "What it does to this return"],
@@ -400,7 +401,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
     # Nil in the prepared return, and said so plainly. PracticeSync does not
     # compute §50 interest or §47 late fee, and showing a figure it did not
     # compute would be worse than showing the nil with an explanation.
-    interest_note = ("PracticeSync does not compute §50 interest or §47 late "
+    interest_note = (f"{PRODUCT_NAME} does not compute §50 interest or §47 late "
                      "fee, so both are nil in the prepared return and the "
                      "portal's own figures govern. Both are payable in CASH: "
                      "§49(4) lets the credit ledger pay output tax only, and "
@@ -555,7 +556,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "knowledge and belief and nothing has been concealed therefrom.",
             "Authorised signatory",
             ["Authorised signatory on the GST registration"],
-            "This is the taxpayer's signatory, not the firm's. PracticeSync "
+            f"This is the taxpayer's signatory, not the firm's. {PRODUCT_NAME} "
             "prepares the return; the taxpayer signs it — and it is the "
             "taxpayer's own cash and credit ledgers that discharge the "
             "liability, which is why filing can never be a single button on "
@@ -573,7 +574,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         common.otp_stage(
             "An OTP would now be sent to the authorised signatory's mobile "
             "and email as registered on the GST portal.",
-            "The code is entered on gst.gov.in, never here. PracticeSync"
+            f"The code is entered on gst.gov.in, never here. {PRODUCT_NAME}"
             " has no field that takes an OTP and will not have one when"
             " filing is real — a box in your practice software that"
             " accepts a portal credential is a credential-capture"
@@ -616,7 +617,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
             "software_permitted": False,
             "note": "Software filing needs GSP registration — a commercial "
                     "and compliance step, not a coding one. Until then, "
-                    "PracticeSync prepares and the CA files.",
+                    f"{PRODUCT_NAME} prepares and the CA files.",
         },
         # What changes when this is real. Two things stay put and it is worth
         # being explicit about both, because a CA reading a roadmap assumes
@@ -626,7 +627,7 @@ def build(db, firm_id: str, client_id: str, ref: dict) -> dict:
         "One registration changes this screen: a GST Suvidha Provider (GSP), "
         "through which GSTN's return APIs are reached — there is no direct "
         "public endpoint. On the day it is in place these same stages stay "
-        "and the last one stops being a specimen: PracticeSync files the "
+        f"and the last one stops being a specimen: {PRODUCT_NAME} files the "
         "return and records the real ARN itself. Two steps do NOT move. The "
         "cash in Table 6.1 is still paid by the taxpayer's own challan "
         "(PMT-06) before the return can be filed, and the return is still "

@@ -45,6 +45,7 @@ WHY IT IS THE ONLY UNAUTHENTICATED WRITE SURFACE, AND WHAT GUARDS IT
 
 Registered in main.py WITHOUT _CLIENT_GUARD, like routers/engagement_sign_public.py.
 """
+from core.brand import PRODUCT_NAME
 import logging
 import math
 import os
@@ -269,7 +270,7 @@ def create_demo_request(body: DemoRequestIn, request: Request):
         ("Firm size", (body.firm_size or "").strip() or "—"),
     ]
     html = (
-        "<p><strong>New demo request from the PracticeSync website.</strong></p>"
+        f"<p><strong>New demo request from the {PRODUCT_NAME} website.</strong></p>"
         "<table cellpadding='6' style='border-collapse:collapse'>"
         + "".join(
             f"<tr><td style='color:#64748B'>{_esc(label)}</td>"

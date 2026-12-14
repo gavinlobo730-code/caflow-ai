@@ -19,6 +19,7 @@ through the task screen's own update, which asks every rule again. A proposal th
 does not exist, a move the task cannot make or a day that is not a calendar day is dropped, and the reply says so in words.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import re
 from datetime import date
@@ -147,7 +148,7 @@ class TaskBrief:
         if not self.refs:
             head = "YOUR TASKS: the person has no open task assigned to them."
         else:
-            head = ("YOUR TASKS (the person's own open tasks, built by PracticeSync. A client is never named: 'client C1' "
+            head = (f"YOUR TASKS (the person's own open tasks, built by {PRODUCT_NAME}. A client is never named: 'client C1' "
                     "stands for one client, and the same token means the same client throughout):\n" + "\n".join(self.lines))
             if self.left_out:
                 head += f"\n({self.left_out} more open task{'s' if self.left_out != 1 else ''} not listed here.)"
@@ -170,7 +171,7 @@ def parse_proposal(reply: str, brief: TaskBrief, allowed_moves: dict[str, list[s
     found = [m for m in (_PROPOSAL_LINE.match(line) for line in lines) if m]
     text = _ANY_PROPOSAL_LINE.sub("", reply or "").rstrip()
     if not found:
-        return text, None, ("The reply proposed a change in a shape PracticeSync could not read, so nothing is offered to confirm."
+        return text, None, (f"The reply proposed a change in a shape {PRODUCT_NAME} could not read, so nothing is offered to confirm."
                             if _ANY_PROPOSAL_LINE.search(reply or "") else None)
     m = found[-1]
     n, field, value = int(m.group(1)), m.group(2).lower(), m.group(3)

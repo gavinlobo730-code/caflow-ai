@@ -3,7 +3,7 @@ PracticeSync — an AI-first platform that aims to become the one platform India
 Naming: the product is **PracticeSync**. The repo, the Supabase project, log prefixes
 (`caflow.*`), some seed data and a few mock URLs still say `caflow` / `CAflow AI`. That
 is known cosmetic legacy — do not "tidy" it opportunistically. It appears in import
-paths, env keys and migration history, and a careless rename breaks all three.
+paths, env keys and migration history, and a careless rename breaks all three. The name a person reads is held once per app (POST-A-508): `apps/web/lib/brand.ts` and `apps/api/core/brand.py`, each with a guard; read `PRODUCT_NAME` or `AI_NAME`, never type the name, and a rename edits those two plus the static files the product's guard lists (the public site is not on it yet, POST-A-713).
 
 **What is still open lives in `docs/open-items/README.md`** (one line per item,
 before or after the demo, by who must act). Read it for any "what is left"

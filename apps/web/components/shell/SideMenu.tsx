@@ -7,6 +7,7 @@ import { PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Drawer } from "@/components/ui/drawer";
 import { OtherAreas, useFirmAreas } from "@/components/shell/firmAreas";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * THE NAVY SIDE MENU UNDER THE BAR, AND THE SAME MENU ON A PHONE (POST-A-679, the owner's design L1 in E1d's colours,
@@ -105,7 +106,7 @@ export function MenuDrawer({ open, onClose, children }: { open: boolean; onClose
   return (
     <Drawer open={open} onClose={onClose} side="left" widthClass="max-w-[20rem]" surfaceClass="bg-brand text-white" ariaLabel="Menu" id="menu-drawer">
       <div className="flex h-12 items-center justify-between border-b border-white/10 px-4">
-        <span className="text-sm font-semibold">PracticeSync</span>
+        <span className="text-sm font-semibold">{PRODUCT_NAME}</span>
         <button type="button" onClick={onClose} aria-label="Close the menu" className="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
           <X size={17} />
         </button>

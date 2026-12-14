@@ -40,6 +40,7 @@ import { Can } from "@/components/Can";
 import { Button } from "@/components/ui/button";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 const STATE_LABEL: Record<ExpiringEwayBill["state"], string> = {
   expired: "Expired",
@@ -242,7 +243,7 @@ export function ExpiringEwayBills() {
             that came back from it, which is also why doing so moves the row's
             source from "Computed" to "Portal". */}
         <p className="text-xs text-ps-hint">
-          PracticeSync does not reach the NIC portal. Extend the bill there
+          {PRODUCT_NAME} does not reach the NIC portal. Extend the bill there
           under the proviso to Rule 138(10), then record the new validity here.
         </p>
         {caveats.map((c, i) => (

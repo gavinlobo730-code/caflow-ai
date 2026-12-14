@@ -41,6 +41,7 @@ import pathlib
 import re
 
 import pytest
+from core.brand import as_read
 
 API = pathlib.Path(__file__).resolve().parents[1]
 WEB = API.parent / "web"
@@ -139,7 +140,7 @@ def _production_modules() -> dict[str, str]:
         rel = path.relative_to(API).as_posix()
         if rel.startswith(("tests/", "migrations/", "scripts/", "domain/ai/")) or "__pycache__" in rel:
             continue
-        out[rel] = path.read_text(encoding="utf-8")
+        out[rel] = as_read(path.read_text(encoding="utf-8"))
     return out
 
 
@@ -213,7 +214,7 @@ def _parse_disclosure(src: str) -> dict:
 @pytest.fixture(scope="module")
 def disclosure() -> dict:
     assert DISCLOSURE.exists(), f"{DISCLOSURE} has moved — update this guard, do not delete it"
-    return _parse_disclosure(DISCLOSURE.read_text(encoding="utf-8"))
+    return _parse_disclosure(as_read(DISCLOSURE.read_text(encoding="utf-8")))
 
 
 # ── the premise: the doors, and that the scan reads them ────────────────────────

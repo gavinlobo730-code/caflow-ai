@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { reportClientError } from "@/lib/monitoring";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 /**
  * The last resort: a throw in the ROOT layout itself.
@@ -48,7 +49,7 @@ export default function GlobalError({
       >
         <div style={{ maxWidth: 420, textAlign: "center" }}>
           <p style={{ fontSize: 15, fontWeight: 600, margin: "0 0 8px" }}>
-            PracticeSync could not start
+            {PRODUCT_NAME} could not start
           </p>
           <p style={{ fontSize: 13, lineHeight: 1.5, color: "#475569", margin: "0 0 20px" }}>
             Something failed before the application loaded. Reloading usually

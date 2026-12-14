@@ -73,6 +73,7 @@ an empty list as "nothing owing".
 # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import re
 from dataclasses import dataclass
@@ -98,7 +99,7 @@ APPROVED = "approved"
 INTEREST_AND_DAMAGES_NOTE = (
     "Interest under s.7Q and damages under s.14B on a late remittance are "
     "computed by EPFO and shown in the Due Deposit Balance Summary when the "
-    "challan is generated. PracticeSync does not compute either: a second "
+    f"challan is generated. {PRODUCT_NAME} does not compute either: a second "
     "implementation of a statutory interest calculation would hand you two "
     "numbers with no way to tell which one the portal will accept. s.7Q is "
     "payable with the principal; s.14B may be paid forthwith or later."
@@ -207,7 +208,7 @@ class Sequence:
                 "No earlier month is outstanding among the months this system "
                 "holds a finalised run for"
                 + (f", starting {self.months_known_from}. " if self.months_known_from else ". ")
-                + "A month run outside PracticeSync is not visible here and "
+                + f"A month run outside {PRODUCT_NAME} is not visible here and "
                   "will still block the upload."
             )
         listed = ", ".join(self.blocking)

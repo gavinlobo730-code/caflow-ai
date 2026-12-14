@@ -72,7 +72,7 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     own lines still waiting on you (78): 33 wait on a text not yet held, 6 on a sample file only you can get, 21 on your hands (a
     live session, your phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set, 5 on
     your government-route research and registrations after the demo (POST-A-476, B-114, B-247, B-248, B-251), 1 on your
-    decision whether to rename the product (POST-A-508) and 5 that are on hold.
+    decision whether to rename the product (POST-C-225 since 15-12-2026; the product side, POST-A-508, is done) and 5 that are on hold.
 15. **The documents group, the same day, at your instruction:** every item that waits on a document or a file the owner sends is
     in its own file, `documents-to-receive.md`, counted in the open numbers as its own column: 86 items, of which 60 wait on a
     text, a form or a file format you fetch and 26 on a real file or set of figures only you can supply. They came from Claude's

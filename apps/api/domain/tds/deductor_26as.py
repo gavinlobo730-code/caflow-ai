@@ -48,6 +48,7 @@ WHY A MISSING PAN IS NOT MATCHED
     named, and counted in the totals like any other.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 from dataclasses import dataclass, field
 from typing import Optional
@@ -177,7 +178,7 @@ class ReconciliationResult:
 
 _MISSING_IN_BOOKS = (
     "The portal shows this deduction under the client's TAN and the register "
-    "does not carry it. Either it was deducted outside PracticeSync, or it "
+    f"does not carry it. Either it was deducted outside {PRODUCT_NAME}, or it "
     "belongs to another deductee — check the PAN before adding it."
 )
 _MISSING_IN_26AS = (

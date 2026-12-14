@@ -33,6 +33,7 @@ THE QUESTION IS DATA
     question is sent as typed, which the screen says before the person sends it.
 """
 from __future__ import annotations
+from core.brand import PRODUCT_NAME
 
 import json
 import re
@@ -134,7 +135,7 @@ def build_messages(question: str, screens: list[Screen]) -> list[dict]:
     """The request: the standing instruction with the list of screens (the product's own text), then the question as data."""
     listing = "\n".join(_line(s) for s in screens)
     system = (
-        "You help a chartered accountant in India find a screen in PracticeSync, practice and accounting software. "
+        f"You help a chartered accountant in India find a screen in {PRODUCT_NAME}, practice and accounting software. "
         "Below is the complete list of screens this person can open, one per line, as: id | name | area | other words people "
         "use for it. An id beginning 'client:' is a screen inside one client's workspace; one beginning 'firm:' is a screen of "
         "the practice as a whole.\n\n"

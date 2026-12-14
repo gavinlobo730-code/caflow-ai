@@ -10,6 +10,7 @@ import {
   mayRenderProtected, shouldBounceFromSignup, shouldBounceFromLogin, isSignupFormPath,
   noFirmRedirectTarget, enrolmentRedirectTarget, type MfaPending,
 } from "./guardDecision";
+import { AI_NAME } from "../brand.ts";
 
 // output: "export" serves every route with a trailing slash, so both forms
 // have to match — same normalisation isPublicPath uses.
@@ -135,7 +136,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       <div className="flex h-screen items-center justify-center bg-brand">
         <div className="flex flex-col items-center space-y-4">
           <LogoIcon size="xl" spin />
-          <p className="text-white/70 text-sm font-medium">PracticeSync AI</p>
+          <p className="text-white/70 text-sm font-medium">{AI_NAME}</p>
         </div>
       </div>
     );

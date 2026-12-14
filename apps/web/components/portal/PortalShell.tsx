@@ -38,6 +38,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { Drawer } from "@/components/ui/drawer";
 import { cn } from "@/lib/utils";
 import { cellMark } from "@/lib/ui/cardMarks";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /** The parts of a portal page, offered in the side menu. The page decides which is open; the shell only draws them. */
 export interface PortalMenu {
@@ -140,7 +141,7 @@ export function PortalShell({
         )}
         <span className="flex shrink-0 items-center gap-2 font-semibold">
           <span aria-hidden className="grid h-7 w-7 place-items-center rounded-lg bg-gold text-xs font-bold text-brand-dark">P</span>
-          <span className="hidden sm:inline">PracticeSync</span>
+          <span className="hidden sm:inline">{PRODUCT_NAME}</span>
         </span>
         <span className="flex min-w-0 flex-col sm:ml-1 sm:border-l sm:border-white/25 sm:pl-3">
           <span className="truncate text-sm font-semibold">{title}</span>
@@ -189,7 +190,7 @@ export function PortalShell({
 
           <footer className="mx-auto max-w-5xl px-4 pb-8 sm:px-6">
             <p className="text-3xs text-ps-hint">
-              PracticeSync · Figures reflect your account with your accountant. For
+              {PRODUCT_NAME} · Figures reflect your account with your accountant. For
               anything that looks off, message them.
             </p>
           </footer>

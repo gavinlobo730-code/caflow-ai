@@ -18,6 +18,7 @@ import { getSupabaseClient } from "@/lib/supabase/client";
 import { ArrowRight } from "lucide-react";
 import { FrontDoor } from "@/components/FrontDoor";
 import { PasswordField } from "@/components/auth/PasswordField";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export default function PortalLoginPage() {
   const router = useRouter();
@@ -49,7 +50,7 @@ export default function PortalLoginPage() {
   }
 
   return (
-    <FrontDoor name="PracticeSync">
+    <FrontDoor name={PRODUCT_NAME}>
       <div className="mb-8 text-center">
         <h2 className="text-2xl font-bold text-ps-ink tracking-tight">Client portal</h2>
         <p className="text-sm text-ps-label mt-1">Sign in to view your documents, invoices and statements.</p>
