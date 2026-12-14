@@ -61,10 +61,15 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     POST-A-055, 074, 090, 114, 366, 367 and 368 moved to the A file; POST-A-389, 408, 420, 439, 444 and 466 lost their
     "waits on owner" token. Three more were mis-filed and are Claude's too: POST-A-061 (nothing in it waits on
     anyone), POST-A-025 (it waits on thirty days of timings, so it is on the waiting-turn list) and POST-A-084 (rule 204 of the
-    2026 Rules names Form No. 122). Of Claude's own lines still waiting on you (91): 32 wait on a text not yet held, 6 on a sample
-    file only you can get, 8 on a practising CA's view of a point the text leaves open, 21 on your hands (a live session, your
-    phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set, 8 on a decision of yours,
-    3 on money, 2 on the lawyer and 4 that you put on hold.
+    2026 Rules names Form No. 122).
+14. **Your instructions of the same day, applied:** (a) the three money lines (POST-B-018, POST-B-034, POST-A-057) and the two
+    lawyer lines (POST-B-081, POST-A-705) are set aside in their groups, out of the open count; (b) **there is no practising CA to
+    ask**, so the seven lines that waited on a CA's view are Claude's (POST-B-184, POST-A-113, 348, 585, 589, 659, 673): Claude
+    reads the primary texts and decides, and a point a text leaves open is not chosen by the product but shown to the CA using
+    it, with the text quoted, and their choice recorded. POST-A-343 waits on the ITR instructions (a document), not a CA. Of
+    Claude's own lines still waiting on you (79): 33 wait on a text not yet held, 6 on a sample file only you can get, 21 on your
+    hands (a live session, your phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set,
+    8 on a decision of yours and 4 that you put on hold.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
