@@ -130,7 +130,7 @@ An archive **tag** named `audit-archive-2026-10-02` was planned and could not be
 
 | path | size | prerequisite |
 |---|---|---|
-| `BATCH_6_COMPLETION_REPORT.md`, `BATCH_6_DESIGN_REVIEW.md`, `BATCH_7_COMPLETION_REPORT.md`, `BATCH_7_DESIGN_REVIEW.md` | 41 KB | The design record is folded into `docs/architecture/11-revenue-ops-and-knowledge.md`; deleting these four waits for your go-ahead (POST-B-336). |
+| `BATCH_6_COMPLETION_REPORT.md`, `BATCH_6_DESIGN_REVIEW.md`, `BATCH_7_COMPLETION_REPORT.md`, `BATCH_7_DESIGN_REVIEW.md` | 41 KB | The design record is folded into `docs/architecture/11-revenue-ops-and-knowledge.md`; deleted on 14-12-2026 (IST), POST-B-336, by Claude's decision under the standing rule put to the owner; each is recoverable with `git show 315e6a19:docs/<name>`. |
 
 ## KEEP
 
