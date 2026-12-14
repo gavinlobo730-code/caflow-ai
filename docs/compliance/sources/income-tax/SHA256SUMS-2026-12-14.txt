@@ -1,0 +1,6 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (14 December 2026, IST), sent by the owner: the Income-tax Act 1961 as amended, the Department's consolidated PDF split by the owner into parts of 100 pages
+1f942a933caee1927a6600ec44f6da79d084b6dea73abbaa38c026adc45c8504    15322833  ita-1961-pages-0001-0100.txt  (from 148d6cc3-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0001-0100.pdf)
+bb6e2e7017e06e7abe56dc8eed3c2a5b640f7d87deaa55df79169032e3342e29    15871250  ita-1961-pages-0101-0200.txt  (from 8a3c35f2-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0101-0200.pdf)
+5b99a06b8e0b2f605577d8e6f92f23b3747acb6f45234ce3ead00177516c9ab0    16119795  ita-1961-pages-0201-0300.txt  (from 433ea47a-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0201-0300.pdf)
+083ea0c4dd0bab35c04d15e95afed757487d089f35ab303a83e8438f98736e1c    16018940  ita-1961-pages-0301-0400.txt  (from 18c5865e-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0301-0400.pdf)
+616b51432c77a4b4f83c7b941d41d3fd5797e1849b67ae42ead42f80419f0d5e    16226768  ita-1961-pages-0401-0500.txt  (from f0ba6280-Income-tax-Act-1961_2026_2026-06-18_02-47-37_b9326c_en_1-0401-0500.pdf)

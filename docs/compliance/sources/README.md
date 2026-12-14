@@ -172,6 +172,19 @@ Income Tax Department's site; `SHA256SUMS-2026-12-07.txt` records each original 
 | `notification-157-2026-so-6485e-s393-business-trust.txt` | CBDT Notification 157/2026, S.O. 6485(E) of 30-11-2026: no deduction under section 393(1) Table serial 4(ii) on a business trust's unit income that is a dividend from a special purpose vehicle that exercised the section 200 option (tax year 2026-27) |
 | `ita-1961-s206AA.txt` | section 206AA of the 1961 Act as amended: the twenty per cent floor and the two provisos giving five per cent for sections 194-O and 194Q (POST-A-638) |
 
+**Added on 14-12-2026 (IST)**, fetched by the owner from the Income Tax Department's site: the **Income-tax Act 1961 as amended**,
+the Department's consolidated PDF, which the owner split into parts of 100 pages to upload; each part is extracted to text with
+`pdftotext -layout` and `SHA256SUMS-2026-12-14.txt` records each original part. The parts follow the PDF's own page order, which
+opens with one page of section 139 and then runs from section 1.
+
+| Files | What they are |
+|---|---|
+| `ita-1961-pages-0001-0100.txt` | pages 1 to 100: sections 1 to 31 (Chapters I to IV, the definitions in section 2, salaries, house property) |
+| `ita-1961-pages-0101-0200.txt` | pages 101 to 200: sections 32 to 47A (depreciation, 43B, the presumptive sections 44AD to 44BBB) |
+| `ita-1961-pages-0201-0300.txt` | pages 201 to 300: sections 48 to 80EE (capital gains, Chapters V, VI and VI-A to 80EE) |
+| `ita-1961-pages-0301-0400.txt` | pages 301 to 400: sections 80EEA to 92CC (the rest of Chapter VI-A including 80JJAA, Chapters VI-B to X) |
+| `ita-1961-pages-0401-0500.txt` | pages 401 to 500: sections 92CD to 115TC (Chapters X-A to XII-DA, including 115A) |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
