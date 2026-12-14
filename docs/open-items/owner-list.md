@@ -46,7 +46,9 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 9. **Received from you, later still:** the Finance Act 2025. With the 2026 Act already held, the CGST Act is now readable up to
    date from its base and the Finance Acts. The CGST (Amendment) Act 2023 (online gaming) is not on CBIC's Amendments tab and no
    item depends on it, so it is not needed.
-10. **Next:** the Companies Act's Schedules II and III from India Code.
+10. **Received from you, later still:** the Companies Act 2013 from India Code, the same file Claude read on 7 December, so Schedule
+    III is now kept beside Schedule II (POST-A-595 reads it). Schedule II's Note 2 settles most of S32: the part month up to the date
+    of a sale is charged; only whether the day of sale itself is charged is left for a CA.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -761,6 +763,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Ledger:** POST-A-432
 
 ### S32. Schedule II: is depreciation charged for the part of the month an asset is sold or discarded in, and is the day itself charged?
+
+- **MOSTLY ANSWERED 14-12-2026 (IST)** from Schedule II Part C Note 2 (stored): depreciation is pro rata up to the date of sale, discard, demolition or destruction, so the part month is charged; the note is Note 2. **Left for a CA:** does "up to the date" include the day itself?
 
 - **Question:** The product charges depreciation month by month and pro-rates only the month an asset is bought, citing a note to Schedule II it calls "Note 3". When an asset is sold or discarded partway through a month, the days after the last whole month charged are not charged, and the disposal screen says so in words, so the gain or loss on disposal can be up to a month's charge off. (1) Does Schedule II to the Companies Act 2013 require the charge to run pro rata up to the date the asset is sold, discarded, demolished or destroyed, as it runs from the date of an addition? (2) Is the day of disposal itself charged? (3) What is the number of the note that says so, and is the purchase-month rule the code cites as "Note 3" the same note?
 - **Needed:** Schedule II to the Companies Act 2013 (Part C and its notes) as amended; for an entity under the Accounting Standards, AS 10 on the same point.

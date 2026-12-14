@@ -66,6 +66,14 @@ by G.S.R. 627(E) of 29-08-2014 ("shall not be more than five per cent. of the or
 paragraph. Note 2 of Part C (an addition during the year is depreciated pro rata from the date of addition) is what the product's
 monthly charge does. Used by the nightly robot CA (POST-A-648), which lets the product take each asset's life from this table.
 
+**Added on 14-12-2026 (IST):** the owner sent the same PDF again (the SHA-256 recorded above, word for word), and **Schedule III** is
+now kept too, as `companies-act-2013-schedule-iii.txt`: Division I (Accounting Standards), Division II (Ind AS) and Division III
+(non-banking financial companies), as amended to the PDF's date, the substitutions of G.S.R. 1022(E) of 11-10-2018 and G.S.R.
+207(E) of 24-03-2021 (the ageing tables among them) shown as footnotes. It is the text POST-A-595 (the captions to the statute's
+own wording) reads, which the reading of 30-11-2026 did not keep. Schedule II Part C Note 2 also answers most of owner-list S32:
+depreciation is calculated pro rata **up to the date** on which an asset is sold, discarded, demolished or destroyed, as well as
+from the date of an addition; the note is Note 2, and Note 3 is the disclosure of methods and lives.
+
 ### `e-invoice/` — NIC's Invoice Registration Portal
 Fetched **18-09-2026** from `einv-apisandbox.nic.in` (the API developer portal, which
 needs no login for these) and `einvoice1.gst.gov.in`.
