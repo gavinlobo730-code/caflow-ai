@@ -168,6 +168,11 @@ year. Each notification names the one before it as the last amendment, which is 
 | `52-2023-central-tax.txt` | Notification 52/2023-Central Tax (26-10-2023), the Fourth Amendment 2023: rules 28, 142 and 159. Names 51/2023, so 2023 is complete |
 | `12-2024-central-tax.txt` | Notification 12/2024-Central Tax (10-07-2024, G.S.R. 376(E)), the CGST (Amendment) Rules 2024: among others rules 36(4), 37A, 59, 88B, 89, 96 and, from a date to be notified, 138(3). Names 52/2023 |
 | `20-2024-central-tax.txt` | Notification 20/2024-Central Tax (08-10-2024), the Second Amendment 2024: from 01-11-2024 the proviso to rule 46 that allowed a consolidated month-end self-invoice for section 9(4) supplies is omitted, and the new rule 47A requires the self-invoice under section 31(3)(f) within thirty days of receiving the supply (POST-B-109); also rules 36(3), 66 (GSTR-7 by the 10th), 86 and 88B. Names 12/2024 |
+| `07-2025-central-tax.txt` | Notification 07/2025-Central Tax (23-01-2025, G.S.R. 72(E)), the CGST (Amendment) Rules 2025: rules 16, 19 and 87. Names 20/2024 (G.S.R. 626(E) of 08-10-2024) |
+| `09-2025-central-tax.txt` | Notification 09/2025-Central Tax (11-02-2025): brings rules 2, 24, 27 and 32 of the 2024 Amendment Rules (12/2024) into force on 11-02-2025, among them the ENR-03 enrolment proviso to rule 138(3), and rules 8 and 37 and clause (ii) of rule 38 on 01-04-2025 |
+| `11-2025-central-tax.txt` | Notification 11/2025-Central Tax (27-03-2025, G.S.R. 201(E)), the Second Amendment 2025: rule 164. Names 07/2025 |
+| `18-2025-central-tax.txt` | Notification 18/2025-Central Tax (31-10-2025, G.S.R. 805(E)), the Fourth Amendment 2025: rules 9, 11 and 14 (registration). Names 13/2025 (G.S.R. 672(E) of 17-09-2025), which names 11/2025 |
+| `20-2025-central-tax.txt` | Notification 20/2025-Central Tax (31-12-2025), the Fifth Amendment 2025: rules 31C and 86B. Names 18/2025, so 2025 is complete |
 
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)
