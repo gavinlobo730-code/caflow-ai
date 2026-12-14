@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from core.brand import as_read
 
 MARKETING = Path(__file__).resolve().parents[2] / "marketing"
 SOURCE_DIRS = ("app", "components", "lib")
@@ -160,6 +161,7 @@ def sentences_of(text: str, min_words: int = 4):
 
 def sentences_in_source(src: str, min_words: int = 4) -> set[str]:
     """The sentences ONE source file's text carries, by the rule `copy_sentences` applies to every file."""
+    src = as_read(src)  # a page names the product through its brand constant; read it as a visitor does (POST-A-508)
     found: set[str] = set()
     for unit in _units(src):
         if _looks_like_copy(unit):

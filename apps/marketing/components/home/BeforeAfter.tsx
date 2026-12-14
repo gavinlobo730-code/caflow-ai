@@ -1,6 +1,7 @@
 "use client";
 
 import { Reveal } from "../motion";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * The old way against the PracticeSync way (brief §6).
@@ -106,7 +107,7 @@ export function BeforeAfter() {
         <Reveal variant="right" delay={120}>
           <div className="h-full rounded-2xl border border-brand/15 bg-white p-7 shadow-[0_18px_44px_rgba(24,35,80,0.08)] md:p-8">
             <p className="text-[12px] font-semibold uppercase tracking-[0.16em] text-brand">
-              With PracticeSync
+              With {PRODUCT_NAME}
             </p>
             <h3 className="mt-3 font-display text-[26px] leading-tight text-brand-dark">
               One spine. Everything hangs off it.

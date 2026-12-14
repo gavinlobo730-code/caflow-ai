@@ -1,3 +1,4 @@
+import { AI_NAME } from "../../../lib/brand.ts";
 /**
  * The product's own words, as the four redrawn screens on the home page carry
  * them, each group beside the file it was copied from.
@@ -215,7 +216,7 @@ export const GSTR3B = {
 // ── the copilot ──────────────────────────────────────────────────────────────
 
 export const COPILOT = {
-  title: "PracticeSync AI",
+  title: AI_NAME,
   subtitle: "Tax law, your firm's counts and your own tasks. Each client has its own AI inside its workspace.",
   context: "Compliance",
   newConversation: "New Conversation",

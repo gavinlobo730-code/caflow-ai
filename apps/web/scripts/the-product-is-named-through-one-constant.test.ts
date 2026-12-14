@@ -9,9 +9,9 @@
 //
 // THE RULE: no source file under app, components or lib, outside lib/brand.ts, spells the name outside a comment. The static files the browser
 // loads without the app's code cannot import a constant, so they are listed below and each must carry the name PRODUCT_NAME holds today: a
-// rename changes the constant, this test then names every static file still to edit, and nothing else needs finding. The public site is not
-// covered here: its pages wait with the other website work the owner set aside (marketing-website-later.md), and the lower-case `practicesync`
-// of a host name is an identifier, not the name. The server keeps the same rule in apps/api/tests/test_the_product_is_named_through_one_constant.py.
+// rename changes the constant, this test then names every static file still to edit, and nothing else needs finding. The public site holds
+// its own copy (apps/marketing/lib/brand.ts, a separate build) and is scanned by the same rule; the copies, and the server's, must agree. The
+// lower-case `practicesync` of a host name is an identifier, not the name. The server keeps the same rule in apps/api/tests/test_the_product_is_named_through_one_constant.py.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -20,8 +20,11 @@ import { AI_NAME, PRODUCT_NAME } from "../lib/brand.ts";
 import { stripComments } from "./stripComments.ts";
 
 const WEB = path.resolve(import.meta.dirname, "..");
+const MARKETING = path.resolve(WEB, "..", "marketing");
 const ROOTS = ["app", "components", "lib"];
-const BRAND = path.join(WEB, "lib", "brand.ts");
+const BRANDS = [path.join(WEB, "lib", "brand.ts"), path.join(MARKETING, "lib", "brand.ts")];
+/** Plain-JavaScript tools that put the name on something a person sees; they read lib/brand.ts as text. */
+const TOOLS = ["scripts/smoke-walk.mjs", "../marketing/scripts/build-og-image.mjs"];
 
 /** The static files, each with the forms of the name it must carry. */
 const STATIC: Record<string, string[]> = {
@@ -41,10 +44,10 @@ function sourceFiles(): string[] {
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, e.name);
       if (e.isDirectory()) { if (!["node_modules", ".next", "out"].includes(e.name)) walk(full); continue; }
-      if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.(ts|tsx)$/.test(e.name) && full !== BRAND) out.push(full);
+      if (/\.(ts|tsx)$/.test(e.name) && !/\.test\.(ts|tsx)$/.test(e.name) && !BRANDS.includes(full)) out.push(full);
     }
   };
-  for (const r of ROOTS) walk(path.join(WEB, r));
+  for (const app of [WEB, MARKETING]) for (const r of ROOTS) walk(path.join(app, r));
   return out;
 }
 
@@ -59,7 +62,7 @@ test("the constants hold the name, and the product reads them, so the rule is no
   assert.equal(PRODUCT_NAME, "PracticeSync");
   assert.equal(AI_NAME, `${PRODUCT_NAME} AI`);
   const files = sourceFiles();
-  assert.ok(files.length > 300, `only ${files.length} product source files were scanned`);
+  assert.ok(files.length > 330, `only ${files.length} product and public-site source files were scanned`);
   const readers = files.filter((f) => /from "(@\/lib\/brand|(\.\.?\/)+(lib\/)?brand\.ts)"/.test(fs.readFileSync(f, "utf8")));
   assert.ok(readers.length >= 50, `only ${readers.length} files read lib/brand.ts`);
 });
@@ -75,5 +78,20 @@ test("each static file the browser loads without the app's code carries the name
   for (const [rel, forms] of Object.entries(STATIC)) {
     const text = fs.readFileSync(path.join(WEB, rel), "utf8");
     for (const form of forms) assert.ok(text.includes(form), `${rel} does not carry «${form}»: after a rename, edit it to the new name`);
+  }
+});
+
+test("the public site's copy and the server's copy hold the same name", () => {
+  const site = fs.readFileSync(path.join(MARKETING, "lib", "brand.ts"), "utf8");
+  assert.match(site, new RegExp(`export const PRODUCT_NAME = "${PRODUCT_NAME}";`), "apps/marketing/lib/brand.ts names the product differently");
+  const server = fs.readFileSync(path.resolve(WEB, "..", "api", "core", "brand.py"), "utf8");
+  assert.match(server, new RegExp(`^PRODUCT_NAME = "${PRODUCT_NAME}"$`, "m"), "apps/api/core/brand.py names the product differently");
+});
+
+test("the plain-JavaScript tools that print the name read it from lib/brand.ts", () => {
+  for (const rel of TOOLS) {
+    const code = stripComments(fs.readFileSync(path.join(WEB, rel), "utf8"));
+    assert.equal(spelledOut(code), 0, `${rel} spells the product's name; read it from lib/brand.ts`);
+    assert.match(code, /lib", "brand\.ts"/, `${rel} does not read lib/brand.ts`);
   }
 });

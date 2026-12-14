@@ -6,11 +6,19 @@ below that is a legal question is marked as one, for the lawyer (`docs/open-item
 
 ## What changing the name costs inside the product
 
-Almost nothing now. Since POST-A-508 the name a person reads is held once in the product (`apps/web/lib/brand.ts`) and once on the
-server (`apps/api/core/brand.py`), and a guard in each app fails anything that types it out. A rename is those two edits, plus the
-four static files the product's guard names (the offline page, the web app manifest, the logo, the platform site's page), plus the
-public site (POST-A-713, set aside with the website work). The repository, the database project and the lower-case host names keep
-their old spelling by the naming rule in CLAUDE.md, and nobody outside sees them.
+Almost nothing now. Since POST-A-508 the name a person reads is held once in the product (`apps/web/lib/brand.ts`), once on the public
+site (`apps/marketing/lib/brand.ts`) and once on the server (`apps/api/core/brand.py`), and the guards fail anything that types it out or
+lets the three copies disagree. The rename checklist, in full:
+
+1. **In the code (Claude):** the three constants; the four static files the product's guard names (the offline page, the web app manifest,
+   the logo, the platform site's page), which it reports one by one; and the tests that check what a screen shows, which name the product
+   as written and fail loudly until updated.
+2. **Outside the code (the owner, in dashboards):** the sender name on every mail the server sends, which comes from the `EMAIL_FROM`
+   setting on Render (the server's dashboard, Environment); the wording of the sign-in, invitation and password-reset mails Supabase sends
+   itself, if they name the product (Supabase, Authentication, Email Templates); and the site name shown on Supabase's own pages.
+3. **Kept on purpose, by CLAUDE.md's naming rule:** the repository, the database project, the `caflow` and `practicesync` host names,
+   log and storage-key names, seed data and migration history. Nobody outside sees them.
+4. **Documentation:** the READMEs and the files under `docs/` name the product in prose and are edited with the rename.
 
 ## What a name has to clear outside the product
 

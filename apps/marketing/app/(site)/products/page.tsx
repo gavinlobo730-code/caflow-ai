@@ -4,11 +4,12 @@ import { Button } from "@/components/ui";
 import { ArrowRight, Shield } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
 import { appLinks } from "@/lib/site";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata = {
   title: "Products",
   description:
-    "Explore the PracticeSync platform — compliance, accounting, sales & purchases, banking, inventory, payroll and the employee portal, clients & CRM, an AI assistant, workflow automation and practice analytics in one workspace built for Indian CA firms.",
+    `Explore the ${PRODUCT_NAME} platform — compliance, accounting, sales & purchases, banking, inventory, payroll and the employee portal, clients & CRM, an AI assistant, workflow automation and practice analytics in one workspace built for Indian CA firms.`,
 };
 
 // One entry per shipped subsystem. Five were added in the September 2026 truth
@@ -173,7 +174,7 @@ export default function ProductsPage() {
             { text: "One platform for" },
             { text: "every part of your practice.", italic: true },
           ]}
-          subtitle="PracticeSync brings compliance, accounting, payroll, clients, documents and analytics into a single AI-first workspace on one ledger, and runs alongside Tally for Indian CA firms."
+          subtitle={`${PRODUCT_NAME} brings compliance, accounting, payroll, clients, documents and analytics into a single AI-first workspace on one ledger, and runs alongside Tally for Indian CA firms.`}
         />
         <div className="mt-10 flex flex-wrap items-center gap-5">
           <Button href="/demo" variant="accent" className="px-6 py-3.5">
@@ -238,7 +239,7 @@ export default function ProductsPage() {
           eyebrow="Security & trust"
           theme="light"
           lines={[{ text: "Your clients' data —" }, { text: "and your sign-off — protected.", italic: true }]}
-          subtitle="PracticeSync is built around how Indian CA firms actually work: the database is in Mumbai, access is by role and by client assignment, every change to a client, invoice, bill, receipt or ledger entry is written to an audit log, and no filing ever leaves your hands without your confirmation."
+          subtitle={`${PRODUCT_NAME} is built around how Indian CA firms actually work: the database is in Mumbai, access is by role and by client assignment, every change to a client, invoice, bill, receipt or ledger entry is written to an audit log, and no filing ever leaves your hands without your confirmation.`}
         />
 
         <div className="mt-12 grid gap-x-12 gap-y-8 sm:grid-cols-2">
@@ -264,7 +265,7 @@ export default function ProductsPage() {
                 held (docs/compliance/07). PracticeSync prepares; a CA files. */}
             <p className="text-[15px] leading-relaxed text-brand-dark md:text-[16px]">
               <span className="font-semibold">Nothing leaves your hands on its own.</span>{" "}
-              PracticeSync computes the GST return, the income-tax return, the TDS statement and the MCA
+              {PRODUCT_NAME} computes the GST return, the income-tax return, the TDS statement and the MCA
               form from your books and hands you a file that is ready to go. A Chartered Accountant
               uploads and signs it on the government portal — and then records it here, which is what
               locks the period. No return is ever transmitted by the software.

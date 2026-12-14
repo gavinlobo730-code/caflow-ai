@@ -6,7 +6,8 @@ company's product. `core.brand.PRODUCT_NAME` and `AI_NAME` now hold it, and ever
 built from reads them.
 
 THE RULE, not a list of files: no string the server's code builds (a literal or an f-string's literal part) spells the product's name, outside
-`core/brand.py`. Docstrings are not read by a person and are left alone; comments are not strings. Tests are not product text. The lower-case
+`core/brand.py`, across the server's code and scripts and the repository's PDF tool. Docstrings are not read by a person and are left alone;
+comments are not strings. Tests are not product text. The lower-case
 `practicesync` of a host name is an identifier, not the name, and is not matched.
 """
 from __future__ import annotations
@@ -17,7 +18,9 @@ from pathlib import Path
 from core.brand import AI_NAME, PRODUCT_NAME
 
 API = Path(__file__).resolve().parent.parent
-SKIP = {"tests", "scripts", "migrations", "__pycache__", ".venv", "venv"}
+SKIP = {"tests", "migrations", "__pycache__", ".venv", "venv", ".hypothesis"}
+#: Outside apps/api, a tool that prints the name on a document a person reads (the owner's PDFs).
+EXTRA = [API.parents[1] / "scripts" / "docs" / "md_to_pdf.py"]
 BRAND = API / "core" / "brand.py"
 
 
@@ -28,7 +31,7 @@ def _source_files() -> list[Path]:
             continue
         if p != BRAND:
             out.append(p)
-    return out
+    return out + [p for p in EXTRA if p.exists()]
 
 
 def _docstring_nodes(tree: ast.AST) -> set[int]:
@@ -78,7 +81,7 @@ def test_no_string_the_server_builds_spells_the_products_name():
     for p in _source_files():
         lines = spelled_out(p.read_text(encoding="utf-8"))
         if lines:
-            found.append(f"{p.relative_to(API)}: lines {lines}")
+            found.append(f"{p}: lines {lines}")
     assert not found, (
         "a string a person reads spells the product's name; read core.brand.PRODUCT_NAME (or AI_NAME) instead:\n  " + "\n  ".join(found)
     )

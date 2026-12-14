@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useInView, usePrefersReducedMotion } from "../motion";
 import { Sparkles } from "../icons";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * AI in action (brief §8).
@@ -151,7 +152,7 @@ export function AiInAction() {
       <div className="mt-12 rounded-2xl border border-gold/30 bg-gold/[0.06] p-6 md:p-8">
         <p className="text-[15px] leading-relaxed text-brand-dark md:text-[16px]">
           <span className="font-semibold">And then it stops.</span> Nothing in that chain
-          files anything. PracticeSync computes the return, reconciles it and hands you the
+          files anything. {PRODUCT_NAME} computes the return, reconciles it and hands you the
           GST file to upload or the figures to key in — a Chartered Accountant signs and
           files it on the government portal, and records it back here. The software never transmits a
           return, for any tax, ever.

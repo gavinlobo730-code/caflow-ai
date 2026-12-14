@@ -5,11 +5,12 @@ import { Button } from "@/components/ui";
 import { Mail, Calendar, ArrowRight } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
 import { CONTACT, DEMO_BOOKINGS_OPEN } from "@/lib/site";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata = {
   title: "Support",
   description:
-    "Get help with PracticeSync — guides you can read any time, plus hands-on onboarding and data migration for Indian CA firms moving from Tally, ClearTax or Winman.",
+    `Get help with ${PRODUCT_NAME} — guides you can read any time, plus hands-on onboarding and data migration for Indian CA firms moving from Tally, ClearTax or Winman.`,
 };
 
 // THIS PAGE OFFERS ONLY THE HELP THAT EXISTS (PRE-A-026, the owner's decision of
@@ -59,7 +60,7 @@ const FAQ = [
   },
   {
     q: "How is my data protected?",
-    a: "Your records sit in a database in Mumbai; the application servers run in Singapore, and the AI features send the text or image of a document to an AI provider outside India. Partners and Managers use two-factor authentication on firm administration, billing, payroll and approvals, access is by role and by client assignment, and the audit log records who created, changed or deleted a client, invoice, bill, receipt or ledger entry — it records changes, not views. PracticeSync also never transmits anything to a government portal — it prepares the return and a CA files it themselves.",
+    a: `Your records sit in a database in Mumbai; the application servers run in Singapore, and the AI features send the text or image of a document to an AI provider outside India. Partners and Managers use two-factor authentication on firm administration, billing, payroll and approvals, access is by role and by client assignment, and the audit log records who created, changed or deleted a client, invoice, bill, receipt or ledger entry — it records changes, not views. ${PRODUCT_NAME} also never transmits anything to a government portal — it prepares the return and a CA files it themselves.`,
   },
 ];
 
@@ -144,7 +145,7 @@ export default function SupportPage() {
               <h3 className="mt-5 font-display text-[22px] italic text-white">Book a demo</h3>
               <p className="mt-2 text-[14px] leading-relaxed text-slate-300">
                 {DEMO_BOOKINGS_OPEN
-                  ? "See PracticeSync mapped to your firm's workflow in a short, no-pressure walkthrough tailored to how you work."
+                  ? `See ${PRODUCT_NAME} mapped to your firm's workflow in a short, no-pressure walkthrough tailored to how you work.`
                   : "Demo bookings are not open yet. The Demo page shows what one covers, and takes bookings once they open."}
               </p>
               <Button href="/demo" variant="light" className="mt-6 w-full">

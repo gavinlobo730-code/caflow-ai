@@ -15,11 +15,12 @@ import {
   Check,
 } from "@/components/icons";
 import { instrumentSerif, manrope } from "@/lib/fonts";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Resources",
   description:
-    "Quick-reference guides, filing calendars and key GST, TDS and income-tax due dates for Indian CA firms — from the PracticeSync team.",
+    `Quick-reference guides, filing calendars and key GST, TDS and income-tax due dates for Indian CA firms — from the ${PRODUCT_NAME} team.`,
 };
 
 // Each guide card is a self-contained quick reference: the key facts live on the
@@ -173,7 +174,7 @@ export default function ResourcesPage() {
         <CineReveal delay={120}>
           <div className="mt-12 flex flex-col items-center gap-4 text-center">
             <p className="text-[14px] text-slate-500">
-              PracticeSync tracks all of this automatically — per client, per deadline, all financial year long.
+              {PRODUCT_NAME} tracks all of this automatically — per client, per deadline, all financial year long.
             </p>
             <Button href="/products" variant="secondary">
               Explore the platform <ArrowRight size={16} />
@@ -188,7 +189,7 @@ export default function ResourcesPage() {
           layout="split"
           eyebrow="Compliance calendar"
           lines={[{ text: "Key statutory due" }, { text: "dates at a glance.", italic: true }]}
-          subtitle="The deadlines every Indian practice tracks, in one place. PracticeSync watches these for each client so nothing slips through."
+          subtitle={`The deadlines every Indian practice tracks, in one place. ${PRODUCT_NAME} watches these for each client so nothing slips through.`}
         />
 
         <Reveal variant="scale" delay={120}>

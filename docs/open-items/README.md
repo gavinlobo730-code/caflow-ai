@@ -52,7 +52,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | [new-findings.md](new-findings.md) | 51 | everything found from 6 November 2026 on, kept apart from the backlog above; worked after the backlog's Claude-alone items (the rule is at its head); NOT counted in the backlog's total |
 | [documents-to-receive.md](documents-to-receive.md) | 80 | documents and files the owner sends: every item that waits on a text, a form, a file format or a real file the owner fetches or supplies; counted in the open numbers as its own column |
 | [money-later.md](money-later.md) | 24 | SET ASIDE: every item that is a spend, for later, when the owner says; NOT counted in the open numbers |
-| [marketing-website-later.md](marketing-website-later.md) | 17 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
+| [marketing-website-later.md](marketing-website-later.md) | 16 | SET ASIDE: everything about the public website and marketing, for later, when the owner says; NOT counted in the open numbers |
 | [lawyer-later.md](lawyer-later.md) | 20 | SET ASIDE: every item that waits on a lawyer's reading or drafting, for later, when the owner engages one; NOT counted in the open numbers |
 | [post-demo-parked.md](post-demo-parked.md) | 0 | retired on 18 November 2026: every item that was parked is now an ordinary item in its own letter file |
 | [decisions-and-strategy.md](decisions-and-strategy.md) | — | the 15 owner decisions with the items each gates, what was parked until after the demo (now ordinary items), the 30 Sep strategy and staged roadmap |
@@ -75,11 +75,11 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 | set aside by the owner, for later, when he says | items |
 |---|---:|
 | Money | 24 |
-| Marketing and website | 17 |
+| Marketing and website | 16 |
 | With a lawyer | 20 |
-| **all three groups** | 61 |
+| **all three groups** | 60 |
 
-**All together the ledger holds 524 items**: 463 active (the table above) and 61 set aside in the three groups.
+**All together the ledger holds 523 items**: 463 active (the table above) and 60 set aside in the three groups.
 
 **NEW FINDINGS: 51 open** (7 before the demo, 44 after; 6 `high` priority; 0 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 

@@ -29,6 +29,7 @@ import { EmptyState } from "@/components/ui/states";
 import Link from "next/link";
 import { doingOf, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { PRODUCT_NAME } from "@/lib/brand";
+import type { ClaimableCredit } from "@/lib/tax/claimableCredit";
 
 // WHAT THE PAYABLE FIGURE IS CALLED. The engine sets payable.net_payable_paise
 // to total_tax_paise - tds_and_advance_paise (domain/income_tax/itr_engine.py):
@@ -48,34 +49,6 @@ const BASE =process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 // and silently computed at the current year's instead.
 interface SupportedFY { fy: string; verified: boolean }
 
-/** What GET /api/form-26as/claimable returns (IT-31).
- *
- *  FOUR figures, because the return has four lines: TDS is Schedule TDS, TCS
- *  is Schedule TCS under §206C(4), tax the client paid itself is Part C and
- *  its own line, and a refund already received is not a credit at all.
- *  Anything not booked FINAL at TRACES is `provisional_paise` and excluded —
- *  claiming an unmatched credit is what produces a §143(1) demand.
- *
- *  `available: false` is a NAMED absence, never a zero: nobody having
- *  uploaded 26AS and the client having no credit are opposite facts. */
-interface ClaimableCredit {
-  available: boolean;
-  reason?: string;
-  financial_year?: string;
-  uploaded_at?: string | null;
-  record_count?: number;
-  tds_claimable_paise?: number;
-  tcs_claimable_paise?: number;
-  provisional_paise?: number;
-  tax_paid_by_client_paise?: number;
-  refund_already_received_paise?: number;
-  by_deductor?: {
-    deductor_name: string; deductor_tan: string | null; kind: string;
-    claimable_paise: number; provisional_paise: number; entry_count: number;
-  }[];
-  caveats?: string[];
-  basis?: string;
-}
 const SECTION_OPTIONS = ["40A(3)", "43B_pf", "43B_gst", "43B_bonus", "43B_leave", "other"];
 
 /** What a snapshot's `regime` means, in words.

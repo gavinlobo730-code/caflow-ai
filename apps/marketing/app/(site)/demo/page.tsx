@@ -3,11 +3,12 @@ import { DemoForm } from "@/components/DemoForm";
 import { Reveal } from "@/components/motion";
 import { instrumentSerif, manrope } from "@/lib/fonts";
 import { CONTACT, DEMO_BOOKINGS_OPEN } from "@/lib/site";
+import { PRODUCT_NAME } from "@/lib/brand";
 
 export const metadata = {
   title: "Book a demo",
   description:
-    "See PracticeSync run against a real Indian CA practice — compliance, accounting, banking, payroll and the AI assistant, walked through by someone who knows the domain.",
+    `See ${PRODUCT_NAME} run against a real Indian CA practice — compliance, accounting, banking, payroll and the AI assistant, walked through by someone who knows the domain.`,
 };
 
 /**

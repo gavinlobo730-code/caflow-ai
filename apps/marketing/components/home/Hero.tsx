@@ -4,6 +4,7 @@ import { RotatingWord, HERO_WORDS } from "./RotatingWord";
 import { Magnetic } from "../Cursor";
 import { ArrowRight } from "../icons";
 import { Parallax } from "../motion";
+import { PRODUCT_NAME } from "../../lib/brand.ts";
 
 /**
  * THE HERO'S EARTH IS ARTWORK, AND NOTHING IS DRAWN OVER IT.
@@ -417,7 +418,7 @@ export function Hero() {
           </h1>
 
           <p className="mt-[clamp(12px,2.2vh,24px)] max-w-[48ch] text-[16.5px] leading-[1.65] text-slate-300">
-            From clients and compliance to accounts and advisory — PracticeSync brings
+            From clients and compliance to accounts and advisory — {PRODUCT_NAME} brings
             everything together, so you can focus on what truly matters.
           </p>
 
