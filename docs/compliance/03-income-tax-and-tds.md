@@ -20,7 +20,12 @@ due dates and transition rule all agree across unrelated sources.
 **Income-tax Act, 2025** and **Income-tax Rules, 2026**, effective **1 April
 2026**. The Rules were notified by **CBDT Notification No. 22/2026 dated
 20 March 2026 (G.S.R. 198(E))**; a **corrigendum** was issued afterwards to
-correct errors, so check the corrected text rather than the original. `[S]`
+correct errors, so check the corrected text rather than the original. `[P]`:
+read on 14-12-2026 in the Department's consolidated text of the Rules as amended
+to 23-10-2026, which carries the corrigendum (G.S.R. 286(E) of 16-04-2026) and
+the Second to Seventh Amendment Rules 2026 beside the text they change
+(`sources/income-tax/income-tax-rules-2026-pages-*.txt`). The form numbers in
+the two tables below are read from rules 215, 219 and 245 of that text.
 
 "Previous year / assessment year" becomes a single **"tax year"**.
 
@@ -28,10 +33,19 @@ correct errors, so check the corrected text rather than the original. `[S]`
 
 | 1961 Act | 2025 Act | Prescribed under |
 |---|---|---|
-| 24Q (salary) | **138** | Rule 219; ss. 392 and 393(1) |
-| 26Q (resident non-salary) | **140** | Rule 219; s. 397 |
-| 27Q (non-resident) | **144** | s. 397(3)(b) |
-| 27EQ (TCS) | **143** | |
+| 24Q (salary) | **138** | Rule 219(1) Sl. 1: s. 392 (other than 392(7)) and s. 393(1) Table Sl. 8(iii) |
+| 26Q (resident non-salary) | **140** | Rule 219(1) Sl. 3: ss. 392(7), 393(1) (other than Table Sl. 8(iii)) and 393(3), for a deductee not in Sl. 2 |
+| 27Q (non-resident) | **144** | Rule 219(1) Sl. 2: ss. 392(7), 393(2) and 393(3), for a non-resident or not-ordinarily-resident deductee |
+| 27EQ (TCS) | **143** | Rule 219(1) Sl. 4: s. 394(1) |
+
+All four are quarterly statements under s. 397(3)(b), due by rule 219(4) on
+**31 July, 31 October and 31 January** in the year and **31 May** after it, the
+TCS statement included. That last part is a change: under rule 31AA(2) of the
+1962 Rules, Form 27EQ was due on 15 July, 15 October, 15 January and 15 May.
+Tax collected at source is paid, by a collector other than an office of the
+Government, within seven days from the end of the month, and by **30 April** for
+March (rule 218(2)); under rule 37CA(2) of the 1962 Rules it was within one week
+of the month's end, March included.
 
 ### The certificates and statements — renumbered
 
@@ -39,7 +53,8 @@ correct errors, so check the corrected text rather than the original. `[S]`
 |---|---|---|
 | Form 16 | **130** | now **three** parts (A/B/C), not two. **Still TRACES-generated and cannot be issued manually** |
 | Form 16A | **131** | still one certificate per quarter's statement, as Form 16A was (Rule 31(3) of the 1962 Rules; Rule 215(1) of the 2026 Rules; read 8-12-2026, when this row's old "now quarterly, not annually" was found to be wrong) |
-| Form 26AS | **168** | annual tax credit statement, integrating AIS data |
+| Form 27D (TCS certificate) | **133** | rule 215(1) Sl. 4: within fifteen days from the due date of the TCS statement, as Form 27D was under rule 37D of the 1962 Rules |
+| Form 26AS | **168** | annual tax credit statement, integrating AIS data (rule 245) |
 | Form 15G + 15H | **121** | merged |
 
 ### ⭐ The section codes changed too — this was NOT in the first research pass

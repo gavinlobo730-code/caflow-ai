@@ -165,7 +165,7 @@ checksum and size of each original PDF.
 | `ita-1961-s*.txt` | fourteen sections of the 1961 Act as amended: 44AB, 44AD, 44ADA, 80CCD, 87A, 111A, 112, 112A, 115BAC, 115JB, 115JC, 234A, 234B, 234C |
 | `income-tax-rules-1962-part-1.txt` to `-part-7.txt` | the Income-tax Rules 1962 as on 01-04-2026, in the seven parts the site serves (Appendix I is in parts 6 and 7) |
 | `form-3ca.txt`, `form-3cb.txt`, `form-3cd.txt` | the tax-audit report forms under rule 6G |
-| `income-tax-rules-2026-*.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 |
+| `income-tax-rules-2026-form-*.txt`, `income-tax-rules-2026-rule-215.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 (the whole Rules were added on 14-12-2026, below) |
 | `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
 
 **Added on the night of 6 to 7 December 2026 (IST)**, fetched by the owner from the e-Gazette and the
@@ -196,6 +196,21 @@ opens with one page of section 139 and then runs from section 1.
 | `ita-1961-pages-0901-1000.txt` | pages 901 to 1,000: sections 262 onwards (Chapters XX-A to XXI) and the start of the Schedules |
 | `ita-1961-pages-1001-1100.txt` | pages 1,001 to 1,100: the First to Fourth Schedules |
 | `ita-1961-pages-1101-1117.txt` | pages 1,101 to 1,117: the Fifth to Fourteenth Schedules, the end of the Act |
+
+**Also added on 14-12-2026 (IST)**, sent by the owner from the Income Tax Department's site the same day: the **Income-tax
+Rules 2026 as amended** (G.S.R. 198(E) of 20-03-2026, CBDT Notification 22/2026), the Department's consolidated PDF dated
+23-10-2026, split by the owner into parts of 100 pages. It carries the corrigendum G.S.R. 286(E) of 16-04-2026 and the Second
+to Seventh Amendment Rules 2026 as footnotes beside the text they change. It holds rules 1 to 333 and Appendices I and II;
+**the forms (Appendix III) are not in it**, so Form 143's own layout, for one, is still not held. Each part is extracted with
+`pdftotext -layout` and `SHA256SUMS-2026-12-14.txt` records each original part.
+
+| Files | What they are |
+|---|---|
+| `income-tax-rules-2026-pages-001-100.txt` | pages 1 to 100: rules 1 to 84 (definitions, the recognised stock exchange, depreciation under section 33, the salary and perquisite rules) |
+| `income-tax-rules-2026-pages-101-200.txt` | pages 101 to 200: rules 85 to 171 (the accountant's reports, safe harbours, valuation) |
+| `income-tax-rules-2026-pages-201-300.txt` | pages 201 to 300: rules 172 to 240, deduction and collection at source among them: rule 205 (Form 124), rule 215 (the certificates, Forms 130 to 133), rule 216 (the TAN), rule 218 (when tax deducted or collected is paid) and rule 219 (the quarterly statements, Forms 138, 140, 143 and 144, and their due dates) |
+| `income-tax-rules-2026-pages-301-400.txt` | pages 301 to 400: rules 241 to 315 (rule 245, the Annual Information Statement in Form 168; income-tax practitioners; the allowances for Schedule III of the Act) |
+| `income-tax-rules-2026-pages-401-424.txt` | pages 401 to 424: rules 316 to 333 (electronic furnishing and payment) and Appendices I and II (the depreciation rates) |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
