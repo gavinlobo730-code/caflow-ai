@@ -13,3 +13,5 @@ d9209ed0006a605befc9d6a241bce9fc670be225a026e32a303494098e1114e4    149457  18-2
 dd6b8dc0336d89f8a244848df186b2a560cbfb42dcaadd214f29927f7369c5c5    212710  04-2026-central-tax.txt  (from ceaca75c-central-tax-04-gst-27102026.pdf)
 89352f70dce7a5f87252b301eaca69ecff5f0dda1974ef5ecfe6464f151f9819    1241157  05-2026-central-tax.txt  (from 0a8cd73f-central-tax-05-gst-27102026.pdf)
 1ffd501571369f6120f0705f4882e02ad7de9300bc76d0ea6f21ca48fd577200    92338  08-2026-central-tax.txt  (from b0cef674-notfctn_08_centraltax.pdf)
+5e436ec764873c7fbf394367e3ca03328b6ae9fde93c11123fd8bbff3e65efc8    313912  corrigendum-05-2026-central-tax-2026-11-18.txt  (from 0089b385-corri-noti-centraltax5-19112026.pdf)
+59ec18cf255e1adeaac315cfd959794c55cd2a6cfdd64271a8564bd88284d24b    121560  corrigendum-05-2026-central-tax-2026-11-25.txt  (from 1294c322-corri-noti-centraltax5-25112026.pdf)
