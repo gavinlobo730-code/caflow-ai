@@ -244,6 +244,7 @@ Gazette text, recorded in `SHA256SUMS-2026-12-14.txt`.
 | File | What it is |
 |---|---|
 | `finance-act-2023.txt` | the Finance Act 2023 in full: Chapter II the rates (the First Schedule's Part I for AY 2023-24 and Part III for FY 2023-24), Chapter III the Income-tax Act amendments, and Chapter IV's GST part: sections 137 to 159 amend the CGST Act (sections 10, 16, 17, 23, 30, 37, 39, 44, 52, 54, 56, 62, 109, 110, 114, 117 to 119, 122, 132 and 138, a new 158A, and Schedule III) and the sections after them the IGST Act (POST-A-609 for the income-tax years; the CGST Act above for the rest) |
+| `finance-act-2024-interim.txt` | the Finance Act 2024 (No. 8 of 2024, assented 15-02-2024), the interim Act: section 2 applies the Finance Act 2023's rates to the assessment year and financial year from 01-04-2024 with modifications, a few Income-tax Act amendments (206C(1G) among them), and CGST sections 2(61), 20 and a new 122A (sections 11 to 13, from a date to be notified). The Finance (No. 2) Act 2024 of August 2024, which changed the rates for FY 2024-25 from 23-07-2024, is still to fetch |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
