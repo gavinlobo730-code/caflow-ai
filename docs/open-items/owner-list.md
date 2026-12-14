@@ -43,8 +43,10 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
    Finance Acts' GST chapters) and the Finance Act 2023, which also covers FY 2023-24 for POST-A-609.
 8. **Received from you, later still:** the interim Finance Act 2024 and the Finance (No. 2) Act 2024. With the Finance Act 2023,
    they make the returns for FY 2024-25 and FY 2023-24 (POST-A-609) Claude's to build.
-9. **Next, one at a time:** the Finance Act 2025, then the CGST (Amendment) Act 2023 (online gaming), then the Companies Act's
-   Schedules II and III from India Code.
+9. **Received from you, later still:** the Finance Act 2025. With the 2026 Act already held, the CGST Act is now readable up to
+   date from its base and the Finance Acts. The CGST (Amendment) Act 2023 (online gaming) is not on CBIC's Amendments tab and no
+   item depends on it, so it is not needed.
+10. **Next:** the Companies Act's Schedules II and III from India Code.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 

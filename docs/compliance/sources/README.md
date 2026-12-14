@@ -246,6 +246,7 @@ Gazette text, recorded in `SHA256SUMS-2026-12-14.txt`.
 | `finance-act-2023.txt` | the Finance Act 2023 in full: Chapter II the rates (the First Schedule's Part I for AY 2023-24 and Part III for FY 2023-24), Chapter III the Income-tax Act amendments, and Chapter IV's GST part: sections 137 to 159 amend the CGST Act (sections 10, 16, 17, 23, 30, 37, 39, 44, 52, 54, 56, 62, 109, 110, 114, 117 to 119, 122, 132 and 138, a new 158A, and Schedule III) and the sections after them the IGST Act (POST-A-609 for the income-tax years; the CGST Act above for the rest) |
 | `finance-act-2024-interim.txt` | the Finance Act 2024 (No. 8 of 2024, assented 15-02-2024), the interim Act: section 2 applies the Finance Act 2023's rates to the assessment year and financial year from 01-04-2024 with modifications, a few Income-tax Act amendments (206C(1G) among them), and CGST sections 2(61), 20 and a new 122A (sections 11 to 13, from a date to be notified). |
 | `finance-no-2-act-2024.txt` | the Finance (No. 2) Act 2024 (No. 15 of 2024, assented 16-08-2024), the full Budget of July 2024: Chapter II the rates for FY 2024-25 (the First Schedule), Chapter III the Income-tax Act amendments (capital gains from 23-07-2024 among them), and Chapter IV's GST part, sections 114 onwards, amending CGST sections 9, 10, 11, 13, 16, 17, 21, 30, 31, 35, 39, 49 to 51, 54, 61 to 66, 70, 73 to 75 (and a new 74A), 104, 107, 109, 112, 122, 127, 128 (and a new 128A), 140 and 171, then the IGST Act (POST-A-609; the CGST Act above) |
+| `finance-act-2025.txt` | the Finance Act 2025 (No. 7 of 2025, assented 29-03-2025): Chapter II the rates for FY 2025-26, Chapter III the Income-tax Act amendments, and Chapter IV's GST part, sections 121 onwards, amending CGST sections 2, 12, 13, 17, 20, 34, 38, 39, 107, 112, 122A and 148 and Schedule III, then the IGST Act; Notification 16/2025-Central Tax (listed on CBIC's site, not held) brought clauses (ii) and (iii) of section 121, sections 122 to 124 and 126 to 134 into force, by its own description |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
@@ -270,8 +271,8 @@ Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative
 **Added on 14-12-2026 (IST)**, downloaded by the owner from CBIC's tax-information site (`taxinformation.cbic.gov.in`), the
 complete-Act PDF; `SHA256SUMS-2026-12-14.txt` records it. **The site's text reads "Last Updated: 28-September-2022"** and carries
 the Finance Act 2022's changes in force from 01-10-2022 and nothing later. The Act is brought forward from the GST chapters of the
-Finance Acts: 2023 (`income-tax/finance-act-2023.txt`, sections 137 to 159), 2024 (the interim Act's sections 11 to 13 and the Finance (No. 2) Act 2024's sections 114 onwards), 2025 (still to fetch) and 2026
-(`income-tax/finance-act-2026-part-2.txt`, sections 153 to 156), and the CGST (Amendment) Act 2023 (still to fetch).
+Finance Acts: 2023 (`income-tax/finance-act-2023.txt`, sections 137 to 159), 2024 (the interim Act's sections 11 to 13 and the Finance (No. 2) Act 2024's sections 114 onwards), 2025 (`income-tax/finance-act-2025.txt`, sections 121 onwards) and 2026
+(`income-tax/finance-act-2026-part-2.txt`, sections 153 to 156), and the CGST (Amendment) Act 2023, on online gaming, which CBIC's Amendments tab does not list (its newest entry is of 2020) and which no item here depends on.
 
 | File | What it is |
 |---|---|
