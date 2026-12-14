@@ -166,6 +166,8 @@ year. Each notification names the one before it as the last amendment, which is 
 | `38-2023-central-tax.txt` | Notification 38/2023-Central Tax (04-08-2023, G.S.R. 590(E)), the Second Amendment 2023: among others rules 43 (Explanation 1(c) omitted, Explanation 3 from 01-10-2023), 46(f) (the proviso on the recipient's address), 59, 88C, 89, 138E and the new 138F. Names 04/2023 |
 | `51-2023-central-tax.txt` | Notification 51/2023-Central Tax (29-09-2023, G.S.R. 707(E)), the Third Amendment 2023, in supersession of 45/2023: online money gaming (rules 14, 31A, 46(f), 64 and 87). Names 38/2023 |
 | `52-2023-central-tax.txt` | Notification 52/2023-Central Tax (26-10-2023), the Fourth Amendment 2023: rules 28, 142 and 159. Names 51/2023, so 2023 is complete |
+| `12-2024-central-tax.txt` | Notification 12/2024-Central Tax (10-07-2024, G.S.R. 376(E)), the CGST (Amendment) Rules 2024: among others rules 36(4), 37A, 59, 88B, 89, 96 and, from a date to be notified, 138(3). Names 52/2023 |
+| `20-2024-central-tax.txt` | Notification 20/2024-Central Tax (08-10-2024), the Second Amendment 2024: from 01-11-2024 the proviso to rule 46 that allowed a consolidated month-end self-invoice for section 9(4) supplies is omitted, and the new rule 47A requires the self-invoice under section 31(3)(f) within thirty days of receiving the supply (POST-B-109); also rules 36(3), 66 (GSTR-7 by the 10th), 86 and 88B. Names 12/2024 |
 
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)

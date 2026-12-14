@@ -3,3 +3,5 @@
 1416a961b1cad9ee868dca25d8e4bbf6cddb4a8df8cbe21b3fa44ec10e8433aa    607868  38-2023-central-tax.txt  (from d9ae2449-gst-ct-38-2023.pdf)
 72ac86ee9fdad24b49427a42e4a27a039546d9dc497678d454866a9d2efbcabd    348469  51-2023-central-tax.txt  (from 0a1854ec-51_ENG.pdf)
 6c535b5153ca6c46ef3174c61b62889f11984b977ea04fb0f9a470cded3aee9c    166438  52-2023-central-tax.txt  (from b84b2a90-52-2023-CT-Eng.pdf)
+10e879eeac36d78c58e31ff96091fec8d78a80525ed18d62bb827fdae77e9017    888633  12-2024-central-tax.txt  (from 9da60e10-central-tax-12-2024-11072024.pdf)
+b57d64a08c88278af0b8d9226c2261ba74968bf82df11d4841cf4a2859e62f1b    775014  20-2024-central-tax.txt  (from 636479dc-CT-20-2024.pdf)
