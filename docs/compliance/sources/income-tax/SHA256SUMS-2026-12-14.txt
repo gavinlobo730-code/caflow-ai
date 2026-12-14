@@ -21,3 +21,5 @@ a3eb376579d2396a6a93f37e022b2ae3106c502691c298098fc34dccec4ab268    16674563  in
 47073290530bdbeb7c8b8cb9bfd40c16b18c17f06b422ef824f35dec0739aa80    398733  finance-act-2023.txt  (from 6689f41e-Finance_Act_2023.pdf)
 # And the Finance Act 2024 (No. 8 of 2024, assented 15-02-2024, the interim Act), the Gazette text, sent by the owner the same day
 61c6ab8909b8fffc735973c0e0188631b4eb3d1d0618c321bdffb0e91737c19b    490926  finance-act-2024-interim.txt  (from 30524cd9-Finance_Act_2024.pdf)
+# And the Finance (No. 2) Act 2024 (No. 15 of 2024, assented 16-08-2024), the Gazette text, sent by the owner the same day
+16bf85c2bd66af15ba709816a8fd00501a9092e21ae3c9576537a435825ac73a    2477172  finance-no-2-act-2024.txt  (from fcb242e8-The_FINANCE_No.2_ACT_2024.pdf)

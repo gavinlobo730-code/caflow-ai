@@ -41,8 +41,10 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 6. **Received from you the same day:** the two corrigenda to Notification 05/2026 (18 and 25 November 2026). They correct numbering, wording and the registration forms, and neither touches the e-invoice change.
 7. **Received from you, later still:** CBIC's complete CGST Act (current only to 1 October 2022, so it is brought forward from the
    Finance Acts' GST chapters) and the Finance Act 2023, which also covers FY 2023-24 for POST-A-609.
-8. **Next, one at a time:** the Finance (No. 2) Act 2024, then the Finance Act 2025, then the CGST (Amendment) Act 2023 (online
-   gaming), then the Companies Act's Schedules II and III from India Code.
+8. **Received from you, later still:** the interim Finance Act 2024 and the Finance (No. 2) Act 2024. With the Finance Act 2023,
+   they make the returns for FY 2024-25 and FY 2023-24 (POST-A-609) Claude's to build.
+9. **Next, one at a time:** the Finance Act 2025, then the CGST (Amendment) Act 2023 (online gaming), then the Companies Act's
+   Schedules II and III from India Code.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -52,7 +54,7 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 
 Three of the seven tax items cannot be built until their primary text is read (your standing rule: never from memory). Download each official PDF and send it as before.
 
-1. **Returns for FY 2024-25 and earlier** (POST-A-609; the Finance Act 2023 RECEIVED 14-12-2026, the Finance (No. 2) Act 2024 still to fetch): the **Finance (No. 2) Act 2024** (the rates for FY 2024-25) and the **Finance Act 2023** (FY 2023-24), each the full Act from India Code or the Gazette. The slabs, rebates, surcharge, entity rates and presumptive limits of each year are taken from them; until then an earlier year is computed at a substituted year's rates and the screen says so.
+1. **Returns for FY 2024-25 and earlier** (POST-A-609; RECEIVED 14-12-2026: the Finance Act 2023, the interim Finance Act 2024 and the Finance (No. 2) Act 2024; POST-A-609 is Claude's to build): the **Finance (No. 2) Act 2024** (the rates for FY 2024-25) and the **Finance Act 2023** (FY 2023-24), each the full Act from India Code or the Gazette. The slabs, rebates, surcharge, entity rates and presumptive limits of each year are taken from them; until then an earlier year is computed at a substituted year's rates and the screen says so.
 2. **An LLP's Form 8 and Form 11** (POST-A-614): the **Limited Liability Partnership Rules, 2009** as amended (rules 24 and 25 say what the two forms carry) and the **current Form 8 and Form 11** themselves from the MCA site (the forms change by notification). The LLP Act is already held.
 3. **Sales made through an e-commerce operator, GSTR-3B Table 3.1.1** (POST-B-094): **section 9(5) of the CGST Act** (from India Code), **Notification 17/2017-Central Tax (Rate)** as amended (the services the operator pays tax on), and **Notification 14/2022-Central Tax** (the GSTR-3B form that added Table 3.1.1). Without them it is not settled which supplies the operator pays for.
 
