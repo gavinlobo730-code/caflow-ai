@@ -184,6 +184,11 @@ opens with one page of section 139 and then runs from section 1.
 | `ita-1961-pages-0201-0300.txt` | pages 201 to 300: sections 48 to 80EE (capital gains, Chapters V, VI and VI-A to 80EE) |
 | `ita-1961-pages-0301-0400.txt` | pages 301 to 400: sections 80EEA to 92CC (the rest of Chapter VI-A including 80JJAA, Chapters VI-B to X) |
 | `ita-1961-pages-0401-0500.txt` | pages 401 to 500: sections 92CD to 115TC (Chapters X-A to XII-DA, including 115A) |
+| `ita-1961-pages-0501-0600.txt` | pages 501 to 600: sections 115TCA to 140B (Chapters XII-EB to XIII, and Chapter XIV from section 140) |
+| `ita-1961-pages-0601-0700.txt` | pages 601 to 700: the rest of Chapter XIV to section 184 (Chapters XIV-A to XVI) |
+| `ita-1961-pages-0701-0800.txt` | pages 701 to 800: Chapter XVII from section 185, deduction and collection at source (194Q, 195, 198, 199 and 201 among them) |
+| `ita-1961-pages-0801-0900.txt` | pages 801 to 900: sections 221 to 261 (Chapters XIX-AA to XX) |
+| `ita-1961-pages-0901-1000.txt` | pages 901 to 1,000: sections 262 onwards (Chapters XX-A to XXI) and the start of the Schedules |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
