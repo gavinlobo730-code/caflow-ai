@@ -66,10 +66,13 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     lawyer lines (POST-B-081, POST-A-705) are set aside in their groups, out of the open count; (b) **there is no practising CA to
     ask**, so the seven lines that waited on a CA's view are Claude's (POST-B-184, POST-A-113, 348, 585, 589, 659, 673): Claude
     reads the primary texts and decides, and a point a text leaves open is not chosen by the product but shown to the CA using
-    it, with the text quoted, and their choice recorded. POST-A-343 waits on the ITR instructions (a document), not a CA. Of
-    Claude's own lines still waiting on you (79): 33 wait on a text not yet held, 6 on a sample file only you can get, 21 on your
-    hands (a live session, your phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set,
-    8 on a decision of yours and 4 that you put on hold.
+    it, with the text quoted, and their choice recorded. POST-A-343 waits on the ITR instructions (a document), not a CA. The
+    fixed-deposit maturity line (POST-A-266) was a CA question too and is Claude's (the screen asks for the deposit's own
+    compounding terms), and the invoice-reader library upgrade (POST-A-561) is a hold, at your request of 23-11-2026. Of Claude's
+    own lines still waiting on you (78): 33 wait on a text not yet held, 6 on a sample file only you can get, 21 on your hands (a
+    live session, your phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set, 5 on
+    your government-route research and registrations after the demo (POST-A-476, B-114, B-247, B-248, B-251), 1 on your
+    decision whether to rename the product (POST-A-508) and 5 that are on hold.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
