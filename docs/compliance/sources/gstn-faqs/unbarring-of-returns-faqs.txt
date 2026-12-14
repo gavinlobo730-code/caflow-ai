@@ -1,0 +1,43 @@
+GSTN help page: tutorial.gst.gov.in/userguide/returns/FAQs_application_Unbarring.htm
+Fetched by Claude on 14-12-2026 (IST); text extracted from the page's HTML.
+
+FAQs
+ FAQs
+ Click here to see this page in full context
+ FAQs > Barring/Unbarring of Returns for Taxpayers
+ 1. What is Barring of Returns?
+ In accordance with the Section 37 (Outward Supplies), Section 39 (Payment of Tax), Section 44 (Annual Return), and Section 52 (Tax Collected at Source) of the Central Goods and Services Tax Act, 2017, a registered person shall not be permitted to furnish returns after the lapse of three years from the due date of furnishing of such return. 
+ 2. Which GST return forms are impacted through this change?
+ The following GST return forms will be affected by the three-year filing limit:
+ • GSTR-1/IFF/GSTR-1A/GSTR-1Q
+ • GSTR-3B/3BQ
+ • GSTR-4 
+ • GSTR-5
+ • GSTR-6
+ • GSTR-7
+ • GSTR 9/9C
+ • GSTR-8
+ 3. What happens if a taxpayer tries to file a return after the expiry of three years in the GST portal?
+ The taxpayer cannot file the returns after the expiry of three years from the due date of respective due date of filing, then system will lock the respective tiles and taxpayer for filing of return but taxpayer can raise an application for unbarring such returns.
+ 4. What is Unbarring of Returns?
+ Taxpayers are allowed to raise an application through the GST Portal to the concerned tax officer, explaining the reason for unbarring of returns. After the approval of the application by the tax officer, all the barred forms will be unbarred and a time period of 30 days will be given to the taxpayer to file the barred returns, starting from the date of approval. 
+ 5. Where can I find the Application for Unbarring Returns on the GST Portal?
+ You can access it in two ways:
+ • Services >> Returns >> Application for Unbarring Returns
+ OR
+ • Quick Links >> Application for Unbarring Returns
+ 6. What is the validation period after approving the unbarring request by the Tax officer?
+ After approval, the taxpayer is allowed to file all the barred returns within 30 days from the date of approval of the unbarring returns application.
+ 7. How many times can a taxpayer reapply using the same ARN?
+ If the application of unbarring is rejected by the tax officer, a taxpayer is allowed to reapply only twice using the same ARN.
+ 8. Can I raise a new request after approval?
+ No. Once the application is approved, the Raise new request page will display an information message stating you cannot raise a new request until all unbarred returns are filed.
+ 9. Can I raise multiple unbarring requests at the same time?
+ No. You cannot raise a new request if:
+ • One request is already submitted
+ • Previous request is Rejected and reapply option is still not used
+ • All returns are already unbarred
+ 10. Do unbarred returns have a filing deadline?
+ Yes. Taxpayer must file all unbarred returns within 30 days of approval of Application for Unbarring of Returns If the taxpayer does not file the returns within 30 days from the date of approval, the system will bar the taxpayer again only for the non-filed period on which three year period is expired from the respective due date. 
+ 11. Will I receive notifications after officer action?
+ An Email and SMS is sent at the registered email id and mobile number of the taxpayer after the approval and rejection of Unbarring of Returns Application and make this order available on the Taxpayer's dashboard.

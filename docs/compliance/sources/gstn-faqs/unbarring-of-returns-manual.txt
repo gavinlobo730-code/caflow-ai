@@ -1,0 +1,145 @@
+GSTN help page: tutorial.gst.gov.in/userguide/returns/Manual_application_Unbarring.htm
+Fetched by Claude on 14-12-2026 (IST); text extracted from the page's HTML.
+
+Manual
+ Manual
+ Click here to see this page in full context
+ Manual > Barring/Unbarring of Returns for Taxpayers
+ Barring of Returns:
+ In accordance to the Section 37 (Outward Supplies), Section 39 (Payment of Tax), Section 44 (Annual Return), and Section 52 (Tax Collected at Source) of the Central Goods and Services Tax Act, 2017, a registered person shall not be permitted to furnish returns after the expiry of a period of three years from the due date of furnishing such return.
+ Unbarring of Returns:
+ A facility has been provided to enable taxpayers to submit an application on the GST Portal to the jurisdictional proper officer, specifying the reasons for seeking unbarring of returns. Upon approval of such application by the proper officer, the restriction on the relevant returns shall be removed, and the taxpayer shall be allowed a period of 30 days from the date of approval to furnish the pending returns.
+ Any application submitted by the taxpayer for unbarring of returns shall be made available on the back-office system of the concerned jurisdictional proper officer for examination and appropriate action.
+ Steps to Raise Unbarring of Return Application:
+ 1. Access the www.gst.gov.in URL. The GST Home page is displayed.
+ 2. Login to the GST Portal with valid credentials.
+ 3. Click on the Services > Returns > Application for Unbarring Returns.
+ OR
+ Go to Quick Links and click on the Application for Unbarring Returns link.
+ Raise new request
+ 4. The following screen will be displayed. Click on the Raise new request tab to raise a new request.
+ 5. The following screen will be displayed.
+ Note 1: Below error message to be displayed on click of Raise new request tab 
+ • If the taxpayer has already raised a request and tax officer has not taken any action (Pending) and 
+ • The application is rejected by the tax officer and reapplication option is not exhausted.
+ Note 2: The below error message will be displayed after clicking on the Raise new request tab if none of the returns have been barred.
+ 6. Enter the Reason for unbarring returns application (This is mandatory).
+ 7. Click on the Choose File to upload the document(s) related to this application.
+ Note: 
+ • Only PDF or JPG file format is allowed for upload.
+ • Maximum file size for upload is 5MB.
+ • Maximum 4 supporting documents can be attached.
+ 8. Select the verification checkbox and Name of authorized signatory from the dropdown. Enter the Place of filing the application and click on the SAVE button. A message will be displayed on the screen indicating Your application has been saved.
+ 9. Click on the PREVIEW button to view the application of unbarring returns for your review.
+ The following draft pdf will be downloaded into your system.
+ 10. Click on the SUBMIT button to submit the application for unbarring returns.
+ 11. A warning pop-up will come. Click on the PROCEED button.
+ 12. The Submit Application page is displayed. Click on the SUBMIT WITH DSC or SUBMIT WITH EVC button.
+ 12.1. SUBMIT WITH DSC:
+ a. Select the certificate and click on the SIGN button.
+ 12.2. SUBMIT WITH EVC:
+ a. Enter the OTP sent on email and mobile number of the Authorized Signatory registered at the GST Portal and click on the VERIFY button. 
+ 13. The success message is displayed with generated ARN. Click on the OK button. 
+ You will also receive an SMS and email on your registered mobile number & e-mail id respectively, intimating you of the generated ARN and successful filing of the application.
+ Note: Once the application is filed, status of the application gets updated to Pending.
+ Already raised request
+ 14. Click on the Already raised request tab to view the filed unbarring return application, a table will be displayed where the taxpayer can view the details of all the requests raised till current date. 
+ If there are already filed requests for unbarring returns, the system will automatically display all submitted applications by default. A search panel will be available above the table, allowing the user to filter previously raised requests using the following optional fields:
+ From (Date)
+ To (Date)
+ OR
+ ARN (Application Reference Number)
+ All three fields (From, To, and ARN) are optional, and the user may choose any one or a combination based on their requirement.
+ After selecting the desired filters, the taxpayer must click on the SEARCH button. The system will then display only those records that match the selected criteria.
+ Note 1: After selection of respective filters or options, taxpayer can click on SEARCH button. If no records exist for the selected options, then the following message will be displayed.
+ Note 2: If taxpayer enters invalid ARN and click on the SEARCH button, then the following error message will be displayed.
+ 15. Click on the ARN hyperlink to view the application.
+ 16. The page first shows a summary table containing the ARN, the application date, the last update date (which remains the same unless the tax officer approves or rejects the application), the current status Pending because No action has been taken by the tax officer and the eligible return forms based on the taxpayer type. Below this, the taxpayer can view the originally submitted Reason for unbarring returns application and download any supporting documents uploaded during submission by clicking on the Download link. 
+ 17. Download Application/Order - The taxpayer can click on the Download link to view the application submitted by the taxpayer.
+ The following screen will be displayed. Click on the hyperlink to download the pdf.
+ View Approved Records
+ 1. Clicking on the Already raised request tab the following screen will be displayed where the Status will be displayed as Approved. 
+ 1.1 Click on the ARN hyperlink to view the application.
+ 1.2. The page first shows a summary table containing the ARN, the application date, the last update date (Approval date), the current status Approved because the application for unbarring returns approved by the tax officer and the eligible return forms based on the taxpayer type.
+ a. A note at the top clearly indicates 'The application has been approved by the tax officer'.
+ b. Taxpayer can view the originally submitted Reason for unbarring returns application and download any supporting documents uploaded during submission of unbarring returns application by clicking on the Download link.
+ c.Taxpayer can also view the Reason by the officer for approving application for unbarring returns and download any supporting documents uploaded by tax officer by clicking on the Download link.
+ d. The taxpayer can also download the Application/Order PDF through the provided link.
+ 1.3 Click on the Download link to download the Application/Order PDF.
+ The following screen will be displayed. Click on the hyperlinks to download the pdfs.
+ 2. Clicking on the Raise new request the following information message will be displayed after the approval of Unbarring Return application.
+ Note: All unbarred returns must be filed within 30 days of approval of the application of Unbarring Returns. 
+ View Rejected records
+ 1. Click on the Already raised request tab to view the details of rejected application by the tax officer. The following screen will be displayed where the Status will be Rejected and Reapply option will be enabled to file your reply to it. 
+ 1.1. Click on the ARN hyperlink to view the application.
+ 1.2. The page first shows a summary table containing the ARN, the application date, the last update date (Rejection date), the current status Rejected because the application for unbarring returns rejected by the tax officer and the eligible return forms based on the taxpayer type.
+ a. A note at the top clearly indicates 'The application has been rejected by the tax officer'.
+ b. Below this, the taxpayer can view the originally submitted Reason for unbarring returns application and download any supporting documents uploaded during submission of unbarring returns application by clicking on the Download link.
+ c. Taxpayer can also view the Reason by the officer for rejecting application for unbarring returns and download any supporting documents uploaded by tax officer by clicking on the Download link.
+ d. The taxpayer can also download the Application/Order PDF through the provided link.
+ 1.3. Click on the Download link to download the Application/Order PDF.
+ The following screen will be displayed. Click on the hyperlinks to download the pdfs.
+ Note: If the application has been rejected by the tax officer, then taxpayer can Reapply the application for unbarring returns, Taxpayer will be allowed to reapply for the unbarring returns 2 times. 
+ First Reapplicaton after the rejection of Unbarring Returns application 
+ To Re-apply follow steps as mentioned below.
+ 1. Go to the Already raised request tab.
+ 2. Click on the Reapply link.
+ 3. The following screen will be displayed where Reason for Reapplying the application for unbarring returns will be auto populated.
+ 4. Specify the reasons for reapplying application for unbarring returns (This is mandatory).
+ 5. Click on the Choose File to upload the document(s) related to this application.
+ Note: 
+ • Only PDF or JPG file format is allowed for upload.
+ • Maximum file size for upload is 5MB.
+ • Maximum 4 supporting documents can be attached.
+ 6. Select the verification checkbox and Name of authorized signatory from the dropdown. Enter the Place of filing the application.
+ 7. Click on the PREVIEW button to view the application for unbarring returns for your review.
+ The following draft pdf will be downloaded into your system.
+ 8. Click on the SUBMIT button.
+ 9. A warning pop-up will come. Click on the PROCEED button.
+ 10. The Submit Application page is displayed. Click on the SUBMIT WITH DSC or SUBMIT WITH EVC button.
+ 10.1. SUBMIT WITH DSC:
+ a. Select the certificate and click on the SIGN button.
+ 10.2. SUBMIT WITH EVC:
+ a. Enter the OTP sent on email and mobile number of the Authorized Signatory registered at the GST Portal and click on the VERIFY button.
+ 11. The success message is displayed with generated ARN. Click on the OK button. You will also receive an SMS and email on your registered mobile number & e-mail id respectively, intimating you of the generated ARN and successful filing of the application.
+ Note: Once the application is filed, status of the application gets updated to Pending.
+ 12. Click on the Already raised request tab to view the details of Reapplication submitted by the taxpayer. 
+ 13. Click on the ARN hyperlink to view the application.
+ 14. The page first shows a summary table containing the ARN, the application date, the last update date (which remains the same unless the tax officer approves or rejects the application), the current status Pending because No action has been taken by the tax officer and the eligible return forms based on the taxpayer type.
+ a. Taxpayer can view the originally submitted Reason for unbarring returns application and download any supporting documents uploaded during submission by clicking on the Download link.
+ b. Taxpayer can also view the Reason by the officer for rejecting application for unbarring returns and download any supporting documents uploaded by the tax officer by clicking on the Download link.
+ c. Taxpayer can view the Reason for reapplying application for unbarring returns and download any supporting documents uploaded during submission by clicking on the Download link. 
+ d. The taxpayer can also download the Application/Order PDF through the provided link.
+ 15. Click on the Download link to download the Application/Order PDF.
+ The following screen will be displayed. Click on the hyperlinks to download the pdfs.
+ Second Reapplication after the rejection of Unbarring returns application
+ To Re-apply follow steps as mentioned below.
+ 1. Go to the Already raised request tab.
+ 2. Click on the Reapply link.
+ 3. The following screen will be displayed where Reason for Reapplying the application for unbarring returns will be auto populated. 
+ 4. Specify the reasons for reapplying application for unbarring returns (This is mandatory).
+ 5. Click on the Choose File to upload the document(s) related to this application.
+ Note: 
+ • Only PDF or JPG file format is allowed for upload.
+ • Maximum file size for upload is 5MB.
+ • Maximum 4 supporting documents can be attached.
+ 6. Select the verification checkbox and Name of authorized signatory from the dropdown. Enter the Place of filing the application.
+ 7. Click on the PREVIEW button.
+ The following draft pdf will be downloaded into your system.
+ 8. Click on the SUBMIT button.
+ 9. A warning pop-up will come. Click on the PROCEED button.
+ 10. The Submit Application page is displayed. Click on the SUBMIT WITH DSC or SUBMIT WITH EVC button.
+ 10.1. SUBMIT WITH DSC:
+ a. Select the certificate and click on the SIGN button.
+ 10.2. SUBMIT WITH EVC:
+ a. Enter the OTP sent on email and mobile number of the Authorized Signatory registered at the GST Portal and click on the VERIFY button.
+ 11. The success message is displayed with generated ARN. Click on the OK button. You will also receive an SMS and email on your registered mobile number & e-mail id respectively, intimating you of the generated ARN and successful filing of the application.
+ Note: Once the application is filed, status of the application gets updated to Pending.
+ 12. Click on the Already raised request tab to view the the reapplied application for Unbarring of Returns. 
+ 13. Click on the ARN hyperlink to view the application.
+ 14. The page first shows a summary table containing the ARN, the application date, the last update date (which remains the same unless the tax officer approves or rejects the application), the current status Pending because No action has been taken by the tax officer and the eligible return forms based on the taxpayer type.
+ a. Taxpayer can view the originally submitted Reason for unbarring returns application and download any supporting documents uploaded during submission by clicking on the Download link.
+ b. Taxpayer can also view the Reason by tax officer for rejecting application for unbarring returns, Reason for reapplying application for unbarring returns and download any supporting documents uploaded during submission by clicking on the Download link.
+ c. Tax payer can also download the Application/Order PDF through the provided link.
+ 15. Click on the Download link to download the Application/Order PDF.
+ The following screen will be displayed. Click on the hyperlinks to download the pdfs.

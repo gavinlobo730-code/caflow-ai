@@ -78,6 +78,17 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     text, a form or a file format you fetch and 26 on a real file or set of figures only you can supply. They came from Claude's
     own builds waiting on you (39) and from your own list (47). The 55 readings of the law still on your own list are next: a
     reading whose text is now held becomes Claude's (there is no CA to ask), and one whose text is not held joins this group.
+16. **What Claude could fetch for that group without you, the same evening:** the GST portal's own advisories feed, GSTN's help
+    site and the e-filing portal answer from this container, and from them Claude stored nine GSTN advisories, the unbarring and
+    GSTR-9 help pages, GSTN's HSN and SAC code list and the tax-audit report's e-filing schema. That closed 4 items (the unbarring
+    application exists; the Ship-to GSTIN advisory was withdrawn; no e-way bill closure facility is in force; the 3CD schema is
+    held), moved 3 to Claude's own list (the e-invoice clock reaches credit and debit notes; GSTR-9 Table 8A comes from GSTR-2B
+    from FY 2023-24; the practice's fee invoices carry 998211, which is legal advice on criminal law) and added 1 (e-way bill
+    numbers are 14 digits from 1 January 2027). The group is now 79. The sites that refuse this container, whatever is allowed:
+    RBI's document server, EPFO, MCA, the e-invoice portal, ESIC, the e-Gazette, CBIC's tax information site, India Code and the
+    Income Tax Department's information site; the labour ministry's and Protean's sites draw their files in the browser, so they
+    need a person too. Two hosts were allowed for this at Claude's request (RBI's document server and EPFO's new address) and both
+    still refuse at the site, so they bought nothing.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -684,6 +695,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** Extending the missing-IRN list to notes (it lists invoices only and says notes are not covered).
 - **Ledger:** POST-A-067
 
+- **Answered 14-12-2026 (IST):** yes, from 01-04-2025, for every document an IRN is owed on; GSTN's advisory 543 says the limit "would apply to all document types (Invoices/Credit Notes/Debit Notes)" (`sources/gstn-advisories/`). POST-A-067 is Claude's to build.
+
 ### S19. Section 32(1)(iia): the second half of additional depreciation
 
 - **Question:** For an asset put to use for fewer than 180 days in the year it was acquired, the third proviso to s.32(1)(iia) is read as allowing the other half of the additional depreciation in the FOLLOWING year. Is that the reading, and does the 20% rate and the whole clause stand as the code holds them? The module marks the rate and the reading as unconfirmed.
@@ -699,6 +712,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Who can supply it:** Claude once the government sites are reachable (section 1); a practising CA for the reading.
 - **Stays unbuilt meanwhile:** The stored per-month 2B totals and the derived 8A. The return names 8A as a figure the product cannot see.
 - **Ledger:** POST-A-063
+
+- **Answered 14-12-2026 (IST):** 8A is filled from GSTR-2B from FY 2023-24 (Notification 20/2024-Central Tax substitutes "ITC as per GSTR-2B (table 3 thereof)"; GSTN's advisory 557 and GSTR-9 manual) and from GSTR-2A for FY 2022-23 and earlier. POST-A-063 is Claude's to build, for FY 2023-24 on.
 
 ### S21. A revised and an updated return: how does each one's set-off of a brought-forward loss sit beside the return it follows?
 
@@ -782,6 +797,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Who can supply it:** a practising CA for the reading; Claude once the government sites are reachable (section 1) for the text.
 - **Stays unbuilt meanwhile:** Table 13 rows for the receipt, payment and refund vouchers, the self-invoices of inward supplies from unregistered persons, revised invoices and the four challan natures. The return counts the challans issued in the window by their own reason and names the nine natures it did not look for, and claims nothing about which rows they belong in.
 - **Ledger:** POST-A-415
+
+- **Answered 14-12-2026 (IST):** in part: GSTN's advisory 597 makes Table 13 mandatory from the May 2025 return period. Which natures a client owes is still the form's own instructions, which are not reachable from here.
 
 ### S31. FORM GST ITC-04: may a job worker's State be "Other Country" or "Other Territory"?
 
@@ -994,6 +1011,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Who can supply it:** you, or Claude once the government sites are reachable (POST-B-047).
 - **Stays unbuilt meanwhile:** the correction of the code (and, if it is one code per kind, a code on each billing schedule). Nothing else waits on it.
 - **Ledger:** POST-A-606
+
+- **Answered 14-12-2026 (IST):** GSTN's HSN and SAC master (`sources/gst-hsn-sac/`) names 998211 as legal advice on criminal law; 998221 is auditing, 998222 accounting and bookkeeping, 998231 and 998232 tax preparation. Decided under the owner's rule of 14-12-2026: a code per kind of service on each billing schedule. POST-A-606 is Claude's to build, raised to high because the wrong code is on every practice invoice.
 
 ### S53. May an advance received under one GST registration be adjusted against an invoice issued under another registration of the same client?
 

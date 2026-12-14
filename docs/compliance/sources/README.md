@@ -207,6 +207,7 @@ checksum and size of each original PDF.
 | `ita-1961-s*.txt` | fourteen sections of the 1961 Act as amended: 44AB, 44AD, 44ADA, 80CCD, 87A, 111A, 112, 112A, 115BAC, 115JB, 115JC, 234A, 234B, 234C |
 | `income-tax-rules-1962-part-1.txt` to `-part-7.txt` | the Income-tax Rules 1962 as on 01-04-2026, in the seven parts the site serves (Appendix I is in parts 6 and 7) |
 | `form-3ca.txt`, `form-3cb.txt`, `form-3cd.txt` | the tax-audit report forms under rule 6G |
+| `form-3ca-3cd-efiling-schema-v2.5.json`, `form-3cb-3cd-efiling-schema-v2.5.json`, `form-3ca-3cd-efiling-schema-change-document-v2.5.txt`, `form-3cb-3cd-efiling-schema-change-document-v2.5.txt` | added 14-12-2026 (IST), fetched by Claude from `www.incometax.gov.in` (Downloads, Income Tax Forms, the common offline utility for Form 3CA-3CD and 3CB-3CD): the e-filing JSON schema of the tax-audit report, version 2.5 of 31-03-2026, and its change documents; recorded in `SHA256SUMS-2026-12-14.txt` (POST-C-094) |
 | `income-tax-rules-2026-form-*.txt`, `income-tax-rules-2026-rule-215.txt` | Rule 215 and Forms 26, 121, 123, 124 and 141 of the Income-tax Rules 2026 (the whole Rules were added on 14-12-2026, below) |
 | `cii-notification-70-2025.txt`, `cii-notification-85-2026.txt` | the Cost Inflation Index: 376 for 2025-26 (S.O. 2954(E)) and 384 for 2026-27 (S.O. 3889(E)) |
 
@@ -368,6 +369,29 @@ Fetched by Claude on **08-12-2026** (IST) from `tutorial.gst.gov.in`, which answ
 Invoice Management System FAQs (the dashboard, imports of goods and GSTIN amendments);
 the GSTR-3B walk-through's IMS step cites it by question (POST-A-598).
 `SHA256SUMS-2026-12-08.txt` records the page.
+
+**Added on 14-12-2026 (IST)**, fetched by Claude from the same site; `SHA256SUMS-2026-12-14.txt` records each page.
+
+| File | What it is |
+|---|---|
+| `unbarring-of-returns-faqs.txt`, `unbarring-of-returns-manual.txt` | the portal's "Application for Unbarring Returns": a return barred three years after its due date (ss. 37, 39, 44 and 52 as amended by the Finance Act 2023) can be unbarred on an application the tax officer approves, and the barred returns are then filed within 30 days of the approval (POST-C-044) |
+| `gstr-9-manual.txt` | the portal's GSTR-9 manual: Table 8A is filled from GSTR-2A up to FY 2022-23 and from GSTR-2B from FY 2023-24 (POST-A-063, with advisory 557 below) |
+
+### `gstn-advisories/` — the GST portal's News and Updates
+Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fomessage/newsupdates/<number>`, the address its News and Updates page reads), which answers an automated reader where the page itself is drawn in the browser. One file per advisory, named by its number, subject and date. `SHA256SUMS-2026-12-14.txt` records each advisory as served. The feed held 244 advisories numbered 450 to 693 (June 2023 to December 2026); these nine are the ones a ledger item waits on.
+
+| Advisory | What it settles |
+|---|---|
+| 540, 607 | the three-year bar on filing GSTR-1, 3B, 4, 5, 5A, 6, 7, 8 and 9, in force on the portal from the July 2025 tax period (POST-C-044) |
+| 543 | from 01-04-2025 an e-invoice may not be reported more than 30 days after its date by a taxpayer with AATO of Rs 10 crore or more, and "this restriction would apply to all document types (Invoices/Credit Notes/Debit Notes)" (POST-A-067) |
+| 557 | GSTR-9 Table 8A is auto-filled from GSTR-2B from FY 2023-24 (Notifications 12/2024 and 20/2024, the second substituting "ITC as per GSTR-2B (table 3 thereof)"), and from GSTR-2A for FY 2022-23 (POST-A-063) |
+| 597 | Table 13 of GSTR-1/1A (documents issued) is mandatory from the May 2025 return period (POST-A-415) |
+| 668 | the e-way bill enhancements of the advisories of 9 and 17 June 2026 (the Ship-to GSTIN one among them) were put on hold on 29-07-2026 and the advisories withdrawn (POST-C-067, POST-C-065) |
+| 678, 688 | e-invoicing of the recipient's self-invoice under reverse charge (RCMDOM) and of import of services (RCMIMP) from 01-01-2027 (POST-A-711) |
+| 687 | from 01-01-2027 an e-way bill number is 14 digits (was 12) and a consolidated e-way bill number 11 (was 10) (POST-A-712) |
+
+### `gst-hsn-sac/` — GSTN's code list
+Fetched by Claude on **14-12-2026** (IST) from `tutorial.gst.gov.in/downloads/HSN_SAC.xlsx`, the HSN and SAC master the GST portal publishes. `hsn-master.csv` (sheet HSN_MSTR) and `sac-master.csv` (sheet SAC_MSTR) are its two sheets, code and description, as served; `SHA256SUMS-2026-12-14.txt` records the workbook. It settles what each code names: 998211 is "Legal advisory and representation services concerning criminal law", 998221 "Financial auditing services", 998222 "Accounting and bookkeeping services", 998231 "Corporate tax consulting and preparation services" and 998232 "Individual tax preparation and planning services" (POST-A-606). It is the master behind the IRP's code check (POST-C-068); the IRP's port-code list is not in it.
 
 ### `msmed-act/` — India Code
 Fetched by Claude on **08-12-2026** (IST) from India Code (the central Act's own file,

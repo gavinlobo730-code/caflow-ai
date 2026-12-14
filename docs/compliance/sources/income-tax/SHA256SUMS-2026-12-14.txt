@@ -25,3 +25,6 @@ a3eb376579d2396a6a93f37e022b2ae3106c502691c298098fc34dccec4ab268    16674563  in
 16bf85c2bd66af15ba709816a8fd00501a9092e21ae3c9576537a435825ac73a    2477172  finance-no-2-act-2024.txt  (from fcb242e8-The_FINANCE_No.2_ACT_2024.pdf)
 # And the Finance Act 2025 (No. 7 of 2025, assented 29-03-2025), the Gazette text, sent by the owner the same day
 6eb45d58a1859b5a25ab3d4ce9a56726121662d76b2ce3ee3b87b66274d42dd6    1280178  finance-act-2025.txt  (from b92c2338-The_Finance_Act_2025.pdf)
+# Added 14-12-2026 (IST): the e-filing portal's tax-audit report schema, fetched by Claude from www.incometax.gov.in -> Downloads -> Income Tax Forms -> Common offline utility for Form 3CA-3CD and 3CB-3CD
+a67bf828624b4978aabcec8d5b0e343bb839c4909f53a5ab62847b0ed000debf       78129  form-3ca-3cd-efiling-schema-v2.5.json, form-3cb-3cd-efiling-schema-v2.5.json  (www.incometax.gov.in/iec/foportal/sites/default/files/2026-04/FORM3CA3CD_3CB3CD_MainSchema_V2.5_0.zip)
+b10549796dd951fa667db8bc928bf92154c851d25252047a89bc46b74afb72fd      983128  form-3ca-3cd-efiling-schema-change-document-v2.5.txt, form-3cb-3cd-efiling-schema-change-document-v2.5.txt  (www.incometax.gov.in/iec/foportal/sites/default/files/2026-04/CBDT_e-Filing_Form%203CA3CD_3CB3CD_Schema_Change_Document_V2.5_0.zip)

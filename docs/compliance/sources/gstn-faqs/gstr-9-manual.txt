@@ -1,0 +1,391 @@
+GSTN help page: tutorial.gst.gov.in/userguide/returns/Manual_gstr9.htm
+Fetched by Claude on 14-12-2026 (IST); text extracted from the page's HTML.
+
+Manual
+ Manual
+ Click here to see this page in full context
+ Manual > GSTR-9
+ How can I prepare and file Form GSTR-9 return?
+ Form is an annual return to be filed once, for each financial year, by the registered taxpayers who were regular taxpayers, including SEZ units and SEZ developers. The taxpayers are required to furnish details of purchases, sales, input tax credit or refund claimed or demand created etc. in this return.
+ To prepare and file Form GSTR-9 return, perform the following steps:
+ (I) In case, you want to file NIL return in Form GSTR-9, click here.
+ (II) In case, you want to file annual return in Form GSTR-9, perform following steps:
+ A. Login and Navigate to Form GSTR-9 - Annual Return for Normal Taxpayer
+ B. Download Form GSTR-1, Form GSTR-3B, Form GSTR-9 Summary and Table 8A Document Details
+ C. Enter details in various tiles
+ D. Preview Draft Form GSTR-9 Summary
+ E. Compute Liabilities and Pay Late Fees, If any
+ F. Preview Draft Form GSTR-9
+ G. File Form GSTR-9 with DSC/ EVC
+ A. Login and Navigate to Form GSTR-9 - Annual Return for Normal Taxpayer
+ 1. Access the www.gst.gov.in URL. The GST Home page is displayed.
+ 2. Login to the GST Portal with valid credentials.
+ 3.1 Click the Services > Returns > Annual Return command.
+ 3.2. Alternatively, you can also click the Annual Return link on the Dashboard.
+ 4. The File Annual Returns page is displayed. Select the Financial Year for which you want to file the annual return from the drop-down list.
+ 5. Click the SEARCH button.
+ 6. The File Returns page is displayed. 
+ 7. Please read the important message in the boxes carefully.
+ 8. This page displays the due date of filing annual return, by giving relevant information in separate tiles by the taxpayer. In the GSTR-9 tile, click the PREPARE ONLINE button.
+ 9. A question is displayed. You need to answer this question whether you want to file nil annual return for that particular financial year or not, to proceed further to the next screen.
+ Note:
+ Nil annual return can be filed by you for a particular financial year, if you have:
+ NOT made any outward supply (commonly known as sale); AND
+ NOT received any goods/services (commonly known as purchase); AND
+ NO other liability to report; AND
+ NOT claimed any credit; AND
+ NOT claimed any refund; AND
+ NOT received any order creating demand
+ There is no late fee to be paid etc.
+ 9.1. In case of Yes (File Nil Return):
+ 9.1.1 Select Yes for option 1 to file nil return. 
+ 9.1.2. Click the NEXT button, click on compute liabilities and proceed to file.
+ 9.1.3. File Form GSTR-9 with DSC/ EVC
+ (Click on hyperlinks indicated to know more)
+ 9.2. In case of No:
+ Note: The option for No is pre-filled in case the data from Form GSTR-1 and Form GSTR-3B returns is auto-populated in Form GSTR 9 being filed by you. 
+ 10. Select No for option 1 to file GSTR-9 return.
+ 11. Click the NEXT button.
+ 12. The GSTR-9 Annual Return for Normal Taxpayers page is displayed.
+ Note: Please read the important message in the boxes "Steps to prepare GSTR-9 return online" carefully.
+ NOTE: If the taxpayer clicks COMPUTE LIABILITIES without filling up table 17- HSN wise summary of Outward Supplies, a highlighted error message will appear.
+ NOTE: If the taxpayer clicks COMPUTE LIABILITIES without filling up table 17- HSN wise summary of Outward Supplies, a highlighted error message will appear.
+ Go back to the main menu
+ B. Download Form GSTR-1, Form GSTR-3B, Form GSTR-9 Summary and Table 8A Document Details
+ GST Portal will compute values in different tables of Form GSTR-9 based on Form GSTR-1 and Form GSTR-3B filed by the taxpayer and details auto-populated in Form GSTR-2A. This system computed GSTR-9 and Table 8A excel are available for download in PDF/ Excel format. 
+ Note: From FY 2023-24 onwards, the GST Portal will compute values in different tables of Form GSTR-9 based on Form GSTR-1 and Form GSTR-3B filed by taxpayer and details auto-populated in Form GSTR-2B. This system computed GSTR-9 and Table 8A excel are available for download in PDF/ Excel format.
+ Click on the links below to know more:
+ 13.1. DOWNLOAD Form GSTR-9 SYSTEM COMPUTED SUMMARY (PDF)
+ 13.2. DOWNLOAD Form GSTR-1/iFF SUMMARY (PDF)
+ 13.3. DOWNLOAD Form GSTR-3B SUMMARY (PDF)
+ 13.4 DOWNLOAD TABLE 8A DOCUMENT DETAILS (EXCEL)
+ Note: GST Portal will calculate GSTR-9 values in different tables, based on Form GSTR-1 and Form GSTR-3B filed by you. This is available as download in PDF format and will be auto populated in different tables of Form GSTR 9 in editable form, except in table no. 6A, 8A and table no. 9 (Paid through Cash and Paid through ITC).
+ 13.1. DOWNLOAD Form GSTR-9 SYSTEM COMPUTED SUMMARY (PDF)
+ 13.1.1. You can click DOWNLOAD GSTR-9 SYSTEM COMPUTED SUMMARY (PDF) to download system computed GSTR-9 in PDF format.
+ Note: GST Portal will calculate GSTR-9 values in different tables, based on Form GSTR-1 and Form GSTR-3B filed by you. This is available as download in PDF format and will be auto populated in different tables of Form GSTR 9 as well, in editable form except in table no 6A, 8A and table no 9 (Paid through Cash and Paid through ITC).
+ 13.1.2. The system computed Form GSTR-9 in PDF format is displayed.
+ Note: From FY 2023-24 onwards following PDF will be downloaded in the system.
+ Note: Starting from financial year 2024-25, the following PDF will be displayed.
+ Note: Starting from financial year 2025-26, the following PDF will be displayed.
+ Go back to the main menu
+ 13.2. DOWNLOAD Form GSTR-1/1A/IFF SUMMARY (PDF)
+ 13.2.1. You can click DOWNLOAD GSTR-1/1A/FF SUMMARY (PDF) to download Form GSTR-1 summary for all tax periods of the relevant financial year in PDF format.
+ 13.2.2. The Form GSTR-1 summary for the tax periods up to 2023-24 in PDF format is displayed.
+ Note: For the FY 2021-22 and future tax periods upto 2023-24, if the taxpayer has filed all monthly/quarterly statements in form GSTR-1/1A/IFF, the summary page will be displayed as below.
+ Starting from financial year 2024-25:
+ Note 1: The taxpayer can download GSTR-1/1A/IFF SUMMARY (PDF). 
+ Note 2: Upon clicking the DOWNLOAD GSTR-1/1A/IFF (PDF) button, the following consolidated summary PDF of Form GSTR-1 and GSTR-1A will be downloaded. 
+ Starting from financial year 2025-26:
+ Note 1: The taxpayer can download GSTR-1/1A/IFF SUMMARY (PDF). 
+ Note 2: Upon clicking the DOWNLOAD GSTR-1/1A/IFF (PDF) button, the following consolidated summary PDF of Form GSTR-1 and GSTR-1A will be downloaded. 
+ Go back to the main menu
+ 13.3 DOWNLOAD Form GSTR-3B SUMMARY (PDF)
+ 13.3.1. You can click DOWNLOAD GSTR-3B SUMMARY (PDF) to download GSTR-3B summary for all tax periods of the relevant financial year in PDF format.
+ 13.3.2. The Form GSTR-3B summary for all tax periods in PDF format is displayed.
+ From financial year 2024-25, the following PDF will be displayed.
+ Note: Starting from financial year 2025-26, the following PDF will be displayed.
+ Go back to the main menu
+ 13.4 DOWNLOAD TABLE 8A DOCUMENT DETAILS (EXCEL)
+ 13.4.1. You can click DOWNLOAD TABLE 8A DOCUMENT DETAILS to download the document wise details of Form GSTR-2A in Excel format.
+ Note 1:
+ Document-wise details of Form GSTR-2A have been considered for determining the values in Table 8A of Form GSTR-9.
+ Table 8A of Form GSTR-9 is populated based on documents filed in Form GSTR-1 or Form GSTR-5 by the supplier. Therefore, not all documents appearing in GSTR-2A (Tables 3 & 5) will be reflected here, as documents that are only in ‘uploaded’ or ‘submitted’ status in Form GSTR-1 or 5 are not accounted for credit in Table 8A of Form GSTR-9.
+ While data saved/submitted in Form GSTR-1/5 will appear in Form GSTR-2A, it will not be shown in the downloaded Excel file for Table 8A of Form GSTR-9.
+ From FY 2023-24 onwards, document-wise details from Form GSTR-2B will be considered for determining the values in Table 8A of Form GSTR-9.
+ Table 8A of Form GSTR-9 is populated based on documents filed in Form GSTR-1/IFF or Form GSTR-5 by the supplier. Therefore, not all documents appearing in GSTR-2B [Table 3(I)] will be reflected here, as documents that are only in ‘uploaded’ or ‘submitted’ status in Form GSTR-1/IFF or GSTR-5 are not accounted for credit in Table 8A of Form GSTR-9.
+ 13.4.2. Click the hyperlinks to download the files.
+ Note: In some cases zip file will be downloaded directly into the system of the taxpayer, if it contains less data. No hyperlinks will be available in such cases on the Dashboard, as explained earlier.
+ 13.4.3. The document wise details for Table 8A is downloaded in zip format. 
+ Unzip the file and document wise details for Table 8A in Excel format is displayed in Excel format.
+ Note 1: The details of Table B2B, B2BA, CDNR, CDNRA, ECO and ECOA will be available in the downloaded excel. This will help the taxpayer in reconciling the values of Table 8A and will facilitate in filling Form GSTR-9. 
+ Note 2: From FY 2023-24 onwards following excel file will be downloaded in the system.
+ Note 3: Starting from financial year 2024-25, the following details will be displayed in the GSTR-8A Excel format.
+ Note 4: Starting from financial year 2025-26, the following details will be displayed in the GSTR-8A Excel format.
+ Go back to the main menu
+ 13.5 DOWNLOAD TABLE 12 of GSTR-1/GSTR-1A HSN DETAILS 
+ 13.5.1 Starting from financial year 2024-25, the taxpayer can also download table 12 of GSTR-1/GSTR-1A HSN Details. Click on the DOWNLOAD TABLE 12 of GSTR-1/GSTR-1A HSN DETAILS button.
+ 13.5.2. Click on the hyperlink to download the file.
+ 13.5.3. The file is downloaded in zip format. Unzip the file and table 12 of GSTR-1/GSTR-1A HSN details is displayed in the Excel format.
+ This report will contain:
+ Month-wise HSN details as reported in Table 12 of GSTR-1 and GSTR-1A, and
+ A consolidated report formatted as per the requirements of GSTR-9 Table-17.
+ C. Enter details in various tiles
+ Click on the tile names to know more about and enter related details:
+ 14.1. 4.Details of advances, inward and outward supplies made during the financial year on which tax is payable: To enter/ view the summary of outward/ inward supplies made during the financial year
+ 14.2. 5.Details of Outward supplies made during the financial year on which tax is not payable: To enter/ view the summary of non-taxable outward supplies made during the financial year
+ 14.3. 6.Details of ITC availed during the financial year: To enter/ view the summary of ITC availed during the financial year
+ 14.4. 7.Details of ITC reversed and Ineligible ITC for the financial year: To enter/ view the summary of ITC reversed or ineligible for the financial year
+ 14.5. 8. Other ITC related information: To enter/ view the ITC availed during the financial year
+ 14.6. 9.Details of tax paid as declared in returns filed during the financial year: To enter/ view the tax (including Interest, Late Fee, Penalty & Others) paid during the financial year
+ 14.7. 10,11,12&13 Details of the previous Financial Year's transactions reported in next Financial Year: Details of the transactions for the financial year declared in returns of the next financial year till the specified period.
+ 14.8. 14. Differential tax paid on account of declaration in table no. 10 & 11: To enter/ view the total tax paid on transactions reported in next financial year
+ 14.9. 15. Particulars of Demands and Refunds: To enter/ view particulars of demands and refunds during the financial year
+ 14.10. 16. Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis: To enter/ view the summary of supplies received from Composition taxpayers, deemed supply by job worker and goods sent on approval basis
+ 14.11. 17. HSN wise summary of Outward Supplies: To enter/ view HSN wise summary of outward supplies made during the financial year
+ 14.12. 18. HSN wise summary of Inward Supplies: To enter/ view HSN wise summary of inward supplies received during the financial year
+ 14.1. 4. Details of advances, inward and outward supplies made during the financial year on which tax is payable
+ 14.1.1. Click the 4. Details of advances, inward and outward supplies made during the financial year on which tax is payable tile to enter/ view the summary of outward/ inward supplies made during the financial year.
+ Note: Details will be auto filled based on details uploaded by you in Form GSTR-1 and Form GSTR-3B during the said relevant financial year.
+ 14.1.2. The 4. Details of advances, inward and outward supplies made during the financial year on which tax is payable page is displayed. 
+ Note: From FY 2023-24 onwards, following screen will be displayed on the screen where table 4 G1 will be visible for capturing supplies reported by e-commerce operator.
+ 14.1.3. Enter/edit the Taxable Value, Integrated Tax, Central Tax, State/UT Tax and Cess details.
+ Note: You can click the Help link to know more details.
+ 14.1.4. Click the SAVE button.
+ Note 1: If the details provided are +/- 20% from the auto-populated values, then cells would be highlighted in red for your reference and attention.
+ Note 2: From FY 2023-24 onwards, following screen will be displayed on the screen where table 4G1 will be visible for capturing supplies reported by e-commerce operator. You can click the Help link to know more details.
+ 14.1.5. Click the YES button.
+ 14.1.6. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button
+ Note: Starting from financial year 2024-25, the following note will be displayed. It mentions that if a taxpayer enters any value that differs from the system-computed value, it will be highlighted in red as as a warning. This highlight will persist even after the return is filed.
+ In this case, the following warning message will be displayed on clicking the SAVE button.
+ A confirmation message is displayed that "Save request is accepted successfully". Click the OK button
+ 14.1.7. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.1.8. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled up in Table Number 4N.
+ Go back to the main menu
+ 14.2. 5. Details of Outward supplies made during the financial year on which tax is not payable
+ 14.2.1. Click the 5. Details of Outward supplies made during the financial year on which tax is not payable tile to enter/ view the summary of non-taxable outward supplies made during the financial year.
+ Note: Details will be auto filled based on details uploaded by you in Form GSTR-1 and Form GSTR-3B during the said relevant financial year.
+ 14.2.2. The 5. Details of Outward supplies made during the financial year on which tax is not payable page is displayed.
+ Note: From FY 2023-24 onwards, following screen will be displayed on the screen where Table 5 C1 will be visible for capturing supplies reported by e-commerce operator.
+ 14.2.3. Enter the Taxable Value details.
+ 14.2.4. Click the SAVE button.
+ Note 1: If the details provided are +/- 20% from the auto-populated values, then cells would be highlighted in red for your reference and attention.
+ 14.2.5. Click the YES button.
+ 14.2.6. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button
+ Note: Starting from financial year 2024-25, the following note will be displayed. It mentions that if a taxpayer enters any value that differs from the system-computed value, respective cell will be highlighted in red as a warning. This highlight will persist even after the return is filed.
+ In this case, the following warning message will be displayed on clicking the SAVE button. 
+ A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.2.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in Table Number 5(M).
+ Go back to the main menu
+ 14.3. 6. Details of ITC availed during the financial year
+ 14.3.1. Click the 6. Details of ITC availed during the financial year tile to enter/ view the summary of ITC availed during the financial year.
+ Note: Details will be auto filled based on the details provided by you in Form GSTR-3B for the relevant financial year. 
+ 14.3.2. The 6. Details of ITC availed during the financial year page is displayed.
+ Note: Table number 6A will be auto filled based on the Form GSTR-3B and the same is non editable.
+ 14.3.3. Enter the Integrated Tax, Central Tax, State/UT Tax and Cess.
+ 14.3.4. Click the SAVE button.
+ 14.3.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ Note 1: Starting from financial year 2024-25, two new fields (A1) and (A2) have been added in Table 6. Additionally, the labels for fields (H), (J) and (M) have been revised. The equality check between CGST and SGST in the field (M) has also been removed. 
+ Note 2: Starting from financial year 2024-25, the following note will be displayed. It mentions that if a taxpayer enters any value that differs from the system-computed value, it will be highlighted in red as a warning. This highlight will persist even after the return is filed.
+ In this case, the following warning message will be displayed on clicking the SAVE button.
+ A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.3.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.3.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in Table Number 6(O).
+ Go back to the main menu
+ 14.4. 7. Details of ITC reversed and Ineligible ITC for the financial year
+ 14.4.1. Click the 7. Details of ITC reversed and Ineligible ITC for the financial year tile to enter/ view the summary of ITC reversed or ineligible during the financial year.
+ 14.4.2. The 7. Details of ITC reversed and Ineligible ITC for the financial year page is displayed.
+ 14.4.3. Enter the Integrated Tax, Central Tax, State/UT Tax and Cess.
+ 14.4.4. In case you want to add other reversals, enter the description for reversal and tax details.
+ 14.4.5. Click the Add button to add more rows, if required.
+ 14.4.6. Click the SAVE button.
+ Note: From financial year 2024-25 return period onwards, two new fields (A1 and A2) have been added in Table 7.
+ 14.4.7. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.4.8. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.4.9. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in Table Number 7(I).
+ Go back to the main menu
+ 14.5. 8. Other ITC related information
+ 14.5.1. Click the 8. Other ITC related information tile to enter/ view the ITC availed during the financial year.
+ Note 1: Table number 8A will be auto filled based on the details auto populated in Form GSTR-2A and the same is non editable.
+ Note 2: Table 8A will be auto-filled based on the details auto-populated in Form GSTR-2A and the same is non-editable. From FY 2023-24, Table number 8A will be auto-filled based on the details auto-populated in Form GSTR-2B and the same is non-editable.
+ 14.5.2. The 8. Other ITC related information page is displayed.
+ Note: From FY 2023-24 onwards, Table number 8A will be auto-populated based on the Form GSTR-2B and the same is non-editable. 
+ 14.5.3. Enter the Integrated Tax, Central Tax, State/UT Tax and Cess details in row C, E, F & G of the table.
+ 14.5.4. Click the SAVE button.
+ Note: From FY 2023-24 onwards, following screen will display.
+ Note: From financial year 2024-25 return period onwards, a new field H1 has been introduced in Table 8, along with label updates for fields (B), (H), and (I). 
+ 14.5.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.5.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.5.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in Table Number 8(A).
+ Go back to the main menu
+ 14.6. 9. Details of tax paid as declared in returns filed during the financial year
+ 14.6.1. Click the 9. Details of tax paid as declared in returns filed during the financial year tile to enter/ view the tax (including Interest, Late Fee, Penalty & Others) paid during the financial year.
+ 14.6.2. The 9. Details of tax paid as declared in returns filed during the financial year page is displayed.
+ Note: Complete Table number 9 will be auto filled based on the details provided by you in Form GSTR-3B for the relevant financial year. Paid through Cash and Paid through Cash columns are non-editable.
+ 14.6.3. Enter the Tax Payable for Integrated Tax, Central Tax, State/UT Tax, Cess, Interest, Late Fees, Penalty and others.
+ 14.6.4. Click the SAVE button.
+ Note 1: Starting from financial year 2024-25, the following screen will be displayed, reflecting revised notes and two new columns, Total Tax Paid (₹) and Difference between Tax Payable and Paid (₹).
+ Note 2: Starting from financial year 2024-25, the following note will be displayed. It mentions that if a taxpayer enters any value that differs from the system-computed value, respective cell will be highlighted in red as a warning. This highlight will persist even after the return is filed. 
+ In this case, the following warning message will be displayed on clicking the SAVE button.
+ 14.6.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.6.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.6.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in Table Number 9.
+ Go back to the main menu
+ 14.7. 10,11,12&13 Particulars of the transactions for the financial year declared in returns of the next financial year till the specified period
+ 14.7.1. Click the 10,11,12 &13 Particulars of the transactions for the financial year declared in returns of the next financial year till the specified period tile to enter/ view the summary of transactions reported in next financial year.
+ 14.7.2. The 10,11,12&13 Particulars of the transactions for the financial year declared in returns of the next financial year till specified period page is displayed.
+ 14.7.3. Enter the Taxable Value, Integrated Tax, Central Tax, State/UT Tax and Cess in the relevant rows of the table.
+ 14.7.4. Click the SAVE button.
+ Note: Starting from financial year 2024-25, the following screen will be displayed with some label changes in fields 10, 11, 12 & 13.
+ 14.7.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.7.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.7.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ 14.8. 14. Differential tax paid on account of declaration in table no. 10 & 11
+ 14.8.1. Click the 14. Differential tax paid on account of declaration in table no. 10 & 11 tile to enter/ view the total tax paid on transactions reported in next financial year.
+ 14.8.2. The 14. Differential tax paid on account of declaration in table no. 10 & 11 page is displayed.
+ 14.8.3. Enter the Payable and paid amount details.
+ 14.8.4. Click the SAVE button.
+ Note: Starting from financial year 2024-25, a new column of Difference (₹) has been introduced in Table 14.
+ 14.8.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.8.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.8.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ 14.9. 15. Particulars of Demands and Refunds
+ 14.9.1. Click the 15. Particulars of Demands and Refunds tile to enter/ view particulars of demands and refunds during the financial year.
+ 14.9.2. The 15. Particulars of Demands and Refunds page is displayed.
+ 14.9.3. Enter the tax details.
+ 14.9.4. Click the SAVE button.
+ 14.9.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.9.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.9.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ 14.10. 16. Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis
+ 14.10.1. Click the 16. Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis tile to enter/ view the summary of supplies received from Composition taxpayers, deemed supply by job worker and goods sent on approval basis.
+ 14.10.2. The 16. Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis page is displayed.
+ 14.10.3. Enter the taxable value and tax details.
+ 14.10.4. Click the SAVE button.
+ 14.10.5. A confirmation message is displayed that "Save request is accepted successfully". Click the OK button.
+ 14.10.6. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.10.7. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ 14.11. 17. HSN wise summary of Outward Supplies
+ 14.11.1. Click the 17. HSN wise summary of Outward Supplies tile to enter/ view HSN wise summary of outward supplies made during the financial year.
+ Note: When a taxpayer enters more than 500 records in Table 17, the system does not display these records in the online interface due to data volume limitations. To view or modify the complete dataset, the taxpayer must generate the JSON file from the portal and import it into the GSTR-9 Offline Utility.
+ To assist taxpayers in accessing and editing such records through the Offline Utility, the following informational message will be displayed on the GSTR-9 Dashboard:
+ 14.11.2. The 17. HSN wise summary of Outward Supplies page is displayed.
+ Note: You can proceed without reporting HSN code if nil liability is reported.
+ 14.11.3. (a) If the taxpayer had aggregate turnover upto Rs. 5 cr in the preceding financial year, the drop-down list will show either 4-digit, 6-digit or 8-digit HSN values.
+ 14.11.3. (b) If the taxpayer had more than Rs. 5-crore aggregate turnover in the preceding financial year, the drop-down list will show either 6-digit or 8-digit HSN values.
+ Note: If a taxpayer had a turnover of more than Rs. 5 crores in previous financial year and has nil liability in the current financial year, then Table-17 will be non-mandatory for that taxpayer in current financial year. This will be applicable from financial year 2021-22. 
+ 14.11.4. In the UQC field, select UQC. For supply related to services, ‘OTH-Others’ may be selected from the dropdown.
+ 14.11.5. In the Total Quantity field, enter the quantity. For supply related to services, report ‘zero’.
+ 14.11.6. In the Total Taxable Value field, enter the Total Taxable Value of the outward supply.
+ 14.11.7. Select whether supply is applicable for concessional rate of tax.
+ 14.11.8. Select the Rate of tax from the drop-down list.
+ 14.11.9. Enter the Central TAX, Integrated Tax, State/UT Tax and CESS amount.
+ Note: You can enter negative values in Total Taxable Value, Integrated Tax, Central Tax, State/UT Tax and Cess, Total Quantity, if required.
+ 14.11.10. Click the ADD button.
+ Note 1: A warning message will be displayed on screen if taxpayer enters different amounts in CGST and SGST fields while adding a new record or editing the auto populated records.
+ Note 2: Starting from financial year 2024-25, the following screen will be displayed for Goods. The checkbox for opting for the concessional rate of tax has been removed from Table 17. 
+ Note 3: Similarly, starting from financial year 2024-25, the following screen will be displayed for Services. The checkbox for opting for the concessional rate of tax has been removed from Table 17. 
+ 14.11.11. The HSN details are added. You can click the ADD/ DELETE button to add or delete the details.
+ Note: You can delete multiple records by using DELETE button.
+ 14.11.12. Similarly, add other details and click the SAVE button.
+ 14.11.13. A confirmation message is displayed that "Save request is accepted successfully".
+ 14.11.14. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.11.15. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ 14.12. 18. HSN wise summary of Inward Supplies
+ 14.12.1. Click the 18. HSN wise summary of Inward Supplies tile to enter/ view HSN wise summary of inward supplies received during the financial year.
+ Note: When a taxpayer enters more than 500 records in Table 18, the system does not display these records in the online interface due to data volume limitations. To view or modify the complete dataset, the taxpayer must generate the JSON file from the portal and import it into the GSTR-9 Offline Utility.
+ To assist taxpayers in accessing and editing such records through the Offline Utility, the following informational message will be displayed on the GSTR-9 Dashboard:
+ 14.12.2. The 18. HSN wise summary of Inward Supplies page is displayed.
+ Note: You can proceed without reporting HSN code if nil liability is reported.
+ 14.12.3. In the HSN field, enter the applicable provision of reporting HSN or Service Classification Code of the inward supplied.
+ 14.12.4. In the UQC field, select UQC. For supply related to services, ‘OTH-Others’ may be selected from the dropdown.
+ 14.12.5. In the Total Quantity field, enter the quantity. For supply related to services, report ‘zero’.
+ 14.12.6. In the Total Taxable Value field, enter the Total Taxable Value of the inward supply.
+ 14.12.7. Select whether supply is applicable for concessional rate of tax.
+ 14.12.8. Select the Rate of tax from the drop-down list.
+ 14.12.9. Enter the Central TAX, Integrated Tax, State/UT Tax and CESS amount.
+ Note: You can enter negative values in Total Taxable Value, Integrated Tax, Central Tax, State/UT Tax and Cess, Total Quantity, if required.
+ 14.12.10. Click the ADD button.
+ Note 1: An error message will be displayed on screen if sum of reported tax amount is beyond tolerance limit i.e. Rs. 10.
+ Note 2: Starting from financial year 2024-25, the following screen will be displayed for Goods. The checkbox for opting for the concessional rate of tax has been removed from Table 18.
+ Note 3: Similarly, starting from financial year 2024-25, the following screen will be displayed for Services. The checkbox for opting for the concessional rate of tax has been removed from Table 18. 
+ 14.12.11. The HSN details are added. You can click the ADD/ DELETE button to add or delete the details.
+ Note: Starting from financial year 2024-25, in case of any duplicate entry found, the following error message will be displayed for Goods. 
+ Note 2: Similarly, starting from financial year 2024-25, in case of any duplicate entry found, the following error message will be displayed for Services. 
+ 14.12.12. Similarly, add other details and click the SAVE button.
+ 14.12.13. A confirmation message is displayed that "Save request is accepted successfully".
+ 14.12.14. Click the BACK TO GSTR-9 DASHBOARD button to go back to the Form GSTR-9 Dashboard page.
+ 14.12.15. You will be directed to the GSTR-9 Dashboard landing page and tile summary will be updated based on the details filled in the respective tile.
+ Go back to the main menu
+ D. Preview Form GSTR-9 Summary
+ Once you have entered all details, click the relevant PREVIEW DRAFT GSTR9 (PDF) or (EXCEL) button. This will download the draft Summary page of Form GSTR-9 for your review. It is recommended that you download this Summary page and review the summary of entries made in different sections carefully before computing liabilities. 
+ Click on the links below to know more:
+ 15.1. Preview Form GSTR-9 (PDF)
+ 15.2. Preview Form GSTR-9 (Excel)
+ 15.1. Preview Form GSTR-9 (PDF)
+ 15.1.1. Once you have entered all details, click the PREVIEW DRAFT GSTR9 (PDF) button. This button will download the draft Summary page of Form GSTR-9 for your review in PDF format. It is recommended that you download this Summary page and review the summary of entries made in different sections carefully before computing liabilities. The PDF file generated would bear watermark of draft as the details are yet to be filed by you.
+ 15.1.2. The system computed Form GSTR-9 in PDF format is displayed.
+ Note 1: You can make changes to Form GSTR-9, if needed after review. 
+ Note 2: From FY 2023-24 onwards, following preview PDF will be downloaded in the system.
+ For financial year 2024-25, the following PDF will be displayed.
+ For financial year 2025-26, the following PDF will be displayed.
+ Go back to the main menu
+ 15.2. Preview Form GSTR-9 (Excel)
+ 15.2.1. Once you have entered all details, you can click the PREVIEW DRAFT GSTR9 (Excel) button. This button will download the draft Summary page of Form GSTR-9 for your review in excel format. It is recommended that you download this Summary page and review the summary of entries made in different sections carefully before computing liabilities.
+ Note: Once you click the PREVIEW DRAFT GSTR9 (Excel) button, a link "click here to download Excel - File" will be created below the button.
+ 15.2.2. Once the file is downloaded, click on the link available below the PREVIEW DRAFT GSTR-9 (EXCEL) button. To generate the latest file, click on the PREVIEW DRAFT GSTR-9 (EXCEL) button again.
+ 15.2.3. The zip file is downloaded.
+ 15.2.4. Extract the Zip file.
+ 15.2.5. Open the excel file to view Form GSTR-9.
+ 15.2.6. Form GSTR-9 is downloaded in excel format.
+ Note 1: You can make changes to Form GSTR-9 online on the GST Portal, if needed, after review of details in Form GSTR-9 in downloaded excel format.
+ Note 2: From FY 2023-24 onwards following excel file will be downloaded in the system.
+ Go back to the main menu
+ E. Compute Liabilities and Pay Late Fees (if any)
+ 16. Click the COMPUTE LIABILITIES button for computation of late fees (if any).
+ Note:
+ 1. After COMPUTE LIABILITIES button is clicked, details provided in various tables are processed on the GST Portal at the back end and Late fee liabilities, if any, are computed. Late fee is calculated, if there is delay in filing of annual return beyond due date.
+ 2. In case, records (or data as submitted while filing Form GSTR 9) are processed with error or are under processing at the back end, a warning message is displayed. If records are still under processing, wait for processing to be completed at the back end. For records which are processed with error, go back and take action on those records for making corrections. 
+ 17. A message is displayed on top page of the screen that "Compute Liabilities request has been received. Please check the status after sometime". Click the Refresh button.
+ 18. Once the status of Form GSTR-9 is Ready to File and liabilities are calculated, 19. Late fee payable and paid tile gets enabled.
+ 19. Click the 19. Late fee payable and paid tile or on "Proceed to File" button.
+ 20. The Late fee payable and paid page is displayed.
+ 21.1. Available cash balance as on date in Electronic Cash Ledger is shown to the taxpayer in "Cash Ledger Balance" table.
+ 21.2 (a). Scenario 1: If available cash balance in Electronic Cash Ledger is less than the amount required to offset the liabilities
+ i. If available cash balance in Electronic Cash Ledger is less than the amount required to offset the liabilities, then additional cash required to be paid by taxpayer is shown in the "Additional Cash Required" column. You may create challan for the additional cash directly by clicking on the CREATE CHALLAN button.
+ ii. The Create Challan page is displayed.
+ Note: Click here to know how to generate challan.
+ 21.2 (b). Scenario 2: If available cash balance in Electronic cash ledger is more than the amount required to offset the liabilities
+ i. If available cash balance in Electronic Cash Ledger is more than the amount required to offset the liabilities, no additional cash is required for paying liability. You can preview and then file Form GSTR-9, as explained in below steps.
+ Go back to the main menu
+ F. Preview Draft Form GSTR-9
+ 22.1. Preview Draft Form GSTR-9 in PDF Format
+ 22.2. Preview Draft Form GSTR-9 in Excel Format
+ 23.1. Preview Draft Form GSTR-9 in PDF Format
+ 22.1.1. Click the PREVIEW DRAFT GSTR-9 (PDF) to download the Form GSTR-9 in PDF format. It is recommended that you download this Summary page and review the summary of entries made in different sections carefully before filing Form GSTR-9.
+ 22.1.2. Form GSTR-9 is downloaded in PDF format.
+ Note: You can make changes to Form GSTR-9, if needed after review.
+ 22.2. Preview Draft Form GSTR-9 in Excel Format
+ 22.2.1. Click the PREVIEW DRAFT GSTR-9 (EXCEL) to download the Form GSTR-9 in excel format. It is recommended that you download this Summary page and review the summary of entries made in different sections carefully before filing Form GSTR-9.
+ Note: You can make changes to Form GSTR-9 online on the GST Portal, if needed, after review of details in Form GSTR-9 in downloaded excel format. 
+ 22.2.2. Once the file is downloaded, click on the link available below the PREVIEW DRAFT GSTR-9 (EXCEL) button. Follow the steps as explained earlier to extract the zip file and open the downloaded excel file. 
+ Note: To view the same file, you can click the link available below the PREVIEW DRAFT GSTR-9 (EXCEL) button. To generate the latest file, click on the PREVIEW DRAFT GSTR-9 (EXCEL) button again. 
+ Go back to the main menu
+ G. File Form GSTR-9 with DSC/ EVC
+ 23. Select the Declaration checkbox.
+ 24. Select the Authorized Signatory from the drop-down list.
+ 25. Click the FILE GSTR-9 button.
+ Note:
+ File button gets enabled only if you have-
+ No ‘Additional cash (which) is required’ to pay for late fees, if any.
+ Clicked on ‘Preview Draft GSTR-9 PDF’ button to review the details entered.
+ Clicked on declaration check box and have selected authorized signatory details from the drop-down list.
+ Note: Once Form GSTR-9 is filed, you cannot make any changes.
+ 26. Click the YES button.
+ 27. The Submit Application page is displayed. Click the FILE WITH DSC or FILE WITH EVC button.
+ 28.1. FILE WITH DSC:
+ a. Select the certificate and click the SIGN button.
+ 28.2. FILE WITH EVC:
+ a. Enter the OTP sent on email and mobile number of the Authorized Signatory registered at the GST Portal and click the VALIDATE OTP button.
+ 29. The success message is displayed and ARN is displayed. Status of the Form GSTR-9 return changes to “Filed”.
+ After Form GSTR-9 is filed:
+ ARN is generated on successful filing of the return in Form GSTR-9.
+ An SMS and an email is sent to the taxpayer on his registered mobile and email id.
+ Electronic Cash ledger and Electronic Liability Register Part-I will get updated on successful set-off of liabilities (Late fee only).
+ Filed form GSTR-9 will be available for view/download in PDF and Excel format.
+ 30. Message will be displayed to directly navigate to Form DRC-03, to pay additional liabilities, if any declared in Form GSTR-9.
+ 30.1. Form GST DRC-03 page is displayed.
+ Click here to know more about Form GST DRC-03.
+ 31. Click the DOWNLOADED GSTR-9 (EXCEL) to download the file Form GSTR-9 in excel format.
+ 32. Once the file is downloaded, click on the link available below the DOWNLOADED GSTR-9 (EXCEL) button. To generate the latest file, click on the download button again.
+ 33. Click the BACK button to go back to GSTR-9 page.
+ 34. Click the DOWNLOAD GSTR-9 DETAILS (PDF) to download the filed Form GSTR-9 in PDF format.
+ Note: Additional liability not reported earlier at the time of filing Form GSTR-3B, which is declared in Form GSTR-9 are required to be paid through Form GST DRC-03.
+ 35. Filed Form GSTR-9 is downloaded in PDF format.
+ Note: From FY 2023-24 onwards, following Form GSTR-9 filed PDF will be downloaded in the system.
+ Note: From FY 2025-26 onwards, following Form GSTR-9 filed PDF will be downloaded in the system.
+ Go back to the main menu

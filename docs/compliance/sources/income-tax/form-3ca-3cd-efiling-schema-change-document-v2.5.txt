@@ -1,0 +1,983 @@
+Central Board of Direct Taxes,
+e-Filing Project
+
+
+Form 3CA-3CD - Schema Change
+Document
+Version 2.5
+31st March 2026
+
+
+
+
+Directorate of Income Tax (Systems)
+E-2, A.R.A. Centre, Ground Floor
+Jhandewalan Extension
+ New Delhi – 110055
+
+
+
+
+                                      Page | 1
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                   V2.5
+                                                                          3
+
+Document Revision List
+Document Name: ‘Form 3CA-3CD Schema Changes’
+
+Version Number: 2.5
+
+Revision Details
+
+
+  Version No.    Revision Date       Revision Description   Page Number
+
+
+      2.5        31st March ,2026      Refer Section 3.5        18
+
+
+      2.4       14th August, 2025      Refer Section 3.4        16
+
+
+      2.3          29th July, 2025     Refer Section 3.3        16
+
+                                                                14
+      2.2          17th July, 2025     Refer Section 3.2
+
+                                                                14
+      2.1        23rd April, 2024      Refer Section 3.1
+
+                                                                14
+      2.0        04th April, 2024      Refer Section 3.0
+
+                                                                13
+      1.9       29th March, 2024       Refer Section 2.9
+
+
+      1.8          4th July, 2023      Refer Section 2.8        12
+
+
+      1.7        28th June, 2023       Refer Section 2.7        12
+
+
+      1.6        20th June, 2023       Refer Section 2.6         8
+
+
+      1.5        12th April, 2023      Refer Section 2.5         8
+
+
+
+      1.4           5 May, 2022        Refer Section 2.4         7
+
+
+      1.3        6 January, 2022       Refer Section 2.3         7
+
+
+      1.2       2 December, 2021       Refer Section 2.2         5
+
+
+      1.1       3 November, 2021       Refer Section 2.1         5
+
+
+      1.0       26 October, 2021        Initial Release         NA
+
+
+
+                                                                            Page | 2
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                                                                       V2.5
+                                                                                                                                              3
+
+
+Contents
+ 1     Purpose .................................................................................................................................................. 5
+ 2     Release changes ..................................................................................................................................... 5
+ 2.1   Schema changes as on 3 November, 2021 ............................................................................................ 5
+ 2.2   Schema changes as on 2 December, 2021 ............................................................................................. 5
+ 2.3   Schema changes as on 6 January, 2022 ................................................................................................. 7
+ 2.4   Schema changes as on 5 May, 2022 ...................................................................................................... 7
+ 2.5   Schema changes as on 12 April, 2023 .................................................................................................... 8
+ 2.6   Schema changes as on 20 June, 2023 .................................................................................................... 8
+ 2.7   Schema changes as on 28 June, 2023 .................................................................................................. 12
+ 2.8   Schema changes as on 4 July, 2023 ..................................................................................................... 12
+ 2.9   Schema changes as on 29 March, 2024............................................................................................... 13
+ 3.0   Schema changes as on 04 April, 2024.................................................................................................. 14
+ 3.1   Schema changes as on 23 April, 2024.................................................................................................. 14
+ 3.2   Schema changes as on 17 July, 2025 ................................................................................................... 14
+ 3.3   Schema changes as on 29 July, 2025 ................................................................................................... 16
+ 3.4   Schema changes as on 14 August, 2025 .............................................................................................. 16
+ 3.5   Schema changes as on 31 March 2026…………………………………………………………………………………………..18
+
+
+
+
+                                                                                                                                                  Page | 3
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                      V2.5
+                                                                                             3
+
+List of Tables
+Table 1: 3 November, 2021 Changes .......................................................... 5
+Table 2: 2 December, 2021 Changes .......................................................... 5
+Table 3: 6 January, 2022 Changes ............................................................. 7
+Table 4: 5 May, 2022 Changes .................................................................. 7
+Table 5: 12 April, 2023 Changes ................................................................ 8
+Table 6: 20 June, 2023 Changes ................................................................ 8
+Table 7: 28 June, 2023 Changes ................................................................ 12
+Table 8: 4 July, 2023 Changes .................................................................. 12
+Table 9: 29 March, 2024 Changes .............................................................. 13
+Table 10:04 April, 2024 Changes …………………………………………………………………………. 14
+Table 11:23 April, 2024 Changes …………………………………………………………………………. 14
+Table 12:17 July, 2025 Changes …………………………………………………………………………. 14
+Table 13:29 July, 2025 Changes …………………………………………………………………………. 16
+Table 14:14 August, 2025 Changes ……………………………………………………………………. 16
+Table 15:31 March 2026 Changes………………………………………………………………………..18
+
+
+
+
+                                                                                               Page | 4
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                              V2.5
+                                                                                     3
+
+1 Purpose
+The purpose of this document is to track the changes done in Form 3CA-3CD Schema post
+first release.
+
+2 Release changes
+Below section describes the list of JSON schema changes since the first production
+release of the schema.
+
+                2.1 Schema changes as on 3 November, 2021
+
+                        Table 1: 3 November, 2021 Changes
+                                         JSON element                          Change
+Sl.No.        JSON Root Element                         Change
+                                              name                          Description
+1        F3cdFirmAopDtlNatOfBusiness   Sector           Modified           Enum 20, 05,
+                                                                           22, 16 added
+2        F3cdFirmAopDtlChangeInNature     Sector                Modified   Enum 20, 05,
+                                                                           22, 16 added
+3        AddressDetail                    LocalityOrArea        Modified   Made non-
+                                                                           mandatory
+4        AddressDetail                    PostOffice            Modified   Made non-
+                                                                           mandatory
+5        OtherInformation1                LocalityOrArea        Modified   Made non-
+                                                                           mandatory
+6        OtherInformation1                PostOffice            Modified   Made non-
+                                                                           mandatory
+7        AddressDetails                   LocalityOrArea        Modified   Made non-
+                                                                           mandatory
+8        AddressDetails                   PostOffice            Modified   Made non-
+                                                                           mandatory
+
+
+                2.2 Schema changes as on 2 December, 2021
+
+                          Table 2: 2 December, 2021 Changes
+            JSON Root         JSON element
+Sl.No.                                         Change        Change Description
+             Element              name
+1        F3CA               Form3cdEmpPfSu    Added     Tag added to facilitate CSV
+                            perannInfo                  functionality in clause 20(b)
+2        F3CA               Form3cdAmtInad    Added     Tag added to facilitate CSV
+                            m40AInfo                    functionality in clause
+                                                        21(b)(i)(A)
+3        F3CA               Form3cdAmtInad    Added     Tag added to facilitate CSV
+                            m40A1Info                   functionality in clause
+                                                        21(b)(i)(B)
+4        F3CA               Form3cdAmtInad    Added     Tag added to facilitate CSV
+                            m40A2Info                   functionality in clause
+                                                        21(b)(ii)(A)
+5        F3CA               Form3cdAmtInad    Added     Tag added to facilitate CSV
+                            m40A3Info                   functionality in clause
+                                                        21(b)(ii)(B)
+6        F3CA               Form3cdAmtInad    Added     Tag added to facilitate CSV
+                            m40A4Info                   functionality in clause
+                                                        21(b)(iii)(A)
+
+
+
+                                                                                       Page | 5
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                            V2.5
+                                                                                   3
+
+7     F3CA                Form3cdAmtInad     Added      Tag added to facilitate CSV
+                          m40A5Info                     functionality in clause
+                                                        21(b)(iii)(B)
+8      F3CA               Form3cdAmtInad     Added      Tag added to facilitate CSV
+                          m40A6Info                     functionality in clause
+                                                        21(b)(vii)
+9      F3CA               Form3cdUnpaidS     Added      Tag added to facilitate CSV
+                          trySec43bInfo                 functionality in clause
+                                                        26(i)(A)(a)
+10     F3CA               Form3cdUnpaidS     Added      Tag added to facilitate CSV
+                          trySec43b1Info                functionality in clause
+                                                        26(i)(A)(b)
+11     F3CA               Form3cdUnpaidS     Added      Tag added to facilitate CSV
+                          trySec43b2Info                functionality in clause
+                                                        26(i)(B)(a)
+12     F3CA               Form3cdUnpaidS     Added      Tag added to facilitate CSV
+                          trySec43b3Info                functionality in clause
+                                                        26(i)(B)(b)
+13     F3CA               Form3cdChapXVI     Added      Tag added to facilitate CSV
+                          I Info                        functionality in clause 34(a)
+
+14     F3CA               Form3cdTaxDedC     Added   Tag added to facilitate CSV
+                          ollectInfo                 functionality in clause 34(b)
+15     F3CA               Form3cdSec2011     Added   Tag added to facilitate CSV
+                          A206C7Info                 functionality in clause 34(c)
+16     AddressDetail2     LocalityOrArea     Removed Tag has been removed
+
+17     AddressDetail2     LocalityOrAreaNa   Removed Tag has been removed
+                          me
+18     AddressDetail2     PostOffice         Removed Tag has been removed
+
+19     AddressDetail2     PostOfficeName     Removed Tag has been removed
+
+20     Form3cdChangeInP   OldProfShareRatio Modified    Made non-mandatory
+       artners
+21     Form3cdChangeInP   NewProfShareRati   Modified   Made non-mandatory
+       artners            o
+22     F3cdFirmAopDtlN    FirmAopDesc        Modified   Added 18018, 18019, 18020
+       atOfBusiness
+23     F3cdFirmAopDtlC    FirmAopDesc        Modified   Added 18018, 18019, 18020
+       hangeInNature
+24     Form3cdDeprAll     AdditionsInfo      Added   Tag added to facilitate CSV
+       w                                             functionality in clause 18
+25     Form3cdDeprAll     DeductionsInfo     Added   Tag added to facilitate CSV
+       w                                             functionality in clause 18
+26     Form3cdDeprAll     PurchaseOrSaleD    Removed Tag has been removed
+       w                  ate_Add
+27     Form3cdDeprAll     DatePutToUse       Removed Tag has been removed
+       w
+28     Form3cdDeprAll     PurchaseOrSaleD    Removed Tag has been removed
+       w                  ate_Ded
+29     AddressDetails     LocalityOrArea     Removed Tag has been removed under
+                                                     “Form3cdAmtInadm40AType”
+30     AddressDetails     LocalityOrAreaNa   Removed Tag has been removed under
+                          me                         “Form3cdAmtInadm40AType”
+
+                                                                                        Page | 6
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                       V2.5
+                                                                              3
+
+31       AddressDetails    PostOffice       Removed Tag has been removed under
+                                                    “Form3cdAmtInadm40AType”
+32       AddressDetails    PostOfficeName   Removed Tag has been removed under
+                                                    “Form3cdAmtInadm40AType”
+33       CsvDtls           -                Added   Tag added to facilitate CSV
+                                                    functionality in case of morethan
+                                                    500 entries
+
+
+
+
+           2.3 Schema changes as on 6 January, 2022
+
+                        Table 3: 6 January, 2022 Changes
+            JSON Root     JSON element
+Sl.No.                                       Change      Change Description
+             Element           name
+1        Form_Details    SchemaVer          Modified Schema version has been
+                                                     updated
+2        Form3cdChapXVI  Sec                Modified 194Q has been added
+         I
+3        PartA           AssessmentYear     Modified 2013-14 has been added
+
+
+
+                 2.4 Schema changes as on 5 May, 2022
+
+                           Table 4: 5 May, 2022 Changes
+            JSON Root       JSON element
+Sl.No.                                       Change       Change Description
+             Element            name
+1        Form_Details      AssessmentYear    Modified 2022 has been added
+2        PartA             AssessmentYear   Modified   2022-23 has been added
+3        Form3cdIncurred   Sec94BAssmntYe   Modified   2022-23 has been added
+         Expenditure       arCfwd
+4        Form3cdChapXVI    Sec              Modified   194P, 206AB and 206CCA have
+         I                                             been added
+
+
+
+
+                                                                                 Page | 7
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                        V2.5
+                                                                               3
+
+
+            2.5 Schema changes as on 12 April, 2023
+                    Table 5: 12 April, 2023 changes
+
+
+           JSON Root Element         JSON element
+ S.                                                      Change      Change
+                                        name
+ No.                                                                 Description
+         AddressDetail             PinCode               Modified   Validation for
+  1                                                                 Pincode has been
+                                                                    added
+         AddressDetail2            PinCode               Modified   Validation for
+  2                                                                 Pincode has been
+                                                                    added
+         Form_Details              AssessmentYear        Modified   2023 has been
+  3
+                                                                    added
+         OtherInformation1         PinCode               Modified   Validation for
+  4                                                                 Pincode has been
+                                                                    added
+         PartA                     AssessmentYear        Modified   2023-24 has been
+  5
+                                                                    added
+         Form3cdIncurredExpenditure Sec94BAssmntYearBfw Modified     2022-23 has been
+  6
+                                    d                                added
+         Form3cdIncurredExpenditure Sec94BAssmntYearCfw Modified     2023-24 has been
+  7
+                                    d                                added
+         Form3cdIncExpPriorPlAcc    PriorYear           Modified     2022-23 has been
+  8
+                                                                     added
+         Form3cdChapXVII            Sec                    Added     “194S” and “194R”
+  9
+                                                                     added
+         AddressDetails             PinCode              Modified    Validation for
+ 10                                                                  Pincode has been
+                                                                     added
+         Form3cdRefundDmdPrevYr    FinYear               Modified   2022-23 has been
+ 11
+                                                                    added
+         AddressDetails            PinCode               Modified   Validation for
+ 12
+                                                                    Pincode has been
+
+
+            2.6 Schema changes as on 20 June, 2023
+                    Table 6: 20 June, 2023 changes
+
+
+             JSON Root               JSON element
+S. No.                                                     Change     Change
+              Element                   name
+                                                                      Description
+  1.      AddressDetail            PinCode               Removed     Validation for
+                                                                     PinCode has been
+                                                                     removed
+  2.      AddressDetail2           PinCode               Removed     Validation for
+                                                                     PinCode has been
+                                                                     removed
+  3.      OtherInformation1        PinCode               Removed     Validation for
+                                                                     PinCode has been
+                                                                     removed
+  4.      Form3cdDeprAllw          methodOfDepreciatio      Added    “WDV” and “SLM”
+                                   n                                 have been added
+  5.      AddressDetails           PinCode               Removed     Validation for
+                                                                     PinCode has been
+                                                                                 Page | 8
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                  V2.5
+                                                                         3
+
+                                                              removed
+  6.    Form3cdTaxDedCollect    TypeOfForm           Added    “26QE” and “26QF”
+                                                              have been added
+  7.    Form3cdAmtInadm40ATyp PinCode              Removed    Validation for
+        e--> AddressDetails                                   PinCode has been
+                                                              removed
+  8.    Form3cdChngMethAccValC IncreaseProfits     Modified   In clause 13 added
+        hange -->                                             Validation for
+        Form3cdChngMethAccValC                                increase in profit
+        hangePK
+  9.    Form3cdChngMethAccVal - IncreaseProfits    Modified   In clause 13 added
+        ->                                                    Validation for
+        Form3cdChngMethAccValP                                increase in profit
+        K
+  10.   Form3cdChngMethAccValC DecreaseProfits     Modified   In clause 14 added
+        hange -->                                             Validation for
+        Form3cdChngMethAccValC                                decrease in profit
+        hangePK
+  11.   Form3cdChngMethAccVal - DecreaseProfits    Modified   In clause 14 added
+        ->                                                    Validation for
+        Form3cdChngMethAccValP                                decrease in profit
+        K
+  12.                           TotalIncProfit     Modified   In Clause 13 added
+        Form3cdChngMethAccValC                                validation for Total
+        hange--                                               increase in profit
+        >Form3cdChngMethAccVal
+        Total
+  13.   Form3cdChngMethAccValC TotalDecProfits     Modified   In Clause 13 added
+        hange--                                               validation for Total
+        >Form3cdChngMethAccVal                                decrease in profit
+        Total
+  14.   Form3cdAmtNotCredit --> TypeOfAmt          Modified   In clause 16 added
+        Form3cdAmtNotCreditPk                                 validation for "Type
+                                                              of amount"
+  15.   Form3cdDrawbackRefunde Amount              Modified   In clause 16 added
+        tc                                                    validation for
+                                                              "Amount"
+  16.   NA                      Form3cdAmtInadm4   Modified   In clause 21 added
+                                0ASubClauseiia                validation for
+                                                              Amount non-
+                                                              negative field
+  17.   NA                      Form3cdAmtInadm4   Modified   In clause 21 added
+                                0ASubClauseiib                validation for
+                                                              Amount non-
+                                                              negative field
+  18.   NA                      Form3cdAmtInadm4   Modified   In clause 21 added
+                                0ASubClauseiv                 validation for
+                                                              Amount non-
+                                                              negative field
+  19.   NA                      Form3cdAmtInadm4   Modified   In clause 21 added
+                                0ASubClausev                  validation for
+                                                              Amount non-
+                                                              negative field
+  20.   Form3cdExpOth -->       Amount             Modified   In clause 21 added
+        Form3cdExpOthPK                                       validation for
+                                                              "Amount"
+
+                                                                           Page | 9
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                     V2.5
+                                                                            3
+
+  21.   Form3cdSec69d           AmountBarrowed        Modified   In clause 30 added
+                                                                 validation for
+                                                                 "Amount borrowed"
+  22.   Form3cdSec69d           AmountDueIntrst       Modified   In clause 30 added
+                                                                 validation for
+                                                                 "Interest amount
+                                                                 due"
+  23.   Form3cdSec69d           AmountRepaid          Modified   In clause 30 added
+                                                                 validation for
+                                                                 "Amount repaid"
+  24.   Form3cdIncurredExpenditu Amt30PerEBITDA       Modified   In clause 30 added
+        re                                                       validation for
+                                                                 "EBITDA"
+  25.   Form3cdPl               OpeningBalAmount      Modified   In clause 27 added
+                                                                 validation for
+                                                                 "Opening balance
+                                                                 amount"
+  26.   Form3cdPl               CenvatAvailAmount     Modified   In clause 27 added
+                                                                 validation for "Credit
+                                                                 avail amount"
+  27.   Form3cdPl               CenvatUtilizedAmoun   Modified   In clause 27 added
+                                t                                validation for "Credit
+                                                                 utilized amount"
+  28.   Form3cdPl               BalanceAmount         Modified   In clause 27 added
+                                                                 validation for
+                                                                 "balance amount"
+  29.   Form3cdBflDa            allnotSection115baa   Modified   In cluse 32 added
+                                                                 validation for
+                                                                 “Section 115baa”
+  30.   Form3cdBflDa            amtAdjusted           Modified   In clause 32 added
+                                                                 validation for
+                                                                 "Amount adjusted"
+  31.   Form3cdAccountingRatioCa GrosProfNumertr      Modified   In clause 40 added
+        lculations -->                                           validation for "Gross
+        PrevYrProfTurnOvr                                        profit"
+  32.   Form3cdAccountingRatioCa GrosProfNumertr      Modified   In clause 40 added
+        lculations -->                                           validation for "Gross
+        PrecPrevYrProfTurnOvr                                    profit"
+  33.   Form3cdAccountingRatioCa NetProfNumertr       Modified   In clause 40 added
+        lculations -->                                           validation for "Net
+        PrevYrProfTurnOvr                                        profit"
+  34.   Form3cdAccountingRatioCa NetProfNumertr       Modified   In clause 40 added
+        lculations -->                                           validation for "Net
+        PrecPrevYrProfTurnOvr                                    profit"
+  35.   Form3cdInadm--           Amount               Modified   In clause 22 added
+        >Form3cdInadmType                                        validation for
+                                                                 "Amount"
+  36.   Form3cdUnpaidStrySec43b Amount                Modified   In clause 26 added
+                                                                 validation for
+                                                                 "Amount"
+  37.   Form3cdUnpaidStrySec43b Amount                Modified   In clause 26 added
+        1                                                        validation for
+                                                                 "Amount"
+  38.   Form3cdUnpaidStrySec43b Amount                Modified   In clause 26 added
+        2                                                        validation for
+                                                                 "Amount"
+
+
+                                                                             Page | 10
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                     V2.5
+                                                                            3
+
+  39.   Form3cdUnpaidStrySec43b Amount                Modified   In clause 26 added
+        3                                                        validation for
+                                                                 "Amount"
+  40.   Form3cdDebitPlTotAllw   Total                 Modified   In clause 19 added
+                                                                 validation for "Total"
+  41.   Form3cdDeprAllw --      PurchaseOrSaleValue   Modified   In clause 18 added
+        >Additions                                               validation for
+                                                                 "Purchase or sale
+                                                                 value"
+  42.   Form3cdDeprAllw --      PurchaseOrSaleValue   Modified   In clause 18 added
+        >Deductions                                              validation for
+                                                                 "Purchase or sale
+                                                                 value"
+  43.   Form3cdDeprAllw         adjustmentwrittendo   Modified   In clause 18 added
+                                wn                               validation for
+                                                                 "Adjusted Written
+                                                                 down value"
+  44.   Form3cdDeprAllw         OpeningWDV            Modified   In clause 18 added
+                                                                 validation for
+                                                                 "Opening WDV"
+  45.   Form3cdDeprAllw         TotalPurchase         Modified   In clause 18 added
+                                                                 validation for "Total
+                                                                 Purchase"
+  46.   Form3cdDeprAllw         Lessthan180           Modified   In clause 18 added
+                                                                 validation for "Less
+                                                                 than 180"
+  47.   Form3cdDeprAllw         morethan180           Modified   In clause 18 added
+                                                                 validation for "more
+                                                                 than 180"
+  48.   Form3cdDeprAllw         TotalDeduction        Modified   In clause 18 added
+                                                                 validation for "Total
+                                                                 deduction"
+  49.   Form3cdDeprAllw         DepAllowable          Modified   In clause 18 added
+                                                                 validation for
+                                                                 "Depreciation
+                                                                 Allowable"
+  50.   Form3cdDeprAllw         WrittenDownVal        Modified   In clause 18 added
+                                                                 validation for
+                                                                 "Written down
+                                                                 value"
+  51.   Form3cdChngMethAccVal   Form3cdChngMethAcc    Modified   In clause 13 added
+                                ValPK                            validation for
+                                                                 “change in the
+                                                                 method of
+                                                                 accounting
+                                                                 employed “
+
+
+
+
+                                                                              Page | 11
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                     V2.5
+                                                                                            3
+
+           2.7 Schema changes as on 28 June, 2023
+
+                        Table 7: 28 June, 2023 Changes
+            JSON Root        JSON element
+Sl.No.                                        Change         Change Description
+             Element              name
+1        Form3cdProfGainsPr Amount            Modified In clause 12 added validation
+         esum                                          for “Amount” field to accept
+                                                       negative value
+
+
+           2.8 Schema changes as on 4 July, 2023
+
+                            Table 8: 4 July, 2023 Changes
+            JSON Root           JSON element
+Sl.No.                                            Change              Change Description
+             Element                 name
+                                                                 In clause 18 added validation for
+1        Form3cdDeprAllw         TotalPurchaseValue   Modified   “TotalPurchaseValue” field to accept
+                                                                 negative value
+                                                                 In clause 18 added validation for
+         Form3cdDeprAllw -->
+2                            TotalPurchaseValue       Modified   “TotalPurchaseValue” field to accept
+         Additions
+                                                                 negative value
+         Form3cdAccounting                                       In clause 40 added validation for
+3        RatioCalculations -->   GrosProfNumertr      Modified   “GrosProfNumertr” field to accept
+         PrevYrProfTurnOvr                                       negative value
+         Form3cdAccounting
+                                                                 In clause 40 added validation for
+         RatioCalculations -->
+4                                GrosProfNumertr      Modified   “GrosProfNumertr” field to accept
+         PrecPrevYrProfTurn
+                                                                 negative value
+         Ovr
+         Form3cdAccounting                                       In clause 40 added validation for
+5        RatioCalculations -->   NetProfNumertr       Modified   “NetProfNumertr” field to accept
+         PrevYrProfTurnOvr                                       negative value
+         Form3cdAccounting
+                                                                 In clause 40 added validation for
+         RatioCalculations -->
+6                                NetProfNumertr       Modified   “NetProfNumertr” field to accept
+         PrecPrevYrProfTurn
+                                                                 negative value
+         Ovr
+
+
+
+
+                                                                                             Page | 12
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                 V2.5
+                                                                                        3
+
+             2.9 Schema changes as on 29th March, 2024
+
+                    Table 9: 29 March,2024 Changes
+            JSON Root         JSON element
+Sl.No.                                       Change                 Change Description
+             Element              name
+
+1                                                  Modified    2024 has been added
+         Form_Details            AssessmentYear
+                                                   Modified    Schema version has been updated
+2
+         Form_Details            SchemaVer                     to Ver 1.9
+3        OtherInformation1       IpAddress         Added       IP address added
+                                                   Modified
+4                                                              2024-25 has been added
+         PartA                   AssessmentYear
+                                                               In Clause 13 new pattern value
+5                                                  Modified
+         Form3cdDisclVal         Icds                          added - "ICDSVI" and "ICDSVIII"
+                                                               In Clause 19 enum value added -
+6                                                  Added
+         Form3cdDebitPlTotAllw Section                         "any other relevant section"
+                                                   Added       In clause 19 added New textbox
+7
+         Form3cdDebitPlTotAllw   Others                        Field “Others”
+         Form3cdDebPLExpnditu                      Added       In Clause 21 "UNDERLAW" has
+8
+         re                      Particular Type               been added
+         Form3cdUnpaidStrySec                      Modified   In Clause 26 new pattern value
+9
+         43b                  Section                         "43Bh" has been added
+         Form3cdIncurredExpen Sec94BAssmntYearBf Modified      In Clause 30 Year 2023-24 has
+10
+         diture               wd                               been added
+         Form3cdIncurredExpen Sec94BAssmntYearCf Modified      In Clause 30 Year 2024-25 has
+11
+         diture               wd                               been added
+                                                 Added         In Clause 32A added new date
+12
+         Form3cdBflDa         DateOfOrder                      field
+13       Form3cdChapVIaChapII                    Added         In Clause 33 "80CCH" has been
+         I                    Section                          added
+                                                 Added         In Clause 34 "194BA" has been
+14
+         Form3cdChapXVII      Sec                              added
+         Form3cdRefundDmdPre                     Modified      In Clause 41 Year 2023-24 has
+15
+         vYr                  FinYear                          been added
+
+
+
+
+                                                                                         Page | 13
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                            V2.5
+                                                                                   3
+
+
+
+              3.0 Schema changes as on 04th April, 2024
+
+                     Table 10: 04 April,2024 Changes
+             JSON Root      JSON element
+Sl.No.                                        Change            Change Description
+              Element           name
+1        Form3cdUnpaidStrySec Section           Modified   In Clause 26 pattern value "43Bh"
+         43b                                               has been removed and added
+                                                           enum validation
+2        Form_Details         SchemaVer         Modified   Schema version has been updated
+                                                           to Ver 2.0
+
+
+
+
+              3.1 Schema changes as on 23rd April, 2024
+
+                     Table 11: 23 April,2024 Changes
+             JSON Root      JSON element
+Sl.No.                                        Change            Change Description
+              Element           name
+1        Form3cdInadm         OtherAmount       Added      In Clause 22 '"OtherAmount" has
+                                                           been added with amount
+                                                           validation and made as required
+                                                           field.
+2        Form_Details         SchemaVer         Modified   Schema version has been updated
+                                                           to Ver 2.1
+
+
+
+              3.2 Schema changes as on 17th July, 2025
+                     Table 12: 17 July,2025 Changes
+             JSON Root            JSON
+Sl.No.                                        Change            Change Description
+              Element           element
+                                 name
+
+1        Form_Details          AssessmentYear   Modified   2025 has been added
+
+                                                           Schema version has been
+2        Form_Details          SchemaVer        Modified
+                                                           updated to Ver 2.2
+3        PartA                AssessmentYear   Modified    2025-26 has been added
+         Form3cdIncurredExpen Sec94BAssmntYear             In Clause 30 Year 2024-25 has
+4                                              Modified
+         diture               Bfwd                         been added
+         Form3cdIncurredExpen Sec94BAssmntYear             In Clause 30 Year 2025-26 has
+5                                              Modified
+         diture               Cfwd                         been added
+         Form3cdRefundDmdPr                                In Clause 41 Year 2024-25 has
+6                             FinYear          Modified
+         evYr                                              been added
+         Form3cdIncExpPriorPl
+7                             PriorYear        Modified    Added 2023-24 in PriorYear
+         Acc
+         Form3cdProfGainsPres
+8                             SectionNo        Modified    Added “44BBC” in Enum value
+         um
+
+                                                                                    Page | 14
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                V2.5
+                                                                                       3
+
+                                                            In Clause 8, label has been
+9    PartA                   ClauseNo           Modified
+                                                            modified for "44ABAA"
+     Form3cdDebPLExpnditur                                  Clause 21 - "SETTLE" added in
+10                         ParticularType       Added
+     e                                                      Enum value
+     Form3cdDebPLExpnditur                                  Clause 21- New field added in
+11                         Particulars          Added
+     e                                                      newly introduced clause 21(X).
+     Form3cdDebPLExpnditur                                  Clause 21- New field added in
+12                         Amount               Added
+     e                                                      newly introduced clause 21(X).
+                                                            Clause 22: Json element tag has
+13   Form3cdInadm            Amount1            Modified    been modified from Amount to
+                                                            Amount1
+                                                            Clause 22 - Json element tag
+14   Form3cdInadm            Amount4            Modified    modified in clause (iii)(b) from
+                                                            otherAmount to Amount4
+                                                            Clause 22 – New field clause (ii)has
+15   Form3cdInadm            Amount2            Added
+                                                            Added with 15 digit
+                                                            Clause 22 – New field clause (iii)(a)
+16   Form3cdInadm            Amount3            Added
+                                                            added.
+     Form3cdProfGainsTaxSe                                  Clause 25 – New field clause (a)
+17                           Amount1            Added
+     c41                                                    has been added.
+     Form3cdProfGainsTaxSe                                  Clause 25 - New field clause (b) has
+18                           Amount2            Added
+     c41                                                    been added.
+     Form3cdProfGainsTaxSe                                  Clause 25 – Existing clause (c )
+19                           Amount             Modified
+     c41                                                    modified from 14 digit to 15digit
+     Form3cdUnpaidStrySec4                                  Clause 26 - Added "43Bh" in Pattern
+20                           Section            Added
+     3b1                                                    and enum value
+                                                            Clause 29 – Json element tag has
+                             IncomeCluasexofsub             been modified from mandatory to
+21   Form3cdFlags                               Modified
+                             section2                       optional and will be omitted from
+                                                            AY2025-26 onwards.
+                                                            Clause 29 - Json element tag has
+                             IncomeCluaseixofsub            been modified from mandatory to
+22   Form3cdFlags                                Modified
+                             section2                       optional and will be omitted from
+                                                            AY2025-26 onwards.
+     Form3cdAmtSec269ssD                                    Clause 31 a - New field clause
+23                       NatureAmtCdeType       Added
+     etail                                                  (vii)(a) has been added
+     Form3cdAmtSec269ssD                                    Clause 31 a - New field clause
+24                       PleaseSpfy             Added
+     etail                                                  (vii)(b) has been added
+                                                            Clause 31 a – Existing clause (vii)
+     Form3cdAmtSec269ssD                                    modified as Y and N values by
+25                       LoanDepChqDrftFlag Modified
+     etail                                                  removing the earlier dropdown
+                                                            options.
+                                                            Clause 31 b - New field clause
+26   Form3cdSec269SSDtls     NatureAmtCdeBType Added
+                                                            (v)(a) has been added
+                                                            Clause 31 b -New field clause (v)(b)
+27   Form3cdSec269SSDtls     PleaseSpfyB        Added
+                                                            has been added
+                                                            Clause 31 b - Existing clause (v)
+28   Form3cdSec269SSDtls     OsAccPy            Modified
+                                                            modified as Y and N values
+     Form3cdAmtSec269tDet                                   Clause 31 c - New field clause
+29                        NatureAmtCdeCType Added
+     ail                                                    (vi)(a) has been added
+30   Form3cdAmtSec269tDet PleaseSpfyC       Added           Clause 31 c - New field clause
+
+                                                                                        Page | 15
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                                 V2.5
+                                                                                        3
+
+         ail                                                  (vi)(b) has been added
+         Form3cdAmtSec269tDet RepaymentChqDraftF              Clause 31 c - Existing clause (vi)
+31                                               Modified
+         ail                  lag                             modified as Y and N values
+                                                              Clause 36B : New Clause 36B
+32       Form3cdFlags          Section36BFlag     Added
+                                                              added with new field (a)
+         Form3cd36BRecievedAm                                 Clause 36B – New field Clause(b)(i)
+33                            AmountRecieved1     Added
+         t                                                    has been added
+         Form3cd36BRecievedAm                                 Clause 36B - New field Clause(b)(ii)
+34                            AmountRecieved2     Added
+         t                                                    has been added
+                                                              Clause 22: Amount and
+                                                              otherAmount has removed from
+35       Form3cdInadm          Required           Modified
+                                                              required and Amount2 is added in
+                                                              required section.
+
+
+
+
+                3.3 Schema changes as on 29th July, 2025
+                       Table 13: 29 July,2025 Changes
+               JSON Root            JSON
+Sl.No.                                          Change             Change Description
+                Element           element
+                                   name
+                                                              Schema version has been
+1        Form_Details          SchemaVer          Modified
+                                                              updated to Ver 2.3
+                                                              Clause 29A – Json element tag has
+                               IncomeCluaseixofsub
+2        Form3cdFlags                              Modified   been modified from Optional to
+                               section2
+                                                              mandatory.
+                                                              Clause 29B – Json element tag has
+                               IncomeCluasexofsub
+3        Form3cdFlags                             Modified    been modified from Optional to
+                               section2
+                                                              mandatory.
+
+
+
+                3.4 Schema changes as on 14th August, 2025
+                       Table 14: 14 August,2025 Changes
+               JSON Root            JSON
+Sl.No.                                         Change              Change Description
+                Element           element
+                                   name
+                                                              Schema version has been
+1        Form_Details          SchemaVer          Modified
+                                                              updated to Ver 2.4
+                                                              Clause 10 - Dropdown values have
+                                                              been added to the FirmAopDesc
+                                                              tag.
+
+                                                              The following subsectors have
+         F3cdFirmAopDtlNatOf   Form3cdFirmAopDe               been included in the description
+2                                               Modified
+         Business              tailPK                         and code included in the enum
+                                                              values.
+                                                                Sub Sector      Code
+                                                                Speculative     21009
+                                                                trading
+
+                                                                                         Page | 16
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                            V2.5
+                                                                                   3
+
+                                                         Futures      and   21010
+                                                         Options trading
+                                                         Buying       and   21011
+                                                         selling shares
+                                                         Social    Media    16021
+                                                         Influencers
+                                                         Commission         9029
+                                                         agents         -
+                                                         Kachcha
+                                                         Arahtia
+
+
+                                                        Clause 10 - Dropdown values have
+                                                        been added to the FirmAopDesc
+                                                        tag.
+
+                                                        The following subsectors have
+                                                        been included in the description
+                                                        and code included in the enum
+                                                        values.
+                                                          Sub Sector       Code
+                                                          Speculative      21009
+     F3cdFirmAopDtlChangeI Form3cdFirmAopDet
+3                                            Modified     trading
+     nNature               ailPK
+                                                          Futures      and 21010
+                                                          Options trading
+                                                          Buying       and 21011
+                                                          selling shares
+                                                          Social    Media 16021
+                                                          Influencers
+                                                          Commission       9029
+                                                          agents         -
+                                                          Kachcha
+                                                          Arahtia
+
+
+
+
+                                                                                    Page | 17
+CBDT_e-Filing_Form3CA3CD_Schema_Changes                                          V2.5
+                                                                                 3
+
+
+
+               3.5 Schema changes as on 31st March, 2026
+
+
+                      Table 15: 31 March,2026 Changes
+
+
+
+                                    JSON element                   Change
+Sl.No.    JSON Root Element                            Change
+                                       name                       Description
+
+
+                                                                  2026 has
+     1 Form_Details              AssessmentYear        Modified
+                                                                  been added
+
+                                                                  Schema
+                                                                  version has
+     2 Form_Details              SchemaVer             Modified
+                                                                  been updated
+                                                                  to Ver 2.5
+
+                                                                  2026-27 has
+     3 PartA                     AssessmentYear        Modified
+                                                                  been added
+
+                                                                  In Clause 30
+                                                                  Year 2025-26
+     4 Form3cdIncurredExpenditure Sec94BAssmntYearBfwd Modified
+                                                                  has been
+                                                                  added
+
+
+                                                                  In Clause 30
+                                                                  Year 2026-27
+     5 Form3cdIncurredExpenditure Sec94BAssmntYearCfwd Modified
+                                                                  has been
+                                                                  added
+
+
+                                                                  In Clause 41
+                                                                  Year 2025-26
+     6 Form3cdRefundDmdPrevYr    FinYear               Modified
+                                                                  has been
+                                                                  added
+
+                                                                  Added “
+     7 Form3cdProfGainsPresum    SectionNo             Modified   44BBD” in
+                                                                  Enum value
+
+                                                                  “ 194T “
+     8 Form3cdChapXVII           Sec                   Added
+                                                                  added
+
+                                                                  2024-25 has
+     9 Form3cdIncExpPriorPlAcc   PriorYear             Added
+                                                                  been added
+
+
+
+
+                                                                                  Page | 18
+
