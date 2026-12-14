@@ -153,6 +153,20 @@ Fetched by Claude on **08-12-2026** (IST); text only, `SHA256SUMS-2026-12-08.txt
 | `08-2025-central-tax.txt` | Notification 08/2025-Central Tax (23-01-2025), from `gstcouncil.gov.in`: for FY 2017-18 to 2022-23, the fee beyond the GSTR-9's date is waived where the 9C was furnished by 31-03-2025, with no refund |
 | `circular-170-02-2022-gst.txt` | CBIC Circular 170/02/2022-GST (06-07-2022), from `gstcouncil.gov.in`: GSTR-3B Table 4(B)(1) for reversals absolute and not reclaimable, 4(B)(2) for those not permanent and reclaimable, with "such as" lists (POST-A-598) |
 
+### Added to `gst-notifications/` on 14-12-2026
+Downloaded by the owner from CBIC's tax-information site (`taxinformation.cbic.gov.in`) on **14-12-2026** (IST); text only,
+`SHA256SUMS-2026-12-14.txt` records the original PDFs. **The site's own consolidated CGST Rules still read "Last updated
+26-December-2022"** (the owner's download of 14-12-2026 is the same text, word for word, as
+`cgst-rules-consolidated-to-2022-12-26-part-*.txt`), so the Rules are brought forward from the amending notifications, year by
+year. Each notification names the one before it as the last amendment, which is how the chain is checked complete.
+
+| File | What it is |
+|---|---|
+| `04-2023-central-tax.txt` | Notification 04/2023-Central Tax (31-03-2023), the CGST (Amendment) Rules 2023: rule 8 and FORM GST REG-01. Names 26/2022 as the last amendment |
+| `38-2023-central-tax.txt` | Notification 38/2023-Central Tax (04-08-2023, G.S.R. 590(E)), the Second Amendment 2023: among others rules 43 (Explanation 1(c) omitted, Explanation 3 from 01-10-2023), 46(f) (the proviso on the recipient's address), 59, 88C, 89, 138E and the new 138F. Names 04/2023 |
+| `51-2023-central-tax.txt` | Notification 51/2023-Central Tax (29-09-2023, G.S.R. 707(E)), the Third Amendment 2023, in supersession of 45/2023: online money gaming (rules 14, 31A, 46(f), 64 and 87). Names 38/2023 |
+| `52-2023-central-tax.txt` | Notification 52/2023-Central Tax (26-10-2023), the Fourth Amendment 2023: rules 28, 142 and 159. Names 51/2023, so 2023 is complete |
+
 ### `income-tax/` — Income Tax Department
 Fetched by the owner from `incometaxindia.gov.in` on the evening of **05-12-2026** (IST)
 and extracted to text with `pdftotext -layout`. `SHA256SUMS-2026-12-05.txt` records the

@@ -1,0 +1,5 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (14 December 2026, IST), downloaded by the owner from CBIC's tax-information site: the notifications that amend the CGST Rules after the consolidated text held (26-12-2022)
+3e3ca13db40f414e6c18f3863f515704c771624effc2990f633319e6cc1fdf05    133441  04-2023-central-tax.txt  (from 3f575e90-04_ENG.pdf)
+1416a961b1cad9ee868dca25d8e4bbf6cddb4a8df8cbe21b3fa44ec10e8433aa    607868  38-2023-central-tax.txt  (from d9ae2449-gst-ct-38-2023.pdf)
+72ac86ee9fdad24b49427a42e4a27a039546d9dc497678d454866a9d2efbcabd    348469  51-2023-central-tax.txt  (from 0a1854ec-51_ENG.pdf)
+6c535b5153ca6c46ef3174c61b62889f11984b977ea04fb0f9a470cded3aee9c    166438  52-2023-central-tax.txt  (from b84b2a90-52-2023-CT-Eng.pdf)
