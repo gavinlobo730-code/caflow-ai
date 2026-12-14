@@ -1,0 +1,11 @@
+GSTN advisory 668: Advisory on Keeping on Hold the Proposed e-Way Bill Enhancements
+Dated 29/07/2026 (as the portal shows it)
+Source: https://www.gst.gov.in/fomessage/newsupdates/668 (the GST portal's own News and Updates feed), read by Claude on 14-12-2026 (IST).
+Text extracted from the advisory's HTML; tables are flattened to lines.
+
+GSTN had earlier issued advisories dated 9th June 2026 and 17th June 2026 regarding certain proposed enhancements to the e-Way Bill system, with the scheduled date of implementation as 1st August 2026. Detailed FAQs relating to these enhancements were also issued on 2nd July 2026.
+It is hereby informed that the implementation of the above-mentioned enhancements has been kept on hold until further notice
+Accordingly, all stakeholders are advised that no changes are required to be implemented in the production environment pursuant to the aforesaid advisories until further communication.
+All related advisories, along with the FAQs issued, shall also be withdrawn from the GST Portal.
+Thanks, 
+Team GSTN

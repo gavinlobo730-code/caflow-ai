@@ -1,0 +1,20 @@
+GSTN advisory 687: Revision in E-Way Bill and Consolidated E-Way Bill Numbering Formats w.e.f. 1 January 2027
+Dated 04/11/2026 (as the portal shows it)
+Source: https://www.gst.gov.in/fomessage/newsupdates/687 (the GST portal's own News and Updates feed), read by Claude on 14-12-2026 (IST).
+Text extracted from the advisory's HTML; tables are flattened to lines.
+
+It is hereby informed that, in view of the substantial volume of E-Way Bills generated, the existing numbering capacity is expected to be exhausted. Accordingly, the following revisions in the numbering formats are proposed with effect from 1 January 2027
+Document Type
+Existing Format
+Proposed Format
+E-Way Bill Number
+12 digits
+14 digits
+Consolidated E-Way Bill Number
+10 digits
+11 digits
+All stakeholders, including taxpayers, GSPs, ERP/software providers and API integrators, are advised to make necessary modifications to their applications, APIs, database schemas and validation rules to accommodate the revised numbering formats.
+The changes will be released in the Sandbox environment shortly for testing, and the relevant details will be published on the E-Way Bill Portal.
+Stakeholders are requested to ensure system readiness well before 1 January 2027 to facilitate a seamless transition and avoid any disruption to E-Way Bill-related operations.
+Thanking you, 
+Team GSTN

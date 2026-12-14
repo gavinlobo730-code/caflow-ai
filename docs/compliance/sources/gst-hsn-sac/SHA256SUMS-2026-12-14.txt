@@ -1,0 +1,2 @@
+# SHA-256 and size of the workbook this directory's two CSV files were taken from (14-12-2026, IST)
+051108e31063f1ef0d6dfb005a622bcc848878fa2d94fae51a73e67f8916871e      668474  hsn-master.csv, sac-master.csv  (tutorial.gst.gov.in/downloads/HSN_SAC.xlsx, sheets HSN_MSTR and SAC_MSTR, fetched by Claude on 14-12-2026)

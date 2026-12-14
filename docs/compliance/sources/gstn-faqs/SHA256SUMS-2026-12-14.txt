@@ -1,0 +1,4 @@
+# SHA-256 and size of each page this directory's new text was taken from (14-12-2026, IST)
+8ed668fca8ae71de9e04d3522093896bf7537921fbbf3831cdfeb2bf9363a697       55687  unbarring-of-returns-manual.txt  (tutorial.gst.gov.in/userguide/returns/Manual_application_Unbarring.htm, fetched by Claude on 14-12-2026)
+825fc1ba87ec6319002f0887428d0a8e8cf48c5d56dd634b391f4055efa39067        6899  unbarring-of-returns-faqs.txt  (tutorial.gst.gov.in/userguide/returns/FAQs_application_Unbarring.htm, fetched by Claude on 14-12-2026)
+61298edc77c6939c6d26e7f1bcaeb401436c5effd80cd5850235555262950f0f      154123  gstr-9-manual.txt  (tutorial.gst.gov.in/userguide/returns/Manual_gstr9.htm, fetched by Claude on 14-12-2026)
