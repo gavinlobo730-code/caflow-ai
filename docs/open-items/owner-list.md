@@ -89,6 +89,16 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     Income Tax Department's information site; the labour ministry's and Protean's sites draw their files in the browser, so they
     need a person too. Two hosts were allowed for this at Claude's request (RBI's document server and EPFO's new address) and both
     still refuse at the site, so they bought nothing.
+17. **The 50 "you decide first" items, the same evening, on your phone:** 32 were decisions and 18 were live tests. Built now by Claude:
+    the five platform-site faults, the weekly CA's-eye reading of the robot's screenshots, the privacy-rights intake (DPDP Rule 14), the
+    e-invoice and e-way bill upload files, one notice register, house property and capital gains on the ITR keying sheet, the facts that
+    fill the s.194A and s.194J(b) payment codes, and a mid-year client's earlier TDS totals. Held: the business area (until billing), the
+    ITR file (until you apply for the software ID), real filing and the three signing items (until filing starts), the NIC API (until
+    you have NIC access). To the lawyer list: the retention table (it belongs in the terms) and two privacy watch items. To the money
+    list: shared AI counters. To the documents list: the MT940 reader (a real file first). Closed: the government-sites item, the
+    production parity check (no production password in CI), the old A+ grades and the four old batch reports (deleted). The four
+    Account Aggregator items stay open as part of your filing research. The 18 live tests (and the two old-statement checks) are done
+    together at your computer. Left for you to decide: those 4.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
