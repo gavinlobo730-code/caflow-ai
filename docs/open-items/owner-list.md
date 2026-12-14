@@ -73,6 +73,11 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     live session, your phone, other browsers, the live database), 7 on a dashboard or setting only you can read or set, 5 on
     your government-route research and registrations after the demo (POST-A-476, B-114, B-247, B-248, B-251), 1 on your
     decision whether to rename the product (POST-A-508) and 5 that are on hold.
+15. **The documents group, the same day, at your instruction:** every item that waits on a document or a file the owner sends is
+    in its own file, `documents-to-receive.md`, counted in the open numbers as its own column: 86 items, of which 60 wait on a
+    text, a form or a file format you fetch and 26 on a real file or set of figures only you can supply. They came from Claude's
+    own builds waiting on you (39) and from your own list (47). The 55 readings of the law still on your own list are next: a
+    reading whose text is now held becomes Claude's (there is no CA to ask), and one whose text is not held joins this group.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 

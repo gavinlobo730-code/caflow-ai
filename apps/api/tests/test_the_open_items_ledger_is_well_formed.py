@@ -57,6 +57,10 @@ BORN_A_IN_B = {"pre-demo-B-ours.md": ("PRE-A",), "post-demo-B-ours.md": ("POST-A
 #: The owner's two set-aside groups (30-11-2026): money and marketing and website. They hold a line of ANY letter and phase, with its id unchanged, and are not counted as open.
 LATER_FILES = ("money-later.md", "marketing-website-later.md", "lawyer-later.md")
 
+#: The owner's documents group (14-12-2026): every item that waits on a document or a file the owner sends. Any letter and phase, ids unchanged,
+#: and counted in the open numbers as its own column.
+DOCUMENTS_FILE = "documents-to-receive.md"
+
 #: The parked file holds after-demo items of any letter, never a pre-demo one (README, "post-demo-parked.md").
 PARKED_FILE = "post-demo-parked.md"
 PARKED_PREFIXES = {"POST-A", "POST-B", "POST-C"}
@@ -85,14 +89,14 @@ def _lines(name: str):
 
 def _items():
     """Yield (file, line_no, line, match-or-None) for every bullet in the section files."""
-    for name in [*SECTIONS, NEW_FINDINGS_FILE, PARKED_FILE, *LATER_FILES]:
+    for name in [*SECTIONS, NEW_FINDINGS_FILE, PARKED_FILE, *LATER_FILES, DOCUMENTS_FILE]:
         for n, line in enumerate(_lines(name), 1):
             if line.startswith("- "):
                 yield name, n, line, ITEM.match(line)
 
 
 def test_the_ledger_has_its_files():
-    for name in [*SECTIONS, NEW_FINDINGS_FILE, PARKED_FILE, *LATER_FILES, "README.md", "progress.md", "decisions-and-strategy.md", "checked-closed.md", "deletion-plan.md", "coming-soon.md", "decisions-taken-2026-10-14.md", "owner-list.md", "depends-on-something.md"]:
+    for name in [*SECTIONS, NEW_FINDINGS_FILE, PARKED_FILE, *LATER_FILES, DOCUMENTS_FILE, "README.md", "progress.md", "decisions-and-strategy.md", "checked-closed.md", "deletion-plan.md", "coming-soon.md", "decisions-taken-2026-10-14.md", "owner-list.md", "depends-on-something.md"]:
         assert (LEDGER / name).is_file(), f"docs/open-items/{name} is missing"
 
 
@@ -107,8 +111,8 @@ def test_every_bullet_in_a_section_file_is_a_well_formed_item_in_the_right_file(
         if name == NEW_FINDINGS_FILE:
             if m["prefix"] not in {*SECTIONS.values()}:
                 bad.append(f"{name}:{n} carries id {m['id']} with a prefix the ledger does not use")
-        elif name in LATER_FILES:
-            pass  # any letter, any phase: the owner set these aside with their ids
+        elif name in LATER_FILES or name == DOCUMENTS_FILE:
+            pass  # any letter, any phase: the owner set these aside, or grouped them by what they wait on, with their ids
         elif name == PARKED_FILE:
             if m["prefix"] not in PARKED_PREFIXES:
                 bad.append(f"{name}:{n} carries id {m['id']}: a pre-demo item is never parked")
@@ -140,7 +144,7 @@ def test_the_backlog_does_not_grow_a_finding_made_since_5_november_goes_to_the_n
     assert len(baseline) > 600, f"{BASELINE.name} lost its ids ({len(baseline)})"
     grown = []
     for name, n, _line, m in _items():
-        if m and name != NEW_FINDINGS_FILE and name not in LATER_FILES and m["id"] not in baseline:
+        if m and name != NEW_FINDINGS_FILE and name not in LATER_FILES and name != DOCUMENTS_FILE and m["id"] not in baseline:
             grown.append(f"{name}:{n} {m['id']} was not in the ledger on the evening of 5 November 2026: a finding made since goes in new-findings.md")
     assert not grown, "\n".join(grown[:20])
     # and the new-findings file holds none of the backlog's ids: a line is in one list or the other
