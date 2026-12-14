@@ -39,7 +39,16 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
    self-invoice on a reverse-charge purchase from an unregistered supplier, and an import of services, then owe an e-invoice
    (new item POST-A-711, Claude's to build now).
 6. **Received from you the same day:** the two corrigenda to Notification 05/2026 (18 and 25 November 2026). They correct numbering, wording and the registration forms, and neither touches the e-invoice change.
-7. **Then, one at a time:** the CGST Act, then the Companies Act's Schedules II and III from India Code.
+7. **Received from you, later still:** CBIC's complete CGST Act (current only to 1 October 2022, so it is brought forward from the
+   Finance Acts' GST chapters) and the Finance Act 2023, which also covers FY 2023-24 for POST-A-609.
+8. **Received from you, later still:** the interim Finance Act 2024 and the Finance (No. 2) Act 2024. With the Finance Act 2023,
+   they make the returns for FY 2024-25 and FY 2023-24 (POST-A-609) Claude's to build.
+9. **Received from you, later still:** the Finance Act 2025. With the 2026 Act already held, the CGST Act is now readable up to
+   date from its base and the Finance Acts. The CGST (Amendment) Act 2023 (online gaming) is not on CBIC's Amendments tab and no
+   item depends on it, so it is not needed.
+10. **Received from you, later still:** the Companies Act 2013 from India Code, the same file Claude read on 7 December, so Schedule
+    III is now kept beside Schedule II (POST-A-595 reads it). Schedule II's Note 2 settles most of S32: the part month up to the date
+    of a sale is charged; only whether the day of sale itself is charged is left for a CA.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
@@ -49,7 +58,7 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 
 Three of the seven tax items cannot be built until their primary text is read (your standing rule: never from memory). Download each official PDF and send it as before.
 
-1. **Returns for FY 2024-25 and earlier** (POST-A-609): the **Finance (No. 2) Act 2024** (the rates for FY 2024-25) and the **Finance Act 2023** (FY 2023-24), each the full Act from India Code or the Gazette. The slabs, rebates, surcharge, entity rates and presumptive limits of each year are taken from them; until then an earlier year is computed at a substituted year's rates and the screen says so.
+1. **Returns for FY 2024-25 and earlier** (POST-A-609; RECEIVED 14-12-2026: the Finance Act 2023, the interim Finance Act 2024 and the Finance (No. 2) Act 2024; POST-A-609 is Claude's to build): the **Finance (No. 2) Act 2024** (the rates for FY 2024-25) and the **Finance Act 2023** (FY 2023-24), each the full Act from India Code or the Gazette. The slabs, rebates, surcharge, entity rates and presumptive limits of each year are taken from them; until then an earlier year is computed at a substituted year's rates and the screen says so.
 2. **An LLP's Form 8 and Form 11** (POST-A-614): the **Limited Liability Partnership Rules, 2009** as amended (rules 24 and 25 say what the two forms carry) and the **current Form 8 and Form 11** themselves from the MCA site (the forms change by notification). The LLP Act is already held.
 3. **Sales made through an e-commerce operator, GSTR-3B Table 3.1.1** (POST-B-094): **section 9(5) of the CGST Act** (from India Code), **Notification 17/2017-Central Tax (Rate)** as amended (the services the operator pays tax on), and **Notification 14/2022-Central Tax** (the GSTR-3B form that added Table 3.1.1). Without them it is not settled which supplies the operator pays for.
 
@@ -754,6 +763,8 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Ledger:** POST-A-432
 
 ### S32. Schedule II: is depreciation charged for the part of the month an asset is sold or discarded in, and is the day itself charged?
+
+- **MOSTLY ANSWERED 14-12-2026 (IST)** from Schedule II Part C Note 2 (stored): depreciation is pro rata up to the date of sale, discard, demolition or destruction, so the part month is charged; the note is Note 2. **Left for a CA:** does "up to the date" include the day itself?
 
 - **Question:** The product charges depreciation month by month and pro-rates only the month an asset is bought, citing a note to Schedule II it calls "Note 3". When an asset is sold or discarded partway through a month, the days after the last whole month charged are not charged, and the disposal screen says so in words, so the gain or loss on disposal can be up to a month's charge off. (1) Does Schedule II to the Companies Act 2013 require the charge to run pro rata up to the date the asset is sold, discarded, demolished or destroyed, as it runs from the date of an addition? (2) Is the day of disposal itself charged? (3) What is the number of the note that says so, and is the purchase-month rule the code cites as "Note 3" the same note?
 - **Needed:** Schedule II to the Companies Act 2013 (Part C and its notes) as amended; for an entity under the Accounting Standards, AS 10 on the same point.

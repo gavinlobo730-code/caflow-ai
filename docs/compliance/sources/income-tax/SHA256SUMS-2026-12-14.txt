@@ -17,3 +17,11 @@ a091204efba54bd8eb391c8900c8f1d3c6a4f6d0211c6ff06257f9e4465345f1    17397096  in
 ea332f175d70e154a26c6e9ea323730c34233571ba49e9f08f734f08a2b9fdec    16711557  income-tax-rules-2026-pages-201-300.txt  (from d8d31a40-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-201-300.pdf)
 a3eb376579d2396a6a93f37e022b2ae3106c502691c298098fc34dccec4ab268    16674563  income-tax-rules-2026-pages-301-400.txt  (from aae28df2-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-301-400.pdf)
 36793777f97904b1561ed4fec0724fa92985263d7bea0a191a80319d94382dd5    4027841  income-tax-rules-2026-pages-401-424.txt  (from 238d2003-Income-tax-Rules-2026_2026-10-23_11-50-47_59f727_en-401-424.pdf)
+# And the Finance Act 2023 (No. 8 of 2023), the Gazette text of 31-03-2023, sent by the owner the same day
+47073290530bdbeb7c8b8cb9bfd40c16b18c17f06b422ef824f35dec0739aa80    398733  finance-act-2023.txt  (from 6689f41e-Finance_Act_2023.pdf)
+# And the Finance Act 2024 (No. 8 of 2024, assented 15-02-2024, the interim Act), the Gazette text, sent by the owner the same day
+61c6ab8909b8fffc735973c0e0188631b4eb3d1d0618c321bdffb0e91737c19b    490926  finance-act-2024-interim.txt  (from 30524cd9-Finance_Act_2024.pdf)
+# And the Finance (No. 2) Act 2024 (No. 15 of 2024, assented 16-08-2024), the Gazette text, sent by the owner the same day
+16bf85c2bd66af15ba709816a8fd00501a9092e21ae3c9576537a435825ac73a    2477172  finance-no-2-act-2024.txt  (from fcb242e8-The_FINANCE_No.2_ACT_2024.pdf)
+# And the Finance Act 2025 (No. 7 of 2025, assented 29-03-2025), the Gazette text, sent by the owner the same day
+6eb45d58a1859b5a25ab3d4ce9a56726121662d76b2ce3ee3b87b66274d42dd6    1280178  finance-act-2025.txt  (from b92c2338-The_Finance_Act_2025.pdf)

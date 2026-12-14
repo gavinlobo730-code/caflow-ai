@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (14 December 2026, IST), downloaded by the owner from CBIC's tax-information site
+75f6bf4246fc1d786f63a0c8c6ec3121552ec239f73099bcb69ec3975ce31445    1169547  cgst-act-2017-consolidated-to-2022-09-28.txt  (from b518afb5-download_5.pdf)

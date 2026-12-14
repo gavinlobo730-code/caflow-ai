@@ -66,6 +66,14 @@ by G.S.R. 627(E) of 29-08-2014 ("shall not be more than five per cent. of the or
 paragraph. Note 2 of Part C (an addition during the year is depreciated pro rata from the date of addition) is what the product's
 monthly charge does. Used by the nightly robot CA (POST-A-648), which lets the product take each asset's life from this table.
 
+**Added on 14-12-2026 (IST):** the owner sent the same PDF again (the SHA-256 recorded above, word for word), and **Schedule III** is
+now kept too, as `companies-act-2013-schedule-iii.txt`: Division I (Accounting Standards), Division II (Ind AS) and Division III
+(non-banking financial companies), as amended to the PDF's date, the substitutions of G.S.R. 1022(E) of 11-10-2018 and G.S.R.
+207(E) of 24-03-2021 (the ageing tables among them) shown as footnotes. It is the text POST-A-595 (the captions to the statute's
+own wording) reads, which the reading of 30-11-2026 did not keep. Schedule II Part C Note 2 also answers most of owner-list S32:
+depreciation is calculated pro rata **up to the date** on which an asset is sold, discarded, demolished or destroyed, as well as
+from the date of an addition; the note is Note 2, and Note 3 is the disclosure of methods and lives.
+
 ### `e-invoice/` — NIC's Invoice Registration Portal
 Fetched **18-09-2026** from `einv-apisandbox.nic.in` (the API developer portal, which
 needs no login for these) and `einvoice1.gst.gov.in`.
@@ -238,6 +246,16 @@ to Seventh Amendment Rules 2026 as footnotes beside the text they change. It hol
 | `income-tax-rules-2026-pages-301-400.txt` | pages 301 to 400: rules 241 to 315 (rule 245, the Annual Information Statement in Form 168; income-tax practitioners; the allowances for Schedule III of the Act) |
 | `income-tax-rules-2026-pages-401-424.txt` | pages 401 to 424: rules 316 to 333 (electronic furnishing and payment) and Appendices I and II (the depreciation rates) |
 
+**Also added on 14-12-2026 (IST)**, sent by the owner: the **Finance Act 2023** (No. 8 of 2023, assented 31-03-2023), the
+Gazette text, recorded in `SHA256SUMS-2026-12-14.txt`.
+
+| File | What it is |
+|---|---|
+| `finance-act-2023.txt` | the Finance Act 2023 in full: Chapter II the rates (the First Schedule's Part I for AY 2023-24 and Part III for FY 2023-24), Chapter III the Income-tax Act amendments, and Chapter IV's GST part: sections 137 to 159 amend the CGST Act (sections 10, 16, 17, 23, 30, 37, 39, 44, 52, 54, 56, 62, 109, 110, 114, 117 to 119, 122, 132 and 138, a new 158A, and Schedule III) and the sections after them the IGST Act (POST-A-609 for the income-tax years; the CGST Act above for the rest) |
+| `finance-act-2024-interim.txt` | the Finance Act 2024 (No. 8 of 2024, assented 15-02-2024), the interim Act: section 2 applies the Finance Act 2023's rates to the assessment year and financial year from 01-04-2024 with modifications, a few Income-tax Act amendments (206C(1G) among them), and CGST sections 2(61), 20 and a new 122A (sections 11 to 13, from a date to be notified). |
+| `finance-no-2-act-2024.txt` | the Finance (No. 2) Act 2024 (No. 15 of 2024, assented 16-08-2024), the full Budget of July 2024: Chapter II the rates for FY 2024-25 (the First Schedule), Chapter III the Income-tax Act amendments (capital gains from 23-07-2024 among them), and Chapter IV's GST part, sections 114 onwards, amending CGST sections 9, 10, 11, 13, 16, 17, 21, 30, 31, 35, 39, 49 to 51, 54, 61 to 66, 70, 73 to 75 (and a new 74A), 104, 107, 109, 112, 122, 127, 128 (and a new 128A), 140 and 171, then the IGST Act (POST-A-609; the CGST Act above) |
+| `finance-act-2025.txt` | the Finance Act 2025 (No. 7 of 2025, assented 29-03-2025): Chapter II the rates for FY 2025-26, Chapter III the Income-tax Act amendments, and Chapter IV's GST part, sections 121 onwards, amending CGST sections 2, 12, 13, 17, 20, 34, 38, 39, 107, 112, 122A and 148 and Schedule III, then the IGST Act; Notification 16/2025-Central Tax (listed on CBIC's site, not held) brought clauses (ii) and (iii) of section 121, sections 122 to 124 and 126 to 134 into force, by its own description |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
@@ -257,6 +275,16 @@ Read on **07-12-2026** (IST) from India Code (indiacode.gov.in), the Legislative
 | File | What it is |
 |---|---|
 | `cgst-act-2017-sections-25-31.txt` | the CGST Act 2017, section 25 (registration; (4): each registration a distinct person) and section 31 (tax invoice; (3)(d) the receipt voucher for an advance, (3)(e) the refund voucher where no supply is made) (POST-A-608) |
+
+**Added on 14-12-2026 (IST)**, downloaded by the owner from CBIC's tax-information site (`taxinformation.cbic.gov.in`), the
+complete-Act PDF; `SHA256SUMS-2026-12-14.txt` records it. **The site's text reads "Last Updated: 28-September-2022"** and carries
+the Finance Act 2022's changes in force from 01-10-2022 and nothing later. The Act is brought forward from the GST chapters of the
+Finance Acts: 2023 (`income-tax/finance-act-2023.txt`, sections 137 to 159), 2024 (the interim Act's sections 11 to 13 and the Finance (No. 2) Act 2024's sections 114 onwards), 2025 (`income-tax/finance-act-2025.txt`, sections 121 onwards) and 2026
+(`income-tax/finance-act-2026-part-2.txt`, sections 153 to 156), and the CGST (Amendment) Act 2023, on online gaming, which CBIC's Amendments tab does not list (its newest entry is of 2020) and which no item here depends on.
+
+| File | What it is |
+|---|---|
+| `cgst-act-2017-consolidated-to-2022-09-28.txt` | the CGST Act 2017 as amended to 01-10-2022, every section and Schedule, with the amending Acts and notifications as footnotes |
 
 ### `labour-codes/` — the Gazette, ESIC
 Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-12-2026**
