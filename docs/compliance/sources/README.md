@@ -189,6 +189,8 @@ opens with one page of section 139 and then runs from section 1.
 | `ita-1961-pages-0701-0800.txt` | pages 701 to 800: Chapter XVII from section 185, deduction and collection at source (194Q, 195, 198, 199 and 201 among them) |
 | `ita-1961-pages-0801-0900.txt` | pages 801 to 900: sections 221 to 261 (Chapters XIX-AA to XX) |
 | `ita-1961-pages-0901-1000.txt` | pages 901 to 1,000: sections 262 onwards (Chapters XX-A to XXI) and the start of the Schedules |
+| `ita-1961-pages-1001-1100.txt` | pages 1,001 to 1,100: the First to Fourth Schedules |
+| `ita-1961-pages-1101-1117.txt` | pages 1,101 to 1,117: the Fifth to Fourteenth Schedules, the end of the Act |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
