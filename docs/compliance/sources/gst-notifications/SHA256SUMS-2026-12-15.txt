@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (15 December 2026, IST), fetched by Claude
+e2ae1bf8920ed29e19692993e4118f781070435416ae5f7968cf2c8fb203eb98    211280  32-2021-central-tax.txt  (from https://cbic-gst.gov.in/pdf/central-tax/notfctn-32-central-tax-english-2021.pdf, fetched by Claude 15-12-2026)

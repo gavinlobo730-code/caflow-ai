@@ -420,6 +420,18 @@ Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fo
 ### `gst-hsn-sac/` — GSTN's code list
 Fetched by Claude on **14-12-2026** (IST) from `tutorial.gst.gov.in/downloads/HSN_SAC.xlsx`, the HSN and SAC master the GST portal publishes. `hsn-master.csv` (sheet HSN_MSTR) and `sac-master.csv` (sheet SAC_MSTR) are its two sheets, code and description, as served; `SHA256SUMS-2026-12-14.txt` records the workbook. It settles what each code names: 998211 is "Legal advisory and representation services concerning criminal law", 998221 "Financial auditing services", 998222 "Accounting and bookkeeping services", 998231 "Corporate tax consulting and preparation services" and 998232 "Individual tax preparation and planning services" (POST-A-606). It is the master behind the IRP's code check (POST-C-068); the IRP's port-code list is not in it.
 
+### `dpdp/` — MeitY
+
+| File | What it is |
+|---|---|
+| `dpdp-act-2023.txt` | the Digital Personal Data Protection Act 2023 (No. 22 of 2023) as published in the Gazette on 11-08-2023, fetched by Claude on 15-12-2026 from MeitY's copy; recorded in `SHA256SUMS-2026-12-15.txt`. Read for POST-C-197 and POST-C-202: the penalties and s.8(7), under which another law's retention duty prevails. The DPDP Rules 2025 are not stored (POST-A-729) |
+
+### Added to `gst-notifications/` on 15-12-2026
+
+| File | What it is |
+|---|---|
+| `32-2021-central-tax.txt` | Notification 32/2021-Central Tax of 29-08-2021, fetched by Claude on 15-12-2026 from cbic-gst.gov.in and recorded in `SHA256SUMS-2026-12-15.txt`: it omits every proviso to Rule 26 of the CGST Rules from 01-11-2021, the one requiring a company to sign with a DSC among them (read for POST-C-176 and POST-C-190; the fix is POST-A-728) |
+
 ### `msmed-act/` — India Code
 Fetched by Claude on **08-12-2026** (IST) from India Code (the central Act's own file,
 A2006-27.pdf). The Micro, Small and Medium Enterprises Development Act 2006 as amended:
