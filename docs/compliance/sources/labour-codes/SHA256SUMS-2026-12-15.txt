@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was taken from (15 December 2026, IST), sent by the owner from EPFO's circulars list
+dc2f283c492fd7680904fdd1a5294f1e3bd76c85147eb1b5dbc3e94a54e0037b    1384000  epf-administrative-charges-so-2011e-2018-05-21.txt  (from 572acf29-WSU_AdmnCharges_4570.pdf; a scan with no text layer, transcribed by Claude)

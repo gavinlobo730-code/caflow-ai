@@ -2,7 +2,7 @@
 
 Every entry below was something an audit, plan or CLAUDE.md paragraph said was open, which a reader then checked against the code on 1-2 Oct 2026 and found done, answered or moot. It exists so a future session does not reopen them and so the audit documents can be deleted with their conclusions kept. Each entry names the evidence. The list is grouped by the source it came from; it is not exhaustive of everything ever fixed (CLAUDE.md is the record of that), only of what the sweep tested.
 
-561 entries.
+562 entries.
 
 ## From `claude-md-1` (6)
 
@@ -1148,6 +1148,7 @@ Every entry below was something an audit, plan or CLAUDE.md paragraph said was o
 - **POST-C-084** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — Read earlier Finance Acts and add FY 2022-23 to 2024-25 registries (s.89). The Finance Act 2022's First Schedule arrived from the owner on 15-12-2026, the last text it waited on, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714, and the FY 2022-23 TDS thresholds stay with POST-C-110.
 - **POST-C-076** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — Confirm s.44AB audit thresholds for every year (tax_audit unverified). The Finance Act 2020's section 23 and section 1 and the Finance Act 2021's section 13 and section 1 arrived from the owner on 15-12-2026, the texts it waited on for FY 2020-21 onwards, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714.
 - **POST-C-122** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Check for a FY 2026-27 CBDT salary-TDS circular replacing 04/2023. The owner read the CBDT circulars list for 2026 on 15-12-2026 (seven circulars, last updated 29-09-2026, none on salary TDS or the regime), so the document question is answered and what is left is a reading of the 2025 Act, done in POST-A-715.
+- **POST-C-130** (closed 15-12-2026 IST; moved to Claude as POST-A-717) — Read the 2026 EPF, EPS and EDLI Schemes and the transition date. The triage of 15-12-2026 put it in the documents group as not held, which was wrong: the three schemes, their corrigenda and the EPS amendments have been stored in docs/compliance/sources/labour-codes/ since 07-12-2026, so the reading is Claude's; it is done in POST-A-717.
 - **POST-C-106** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Check whether Form 15G/15H declarations (Form 121) need a register. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.
 - **POST-C-109** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Read Finance Act 2025: s.206AB, s.206C(1H), s.194A and other thresholds. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.
 - **POST-C-111** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Read s.194I proviso as amended by FA 2025: per-payment vs per-month test. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.

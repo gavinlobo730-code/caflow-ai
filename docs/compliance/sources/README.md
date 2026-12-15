@@ -343,6 +343,7 @@ from the same Gazette copies (owner list rows D11d to D11h); these are the copie
 | `eps-contribution-rate-so-3580e-2026-07-01.txt` | S.O. 3580(E): the employer's pension contribution, eight and one-third per cent, from 29-06-2026 |
 | `edli-scheme-2026-gsr-526e-2026-06-29.txt`, `edli-scheme-2026-corrigendum-gsr-705e-2026-08-04.txt` | the Employees' Deposit-Linked Insurance Scheme, 2026 and its corrigendum |
 | `edli-contribution-rate-so-3581e-2026-07-01.txt` | S.O. 3581(E): the insurance contribution, one-half per cent of wages, from 29-06-2026 |
+| `epf-administrative-charges-so-2011e-2018-05-21.txt` | S.O. 2011(E) of 21-05-2018 under paragraphs 30 and 39 of the EPF Scheme 1952, with EPFO's covering letter WSU/44(2)97/4570 of 28-05-2018: the administrative charge from 01-06-2018 is 0.50% of pay, subject to a minimum of Rs 75 a month for a non-functional establishment with no contributory member and Rs 500 a month for other establishments. Added 15-12-2026 (IST), sent by the owner from EPFO's circulars list, the latest of the three administrative-charge circulars there; a scan with no text layer, transcribed by Claude (the English page in full; the Hindi page not), recorded in `SHA256SUMS-2026-12-15.txt` |
 
 **Added on 07-12-2026 (IST)** from India Code (indiacode.gov.in), the Legislative Department's repository, read from each section's own record there; there is no PDF, so no checksum line. The item ids are in the file.
 
