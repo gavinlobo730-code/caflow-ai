@@ -15,6 +15,16 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0w. 15 DECEMBER 2026 (IST): your rule, nothing on the platform is assumed
+
+Your instruction of 15 December 2026, evening: no figure, rate, date or reading in the product is assumed. Where the Acts and Rules
+leave a point open, it is searched in the circulars, FAQs, guidance notes, court and tribunal rulings and the portals' own
+behaviour before anything is built; where nothing settles it, the screen says so and the CA chooses, with nothing chosen silently.
+It replaces your earlier approval of my recommendations on the seventeen open points (POST-A-726, rewritten with what the search
+found: seven answered, four of them reversing my first recommendation; one with two authorities shown side by side; four partly;
+five not found) and starts a sweep of the whole platform for anything else resting on an assumption (POST-A-732). The documents
+that may still settle five of the points are POST-A-731.
+
 ## 0v. 14 DECEMBER 2026 (IST): the documents session, one document at a time
 
 1. **Received from you:** the whole Income-tax Act 1961 as amended, in twelve parts (stored; six items moved to Claude's own list).
