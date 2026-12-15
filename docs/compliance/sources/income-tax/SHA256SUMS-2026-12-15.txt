@@ -11,3 +11,6 @@ cd930283c94fe93734b32e554b7045805f7a9d755b9210e1e90345d3652a0a52    202238  fina
 ead1bb33f2f67fd34e3b8015e46696717064410e7edc88d9ad78aa1f9bc9d0b7    192292  finance-act-2022-s57-section-194-IA.txt  (from 2a2fe798-Section-57_2025-11-02_02-37-45_b2c249_en.pdf)
 30081694fdd63157e9adb1c9818ad0254a06e752112038eaf31f8ab28c7e890a    171308  finance-act-2022-s58-section-194-IB.txt  (from c7302928-income-tax-document-Section-58_2025-11-02_02-40-35_5e8e9f_en.pdf)
 3ae21650636335677f22e697cf5e934ca96286da2951cbb80e0cffc6e196de86    191722  finance-act-2022-s62-section-206AB.txt  (from 6ce19a23-income-tax-document-Section-62_2025-11-02_02-51-07_91acc9_en.pdf)
+1bd21fd24f7ffc5684089c9be0599b2ce62591b95e2daa1f561f69233c6cc93c    172664  finance-act-2022-s61-section-201.txt  (from a5898ba0-income-tax-document-Section-61_2025-11-02_02-48-36_334413_en.pdf)
+ecf978a1bed78ed2d2e9fb0623f6454b1a04342f9c363be6bacb4520b02389c1    173273  finance-act-2022-s63-section-206C.txt  (from 11640c25-income-tax-document-Section-63_2025-11-02_02-53-37_590e48_en.pdf)
+d3837ab685818c1b913b2867b788436e184bad3ec357c6c0108a07de72334efd    184293  finance-act-2022-s64-section-206CCA.txt  (from 5ed0f646-income-tax-document-Section-64_2025-11-02_02-56-08_7614de_en.pdf)
