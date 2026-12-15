@@ -99,6 +99,9 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
     production parity check (no production password in CI), the old A+ grades and the four old batch reports (deleted). The four
     Account Aggregator items stay open as part of your filing research. The 18 live tests (and the two old-statement checks) are done
     together at your computer. Left for you to decide: those 4.
+18. **The name, 15 December 2026:** you chose **UniFirmX** as the working name for the product and the company. Next for you: buy
+    unifirmx.com on GoDaddy (unregistered on 15-12-2026, a normal-price purchase), then the trademark search and the MCA company-name
+    check (money list, POST-B-053). Claude switches the product's name only once those are clear (POST-C-225; docs/naming-brief.md).
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
