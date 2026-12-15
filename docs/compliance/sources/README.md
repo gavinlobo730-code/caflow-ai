@@ -276,6 +276,9 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 | `finance-act-2022-s59-section-194R.txt` | section 59 of the Finance Act 2022: inserts s.194R (benefit or perquisite of a business or profession, 10%, the Rs 20,000 limit and the Rs 1 crore / Rs 50 lakh proviso) with effect from 01-07-2022 |
 | `finance-act-2022-s60-section-194S.txt` | section 60 of the Finance Act 2022: inserts s.194S (transfer of a virtual digital asset, 1%, the Rs 50,000 and Rs 10,000 limits) with effect from 01-07-2022 |
 | `finance-act-2021-s13-section-44AB.txt` | section 13 of the Finance Act 2021: in the proviso to s.44AB(a) substitutes "ten crore rupees" for "five crore rupees" and deems a non-account-payee cheque or draft to be cash; it states no date of its own, so the Act's section 1 governs |
+| `finance-act-2021-s1-commencement.txt` | section 1 of the Finance Act 2021 (No. 13 of 2021): sections 2 to 88 come into force on 01-04-2021, sections 108 to 123 on notification, save as otherwise provided |
+| `finance-act-2022-s1-commencement.txt` | section 1 of the Finance Act 2022 (No. 6 of 2022): sections 2 to 85 come into force on 01-04-2022, sections 100 to 114 on notification, save as otherwise provided |
+| `finance-act-2020-s23-section-44AB.txt` | section 23 of a Finance Act taken from the site's 2020 entry (the page does not print the Act's name): inserts the proviso to s.44AB(a) reading "five crore rupees" for "one crore rupees" where cash receipts and cash payments are each within 5%, and "date one month prior to" in Explanation (ii) |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
