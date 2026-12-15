@@ -7,3 +7,6 @@ b2ed058cd295129325c09b0aa84f76fd94269aec8960edbe55891ef0ca6f6bcd    187533  fina
 cd930283c94fe93734b32e554b7045805f7a9d755b9210e1e90345d3652a0a52    202238  finance-act-2021-s1-commencement.txt  (from 127d4def-Section-1_2025-11-01_11-41-03_adaf48_en.pdf)
 813bec9be717d3293ab2454a646bd2f1a62008162ad359f0f9d34b9a0107ded4    193674  finance-act-2022-s1-commencement.txt  (from fcd1fa27-Section-1_2026-09-12_12-33-30_f75aad_en.pdf)
 98daf72478a023bc2cf4537ab9d63d5dd066286133920a2d77f45e0ecb7464cb    195758  finance-act-2020-s23-section-44AB.txt  (from 608e09e2-income-tax-document-Section-23_2025-11-02_12-49-13_83353c_en.pdf)
+2ef6905514a4ea921006bed8f2b53450944f9778066d586e375a0f2aa209a32c    216855  finance-act-2020-s1-commencement.txt  (from f60a1e54-Section-1_2025-11-01_11-41-05_b97bc3_en.pdf)
+ead1bb33f2f67fd34e3b8015e46696717064410e7edc88d9ad78aa1f9bc9d0b7    192292  finance-act-2022-s57-section-194-IA.txt  (from 2a2fe798-Section-57_2025-11-02_02-37-45_b2c249_en.pdf)
+30081694fdd63157e9adb1c9818ad0254a06e752112038eaf31f8ab28c7e890a    171308  finance-act-2022-s58-section-194-IB.txt  (from c7302928-income-tax-document-Section-58_2025-11-02_02-40-35_5e8e9f_en.pdf)

@@ -279,6 +279,9 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 | `finance-act-2021-s1-commencement.txt` | section 1 of the Finance Act 2021 (No. 13 of 2021): sections 2 to 88 come into force on 01-04-2021, sections 108 to 123 on notification, save as otherwise provided |
 | `finance-act-2022-s1-commencement.txt` | section 1 of the Finance Act 2022 (No. 6 of 2022): sections 2 to 85 come into force on 01-04-2022, sections 100 to 114 on notification, save as otherwise provided |
 | `finance-act-2020-s23-section-44AB.txt` | section 23 of a Finance Act taken from the site's 2020 entry (the page does not print the Act's name): inserts the proviso to s.44AB(a) reading "five crore rupees" for "one crore rupees" where cash receipts and cash payments are each within 5%, and "date one month prior to" in Explanation (ii) |
+| `finance-act-2020-s1-commencement.txt` | section 1 of the Finance Act 2020 (No. 12 of 2020, the site's "relevant extracts"): sections 2 to 104, which a footnote says is to be read as 106, come into force on 01-04-2020, sections 118 to 131 and 134 on notification, save as otherwise provided |
+| `finance-act-2022-s57-section-194-IA.txt` | section 57 of the Finance Act 2022: s.194-IA deducts one per cent of the consideration or the stamp duty value, whichever is higher, the Rs 50 lakh test applies to both, and "stamp duty value" takes s.56's meaning |
+| `finance-act-2022-s58-section-194-IB.txt` | section 58 of the Finance Act 2022: omits "or section 206AB" from s.194-IB(4) |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
