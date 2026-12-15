@@ -265,6 +265,28 @@ Gazette text, recorded in `SHA256SUMS-2026-12-14.txt`.
 | `finance-no-2-act-2024.txt` | the Finance (No. 2) Act 2024 (No. 15 of 2024, assented 16-08-2024), the full Budget of July 2024: Chapter II the rates for FY 2024-25 (the First Schedule), Chapter III the Income-tax Act amendments (capital gains from 23-07-2024 among them), and Chapter IV's GST part, sections 114 onwards, amending CGST sections 9, 10, 11, 13, 16, 17, 21, 30, 31, 35, 39, 49 to 51, 54, 61 to 66, 70, 73 to 75 (and a new 74A), 104, 107, 109, 112, 122, 127, 128 (and a new 128A), 140 and 171, then the IGST Act (POST-A-609; the CGST Act above) |
 | `finance-act-2025.txt` | the Finance Act 2025 (No. 7 of 2025, assented 29-03-2025): Chapter II the rates for FY 2025-26, Chapter III the Income-tax Act amendments, and Chapter IV's GST part, sections 121 onwards, amending CGST sections 2, 12, 13, 17, 20, 34, 38, 39, 107, 112, 122A and 148 and Schedule III, then the IGST Act; Notification 16/2025-Central Tax (listed on CBIC's site, not held) brought clauses (ii) and (iii) of section 121, sections 122 to 124 and 126 to 134 into force, by its own description |
 
+**Added on 15-12-2026 (IST)**, sent by the owner from the Income Tax Department's site (`www.incometaxindia.gov.in`, Acts, then
+Finance Acts), each a web print of one part of a Finance Act rather than the Gazette copy, recorded in `SHA256SUMS-2026-12-15.txt`.
+Only the parts needed were taken: the rate tables and the sections whose start dates the consolidated Income-tax Act does not carry.
+
+| File | What it is |
+|---|---|
+| `finance-act-2022-first-schedule.txt` | the First Schedule of the Finance Act 2022: Part I the rates for AY 2022-23 (FY 2021-22), Part II the TDS rates for FY 2022-23, Part III the salary-TDS and advance-tax rates for FY 2022-23, Part IV the agricultural-income rules; it names s.115BBH, which that Act brought in |
+| `finance-act-2021-first-schedule.txt` | the First Schedule of the Finance Act 2021: Part I the rates for AY 2021-22 (FY 2020-21), Part II the TDS rates for FY 2021-22, Part III the salary-TDS and advance-tax rates for FY 2021-22, Part IV the agricultural-income rules |
+| `finance-act-2022-s59-section-194R.txt` | section 59 of the Finance Act 2022: inserts s.194R (benefit or perquisite of a business or profession, 10%, the Rs 20,000 limit and the Rs 1 crore / Rs 50 lakh proviso) with effect from 01-07-2022 |
+| `finance-act-2022-s60-section-194S.txt` | section 60 of the Finance Act 2022: inserts s.194S (transfer of a virtual digital asset, 1%, the Rs 50,000 and Rs 10,000 limits) with effect from 01-07-2022 |
+| `finance-act-2021-s13-section-44AB.txt` | section 13 of the Finance Act 2021: in the proviso to s.44AB(a) substitutes "ten crore rupees" for "five crore rupees" and deems a non-account-payee cheque or draft to be cash; it states no date of its own, so the Act's section 1 governs |
+| `finance-act-2021-s1-commencement.txt` | section 1 of the Finance Act 2021 (No. 13 of 2021): sections 2 to 88 come into force on 01-04-2021, sections 108 to 123 on notification, save as otherwise provided |
+| `finance-act-2022-s1-commencement.txt` | section 1 of the Finance Act 2022 (No. 6 of 2022): sections 2 to 85 come into force on 01-04-2022, sections 100 to 114 on notification, save as otherwise provided |
+| `finance-act-2020-s23-section-44AB.txt` | section 23 of a Finance Act taken from the site's 2020 entry (the page does not print the Act's name): inserts the proviso to s.44AB(a) reading "five crore rupees" for "one crore rupees" where cash receipts and cash payments are each within 5%, and "date one month prior to" in Explanation (ii) |
+| `finance-act-2020-s1-commencement.txt` | section 1 of the Finance Act 2020 (No. 12 of 2020, the site's "relevant extracts"): sections 2 to 104, which a footnote says is to be read as 106, come into force on 01-04-2020, sections 118 to 131 and 134 on notification, save as otherwise provided |
+| `finance-act-2022-s57-section-194-IA.txt` | section 57 of the Finance Act 2022: s.194-IA deducts one per cent of the consideration or the stamp duty value, whichever is higher, the Rs 50 lakh test applies to both, and "stamp duty value" takes s.56's meaning |
+| `finance-act-2022-s58-section-194-IB.txt` | section 58 of the Finance Act 2022: omits "or section 206AB" from s.194-IB(4) |
+| `finance-act-2022-s62-section-206AB.txt` | section 62 of the Finance Act 2022: s.206AB(1) reaches s.194-IA, s.194-IB and s.194M as well, and s.206AB(3)'s "specified person" is one who did not furnish the return for the one preceding year whose s.139(1) date has passed, with TDS and TCS of Rs 50,000 or more in it |
+| `finance-act-2022-s61-section-201.txt` | section 61 of the Finance Act 2022: a further proviso to s.201(1A), interest is paid as the Assessing Officer's order for the default says |
+| `finance-act-2022-s63-section-206C.txt` | section 63 of the Finance Act 2022: the same further proviso in s.206C(7) for TCS |
+| `finance-act-2022-s64-section-206CCA.txt` | section 64 of the Finance Act 2022: s.206CCA(3)'s non-filer test becomes the one preceding year with TDS and TCS of Rs 50,000 or more, as s.206AB's |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
