@@ -102,6 +102,10 @@ Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is th
 18. **The name, 15 December 2026:** you chose **UniFirmX** as the working name for the product and the company. Next for you: buy
     unifirmx.com on GoDaddy (unregistered on 15-12-2026, a normal-price purchase), then the trademark search and the MCA company-name
     check (money list, POST-B-053). Claude switches the product's name only once those are clear (POST-C-225; docs/naming-brief.md).
+19. **The name screened, the same day:** India's trademark register is clear for UniFirmX in software, online software services and
+    business services. Abroad, UNIFIRM is registered for software and electronics in the EU and the UK (a Chinese phone maker) and in
+    Germany. You decided: UniFirmX for India for now; buy the domain once your father agrees; next, the company-name check on the MCA
+    portal, then your own Indian trademark application once the name is final; the lawyer's view on Europe before any expansion.
 
 ## 0u. 13 DECEMBER 2026 (IST): one question for a CA from the hours items (nothing is blocked; the screen says so meanwhile)
 
