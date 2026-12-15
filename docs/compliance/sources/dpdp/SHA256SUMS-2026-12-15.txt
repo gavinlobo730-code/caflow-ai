@@ -1,0 +1,2 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (15 December 2026, IST), fetched by Claude
+4deb23981d3010c8225a2ff6149e7243dc2268455b299e283afebdd7b72a7d15    182082  dpdp-act-2023.txt  (from https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf)
