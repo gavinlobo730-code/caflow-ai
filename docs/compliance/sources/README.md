@@ -282,6 +282,7 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 | `finance-act-2020-s1-commencement.txt` | section 1 of the Finance Act 2020 (No. 12 of 2020, the site's "relevant extracts"): sections 2 to 104, which a footnote says is to be read as 106, come into force on 01-04-2020, sections 118 to 131 and 134 on notification, save as otherwise provided |
 | `finance-act-2022-s57-section-194-IA.txt` | section 57 of the Finance Act 2022: s.194-IA deducts one per cent of the consideration or the stamp duty value, whichever is higher, the Rs 50 lakh test applies to both, and "stamp duty value" takes s.56's meaning |
 | `finance-act-2022-s58-section-194-IB.txt` | section 58 of the Finance Act 2022: omits "or section 206AB" from s.194-IB(4) |
+| `finance-act-2022-s62-section-206AB.txt` | section 62 of the Finance Act 2022: s.206AB(1) reaches s.194-IA, s.194-IB and s.194M as well, and s.206AB(3)'s "specified person" is one who did not furnish the return for the one preceding year whose s.139(1) date has passed, with TDS and TCS of Rs 50,000 or more in it |
 
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
