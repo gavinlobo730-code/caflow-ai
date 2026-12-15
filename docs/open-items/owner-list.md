@@ -670,7 +670,7 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Needed:** The Income-tax Act and Rules on a deposit against a demand, and the ITNS 281 instructions; or a practising CA's answer.
 - **Who can supply it:** Claude once the government sites are reachable (section 1) for the texts; a practising CA for the reading.
 - **Stays unbuilt meanwhile:** Any rule that treats minor head 400 differently from 200. Today every reader counts a challan of either minor head as a deposit of the quarter's deductions, which can understate a default; the deposit position carries a warning saying so and the Challans tab shows each challan's minor head, so a demand payment can be told apart.
-- **Ledger:** POST-C-210
+- **Ledger:** POST-A-715 (was POST-C-210)
 
 ### S14. ITR-3, ITR-5 and ITR-6 Part A: which box each line of the books answers
 
