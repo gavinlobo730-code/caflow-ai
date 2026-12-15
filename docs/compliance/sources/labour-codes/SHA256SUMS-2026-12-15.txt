@@ -1,0 +1,4 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was taken from (15 December 2026, IST), sent by the owner from EPFO's circulars list
+dc2f283c492fd7680904fdd1a5294f1e3bd76c85147eb1b5dbc3e94a54e0037b    1384000  epf-administrative-charges-so-2011e-2018-05-21.txt  (from 572acf29-WSU_AdmnCharges_4570.pdf; a scan with no text layer, transcribed by Claude)
+a02b4ae75780c164353f3c7f59b8484c46d8dc43137ed48e32b005666bc77807    1969967  epfo-revamped-ecr-launch-circular-2025-09-26.txt  (from af1e656a-ECRRevamp_26092025.pdf; a scan with no text layer, transcribed by Claude)
+5af5b5b8c43807c7108fa74e643870b6d94de9e3ff9147c3404597f323db9c60    1012546  epfo-revamped-ecr-faqs-2025-10-08.txt  (from 142a631d-145.pdf; a scan with no text layer, transcribed by Claude)
