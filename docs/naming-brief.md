@@ -43,3 +43,12 @@ lets the three copies disagree. The rename checklist, in full:
 
 Nothing in the product waits on this, and no registration is about to be applied for, so there is no deadline; the only firm rule is
 step 5 of the list above.
+
+## The working name, chosen 15-12-2026 (IST)
+
+**UniFirmX**, for the product and the company. "Uni" is one, all in one; "firm" is the CA firm and is understood in every country;
+the X ending is the owner's choice. unifirmx.com was unregistered when checked (15-12-2026, the registry's own lookup), so it is a
+normal-price purchase. Written always as UniFirmX: spoken, it can be heard as "uniform", and uniformx.com and unifirm.com belong to
+others. PracticeSync was set aside because practicesync.com has been someone else's since 2014 and an accounting-firm tool abroad
+already has a "Practice Sync" app; PracticeX because its .com is resold at US$4,895. The steps are POST-C-225's, and the product keeps
+the name PracticeSync until the trademark search and the company-name check are clear.
