@@ -22,7 +22,8 @@ leave a point open, it is searched in the circulars, FAQs, guidance notes, court
 behaviour before anything is built; where nothing settles it, the screen says so and the CA chooses, with nothing chosen silently.
 It replaces your earlier approval of my recommendations on the seventeen open points (POST-A-726, rewritten with what the search
 found: seven answered, four of them reversing my first recommendation; one with two authorities shown side by side; four partly;
-five not found) and starts a sweep of the whole platform for anything else resting on an assumption (POST-A-732). The documents
+five not found) and starts a sweep of the whole platform, and of every ledger line, for anything else resting on an assumption
+(POST-A-732; the ledger was added to it at your instruction the same evening). The documents
 that may still settle five of the points are POST-A-731.
 
 ## 0v. 14 DECEMBER 2026 (IST): the documents session, one document at a time
