@@ -52,3 +52,13 @@ normal-price purchase. Written always as UniFirmX: spoken, it can be heard as "u
 others. PracticeSync was set aside because practicesync.com has been someone else's since 2014 and an accounting-firm tool abroad
 already has a "Practice Sync" app; PracticeX because its .com is resold at US$4,895. The steps are POST-C-225's, and the product keeps
 the name PracticeSync until the trademark search and the company-name check are clear.
+
+## What the screening found, 15-12-2026 (IST)
+
+- **India:** no trademark containing UNIFIRM in classes 9, 42 or 35; the nearest sound-alikes are UNIFIRE (electronic apparatus and advertising) and
+  the UNIFORM clothing marks.
+- **Abroad:** UNIFIRM is registered in class 9 in the EU and the UK by Shanghai Unihertz (since 22-08-2019) and in classes 25, 42 and 45 in Germany
+  by Gerald Ott (since 20-01-2017). Courts often treat a name containing a whole earlier mark plus a letter as similar, so UniFirmX carries a
+  real risk there; the lawyer's opinion settles it.
+- **The owner's decision:** UniFirmX for India for now; the domain once the owner's father agrees; the company-name check next; the owner's own
+  Indian trademark application once the name is final; the question abroad before any expansion.
