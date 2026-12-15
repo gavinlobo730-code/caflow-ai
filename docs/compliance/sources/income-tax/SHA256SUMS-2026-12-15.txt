@@ -1,0 +1,6 @@
+# SHA-256 and size of each ORIGINAL PDF this directory's text was extracted from (15 December 2026, IST), sent by the owner from the Income Tax Department's site (www.incometaxindia.gov.in, Acts > Finance Acts), each a web print of one part of a Finance Act, not the Gazette copy
+aaefd9516faa1adc62c93e9ba4c9b7fdeb2e398f053c40056b9e14fc571fa19b    1677804  finance-act-2022-first-schedule.txt  (from f6240cb5-income-tax-document-First-Schedule_2026-07-29_10-43-22_8d24ac_en.pdf)
+7701967ad289550cceb2509783d9fa2caf98e153556defdac20785dc52f0eb44    1682234  finance-act-2021-first-schedule.txt  (from dacee896-income-tax-document-First-Schedule_2025-12-29_06-16-24_4755d3_en.pdf)
+b2ed058cd295129325c09b0aa84f76fd94269aec8960edbe55891ef0ca6f6bcd    187533  finance-act-2022-s59-section-194R.txt  (from 7bdf136c-income-tax-document-Section-59_2025-11-02_02-43-21_b1fe9c_en.pdf)
+1cbd5a0b68bd0fc7825ee6e463fe6716d18057afd0fabd94c3f1082a4fb56636    204725  finance-act-2022-s60-section-194S.txt  (from 43c62a50-income-tax-document-Section-60_2025-11-02_02-46-00_9b707e_en.pdf)
+26d2ed5dea4429d6c0776107dccf95f263785510651d5a8c19dd2a9bf2a12642    188706  finance-act-2021-s13-section-44AB.txt  (from d97b0017-Section-13_2026-08-18_10-11-59_7124a8_en.pdf)

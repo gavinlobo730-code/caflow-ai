@@ -2,7 +2,7 @@
 
 Every entry below was something an audit, plan or CLAUDE.md paragraph said was open, which a reader then checked against the code on 1-2 Oct 2026 and found done, answered or moot. It exists so a future session does not reopen them and so the audit documents can be deleted with their conclusions kept. Each entry names the evidence. The list is grouped by the source it came from; it is not exhaustive of everything ever fixed (CLAUDE.md is the record of that), only of what the sweep tested.
 
-558 entries.
+559 entries.
 
 ## From `claude-md-1` (6)
 
@@ -1145,6 +1145,7 @@ Every entry below was something an audit, plan or CLAUDE.md paragraph said was o
 - **POST-C-097** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — Read s.112(1) proviso and s.2(48) before capital-gains limbs are taught. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714.
 - **POST-C-100** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — Settle s.87A against special-rate income in both regimes. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714.
 - **POST-C-221** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — A practising CA or counsel confirms which RBI Bank Rate governs MSMED section 16 interest when the RBI changes the rate during a delay. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714.
+- **POST-C-084** (closed 15-12-2026 IST; moved to Claude as POST-A-714) — Read earlier Finance Acts and add FY 2022-23 to 2024-25 registries (s.89). The Finance Act 2022's First Schedule arrived from the owner on 15-12-2026, the last text it waited on, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-714, and the FY 2022-23 TDS thresholds stay with POST-C-110.
 - **POST-C-106** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Check whether Form 15G/15H declarations (Form 121) need a register. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.
 - **POST-C-109** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Read Finance Act 2025: s.206AB, s.206C(1H), s.194A and other thresholds. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.
 - **POST-C-111** (closed 15-12-2026 IST; moved to Claude as POST-A-715) — Read s.194I proviso as amended by FA 2025: per-payment vs per-month test. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-715.
