@@ -298,6 +298,15 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 | `efiling-eri-registration-help.txt` | the e-filing portal's help page for registering as an e-Return Intermediary: the PAN or TAN must already be registered; Type 1 attaches an undertaking and a bank guarantee, Types 2 and 3 also an audit report; the Registrar approves |
 | `efiling-tds-compliance-faqs.txt` | the e-filing portal's TDS Compliance FAQs (updated 02-04-2026) on the move to the 2025 Act: the Act is chosen by the earlier of credit or payment; rates and thresholds are unchanged under s.393; a correction statement for an old-Act period may be filed after 01-04-2026, within two years from the end of the tax year in which the original statement was due, in the old Act's forms (FAQs 11, 12, with s.397(3)(f) of the 2025 Act); the RPU and TRACES take both formats (FAQ 10); Form 141 replaces Forms 26QB, 26QC, 26QD and 26QE for events from 01-04-2026 (FAQ 9). Fetched by Claude (POST-C-214) |
 
+**Read on 16-12-2026 (IST) and CITED, not stored**: Protean eGov Technologies is a private company (the CBDT's e-TDS/TCS intermediary), so its pages are recorded here by address and SHA-256 as Claude fetched them, and only the facts the TDS walk-through check (POST-C-214) relies on are stated:
+
+| Page | SHA-256 (size) | What it settles |
+|---|---|---|
+| tinpan.proteantech.in/downloads/e-tds/eTDS-download-regular.html | c442020bd3cf4044c413198a243ce5e2b7bb0d167e989bf60e268b2a163767c6 (55479) | the statements for TY 2026-27 onwards are Forms 138, 140, 144 and 143 (were 24Q, 26Q, 27Q and 27EQ), each with Form 27A; RPU 1.2 and FVU 1.2 for TY 2026-27 onwards, RPU 6.0 and FVU 9.5 up to FY 2025-26; file formats for 138/140/143/144 dated 22-07-2026 |
+| tinpan.proteantech.in/downloads/e-tds/download/Key Features _RPU and FVU version 1.2.pdf | 171feed0dee09215c58996d4c24ccac11ff614a45f85202b7ef4b4398007d05c (174373) | what RPU and FVU 1.2 change for Forms 138, 140, 143 and 144: Form 138 drops surcharge, cess and penalty from the challan details and adds interest and other allocations and a contact number |
+| tinpan.proteantech.in/faqs/e-tds/faq-etdsgeneral.html | 55d18ed2dd60739083fcdc33cf9065e9734effa34aeb9aa8c224655c7dd213e3 (66812) | the CBDT appointed the DGIT (Systems) as e-Filing Administrator and Protean as e-TDS/TCS intermediary, which runs TIN Facilitation Centres |
+| tinpan.proteantech.in/faqs/e-tds/faq-etdsfurnishing.html | 124638d5299cfb02281b72bdcff7f8ac39e0e1490fb406c4cd7800db2165b192 (100191) | a statement taken at a TIN-FC is filed with Form 27A, which must be the one the FVU generates (from 01-02-2014), and a provisional receipt is issued; upload charges apply |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
