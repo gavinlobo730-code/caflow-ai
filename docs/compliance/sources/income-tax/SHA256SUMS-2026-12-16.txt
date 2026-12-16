@@ -2,3 +2,4 @@
 32ba88c1bb5b2af210dfb9769f6b8c1dc8feeadd074e9a2668319b18a74db143      816806  cbdt-notification-05-2022-systems-e-verification-30-days.txt  (owner's download from www.incometaxindia.gov.in, file 34274906-notification-5-dated-29-7-2022.pdf)
 7a98390879f681f7155628b8579a148e76343199c8d16effff7dc91558f1dd70      212996  efiling-third-party-software-utility-developer-manual.txt  (www.incometax.gov.in/iec/foportal/sites/default/files/2020-08/User_Manual_Third-Party_Utility_Provider.pdf, fetched by Claude)
 33226e9f9f3b4481cf53a498a73e14717e03dc9f06d0775219fe9892aeb14bc3      118588  efiling-eri-registration-help.txt  (www.incometax.gov.in/iec/foportal/help/eri/registration, fetched by Claude)
+265d7ba210bb9f2a3caa12dbe5725eea09068f4e98c33a2329846c6952e0f5e2      116550  efiling-tds-compliance-faqs.txt  (www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance, fetched by Claude)
