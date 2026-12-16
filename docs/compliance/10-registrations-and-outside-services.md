@@ -185,9 +185,15 @@ There is nothing to apply for. The product prepares each return to the last clic
 - **Unlocks:** online payment. The code has a Razorpay adapter that is not live, and the screen offers online payment
   only where a real gateway is set up.
 - **Issued by:** the gateway company, after its own KYC of the merchant. **Company first:** yes.
-- **Asks for / steps / time:** NOT READ. **Cost:** NOT READ for India: razorpay.com/pricing, fetched from this container
-  on 16-12-2026, served the page for the United States (2.70% + $0.30 a card transaction), which is not the Indian rate;
-  the Indian page is to be read from the owner's browser in India. **Where it stands:** a money decision. **Ledger:** POST-B-195.
+- **Asks for / steps / time:** NOT READ.
+- **Cost (READ, razorpay.com/pricing as served in India, saved by the owner on 16-12-2026; Razorpay's own published
+  rates, not read as anyone else's):** a platform fee of 2% + GST on each successful domestic payment, by UPI, cards,
+  netbanking, wallets, EMI or Pay Later; 2.15% + GST for a RuPay credit card on UPI; no setup fee and no annual
+  maintenance charge; standard settlement T+2 working days, with same-day and instant settlement subject to eligibility
+  and fees; a limited 0% offer for the first 90 days, on its terms; custom pricing above Rs 5 lakh a month. The page's
+  answers on whether ordinary UPI and RuPay debit payments carry a fee are folded away and NOT READ, and no other
+  gateway's rates are read. (Fetched from this container, the same address served the United States page instead.)
+- **Where it stands:** a money decision; the product's adapter is Razorpay's. **Ledger:** POST-B-195.
 
 ### D2. Sending email (invitations, statements, reminders)
 
@@ -254,6 +260,6 @@ There is nothing to apply for. The product prepares each return to the last clic
 ## E. What to read next, in order
 
 1. The ERI bank guarantee's amount and the undertaking's terms (B3), from the application itself or the Department.
-2. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
+2. Meta's rupee rate card for WhatsApp (D3).
 3. The TRACES developer lead (C) and Protean's PAN-verification terms (D4), which refuse or cannot be read from this
    container.
