@@ -1,0 +1,29 @@
+The Companies (Registration Offices and Fees) Rules, 2014: Rule 12 and the parts of its Annexure (Table of Fees) the MCA filing walk-through relies on.
+Source: MCA's e-book (www.mca.gov.in, Acts & Rules, Rules), "12. Fees", saved by the owner as a 16-page image PDF on 16-12-2026 (IST); TRANSCRIBED by Claude from the page images, these parts only; SHA256SUMS-2026-12-16.txt records the PDF.
+
+12 Fees.
+(1) The documents required to be submitted, filed, registered or recorded or any fact or information required or authorised to be registered under the Act shall be submitted, filed, registered or recorded on payment of the fee or on payment of such additional fee as applicable, as mentioned in Table annexed to these rules.
+(2) For the purpose of filing the documents or applications for which no e-form is prescribed under the various rules prescribed under the Act, the document or application shall be filed through Form No.GNL.1 or [GNL.2] along with fee as applicable and in case a single form is prescribed for multiple purposes, the fee shall be paid for each of the purposes contained in the single form.
+(3) For the purpose of filing information to sub-clause(60) of section 2 of the Act, such information be filed in Form No. GNL.3 along with fee as applicable.
+
+Annexure, Table of Fees (pursuant to rule 12), I. Fee for filings etc. under section 403 of the Companies Act, 2013 (extract)
+
+[B. Following Table of additional fee shall be applicable for delay in filing of forms other than for increase in Nominal Share capital or forms under section 92/137 of the Act:
+01 | upto 15 days (Section 139 and 157) | One time
+02 | More than 15 days and upto 30 days (Section 139 and 157) and upto 30 days in remaining forms | 2 times of normal filing fees
+03 | More than 30 days and upto 60 days | 4 times of normal filing fees
+04 | More than 60 days and upto 90 days | 6 times of normal filing fees
+05 | More than 90 days and upto 180 days | 10 times of normal filing fees
+06 | Beyond 180 days | 12 times of normal filing fees]
+
+[D. "For Forms under section 92 or 137:- (i) In case the period within which a document required to be submitted under section 92 or 137 of the Act expires after 30/06/2018, the additional fee mentioned in Table shall be payable -
+01 | Delay beyond period provided under Section 92(4) of the Act | One Hundred per day
+02 | Delay beyond period provided under Section 137(1) of the Act | One Hundred per day
+(ii) In all other cases where the belated annual returns or balance sheet/financial statement which were due to be filed whether in the companies Act, 1956 or the companies Act, 2013 the following additional fee mentioned in Table shall be payable:-
+01 | upto 30 Days | 2 times of normal filing fees
+02 | More than 30 days and upto 60 days | 4 times of normal filing fees
+03 | More than 60 days and upto 90 days | 6 times of normal filing fees
+04 | More than 90 days and upto 180 days | 10 times of normal filing fees
+05 | Beyond 180 days | 12 times of normal filing fees
+Note:(1) The additional fee shall also be applicable to revised financial statement or board's report under section 130 and 131 of the Act and secretarial audit report filed by the company secretary in practice under section 204 of the Act.]
+(The page image prints "Section 737(t)" in row 02 of D(i); it is read here as Section 137(1), the subsection the heading names.)

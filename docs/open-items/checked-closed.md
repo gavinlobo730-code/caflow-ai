@@ -2,7 +2,7 @@
 
 Every entry below was something an audit, plan or CLAUDE.md paragraph said was open, which a reader then checked against the code on 1-2 Oct 2026 and found done, answered or moot. It exists so a future session does not reopen them and so the audit documents can be deleted with their conclusions kept. Each entry names the evidence. The list is grouped by the source it came from; it is not exhaustive of everything ever fixed (CLAUDE.md is the record of that), only of what the sweep tested.
 
-568 entries.
+569 entries.
 
 ## From `claude-md-1` (6)
 
@@ -1180,3 +1180,4 @@ Every entry below was something an audit, plan or CLAUDE.md paragraph said was o
 - **POST-C-161** (closed 15-12-2026 IST; moved to Claude as POST-A-717) — Confirm the three-month stale-cheque period used by the PDC register. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-717.
 - **POST-C-197** (closed 15-12-2026 IST; moved to Claude as POST-A-717) — Read the DPDP Act and Rules in primary text; settle open readings. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-717.
 - **POST-C-202** (closed 15-12-2026 IST; moved to Claude as POST-A-717) — Read primary statutes behind the DPDP retention periods already coded. Its primary text is now held or fetchable from here, so the reading is Claude's under the owner's rule of 14-12-2026; it is done in POST-A-717.
+- **POST-C-214** (closed 16-12-2026 IST) — Go through each filing walk-through before the access table and the deck. Done one at a time on 16-12-2026, never inside a real taxpayer's portal account: GSTR-1, GSTR-3B and GSTR-9 against GSTN's public manuals and FAQs and advisories 606, 624 and 640; ITR against Rule 12(3), CBDT (Systems) Notification 05/2022 and the e-filing portal's own pages; the TDS return against the 1961 and 2025 Acts, Rule 31A, the Department's TDS Compliance FAQs and Protean's pages; PF ECR against EPFO's revamped-ECR circular, FAQs and the EPF Scheme 2026; ESI against the Code on Social Security, the 2026 Central Rules and ESIC's own pages; MCA against ss.92, 137 and 139 of the Companies Act, Rule 12 of the Fees Rules and Rule 12 of the Accounts Rules (all stored or cited in docs/compliance/sources/README.md). Every correction, and every claim no source read confirms, is POST-A-733 (1 to 41). The registration routes stay with POST-A-476 and the route items, and the Account Aggregator check with POST-C-167.

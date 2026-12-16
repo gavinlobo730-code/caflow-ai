@@ -74,6 +74,14 @@ own wording) reads, which the reading of 30-11-2026 did not keep. Schedule II Pa
 depreciation is calculated pro rata **up to the date** on which an asset is sold, discarded, demolished or destroyed, as well as
 from the date of an addition; the note is Note 2, and Note 3 is the disclosure of methods and lives.
 
+**Added on 16-12-2026 (IST)** for the check of the MCA filing walk-through (POST-C-214); `SHA256SUMS-2026-12-16.txt` records each source file.
+
+| File | What it is |
+|---|---|
+| `companies-act-2013-ss92-137-139.txt` | ss.92, 137 and 139 of the Companies Act 2013 from the copy the owner sent: AOC-4 within 30 days of the AGM, an OPC within 180 days of the year end (s.137(1)); MGT-7 within 60 days (s.92(4)); the auditor's notice within 15 days (s.139(1)); the penalties of s.137(3) and s.92(5) |
+| `registration-offices-and-fees-rules-2014-rule-12-extract.txt` | Rule 12 of the Companies (Registration Offices and Fees) Rules 2014 and the parts of its Table of Fees on delay: Rs 100 a day for forms under s.92 or s.137 whose period expires after 30-06-2018, uncapped (I.D); for other forms, from one times the filing fee up to 15 days (ss.139 and 157) to twelve times beyond 180 days (I.B). Transcribed by Claude from the owner's image PDF |
+| `accounts-rules-2014-rule-12.txt` | Rule 12 of the Companies (Accounts) Rules 2014: AOC-4 and AOC-4 CFS, the NBFC Ind AS forms, CSR-2 as an addendum, XBRL for the classes the Central Government notifies, and the fees under the Fees Rules. Transcribed by Claude from the owner's image PDF |
+
 ### `e-invoice/` — NIC's Invoice Registration Portal
 Fetched **18-09-2026** from `einv-apisandbox.nic.in` (the API developer portal, which
 needs no login for these) and `einvoice1.gst.gov.in`.

@@ -15,6 +15,11 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0x. 16 DECEMBER 2026 (IST): the filing walk-throughs checked, and four decisions on the access table
+
+1. **All eight filing walk-throughs were checked, one at a time, against primary sources** (GSTR-1, GSTR-3B, GSTR-9, ITR, TDS, PF ECR, ESI, MCA), never inside a real taxpayer's portal account. Forty-one corrections wait for the build (POST-A-733), and POST-C-214 is closed.
+2. **The filing access table is drafted** (docs/compliance/09-the-filing-access-table.md, POST-A-476): for each return, what would let software file it, who can get it, what it costs, the signature the law requires, and what the product says today, each fact marked as read today or as September research not yet re-read. Four decisions are yours, each with a recommendation: (a) **DECIDED 16-12-2026: rename the nine "File (demo)" buttons to "Walk through the portal (demo)"**; (b) **DECIDED 16-12-2026: keep the TDS, PF, ESI and MCA walk-throughs as guides to the portal's steps**, with POST-A-733's corrections; (c) reword CLAUDE.md's goal to "real filing wherever a route exists, and every other return prepared to the point of upload" (recommended; the owner asked what the goal means, explained in chat, answer awaited); (d) **DECIDED 16-12-2026: no registration until the company is registered**, the software id included (its manual allows an individual applicant, but the id should belong to the company), within POST-B-247 and POST-C-179.
+
 ## 0w. 15 DECEMBER 2026 (IST): your rule, nothing on the platform is assumed
 
 Your instruction of 15 December 2026, evening: no figure, rate, date or reading in the product is assumed. Where the Acts and Rules
