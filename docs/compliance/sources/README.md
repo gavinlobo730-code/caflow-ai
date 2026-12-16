@@ -347,6 +347,7 @@ Fetched by the owner from the e-Gazette and ESIC's site on the evening of **05-1
 | `epf-scheme-2026-gazette-473-2026-06-29.txt` | the Employees' Provident Fund Scheme 2026 |
 | `social-security-central-rules-gsr-344e-2026-05-08.txt` | the Social Security (Central) Rules 2026 |
 | `esic-implementation-of-the-code-2025-11-28.txt`, `esic-wage-definition-s2-88.txt` | ESIC's letters of 28-11-2025 and 11-12-2025 |
+| `esic-contribution-page-reviewed-2025-04-04.txt`, `esic-coverage-page-reviewed-2025-04-04.txt` | ESIC's own Contribution and Coverage pages (reviewed 04-04-2025, before the Code came into force), **transcribed on 16-12-2026 from the owner's screenshots**, no file checksum: rates 0.75% and 3.25% from 01-07-2019; an employee on an average daily wage up to Rs 176 pays no contribution while the employer pays its share; payment within 15 days of the last day of the month; contribution periods 1 April to 30 September and 1 October to 31 March, with cash benefit periods 1 January to 30 June and 1 July to 31 December; the coverage wage limit Rs 21,000 a month from 01-01-2017, Rs 25,000 for persons with disability (POST-C-214, POST-B-145) |
 | `gratuity-so-1419e-and-1420e-2018-03-29.txt` | the gratuity ceiling of Rs 20 lakh |
 | `bonus-calculation-ceiling-so-4710e-2026-08-25.txt`, `bonus-eligibility-so-4711e-2026-08-25.txt` | the bonus notifications under section 26 of the Code on Wages |
 
