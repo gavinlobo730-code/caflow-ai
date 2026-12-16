@@ -1,6 +1,6 @@
 The Companies (Appointment and Qualification of Directors) Rules, 2014: Rule 12A "Directors KYC and updation thereof".
 Source: MCA's e-book (www.mca.gov.in, Acts & Rules, Rules, Chapter XI), saved by the owner as a 3-page image PDF on 16-12-2026 (IST); TRANSCRIBED by Claude (no text layer). SHA256SUMS-2026-12-16.txt records the PDF.
-How the e-book lays it out: page 1 is the rule as it now stands; pages 2 and 3 are the amendment notes and the earlier text the e-book keeps. The earlier text carries provisos inserted by the 2024 Amendment Rules (footnotes 9 and 10), so the text on page 1 replaced it after 2024; footnote 11 names "The Companies (Appointment and Qualification of Directors) Amendment Rules, 2025". The e-book does not show the 2025 Amendment Rules' date or commencement.
+How the e-book lays it out: page 1 is the rule as it now stands; pages 2 and 3 are the amendment notes and the earlier text the e-book keeps. The earlier text carries provisos inserted by the 2024 Amendment Rules (footnotes 9 and 10), so the text on page 1 replaced it after 2024; footnote 11 names "The Companies (Appointment and Qualification of Directors) Amendment Rules, 2025". The e-book does not show the 2025 Amendment Rules' date or commencement; the notification itself does: G.S.R. 943(E) of 31-12-2025, in force on 31-03-2026 (aqd-amendment-rules-2025-gsr-943e.txt).
 
 THE RULE AS IT NOW STANDS (page 1)
 1[12A Directors KYC and updation thereof.—
