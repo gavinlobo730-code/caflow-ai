@@ -78,15 +78,24 @@ the time; the cost; what continues after it is granted; where it stands today; t
   e-verify, acknowledgement); the taxpayer verifies (READ, the ERI API Specification v1.1).
 - **Issued by:** the Income Tax Department's Registrar of ERIs, on the e-filing portal (READ).
 - **Company first:** yes.
+- **Who may apply (READ, the scheme as issued in 2007):** a public sector company or a company in which the public are
+  substantially interested (in practice a government, listed or similar company, not a private company), a firm of
+  chartered accountants or advocates, an individual chartered accountant or advocate, or a government DDO. **As
+  issued, a private start-up company does not qualify;** a CA firm or a CA does. Whether a later amendment widened this
+  is NOT READ (the amendments on incometaxindia.gov.in).
 - **Asks for:** a PAN or TAN already registered on the portal; an undertaking, a bank guarantee and an audit report
-  (READ, the registration page). The bank guarantee's amount, who may apply and any net-worth bar are NOT READ (the
-  Electronic Furnishing of Return of Income Scheme 2007 as amended, or the application itself).
+  (READ, the registration page); at least a Class II DSC and security, archival and retrieval policies to the
+  e-Return Administrator's satisfaction, and no conviction for misconduct or fraud (READ, the scheme). The bank
+  guarantee's amount is NOT READ.
 - **Steps:** register as an ERI on the portal; the Registrar approves, asks for defects to be cured, or rejects; then
   the API-gateway credentials (client id, secret, ERI user id and password) and the ERI's own DSC to sign payloads (READ).
-- **Time:** not published. **Cost:** the registration page names no fee (READ); the bank guarantee's amount is not read.
-- **After it is granted:** validity and renewal NOT READ; no static IP or UAT is stated for ERIs (READ, POST-C-092).
+- **Time:** not published. **Cost:** the scheme leaves the application fee to the e-Return Administrator and the
+  registration page names none (READ); the bank guarantee's amount is not read.
+- **After it is granted:** valid for two years, extendable by two; keep each return's data for one year after the
+  assessment year and keep client information confidential (READ, the scheme); no static IP or UAT is stated for ERIs
+  (READ, POST-C-092).
 - **Where it stands:** not started. **Source:** `sources/income-tax/efiling-eri-registration-help.txt`,
-  `efiling-eri-api-specification-v1.1.txt`. **Ledger:** POST-C-168, POST-C-177, POST-B-251.
+  `efiling-eri-api-specification-v1.1.txt`, `cbdt-notification-210-2007-eri-scheme.txt`. **Ledger:** POST-C-168, POST-C-177, POST-B-251.
 
 ### B4. e-invoice IRN: NIC's Invoice Registration Portal, directly, as an ERP
 
@@ -211,7 +220,8 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ## E. What to read next, in order
 
-1. The Electronic Furnishing of Return of Income Scheme 2007 as amended (B3: the bank guarantee, eligibility, validity).
+1. The amendments to the Electronic Furnishing of Return of Income Scheme 2007 (B3: whether a private company may now be an
+   ERI, and the bank guarantee).
 2. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
 3. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
    which refuse or cannot be read from this container.
