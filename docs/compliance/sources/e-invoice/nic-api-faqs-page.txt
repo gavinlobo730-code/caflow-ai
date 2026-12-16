@@ -1,0 +1,123 @@
+NIC e-Invoice API Developer's Portal (einv-apisandbox.nic.in): FAQs on API (FaqsonAPI.html; the questions only, the answers are collapsed on the page), saved by the owner with the browser's Save as PDF on 16-12-2026 (IST), because the site refuses this container. Text as printed by pdftotext; the page carries no date of its own (its footer says (c) 2020). The access-mechanism table on the onboarding page is images; its ticks are transcribed below from the page image.
+
+                                                                        Skip to Main Content|
+                                                                           Skip to Navigation|
+                                                                          Text Size A- A A+
+                                                                                             A
+                                                                                             A
+                                       e - Invoice API
+                                       Developer's Portal
+GOODS AND SERVICES TAX
+e - Invoice System
+ Frequently Asked Questions
+ Responses to generally asked questions (pdf/e-invocing feedback 04082020.pdf)(05/08/2020)
+                                         E-Waybill (https://docs.ewaybillgst.gov.in/apidocs/)
+  E-Invoice System
+                                       Dev.API
+                                             Portal
+  1. Who can generate the IRN from the e-invoice system?                                
+  2. How many rounds of testing of APIs have to be made on the sandbox system to 
+  get the production access?
+  3. Which is the algorithm used for encryption and decryption of data?                 
+  4. Whether e-invoice generated is also required to be signed again by the             
+  taxpayer?
+  5. Can the seller place their LOGO in the e-invoice template?                         
+  6. Is there any change in the e-way bill generation after introduction of e-invoice   
+  system?
+  7. Can I generate e-way bill using IRN?                                               
+  8. At present the e-Invoice API is for those GSTIN where turnover is > 500 crore. 
+  What about small traders? Please let us know if you planning to have an offline tool
+  for preparing e-Invoice? Or developing the URL where we can enter the data for
+  generation of e-Invoice.
+  9. Should we whitelist our IPs to access Sandbox APIs?                                
+  10. How do the customers and GSPs test the APIs?                                      
+  REGISTRATION
+  1. E-invoice system is showing my old email id or mobile number. How should I get 
+it changed?
+2. My one business unit has GSTIN in each state based on same PAN. Can I use          
+same API credentials to access to the API system?
+3. What if email id and mobile number is not matching?                                
+4. For Sandbox testing of E-Invoicing at the time of registration it is giving        
+message that: "Sorry Your GSTIN is not Shortlisted for E-Invoice API."
+LOGIN
+1. How and where can I get the credentials to access the APIs?                        
+2. Where can I get the URL or end points of APIs?                                     
+                                         E-Waybill (https://docs.ewaybillgst.gov.in/apidocs/)
+3. Where can I get the Public Key of
+                                           API
+                                    e-invoice  system?
+                                      Dev. Portal                                     
+4. Do I need to generate the token for each transaction or request?                   
+5. What happens if the same request or same transaction is fired multiple times? 
+6. What is the purpose of the parameter “ForceRefreshAccessToken” in                  
+authentication API?
+7. What is the validity of the authentication token?                                  
+8. Who has to generate the Appkey?                                                    
+9. As you have mentioned in the FAQs that “Both e-way bill and e-invoice co-exist 
+and the authentication token generated on one system can be used with other
+system within the expiry time”. Does that mean the GSP/ASP use the e-Way Bill
+username and password of the taxpayers (generated in e-Way Bill system while
+registering our GSP) in the e-Invoice portal to generate the authtoken?
+10. We are getting error while decrypting SEK. We are doing it using App key.       
+JAVA Error is: java.security.InvalidKeyException: Invalid AES key length: 44 bytes.
+Please help.
+11. How to decrypt the SEK received?                                                  
+12. Where to get the public key for encrypting the password and App key?              
+GENERATION OF IRN
+1. Whether the IRN is to be captured in the Supplier’s ERP?                           
+2. There are certain fields today which are optional and some mandatory. How are 
+these to be used?
+3. I am trying to generate IRN from einv-apisandbox.nic.in. However I am getting 
+error code 5001 every time with following detail:
+{"Status":0,"ErrorDetails":[{"ErrorCode":"5001","ErrorMessage":"Application Error,
+Please Contact the help desk Padding is invalid and cannot be
+removed."}],"Data":null}
+4. We are able to consume the e-invoice API. However we are stuck in decrypting       
+the Generate IRN Response.
+Please help.
+5. e-Invoice/ Generate IRN API allows for maximum of 1000 line items per        
+document whereas Generate e-Way Bill API allows maximum of 250 line items per
+document. Can you please confirm whether Generate e-way bill API will be changed
+now to sync allowing of line item count in e-way Bill APIs?
+                                        E-Waybill (https://docs.ewaybillgst.gov.in/apidocs/)
+                                    
+6. Could you please let us know if taxpayer
+                                           API
+                                             system could generate the IRN on         
+                                       Dev. Portal
+their own using the SHA256 algorithm logic (or) we need to mandatorily get the
+information from IRP.
+SIGNED QR
+1. Should there be a space provided for the QR Code in the e-invoice?                 
+2. We successfully generated e-Invoice and got SignedInvoice, SignedQRcode raw 
+data. Going further please help us to decode and verify the signature.
+3. Will there be any mechanism/platform provided to taxpayers to view/validate        
+Signed QR Code's data in plain text and confirm whether it is an authentic IRP
+registered IRN or not ?
+4. Do we need a public JWK set to verify this JWT? If yes how can we access the       
+public JWK set?
+5. Please suggest whether QR Code of signed data needs to be printed or QR Code 
+of decoded data must be printed for B2B(Business-to-Business) E-Invoice PDF to be
+issued/ maintained/ shared by suppliers having turnover of more than 500 crore with
+their buyers?
+MISCELLANEOUS
+1. There is no version number in API end points, is this final or in future you are   
+going to introduce versions?
+2. Taxpayers or the GSPs will be allowed to access the production environment by 
+whitelisting maximum upto 4 Indian static IP addresses.
+For production, if we don’t have a static IP address, is there any alternative to
+access to the GST network? Is it a mandatory requisite?
+               Home (index.html)
+               Contact Us (contact-us.html)
+               Sitemap (sitemap.html)
+               Terms & Conditions (terms-and-conditions.html)
+               Privacy Policy (privacy-policy.html)
+               Copyright Policy (copyright-policy.html)
+               Hyperlink Policy (hyperlinking-policy.html)
+Site is designed and hosted by : National Informatics Centre (https://www.nic.in/)
+Contents on this website is published and managed by: e-Invoice Team, National Informatics Centre,
+Govt. of India.
+© 2020 e-Invoice Team, National Informatics Centre, Govt. of India. All rights reserved.
+                                             E-Waybill (https://docs.ewaybillgst.gov.in/apidocs/)
+                                           Dev.API
+                                                 Portal

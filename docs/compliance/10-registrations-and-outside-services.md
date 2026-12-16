@@ -88,19 +88,28 @@ the time; the cost; what continues after it is granted; where it stands today; t
 - **Where it stands:** not started. **Source:** `sources/income-tax/efiling-eri-registration-help.txt`,
   `efiling-eri-api-specification-v1.1.txt`. **Ledger:** POST-C-168, POST-C-177, POST-B-251.
 
-### B4. e-invoice IRN: NIC's Invoice Registration Portal, directly
+### B4. e-invoice IRN: NIC's Invoice Registration Portal, directly, as an ERP
 
-- **Unlocks:** generating the IRN from the software; the IRP signs it, so no taxpayer signature (SEPT).
-- **Issued by:** NIC; production credentials go to software providers after sandbox testing (SEPT).
-- **Company first:** yes for production; the sandbox is free to register with any GSTIN (SEPT).
-- **Asks for / steps:** register on the sandbox, build and test, send a test summary report, have the server addresses
-  whitelisted (SEPT). NIC's onboarding, credentials and FAQ pages refuse this container; they are to be read from the
-  owner's browser (POST-C-070).
-- **Time:** about a week after testing (SEPT). **Cost:** not read.
-- **After it is granted:** government IT security standards, TLS 1.2, and NIC may suspend for malicious traffic (SEPT);
-  the server addresses NIC whitelists may need an India-hosted fixed-IP hop (see D6).
-- **Where it stands:** not started. **Source:** `07` s.3.2 (SEPT). **Ledger:** POST-C-070, POST-C-062, POST-C-180,
-  POST-C-174, POST-B-112, POST-B-114.
+- **Unlocks:** generating the IRN from the software. A taxpayer of any turnover may reach the IRP through an ERP; only
+  direct access by the taxpayer itself is limited by turnover (READ, NIC's access table).
+- **Issued by:** NIC. Client credentials go to service providers, GSPs, ERPs and ECOs (READ).
+- **Company first:** yes. The sandbox registration asks for the category, a PAN or GSTIN, and the mobile number and
+  email registered on the GST portal, then an OTP (READ).
+- **Asks for (production):** a test summary report in NIC's format, from tests run through the taxpayer's ERP or
+  accounting application; at most four Indian public static IP addresses to whitelist; the project manager's and
+  technical contact's details; TLS 1.2; Government of India IT security standards and the IT Act 2000, s.43A included;
+  a pre-production system (READ).
+- **Steps:** register on the sandbox; build and test every case; send the report to NIC's API support address; request
+  production credentials on the einvoice1 portal with the IP addresses; each taxpayer then creates its own user name
+  and password on the production portal and chooses the ERP (READ).
+- **Time:** about 4-5 days for NIC to verify the report and whitelist the addresses (READ). **Cost:** NIC's pages name
+  no fee (READ); the fixed Indian address (D6) is a cost.
+- **After it is granted:** NIC may block or suspend for malicious traffic; MPLS links may later replace the internet;
+  the page says the service provider is not supposed to store the taxpayer's request and response, a point to settle
+  before the build because the product is the taxpayer's own books (READ).
+- **Where it stands:** not started. **Source:** `sources/e-invoice/nic-api-onboarding-page.txt`,
+  `nic-api-credentials-page.txt`, `nic-api-faqs-page.txt`. **Ledger:** POST-C-062, POST-C-180, POST-C-174, POST-B-112,
+  POST-B-114, POST-B-062.
 
 ### B5. e-way bill: NIC's e-way bill system
 
@@ -174,8 +183,8 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ### D6. An India-hosted fixed-IP hop for government calls
 
-- **Unlocks:** calls from a fixed Indian address, if NIC's production whitelist requires one (SEPT, POST-C-070).
-  Income-tax filing does not need one on any ERI document read (READ, POST-C-092).
+- **Unlocks:** calls from a fixed Indian address, which NIC's production access requires: at most four whitelisted Indian
+  static IPs (READ, B4). Income-tax filing does not need one on any ERI document read (READ, POST-C-092).
 - **Cost:** a money decision. **Ledger:** POST-B-062, POST-B-249.
 
 ### D7. Hosting and the platform's own accounts
@@ -202,8 +211,7 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ## E. What to read next, in order
 
-1. NIC's e-invoice onboarding, credentials and FAQ pages, from the owner's browser (B4, POST-C-070).
-2. The Electronic Furnishing of Return of Income Scheme 2007 as amended (B3: the bank guarantee, eligibility, validity).
-3. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
-4. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
+1. The Electronic Furnishing of Return of Income Scheme 2007 as amended (B3: the bank guarantee, eligibility, validity).
+2. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
+3. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
    which refuse or cannot be read from this container.

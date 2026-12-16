@@ -101,6 +101,7 @@ needs no login for these) and `einvoice1.gst.gov.in`.
 | `irp-error-codes.txt` | the IRP's error codes with reason and resolution |
 | `sample-signed-invoice-decoded.json` | a **real signed INV-01 payload**, decoded out of the JWT in NIC's published sample |
 | `sample-signed-qr-decoded.json` | the signed QR-code payload |
+| `nic-api-onboarding-page.txt`, `nic-api-credentials-page.txt`, `nic-api-faqs-page.txt` | NIC's developer-portal pages on onboarding, API credentials and its FAQs, saved by the owner from his browser on 16-12-2026 (IST) because the site refuses this container (`SHA256SUMS-2026-12-16.txt`): credentials for GSPs, ERPs and ECOs; access through an ERP for taxpayers of any turnover; at most four Indian static IPs; the test summary report; 4-5 days to verify and whitelist (POST-C-070) |
 
 The sample payloads are worth more than they look: they are what the system actually
 emits, rather than what a specification says it should.
