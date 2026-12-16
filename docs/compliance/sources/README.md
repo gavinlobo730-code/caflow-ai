@@ -404,6 +404,13 @@ the GSTR-3B walk-through's IMS step cites it by question (POST-A-598).
 | `unbarring-of-returns-faqs.txt`, `unbarring-of-returns-manual.txt` | the portal's "Application for Unbarring Returns": a return barred three years after its due date (ss. 37, 39, 44 and 52 as amended by the Finance Act 2023) can be unbarred on an application the tax officer approves, and the barred returns are then filed within 30 days of the approval (POST-C-044) |
 | `gstr-9-manual.txt` | the portal's GSTR-9 manual: Table 8A is filled from GSTR-2A up to FY 2022-23 and from GSTR-2B from FY 2023-24 (POST-A-063, with advisory 557 below) |
 
+**Added on 16-12-2026 (IST)**, fetched by Claude from the same site for the check of the filing walk-throughs (POST-C-214); `SHA256SUMS-2026-12-16.txt` records each page.
+
+| File | What it is |
+|---|---|
+| `gstr-1-manual.txt` | the portal's GSTR-1 manual: Prepare Online or Prepare Offline (JSON), Generate Summary, Proceed to File/Summary, File Statement, the declaration and the authorised signatory, FILE WITH DSC or FILE WITH EVC (an OTP to the signatory's email and mobile), the ARN displayed, and a notice by email and SMS to the authorised signatory on filing |
+| `gstr-3b-manual.txt` | the portal's GSTR-3B manual. It still says the values auto-populated from GSTR-1/1A can be edited; advisory 606 below made them non-editable from the July 2025 tax period, and the advisory governs |
+
 ### `gstn-advisories/` — the GST portal's News and Updates
 Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fomessage/newsupdates/<number>`, the address its News and Updates page reads), which answers an automated reader where the page itself is drawn in the browser. One file per advisory, named by its number, subject and date. `SHA256SUMS-2026-12-14.txt` records each advisory as served. The feed held 244 advisories numbered 450 to 693 (June 2023 to December 2026); these nine are the ones a ledger item waits on.
 
@@ -416,6 +423,7 @@ Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fo
 | 668 | the e-way bill enhancements of the advisories of 9 and 17 June 2026 (the Ship-to GSTIN one among them) were put on hold on 29-07-2026 and the advisories withdrawn (POST-C-067, POST-C-065) |
 | 678, 688 | e-invoicing of the recipient's self-invoice under reverse charge (RCMDOM) and of import of services (RCMIMP) from 01-01-2027 (POST-A-711) |
 | 687 | from 01-01-2027 an e-way bill number is 14 digits (was 12) and a consolidated e-way bill number 11 (was 10) (POST-A-712) |
+| 606 | from the July 2025 tax period (GSTR-3B furnished in August 2025) the liability auto-populated from GSTR-1, GSTR-1A or IFF is non-editable in GSTR-3B, and is corrected through GSTR-1A for the same period before GSTR-3B. **Transcribed on 16-12-2026 from the owner's screenshot** of services.gst.gov.in/services/advisoryandreleases/read/606, because the feed refused an automated reader that day; no file checksum (POST-C-214) |
 
 ### `gst-hsn-sac/` — GSTN's code list
 Fetched by Claude on **14-12-2026** (IST) from `tutorial.gst.gov.in/downloads/HSN_SAC.xlsx`, the HSN and SAC master the GST portal publishes. `hsn-master.csv` (sheet HSN_MSTR) and `sac-master.csv` (sheet SAC_MSTR) are its two sheets, code and description, as served; `SHA256SUMS-2026-12-14.txt` records the workbook. It settles what each code names: 998211 is "Legal advisory and representation services concerning criminal law", 998221 "Financial auditing services", 998222 "Accounting and bookkeeping services", 998231 "Corporate tax consulting and preparation services" and 998232 "Individual tax preparation and planning services" (POST-A-606). It is the master behind the IRP's code check (POST-C-068); the IRP's port-code list is not in it.
