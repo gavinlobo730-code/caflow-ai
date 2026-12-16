@@ -212,8 +212,11 @@ There is nothing to apply for. The product prepares each return to the last clic
   authentication, service), at published rates; each business number gets 1,000 free service messages a month, and
   messages in the free window after a user replies to an ad are free. A business sold to in India is billed in rupees
   from 01-01-2026, and from 01-01-2027 Meta stops delivering an eligible customer's non-rupee account; the Indian
-  rupee rates change on 01-01-2027. The per-message rupee rates are in Meta's rate-card files, NOT READ, and a
-  Business Solution Provider's own fee is NOT READ.
+  rupee rates are revised on 01-01-2027 with no change for messages to India. The rupee rate card (READ, Meta's 'INR
+  list rates' file, labelled effective 01-01-2027 and saved by the owner on 16-12-2026) charges, per message to India,
+  Rs 0.8631 for marketing, Rs 0.115 for utility, Rs 0.115 for authentication, Rs 0.115 for service (after the free
+  1,000) and Rs 2.4971 for authentication-international, with volume tiers for utility and authentication; the file
+  says nothing of GST, and a Business Solution Provider's own fee is NOT READ.
 - **Time:** NOT READ. **Where it stands:** not started. **Ledger:** POST-C-183, POST-B-322, POST-C-026.
 
 ### D4. PAN verification and DigiLocker
@@ -263,5 +266,4 @@ There is nothing to apply for. The product prepares each return to the last clic
 ## E. What to read next, in order
 
 1. The ERI bank guarantee's amount and the undertaking's terms (B3), from the application itself or the Department.
-2. Meta's rupee rate card for WhatsApp (D3).
-3. The TRACES developer lead (C), which cannot be read from this container.
+2. The TRACES developer lead (C), which cannot be read from this container.
