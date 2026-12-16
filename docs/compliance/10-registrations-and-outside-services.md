@@ -134,20 +134,30 @@ There is nothing to apply for. The product prepares each return to the last clic
 - **Unlocks:** online payment. The code has a Razorpay adapter that is not live, and the screen offers online payment
   only where a real gateway is set up.
 - **Issued by:** the gateway company, after its own KYC of the merchant. **Company first:** yes.
-- **Asks for / steps / time / cost:** NOT READ (the provider's published terms and pricing are to be read when the owner
-  chooses one). **Where it stands:** a money decision. **Ledger:** POST-B-195.
+- **Asks for / steps / time:** NOT READ. **Cost:** NOT READ for India: razorpay.com/pricing, fetched from this container
+  on 16-12-2026, served the page for the United States (2.70% + $0.30 a card transaction), which is not the Indian rate;
+  the Indian page is to be read from the owner's browser in India. **Where it stands:** a money decision. **Ledger:** POST-B-195.
 
 ### D2. Sending email (invitations, statements, reminders)
 
 - **Unlocks:** mail sent in the product's name from its own domain. The code sends through Resend today.
-- **Company first:** a sending domain needs the domain (D5). **Asks for / time / cost:** NOT READ (Resend's published
-  plans are to be read). **Where it stands:** a money decision. **Ledger:** POST-B-053.
+- **Company first:** a sending domain needs the domain (D5).
+- **Cost (READ, resend.com/pricing, 16-12-2026, in US dollars, monthly plans only):** Free, $0 a month: 3,000 emails a month,
+  100 a day, 3 domains. Pro, $20 a month: 50,000 emails a month, $0.90 for each further 1,000, 10 domains, no daily
+  limit. Scale, $90 a month: 100,000 emails a month. A dedicated IP is an add-on at $150 a month.
+- **Where it stands:** in use; which plan is a money decision. **Ledger:** POST-B-053.
 
 ### D3. WhatsApp Business (chasing clients, document intake)
 
 - **Unlocks:** messages and document intake over WhatsApp. **Issued by:** Meta, through a Business Solution Provider,
   after business verification (SEPT). **Company first:** yes.
-- **Time / cost:** NOT READ. **Where it stands:** not started. **Ledger:** POST-C-183, POST-B-322, POST-C-026.
+- **Cost (READ, Meta's WhatsApp pricing page, 16-12-2026):** Meta charges per message, by category (marketing, utility,
+  authentication, service), at published rates; each business number gets 1,000 free service messages a month, and
+  messages in the free window after a user replies to an ad are free. A business sold to in India is billed in rupees
+  from 01-01-2026, and from 01-01-2027 Meta stops delivering an eligible customer's non-rupee account; the Indian
+  rupee rates change on 01-01-2027. The per-message rupee rates are in Meta's rate-card files, NOT READ, and a
+  Business Solution Provider's own fee is NOT READ.
+- **Time:** NOT READ. **Where it stands:** not started. **Ledger:** POST-C-183, POST-B-322, POST-C-026.
 
 ### D4. PAN verification and DigiLocker
 
@@ -194,5 +204,6 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 1. NIC's e-invoice onboarding, credentials and FAQ pages, from the owner's browser (B4, POST-C-070).
 2. The Electronic Furnishing of Return of Income Scheme 2007 as amended (B3: the bank guarantee, eligibility, validity).
-3. The published terms and pricing of the payment gateway, the mail service and a WhatsApp provider, once the owner
-   shortlists them (D1 to D3).
+3. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
+4. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
+   which refuse or cannot be read from this container.
