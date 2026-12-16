@@ -289,6 +289,14 @@ Only the parts needed were taken: the rate tables and the sections whose start d
 | `cbdt-circular-07-2026.txt` | CBDT Circular No. 07/2026 (F. No. 225/128/2026/ITA-II, 28-09-2026), under s.119 of the 1961 Act read with s.536 of the 2025 Act: the due date of the return for AY 2026-27 for the persons in Sl. No. 2 of the Table in Explanation 2 to s.139(1) (a company, an assessee whose accounts must be audited, and a partner of such a firm, where s.92E does not apply) moves from 31-10-2026 to 21-11-2026, and the s.44AB specified date for the audit report with it, to 21-10-2026; it says nothing of interest or fees. Born digital; the owner downloaded it from the Department's circulars list, which on 15-12-2026 (last updated 29-09-2026) holds seven circulars for 2026, none on salary TDS |
 | `cbdt-circular-02-2026.txt` | CBDT Circular No. 2/2026 (F. No. 275/10/2026-IT (8), March 2026; the list says published 25-03-2026), under s.119 of the 1961 Act: the due date for issuing the s.203 TDS certificate (Rule 31) for the quarter ending 31-12-2025 moves to 31-03-2026, and a certificate issued by then is treated as issued in time. A scanned page read by the scanner's own text layer, so its number and day are smudged; the circulars list gives both |
 
+**Added on 16-12-2026 (IST)** for the check of the ITR filing walk-through (POST-C-214); `SHA256SUMS-2026-12-16.txt` records each file.
+
+| File | What it is |
+|---|---|
+| `cbdt-notification-05-2022-systems-e-verification-30-days.txt` | CBDT (Directorate of Systems) Notification No. 05 of 2022, 29-07-2022, in force from 01-08-2022 under Rule 14 of the CPR Scheme 2011: a return must be e-verified, or its ITR-V sent by Speed Post only to CPC Bengaluru 560500 (the dispatch date counts), within 30 days of transmission; if it is done later, the date of e-verification is the date the return is furnished and all the consequences of late filing follow. Sent by the owner (a phone scan), transcribed by Claude |
+| `efiling-third-party-software-utility-developer-manual.txt` | the e-filing portal's manual for the Third Party Software Utility Developer registration (PAN, software product name, assessment year and forms, attested documents; approved by the Department, which then emails the Software Provider Id, a secret key and a number of iterations). The PDF is dated June 2015 and names the old portal address (POST-C-179) |
+| `efiling-eri-registration-help.txt` | the e-filing portal's help page for registering as an e-Return Intermediary: the PAN or TAN must already be registered; Type 1 attaches an undertaking and a bank guarantee, Types 2 and 3 also an audit report; the Registrar approves |
+
 **Added on 07-12-2026 (IST)**, read by Claude on the e-filing portal (`www.incometax.gov.in`), which answers from this environment; the file records each PDF's address, SHA-256 and size.
 
 | File | What it is |
