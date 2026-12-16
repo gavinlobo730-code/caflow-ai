@@ -1,0 +1,39 @@
+# MCA SPICe+ Part B instruction kit (13-02-2026), Annexure B 'Stamp Duty fees' (embedded spreadsheet, Sheet1), extracted by Claude on 16-12-2026 (IST). Amounts in rupees as printed. Some cells print two figures side by side (for example Karnataka '5000 1000'); the spreadsheet's formatting, which may mark one as superseded, is lost, so such a cell is not read as either figure without the MCA kit's own view.
+# Columns: [company having share capital] State, SPICe+ Part B, MoA, AoA, [company not having share capital] State, SPICe+ Part B, MoA, AoA, [section 8 company] State, SPICe+ Part B, MoA, AoA
+State,Company having share capital (field 2 of SPICe+ Part B form) Authorised share capital (field 3A(i) of the SPICe+ Part B form),,,State,Company not having share capital (field 2 of the SPICe+ Part B form),,,State,Section 8 Company (field 'Type of Company' SPICe+ Part A form),,
+,SPICe+ Part B,MoA,AoA,,SPICe+ Part B,MoA,AoA,,SPICe+ Part B,MoA,AoA
+Delhi,10,200,0.15% of authorised capital subject to a maximum stamp duty of Rs. 25 lakhs,Delhi,10,200,200,Delhi,10,NIL,NIL
+Haryana,15,60,"60 if authorised capital is less than or equal to Rs. 1,00,000 120 if authorised capital is 1 greater than Rs. 1,00,000",Haryana,15,60,60,Haryana,15,NIL,NIL
+Maharashtra,100,200,"1000 on every Rs. 5,00,000 of authorised capital or part thereof subject to a maximum of 50,00,000",Maharashtra,100,NIL,NIL,Maharashtra,100,NIL,NIL
+Orissa,10,300,300,Orissa,10,300,300,Orissa,10,300,300
+Andhra Pradesh,20,500,"0.15% of the authorized capital subject to a minimum of Rs.1000 and a maximum of Rs.5,00,000/-",Andhra Pradesh,20,500,1000,Andhra Pradesh,"Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)"
+Telangana,20,500,"0.15% of the authorized capital subject to a minimum of Rs.1000 and a maximum of Rs.5,00,000/-",Telangana,20,500,1000,Telangana,"Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)"
+Bihar,20,500,"0.15% of authorised capital or 1000, whichever is more subject to a maximum of 5 lakhs of stamp duty.",Bihar,20,500,1000,Bihar,20,NIL,NIL
+Jharkhand,5,63,105,Jharkhand,5,63,105,Jharkhand,5,NIL,NIL
+Jammu and Kashmir,10,150,"150 if authorised capital is less than equal to Rs. 1,00,000 ; and 300 if authorised capital is greater than Rs. 1,00,000",Jammu and Kashmir,10,150,150,Jammu and Kashmir,10,NIL,NIL
+Tamil Nadu,20,200,"300 Rs. 500/- for every Rs. 10,00,000 of authorized capital or part thereof subject to a maximum of Rs.5 lakh",Tamil Nadu,20,200,300 500,Tamil Nadu,20,NIL,NIL
+Puducherry,10,200,300,Puducherry,10,200,300,Puducherry,10,NIL,NIL
+Assam,15,200,310,Assam,15,200,310,Assam,15,200,310
+Meghalaya,10,100,300,Meghalaya,10,100,300,Meghalaya,10,100,300
+Manipur,10,100,150,Manipur,10,100,150,Manipur,10,100,150
+Nagaland,10,100,150,Nagaland,10,100,150,Nagaland,10,100,150
+Tripura,10,100,150,Tripura,10,100,150,Tripura,10,100,150
+Arunachal Pradesh,10,200,500,Arunachal Pradesh,10,200,500,Arunachal Pradesh,10,200,500
+Mizoram,10,100,150,Mizoram,10,100,150,Mizoram,10,100,150
+Kerala,25,50 500 1000 Note: The CR for this change is with Ministry for approval,"If Authorized Capital is up to Rs. 10 Lakhs then Rs. 2,000 If Authorized Capital is above Rs. 10 Lakhs but up to Rs. 25 Lakhs then Rs. 5,000 If Authorized Capital is above Rs. 25 Lakhs then 0.5% of the Authorized Capital",Kerala,25,1000 Note: The CR for this change is with Ministry for approval,2000,Kerala,25,50 1000 Note: The CR for this change is with Ministry for approval,"In case of company having share capital - If Authorized Capital is up to Rs. 10 Lakhs then Rs. 2,000 If Authorized Capital is above Rs. 10 Lakhs but up to Rs. 25 Lakhs then Rs. 5,000 If Authorized Capital is above Rs. 25 Lakhs then 0.5% of the Authorized Capital"
+Lakshadweep,25,500,1000,Lakshadweep,25,500,1000,Lakshadweep,25,500,1000
+Madhya Pradesh,50,2500,0.15% of authorized share capital subject to Minimum of rupees 5000 and maximum of Rupees 25 lakh of stamp duty.,Madhya Pradesh,50,2500,5000,Madhya Pradesh,50,2500,In case company having share capital : 0.15% of nominal or increase of authorized share capital subject to Minimum of rupees 5000 and maximum of Rupees 25 lakh of stamp duty. In case of company not having share capital : 5000
+Chhattisgarh,10,500,"0.15% of authorised capital or 1000, whichever is more subject to a maximum of 5,00,000 of stamp duty",Chhattisgarh,10,500,1000,Chhattisgarh,10,NIL,NIL
+Rajasthan,10,500,"0.5% of authorised capital 0.15% of authorised capital or 5000, whichever is more subject to a maximum of 25,00,000 of stamp duty",Rajasthan,10,500,500,Rajasthan,"Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable)","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable) NIL","Same as non-section 8 company (Having share capital/ Not having share capital, as may be applicable) NIL"
+Punjab,25,5000,"5000 if authorised capital is less than equal to Rs. 1 lakh and 10,000 if authorised capital is greater than Rs. 1 lakh",Punjab,25,5000,5000,Punjab,25,NIL,NIL
+Himachal Pradesh,3,60,"60 if authorised capital is less than equal to Rs. 1,00,000 and 120 if authorised capital is greater than Rs. 1,00,000",Himachal Pradesh,3,60,60,Himachal Pradesh,3,NIL,NIL
+Chandigarh,3,500,1000,Chandigarh,3,500,1000,Chandigarh,3,NIL,NIL
+Uttar Pradesh,10,500,500,Uttar Pradesh,10,500,500,Uttar Pradesh,NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital),NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital),NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital)
+Uttarakhand,10,500,500,Uttarakhand,10,500,500,Uttarakhand,NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital),NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital),NIL - In case of company not having share capital. Same stamp duty as applicable to non-section 8 company (Having share capital)
+West Bengal,10,60,300,West Bengal,10,60,300,West Bengal,10,NIL,NIL
+Karnataka,20,5000 1000,"500 on every Rs.10,00,000 of authorised capital or part thereof Rs. 5,000 for every Rs. 10,00,000 of authorized capital or part thereof subject to a maximum of Rs.1 crore Rs. 1,000 for every Rs. 10,00,000 of authorized capital or part thereof subject to a maximum of Rs. 50lakhs",Karnataka,20,5000 1000,5000 1000,Karnataka,20,NIL,NIL
+Gujarat,20,100 300,"0.5% of authorised capital subject to maximum of 5,00,000",Gujarat,20,100 300,1000,Gujarat,20,NIL,NIL
+Dadra and Nagar Haveli,1,15,25,Dadra and Nagar Haveli,1,15,25,Dadra and Nagar Haveli,1,NIL,NIL
+Goa,50,150,"Rs. 1000/- for every Rs. 5,00,000/- or part thereof authorized capital.",Goa,50,150,1000,Goa,50,NIL,NIL
+Daman and Diu,20,150,"Rs. 1000/- for every Rs. 5,00,000/- or part thereof authorized capital.",Daman and Diu,20,150,1000,Daman and Diu,20,NIL,NIL
+Andaman and Nicobar,20,200,300,Andaman and Nicobar,20,200,300,Andaman and Nicobar,20,NIL,NIL

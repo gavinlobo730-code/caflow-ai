@@ -33,9 +33,24 @@ the time; the cost; what continues after it is granted; where it stands today; t
   a One Person or small company. Above Rs 10 lakh, a small company or OPC pays Rs 2,000 plus Rs 200 for every Rs 10,000
   up to Rs 50 lakh, and any other company Rs 36,000 plus Rs 300, Rs 100 or Rs 75 for every Rs 10,000 in the bands up to
   Rs 50 lakh, Rs 1 crore and above, the additional fees capped at Rs 2.5 crore.
-- **Asks for / steps / time:** NOT READ; the state's stamp duty, the directors' DSCs and DINs and the name reservation
-  are NOT READ. The name is screened (POST-C-225: UniFirmX, pending the owner's father's agreement); the MCA name check
-  and the trademark filing are the owner's.
+- **Steps (READ, MCA's SPICe+ instruction kits, Part A of 10-04-2023 and Part B of 13-02-2026):** (1) reserve the name
+  on SPICe+ Part A (fee Rs 1,000; the name is held for 20 days from approval; it can be extended to 40 or 60 days for
+  Rs 1,000 to Rs 3,000; payment within 7 days of the SRN); (2) file SPICe+ Part B, which in one go asks for the CIN,
+  DINs for directors who have none, the company's PAN and TAN, GSTIN, ESIC and EPFO numbers, professional tax
+  (Maharashtra, Karnataka, West Bengal), shops and establishments registration (Delhi, Mumbai) and a bank account;
+  (3) file the linked e-MoA, e-AoA, INC-9 and AGILE-PRO-S as applicable; (4) every signatory affixes a DSC registered on
+  the MCA portal; (5) upload within 15 days of the SRN and pay within 7 days of the upload, or the SRN is cancelled; a
+  defect sent back must be resubmitted within 15 days; (6) the certificate of incorporation, PAN, TAN and CIN arrive
+  by email and the stamp duty on the e-MoA and e-AoA is acknowledged.
+- **The form's own fee (READ, Part B kit, Table 1):** none up to Rs 15 lakh of nominal capital, Rs 500 above; the kit
+  says the system computes the fees from the authorised capital.
+- **Stamp duty (READ, Part B kit, Annexure B):** by state, on the SPICe+ form, the MoA and the AoA; for example,
+  Maharashtra Rs 100 on the form, Rs 200 on the MoA and Rs 1,000 on the AoA for every Rs 5 lakh of authorised capital
+  (maximum Rs 50 lakh); Delhi Rs 10, Rs 200 and 0.15% of authorised capital (maximum Rs 25 lakh). A few cells print
+  two figures and are not read as either. The full table is stored.
+- **Not read:** the cost of the directors' DSCs (each Certifying Authority sets its own). The name is screened
+  (POST-C-225: UniFirmX, pending the owner's father's agreement); the MCA name check and the trademark filing are the
+  owner's.
 - **Note for the ERI route (B3):** a company qualifies as an ERI only with a net worth of Rs 1 crore or more, a figure
   set by its capital and reserves, not by this fee.
 - **Where it stands:** not started. **Source:** the owner's decisions of 16-12-2026. **Ledger:** POST-C-225, POST-B-053.
@@ -131,9 +146,18 @@ the time; the cost; what continues after it is granted; where it stands today; t
 
 ### B5. e-way bill: NIC's e-way bill system
 
-- **Unlocks:** generating e-way bills from the software. **Issued by:** NIC, with its own onboarding (SEPT).
-- **Company first / asks for / steps / time / cost:** as for B4, SEPT and not re-read.
-- **Where it stands:** not started. **Ledger:** POST-B-113, POST-B-116.
+- **Who may connect directly (READ, NIC's e-way bill developer portal):** a GSP, or a taxpayer or transporter that
+  generates or updates around 10,000 transactions a month per GSTIN; the pages name no ERP category, unlike the IRP
+  (B4). Others reach it through a GSP, choosing the GSP under 'For GSP' on the e-way bill portal.
+- **Steps (READ):** be short-listed by GSTN; ask NIC's e-way bill API helpdesk by email for sandbox credentials; test;
+  send the test summary report and complete IP whitelisting (at most 3 Indian static IPs); then create API logins under
+  'For API' on the e-way bill portal.
+- **For invoices:** the IRP's own API derives an e-way bill from an IRN (`sources/e-invoice/eway-bill-schema-to-api-mapping.txt`),
+  so an ERP connected to the IRP (B4) may not need the e-way bill system's own access for those; that is a reading of the
+  stored IRP documents to confirm before the build.
+- **Time / cost:** not published.
+- **Where it stands:** not started. **Source:** `sources/e-invoice/eway-bill-api-prerequisites-and-onboarding.txt`.
+  **Ledger:** POST-B-113, POST-B-116.
 
 ---
 
@@ -161,9 +185,15 @@ There is nothing to apply for. The product prepares each return to the last clic
 - **Unlocks:** online payment. The code has a Razorpay adapter that is not live, and the screen offers online payment
   only where a real gateway is set up.
 - **Issued by:** the gateway company, after its own KYC of the merchant. **Company first:** yes.
-- **Asks for / steps / time:** NOT READ. **Cost:** NOT READ for India: razorpay.com/pricing, fetched from this container
-  on 16-12-2026, served the page for the United States (2.70% + $0.30 a card transaction), which is not the Indian rate;
-  the Indian page is to be read from the owner's browser in India. **Where it stands:** a money decision. **Ledger:** POST-B-195.
+- **Asks for / steps / time:** NOT READ.
+- **Cost (READ, razorpay.com/pricing as served in India, saved by the owner on 16-12-2026; Razorpay's own published
+  rates, not read as anyone else's):** a platform fee of 2% + GST on each successful domestic payment, by UPI, cards,
+  netbanking, wallets, EMI or Pay Later; 2.15% + GST for a RuPay credit card on UPI; no setup fee and no annual
+  maintenance charge; standard settlement T+2 working days, with same-day and instant settlement subject to eligibility
+  and fees; a limited 0% offer for the first 90 days, on its terms; custom pricing above Rs 5 lakh a month. The page's
+  answers on whether ordinary UPI and RuPay debit payments carry a fee are folded away and NOT READ, and no other
+  gateway's rates are read. (Fetched from this container, the same address served the United States page instead.)
+- **Where it stands:** a money decision; the product's adapter is Razorpay's. **Ledger:** POST-B-195.
 
 ### D2. Sending email (invitations, statements, reminders)
 
@@ -182,16 +212,22 @@ There is nothing to apply for. The product prepares each return to the last clic
   authentication, service), at published rates; each business number gets 1,000 free service messages a month, and
   messages in the free window after a user replies to an ad are free. A business sold to in India is billed in rupees
   from 01-01-2026, and from 01-01-2027 Meta stops delivering an eligible customer's non-rupee account; the Indian
-  rupee rates change on 01-01-2027. The per-message rupee rates are in Meta's rate-card files, NOT READ, and a
-  Business Solution Provider's own fee is NOT READ.
+  rupee rates are revised on 01-01-2027 with no change for messages to India. The rupee rate card (READ, Meta's 'INR
+  list rates' file, labelled effective 01-01-2027 and saved by the owner on 16-12-2026) charges, per message to India,
+  Rs 0.8631 for marketing, Rs 0.115 for utility, Rs 0.115 for authentication, Rs 0.115 for service (after the free
+  1,000) and Rs 2.4971 for authentication-international, with volume tiers for utility and authentication; the file
+  says nothing of GST, and a Business Solution Provider's own fee is NOT READ.
 - **Time:** NOT READ. **Where it stands:** not started. **Ledger:** POST-C-183, POST-B-322, POST-C-026.
 
 ### D4. PAN verification and DigiLocker
 
-- **PAN verification (Protean):** the expected answer to an eligibility enquiry is "no" for a software provider (SEPT).
-  **Ledger:** POST-C-189.
+- **PAN verification (Protean) (READ, Protean's Online PAN Verification page saved by the owner on 16-12-2026):** open
+  only to listed entities (banks, NBFCs, insurers, mutual funds, depositories, GSTN, government agencies and the like,
+  and a company or government deductor filing TDS/TCS returns with more than 500 deductees a quarter); a software
+  provider is not one, so the product checks a PAN's form only. For an eligible entity: Rs 12,000 a year plus GST
+  (Rs 14,160), 750 free verifications a day, per-PAN charges above. POST-C-189 is closed.
 - **DigiLocker (as a Requester through API Setu):** a registration at API Setu (SEPT). **Ledger:** POST-C-188.
-- **Time / cost:** NOT READ for both.
+- **DigiLocker time / cost:** NOT READ.
 
 ### D5. The domain and the brand
 
@@ -207,8 +243,13 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ### D7. Hosting and the platform's own accounts
 
-- **The API server's paid plan (Render), the database plan (Supabase), the card for the gate in front of the platform
-  administration site (Cloudflare):** each is on the owner's money list. **Ledger:** POST-B-058, POST-B-347, POST-C-220.
+- **The database (READ, supabase.com/pricing, 16-12-2026, US dollars):** Free, $0, with projects paused after a week of
+  inactivity, 500 MB of database and 5 GB egress; Pro from $25 a month for the first project (additional from $10),
+  100,000 monthly active users, 8 GB disk a project, 250 GB egress, 100 GB file storage, daily backups kept 7 days and
+  $10 a month of compute credit, enough for one Micro instance; Team from $599 a month, with backups kept 14 days.
+- **The API server (Render):** render.com/pricing refuses this container; NOT READ.
+- **Cloudflare:** a card for the gate in front of the platform administration site.
+- **All three are money decisions on the owner's list.** **Ledger:** POST-B-058, POST-B-347, POST-C-220.
 
 ### D8. AI providers
 
@@ -230,6 +271,4 @@ There is nothing to apply for. The product prepares each return to the last clic
 ## E. What to read next, in order
 
 1. The ERI bank guarantee's amount and the undertaking's terms (B3), from the application itself or the Department.
-2. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
-3. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
-   which refuse or cannot be read from this container.
+2. The TRACES developer lead (C), which cannot be read from this container.
