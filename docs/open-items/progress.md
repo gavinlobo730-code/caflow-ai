@@ -26,6 +26,13 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 7 Dec | 451 | 3 | 0 | 80 | 35 | 29 |
 | 8 Dec | 427 | 24 | 0 | 84 | 25 | 21 |
 | 9 Dec | 426 | 1 | 0 | 82 | 7 | 8 |
+| 10 Dec | 423 | 4 | 0 | 82 | 5 | 0 |
+| 11 Dec | 423 | 0 | 0 | 80 | 3 | 5 |
+| 12 Dec | 422 | 1 | 0 | 63 | 0 | 17 |
+| 13 Dec | 416 | 6 | 0 | 62 | 0 | 1 |
+| 14 Dec | 331 | 16 | 0 | 52 | 2 | 0 |
+| 15 Dec | 285 | 38 | 0 | 66 | 14 | 2 |
+| 16 Dec | 285 | 12 | 0 | 69 | 4 | 1 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -41,3 +48,7 @@ How to read it.
 - 8 December's twentieth new finding, POST-A-693, was found and fixed the same afternoon: the platform administration site still called the permanent delete the server removed on 3 December.
 - 8 December's twenty-first and twenty-second new findings: POST-A-694 (a permanent delete leaves line items, payslips and files), found from the owner's question about what it removes, and POST-B-356, the owner's direction for the platform administration site.
 - 8 December's afternoon: POST-A-694 was fixed by migration 817 (a firm's permanent delete removes the rows that hang from its rows and its stored files), and POST-A-695 (the platform mail's cut-off subject) was found and fixed; the morning's clean-up of the demo firm is recorded on POST-A-691.
+
+- 10 to 16 December were written on the evening of 16 December 2026 (IST), from the README at the last change on main of each day, because the rows had not been kept day by day; the closed, added, found and fixed figures are the differences between the ids on the ledger at the end of one day and the next. 9 December's row was written before that day's last change, when the README read 427 and 78.
+- 14 December: the backlog fell by 85 and only 16 of them were closed (8) or set aside by the owner (8); the other 69 moved into the new documents group (`documents-to-receive.md`), the owner's instruction of that day, and are still open there. 15 December: 9 more moved into the documents group the same way.
+- 16 December: the twelve closed are research items (MCA, the ERI papers, GSTN's GSP route, NIC's e-invoice access, Protean's PAN verification, the Account Aggregator texts and the six-pages check); the four new findings are POST-A-733 to POST-A-736.
