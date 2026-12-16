@@ -39,7 +39,11 @@ question; the audit documents that used to answer it were deleted on 8 October
   silent cost is the failure that matters most. Breadth and speed come second to being believed, because being believed
   is what lets the breadth be sold.
 - **Filing is part of the goal, and it is the last stage of the build.** The best platform has to file as well as
-  prepare, and the product is not complete until real filing works. Until then the product **prepares** and the CA files
+  prepare, and the product is not complete until real filing works **wherever the government offers a route** (GST returns,
+  income-tax returns, the e-invoice IRN and the e-way bill; `docs/compliance/09-the-filing-access-table.md` is the list).
+  Where no route exists for any software (TDS and TCS statements, MCA forms, the EPFO ECR, ESIC, professional tax), the
+  product prepares the return to the last click (the upload file, its figures checked, the challan, the due date and fee,
+  the portal's own steps) and shows **no simulation of a filing that cannot happen** (the owner, 16-12-2026). Until then the product **prepares** and the CA files
   on the government portal and records it here. The filing walk-throughs are simulations: each shows how real filing will
   work, says on the screen that it is a simulation, and transmits nothing; finishing one may record the return as filed
   here, under its `SIM-NOT-FILED` reference (the owner, 7-12-2026), so no record can be taken for a real filing. When real filing arrives, nothing is ever auto-submitted: each return
@@ -2039,7 +2043,7 @@ earned, and the two legitimately differ.
 ## Not built yet — known, deliberate, and not to be quietly started
 
 Two capabilities the product is expected to grow into. Under the goal they are the LAST STAGE of the build: the
-product is not complete until real filing works. Both are recorded here so nobody re-derives them from scratch, and so
+product is not complete until real filing works wherever a route exists (`docs/compliance/09`). Both are recorded here so nobody re-derives them from scratch, and so
 nobody half-builds one as a side effect of another task. **Neither is started until the owner starts it by name**: both
 need registrations and commercial steps only the owner can take, and nothing in code can stand in for them. Until then
 the filing walk-throughs stay simulations.

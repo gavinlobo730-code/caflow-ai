@@ -39,20 +39,22 @@ under POST-C-214, with every correction in POST-A-733). It replaces nothing: `08
    professional tax. Form 16 and 16A never will have one. For these the honest promise is a prepared file and evidence,
    and the CA files on the portal.
 
-## Decisions for the owner (nothing below is done until the owner decides)
+## The owner's decisions (16-12-2026)
 
-1. **The 'File (demo)' buttons** on nine screens (GSTR-1, GSTR-3B, GSTR-9, two GST workspace places, the client tax
-   filing screen, the TDS returns screen and two MCA screens). For the no-route outputs (TDS, MCA) the word "File"
-   reads as a promise. Recommended: rename them **"Walk through the portal (demo)"** everywhere, and keep the
-   simulations, each saying what changes when real.
-2. **The walk-throughs for the no-route outputs** (TDS, PF ECR, ESI, MCA). Recommended: keep them as guides to the
-   portal's own steps, with the 41 corrections of POST-A-733 applied, rather than retire them.
-3. **CLAUDE.md's goal** says the product is not complete until real filing works, which cannot be true for the six
-   no-route outputs. Recommended: "until real filing works wherever a route exists, and every other return is
-   prepared to the point of upload".
-4. **Registrations** (the decision of 11-09-2026 not to pursue them stands until POST-B-247): the cheapest real step
-   is the free Third Party Software Utility Developer registration for the ITR software id (POST-C-179), which needs
-   the company and the product name settled first.
+1. **Where a route exists** (the e-invoice IRN, the e-way bill, GST returns, ITRs), the product is to file like other
+   software does once the route is obtained; until then the walk-through stays, its button renamed **"Walk through the
+   portal (demo)"**.
+2. **Where no route exists** (TDS and TCS statements, Form 141, MCA forms, the EPFO ECR, ESIC, professional tax), a
+   simulation of filing has no point and is **not shown**: the TDS, PF ECR, ESI and MCA walk-throughs and their
+   "File (demo)" buttons are retired. In their place the product **spoon-feeds** the CA: the return prepared to the last
+   click (the upload file where the portal takes one, its figures checked against what the portal will check, the
+   challan amount, the due date and any fee, the portal's own steps in order with where each figure goes), and a place
+   to record the acknowledgement back so the period locks.
+3. **CLAUDE.md's goal** now reads: not complete until real filing works wherever the government offers a route, and
+   every other return prepared to the last click.
+4. **No registration until the company is registered**, the software id included (POST-B-247, POST-C-179).
+
+The build follows the credits reset (POST-A-476).
 
 ## What this table does not settle
 
