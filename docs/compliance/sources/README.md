@@ -507,6 +507,14 @@ Saved by the owner from `gstn.org.in`, which refuses this container, on **16-12-
 | `gsp-ecosystem-5th-batch-page-2026-12-16.txt` | the GSP 5th Batch Empanelment tab: the batch is concluded (registration closed 25-07-2024; thirteen GSPs selected), the seven-step process, and direct API access to the GST System, the e-way bill system and the IRP for an empanelled GSP; no 6th batch announced (POST-C-178) |
 | `gsp-eligibility-batch-5.txt` | GSTN's eligibility criteria for batch 5: Rs 50 lakh average turnover over FY 2020-21 to 2022-23 (relaxed for an MSME), three years' audited accounts, the eleven-test technical demonstration, India-based backend, one lakh transactions a month, privacy policy, IT Act security, the affidavit on financial products and MPLS within 60 days (POST-C-178) |
 
+### `digilocker/` — API Setu's DigiLocker page (apisetu.gov.in)
+Fetched by Claude from the documents linked at `https://apisetu.gov.in/digilocker` on **16-12-2026** (IST); `SHA256SUMS-2026-12-16.txt` records both source PDFs.
+
+| File | What it is |
+|---|---|
+| `requester-terms-of-use-2025-06-02.txt` | DigiLocker's Terms of Use for Requester, updated 02-06-2025: consent-only access, no storing or caching outside the transaction unless a law requires it, a 24-hour breach report, no platform charges today (9), an annual CERT-In empanelled audit (15), no data stored or sent outside India without authorization (18) |
+| `partner-onboarding-sop-2024-06-05.txt` | DigiLocker's Partner Organisation Onboarding SOP of 05-06-2024: who may become an issuer or requester (3), the vetting, committee and CEO approval and technical onboarding (4), the registration guidelines (5) and the flow with Aadhaar-OTP entity verification of the CIN, GSTIN, PAN and Udyam number and the STQC audit report (6) |
+
 ## How to add to this directory
 
 Extract the PDF to text and commit the text, not the PDF: the text is what is greppable,

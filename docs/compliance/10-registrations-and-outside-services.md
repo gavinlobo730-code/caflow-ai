@@ -226,8 +226,32 @@ There is nothing to apply for. The product prepares each return to the last clic
   and a company or government deductor filing TDS/TCS returns with more than 500 deductees a quarter); a software
   provider is not one, so the product checks a PAN's form only. For an eligible entity: Rs 12,000 a year plus GST
   (Rs 14,160), 750 free verifications a day, per-PAN charges above. POST-C-189 is closed.
-- **DigiLocker (as a Requester through API Setu):** a registration at API Setu (SEPT). **Ledger:** POST-C-188.
-- **DigiLocker time / cost:** NOT READ.
+- **DigiLocker, as a Requester (READ, DigiLocker's Partner Organisation Onboarding SOP of 05-06-2024 and its Terms of
+  Use for Requester of 02-06-2025, both linked from API Setu's DigiLocker page and fetched by Claude on 16-12-2026):**
+  - **Who may apply:** an organisation registered in India (private and public companies, partnership and
+    proprietorship firms, societies and trusts are listed) with demonstrable experience of online services to Indian
+    citizens, a working website describing them, digital infrastructure in India, its own digital signature for API
+    calls and an official-domain email (SOP 3, 5). One condition, "an authorization from the appropriate governmental
+    regulatory bodies to issue and authenticate documents" (SOP 3(iv)), reads as an issuer's, and the SOP does not
+    say whether it binds a Requester: open, asked in Email 6.
+  - **Steps:** the authorised person registers on the partner portal through their own DigiLocker account; the
+    entity is verified by the nodal officer's Aadhaar OTP, with its CIN, GSTIN, PAN and Udyam number checked; the use
+    cases are submitted; a telephone call verifies the request; the business development manager and a committee
+    approve, and the CEO gives final approval; the Terms of Use are signed; technical integration follows, with a demo
+    flow and test data shown before going live (SOP 4 to 6). No temporary access for testing is given; an unverified
+    account is deleted three months after approval and an inactive one disabled after three months (SOP 5).
+  - **Cost:** "Currently, there are no platform charges applicable"; a future charge is announced in advance and is
+    prospective (Terms 9). The terms require an **annual compliance audit by a CERT-In empanelled auditor** (Terms 15),
+    and the SOP asks for an **STQC audit report** with the periodic usage reports, which are quarterly (SOP 4(vii),
+    6(viii)). The auditors' fees are not read and are a money decision.
+  - **Rules that shape the build:** a document is fetched only with the person's explicit, informed consent and a
+    stated purpose; no document is stored, cached or reproduced outside the transaction except where a law requires
+    it (Terms 4(d), 6(b)), and which law would let the product keep one is to be read when it is built; **data is
+    not stored or sent outside India without authorization** (Terms 18), so the call cannot run through the API in
+    Singapore and needs an Indian host (D6); a breach is reported to DigiLocker within 24 hours (Terms 4(e), 13);
+    DigiLocker's branding is kept (Terms 3).
+  - **Time:** NOT READ (neither document states one). **Where it stands:** waits on the company (the entity check
+    reads its CIN, GSTIN, PAN and Udyam number); built only after eligibility is answered. **Ledger:** POST-C-188.
 
 ### D5. The domain and the brand
 
@@ -239,6 +263,7 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 - **Unlocks:** calls from a fixed Indian address, which NIC's production access requires: at most four whitelisted Indian
   static IPs (READ, B4). Income-tax filing does not need one on any ERI document read (READ, POST-C-092).
+  DigiLocker's Requester terms keep data in India (READ, D4), so a DigiLocker call needs an Indian host too.
 - **Cost:** a money decision. **Ledger:** POST-B-062, POST-B-249.
 
 ### D7. Hosting and the platform's own accounts
