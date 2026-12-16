@@ -1,0 +1,20 @@
+NIC e-Way Bill System, API Developers Portal (docs.ewaybillgst.gov.in/apidocs): the "Pre-requisites" and "On-boarding Process" pages, TRANSCRIBED by Claude from the owner's browser screenshots of 16-12-2026 (IST), because the site refuses this container. No file checksum (screenshots). The site's footer says (c) 2018; the pages carry no date of their own.
+
+Pre-requisites (docs.ewaybillgst.gov.in/apidocs/pre-requisites.html)
+To use the API interface, the tax payer has to meet the following conditions:
+- The tax payer or transporter should have automated his invoice generation process.
+- Tax payer or transporter should generate or update at least around 10 thousand transactions per month per GSTIN on the e-way bill system.
+- The tax payer or transporter system should have SSL or TSL based domain name for interface.
+- The tax payer or transporter will be allowed to access the production environment by whitelisting maximum upto 3 Indian Static IP address.
+- The tax payer or transporter needs to modify his automated system for data exchange with EWB system as per the API.
+- The tax payer or transporter should have pre-production system for testing.
+- The tax payer or transporter needs to test his/her modified system on the EWB pre-production site with all types of activities/services.
+
+On-boarding Process (docs.ewaybillgst.gov.in/apidocs/on-boarding-process.html)
+- GSP/Taxpayers/Transporter who wish to use API interface, should get short-listed in the list provide by the GSTN.
+- GSP/Taxpayers/Transporter should send the request to ewaybill[dot]api[dot]helpdesk[at]gmail[dot]com for pre-production (sandbox) API access from their registered Email ID.
+- we will provide the credential for API's on pre-production testing, thorough testing will help the users to know the working of API's.
+- Once they have finished the testing of all Indian static API's in Pre-production environment, they have to fill their complete test results in the test Summary report and they have to complete all the formalities like IP white-listing, etc to move to Production by communicating with the Email ID ewaybill[dot]api[dot]helpdesk[at]gmail[dot]com
+- Once they get the Production access, after logging into the e-way bill system, the tax payer or transporter has to select the 'For API' option under 'Registration' menu to create their logins for API access.
+- If the Taxpayer or Transporter is having multiple place of business with same PAN number, then they can use same client-id and secret of their main business place but they have to create their own user name and password in ewaybill system .
+- Taxpayers/Transporters who wish to use the API's through GSP's have to select the 'For GSP' option under 'Registration' menu and select their GSP in the dropdown provided and create their own own user name and password.

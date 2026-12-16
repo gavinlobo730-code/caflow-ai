@@ -146,9 +146,18 @@ the time; the cost; what continues after it is granted; where it stands today; t
 
 ### B5. e-way bill: NIC's e-way bill system
 
-- **Unlocks:** generating e-way bills from the software. **Issued by:** NIC, with its own onboarding (SEPT).
-- **Company first / asks for / steps / time / cost:** as for B4, SEPT and not re-read.
-- **Where it stands:** not started. **Ledger:** POST-B-113, POST-B-116.
+- **Who may connect directly (READ, NIC's e-way bill developer portal):** a GSP, or a taxpayer or transporter that
+  generates or updates around 10,000 transactions a month per GSTIN; the pages name no ERP category, unlike the IRP
+  (B4). Others reach it through a GSP, choosing the GSP under 'For GSP' on the e-way bill portal.
+- **Steps (READ):** be short-listed by GSTN; ask NIC's e-way bill API helpdesk by email for sandbox credentials; test;
+  send the test summary report and complete IP whitelisting (at most 3 Indian static IPs); then create API logins under
+  'For API' on the e-way bill portal.
+- **For invoices:** the IRP's own API derives an e-way bill from an IRN (`sources/e-invoice/eway-bill-schema-to-api-mapping.txt`),
+  so an ERP connected to the IRP (B4) may not need the e-way bill system's own access for those; that is a reading of the
+  stored IRP documents to confirm before the build.
+- **Time / cost:** not published.
+- **Where it stands:** not started. **Source:** `sources/e-invoice/eway-bill-api-prerequisites-and-onboarding.txt`.
+  **Ledger:** POST-B-113, POST-B-116.
 
 ---
 
@@ -246,5 +255,5 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 1. The ERI bank guarantee's amount and the undertaking's terms (B3), from the application itself or the Department.
 2. The payment gateway's Indian pricing page, from the owner's browser in India (D1), and Meta's rupee rate card (D3).
-3. NIC's e-way bill API onboarding (B5), the TRACES developer lead (C) and Protean's PAN-verification terms (D4),
-   which refuse or cannot be read from this container.
+3. The TRACES developer lead (C) and Protean's PAN-verification terms (D4), which refuse or cannot be read from this
+   container.
