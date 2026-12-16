@@ -1,0 +1,10 @@
+The Companies (Accounts) Rules, 2014: Rule 12, "Filing of Financial Statements and Fees to be Paid Thereon".
+Source: MCA's e-book (www.mca.gov.in, Acts & Rules, Rules), saved by the owner as a 3-page image PDF on 16-12-2026 (IST); TRANSCRIBED by Claude from the page images (the amendment notes are summarised); SHA256SUMS-2026-12-16.txt records the PDF.
+
+12 Filing of Financial Statements and Fees to be Paid Thereon
+(1) [Every company shall file the financial statements with Registrar together with Form AOC-4 and the consolidated financial statements, if any, with form AOC-4 CFS.]
+[(1A) Every Non-Banking Financial Company (NBFC) that is required to comply with Indian Accounting Standards (Ind AS) shall file the financial statements with Registrar together with Form AOC-4 NBFC (Ind AS) and the consolidated financial statement, if any, with Form AOC-4 CFS NBFC (Ind AS).]
+[(1B) Every company covered under the provisions of sub-section (1) to section 135 shall furnish a report on Corporate Social Responsibility in Form CSR-2 to the Registrar for the preceding financial year (2020-2021) and onwards as an addendum to Form AOC-4 or AOC-4 XBRL or AOC-4 NBFC (Ind AS), as the case may be:] (provisos set separate CSR-2 dates for FY 2020-21 to FY 2023-24, the last "on or before 30th June, 2025")
+(2) The class of companies as may be notified by the Central Government from time to time, shall mandatorily file their financial statement in Extensible Business Reporting Language (XBRL) format and the Central Government may specify the manner of such filing under such notification for such class of companies.
+Explanation.- For the purposes of this sub-rule, the term "Extensible Business Reporting Language" means a standardised language for communication in electronic form to express, report or file financial information by companies under this rule.
+(3) The fees or additional fees referred to in sub-section (1) of section 137 and in the second proviso to the said sub-section and in sub-section (2) of the said section shall be as specified in the Companies (Registration Offices and Fees) Rules, 2014.
