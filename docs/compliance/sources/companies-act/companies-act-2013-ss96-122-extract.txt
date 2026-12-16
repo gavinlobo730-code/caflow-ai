@@ -1,0 +1,32 @@
+Companies Act 2013: section 96(1) with its three provisos, and section 122(1) to (4), extracted from the whole Act the owner uploaded on 14-12-2026 (IST) (the same PDF as companies-act-2013-ss92-137-139.txt; its SHA-256 is in SHA256SUMS-2026-12-16.txt beside that file). Text as printed by pdftotext, joined across the page break; page furniture and the footnotes of neighbouring sections removed.
+
+    96. Annual general meeting.—(1) Every company other than a One Person Company shall in each
+year hold in addition to any other meetings, a general meeting as its annual general meeting and shall specify
+the meeting as such in the notices calling it, and not more than fifteen months shall elapse between the date
+of one annual general meeting of a company and that of the next:
+    Provided that in case of the first annual general meeting, it shall be held within a period of nine months
+from the date of closing of the first financial year of the company and in any other case, within a period of
+six months, from the date of closing of the financial year:
+    Provided further that if a company holds its first annual general meeting as aforesaid, it shall not be
+necessary for the company to hold any annual general meeting in the year of its incorporation:
+   Provided also that the Registrar may, for any special reason, extend the time within which any annual
+general meeting, other than the first annual general meeting, shall be held, by a period not exceeding three
+months.
+
+    122. Applicability of this Chapter to One Person Company.—(1) The provisions of section 98 and
+sections 100 to 111 (both inclusive) shall not apply to a One Person Company.
+                                                               81
+    (2) The ordinary businesses as mentioned under clause (a) of sub-section (2) of section 102 which a
+company, other than a One Person Company, is required to transact at its annual general meeting, shall be
+transacted, in case of One Person Company, as provided in sub-section (3).
+    (3) For the purposes of section 114, any business which is required to be transacted at an annual general
+meeting or other general meeting of a company by means of an ordinary or special resolution, it shall be
+sufficient if, in case of One Person Company, the resolution is communicated by the member to the
+company and entered in the minutes-book required to be maintained under section 118 and signed and dated
+by the member and such date shall be deemed to be the date of the meeting for all the purposes under this
+Act.
+    (4) Notwithstanding anything in this Act, where there is only one director on the Board of Director of
+a One Person Company, any business which is required to be transacted at the meeting of the Board of
+Directors of a company, it shall be sufficient if, in case of such One Person Company, the resolution by
+such director is entered in the minutes-book required to be maintained under section 118 and signed and
+dated by such director and such date shall be deemed to be the date of the meeting of the Board of Directors
