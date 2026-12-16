@@ -272,7 +272,15 @@ There is nothing to apply for. The product prepares each return to the last clic
   inactivity, 500 MB of database and 5 GB egress; Pro from $25 a month for the first project (additional from $10),
   100,000 monthly active users, 8 GB disk a project, 250 GB egress, 100 GB file storage, daily backups kept 7 days and
   $10 a month of compute credit, enough for one Micro instance; Team from $599 a month, with backups kept 14 days.
-- **The API server (Render):** render.com/pricing refuses this container; NOT READ.
+- **The API server (READ, render.com/pricing saved by the owner as a PDF on 16-12-2026, SHA-256 86a658ba1c8eab8d…, US dollars;
+  the page refuses this container):** a workspace plan plus compute for each service, prorated to the second: Hobby $0,
+  Pro $25 a month, Scale $499 a month, Enterprise custom, each "+ compute"; a Pro or Scale workspace with no services
+  and no activity in a month is not charged for it. A web service's compute: Free ("limitations apply") $0 with 512 MB;
+  under one CPU $7 a month with 512 MB; one CPU $25 a month with 2 GB; two CPUs $85 a month with 4 GB. On Hobby: 5 GB of
+  bandwidth a month, then $0.15 a GB; 500 build minutes a month, then $5 per 1,000; logs kept 7 days; one seat; no
+  dedicated IPs. The saved comparison shows the Hobby column only, so which plan offers dedicated IPs, and which regions
+  are offered, are NOT READ; the page does not state the free plan's limits (the product's wake-up job exists because
+  today's free instance sleeps).
 - **Cloudflare:** a card for the gate in front of the platform administration site.
 - **All three are money decisions on the owner's list.** **Ledger:** POST-B-058, POST-B-347, POST-C-220.
 
