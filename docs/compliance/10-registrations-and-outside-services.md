@@ -243,8 +243,13 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ### D7. Hosting and the platform's own accounts
 
-- **The API server's paid plan (Render), the database plan (Supabase), the card for the gate in front of the platform
-  administration site (Cloudflare):** each is on the owner's money list. **Ledger:** POST-B-058, POST-B-347, POST-C-220.
+- **The database (READ, supabase.com/pricing, 16-12-2026, US dollars):** Free, $0, with projects paused after a week of
+  inactivity, 500 MB of database and 5 GB egress; Pro from $25 a month for the first project (additional from $10),
+  100,000 monthly active users, 8 GB disk a project, 250 GB egress, 100 GB file storage, daily backups kept 7 days and
+  $10 a month of compute credit, enough for one Micro instance; Team from $599 a month, with backups kept 14 days.
+- **The API server (Render):** render.com/pricing refuses this container; NOT READ.
+- **Cloudflare:** a card for the gate in front of the platform administration site.
+- **All three are money decisions on the owner's list.** **Ledger:** POST-B-058, POST-B-347, POST-C-220.
 
 ### D8. AI providers
 
