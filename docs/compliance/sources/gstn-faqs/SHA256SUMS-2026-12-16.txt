@@ -1,3 +1,4 @@
 # SHA-256 and size of each page this directory's new text was taken from (16-12-2026, IST)
 5aee01f7f148916d88a04ac860fdb928bc1e3ee86b5c288272ca2698501a825a      293091  gstr-1-manual.txt  (tutorial.gst.gov.in/userguide/returns/Creation_of_Outward_Supplies_Return_in_GSTR-1.htm, fetched by Claude on 16-12-2026)
 af6cfe197d4c1db9114d32e4e31437327efe55fe041f8a20d3af18306a271ab8      101151  gstr-3b-manual.txt  (tutorial.gst.gov.in/userguide/returns/Create_and_Submit_GSTR3B.htm, fetched by Claude on 16-12-2026)
+8143d7109c5504fcef3277aed101ed7ec13f6a8de714fe735913840e2bec3c99       38872  gstr-9-faqs.txt  (tutorial.gst.gov.in/userguide/returns/FAQs_gstr9.htm, fetched by Claude on 16-12-2026)
