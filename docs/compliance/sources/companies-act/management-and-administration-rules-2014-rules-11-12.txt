@@ -1,0 +1,25 @@
+The Companies (Management and Administration) Rules, 2014: Rule 11 "Annual Return" and Rule 12 "Filing of Annual Return with Registrar".
+Source: MCA's e-book (www.mca.gov.in, Acts & Rules, Rules, Chapter VII), saved by the owner as two one-page image PDFs on 16-12-2026 (IST); TRANSCRIBED by Claude from the page images (no text layer). SHA256SUMS-2026-12-16.txt records both PDFs.
+
+11 Annual Return
+1[(1) Every company shall file its annual return in Form No.MGT-7 except One Person Company (OPC) and Small Company. One Person Company and Small Company shall file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A.]
+(2) The annual return, filed by a listed company or a company having paid-up share capital of ten crore rupees or more or turnover of fifty crore rupees or more, shall be certified by a Company Secretary in practice and the certificate shall be in Form No. MGT.8.
+
+Amendment
+1. Substituted by the Companies (Management and Administration) Amendment Rules, 2021, in rule 11, for sub-rule (1),
+"(1) Every company shall prepare its annual return in Form No. MGT.7."
+the following sub-rule shall be substituted, namely
+"(1) Every company shall file its annual return in Form No.MGT-7 except One Person Company (OPC) and Small Company. One Person Company and Small Company shall file annual return from the financial year 2020-2021 onwards in Form No.MGT-7A."
+
+2[12. Filing of Annual Return with Registrar.-
+A copy of the annual return shall be filed with the Registrar with such fees as may be specified for this purpose.]
+
+Amendment
+1. Inserted by the Companies (Management and Administration) Amendment Rules, 2020. Dated 28.08.2020
+2. Substituted by the Companies (Management and Administration) Amendment Rules, 2021. Dated 05.03.2021
+Original Omitted Content:- 12 Extract of Annual Return
+(1) The extract of the annual return to be attached with the Board's Report shall be in Form No. MGT.9.
+1[Provided that a company shall not be required to attach the extract of the annual return with the Board's report in Form No. MGT.9, in case the web link of such annual return has been disclosed in the Board's report in accordance with sub-section (3) of section 92 of the Companies Act, 2013]
+(2) A copy of the annual return shall be filed with the Registrar with such fee as may be specified for the purpose.
+Amendment
+1. Inserted by the Companies (Management and Administration) Amendment Rules, 2020. Dated 28.08.2020
