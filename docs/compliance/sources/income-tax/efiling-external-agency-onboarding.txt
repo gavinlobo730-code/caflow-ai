@@ -1,0 +1,12 @@
+e-filing portal help page: "Register for e-Filing (External Agency) User Manual", section 3.2 "Onboarding on e-Filing portal" only.
+Source: https://www.incometax.gov.in/iec/foportal/help/register-for-efiling-external-agency, fetched by Claude on 16-12-2026 (IST); text extracted from the page's HTML and joined where the page breaks a sentence across elements. The External Agency category is for Central and State Government departments, approved undertaking agencies and RBI-approved banks (the portal's own menu).
+
+3.2 Onboarding on e-Filing portal
+In order to successfully complete registration on the e-Filing portal, you will have seek approval from the competent authority in Income Tax Department by sharing necessary details.
+Step 1:
+Share details of your IP addresses with efilingwebmanager@incometax.gov.in with the subject: External Agency- UAT Source IP details for testing .
+Step 2:
+You will be registered temporarily on a testing portal. You will be provided the associated API Gateway authentication credentials, along with the URL, technical details, Test Scenarios, Test Data and Test Report Template.
+Step 3 : You will have to share the final UAT test report for seeking approval from the competent authority in Income Tax Department at efilingwebmanager@incometax.gov.in with email subject: External Agency- UAT test report for ITD approval .
+Step 4:
+Only after approval by the competent authority in Income Tax Department, API Gateway authentication credentials of the e-Filing portal will be shared with you.
