@@ -515,6 +515,13 @@ Fetched by Claude from the documents linked at `https://apisetu.gov.in/digilocke
 | `requester-terms-of-use-2025-06-02.txt` | DigiLocker's Terms of Use for Requester, updated 02-06-2025: consent-only access, no storing or caching outside the transaction unless a law requires it, a 24-hour breach report, no platform charges today (9), an annual CERT-In empanelled audit (15), no data stored or sent outside India without authorization (18) |
 | `partner-onboarding-sop-2024-06-05.txt` | DigiLocker's Partner Organisation Onboarding SOP of 05-06-2024: who may become an issuer or requester (3), the vetting, committee and CEO approval and technical onboarding (4), the registration guidelines (5) and the flow with Aadhaar-OTP entity verification of the CIN, GSTIN, PAN and Udyam number and the STQC audit report (6) |
 
+### `rbi-account-aggregator/` — Reserve Bank of India
+Fetched by Claude from `www.rbi.org.in` on **16-12-2026** (IST); `SHA256SUMS-2026-12-16.txt` records the page.
+
+| File | What it is |
+|---|---|
+| `nbfc-aa-directions-2025.txt` | the Reserve Bank of India (Non-Banking Financial Companies - Account Aggregator) Directions, 2025 (RBI/DoR/2025-26/368, 28-11-2025): definitions including the Financial Information User (8(12)) and the financial sector regulators (8(10)), registration, duties, the consent artefact (15 to 21), use of information (27, 28), joining as an FIU and an FIP (29), data security, and the repeal of the earlier directions (61) |
+
 ## How to add to this directory
 
 Extract the PDF to text and commit the text, not the PDF: the text is what is greppable,
