@@ -285,6 +285,12 @@ question 5 asks it):
 - **Production access granted by whitelisting a maximum of 4 Indian static IPs.**
 - The ERI shares its **DSC public key** with ITD for signature validation.
 
+> **Read on 16-12-2026 (IST):** neither the ERI registration page nor the ERI API
+> Specification v1.1 (17-11-2021, the latest the portal publishes) mentions static IPs
+> or a UAT; the External Agency page now asks only for "details of your IP addresses",
+> with no number. Nothing above is an ERI gate (POST-C-092, closed). The DSC-signature
+> step is in the ERI Login API itself.
+
 > The four-static-IP whitelist **is** independently sourced for NIC **e-invoice
 > production** (`07` §3.2), so the consideration below stands for that route
 > whatever the ERI answer is.
