@@ -46,6 +46,12 @@ URL exists. No batch 6 was found. Batch 5's financial-year window dates it to
 ~2023-24. Treat "become a GSP" as requiring a direct enquiry to GSTN, not as a
 documented open process.
 
+> **Read on 16-12-2026 (IST)** from GSTN's own pages (docs/compliance/sources/gstn-partner): the
+> ₹50 lakh batch-5 criterion is confirmed (relaxed for an MSME), with three years' audited accounts,
+> India-based backend, one lakh transactions a month, a published privacy policy and IT Act
+> security; ISO 27001 is not asked. Batch 5 closed on 25-07-2024 with thirteen selected and no
+> batch 6 is announced, so applications are not open (POST-C-178, closed).
+
 **The ASP route needs no empanelment at all** — you contract with a GSP and ride
 their licence. `[S]` Many vendors are both: ClearTax, IRIS, Cygnet and Masters
 India each hold a GSP licence and sell an ASP product on top of it. Note that

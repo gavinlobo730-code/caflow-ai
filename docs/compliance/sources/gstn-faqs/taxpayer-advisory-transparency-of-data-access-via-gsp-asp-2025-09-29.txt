@@ -1,0 +1,37 @@
+GSTN: "Taxpayer Advisory on Transparency of Data Access via GSP/ASP", dated Sep 29, 2025, fetched by Claude on 16-12-2026 (IST) from tutorial.gst.gov.in/downloads/news/taxpayer_advisory_on_transparency_of_data_access_via_gsp_api.pdf. Text as printed by pdftotext (the two screenshots it carries are not reproduced).
+
+     Taxpayer Advisory on Transparency of Data Access via
+                          GSP/ASP
+GST Suvidha Providers (GSP), along with their Application Suvidha Providers (ASP),
+serve the taxpayer compliance and other business scenarios by integrating with the
+core GST System using the APIs. The ASPs are able to fetch the taxpayer details from
+the GST System, and process / store this data, if the concerned taxpayer provides them
+with OTP based consent.
+The GST System is now being enhanced to provide transparency by providing the
+taxpayers visibility into the list of ASPs that have their consent to fetch their data from
+the GST System, and be able to revoke any of the existing consents.
+This advisory illustrates the steps to access this aforementioned capability.
+   1. Taxpayer would be required to the GST Common Portal (gst.gov.in) by using
+      their user ID and password
+   2. After successful login, click on your name on the top right corner – this will
+      open    four    options.     Click   on  first   option    –    My    Profile.
+   3. This will open the My Profile with multiple options displayed on the left side –
+      click on “Manage API Access” option as shown in the below figure.
+Sep 29, 2025
+   4. An ASP shall be able to request for consent only you have already enabled the
+      API access by selecting “YES” option and the duration for which the access be
+      allowed as illustrated in the following figure.
+   5. If the API access was already enabled previously, you would be able to view the
+      ASP(s) that currently have your OTP based consent for fetching your data from
+      the GST System using the APIs. Click on “View Logs” to navigate to the listing
+      screen        and        then       click      on       “Active        Tokens”
+   6. You may choose to revoke the active consent by clicking on “Revoke” option.
+      The concerned ASP shall not be able to fetch your data from the GST System
+      unless OTP based consent is provided afresh.
+   7. The “View Logs” section shall have list of all access attempts made by ASP and
+      the status of such attempts.
+A detailed user manual shall also be available under tutorials section of the GST
+Common Portal.
+The exact dates, when the above functionalities will become available, shall be
+published vide respective advisories.
+Sep 29, 2025

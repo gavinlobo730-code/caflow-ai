@@ -1,0 +1,84 @@
+GSTN's own site, gstn.org.in/gsp-ecosystem: the "GSP 5th Batch Empanelment" tab (result of the selection and the empanelment process), as saved by the owner with the browser's Save as PDF on 16-12-2026 (IST). Text as printed by pdftotext; the site's menus and footer are kept as printed. SHA256SUMS-2026-12-16.txt records the PDF.
+
+GST Suvidha
+Provider (GSP)
+Background       
+Concept          
+                      Result of Selection of 5th Batch of GSPs
+Design &
+                    The selection process for applicants of GST Suvidha Providers (GSPs) in the 5th Batch has been
+Implementation       concluded. GSTN has on-boarded these GSPs based on a selection process that evaluated their
+Framework            financial strength and IT capability to deliver essential services to taxpayers for becoming GST compliant
+                     under the new GST regime.
+Empanelled GSP   
+                     The list of successfully qualified GSPs from the 5th Batch is provided below.
+GSP 5th Batch        S. No.         Company Name                                                              Result
+Empanelment
+                      1.             BLOWBITS SOLUTIONS LLP                                                    Selected
+                      2.             CANARA BANK                                                               Selected
+                      3.             FELIX ADVISORY PRIVATE LIMITED                                            Selected
+                      4.             Finagg Technologies Private Limited                                       Selected
+                      5.             Incresol Software Services Private Limited                                Selected
+                      6.             K D K SOFTWARES INDIA PRIVATE LIMITED                                     Selected
+                      7.             Kat Compliance Karma Private Limited                                      Selected
+                      8.             NUTEC INFOTECH PVT LTD                                                    Selected
+                      9.             SD WoT                                                                    Selected
+                      10.            SKORYDOV SYSTEMS PVT LTD                                                  Selected
+                      11.            Solsynch Technologies Private Limited                                     Selected
+                      12.            Valor Innovations Private Limited                                         Selected
+                      13.            Microvista Technologies Pvt Ltd                                           Selected
+                     Further instructions regarding access to the GST System will be communicated via email to the selected
+                     GSPs. GSTN thanks all participants for their keen interest.
+                      Empanelment Process: 5th GSP Batch
+                     The 5th Batch of GSPs shall be onboarded as per following steps.
+                     1- Pre-Qualification Criteria: The interested applicants for GSP 5th Batch must ensure that they meet
+                     the minimum pre-qualification criteria stipulated by GSTN. These criteria typically include factors such as
+                     financial stability & technical capability.
+    Pre-Qualification Criteria
+  2- Filling Registration Form: Registration for the prospective applicants for GSP Batch-5 will be
+  available on the GSTN website till 25-July-2024. The applicant will be required to complete and submit a
+  registration form provided through the registration link. A registration number shall be allocated upon
+  submission of registration form.
+  3- Submission of Physical Supporting Documents: In addition to the online registration form,
+  applicants are required to submit physical supporting documents to the GSTN office latest by 31-July-
+  2024, either by-hand or by courier, to complete the application process. Any submission happening after
+  the aforesaid deadline shall not be considered for the evaluation. The specific required documents are
+  given in the pre-qualification criteria.
+  The document submission has to be made in a sealed envelope with following details superscribed:
+  APPLICATION FOR GSP 5th BATCH
+  Name of the Applicant:
+  Registration Number obtained upon submission of the online registration form:
+  GSTN Office Address:
+  Mr. Sachin Gupta
+  Goods and Services Tax Network (GSTN),
+  4th Floor, Tower B, East Wing, World Mark - 1
+  Aero City, New Delhi – 110037
+  4- PQ Evaluation: GSTN will scrutinise the financial criteria documents of the applicants based on the
+  pre-qualification criteria published. The financial balance sheets and document verification of the
+  shortlisted applicants shall be carried out internally and those who meet the criteria shall be called for
+  technical evaluation.
+  Note: Please note that the Firm / Organization / Company, who do not qualify in the pre-qualification
+  criteria, shall not be considered for technical evaluation. Only Firm / Organization / Company which
+  qualifies the pre-qualification criteria will be communicated and invited for Technical Demonstration.
+  5- Technical Demonstration: The technical demonstrations and evaluations of the qualified applicants
+  shall be scheduled by GSTN. A panel of members of GSTN shall evaluate the technical capability of
+  applicants based on criteria and marks that are already published.
+  6- Declaration of Result: GSTN shall publish and declare the results of the selected GSPs on GSTN
+  website, on completion of the evaluation.
+  7- Signing of the GSP Legal Agreement: Legal agreements will be signed between GSTN and all the
+  applicants who are found to have qualified as GSPs.
+  After the legal agreements have been signed, the empanelled GSPs will be integrated with the GST
+  System and also be provided direct API access to GST System, e-Way bill system and the e-invoice
+  system (IRP).
+          (A Government Enterprise)
+     Office Address
+     Worldmark 1, Aerocity, Indira Gandhi International Airport,
+     New Delhi - 110037, India
+Careers                               Website Policies                      Helpful Information                Connect With Us
+GSTN Opening                          Website Policies                      Sitemap                                   
+                                      Terms and Condition                   Online Payment
+                                                                            Feedback
+                                                                            Contact Us
+                                                                            Help
+                                             National Portal
+Copyright ©2020, GSTN All rights reserved.

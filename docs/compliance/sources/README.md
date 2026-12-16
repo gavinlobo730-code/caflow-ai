@@ -445,6 +445,7 @@ the GSTR-3B walk-through's IMS step cites it by question (POST-A-598).
 | `gstr-1-manual.txt` | the portal's GSTR-1 manual: Prepare Online or Prepare Offline (JSON), Generate Summary, Proceed to File/Summary, File Statement, the declaration and the authorised signatory, FILE WITH DSC or FILE WITH EVC (an OTP to the signatory's email and mobile), the ARN displayed, and a notice by email and SMS to the authorised signatory on filing |
 | `gstr-3b-manual.txt` | the portal's GSTR-3B manual. It still says the values auto-populated from GSTR-1/1A can be edited; advisory 606 below made them non-editable from the July 2025 tax period, and the advisory governs |
 | `gstr-9-faqs.txt` | the portal's GSTR-9 FAQs: GSTR-9 cannot be filed until every GSTR-1/IFF and GSTR-3B of the year is filed (FAQs 9 and 16), cannot be filed without paying any late fee (36), cannot be revised once filed (46), and further tax is paid after filing through DRC-03 from the cash ledger (37). Its FAQ 3 still describes a CA or Cost Accountant audit for GSTR-9C, which Rule 80(3) no longer requires |
+| `taxpayer-advisory-transparency-of-data-access-via-gsp-asp-2025-09-29.txt` | GSTN's advisory of 29-09-2025: an ASP fetches a taxpayer's data through a GSP only on OTP consent, after the taxpayer sets API access to Yes for a duration under My Profile, Manage API Access; active tokens can be viewed and revoked, and access attempts are logged (POST-C-187) |
 
 ### `gstn-advisories/` — the GST portal's News and Updates
 Fetched by Claude on **14-12-2026** (IST) from `www.gst.gov.in`'s own feed (`/fomessage/newsupdates/<number>`, the address its News and Updates page reads), which answers an automated reader where the page itself is drawn in the browser. One file per advisory, named by its number, subject and date. `SHA256SUMS-2026-12-14.txt` records each advisory as served. The feed held 244 advisories numbered 450 to 693 (June 2023 to December 2026); these nine are the ones a ledger item waits on.
@@ -491,6 +492,14 @@ change, named by the day it took effect. Each notice names the one before it, so
 chain is unbroken. `domain/income_tax/msmed_interest.BANK_RATE_HISTORY` is read from
 them (POST-A-596). Add the next notice after each Monetary Policy Committee meeting that
 changes the rate, then move `BANK_RATE_CHECKED_ON`.
+
+### `gstn-partner/` — GSTN's own site (gstn.org.in)
+Saved by the owner from `gstn.org.in`, which refuses this container, on **16-12-2026** (IST); `SHA256SUMS-2026-12-16.txt` records both files.
+
+| File | What it is |
+|---|---|
+| `gsp-ecosystem-5th-batch-page-2026-12-16.txt` | the GSP 5th Batch Empanelment tab: the batch is concluded (registration closed 25-07-2024; thirteen GSPs selected), the seven-step process, and direct API access to the GST System, the e-way bill system and the IRP for an empanelled GSP; no 6th batch announced (POST-C-178) |
+| `gsp-eligibility-batch-5.txt` | GSTN's eligibility criteria for batch 5: Rs 50 lakh average turnover over FY 2020-21 to 2022-23 (relaxed for an MSME), three years' audited accounts, the eleven-test technical demonstration, India-based backend, one lakh transactions a month, privacy policy, IT Act security, the affidavit on financial products and MPLS within 60 days (POST-C-178) |
 
 ## How to add to this directory
 
