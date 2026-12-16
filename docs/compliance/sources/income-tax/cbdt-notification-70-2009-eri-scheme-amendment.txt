@@ -1,0 +1,29 @@
+CBDT Notification No. 70/2009 dated 22-09-2009: amendment of the Electronic Furnishing of Return of Income Scheme 2007 (para 5 substituted with effect from 27-07-2007), as printed by incometaxindia.gov.in and downloaded by the owner on 16-12-2026 (IST). Text as printed by pdftotext. It is the only notification after 2007 that the Department's notifications search returned for 'e-Return Intermediary' on 16-12-2026. SHA256SUMS-2026-12-16.txt records the PDF.
+
+                Income Tax Department
+                Ministry of Finance, Government of India
+                     AMENDMENT IN ELECTRONIC FURNISHING OF RETURN OF INCOME SCHEME, 2007
+                                                       NOTIFICATION NO. 70/2009, DATED 22-9-2009
+In exercise of the powers conferred by sub-section (1B) of section 139 of the Income-tax Act, 1961 (43 of 1961), the Central Board of Direct Taxes hereby
+makes the following amendment in the notification of the Government of India, in the Ministry of Finance (Department of Revenue), vide S.O. 1281(E) dated
+the 27th July, 2007, published in the Gazette of India, Extraordinary, Part II, Section 3, Sub-section(ii), with effect from 27th July, 2007 (i.e. the date on which
+the Scheme came into force).
+2.     In the said notification for para 5, the following para shall be substituted, namely :-
+"5.         Qualifications of an e-Return Intermediary.– (1) An e-Return Intermediary shall have the following qualifications, namely:-
+              (a)    it must be a public sector company as defined in clause (36A) of section 2 of the Act or any other company in which public are substantially
+                    interested within the meaning of clause (18) of section 2 of the Act and any subsidiary of those companies; or
+              (b)   A company incorporated in India, including a bank, having a net worth of rupees one crore or more; or
+              (c)   a firm of Chartered Accountants or Company Secretaries or Advocates, if it has been allotted a permanent account number; or
+              (d)   a Chartered Accountants or Company Secretaries or Advocates or Tax Return Preparers, if he has been allotted a permanent account number;
+                    or
+              (e)   a Drawing or Disbursing Officer (DDO) of a Government Department.
+(2)          The e-intermediary shall have at least class II digital signature certificate from any of the Certifying authorities authorized to issue such certificates
+            by the Controller of Certifying authorities appointed under Section 17 of the Information Technology Act, 2002 (21 of 2000).
+(3)         The e-intermediary shall have in place security procedure to the satisfaction of e-Return Administrator to ensure that confidentiality of the assessees’
+information is properly secured.
+(4)         The e-intermediary shall have necessary archival, retrieval and, security policy for the e-Returns which will be filed through him, as decided by e-
+Return Administrator from time to time.
+(5)           The e-intermediary or its Principal Officer must not have been convicted for any professional misconduct, fraud, embezzlement or any criminal
+offence."
+                                                                                                                                            [F.No.133/55/2008-TPL]
+                                                      Downloaded/Printed from www.incometaxindia.gov.in                                                    Page 1 of 1

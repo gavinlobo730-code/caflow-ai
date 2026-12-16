@@ -5,3 +5,4 @@
 265d7ba210bb9f2a3caa12dbe5725eea09068f4e98c33a2329846c6952e0f5e2      116550  efiling-tds-compliance-faqs.txt  (www.incometax.gov.in/iec/foportal/help/all-topics/e-filing-services/tds-compliance, fetched by Claude)
 0a3675ff30bd22f36d639cf370a382e6cf387aaaae2bd867f53755c2ddef95ae  324601 bytes  efiling-eri-api-specification-v1.1.txt  (ERI API Specification v1.1 PDF, fetched by Claude from www.incometax.gov.in on 16-12-2026 IST)
 74936b6ddd89f9b0833176919a3144f78b0a9955cb9275a667211462d57a4e97  497126  cbdt-notification-210-2007-eri-scheme.txt  (owner-downloaded PDF of Notification 210/2007 from incometaxindia.gov.in, 16-12-2026 IST)
+80e9699d1d7e09848c81f5e706146ef97e6fd483f8bc9fe4c73537aac7394b34  190735  cbdt-notification-70-2009-eri-scheme-amendment.txt  (owner-downloaded PDF of Notification 70/2009 from incometaxindia.gov.in, 16-12-2026 IST)
