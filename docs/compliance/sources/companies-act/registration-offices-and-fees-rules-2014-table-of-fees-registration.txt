@@ -1,0 +1,14 @@
+The Companies (Registration Offices and Fees) Rules, 2014: Annexure, Table of Fees, I.A(I), the Registrar's fee for registering a company having a share capital.
+Source: the same 16-page image PDF "12. Fees" the owner saved from MCA's e-book on 16-12-2026 (IST), whose checksum SHA256SUMS-2026-12-16.txt records against registration-offices-and-fees-rules-2014-rule-12-extract.txt; TRANSCRIBED by Claude from the page images (pages 1 and 2), these rows only. "---" is printed in the table where no fee is shown.
+
+A. Table of Fees to be Paid to the Registrar
+1[(I) In respect of a company having a share capital: | Other than OPCs and Small Companies | * OPC and Small Companies
+1. (a) For registration of OPC and small companies whose nominal share capital is less than or equal to Rs. 10,00,000. | --- | ---
+(b) For registration of OPC and small companies whose nominal share capital exceeds Rs. 10,00,000, the fee of Rs 2000 with the following additional fees regulated according to the amount of nominal capital: For every Rs 10,000 of nominal share capital or part of Rs 10,000 after the first Rs 10,00,000 and upto Rs 50,00,000 | --- | 200
+2.(a) For registration of a company (other than OPC and small companies) whose nominal share capital is less than or equal to Rs. 10,00,000 at the time of incorporation. | --- | ---
+(b) For registration of a company (other than OPC and small companies) whose nominal share capital exceeds Rs. 10,00,000, the fee of Rs 36,000 with the following additional fees regulated according to the amount of nominal capital: | --- | ---
+(i) for every Rs. 10,000 of nominal share capital or part of Rs 10,000 after the first Rs. 10,00,000 upto Rs. 50,00,000 | 300 | ---
+(ii) for every Rs. 10,000 of nominal share capital or part of Rs. 10,000 after the first Rs. 50,00,000 upto Rs. one crore | 100 | ---
+(iii) for every Rs. 10,000 of nominal share capital or part of Rs. 10,000 after the first Rs. 1 crore. Provided further that where the additional fees, regulated according to the amount of the nominal capital of a company, exceeds a sum of rupees two crore and fifty lakh, the total amount of additional fees payable for the registration of such company shall not, in any case, exceed rupees two crore and fifty lakhs. | 75 | ---
+3. For filing a notice of any increase in the nominal share capital of a company, the difference between the fees payable on the increased share capital on the date of filing the notice for the registration of a company and the fees payable on existing authorized capital, at the rates prevailing on the date of filing the notice.
+(Rows further down the table, and the e-book's amendment notes for footnote 1, are not transcribed here.)

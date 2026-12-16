@@ -28,8 +28,16 @@ the time; the cost; what continues after it is granted; where it stands today; t
   registration, a GSP or ASP contract, NIC production credentials, the payment gateway, a sending domain.
 - **Issued by:** the Registrar of Companies (incorporation), then the Income Tax Department (the company's PAN and TAN)
   and GST (the company's own GSTIN, if it must register).
-- **Asks for / steps / time / cost:** NOT READ. The name is screened (POST-C-225: UniFirmX, pending the owner's father's
-  agreement); the MCA name check and the trademark filing are the owner's.
+- **The Registrar's registration fee (READ, the Table of Fees under the Companies (Registration Offices and Fees)
+  Rules 2014, I.A(I)):** none for a company with a nominal share capital of Rs 10 lakh or less, whether or not it is
+  a One Person or small company. Above Rs 10 lakh, a small company or OPC pays Rs 2,000 plus Rs 200 for every Rs 10,000
+  up to Rs 50 lakh, and any other company Rs 36,000 plus Rs 300, Rs 100 or Rs 75 for every Rs 10,000 in the bands up to
+  Rs 50 lakh, Rs 1 crore and above, the additional fees capped at Rs 2.5 crore.
+- **Asks for / steps / time:** NOT READ; the state's stamp duty, the directors' DSCs and DINs and the name reservation
+  are NOT READ. The name is screened (POST-C-225: UniFirmX, pending the owner's father's agreement); the MCA name check
+  and the trademark filing are the owner's.
+- **Note for the ERI route (B3):** a company qualifies as an ERI only with a net worth of Rs 1 crore or more, a figure
+  set by its capital and reserves, not by this fee.
 - **Where it stands:** not started. **Source:** the owner's decisions of 16-12-2026. **Ledger:** POST-C-225, POST-B-053.
 
 ---
