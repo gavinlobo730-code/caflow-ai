@@ -218,10 +218,13 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 ### D4. PAN verification and DigiLocker
 
-- **PAN verification (Protean):** the expected answer to an eligibility enquiry is "no" for a software provider (SEPT).
-  **Ledger:** POST-C-189.
+- **PAN verification (Protean) (READ, Protean's Online PAN Verification page saved by the owner on 16-12-2026):** open
+  only to listed entities (banks, NBFCs, insurers, mutual funds, depositories, GSTN, government agencies and the like,
+  and a company or government deductor filing TDS/TCS returns with more than 500 deductees a quarter); a software
+  provider is not one, so the product checks a PAN's form only. For an eligible entity: Rs 12,000 a year plus GST
+  (Rs 14,160), 750 free verifications a day, per-PAN charges above. POST-C-189 is closed.
 - **DigiLocker (as a Requester through API Setu):** a registration at API Setu (SEPT). **Ledger:** POST-C-188.
-- **Time / cost:** NOT READ for both.
+- **DigiLocker time / cost:** NOT READ.
 
 ### D5. The domain and the brand
 
@@ -261,5 +264,4 @@ There is nothing to apply for. The product prepares each return to the last clic
 
 1. The ERI bank guarantee's amount and the undertaking's terms (B3), from the application itself or the Department.
 2. Meta's rupee rate card for WhatsApp (D3).
-3. The TRACES developer lead (C) and Protean's PAN-verification terms (D4), which refuse or cannot be read from this
-   container.
+3. The TRACES developer lead (C), which cannot be read from this container.
