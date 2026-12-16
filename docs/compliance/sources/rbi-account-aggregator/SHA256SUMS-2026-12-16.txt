@@ -1,0 +1,1 @@
+70487a6030f97c90459cc5cde267e670bc14590b0d8d7c16f96e7ebc6934c5b2  169337  nbfc-aa-directions-2025.txt  (RBI master-direction page HTML, fetched by Claude from www.rbi.org.in on 16-12-2026; the text file is its reduction)

@@ -614,6 +614,21 @@ along with `en.wikipedia.org` on the control, so it remains a blanket block
 rather than anything about these hosts. What follows is `[S]`, from search
 snippets of the publisher's own pages, and the page itself has never been read.
 
+> **Read on 16-12-2026: the codes are now `[P]`, with one correction.** ReBIT's
+> purpose page (`api.rebit.org.in/purpose`) and Sahamati's purpose-codes page were
+> opened. Both list the same five codes and no sixth: 101 Wealth management service
+> and 102 Customer spending patterns, budget or other reportings (category 01,
+> Personal Finance), 103 Aggregated statement (02, Financial Reporting), 104 Explicit
+> consent for monitoring of the accounts and 105 Explicit one-time consent for the
+> accounts (03, Account Query and Monitoring). **Neither page names a licensee
+> class**: the "who it is for" column below came from search snippets and is on
+> neither page, so that column stays `[S]`. The conclusion does not rest on it: no
+> description covers keeping another person's books, and the Directions define a
+> Financial Information User as "an entity registered with and regulated by any
+> financial sector regulator" (paragraph 8(12), read in full on the same day,
+> `docs/compliance/sources/rbi-account-aggregator/`), the regulators being RBI,
+> SEBI, IRDAI, PFRDA and the Department of Revenue (paragraph 8(10)).
+
 #### The taxonomy
 
 | code | name | who it is for | what it is for |
@@ -867,6 +882,18 @@ blog's industry estimate, an order of magnitude, not a quote.
 Model **per-client-per-month**, not per-fetch: a PERIODIC consent for monthly
 bookkeeping is roughly 12–45 fetches per client per year.
 
+> **Superseded on 01-12-2026 (read on 16-12-2026, Sahamati's Schedule of Fees and its
+> press note of 03-12-2026):** a published fee matrix now applies to every successful
+> data fetch, per account, under the Unified Reconciliation and Commercial Agreement.
+> The FIU pays all three parts (the AA's utility fee, the FIP fee and an ecosystem
+> management fee), in rupees before GST: for deposit accounts, a 13-month fetch costs
+> Rs 8.640 to Rs 9.600, a 1-month fetch Rs 0.963 to Rs 1.010, a 1-day or profile-only
+> fetch Rs 0.20; volume tiers from 1 million packets a month discount the AA's part;
+> an FIU may not pass a direct charge to the customer; an AA's value-added services
+> are priced apart. The "no published rate cards" line above is therefore out of date,
+> and the first-year estimate stays one blog's guess. The note counts 16 AAs, 177 FIPs
+> and 1,212 FIUs as of 30-10-2026.
+
 ⚠️ Several of the biggest TSPs **also own an AA** (Setu/Agya, Perfios/Anumati).
 Buying both from one vendor is convenient and costs you leverage on FIP coverage.
 
@@ -881,8 +908,8 @@ come first:
 | 1b | ~~Read the actual taxonomy~~ — **DONE, §2b.** Codes 101–105 recovered with their licensee classes; none covers an agent keeping another's books, so §2's answer is settled rather than inferred. ~~Still to do: send the enquiry drafted in §2a~~ — **NOT being sent, owner decision 2026-09-06 (§7).** Nothing is outstanding on this row. Hosts re-tested 2026-09-06 and still blocked, so the taxonomy stays `[S]` | ~~#130~~ **closed** |
 | 2a | ~~Coverage for the client types a CA actually serves~~ — **measured, §3a.** Composition is the worst case; no percentage is honest at n=7 | ~~#103~~ **done** |
 | 2b | **Sahamati's per-bank per-account-type matrix and the FIP↔AA matrix** — blocked with everything else, so the AA counts and the per-account-type coverage remain `[S]` | **#130** (browser step) |
-| 3 | **The FIU eligibility position, with a legal opinion**, and the full text of the NBFC-AA Directions 2025 | **#104** (gate 1) |
-| 4 | Whether the reciprocity duty binds an FIU holding no financial information | **#104** (gate 1) |
+| 3 | **The FIU eligibility position, with a legal opinion**, and the full text of the NBFC-AA Directions 2025 (**the text is read and committed, 16-12-2026**; the opinion is not) | **#104** (gate 1) |
+| 4 | Whether the reciprocity duty binds an FIU holding no financial information (**read 16-12-2026: the Directions' paragraph 29 binds an RBI-regulated entity that joins as an FIU to join as an FIP "if they hold the specified financial information and fall under the definition of Financial Information Provider"**) | **#104** (gate 1) |
 | 5 | The complete FI-type enumeration | **Moot** — it belongs to a partner's integration, and §7 closes that line. Neither §6's shape nor anything built needs it |
 
 Note the swap: items 1 and 2 were listed last in the first pass and are now
