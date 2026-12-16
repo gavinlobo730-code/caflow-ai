@@ -1,0 +1,31 @@
+The Companies (Appointment and Qualification of Directors) Rules, 2014: Rule 12A "Directors KYC and updation thereof".
+Source: MCA's e-book (www.mca.gov.in, Acts & Rules, Rules, Chapter XI), saved by the owner as a 3-page image PDF on 16-12-2026 (IST); TRANSCRIBED by Claude (no text layer). SHA256SUMS-2026-12-16.txt records the PDF.
+How the e-book lays it out: page 1 is the rule as it now stands; pages 2 and 3 are the amendment notes and the earlier text the e-book keeps. The earlier text carries provisos inserted by the 2024 Amendment Rules (footnotes 9 and 10), so the text on page 1 replaced it after 2024; footnote 11 names "The Companies (Appointment and Qualification of Directors) Amendment Rules, 2025". The e-book does not show the 2025 Amendment Rules' date or commencement.
+
+THE RULE AS IT NOW STANDS (page 1)
+1[12A Directors KYC and updation thereof.—
+(1) Every individual 5who holds a Director Identification Number (DIN) as on 31st March of a financial year shall file KYC intimation in Form No. DIR-3 KYC Web 4[6[e-form DIR-3- KYC to the Central Government on or before the 30th June of the year immediately following every third consecutive financial year.]]
+(2) Every individual holding a Director Identification Number shall, in the event of change in his personal mobile number, email address or residential address, submit 6[7[11[Form No. DIR-3 KYC Web within a period of thirty days of such change along with fee as provided under the Companies (Registration Offices and Fees) Rules, 2014.]
+
+AMENDMENT NOTES (pages 1 and 2, summarised as printed)
+1. Inserted by the Companies (Appointment and Qualification of Directors) Fourth Amendment Rules, 2018, dated 05.07.2018.
+2. Fifth Amendment Rules, 2018, dated 21.08.2018: in the proviso, "DIR-3 KYC on or before 31st August, 2018" became "on or before 15th September, 2018".
+3. Sixth Amendment Rules, 2018, dated 20.09.2018: in the proviso, "before 15th September, 2018" became "before 5th October, 2018".
+4. Amendment Rules, 2019, dated 30.04.2019: "on or before 30th, April of immediate next financial year" became "on or before 30th June of immediate next financial year".
+5. Third Amendment Rules 2019, dated 25th July 2019: "who has been allotted" became "who holds".
+6. Third Amendment Rules 2019, dated 25th July 2019: "submit e-form DIR-3-KYC to the Central Government on or before 30th June of immediate next financial year" became "submit e-form DIR-3-KYC for the said financial year to the Central Government on or before 30th, September of immediate next financial year".
+7. Inserted by the Third Amendment Rules 2019, dated 25th July 2019.
+8. Inserted by the Fourth Amendment Rules 2019, dated 30th September 2019.
+9. Inserted by The Companies (Appointment and Qualification of Directors) (Amendment) Rules, 2024.
+10. Inserted by The Companies (Appointment and Qualification of Directors) (Amendment) Rules, 2024.
+11. Substituted by The Companies (Appointment and Qualification of Directors) Amendment Rules, 2025.
+
+THE EARLIER TEXT THE E-BOOK KEEPS (page 3)
+1[12A Directors KYC
+Every individual 5[who holds] a Director Identification Number (DIN) as on 31st March of a financial year as per these rules shall, 4[6[submit e-form DIR-3- KYC for the said financial year to the Central Government on or before 30th, September of immediate next financial year]]
+Provided that every individual who has already been allotted a Director Identification Number (DIN) as at 31st March, 2018, shall submit e-form 2[DIR-3 KYC on or 3[before 5th October,2018 ]].]
+7[Provided further that where an individual who has already submitted e-form DIR-3 KYC in relation to any previous financial year, submits web-form DIR3 KYC-WEB through the web service in relation to any subsequent financial year it shall be deemed to be compliance of the provisions of this rule for the said financial year:
+Provided also that in case an individual desires to update his personal mobile number or the e-mail address, as the case may be, he shall update the same by submitting e-form DIR-3 KYC only 9["on or before 30th September of the financial year"]:
+10[Provided also that if an individual intends to update his personal mobile number or the email address again at any time during the financial year in addition to the up-dation allowed under the third proviso, he shall update the same by submitting e-form DIR-3 KYC on payment of fees of five hundred rupees:]
+Provided also that fee for filing e-form DIR-3 KYC or web-form DIR-3 KYC-WEB through the web service, as the case may be, shall be payable as provided in Companies (Registration Offices and Fees) Rules, 2014.]
+8[Note: For the financial year ending on 31st March 2019, the individual shall submit e-form DIR-3 KYC or web Form DIR-3 KYC-WEB, as the case may be, on or before the 14th October, 2019. ]
