@@ -893,6 +893,17 @@ research does not mention it.**
 `[U]`: fees, audit requirements, and whether a CA-practice SaaS qualifies as a
 Requester — none confirmed.
 
+**Read on 16-12-2026** (`docs/compliance/sources/digilocker/`, DigiLocker's Terms
+of Use for Requester of 02-06-2025 and its Partner Organisation Onboarding SOP of
+05-06-2024): **fees**, no platform charges today, a future charge announced in
+advance (Terms 9); **audit**, an annual compliance audit by a CERT-In empanelled
+auditor (Terms 15) and an STQC audit report with quarterly usage reports (SOP
+4(vii), 6(viii)); **eligibility**, private companies are on the list (SOP 3(ii)),
+but whether condition 3(iv), an authorization to issue and authenticate documents,
+binds a Requester is not said, so Email 6's first question stands. New: the terms
+keep data in India (Terms 18), so the call cannot go through the API in Singapore.
+The steps and rules are in `docs/compliance/10-registrations-and-outside-services.md` D4.
+
 ### B.2 Protean PAN verification · **APPROVAL-BASED** — probably blocked
 
 Protean (formerly NSDL eGov) is **authorised by the Income Tax Department** to
