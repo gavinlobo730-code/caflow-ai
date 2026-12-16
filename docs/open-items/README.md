@@ -63,14 +63,14 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **THE BACKLOG: 285 open items** (22 before the demo, 263 after); 1 after-demo items are `high` priority; 13 are UNSURE. Nothing is parked. The owner's three groups, kept apart and shown below, are for later and are not in these active numbers.
 
-**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 220 of the 430 open items** (168 in the backlog, 52 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 212 can be started today and 8 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 210 need the owner**: 76 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 56 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 74 only the owner or someone outside this container can do.
+**WHAT CLAUDE CAN DO ALONE, WITH NO ONE'S HELP: 221 of the 430 open items** (168 in the backlog, 53 in the new findings). Only these are in the A files: a line that waits on anyone is not there. 213 can be started today and 8 wait their turn behind something else (listed in [depends-on-something.md](depends-on-something.md)). **The other 209 need the owner**: 76 wait on a document or a file the owner sends (all in [documents-to-receive.md](documents-to-receive.md)), 55 are Claude's own builds that start the moment the owner supplies a working session, a setting, a decision or a registration (the questions are in [owner-list.md](owner-list.md)), 4 wait for the owner to decide or approve a spend first, and 74 only the owner or someone outside this container can do.
 
 | open items | Claude alone | Claude's own, waiting on the owner | documents and files the owner sends | the owner decides first | only the owner | all |
 |---|---:|---:|---:|---:|---:|---:|
 | backlog | 168 | 43 | 0 | 4 | 70 | 285 |
-| new findings | 52 | 13 | 0 | 0 | 4 | 69 |
+| new findings | 53 | 12 | 0 | 0 | 4 | 69 |
 | documents group | 0 | 0 | 76 | 0 | 0 | 76 |
-| **all** | 220 | 56 | 76 | 4 | 74 | 430 |
+| **all** | 221 | 55 | 76 | 4 | 74 | 430 |
 
 | set aside by the owner, for later, when he says | items |
 |---|---:|
@@ -83,7 +83,7 @@ Line format: `ID · theme · priority · effort [· UNSURE] [· live session] [�
 
 **NEW FINDINGS: 69 open** (6 before the demo, 63 after; 12 `high` priority; 2 UNSURE), counted apart from the backlog and worked after the backlog's Claude-alone items. The day by day numbers are in [progress.md](progress.md).
 
-**BEFORE THE DEMO (the list to start from).** 28 open items are before the demo (22 of the backlog, 6 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **0 Claude can do alone**, 20 are Claude's own builds waiting on the owner for a reading or a working session, 3 wait on a document the owner sends, 0 need the owner to decide first and 8 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
+**BEFORE THE DEMO (the list to start from).** 28 open items are before the demo (22 of the backlog, 6 of the new findings; the 15 triaged on 2 October 2026 carry a `PRE-` id and every item moved before the demo since carries the header token `before demo`, because ids are never renumbered). Of these, **1 Claude can do alone**, 19 are Claude's own builds waiting on the owner for a reading or a working session, 3 wait on a document the owner sends, 0 need the owner to decide first and 8 only the owner or someone outside this container can do. To list them: every line of the three `pre-demo-` files, and `grep -n "· before demo" docs/open-items/post-demo-*.md docs/open-items/new-findings.md`.
 
 <!-- counts:end -->
 
