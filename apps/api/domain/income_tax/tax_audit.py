@@ -449,6 +449,10 @@ def _presumptive_exclusion(nature: str, turnover_paise: int, fy: str, declares: 
                          f"tax audit section does not apply for FY {fy}.")
     from domain.income_tax import presumptive
     lim = presumptive.limits_for(fy)
+    # A year the presumptive module does not hold is answered with another year's limits; the answer says so (POST-A-732, P2-5).
+    year_gap = presumptive.limits_gap(fy)
+    if year_gap:
+        caveats.append(year_gap)
     section = "44ADA(1)" if nature == PROFESSION else "44AD(1)"
     base = lim.s44ada_receipts_limit_paise if nature == PROFESSION else lim.s44ad_turnover_limit_paise
     higher = lim.s44ada_enhanced_receipts_limit_paise if nature == PROFESSION else lim.s44ad_enhanced_turnover_limit_paise

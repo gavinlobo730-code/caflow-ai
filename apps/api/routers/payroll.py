@@ -2843,6 +2843,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     # The income-tax rates §192 is withheld at, when the registry has not
     # confirmed them for this year. Once per run: it is a fact about the year.
     statutory_gaps.extend(_withholding_rate_gap(fy))
+    # The contribution rates, when the year is not one the registry holds (POST-A-732): named, never silently another year's.
+    statutory_gaps.extend(_contribution_rate_gap(fy))
     # A wage month a notified change of the wage ceiling falls inside (September 2026): named, never settled by a guess.
     statutory_gaps.extend(_wage_ceiling_gap(month))
     # Employees for whom NOBODY entered attendance this month. Reported with
@@ -3617,6 +3619,14 @@ def _withholding_rate_gap(fy: str) -> list[str]:
             f"nobody has confirmed. {gap}"]
 
 
+def _contribution_rate_gap(fy: str) -> list[str]:
+    """The registry's own sentence (`statutory.contribution_rate_gap`) when the run's year holds no PF or ESI rates, in the same
+    list as the other gaps, so finalising needs the typed reason that list demands. A held year adds nothing."""
+    from domain.payroll.statutory import contribution_rate_gap
+    gap = contribution_rate_gap(fy)
+    return [gap] if gap else []
+
+
 def _wage_ceiling_gap(month: str) -> list[str]:
     """The wage month a ceiling change falls INSIDE (September 2026), named in the run's gaps (POST-A-516).
 
@@ -3684,6 +3694,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     # The FY of the payroll period, not today's — the same date the run was
     # computed against, so the gap a CA saw on the draft is the gap asked again.
     gaps.extend(_withholding_rate_gap(current_fy(on)))
+    gaps.extend(_contribution_rate_gap(current_fy(on)))
     gaps.extend(_wage_ceiling_gap(month))
     gaps.extend(identity_domain.pt_registration_gaps(
         {(e.get("pt_state") or "").strip().upper() for e in emps

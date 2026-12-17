@@ -43,7 +43,8 @@ All monetary values are integer paise. Never float.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+import functools
+from dataclasses import dataclass, replace
 from typing import Literal, Optional
 
 from domain.income_tax.entity_rates import (
@@ -179,6 +180,34 @@ def minimum_tax_rates_for(fy: Optional[str] = None) -> MinimumTaxRates:
     return RATES_BY_FY.get(fy, RATES_BY_FY[LATEST_VERIFIED_FY])
 
 
+def year_not_held(fy: Optional[str] = None) -> Optional[str]:
+    """The sentence a minimum-tax answer carries when it was asked for a year this module holds no figures for, or None.
+
+    `minimum_tax_rates_for` answers such a year with the latest held one, and FY 2026-27's MAT is 14 per cent with no credit
+    under the 2025 Act, so an earlier year's book profit was charged at a rate and under credit rules that are not that year's
+    while the answer said nothing (the no-assumption sweep, POST-A-732, code.md P2-3). The rate and the credit of an unheld year
+    are not stated here: they are that year's Finance Act's, which is not held."""
+    from domain.income_tax.statutory_rates import current_fy
+    asked = fy or current_fy()
+    if asked in RATES_BY_FY:
+        return None
+    used = RATES_BY_FY[LATEST_VERIFIED_FY]
+    return (f"No minimum-tax figures are held for FY {asked}, so FY {used.fy}'s are used: {used.mat_rate_percent}% under "
+            f"{used.mat_cite}. FY {asked}'s rate and its credit rules are set by that year's Finance Act, which is not held "
+            f"here, so check this figure against it.")
+
+
+def _says_when_the_year_is_not_held(fn):
+    """Puts `year_not_held`'s sentence first among an answer's reasons, so every return path of the decorated function carries it."""
+    @functools.wraps(fn)
+    def wrapped(*args, **kwargs):
+        out = fn(*args, **kwargs)
+        note = year_not_held(kwargs.get("fy"))
+        # Once only: the outcome carries the minimum's own reasons, so a note the minimum already has is not added again.
+        return replace(out, reasons=(note, *out.reasons)) if note and note not in out.reasons else out
+    return wrapped
+
+
 @dataclass(frozen=True)
 class MinimumTaxResult:
     section: str                  # "115JB", "115JC", or "" where neither applies
@@ -200,6 +229,7 @@ def _not_applicable(section: str, reason: str, base: int) -> MinimumTaxResult:
     )
 
 
+@_says_when_the_year_is_not_held
 def compute_mat(
     *,
     book_profit_paise: int,
@@ -248,6 +278,7 @@ def compute_mat(
     )
 
 
+@_says_when_the_year_is_not_held
 def compute_amt(
     *,
     adjusted_total_income_paise: int,
@@ -361,6 +392,7 @@ class MinimumTaxOutcome:
     reasons: tuple[str, ...]
 
 
+@_says_when_the_year_is_not_held
 def apply_minimum_tax(
     *,
     regular_tax_paise: int,
