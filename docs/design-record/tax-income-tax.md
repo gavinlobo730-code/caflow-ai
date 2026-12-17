@@ -54,9 +54,12 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   tri-state and NOT `capital_gains_engine.ASSESSEE_TYPES`**, whose `other` means
   "not a RESIDENT individual or HUF" — a NON-RESIDENT individual falls there and
   §54 reaches them perfectly well. The fraction FLOORS, because the exemption is
-  what tax is not charged on. ⚠️ Every figure and window is `[S]`-graded: egress
-  is refused here, incometax.gov.in included, so a test pins each constant
-  exactly and the screen says so.
+  what tax is not charged on. ⚠️ Every figure and window was `[S]`-graded until **18-12-2026, when the no-assumption sweep
+  (POST-A-732) read each off the stored 1961 Act** (`ita-1961-pages-0201-0300.txt`): s.54's one year before or two after and
+  three years to build, two crore rupees for two houses and ten crore rupees on the cost (applied by s.54(2) to a deposit
+  too), s.54B's two years, s.54EC's six months and fifty lakh rupees over two years with a five-year bond from 1 April 2018,
+  s.54F's windows and its own ten crore rupees. A test holds each constant to those words. The one date not read is
+  s.54EC's narrowing to land or building from 1 April 2018 (the Finance Act 2018, not held).
 
 - **FORM 3CD IS 44 CLAUSES, AND EIGHT OF THEM REUSE ENGINES THIS PRODUCT ALREADY
   HAD** (IT-11, 25-09-2026). The Tax Audit tracker recorded whether an audit
@@ -244,8 +247,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   eight years, and **§32(2) unabsorbed depreciation and §73A's specified-business
   loss carry forward INDEFINITELY** and are absent from the stored vocabulary —
   named on the form, because recording one as `other` with any expiry would
-  expire a loss that never expires. ⚠️ Every period is `[S]`-graded, `VERIFIED`
-  is False and each is pinned by a test: the error direction is unsafe BOTH
+  expire a loss that never expires. ⚠️ Every period was `[S]`-graded with `VERIFIED` False until the readings of
+  15-12-2026 confirmed each against both Acts (POST-C-089; the module is marked read, POST-A-732), and each is pinned by a test: the error direction is unsafe BOTH
   ways, since too short expires relief the client is entitled to and too long
   claims relief they are not.
 
@@ -265,9 +268,10 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   cannot cause a missed audit. **Clauses (c), (d) and (e) are NOT tested and are
   NAMED on every answer**, a "not required" one included: each compares DECLARED
   profit against a figure deemed by §44AE/§44BB/§44BBB/§44ADA/§44AD(4), and no
-  turnover box carries that. ⚠️ Every year is `verified=False` — the figures are
-  `[S]`-graded, reconciled against `presumptive.py`'s 5% cash test rather than
-  read off a Finance Act. One reconciliation is worth keeping: **the Finance Act
+  turnover box carries that. ⚠️ Every year WAS `verified=False`, the figures `[S]`-graded and reconciled against
+  `presumptive.py`'s 5% cash test rather than read off a Finance Act; since 17-12-2026 FY 2019-20 to 2026-27 are read off the
+  Finance Acts 2020 and 2021, the 1961 Act and the 2025 Act's s.63 (POST-C-076, POST-A-720; the module says so, and the proviso's
+  wording before FY 2023-24 is not held, which the answer says). One reconciliation is worth keeping: **the Finance Act
   2023's ₹75 lakh is §44ADA's PRESUMPTIVE limit, not §44AB(b)'s AUDIT
   threshold** — `apps/web/lib/income-tax/taxAuditThresholds.ts` said otherwise
   in its own comment and is deleted.

@@ -18,17 +18,15 @@ than re-implement slabs (CLAUDE.md: zero business logic in the frontend).
 All monetary values in integer paise. Never float.
 
 VERIFICATION STATUS — read before relying on this for a real filing or a real
-payroll run. FY 2025-26 is the last financial year this module's author could
-verify against a training-confirmed Finance Act (Budget 2025, presented
-February 2025). Today's date may fall in a later FY whose Finance Act this
-module cannot independently confirm. `RATES_BY_FY[fy].verified` is False for
-any entry the author could not verify against primary legislation — those
-entries are populated by CARRYING FORWARD the last verified year's figures
-(the standard "no change announced" assumption), not by guessing at new
-numbers. A CA firm relying on this for a financial year with verified=False
-MUST confirm the entry against the actual Finance Act / CBDT circulars for
-that year before filing or withholding tax on its basis, and update
-RATES_BY_FY accordingly — that is a pure data change, no code change needed.
+payroll run. FY 2025-26 and FY 2026-27 are both read off the stored primary texts. FY 2025-26: the new-regime table
+s.115BAC(1A)(iii) takes from the Finance Act 2025, s.87A as that Act's s.20 amended it, and Paragraph A of Part III of its
+First Schedule for the old-regime slabs and the surcharge (`docs/compliance/sources/income-tax/finance-act-2025.txt`, read
+again on 17-12-2026 for the no-assumption sweep, POST-A-732, and held by
+`tests/test_fy_2025_26_rates_are_the_finance_act_2025s.py`). FY 2026-27: the Income-tax Act 2025 and the Finance Act 2026, as
+the entry's own comment lists. A year the registry does not hold is answered with the latest held year's figures and the
+answer says so (`fy_rate_gap`); `RATES_BY_FY[fy].verified` is False for an entry carried forward rather than read. A CA
+firm relying on such an entry MUST confirm it against that year's Finance Act before filing or withholding on it; updating it
+is a pure data change.
 """
 from __future__ import annotations
 

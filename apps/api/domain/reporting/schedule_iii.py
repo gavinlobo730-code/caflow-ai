@@ -108,10 +108,11 @@ RESIDUAL_CAPTIONS = frozenset({
 #:
 #: The canonical spellings are now the SCREEN's, on the owner's decision of
 #: 11-09-2026, because they are what CAs have been choosing and what the data
-#: holds. ⚠️ The authority is Schedule III itself, which could not be read from
-#: this environment — icai.org and every gov.in are refused at the egress proxy.
-#: These aliases mean the choice is honoured whichever way it was spelled, so
-#: nothing is lost if that reading ever turns out to be wrong.
+#: holds. Schedule III itself was READ on 17-12-2026 (the no-assumption sweep, POST-A-732, code.md P3-49), in
+#: `docs/compliance/sources/companies-act/companies-act-2013-schedule-iii.txt`: it writes "Short-term borrowings",
+#: "Long-term borrowings", "Short-term loans and advances" and "Employee benefits expense" (the note's own heading is
+#: "Employee Benefits Expense"), so the canonical spellings are its own, hyphenated and plural, differing only in capitals
+#: and in "&" for "and". These aliases still honour a choice whichever way it was spelled.
 CAPTION_ALIASES = {
     "Short Term Borrowings": "Short-term Borrowings",
     "Long Term Borrowings": "Long-term Borrowings",
@@ -231,9 +232,9 @@ def bs_bucket(account_type: str, account_subtype: str | None,
         # account type (BANK-21, migration 386); without it the subtype
         # 'Credit Card' would fall through to Other Current Liabilities BY
         # ACCIDENT rather than by a decision.
-        # ⚠️ `[S]`. Schedule III could not be read here — icai.org and every
-        # .gov.in are refused at this environment's egress proxy — and the
-        # alternative presentation (Other Current Liabilities) is defensible.
+        # A READING, not the text's words: Schedule III's note F lists "Loans repayable on demand (A) from banks" under
+        # Short-term borrowings and does not name a credit card (read 17-12-2026), so that the card's balance is such a loan
+        # is this module's reading, and the alternative presentation (Other Current Liabilities) is defensible.
         # Both are current liabilities, so no total and no sub-total moves;
         # only which of two captions the figure sits on.
         if ("short term" in sub or "overdraft" in sub or "cc limit" in sub

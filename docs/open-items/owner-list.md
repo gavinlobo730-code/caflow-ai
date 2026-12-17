@@ -15,6 +15,11 @@ Everything that is yours to decide, do or supply, and every statutory or legal p
 
 Smaller: **READ 6-12-2026 (IST): PORTAL_BASE_URL is set but empty**, which is the same as not set; you may delete it (my recommendation), and the forwarding page goes (POST-A-651). ~~The Render setting called PORTAL_BASE_URL has still not been read (Render, the API service, Environment).~~ It decides whether the client portal's old forwarding address can go (POST-A-562), and a screenshot of that page, with the value hidden if you prefer, is enough.
 
+## 0y. 18 DECEMBER 2026 (IST): for the Saturday session
+
+1. **The robot CA has been skipped every night since 8 December.** The quick check that runs before it names one client in a GitHub setting, and that client was one of the five deleted on 8 December. Nothing in the product is broken. To fix it (about a minute): in GitHub, open the caflow-ai repository, then **Settings**, then in the left menu **Secrets and variables**, then **Actions**; under Repository secrets click the pencil next to **SMOKE_CLIENT_ID**, paste `908d681c-ae7d-4e89-a5ca-fba1e9115197` (the robot's company) and click **Update secret**. Then tell me and I start a run by hand and watch it catch up. My recommendation: do this first. (If you would rather not touch settings, I can change the check to find the company itself instead.)
+2. **Documents the no-assumption sweep still needs (POST-A-743).** Eleven texts, each named exactly in that ledger line with where to find it: five CBIC notifications or groups of them, Form GSTR-3B with its instructions, two ESIC texts, one RBI circular, ICAI's AS 23, the Finance Act 2018's change to s.54EC, and section 128 of the Companies Act with section 12 of the PMLA. With the ones already asked (CERT-In's Directions, the 2017 cost inflation index notification, the Tamil Nadu and West Bengal professional-tax texts), that is everything the sweep cannot settle from what is stored.
+
 ## 0x. 16 DECEMBER 2026 (IST): the filing walk-throughs checked, and four decisions on the access table
 
 1. **All eight filing walk-throughs were checked, one at a time, against primary sources** (GSTR-1, GSTR-3B, GSTR-9, ITR, TDS, PF ECR, ESI, MCA), never inside a real taxpayer's portal account. Forty-one corrections wait for the build (POST-A-733), and POST-C-214 is closed.

@@ -120,10 +120,11 @@ SECTION_50AA_FROM = date(2023, 4, 1)
 # (ii)(b) is why it can never turn a gain into a loss — capped at the sale
 # value, the deemed cost gives a nil gain at worst.
 #
-# ⚠️ `[S]`. Direct egress is refused at this environment's proxy,
-# incometax.gov.in included, so neither date was read against the bare Act.
-# Both are pinned exactly by a test so a correction is one edit and shows up
-# as a deliberate change.
+# Both dates READ 17-12-2026 (the no-assumption sweep, POST-A-732, code.md P3-3): s.55(2)(ac) of the 1961 Act, "acquired
+# before the 1st day of February, 2018" and the fair market value "as on the 31st day of January, 2018"
+# (docs/compliance/sources/income-tax/ita-1961-pages-0201-0300.txt), and the same two dates in the Income-tax Act 2025's
+# section with "(7) For the purposes of sections 72 and 73, "cost of acquisition"" (income-tax-act-2025.txt). A test holds
+# both constants to those words.
 SECTION_55_2_AC_FMV_DATE = date(2018, 1, 31)
 #: "acquired before the 1st day of February, 2018" — so the test is strictly
 #: `purchase_date < this`, and an asset bought ON 1 February 2018 is outside.

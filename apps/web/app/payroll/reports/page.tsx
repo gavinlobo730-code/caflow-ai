@@ -142,11 +142,15 @@ function dueDateStatus(due: Date, today: Date): DueStatus {
  *     §201(1A)(ii) runs 1.5% a month from the date of DEDUCTION.
  *
  * What is still built here is the HALF-YEARLY ESI RETURN (11 Nov / 11 May).
- * The engine does not model it, and whether it still exists could not be
- * settled from primary sources in this environment — so it is kept and marked
- * rather than deleted on unconfirmed evidence: removing a real deadline costs
- * a penalty, showing a stale one costs a phone call.
+ * The engine does not model it, and no regulation or ESIC notice held says it is still owed or on what date — so it is kept
+ * and its row SAYS it is not confirmed (the no-assumption sweep, POST-A-732, code.md P3-48), rather than deleted on unconfirmed
+ * evidence: removing a real deadline costs a penalty, showing a stale one as a fact costs the CA's trust. The ₹21,000 coverage
+ * limit is not repeated on the row either: it is not in the Central Rules read (domain/payroll/statutory.py).
  */
+/** Said on each half-yearly ESI row in place of a plain description: the return and its date rest on no text held. */
+const ESI_HALF_YEARLY_NOT_CONFIRMED =
+  "Not confirmed: no regulation or ESIC notice held here says this half-yearly return is still owed, or on this date. Check on the ESIC portal before relying on it.";
+
 function buildStatutoryCalendar(
   fy: string,
   today: Date,
@@ -160,7 +164,7 @@ function buildStatutoryCalendar(
   rows.push({
     id: `esi-${start}-h1`,
     label: `ESI Return — Apr–Sep ${start}`,
-    description: "Half-yearly ESI return — ESIC Portal (employees ≤ ₹21,000/month)",
+    description: ESI_HALF_YEARLY_NOT_CONFIRMED,
     dueDate: formatDate(toLocalISO(esiDue1)),
     dueDateObj: esiDue1,
     portal: "ESIC Portal",
@@ -171,7 +175,7 @@ function buildStatutoryCalendar(
   rows.push({
     id: `esi-${start}-h2`,
     label: `ESI Return — Oct ${start}–Mar ${start + 1}`,
-    description: "Half-yearly ESI return — ESIC Portal (employees ≤ ₹21,000/month)",
+    description: ESI_HALF_YEARLY_NOT_CONFIRMED,
     dueDate: formatDate(toLocalISO(esiDue2)),
     dueDateObj: esiDue2,
     portal: "ESIC Portal",

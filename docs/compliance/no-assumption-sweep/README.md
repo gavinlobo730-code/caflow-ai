@@ -232,4 +232,24 @@ Once the owner has seen this list, each step as its own batch, every row re-read
     two months of a quarter and registered recipients; of the later notifications held, none amends sub-rule (2), so the module
     is marked read and its test now holds each figure to the rule's words. The basis of the "cumulative value" is not in the
     rule and stays a reading, said on every answer.
+- **18-12-2026, step 4, the code notes a stored text settles (code.md Part 3):**
+  - the reinvestment exemptions (P3-6): every window and limit of s.54, s.54B, s.54EC and s.54F is read off the stored 1961 Act
+    and a test holds each constant to its words; the one date no stored text gives (s.54EC's narrowing to land or building
+    from 1 April 2018, a Finance Act 2018 change) is marked as such;
+  - the grandfathering dates of s.55(2)(ac) (P3-3): both read in the 1961 Act and found again in the 2025 Act;
+  - FY 2025-26's slab entry (P3-17): the module said it was verified against a "training-confirmed" Finance Act; it is now
+    held to the stored Finance Act 2025 by a test (the new-regime table, s.87A, and the old-regime slabs and surcharge of Part
+    III of its First Schedule), and the TDS module's matching sentence names the section-by-section readings of POST-A-722;
+  - the consolidated self-invoice (P3-37): s.31(3)(f) carries no proviso in the stored Act, so one document per bill is what
+    it asks, and the note says so instead of "could not be confirmed";
+  - Schedule III's caption spellings (P3-49): the stored Schedule writes "Short-term borrowings", "Long-term borrowings",
+    "Short-term loans and advances" and "Employee benefits expense", which are the canonical spellings; that a credit card's
+    balance is a loan repayable on demand is now labelled a reading;
+  - the half-yearly ESI return (P3-48): no text held says it is still owed, and the payroll calendar's two rows now say so in
+    place of a plain description (the Rs 21,000 limit, also unread, is no longer repeated there).
+  Not settled by any stored text, and so on the owner's list as POST-A-743: P1-16, P1-17, P1-18 (the notifications behind
+  the GST interest rates, the HSN digits and the early e-invoice limits), P1-27 (the quarterly scheme's notifications), P3-30
+  and P3-31 (Form GSTR-3B's own instructions; the stored manual does not settle either), P3-48's regulation, P3-51 (the RBI
+  cheque circular), P1-37 (AS 23) and P1-39 (s.128 and PMLA s.12). P3-29 and P3-32 were already corrected; P3-46 (gratuity)
+  already says on every settlement that its figure is carried over.
 
