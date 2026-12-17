@@ -90,12 +90,12 @@ def test_each_sections_windows(section, before, after, construction):
     assert r.construction_after_months == construction
 
 
-def test_the_module_says_every_figure_is_unverified():
-    """The house rule for anything not read off a primary source. Egress is
-    refused here, so a reader must be told that before relying on a number."""
+def test_the_module_says_what_was_read_and_what_was_not():
+    """The house rule for anything not read off a primary source: the module names the stored text its figures were read off
+    (17-12-2026) and the one date that rests on none."""
     doc = rex.__doc__ or ""
-    assert "[S]" in doc
-    assert "egress" in doc.lower()
+    assert "READ OFF THE 1961 ACT" in doc
+    assert "ONE FACT IS NOT READ" in doc
 
 
 # ══ s.54 — the lower of two amounts ══════════════════════════════════════════
@@ -729,3 +729,55 @@ def test_a_claim_is_recorded_even_when_it_does_not_yet_qualify():
     src = inspect.getsource(it.add_capital_gain_reinvestment)
     assert "compute_exemption" not in src
     assert "RECORDED WHETHER OR NOT IT QUALIFIES" in src
+
+
+# ── what the Act says, read 17-12-2026 (the no-assumption sweep, POST-A-732, code.md P3-6) ─────────────────────────────
+
+def _act_1961() -> str:
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax" / "ita-1961-pages-0201-0300.txt"
+    return " ".join(p.read_text(encoding="utf-8").split())
+
+
+def _section(text: str, start: str, length: int = 6000) -> str:
+    return text[text.index(start):][:length]
+
+
+def test_every_window_and_limit_is_the_acts_own_words():
+    from domain.income_tax import reinvestment_exemption as rx
+    act = _act_1961()
+    s54 = _section(act, "54. (1) Subject to the provisions of sub-section (2), where, in the case of an assessee being an individual")
+    assert "within a period of one year before or two years after the date on which the transfer took place purchased" in s54
+    assert "within a period of three years after that date construct" in s54
+    assert "where the amount of the capital gain does not exceed two crore rupees" in s54
+    assert "where the cost of new asset exceeds ten crore rupees" in s54
+    r = rx.RULES[rx.SECTION_54]
+    assert (r.purchase_before_months, r.purchase_after_months, r.construction_after_months, r.lock_in_years) == (12, 24, 36, 3)
+    assert rx.SECTION_54_TWO_HOUSE_GAIN_LIMIT_PAISE == 2_00_00_000 * 100
+    assert rx.SECTION_54_54F_COST_CEILING_PAISE == 10_00_00_000 * 100
+
+    s54b = _section(act, "54B. (1) Subject to the provisions of sub-section (2), where the capital gain arises from the transfer of a capital asset being land")
+    assert "within a period of two years after that date, purchased any other land for being used for agricultural purposes" in s54b
+    assert rx.RULES[rx.SECTION_54B].purchase_after_months == 24
+
+    s54ec = _section(act, "54EC. (1) Where the capital gain arises from the transfer of a long-term capital asset")
+    assert "at any time within a period of six months after the date of such transfer" in s54ec
+    assert ("during the financial year in which the original asset or assets are transferred and in the subsequent financial year "
+            "does not exceed fifty lakh rupees") in s54ec
+    assert "on or after the 1st day of April, 2018, means any bond, redeemable after five years" in s54ec
+    assert rx.SECTION_54EC_WINDOW_MONTHS == 6 and rx.SECTION_54EC_LOCK_IN_YEARS == 5
+    assert rx.SECTION_54EC_CAP_PAISE == 50_00_000 * 100
+
+    s54f = _section(act, "54F. (1) Subject to the provisions of sub-section (4), where, in the case of an assessee being an individual")
+    assert "within a period of one year before or two years after the date on which the transfer took place purchased" in s54f
+    assert "where the cost of new asset exceeds ten crore rupees" in s54f
+    r = rx.RULES[rx.SECTION_54F]
+    assert (r.purchase_before_months, r.purchase_after_months, r.construction_after_months) == (12, 24, 36)
+
+
+def test_the_one_date_no_stored_text_gives_says_so():
+    from domain.income_tax import reinvestment_exemption as rx
+    import inspect
+    src = inspect.getsource(rx)
+    assert "the one figure here that rests on no stored text" in src
+    assert "`[S]`-GRADED" not in src

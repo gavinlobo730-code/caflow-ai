@@ -67,11 +67,16 @@ WHAT IT DOES NOT MODEL, AND SAYS SO
       net consideration makes the s.54F fraction SMALLER, so the exemption is
       understated and the tax cannot come out too low.
 
-⚠️ EVERY FIGURE AND WINDOW HERE IS `[S]`-GRADED. Direct egress is refused at
-    this environment's proxy — incometax.gov.in included — so none of the
-    sections was read against the bare Act. What is written down is what the
-    module can be held to; a test pins each constant so a correction is one
-    edit and shows up as a deliberate change rather than a drift.
+THE FIGURES AND WINDOWS ARE READ OFF THE 1961 ACT (the no-assumption sweep, POST-A-732, code.md P3-6, 17-12-2026), in
+`docs/compliance/sources/income-tax/ita-1961-pages-0201-0300.txt`: s.54(1)'s "one year before or two years after" and
+"three years after" for construction, its proviso's "two crore rupees" for two houses and its third proviso's "ten crore
+rupees" (which s.54(2) applies to a Capital Gains Accounts Scheme deposit too); s.54B(1)'s "two years after"; s.54EC(1)'s
+"six months" and both provisos' "fifty lakh rupees", the second spanning the year of transfer and the next; s.54EC(2)'s three
+years, read as five for a bond under clause (ba)(ii), "issued on or after the 1st day of April, 2018"; s.54F(1)'s windows and
+its own ten crore rupees proviso. A test holds each constant to those words. ONE FACT IS NOT READ: the date from which
+s.54EC reaches land or building only (`SECTION_54EC_LAND_OR_BUILDING_FROM`) is the Finance Act 2018's, which is not held;
+the stored text gives only the section as it now stands. And the Income-tax Act 2025's own sections for a transfer in FY
+2026-27 onwards are not read here.
 """
 from __future__ import annotations
 
@@ -104,16 +109,16 @@ KIND_CONSTRUCTION = "construction"
 KIND_BONDS = "bonds"
 ACQUISITION_KINDS = (KIND_PURCHASE, KIND_CONSTRUCTION, KIND_BONDS)
 
-# ── the figures, all [S] ─────────────────────────────────────────────────────
+# ── the figures, read off the 1961 Act (see the module docstring) ─────────────
 
 #: s.54EC(1) second proviso — Rs 50 lakh, and it spans the year of transfer
 #: AND the subsequent year TOGETHER, which is why it is not a per-year cap.
 SECTION_54EC_CAP_PAISE = 50_00_000 * 100
 
 #: The Finance Act 2018 narrowed s.54EC to land or building or both. A transfer
-#: before this date reaches the section on any long-term asset, and belated and
-#: revised returns for those years are still filed — the same fork shape as the
-#: TDS vocabulary and the 23-07-2024 capital-gains fork.
+#: before this date reaches the section on any long-term asset — the same fork shape as the
+#: TDS vocabulary and the 23-07-2024 capital-gains fork. NOT READ: the Finance Act 2018 is not held, and the stored Act gives
+#: only the narrowed words, so this date is the one figure here that rests on no stored text.
 SECTION_54EC_LAND_OR_BUILDING_FROM = date(2018, 4, 1)
 
 #: s.54EC(1) — the investment must be made within six months after the date of

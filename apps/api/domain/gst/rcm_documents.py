@@ -54,12 +54,11 @@ WHAT IS NOT DECIDED HERE
     classes of registered person since 01-02-2019, which is a fact about the
     client's business rather than about the bill.
 
-    [S] The consolidated month-end self-invoice the old proviso to s.31(3)(f)
-    allowed for small-value s.9(4) supplies is NOT built. It was tied to the
-    withdrawn Notification 8/2017-Central Tax (Rate) exemption and could not be
-    confirmed from this environment, whose proxy refuses every .gov.in. One
-    document per bill is never wrong; a consolidated one is only sometimes
-    allowed.
+    The consolidated month-end self-invoice the old proviso to s.31(3)(f)
+    allowed for small-value s.9(4) supplies is NOT built, and the Act no longer
+    allows it: s.31(3)(f) in the CGST Act as consolidated to 28-09-2022
+    (`docs/compliance/sources/gst-acts/cgst-act-2017-consolidated-to-2022-09-28.txt`, read 17-12-2026 for the
+    no-assumption sweep, POST-A-732) carries no proviso, so one document per bill is what the clause asks.
 """
 from __future__ import annotations
 

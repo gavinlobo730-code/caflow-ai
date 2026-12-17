@@ -85,7 +85,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   they owe instead are `domain/gst/composition.py` (CMP-08),
   `domain/gst/gstr8.py`, `domain/gst/gstr4_annual.py` and
   `domain/gst/gstr9c.py`. All four are prepare-only, `VERIFIED = False` with
-  every rate and window `[S]` and pinned exactly, and transcribed from the
+  every rate and window `[S]` and pinned exactly (CMP-08's rates since 17-12-2026 only in part: the central half of each is
+  Rule 7's, read in the stored consolidated rules, and the State half is not held, which the screens say; POST-A-732), and transcribed from the
   GSTN offline utilities' own VBA under
   `docs/compliance/sources/gst-offline-utilities/`, which fixes the form and
   not the rate or the law. **CMP-08 is the one the books answer**
@@ -561,9 +562,11 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   period, gstin) and a month of a quarter is not a return period. It is
   optional, so it raises no deadline in the calendar
   (`compliance_engine.iff_due_date` is the 13th and only reports it).
-  `VERIFIED` is False: the window, the cap and the two-month scope are `[S]`
-  and pinned exactly. Prepare-only, with GST-32's refusal of the payload's own
-  envelope unchanged.
+  `VERIFIED` was False with the window, the cap and the two-month scope `[S]` until 17-12-2026, when Rule 59(2) was read in the
+  stored consolidated rules (POST-A-732): the fifty lakh rupees a month, the 1st to the 13th, the first two months of a quarter
+  and registered recipients, with no later stored notification amending sub-rule (2). `VERIFIED` is True and a test holds each
+  figure to the rule's words; the BASIS of the "cumulative value" is not in the rule and stays a reading. Prepare-only, with
+  GST-32's refusal of the payload's own envelope unchanged.
 
 - **GSTR-3B Table 3.1(a) carries GSTR-1 TABLE 11, and the ledger cannot.**
   §13(2) puts the time of supply for SERVICES at the earlier of invoice or

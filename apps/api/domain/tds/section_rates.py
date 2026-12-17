@@ -46,9 +46,8 @@ date table was pinned to FY 2025-26's literal calendar dates. Rates here are
 integer BASIS POINTS — never float (CLAUDE.md: integer paise arithmetic only).
 
 VERIFICATION STATUS — same convention as statutory_rates.py, per explicit
-product instruction: FY 2025-26 was verified against a training-confirmed
-Finance Act (Finance Act 2025 / Budget of February 2025, plus the Finance
-(No. 2) Act 2024 mid-year rate cuts already in force), and FY 2026-27 against
+product instruction: FY 2025-26 was read against the stored Finance Act 2025 and Finance (No. 2) Act 2024 section by section
+(POST-A-722, 17-12-2026, each reading cited beside its row), and FY 2026-27 against
 the Income-tax Act 2025's s. 393 tables and the Finance Act 2026, both read
 from the primary text on 06-12-2026 (see the FY 2026-27 entry). Entries with verified=False are populated by CARRYING FORWARD the last
 verified year's figures — the standard "no change announced" assumption — and
