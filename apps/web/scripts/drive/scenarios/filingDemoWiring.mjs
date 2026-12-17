@@ -11,12 +11,16 @@
  *      filed; pressing it starts the walk-through for THAT return and THAT client (the preview request carries the return's id);
  *   2. with the walk-through switched off on the server, no control is drawn at all;
  *   3. with the probe failing, no control is drawn either (a capability that cannot be confirmed is absent);
- *   4. the MCA tracker draws none, even from a server that still names an MCA flow: there is no MCA walk-through to offer.
+ *   4. the MCA tracker draws none, even from a server that still names an MCA flow: there is no MCA walk-through to offer;
+ *   5. on an issued invoice whose IRN and e-way bill are prepared but not yet recorded, the IRN card offers the e-invoice walk-through
+ *      and the e-way bill card the e-way one (POST-A-739), each asking the server for THAT record; with neither flow offered, neither
+ *      is drawn.
  */
 import assert from "node:assert/strict";
 import { ok, refuse } from "../stub.mjs";
 import { until } from "../kit.mjs";
 import { CLIENT_ROW, FAKE_USERS_ROW } from "../fixtures.mjs";
+import { openInvoiceDrawer } from "../flows.mjs";
 
 export const group = "filing-demo";
 
@@ -106,4 +110,54 @@ export const scenarios = [
       assert.strictEqual(await page.getByRole("button", { name: "File (demo)" }).count(), 0, "the MCA tracker drew the retired File (demo)");
     },
   },
+  {
+    id: "an-invoices-prepared-irn-and-e-way-bill-each-offer-their-walk-through",
+    title: "an issued invoice with its IRN and e-way bill prepared: each card offers its walk-through and asks for THAT record; off, neither is drawn",
+    async run(env) {
+      const { stub } = env;
+      const EINVOICE_PREVIEW = /filing-demo\/einvoice\/preview$/;
+      const EWAY_PREVIEW = /filing-demo\/eway\/preview$/;
+      stub.route({ method: "GET", re: CAPABILITIES, reply: () => ok({ enabled: true, flows: ["gstr1", "einvoice", "eway"] }) });
+      stub.route({ method: "POST", re: EINVOICE_PREVIEW, ...refuse("This specimen is not part of the drive.", 422) });
+      stub.route({ method: "POST", re: EWAY_PREVIEW, ...refuse("This specimen is not part of the drive.", 422) });
+      const drawer = await atAnInvoiceWithPreparedRecords(env);
+      await until(async () => (await drawer.getByRole("button", { name: LABEL }).count()) === 2, "a walk-through on each prepared record");
+      await drawer.getByRole("button", { name: LABEL }).first().click();
+      await until(() => stub.writesTo(EINVOICE_PREVIEW, "POST").length === 1, "the e-invoice walk-through to ask for its script");
+      const [asked] = stub.writesTo(EINVOICE_PREVIEW, "POST").map((w) => JSON.parse(w.body));
+      assert.deepStrictEqual(asked, { client_id: CLIENT_ROW.id, ref: { record_id: "ei-1" } }, `it asked for ${JSON.stringify(asked)}`);
+      await env.page.keyboard.press("Escape");
+      await until(async () => (await env.page.getByRole("dialog", { name: "Filing walk-through", exact: true }).count()) === 0,
+        "the walk-through to close");
+      await drawer.getByRole("button", { name: LABEL }).last().click();
+      await until(() => stub.writesTo(EWAY_PREVIEW, "POST").length === 1, "the e-way bill walk-through to ask for its script");
+      const [askedEway] = stub.writesTo(EWAY_PREVIEW, "POST").map((w) => JSON.parse(w.body));
+      assert.deepStrictEqual(askedEway, { client_id: CLIENT_ROW.id, ref: { record_id: "ew-1" } }, `it asked for ${JSON.stringify(askedEway)}`);
+    },
+  },
+  {
+    id: "with-neither-flow-offered-the-invoice-draws-no-walk-through",
+    title: "a server that offers only the returns' walk-throughs: the invoice's IRN and e-way bill cards draw none",
+    async run(env) {
+      env.stub.route({ method: "GET", re: CAPABILITIES, reply: () => ok({ enabled: true, flows: ["gstr1", "gstr3b", "gstr9", "itr"] }) });
+      const drawer = await atAnInvoiceWithPreparedRecords(env);
+      await drawer.getByRole("button", { name: "Record IRN", exact: true }).waitFor();
+      await env.page.waitForTimeout(600);
+      assert.strictEqual(await drawer.getByRole("button", { name: LABEL }).count(), 0, "a walk-through the server did not offer was drawn");
+    },
+  },
 ];
+
+/** An issued invoice whose IRN and e-way bill records are prepared (draft), for a Partner, open in its drawer. */
+async function atAnInvoiceWithPreparedRecords(env) {
+  const { stub } = env;
+  const windowOf = (rows) => ok({ records: rows, returned: rows.length, has_more: false, limit: 100, max_limit: 500 });
+  stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role: "Partner", permissions: { gst: ["read", "write", "approve", "compute"] } }) });
+  stub.route({ method: "GET", re: /einvoice\/records\?/, reply: () => windowOf([
+    { id: "ei-1", sales_invoice_id: "inv-9", status: "draft", irn: null, created_at: "2026-10-01T00:00:00Z" }]) });
+  stub.route({ method: "GET", re: /eway-bill\/records\?/, reply: () => windowOf([
+    { id: "ew-1", sales_invoice_id: "inv-9", status: "draft", ewb_number: null, created_at: "2026-10-01T00:00:00Z" }]) });
+  stub.route({ method: "GET", re: /eway-bill\/records\/ew-1\/validity/,
+    reply: () => ok({ valid_upto: null, days: null, slab_km: null, source: null, caveat: null, gap: null }) });
+  return openInvoiceDrawer(env, "issued");
+}

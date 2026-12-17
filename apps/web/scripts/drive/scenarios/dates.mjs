@@ -1865,7 +1865,7 @@ async function openRecordEway(env) {
   await drawer.getByRole("button", { name: "Record E-Way Bill", exact: true }).click();
   const modal = modalOf(env.page);
   await modal.getByRole("button", { name: "Record E-Way Bill", exact: true }).waitFor();
-  await modal.getByPlaceholder("12-digit EWB no.").fill("141000000001");
+  await modal.getByPlaceholder("EWB no. (12 digits; 14 from 1 Jan 2027)").fill("141000000001");
 }
 /** A "Create … Note" modal over an issued invoice (sales) or a received bill (purchase). */
 function openNoteModal(side, opener) {

@@ -145,17 +145,21 @@ test("a walk-through's control says it walks through the portal, never that it f
     "a screen opens the wizard from a control that is not named Walk through the portal (demo)");
 });
 
-test("only a return software could file has a walk-through, and no TDS, PF, ESI or MCA screen offers one (POST-A-476)", () => {
+test("only what software could file or complete has a walk-through, and no TDS, PF, ESI or MCA screen offers one (POST-A-476, POST-A-739)", () => {
   // The owner retired the TDS, PF ECR, ESI and MCA walk-throughs on 16-12-2026: no software can file those, so no simulation of filing
-  // them is shown. The server's registry and every screen's flow are read, so a walk-through cannot come back on one side only.
+  // them is shown; on 17-12-2026 the owner asked for the e-invoice and e-way bill ones, the two outputs software can complete. The
+  // server's registry and every screen's flow are read, so a walk-through cannot come back, or appear, on one side only.
   const registry = fs.readFileSync(path.join(WEB, "..", "api", "services", "filing_demo", "__init__.py"), "utf8");
   const block = /FLOWS: dict = \{([\s\S]*?)\n\}/.exec(registry)?.[1] ?? "";
   const served = [...block.matchAll(/^\s*"([a-z0-9]+)":/gm)].map((m) => m[1]).sort();
-  assert.deepEqual(served, ["gstr1", "gstr3b", "gstr9", "itr"], "the server's walk-throughs are not the four with a route");
+  assert.deepEqual(served, ["einvoice", "eway", "gstr1", "gstr3b", "gstr9", "itr"], "the server's walk-throughs are not the six with a route");
   const asked = new Set<string>();
   for (const p of SOURCES) {
     for (const m of read(p).matchAll(/<FilingDemoWizard\s+flow="([a-z0-9]+)"/g)) asked.add(m[1]);
+    // A screen that picks the flow at run time names each one it may pick as a literal `flow: "…"`.
+    if (/<FilingDemoWizard\s+flow=\{/.test(read(p))) for (const m of read(p).matchAll(/flow:\s*"([a-z0-9]+)"/g)) asked.add(m[1]);
   }
+  for (const flow of ["einvoice", "eway"]) assert.ok(asked.has(flow), `no screen offers the ${flow} walk-through the server has`);
   assert.ok(asked.size >= 3, "the screens' flows were not read");
   for (const flow of asked) assert.ok(served.includes(flow), `a screen opens a walk-through the server does not have: ${flow}`);
   for (const file of ["components/tds/TdsWorkspace.tsx", "app/tds/returns/page.tsx", "app/payroll/page.tsx",
