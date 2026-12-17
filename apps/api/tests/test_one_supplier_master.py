@@ -55,6 +55,9 @@ _ALLOWED_SUFFIXES = (
     "migrations/261_role_write_policies_batch_two.sql",
     "migrations/378_one_supplier_master_and_the_other_one_says_it_is_dead.sql",
     "migrations/378_one_supplier_master_and_the_other_one_says_it_is_dead_rollback.sql",
+    # drops the table (POST-B-306) and its rollback brings it back empty; neither reads it
+    "migrations/842_four_retired_tables_are_dropped.sql",
+    "migrations/842_four_retired_tables_are_dropped_rollback.sql",
     "tests/test_one_supplier_master.py",
     "tests/test_direct_write_tables_are_role_guarded.py",
     "tests/test_sql_role_tiers_match_python.py",

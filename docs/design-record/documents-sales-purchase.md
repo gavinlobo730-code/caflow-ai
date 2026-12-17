@@ -354,9 +354,8 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   basis-points column stores 10 where 1000 is meant and withholds 0.1% instead
   of 10%. **No data was migrated and that is a measurement, not a decision**:
   `public.suppliers` held ZERO rows in production on 13-09-2026. Marked dead in
-  the database rather than DROPped, the same shape as migration 371 — a DROP
-  moves both sides of the production-fixture comparison at once and needs the
-  refresh in `docs/schema-drift.md`.
+  the database rather than DROPped, the same shape as migration 371, until
+  migration 842 dropped it (17-12-2026, POST-B-306), still empty.
 
 - **THE PURCHASE CYCLE BEGINS BEFORE THE BILL, AND THE GOODS RECEIPT IS A
   STATUTORY FACT** (PUR-25, migration 393). A client raises a purchase order,

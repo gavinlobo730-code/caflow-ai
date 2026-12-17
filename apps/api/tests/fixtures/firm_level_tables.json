@@ -161,11 +161,6 @@
       "writes": "",
       "why": "The firm's task templates, shared across clients. The signed-in role holds no write."
     },
-    "tds_section_limits": {
-      "category": "reference",
-      "writes": "",
-      "why": "A retired, unmaintained copy of old TDS thresholds that nothing reads (its own table comment says so); it has no firm column and nobody signed in can change it."
-    },
     "user_capacity": {
       "category": "firm_wide",
       "writes": "",

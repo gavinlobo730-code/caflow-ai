@@ -217,7 +217,6 @@ tax_computation_snapshots
 tax_deduction_claims
 tax_disallowances
 tds_lower_deduction_certificates
-tds_section_limits
 user_notification_preferences
 user_permissions
 workflow_action_logs

@@ -25,8 +25,8 @@
  *     limits, no disallowance. `domain/income_tax/section_43b_h.py` is the
  *     rule and says what it refuses to decide.
  *
- *     `msme_payments` is no longer read or written. Dropping the table is a
- *     migration and an owner decision; not reading it is neither.
+ *     `msme_payments` is no longer read or written, and migration 842
+ *     dropped the table (17-12-2026, POST-B-306).
  */
 
 import { useState, useEffect, useCallback } from "react";

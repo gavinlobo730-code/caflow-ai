@@ -205,8 +205,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   `msme_payments` over PostgREST — so the figure drifted from the books,
   `rbac()` never ran, and the whole statutory rule lived in TypeScript, where
   it read the agreement type off a per-invoice dropdown. **`msme_payments` is
-  no longer read or written**; dropping it is a migration and an owner
-  decision. Two directions, both computed: what accrued this year and missed
+  no longer read or written**, and migration 842 dropped it (17-12-2026). Two directions, both computed: what accrued this year and missed
   its limit is added back, and an EARLIER year's disallowance actually paid
   during this year comes back as a deduction — so every live bill is read, not
   only the year's own. **Micro and small only** (MSMED §2(n)); an unclassified
