@@ -11,8 +11,9 @@
  * keyboard with the tax column in view.
  *
  * And the typed form's sentence "…and with the payments already typed for this payee in the year it is below the section's yearly threshold too" is a statement about what the
- * server ADDED UP, so it is said only when the server says it did (`aggregate_tested`): a payee with no usable PAN has no key to be looked up by, a section with no yearly
- * threshold (s.194I) has nothing to add the year up against, and a server that sends no key is not a server that did. And the form shows nothing of a quote that has just been
+ * server ADDED UP, so it is said only when the server says it did (`aggregate_tested`): a payee with no usable PAN has no key to be looked up by, a section with no
+ * aggregate (s.194B) has nothing to add the year up against, rent (s.194I) adds up a month and the form says the month (`aggregate_period`, POST-A-723), and a server
+ * that sends no key is not a server that did. And the form shows nothing of a quote that has just been
  * typed over.
  *
  * The sentences the server speaks are its words, word for word, and a test compares them (tests/test_a_typed_tds_deduction_is_named_on_the_statement_built_from_the_books_and_a_payee_without_a_pan_is_never_pooled.py).
@@ -223,13 +224,14 @@ const firmPageNames = {
 const GAP_NO_SUPPLIER = "This deduction names no supplier, so its year is added up with the other deductions typed for this PAN that name none, and not with any supplier's purchase bills or advances. Pick the supplier to count it in that supplier's year.";
 const GAP_NO_PAN = "No usable PAN is recorded for this payee, so the year's earlier payments to the same payee were not looked for. This payment is charged as if it were the payee's first of the year, and that says nothing about what the year's total is.";
 
-const BELOW = (aggregateTested, { section = "194J", noPan = false } = {}) => ({
+const BELOW = (aggregateTested, { section = "194J", noPan = false, period } = {}) => ({
   section, payment_amount_paise: 10000000, tds_rate_pct: 0, tds_paise: 0, quarter: "Q1", financial_year: "2026-27",
   explain: {
     applies: false, reason: "below_threshold", rate_pct: 0, tds_paise: 0, rate_basis: noPan
       ? "Charged at the non-individual rate: no PAN is on file to read the payee's type from, so the higher rate applies by default."
       : "Charged at the non-individual rate: PAN 4th character C.",
     fy_prior_taxable_paise: 0, fy_prior_tds_paise: 0, ...(aggregateTested === undefined ? {} : { aggregate_tested: aggregateTested }),
+    ...(period === undefined ? {} : { aggregate_period: period }),
     gaps: noPan ? ["tds_aggregate_not_read_without_a_pan"] : ["tds_deduction_names_no_supplier"],
     gap_messages: noPan ? [GAP_NO_PAN] : [GAP_NO_SUPPLIER],
   },
@@ -239,10 +241,12 @@ const PREVIEW = /api\/tds-workspace\/deductions\/preview$/;
 const CLAIM = /below the section's yearly threshold too/;
 const TESTED_SENTENCE = /^Nothing is deducted — this payment is below §\S+'s threshold, and with the payments already typed on this screen for this payee in the year it is below the section's yearly threshold too\.$/;
 const TERSE_SENTENCE = /^Nothing is deducted — this payment is below §\S+'s threshold\.$/;
+/** s.194I adds up the month's rent to the payee (POST-A-723), and the server says so with `aggregate_period: "month"`. */
+const MONTH_SENTENCE = /^Nothing is deducted — this payment is below §\S+'s threshold, and with the rent already typed on this screen for this payee for the month it is below the section's limit for the month too\.$/;
 
 const typedFormSaysWhatWasAddedUp = {
   id: "a-typed-deduction-form-says-the-year-is-below-the-threshold-only-when-the-server-added-it-up",
-  title: "TDS > Add Deduction: below the threshold, the form says the year is below the section's yearly threshold too only when the server says it added the year up; for a payee it could not look up, for a section with no yearly threshold and for a server that sends no key it says the payment is below the threshold and nothing more; and a quote that is being replaced explains nothing",
+  title: "TDS > Add Deduction: below the threshold, the form says the year is below the section's yearly threshold too only when the server says it added the year up; for a payee it could not look up, for a section with no yearly threshold and for a server that sends no key it says the payment is below the threshold and nothing more; for rent it names the month and never the year; and a quote that is being replaced explains nothing",
   async run(env) {
     const { page, stub } = env;
     stub.route({ method: "POST", re: PREVIEW, reply: () => ok(BELOW(true)) });
@@ -273,12 +277,17 @@ const typedFormSaysWhatWasAddedUp = {
     await newQuote(() => ok(BELOW(true)), "AAACB9999B");
     await until(async () => CLAIM.test(await nothing.innerText()), "the claim to come back once the server said it had added the year up");
 
-    // 5. a payee WITH a PAN under a section that has no yearly threshold (s.194I tests a month): the server read the register and compared nothing, so nothing is claimed,
-    //    and the payee is not told it has no PAN
-    await newQuote(() => ok(BELOW(false, { section: "194I" })), "AAACB9999C");
+    // 5. a payee WITH a PAN under a section that has no aggregate (s.194B tests one transaction): the server read the register and compared nothing, so nothing is
+    //    claimed, and the payee is not told it has no PAN
+    await newQuote(() => ok(BELOW(false, { section: "194B" })), "AAACB9999C");
     await until(async () => !CLAIM.test(await nothing.innerText()), "the claim to go for a section with no yearly threshold");
     assert.match(squash(await nothing.innerText()), TERSE_SENTENCE);
     assert.equal(await form.getByText(GAP_NO_PAN, { exact: true }).count(), 0, "a payee with a PAN was told it has none because its section has no yearly threshold");
+
+    // 5b. rent (s.194I) adds up the MONTH (POST-A-723): the server says it did and which period, and the form names the month and never the year
+    await newQuote(() => ok(BELOW(true, { section: "194I", period: "month" })), "AAACB9999E");
+    await until(async () => MONTH_SENTENCE.test(squash(await nothing.innerText())), "the month's sentence for rent");
+    assert.equal(await form.getByText(CLAIM).count(), 0, "rent was said to be below the section's YEARLY threshold");
 
     // 6. a quote that is out explains nothing: the answer for the PAN that was just typed over is not shown beside the new one, and the figure is an ellipsis meanwhile
     stub.route({ method: "POST", re: PREVIEW, delay: 1500, reply: () => ok(BELOW(true)) });

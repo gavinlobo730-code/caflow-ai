@@ -667,6 +667,24 @@ def _shipping_bill_day(v: Optional[str], *, a_blank_is_no_date: bool) -> Optiona
     return a_day_that_has_happened(v, "shipping_bill_date", "The shipping bill date cannot be after today's date in India.", a_blank_is_no_date=a_blank_is_no_date)
 
 
+def _rent_months_problem(month_from: Optional[str], count: Optional[int], *, both_required: bool = True) -> Optional[str]:
+    """What is wrong with the months a rent bill says it is for, or None (POST-A-723).
+
+    s.194-I tests the rent "for a month or part of a month" (its proviso; s.393(1) Table Sl. No. 2(ii) of the 2025 Act), so a bill for
+    rent records its first month and how many months it covers. Both or neither: neither means the bill's own month. A first month is
+    named by its first day, and a bill covers at most twelve months, which is also how far back `vendor_tds.rent_by_month` looks."""
+    if month_from is None and count is None:
+        return None
+    if month_from is None or count is None:
+        return ("Give both the first month this rent is for and the number of months, or neither (a bill with neither is for the month "
+                "of its own date).") if both_required else None
+    if not str(month_from).endswith("-01"):
+        return "The first month this rent is for is named by its first day (for example 2025-06-01)."
+    if not 1 <= int(count) <= 12:
+        return "A rent bill covers from one to twelve months; record a longer period as more than one bill."
+    return None
+
+
 class PurchaseBillIn(BaseModel):
     """Create a purchase bill. IT Act §194C/194I/194J: TDS from vendor master."""
     client_id: str
@@ -707,6 +725,17 @@ class PurchaseBillIn(BaseModel):
     # WHICH OF THE CLIENT'S GST REGISTRATIONS RECEIVED IT (POST-B-091, migration 793): the recipient GSTIN on the supplier's invoice.
     # None is the client's main registration.
     registration_gstin: Optional[str] = None
+    # THE MONTHS A RENT BILL IS FOR (POST-A-723, migration 839): s.194-I's ₹50,000 is per month to the payee, so a bill for rent says
+    # which month or months it covers. Neither means the month of the bill's own date; a supplier whose section is not rent is refused.
+    rent_month_from: OptionalIsoDate = None
+    rent_month_count: Optional[int] = None
+
+    @model_validator(mode="after")
+    def _rent_months(self):
+        problem = _rent_months_problem(self.rent_month_from, self.rent_month_count)
+        if problem:
+            raise ValueError(problem)
+        return self
 
     @field_validator("registration_gstin")
     @classmethod
@@ -787,6 +816,17 @@ class PurchaseBillUpdateIn(BaseModel):
     line_units: Optional[dict[str, str]] = None
     # A draft's registration (POST-B-091); a received bill refuses it. A null reads "not sent".
     registration_gstin: Optional[str] = None
+    # A draft's rent months (POST-A-723), sent as a pair; a received bill refuses them. To go back to the bill's own month, send that
+    # month's first day and 1.
+    rent_month_from: PatchIsoDate = None
+    rent_month_count: Optional[int] = None
+
+    @model_validator(mode="after")
+    def _rent_months(self):
+        problem = _rent_months_problem(self.rent_month_from, self.rent_month_count)
+        if problem:
+            raise ValueError(problem)
+        return self
 
     @field_validator("registration_gstin")
     @classmethod

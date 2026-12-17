@@ -29,6 +29,8 @@ import { baseTotalOfHeads } from "@/lib/services/currencyPreview";
 import { recentFirst, useRecentPartyIds } from "@/lib/lookups/recentParties";
 import { api } from "@/lib/api";
 import { useServerTdsPreview } from "@/lib/purchases/serverTdsPreview";
+import { monthStart, rentMonthsPayload } from "@/lib/purchases/rentMonths";
+import { RentMonthsFields } from "@/components/purchases/RentMonthsFields";
 import { formatMoney } from "@/lib/services/formatting";
 import { hasChanges, useUnsavedChanges } from "@/lib/invoices/dirtyState";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -212,6 +214,9 @@ export interface PurchaseBillDetail {
   form_15ca_ack_no?: string | null;
   form_15ca_filed_on?: string | null;
   form_15cb_udin?: string | null;
+  /** The months a rent bill is for (POST-A-723, migration 839): both null is the bill's own month. */
+  rent_month_from?: string | null;
+  rent_month_count?: number | null;
   txn_currency?: string | null;
   exchange_rate?: string | null;
   taxable_amount_paise?: number;
@@ -321,6 +326,11 @@ export function PurchaseBillEditor({
   const [billDate, setBillDate] = useState(existing?.bill_date ?? today);
   const [dueDate, setDueDate] = useState(existing?.due_date ?? "");
   const [isReverseCharge, setIsReverseCharge] = useState(existing?.is_reverse_charge ?? duplicateSeed?.is_reverse_charge ?? false);
+  // THE MONTHS A RENT BILL IS FOR (POST-A-723). s.194-I's ₹50,000 is the rent for a month to the landlord, so a rent bill says which
+  // month or months it covers; "" is the bill's own month. Asked only where the server says the supplier's TDS is tested a month at a time.
+  const hadRentMonths = !!existing?.rent_month_from;
+  const [rentMonthFrom, setRentMonthFrom] = useState(existing?.rent_month_from ? monthStart(existing.rent_month_from) : "");
+  const [rentMonthCount, setRentMonthCount] = useState<number>(existing?.rent_month_count ?? 1);
   // Once a bill is received/partially-paid/paid, the backend only accepts
   // our_reference/notes/due_date/document_url on PATCH (routers/purchase_bills.py
   // _SOFT_BILL_UPDATE_FIELDS) — bill_no/bill_date/lines are frozen; a correction
@@ -487,9 +497,11 @@ export function PurchaseBillEditor({
     isReverseCharge: existing?.is_reverse_charge ?? false,
     lines: initialLines, currency, exchangeRate,
     registrationChoice: null as string | null,
+    rentMonthFrom: existing?.rent_month_from ? monthStart(existing.rent_month_from) : "",
+    rentMonthCount: existing?.rent_month_count ?? 1,
   });
   const currentSnapshot = { vendorId, billNo, ourReference, notes, billDate, dueDate, isReverseCharge, lines, currency, exchangeRate,
-    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice };
+    form15caAckNo, form15caFiledOn, form15cbUdin, registrationChoice, rentMonthFrom, rentMonthCount };
   const dirty = hasChanges(initialSnapshot.current, currentSnapshot);
   const { confirmLeave } = useUnsavedChanges(dirty && !saving, undefined, confirmDialog);
 
@@ -688,13 +700,23 @@ export function PurchaseBillEditor({
   // sub-threshold s.194J bill previewed tax and saved zero, and a non-resident
   // bill previewed a resident rate (TDS-14). POST /api/purchase-bills/
   // tds-preview runs the identical code path the save runs.
+  // The months are asked where the SERVER's last settled answer said the supplier's TDS is tested a month at a time (s.194-I, POST-A-723),
+  // or where the bill already records some; like the Form 15CA block below, a reading in flight or one that failed leaves it as it was.
+  // What is not drawn is not sent, so the preview and the save send the same thing.
+  const rentVerdict = useRef(hadRentMonths);
+  const rentSent = rentMonthsPayload({ drawn: rentVerdict.current, from: rentMonthFrom, count: rentMonthCount, billDate,
+    hadMonths: hadRentMonths });
   const tds = useServerTdsPreview({
     clientId, vendorId, billDate, lines: buildLinePayload(lines), isReverseCharge,
     currency: isForeign ? currency : undefined,
     exchangeRate: isForeign ? exchangeRate : undefined,
     excludeBillId: isEdit ? existing?.id : undefined,
+    rentMonthFrom: rentSent.rent_month_from, rentMonthCount: rentSent.rent_month_count,
     enabled: !!selectedVendor?.tds_applicable,
   });
+  if (!tds.loading && tds.data) rentVerdict.current = tds.data.tds_aggregate_period === "month" || hadRentMonths;
+  const rentDrawn = rentVerdict.current;
+  const monthlyTds = tds.data?.tds_aggregate_period === "month";
   // Form 15CA / 15CB belong to a remittance under section 195, and the block is drawn when the SERVER says this bill withholds under it. What is not drawn is not sent: a value typed
   // while the bill was a section 195 one, kept in the state after the vendor or the lines changed it to another, was sent with a bill the block no longer shows.
   // The block follows the server's SETTLED answers, and only those. A reading that FAILED, or is out again after it failed (the preview clears its answer when it fails and its error when it
@@ -778,6 +800,10 @@ export function PurchaseBillEditor({
     if (isEdit) return;
     setVendorId(id);
     setSelectedVendor(vendors.find((v) => v.id === id) ?? null);
+    // The months belong to a rent supplier's bill: another supplier starts from the bill's own month, and is asked again by its answer.
+    setRentMonthFrom("");
+    setRentMonthCount(1);
+    rentVerdict.current = false;
   }
 
   function setLine(idx: number, patch: Partial<EditorLine>) {
@@ -1061,6 +1087,7 @@ export function PurchaseBillEditor({
               notes: editedText(notes, softOnFile.notes),
               document_url: documentUrl || undefined,
               lines: linePayload,
+              ...rentSent,
               ...registrationPayload(registrations.list, chosenRegistration, storedRegistration),
               // Rule 37BB, and EDITABLE ON A RECEIVED BILL on purpose:
               // Form 15CA is filed at the time of remittance, which is after
@@ -1090,6 +1117,7 @@ export function PurchaseBillEditor({
             is_reverse_charge: isReverseCharge,
             document_url: documentUrl || undefined,
             lines: linePayload,
+            ...rentSent,
             ...registrationPayload(registrations.list, chosenRegistration, null),
             currency: isForeign ? currency : undefined,
             exchange_rate: isForeign ? exchangeRate : undefined,
@@ -1223,9 +1251,12 @@ export function PurchaseBillEditor({
                   should have to infer that from. */}
               {tds.data.tds_shortfall_paise > 0 && (
                 <p className="text-3xs text-state-attention bg-state-attention-surface rounded px-2 py-1.5">
-                  The year&apos;s aggregate demands {fmt(tds.data.tds_shortfall_paise)} more than this
-                  bill can carry. It is recovered on the next bill to this payee; §201(1A) interest
-                  runs at 1% a month until it is deducted.
+                  {monthlyTds
+                    ? <>The month&apos;s rent demands {fmt(tds.data.tds_shortfall_paise)} more than this bill can carry. It is recovered only on
+                        a later rent bill to this payee for the same month; §201(1A) interest runs at 1% a month until it is deducted.</>
+                    : <>The year&apos;s aggregate demands {fmt(tds.data.tds_shortfall_paise)} more than this
+                        bill can carry. It is recovered on the next bill to this payee; §201(1A) interest
+                        runs at 1% a month until it is deducted.</>}
                 </p>
               )}
               {isForeign && <p className="text-3xs text-ps-hint">TDS is always deducted in ₹ per IT Act §194.</p>}
@@ -1436,6 +1467,10 @@ export function PurchaseBillEditor({
                 anchor={dueDate || billDate} notBefore={billDate}
                 className="w-full px-3 py-1.5 text-xs border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand" />
             </div>
+            {rentDrawn && (
+              <RentMonthsFields billDate={billDate} recorded={existing?.rent_month_from} from={rentMonthFrom} count={rentMonthCount}
+                locked={isLocked} onFrom={setRentMonthFrom} onCount={setRentMonthCount} />
+            )}
             <div className="flex flex-col justify-end pb-1.5">
               <label className={`flex items-center gap-2 text-xs text-ps-label ${isEdit ? "opacity-50" : "cursor-pointer"}`}>
                 <input type="checkbox" checked={isReverseCharge} disabled={isEdit} onChange={(e) => setIsReverseCharge(e.target.checked)} className="rounded" />

@@ -810,7 +810,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     from datetime import date as _date
     from domain.tds.tds_computer import TDSComputer, is_company_pan, has_pan
     from domain.tds.residency import deduction_section_refusal, is_non_resident
-    from domain.tds.section_rates import aggregate_note, tds_rates_for, rates_are_verified as resident_rates_are_verified
+    from domain.tds.section_rates import aggregate_note, is_monthly, tds_rates_for, rates_are_verified as resident_rates_are_verified
     from services.tds_register_service import fy_quarter
 
     section = (body.get("section") or "").upper().strip()
@@ -840,6 +840,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     name = ((supplier.get("name") if supplier is not None else body.get("deductee_name")) or "").strip()
 
     fy = manual_register.fy_label(when)
+    # s.194-I adds up a MONTH's rent to the payee and not a year's (POST-A-723), so every sentence below that names the period names it.
+    period = "month" if is_monthly(section, fy) else "year"
     rates_confirmed = resident_rates_are_verified(fy)
     section_rule = tds_rates_for(fy).sections.get(section)
     register_asked = bool(not _USE_MOCK and db is not None and firm_id and client_id and section)
@@ -897,7 +899,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     # their figures, and the charge stays the first-payment charge above. `extra_gap_messages` are sentences that carry figures.
     same_name_gaps, extra_gap_messages = _same_name_payments(
         db, ask=register_asked and supplier is None and not has_key, firm_id=firm_id, client_id=client_id, section=section,
-        name=name, when=when, exclude_id=exclude_id)
+        name=name, when=when, exclude_id=exclude_id, period=period)
     gaps.extend(same_name_gaps)
 
     # THE DEDUCTION IS BOUNDED BY THE PAYMENT, as a bill's is by the bill (routers/purchase_bills.py): the year's tax falls on the payment that
@@ -914,8 +916,9 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     gaps.extend(_rate_gaps(rates_confirmed, section_rule))
     # `aggregate_tested` is the one fact the screen's sentence "…and with the payments already counted for this payee in the year it is below the section's yearly
     # threshold too" rests on: the register WAS asked and the read ran, for a payee who HAS a key (a supplier, or a usable PAN), in a year whose rates are
-    # confirmed, and the section HAS a yearly limb to add them up against. Four sections deliberately have none (s.194I tests a month, s.194B a single
-    # transaction, s.192 and s.206C are not computed here: domain/tds/section_rates.py), and for them the year was never compared with anything, whatever was read.
+    # confirmed, and the section HAS an aggregate limb to add them up against: a year's, or for s.194I a month's (POST-A-723, said by `aggregate_period`).
+    # Three sections deliberately have none (s.194B a single transaction, s.192 and s.206C are not computed here: domain/tds/section_rates.py), and for
+    # them nothing was ever compared with anything, whatever was read.
     aggregate_tested = bool(register_asked and has_key and rates_confirmed and section_rule is not None and section_rule.aggregate_threshold_paise is not None)
 
     # WHICH limb of the section's rate was applied, and why — stated on every
@@ -952,8 +955,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
     if year_hidden:
         # The shortfall too: it is the year's tax less this payment, and with the rate it gives the year's billed total back exactly.
         prior_taxable_shown, prior_tds_shown, shortfall = None, None, None
-        why = ("The year's earlier payments to this supplier were added up, its purchase bills and advances included; the figures are not "
-               "shown, because purchase documents are not open to you.")
+        why = (f"The {period}'s earlier payments to this supplier were added up, its purchase bills and advances included; the figures are "
+               "not shown, because purchase documents are not open to you.")
     else:
         prior_taxable_shown, prior_tds_shown = prior_taxable, prior_tds
 
@@ -1005,6 +1008,8 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
         "fy_prior_taxable_paise": prior_taxable_shown,
         "fy_prior_tds_paise": prior_tds_shown,
         "aggregate_tested": aggregate_tested,
+        # "year", or "month" for s.194I's rent (POST-A-723): what the prior figures above and the screen's sentences were added up over.
+        "aggregate_period": period,
         # What the bill path's resolver says about this charge (the certificate, the class, the year), or None where no supplier was named.
         "why": why,
         # How a s.194J year was counted for a payee with no supplier but a PAN (POST-A-722); a supplier's `why` already says it.
@@ -1020,7 +1025,7 @@ def _resolve_manual_deduction(db, firm_id: str, client_id: str, body: dict,
 
 
 def _same_name_payments(db, *, ask: bool, firm_id: str, client_id: str, section: str, name: str, when: date,
-                        exclude_id: Optional[str]) -> tuple[list[str], list[str]]:
+                        exclude_id: Optional[str], period: str = "year") -> tuple[list[str], list[str]]:
     """(gaps, sentences) for the year's earlier typed payments under the same name, for a payee with no supplier and no usable PAN
     (`ask`); nothing otherwise, and nothing when there are none (POST-A-078, `manual_register.same_name_without_a_pan`)."""
     if not ask:
@@ -1029,7 +1034,7 @@ def _same_name_payments(db, *, ask: bool, firm_id: str, client_id: str, section:
         db, firm_id=firm_id, client_id=client_id, section=section, deductee_name=name, on=when, exclude_id=exclude_id)
     if not count:
         return [], []
-    return [manual_register.GAP_SAME_NAME_WITHOUT_A_PAN], [manual_register.same_name_sentence(count, taxable, tds)]
+    return [manual_register.GAP_SAME_NAME_WITHOUT_A_PAN], [manual_register.same_name_sentence(count, taxable, tds, period=period)]
 
 
 @router.post("/deductions")

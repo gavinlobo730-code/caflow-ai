@@ -121,6 +121,9 @@ CLASSIFIED = {
             'tds_cess_paise', 'tds_nature_of_income', 'tds_basis', 'tds_advance_adjusted_paise', 'tds_certificate_no',
             'cess_paise', 'recurring_template_id', 'recurring_occurrence', 'is_opening', 'purchase_order_id',
             'registration_gstin',   # migration 793 (POST-B-091): the registration it was issued or received under, a Rule 46 particular
+            # migration 839 (POST-A-723): the months a rent bill is for and the tax deducted in each, particulars of the deduction
+            # recorded with it, frozen with `tds_paise` once the bill is received
+            'rent_month_from', 'rent_month_count', 'tds_by_month',
         ],
         "generated": ['outstanding_paise', 'txn_outstanding']},
     "credit_notes": {
@@ -365,7 +368,7 @@ def _different_value(dsn: str, table: str, col: str) -> str:
         return f"COALESCE({col}, now()) + interval '1 day'"
     if ty == "boolean":
         return f"NOT COALESCE({col}, false)"
-    if ty in ("bigint", "integer", "numeric"):
+    if ty in ("bigint", "integer", "smallint", "numeric"):
         return f"COALESCE({col}, 0) + 1"
     if ty == "jsonb":
         return "'{\"z\": 1}'::jsonb"

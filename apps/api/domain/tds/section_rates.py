@@ -68,10 +68,16 @@ silently under-deducts; the CA reviews every figure before filing anyway:
     limits are classes a CA records on the supplier (`class_thresholds_paise`,
     TDS-30) and the ₹10,000 is what a supplier with none takes — the lowest,
     the direction that cannot under-deduct.
-  * 194I: the Finance Act 2025 limit is ₹50,000 per month or part thereof
-    (was ₹2,40,000 per year). Modelled as a per-payment threshold, which
-    matches the statute for the ordinary monthly-rent-bill case; the per-month
-    test across a payee's bills is POST-A-723.
+  * 194I: the Finance Act 2025 limit is ₹50,000 of rent "credited or paid for
+    a month or part of a month by such person to the account of, or to, the
+    payee" (s.64, the proviso to s.194-I; was ₹2,40,000 a year), and the 2025
+    Act's s.393(1) Table Sl. No. 2(ii) says "₹ 50,000 for a month or part of a
+    month" (both read 17-12-2026). So the aggregate is the MONTH's rent to the
+    payee, from every rent document, and once it exceeds ₹50,000 the whole
+    month is charged (s.393(1)(a): "on the entire amount"). It is neither per
+    bill nor per year (POST-A-723): `aggregate_period` is "month" on the three
+    rent keys, and `aggregation_window` is the one place that says which days
+    a month-period aggregate adds up.
   * 194J: 10% is the professional-fees rate. Fees for technical services are
     2% and ARE separately modelled — see "194J(A)" below (TDS-22). A director's
     remuneration, fees or commission (s.194J(1)(ba)) has NO limit in either Act
@@ -173,6 +179,10 @@ class TDSSectionRule:
     # Same shape as charge_on_excess_only above: a property of the rule, never
     # a special case in the engine.
     parent_section: str | None = None
+    # THE PERIOD `aggregate_threshold_paise` IS MEASURED OVER: "year" (the financial year, every section but rent) or "month" (s.194-I,
+    # whose limit is the rent "for a month or part of a month", POST-A-723). The engine's arithmetic is the same either way; what changes
+    # is which earlier documents a caller adds up, and `aggregation_window` / services/vendor_tds say which.
+    aggregate_period: str = "year"
     # WHY THIS KEY DOES NOT RESOLVE TO A SINGLE CONFIRMED RATE, or None. Two
     # distinct reasons share this one field, and TDS-22's own rate question
     # settled the first without touching the second:
@@ -489,8 +499,10 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # than a clause of the bill. From FY 2026-27 the 2025 Act puts that payee in
     # limb (a) of the same row, so it is recorded under 194J(a) (POST-A-613; see
     # the FY 2026-27 entry).
+    # RENT IS TESTED A MONTH AT A TIME (POST-A-723): the proviso's ₹50,000 is the rent "for a month or part of a month" to the payee,
+    # so it is the single-payment limit AND the month's aggregate, and the month is charged in full once it is crossed.
     "194I":  TDSSectionRule(
-        50_000_00, 1000, 1000,
+        50_000_00, 1000, 1000, aggregate_threshold_paise=50_000_00, aggregate_period="month",
         rate_gap="Section 194I charges rent of PLANT, MACHINERY OR EQUIPMENT "
                  "at 2%, lower than the 10% rate for land, buildings or "
                  "furniture — and the bare section withholds at 10% by "
@@ -555,9 +567,9 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # becomes per-clause and the withholding drops below the section's. That
     # happened while writing this and is why it is on the label.
     "194I(A)": TDSSectionRule(
-        50_000_00, 200, 200, parent_section="194I"),
+        50_000_00, 200, 200, parent_section="194I", aggregate_threshold_paise=50_000_00, aggregate_period="month"),
     "194I(B)": TDSSectionRule(
-        50_000_00, 1000, 1000, parent_section="194I"),
+        50_000_00, 1000, 1000, parent_section="194I", aggregate_threshold_paise=50_000_00, aggregate_period="month"),
     "194J(A)": TDSSectionRule(
         50_000_00, 200, 200, parent_section="194J",
         aggregate_threshold_paise=50_000_00),
@@ -959,6 +971,36 @@ def tds_rates_for(fy: str | None = None) -> FYTDSRates:
     if fy in TDS_RATES_BY_FY:
         return TDS_RATES_BY_FY[fy]
     return TDS_RATES_BY_FY[LATEST_VERIFIED_TDS_FY]
+
+
+MONTHLY = "month"
+
+
+def is_monthly(section: str | None, fy: str | None = None) -> bool:
+    """Whether a section's aggregate is a MONTH's (s.194-I rent, POST-A-723) rather than the financial year's."""
+    rule = tds_rates_for(fy).sections.get(str(section or "").upper().strip())
+    return bool(rule is not None and rule.aggregate_period == MONTHLY)
+
+
+def month_key(on) -> str:
+    """The calendar month a date falls in, as "YYYY-MM": the key a month-period aggregate is kept under."""
+    return str(on)[:7]
+
+
+def month_bounds(key: str) -> tuple[str, str]:
+    """The first and last day of a "YYYY-MM" month, as ISO dates."""
+    import calendar
+    year, month = int(key[:4]), int(key[5:7])
+    return f"{key}-01", f"{key}-{calendar.monthrange(year, month)[1]:02d}"
+
+
+def aggregation_window(section: str | None, on, fy: str | None = None) -> tuple[str, str] | None:
+    """The days a section's aggregate adds up for a payment on `on`: the calendar month for a month-period section (s.194-I), or None,
+    which tells the caller to use the financial year as it always has. One place, so the typed-deduction register and the bill path
+    cannot measure rent over different periods."""
+    if not is_monthly(section, fy):
+        return None
+    return month_bounds(month_key(on))
 
 
 def rates_are_verified(fy: str | None = None) -> bool:

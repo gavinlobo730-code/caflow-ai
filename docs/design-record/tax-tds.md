@@ -54,9 +54,20 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   holds which sections have an aggregate limb and `resolve_tds` takes BOTH
   `fy_prior_taxable_paise` and `fy_prior_tds_paise` — a caller passing the first
   without the second re-charges the growing aggregate on every later bill.
-  **§194I and §194B deliberately have no aggregate**: §194I's limit is per month
-  or part of a month, and FA 2025 made §194B per single transaction, so an FY
-  aggregate on either would deduct where the statute does not charge.
+  **§194B deliberately has no aggregate** (FA 2025 made it per single
+  transaction), **and §194I's aggregate is the MONTH, not the year**
+  (POST-A-723): the proviso to s.194-I tests the rent "for a month or part of
+  a month" to the payee against ₹50,000, as does s.393(1) Table Sl. No. 2(ii)
+  of the 2025 Act, so the rule carries `aggregate_period="month"` and
+  `aggregation_window` hands back the month where every other section gets the
+  financial year. A rent bill records the months it is for
+  (`purchase_bills.rent_month_from`/`rent_month_count`, migration 839; the
+  bill's own month when none is given), its rent is spread evenly over them,
+  each month is added up across every rent document to that payee (bills,
+  advances and the typed register), and the tax it withheld is kept per month
+  (`tds_by_month`) so a later bill for the same month credits it (§200). An FY
+  aggregate would deduct where the statute does not charge, and a per-bill
+  test missed two ₹30,000 bills for one month.
   **§194Q is the one section charged on the EXCESS** — §194Q(1), "0.1 per cent
   of such sum exceeding fifty lakh rupees" — carried on the rule as
   `charge_on_excess_only` so the engine never tests a section by name. Its ₹50

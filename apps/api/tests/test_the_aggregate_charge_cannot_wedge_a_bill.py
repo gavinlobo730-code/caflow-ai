@@ -153,24 +153,29 @@ def test_the_four_remaining_aggregate_sections_charge_on_the_year(section, limit
 
 
 def test_only_these_sections_have_no_aggregate_and_each_has_a_reason():
-    """§194I's limit is per month or part of a month, FA 2025 made §194B's per
-    single transaction, §192 is a sentinel (salary is slab-based) and §206C is
-    reference data no computation reads. An FY aggregate on 194I or 194B would
-    deduct where the statute does not charge.
+    """FA 2025 made §194B's limit per single transaction, §192 is a sentinel
+    (salary is slab-based) and §206C is reference data no computation reads. An
+    FY aggregate on 194B would deduct where the statute does not charge.
 
     §194J(1)(ba) and §194-O have no threshold of any kind, so no aggregate.
 
-    §194I's two CLAUSES inherit its answer — the per-month limit is the
-    section's, not the clause's — while §194J's carry their parent's ₹50,000
-    aggregate. That asymmetry is the point of listing them: a limb added with
-    the wrong one silently changes when the charge starts.
+    §194I's limit is the rent "for a month or part of a month" to the payee
+    (its proviso; the 2025 Act's s.393(1) Table Sl. No. 2(ii)), so its aggregate
+    is a MONTH's (POST-A-723): ₹50,000 added up over the month's rent, held on
+    all three keys because the limit is the section's, not the clause's — while
+    §194J's limbs carry their parent's YEAR aggregate. That asymmetry is the
+    point of listing them: a limb added with the wrong one silently changes when
+    the charge starts.
     """
     rules = tds_rates_for(FY).sections
     assert sorted(k for k, v in rules.items()
                   if v.aggregate_threshold_paise is None) == [
-        "192", "194B", "194I", "194I(A)", "194I(B)", "194J(BA)", "194O", "206C"]
+        "192", "194B", "194J(BA)", "194O", "206C"]
     for limb in ("194J(A)", "194J(B)"):
         assert rules[limb].aggregate_threshold_paise == rules["194J"].aggregate_threshold_paise
+        assert rules[limb].aggregate_period == "year"
+    for rent in ("194I", "194I(A)", "194I(B)"):
+        assert rules[rent].aggregate_threshold_paise == 50_000_00 and rules[rent].aggregate_period == "month"
     # §194J(1)(ba) and §194-O(1) have NO threshold at all (proviso (B) to
     # §194J(1) leaves clause (ba) out; §194-O charges the gross), so every
     # rupee is charged and a year aggregate has nothing to cross. The

@@ -446,6 +446,8 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
               been typed over; `shown` is empty while a quote is out. */}
           {(() => {
             const shown = quoting ? null : quote;
+            // s.194I adds up a month's rent to the payee and not a year's (POST-A-723); the server says which, and the sentences name it.
+            const monthly = shown?.explain.aggregate_period === "month";
             return (
           <div className="col-span-2 max-sm:col-span-1 bg-brand-surface rounded-lg px-3 py-2 space-y-1">
             <div className="flex justify-between items-center">
@@ -459,7 +461,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
             {/* "…and with the payments already typed for this payee in the year it is below the section's yearly threshold too" is a statement about what the
                 server ADDED UP, so it is said only when the server says it did (`aggregate_tested`): the register was asked, the payee has a usable PAN to be
                 looked up by (a blank, a placeholder or text that is not a PAN has none, and the nil is then "not looked for"), the year's rates are confirmed
-                (otherwise the server's gap says so), and the section HAS a yearly threshold to add them up against (s.194I tests a month and s.194B one transaction). A server that predates the field says nothing, which is not
+                (otherwise the server's gap says so), and the section HAS an aggregate to add them up against (s.194B tests one transaction; s.194I adds up a month, which `aggregate_period` says, POST-A-723). A server that predates the field says nothing, which is not
                 "tested" either (POST-A-078). What was added up is the supplier's year (its bills, advances and typed deductions) where the server found a supplier, and
                 the typed deductions for the PAN that name none otherwise; the sentence says which, and the server's gap says when no supplier was found. */}
             {/* WHOSE YEAR THIS PAYMENT IS COUNTED IN, said whenever the server found a supplier, including one it matched by the PAN alone: a CA who typed a PAN
@@ -483,15 +485,17 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
                 {shown && !shown.explain.applies && (
                   <p className="text-2xs text-ps-body">
                     Nothing is deducted — this payment is below §{section}&apos;s threshold
-                    {shown.explain.aggregate_tested === true
+                    {!monthly && shown.explain.aggregate_tested === true
                       ? ", and with the payments already typed on this screen for this payee in the year it is below the section's yearly threshold too."
-                      : "."}
+                      : monthly && shown.explain.aggregate_tested === true
+                        ? ", and with the rent already typed on this screen for this payee for the month it is below the section's limit for the month too."
+                        : "."}
                   </p>
                 )}
                 {shown && (shown.explain.fy_prior_tds_paise ?? 0) > 0 && (
                   <p className="text-2xs text-ps-body">
-                    Charged on the year&apos;s aggregate for this payee, crediting the{" "}
-                    {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld (IT Act §200).
+                    {monthly ? "Charged on the month's rent to this payee" : "Charged on the year's aggregate for this payee"}, crediting the{" "}
+                    {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld{monthly ? " for the month" : ""} (IT Act §200).
                   </p>
                 )}
                 {shown?.explain.aggregate_note && (
@@ -504,7 +508,7 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
             )}
             {shown && (shown.explain.shortfall_paise ?? 0) > 0 && (
               <p className="text-2xs text-ps-body">
-                {formatPaise(shown.explain.shortfall_paise ?? 0)} of the year&apos;s tax is not withheld on this payment, because it is more than the payment.
+                {formatPaise(shown.explain.shortfall_paise ?? 0)} of the {monthly ? "month" : "year"}&apos;s tax is not withheld on this payment, because it is more than the payment.
               </p>
             )}
             {shown && shown.quarter && (

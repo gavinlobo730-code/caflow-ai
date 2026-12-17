@@ -366,6 +366,186 @@ class ResidentWithholding:
     fy_prior_paise: int = 0
     fy_prior_tds_paise: int = 0
     typed_count: int = 0
+    #: Rent only (s.194-I, POST-A-723): the tax this document withholds FOR each month it is for, as {"YYYY-MM": paise}. Stored on a
+    #: bill (`purchase_bills.tds_by_month`) so a later document of the same month credits exactly what was withheld for that month.
+    tds_by_month: Optional[dict] = None
+    #: "year", or "month" for rent: what `fy_prior_paise` and `fy_prior_tds_paise` were added up over.
+    aggregate_period: str = "year"
+
+
+# ── RENT, A MONTH AT A TIME (POST-A-723) ─────────────────────────────────────
+#
+# The proviso to s.194-I (as the Finance Act 2025's s.64 put it) excuses rent "credited or paid for a month or part of a month by such person
+# to the account of, or to, the payee" up to ₹50,000, and the 2025 Act's s.393(1) Table Sl. No. 2(ii) keeps "₹ 50,000 for a month or part of
+# a month" with s.393(1)(a)'s "on the entire amount". So the test is the rent FOR each month, added up across every rent document from this
+# payer to this payee for that month, and the whole month is charged once it is crossed. A bill records the month or months it is for
+# (`purchase_bills.rent_month_from`, `rent_month_count`; none means the bill's own month), an advance and a typed deduction are for the month
+# they are dated in, and a bill for several months is spread evenly over them, which the explanation says.
+
+
+def rent_months_of(on_date, month_from=None, month_count=None) -> list[str]:
+    """The months ("YYYY-MM") a rent document is for: from `month_from`'s month for `month_count` months, or the document's own month."""
+    from domain.tds.section_rates import month_key
+    start = month_key(month_from) if month_from else month_key(on_date)
+    n = max(1, int(month_count or 1))
+    year, month = int(start[:4]), int(start[5:7])
+    out = []
+    for i in range(n):
+        y, m = year + (month - 1 + i) // 12, (month - 1 + i) % 12 + 1
+        out.append(f"{y:04d}-{m:02d}")
+    return out
+
+
+def spread_over(amount_paise: int, months: list[str]) -> dict:
+    """An amount spread evenly over months, the paise that do not divide going to the LAST month, so the parts add up to the whole."""
+    whole = max(0, int(amount_paise or 0))
+    each, left = divmod(whole, len(months))
+    out = {k: each for k in months}
+    out[months[-1]] += left
+    return out
+
+
+def month_words(key: str) -> str:
+    """"2025-06" -> "June 2025"."""
+    import calendar
+    return f"{calendar.month_name[int(key[5:7])]} {key[:4]}"
+
+
+@dataclass
+class MonthRent:
+    """What other documents put in one month: the rent, the tax they withheld FOR that month, what of the rent was credited inside a
+    s.197 certificate's window, and the section keys they were under (two clauses in one month are charged at this document's rate)."""
+    base: int = 0
+    tds: int = 0
+    in_window: int = 0
+    documents: int = 0
+    keys: tuple = ()
+    typed: int = 0
+
+
+def _shift_month(key: str, by: int) -> str:
+    year, month = int(key[:4]), int(key[5:7]) - 1 + by
+    return f"{year + month // 12:04d}-{month % 12 + 1:02d}"
+
+
+def rent_by_month(
+    db, *, firm_id: str, vendor_id: str, section: str, months: list[str], fy: Optional[str],
+    exclude_bill_id: Optional[str] = None, exclude_payment_id: Optional[str] = None, window: Optional[tuple] = None,
+    client_id: Optional[str] = None, vendor_pan: Optional[str] = None, exclude_deduction_id: Optional[str] = None,
+) -> dict:
+    """{month: MonthRent} for the months asked about, from every OTHER rent document to this supplier: its bills (a bill for several
+    months put in each by `spread_over`, its tax by `tds_by_month` where the bill recorded one and spread the same way where it did not, which
+    is exact for a bill computed before months existed, since one bill had one rate), its advances and the deductions typed on the TDS
+    screen that belong to it (`_typed_rows_for`).
+
+    TWO BILL READS AND NO GUESS ABOUT HOW FAR A BILL'S DATE MAY BE FROM ITS MONTHS: one for bills that record their months (a first month
+    no more than eleven months before the first month asked about can still reach it, since a bill is for at most twelve), one for bills
+    that do not, which are for their own month."""
+    from domain.tds.section_rates import aggregate_counts, month_bounds
+
+    out = {k: MonthRent() for k in months}
+    if db is None or not vendor_id or not months:
+        return out
+    first_day, last_day = month_bounds(months[0])[0], month_bounds(months[-1])[1]
+    w_from, w_to = (window or (None, None))
+
+    def inside(on) -> bool:
+        return bool(w_from and w_to and w_from <= str(on or "")[:10] <= w_to)
+
+    def add(month: str, base: int, tds: int, on, key: str, typed: bool = False) -> None:
+        if month not in out:
+            return
+        r = out[month]
+        r.base += base
+        r.tds += tds
+        r.documents += 1
+        r.typed += int(typed)
+        if inside(on):
+            r.in_window += base
+        if key not in r.keys:
+            r.keys = (*r.keys, key)
+
+    # Two reads, each scoped in its own chain and naming its columns where the column check can read them: bills that recorded
+    # their months (a bill for up to twelve months can reach the first month from eleven months before it), and bills that recorded
+    # none, which are for their own month.
+    recorded = (db.table("purchase_bills")
+                .select("id, bill_date, taxable_amount_paise, tds_paise, tds_section, tds_advance_adjusted_paise, rent_month_from, "
+                        "rent_month_count, tds_by_month")
+                .eq("firm_id", firm_id).eq("vendor_id", vendor_id).neq("status", "cancelled").is_("deleted_at", "null")
+                .gte("rent_month_from", month_bounds(_shift_month(months[0], -11))[0])
+                .lte("rent_month_from", month_bounds(months[-1])[0])
+                .execute().data) or []
+    own_month = (db.table("purchase_bills")
+                 .select("id, bill_date, taxable_amount_paise, tds_paise, tds_section, tds_advance_adjusted_paise, rent_month_from, "
+                         "rent_month_count, tds_by_month")
+                 .eq("firm_id", firm_id).eq("vendor_id", vendor_id).neq("status", "cancelled").is_("deleted_at", "null")
+                 .is_("rent_month_from", "null").gte("bill_date", first_day).lte("bill_date", last_day)
+                 .execute().data) or []
+    for b in {str(b.get("id")): b for b in [*recorded, *own_month] if b.get("id") != exclude_bill_id}.values():
+        key = (b.get("tds_section") or "").upper().strip()
+        if not aggregate_counts(section, key, fy):
+            continue
+        for m, share, tax in _bill_rent_months(b):
+            add(m, share, tax, b.get("bill_date"), key)
+
+    for month, base, tds, on, key, typed in _advances_and_typed_rent(
+            db, firm_id=firm_id, vendor_id=vendor_id, client_id=client_id, vendor_pan=vendor_pan, first_day=first_day,
+            last_day=last_day, exclude_payment_id=exclude_payment_id, exclude_deduction_id=exclude_deduction_id):
+        if aggregate_counts(section, key, fy):
+            add(month, base, tds, on, key, typed)
+    return out
+
+
+def _advances_and_typed_rent(db, *, firm_id: str, vendor_id: str, client_id: Optional[str], vendor_pan: Optional[str], first_day: str,
+                             last_day: str, exclude_payment_id: Optional[str], exclude_deduction_id: Optional[str]) -> list[tuple]:
+    """(month, base, tax, date, section key, typed?) for this supplier's live advances and typed deductions dated in the months asked
+    about: each is for the month it is dated in. A reversed payment is not a payment (migration 215's is_reversed)."""
+    from domain.tds.section_rates import month_key
+    out = []
+    payments = (db.table("purchase_payments")
+                .select("id, payment_date, tds_base_paise, tds_paise, tds_section, is_reversed")
+                .eq("firm_id", firm_id).eq("vendor_id", vendor_id)
+                .gte("payment_date", first_day).lte("payment_date", last_day)
+                .execute().data) or []
+    for p in payments:
+        if p.get("id") == exclude_payment_id or p.get("is_reversed") or not int(p.get("tds_base_paise") or 0):
+            continue
+        out.append((month_key(p.get("payment_date")), int(p.get("tds_base_paise") or 0), int(p.get("tds_paise") or 0),
+                    p.get("payment_date"), (p.get("tds_section") or "").upper().strip(), False))
+    for t in _typed_rows_for(db, firm_id=firm_id, vendor_id=vendor_id, client_id=client_id, vendor_pan=vendor_pan,
+                             fy_start=first_day, fy_end=last_day, exclude_deduction_id=exclude_deduction_id):
+        out.append((month_key(t.get("transaction_date")), int(t.get("payment_amount_paise") or 0), int(t.get("tds_paise") or 0),
+                    t.get("transaction_date"), (t.get("section") or "").upper().strip(), True))
+    return out
+
+
+def _bill_rent_months(b: dict) -> list[tuple[str, int, int]]:
+    """(month, rent, tax withheld for it) for each month one stored bill is for: its own charged base spread evenly, and its tax as
+    `tds_by_month` recorded it, or spread the same way where the bill recorded none (a bill computed before months existed had one
+    rate, so the spread is exact for it)."""
+    its_months = rent_months_of(b.get("bill_date"), b.get("rent_month_from"), b.get("rent_month_count"))
+    own = max(0, int(b.get("taxable_amount_paise") or 0) - int(b.get("tds_advance_adjusted_paise") or 0))
+    shares = spread_over(own, its_months)
+    recorded_tds = b.get("tds_by_month")
+    taxes = ({k: int(v or 0) for k, v in recorded_tds.items()} if isinstance(recorded_tds, dict)
+             else spread_over(int(b.get("tds_paise") or 0), its_months))
+    return [(m, shares[m], int(taxes.get(m, 0))) for m in its_months]
+
+
+def capped_by_month(by_month: Optional[dict], cap_paise: int) -> Optional[dict]:
+    """A document's tax for each month, cut back from its LAST month until it adds up to what the document could carry, so what is
+    stored for each month is what was withheld for it and a later document of a month left short re-charges that month's difference."""
+    if not by_month:
+        return by_month
+    out = {k: int(v or 0) for k, v in by_month.items()}
+    over = sum(out.values()) - max(0, int(cap_paise or 0))
+    for k in sorted(out, reverse=True):
+        if over <= 0:
+            break
+        cut = min(out[k], over)
+        out[k] -= cut
+        over -= cut
+    return out
 
 
 def certificates_for(db, *, firm_id: str, client_id: Optional[str],
@@ -405,6 +585,8 @@ def resolve_resident_tds(
     event_noun: str = "bill",
     client_id: Optional[str] = None,
     exclude_deduction_id: Optional[str] = None,
+    rent_month_from: Optional[str] = None,
+    rent_month_count: Optional[int] = None,
 ) -> ResidentWithholding:
     """TDS on a sum credited or paid to a RESIDENT payee — the §194 series.
 
@@ -415,6 +597,10 @@ def resolve_resident_tds(
     `adjust_against_advances` is the one thing a BILL does that an advance does
     not: absorb an earlier advance's charged base so the same expenditure is
     not taxed twice. See aggregate_so_far.
+
+    RENT IS CHARGED A MONTH AT A TIME (POST-A-723): for a section whose aggregate is a month's (`section_rates.is_monthly`, s.194-I)
+    the year read below supplies only the advance pool and the certificate's window, and `_resolve_rent_by_month` charges each month
+    the document is for (`rent_month_from` and `rent_month_count`, a bill's; none means the document's own month).
     """
     if not tds_section:
         raise HTTPException(
@@ -459,6 +645,13 @@ def resolve_resident_tds(
     adjusted = (min(taxable_paise, agg.unadjusted_advance_paise)
                 if adjust_against_advances else 0)
     own_base = max(0, taxable_paise - adjusted)
+    from domain.tds.section_rates import is_monthly
+    if is_monthly(tds_section, fy_label(on_date)):
+        return _resolve_rent_by_month(
+            vendor, tds_section, own_base, adjusted, on_date, db, firm_id=firm_id, agg=agg, cert=cert, window=window,
+            payee_has_pan=payee_has_pan, client_id=(client_id or vendor.get("client_id")), exclude_bill_id=exclude_bill_id,
+            exclude_payment_id=exclude_payment_id, exclude_deduction_id=exclude_deduction_id, event_noun=event_noun,
+            months=rent_months_of(on_date, rent_month_from, rent_month_count), position=position)
     # HOW MUCH OF THE YEAR'S AGGREGATE THE CERTIFICATE REACHES. Rule 28AA(4)'s
     # ceiling is on the sums credited or paid INSIDE the validity period, so the
     # certified slice is what earlier documents in the window already used plus
@@ -606,6 +799,120 @@ def resolve_resident_tds(
     )
 
 
+def _resolve_rent_by_month(
+    vendor: dict, section: str, own_base: int, adjusted: int, on_date: str, db, *, firm_id: str, agg, cert, window,
+    payee_has_pan: bool, client_id: Optional[str], exclude_bill_id: Optional[str], exclude_payment_id: Optional[str],
+    exclude_deduction_id: Optional[str], event_noun: str, months: list[str], position,
+) -> ResidentWithholding:
+    """s.194-I, each month this document is for charged on that month's rent to the payee (POST-A-723; see `rent_by_month`).
+
+    The engine's arithmetic is the year's, asked of one month: the month's earlier rent is the prior base and the tax earlier documents
+    withheld FOR that month is the s.200 credit, so the document that takes a month over ₹50,000 carries the month's whole tax and a
+    later one in the same month carries its own share. A s.197 certificate reaches each month as it reaches the year
+    (`lower_deduction.certified_base`): the month's rent inside the window, capped at what the ceiling has left after every other
+    document in the window and this document's earlier months.
+    """
+    event_fy = fy_label(on_date)
+    rent = rent_by_month(db, firm_id=firm_id, vendor_id=vendor.get("id"), section=section, months=months, fy=event_fy,
+                         exclude_bill_id=exclude_bill_id, exclude_payment_id=exclude_payment_id, window=window,
+                         client_id=client_id, vendor_pan=vendor.get("pan"), exclude_deduction_id=exclude_deduction_id)
+    shares = spread_over(own_base, months)
+    this_inside = bool(cert is not None and window and window[0] <= str(on_date)[:10] <= window[1])
+    used_by_this = 0
+    charged = []
+    for m in months:
+        cert_m = 0
+        if cert is not None:
+            from domain.tds import lower_deduction
+            in_window_m = rent[m].in_window + (shares[m] if this_inside else 0)
+            outside = max(0, agg.base_in_window_paise - rent[m].in_window) + used_by_this
+            cert_m = lower_deduction.certified_base(cert, consumed_paise=outside,
+                                                    charge_base_paise=min(in_window_m, rent[m].base + shares[m]))
+        used_by_this += shares[m] if this_inside else 0
+        charged.append((m, _charge_rent_month(vendor, section, shares[m], rent[m], event_fy, payee_has_pan, cert, cert_m), cert_m))
+    applied = [(m, res, cert_m) for m, res, cert_m in charged if res.applies]
+    certified_any = any(cert_m for _, _, cert_m in applied)
+    all_certified = all(cert_m >= rent[m].base + shares[m] for m, _, cert_m in applied)
+    threshold = next((res.threshold_paise for _, res, _ in charged if res.threshold_paise), None)
+    why = (f"§{section} is tested on the rent for each month: {rupee_whole_text(threshold) if threshold else '₹50,000'} for a month or "
+           f"part of a month, added up over every rent document to this payee for that month (the proviso to s.194-I; s.393(1) Table "
+           f"Sl. No. 2(ii) of the 2025 Act). "
+           + " ".join(_rent_month_line(m, res, rent[m], shares[m], event_noun) for m, res, _ in charged))
+    why += _rent_why_tail(section, months, own_base, adjusted, event_noun, rent, cert, position, applied=bool(applied),
+                          certified_any=certified_any, all_certified=all_certified, payee_has_pan=payee_has_pan, fy=event_fy)
+    used_certificate = bool(applied and certified_any and this_inside)
+    rate_bps = applied[-1][1].rate_bps if applied else 0
+    if used_certificate and all_certified and cert is not None:
+        rate_bps = cert.rate_bps
+    return ResidentWithholding(
+        tds_paise=sum(res.tds_paise for _, res, _ in charged),
+        rate_bps=rate_bps,
+        why=why,
+        advance_adjusted_paise=adjusted,
+        is_lower_deduction=used_certificate,
+        certificate_no=(cert.certificate_no if used_certificate and cert is not None else None),
+        applies=bool(applied),
+        fy_prior_paise=sum(rent[m].base for m in months),
+        fy_prior_tds_paise=sum(rent[m].tds for m in months),
+        typed_count=sum(rent[m].typed for m in months),
+        tds_by_month={m: res.tds_paise for m, res, _ in charged},
+        aggregate_period="month",
+    )
+
+
+def _charge_rent_month(vendor: dict, section: str, own_m: int, r: "MonthRent", fy: Optional[str], payee_has_pan: bool, cert,
+                       cert_m: int):
+    """The engine asked about one month: this document's share of it on top of the month's earlier rent, less the tax withheld for it."""
+    from domain.tds.residency import deduction_section_refusal
+    from domain.tds.tds_computer import TDSComputer, is_company_pan
+    try:
+        return TDSComputer().resolve_tds(
+            section=section, taxable_paise=own_m, fy_prior_taxable_paise=r.base, fy_prior_tds_paise=r.tds,
+            is_company=is_company_pan(vendor.get("pan")), fy=fy, has_pan=payee_has_pan,
+            certified_base_paise=cert_m, certificate_rate_bps=(cert.rate_bps if cert is not None else None))
+    except ValueError as ve:
+        named = deduction_section_refusal(section, fy)
+        raise HTTPException(status_code=422, detail=named or str(ve)) from ve
+
+
+def _rent_month_line(m: str, res, r: "MonthRent", own_m: int, event_noun: str) -> str:
+    """One month of a rent document's explanation, with the figures it was charged on."""
+    total = r.base + own_m
+    earlier = f" ({rupee_whole_text(r.base)} of it on earlier documents)" if r.base else ""
+    if not res.applies:
+        return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, within the month's limit, so nothing "
+                f"is withheld for it.")
+    credit = f", less {rupee_whole_text(r.tds)} already withheld for the month (§200)" if r.tds else ""
+    return (f"{month_words(m)}: {rupee_whole_text(total)} of rent to this payee{earlier}, over the month's limit, so the whole month "
+            f"is charged at {res.rate_pct:g}%{credit}: {rupee_whole_text(res.tds_paise)} on this {event_noun}.")
+
+
+def _rent_why_tail(section: str, months: list[str], own_base: int, adjusted: int, event_noun: str, rent: dict, cert, position, *,
+                   applied: bool, certified_any: bool, all_certified: bool, payee_has_pan: bool, fy: Optional[str]) -> str:
+    """What a rent document's explanation says after its months: the spread, a second clause, an advance, a certificate, no PAN."""
+    out = ""
+    if len(months) > 1:
+        out += (f" This {event_noun}'s {rupee_whole_text(own_base)} is spread evenly over the {len(months)} months it is for; where the "
+                f"rent differs from month to month, record one bill for each month.")
+    key = section.upper().strip()
+    if any(k != key for m in months for k in rent[m].keys):
+        out += (" Rent recorded under the other clause of s.194-I in the same month is added in, and this document is charged at its "
+                "own clause's rate.")
+    if adjusted:
+        out += (f" {rupee_whole_text(adjusted)} of this {event_noun} was already charged as an advance and is not charged again "
+                f"(§194 — credit or payment, whichever is earlier).")
+    if applied and certified_any and cert is not None:
+        out += f" §197 certificate {cert.certificate_no} at {cert.rate_bps / 100:g}% reaches the rent inside its window."
+        if not all_certified:
+            out += (f" The certificate's {rupee_whole_text(cert.ceiling_paise)} ceiling (Rule 28AA(4)) or its window does not reach "
+                    f"all of it, so the rest is at the section rate.")
+    elif position.refusal:
+        out += " " + position.detail
+    if applied and not payee_has_pan:
+        out += " Floored at 20% — no PAN on file (§206AA)."
+    return out + _what_the_section_leaves_open(section, fy, applies=applied)
+
+
 def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:
     """Two sentences about the SECTION rather than this document, each said on the document it affects.
 
@@ -721,6 +1028,9 @@ class Withholding:
     #: `is_lower_deduction` on the register row is exactly "this is not None",
     #: so only one of the two is ever stored.
     certificate_no: Optional[str] = None
+    #: Rent only (POST-A-723): the tax withheld for each month the document is for, and what the aggregate was added up over.
+    tds_by_month: Optional[dict] = None
+    aggregate_period: str = "year"
 
 
 def resolve_withholding(
@@ -730,6 +1040,8 @@ def resolve_withholding(
     adjust_against_advances: bool = False,
     event_noun: str = "bill",
     client_id: Optional[str] = None,
+    rent_month_from: Optional[str] = None,
+    rent_month_count: Optional[int] = None,
 ) -> Withholding:
     """Which section charges, and how much — the whole dispatch in one place.
 
@@ -797,6 +1109,7 @@ def resolve_withholding(
         exclude_bill_id, exclude_payment_id=exclude_payment_id,
         adjust_against_advances=adjust_against_advances,
         event_noun=event_noun, client_id=client_id,
+        rent_month_from=rent_month_from, rent_month_count=rent_month_count,
     )
     return Withholding(
         tds_paise=out.tds_paise,
@@ -805,6 +1118,8 @@ def resolve_withholding(
         why=out.why,
         advance_adjusted_paise=out.advance_adjusted_paise,
         certificate_no=out.certificate_no,
+        tds_by_month=out.tds_by_month,
+        aggregate_period=out.aggregate_period,
     )
 
 
