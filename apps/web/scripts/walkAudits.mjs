@@ -20,8 +20,10 @@ export const WAKING_SENTENCE =
 
 /** Open the firm-level menu the way a person does: the top bar's button that controls the workspace menu. */
 async function openFirmMenu(page) {
-  await page.click('header button[aria-controls="workspace-menu"]', { timeout: 10_000 });
-  await page.waitForSelector("#workspace-menu", { timeout: 10_000 });
+  // The shell's firm-level areas beyond the top bar's own are behind its "More" menu since the new top bar (the "workspace menu" this
+  // opened is gone, which is why the audit could not open it from 8 December).
+  await page.click('header button[aria-controls="more-areas"]', { timeout: 10_000 });
+  await page.waitForSelector("#more-areas", { timeout: 10_000 });
   // The overlay animates in; scanning mid-transition measures a colour that is about to change.
   await page.waitForTimeout(300);
 }

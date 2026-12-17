@@ -34,7 +34,8 @@ async function atTheReportsHub(env, { role = "Partner", route }) {
   stub.setTable("users", [{ ...FAKE_USERS_ROW, role }]);
   stub.route({ method: "GET", re: /identity\/permissions$/, reply: () => ok({ role, permissions: { firm: ["read", "write", "admin"] } }) });
   if (route) stub.route({ method: "GET", re: /\/api\/data-export\/client-books\?client_id=/, ...route(() => { requests += 1; }) });
-  await page.goto(`${env.base}/clients/${CLIENT_ID}/reports/`, { waitUntil: "networkidle" });
+  // The reports page opens one report at a time since it became one directory (13-12-2026): the export is ?view=export.
+  await page.goto(`${env.base}/clients/${CLIENT_ID}/reports/?view=export`, { waitUntil: "networkidle" });
   return { requests: () => requests, card: page.locator(CARD) };
 }
 

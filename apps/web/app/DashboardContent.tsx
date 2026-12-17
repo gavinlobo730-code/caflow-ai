@@ -369,7 +369,7 @@ export default function DashboardContent() {
           </div>
           <div className="divide-y divide-ps-border">
             {deadlinesFailed ? (
-              <p className="px-5 py-4 text-sm text-ps-muted" role="status">
+              <p className="px-5 py-4 text-sm text-ps-label" role="status">
                 The statutory calendar could not be loaded. The Deadlines list has every client&apos;s dates.
               </p>
             ) : upcomingDeadlines === null ? (
@@ -411,7 +411,7 @@ export default function DashboardContent() {
           {assumedCases.length > 0 && (
             <div className="px-5 py-3 border-t border-ps-border space-y-1">
               {assumedCases.map((a) => (
-                <p key={a} className="text-2xs text-ps-muted">{a}</p>
+                <p key={a} className="text-2xs text-ps-label">{a}</p>
               ))}
             </div>
           )}

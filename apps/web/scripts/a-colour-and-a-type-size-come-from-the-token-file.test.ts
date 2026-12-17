@@ -1337,3 +1337,14 @@ test("the shared error state words its failure in the problem token on the probl
   assert.deepEqual(raw, [], "ErrorState uses a raw status colour; text on state.problem-surface is text-state-problem (5.3:1 and up)");
   assert.ok((fn.match(/text-state-problem/g) ?? []).length >= 3, "ErrorState's icon, title and message are not all in the problem token");
 });
+
+// ─────────────────────────────────────────────────────────────────────────────
+// A FILL TOKEN IS NEVER A TEXT COLOUR (18-12-2026)
+// ─────────────────────────────────────────────────────────────────────────────
+// `ps.muted` is #F1F5F9, "a table header, a quiet fill". Four sentences on the dashboard and the next-due panel drew it as TEXT
+// (`text-ps-muted`), 1.09:1 on white, so they were all but invisible; the nightly accessibility walk named the dashboard's. A fill used as
+// a text colour is the mistake, whatever sentence it is on, so the rule is the class and not a list of places.
+test("the fill token ps-muted is never used as a text colour", () => {
+  const found = BODIES.filter(({ body }) => /\btext-ps-muted\b/.test(body)).map(({ file }) => file);
+  assert.deepEqual(found, [], `text-ps-muted draws a fill colour as text (1.09:1 on white): use text-ps-label or text-ps-hint in ${found.join(", ")}`);
+});

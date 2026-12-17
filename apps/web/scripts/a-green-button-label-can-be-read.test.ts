@@ -72,3 +72,56 @@ test("the rule is not vacuous: the shapes it replaced are caught, and the dot it
   assert.equal(offence(`<span className="w-1.5 h-1.5 rounded-full bg-state-ready-solid shrink-0" />`), null);
   assert.equal(offence(`className="bg-state-ready hover:bg-state-ready/90 text-white"`), null);
 });
+
+// THE SHARED BUTTON'S OWN INK IS DARK (18-12-2026). Since the main action turned gold (POST-A-679, 10-12-2026) the default
+// `<Button>` draws `text-brand-dark` on its gold fill. A default button that paints its OWN coloured fill and names no text colour
+// keeps that dark ink: the Time screen's Start timer and Save buttons drew it on `bg-state-ready`, 3.23:1, and the nightly
+// accessibility audit failed every night on it. So a default (or variant-less) `<Button>` whose class paints a coloured fill names
+// `text-white`. Read per TAG, across lines and past an arrow function's `=>`, because a button tag spans lines in this codebase.
+const COLOURED_FILL = /(?<![:\w/-])bg-(?:state-(?:ready|problem|attention|info)|brand|link)(?![\w-])/;
+
+function buttonTags(source: string): { line: number; tag: string }[] {
+  const out: { line: number; tag: string }[] = [];
+  let i = 0;
+  for (;;) {
+    const j = source.indexOf("<Button", i);
+    if (j < 0) return out;
+    let k = j + 7;
+    let depth = 0;
+    for (; k < source.length; k++) {
+      const c = source[k];
+      if (c === "{") depth++;
+      else if (c === "}") depth--;
+      else if (c === ">" && depth === 0) break;
+    }
+    out.push({ line: source.slice(0, j).split("\n").length, tag: source.slice(j, k) });
+    i = k;
+  }
+}
+
+function darkInkOnAColouredFill(tag: string): boolean {
+  const variant = /variant="(\w+)"/.exec(tag);
+  if (variant && variant[1] !== "default") return false;
+  const cls = /className=(?:"([^"]*)"|\{`([^`]*)`\})/.exec(tag);
+  const classes = cls ? (cls[1] ?? cls[2] ?? "") : "";
+  return COLOURED_FILL.test(classes) && !WHITE_TEXT.test(classes);
+}
+
+test("a default button that paints its own coloured fill gives its label white ink", () => {
+  const found: string[] = [];
+  for (const file of allSourceFiles().filter(f => f.endsWith(".tsx"))) {
+    for (const { line, tag } of buttonTags(fs.readFileSync(file, "utf8"))) {
+      if (darkInkOnAColouredFill(tag)) found.push(`${path.relative(WEB, file)}:${line}`);
+    }
+  }
+  assert.deepEqual(found, [], `Add text-white: the default button's own ink is the dark brand colour:\n${found.join("\n")}`);
+});
+
+test("the button rule is not vacuous", () => {
+  const [tag] = buttonTags(`<Button size="sm" onClick={() => go()} className="gap-1.5 bg-state-ready hover:bg-state-ready/90">`);
+  assert.ok(darkInkOnAColouredFill(tag.tag));
+  assert.equal(darkInkOnAColouredFill(`<Button className="bg-state-ready text-white hover:bg-state-ready/90">`), false);
+  assert.equal(darkInkOnAColouredFill(`<Button variant="outline" className="border-state-ready text-state-ready">`), false);
+  assert.equal(darkInkOnAColouredFill(`<Button className="gap-1.5">`), false);
+  assert.ok(darkInkOnAColouredFill(`<Button variant="default" className="bg-brand">`));
+});
