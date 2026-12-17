@@ -179,7 +179,7 @@ def test_the_retirement_exemptions_survive_the_new_regime():
     e = ss.Employer("e", "Acme", salary_17_1_paise=rs(2_000_000),
                     exemptions=(ss.ExemptionLine("gratuity_10_10", rs(500_000)),
                                 ss.ExemptionLine("leave_encashment_10_10aa", rs(100_000)),
-                                ss.ExemptionLine("official_duty_allowance_10_14_i", rs(10_000)),
+                                ss.ExemptionLine("travel_daily_conveyance_10_14_i", rs(10_000)),
                                 ss.ExemptionLine("education_hostel_10_14_ii", rs(9_600))))
     r = run([e], new=True, hra=ss.Hra())
     assert rupees(r.exemptions_allowed_paise) == 610_000  # the last is withdrawn
@@ -256,20 +256,40 @@ def test_the_hra_figures_cannot_be_negative():
         run([ss.Employer("e", "A")], hra=ss.Hra(rent_paid_paise=-1))
 
 
-def test_every_answer_says_it_is_unverified_and_names_what_it_leaves_out():
+def test_every_answer_says_it_was_read_and_names_what_it_leaves_out():
     d = run().to_dict()
-    assert d["verified"] is False
+    assert d["verified"] is True, "read against the stored Act on 15-12-2026 (POST-A-719)"
     assert any("§16(ii)" in c for c in d["not_modelled"])
 
 
 def test_the_exemption_vocabulary_says_which_survive_the_new_regime():
-    """Pinned exactly — every row is [S]-graded."""
+    """Pinned exactly. Read 15-12-2026 (POST-A-719): Rule 2BB(3) keeps only
+    Rule 2BB(1)(a) to (c) and serial 11 of the 2BB(2) table under §115BAC."""
     assert {k: v[1] for k, v in ss.EXEMPTION_KINDS.items()} == {
         "gratuity_10_10": True, "leave_encashment_10_10aa": True,
         "commuted_pension_10_10a": True, "vrs_10_10c": True,
-        "official_duty_allowance_10_14_i": True, "lta_10_5": False,
+        "travel_daily_conveyance_10_14_i": True,
+        "helper_research_uniform_10_14_i": False,
+        "disabled_transport_10_14_ii": True,
+        "official_duty_allowance_10_14_i": False, "lta_10_5": False,
         "education_hostel_10_14_ii": False, "other_10": False,
     }
+
+
+def test_an_official_duty_allowance_with_no_kind_is_not_exempt_under_the_new_regime():
+    """A row saved before the split carries the unsplit key. Under the new regime
+    it is not deducted and the CA is asked which kind it is; under the old regime
+    every §10(14)(i) allowance is exempt and it is."""
+    emp = ss.Employer("e", "A", salary_17_1_paise=rs(1_200_000),
+                      exemptions=(ss.ExemptionLine("official_duty_allowance_10_14_i", rs(50_000)),))
+    helper = ss.Employer("h", "B", salary_17_1_paise=rs(1_200_000),
+                         exemptions=(ss.ExemptionLine("helper_research_uniform_10_14_i", rs(50_000)),))
+    assert run([helper], new=True).employers[0].exemptions_allowed_paise == 0
+    new = run([emp], new=True)
+    assert new.employers[0].exemptions_allowed_paise == 0
+    assert any("Choose which it is" in g for g in new.gaps)
+    old = run([emp], new=False)
+    assert old.employers[0].exemptions_allowed_paise == rs(50_000)
 
 
 # ══ it is kept, and recomputed for the regime asked ══════════════════════════

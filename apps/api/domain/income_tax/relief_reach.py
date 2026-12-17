@@ -35,10 +35,14 @@ from typing import Optional
 #: relief rather than granted it, so a kind added later gets nothing until
 #: somebody decides it.
 #:
-#: ⚠️ `[S]`-GRADED. Every section's wording is written from knowledge — egress
-#: is refused here, incometax.gov.in included — so `REACH_VERIFIED` is False and
-#: `tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py` pins each row
-#: exactly. The rows are deliberately limited to reliefs whose own opening words
+#: READ 15-12-2026 against the stored Act (POST-A-719): the rows for §87A, §80C,
+#: §80D, §80DD, §80DDB, §80E, §80EE/§80EEA, §80TTA, §80U, §80CCD and the
+#: absorption provisos match the Act's opening words, which these rows now
+#: quote, and residence (§87A, §80DD, §80DDB, §80U and the senior slabs) is
+#: asked by the engine on `is_resident`. `REACH_VERIFIED` stays False because
+#: one row is not settled: §80GG says "an assessee", and whether a HUF takes it
+#: is POST-A-726's (12). `tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py`
+#: pins each row exactly. The rows are deliberately limited to reliefs whose own opening words
 #: name the assessee; one whose reach turns on a fact about the CLAIM rather
 #: than the assessee (§80G, which is "any assessee"; §24(b), which sits inside a
 #: head every assessee can have) is not in the table because it has no reach to
@@ -57,7 +61,8 @@ RELIEF_REACH: dict[str, tuple[str, tuple[str, ...], str]] = {
                                 "has one"),
     "senior_citizen_slab": ("the senior and very senior citizen slab benefit", _IND,
                             "the Finance Act's higher exemption limits are for "
-                            "\"every individual\" aged sixty or more"),
+                            "\"every individual, being a resident in India, who "
+                            "is of the age of sixty years or more\""),
     "salary_head": ("the head Salaries", _IND,
                     "a salary is paid by an employer to an employee, which a "
                     "family or an association cannot be"),
@@ -83,12 +88,14 @@ RELIEF_REACH: dict[str, tuple[str, tuple[str, ...], str]] = {
               "§80EE and §80EEA: \"an assessee, being an individual\""),
     "s80dd": ("§80DD", _IND_HUF,
               "§80DD(1): \"an assessee, being an individual or a Hindu "
-              "undivided family, who is resident in India\""),
+              "undivided family, who is a resident in India\""),
     "s80ddb": ("§80DDB", _IND_HUF,
-               "§80DDB(1): \"an assessee, being an individual or a Hindu "
-               "undivided family, resident in India\""),
+               "§80DDB: \"an assessee who is resident in India\", for "
+               "\"himself or a dependant, in case the assessee is an "
+               "individual\" or \"any member of a Hindu undivided family, in "
+               "case the assessee is a Hindu undivided family\""),
     "s80u": ("§80U", _IND,
-             "§80U(1): \"an individual, who is resident in India\""),
+             "§80U(1): \"an individual, being a resident\""),
     "s80gg": ("§80GG", _IND,
               "§80GG: \"any individual\" who receives no house rent allowance"),
     # The three provisos to §111A(1), §112(1)(a)(ii) and §112A(2): the unused

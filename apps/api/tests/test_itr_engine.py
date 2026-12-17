@@ -282,7 +282,7 @@ class TestSection80C:
 class TestSection80CCD2:
     def test_available_under_new_regime_unlike_80c(self):
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=True,
+            gross_salary_paise=10 * L, salary_for_80ccd2_paise=10 * L, use_new_regime=True,
             employer_nps_80ccd2_paise=1 * L,
         )
         result = engine.compute(r)
@@ -291,14 +291,14 @@ class TestSection80CCD2:
 
     def test_available_under_old_regime_too(self):
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=False,
+            gross_salary_paise=10 * L, salary_for_80ccd2_paise=10 * L, use_new_regime=False,
             employer_nps_80ccd2_paise=1 * L,
         )
         assert engine.compute(r).deduction_80ccd2_paise == 1 * L
 
     def test_capped_at_10_percent_for_non_government_employee_in_the_old_regime(self):
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=False,
+            gross_salary_paise=10 * L, salary_for_80ccd2_paise=10 * L, use_new_regime=False,
             is_government_employee=False,
             employer_nps_80ccd2_paise=5 * L,  # way over any plausible cap
         )
@@ -308,7 +308,7 @@ class TestSection80CCD2:
     def test_capped_at_14_percent_for_non_government_employee_in_the_new_regime(self):
         """The proviso to §80CCD(2), from FY 2024-25 (s.124(2) of the 2025 Act)."""
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=True,
+            gross_salary_paise=10 * L, salary_for_80ccd2_paise=10 * L, use_new_regime=True,
             is_government_employee=False,
             employer_nps_80ccd2_paise=5 * L,
         )
@@ -317,7 +317,7 @@ class TestSection80CCD2:
 
     def test_capped_at_14_percent_for_government_employee(self):
         r = req(
-            gross_salary_paise=10 * L, use_new_regime=True,
+            gross_salary_paise=10 * L, salary_for_80ccd2_paise=10 * L, use_new_regime=True,
             is_government_employee=True,
             employer_nps_80ccd2_paise=5 * L,
         )
@@ -336,6 +336,16 @@ class TestSection80CCD2:
         result = engine.compute(r)
         assert result.deduction_80ccd2_paise == 8 * L * LIMIT_80CCD2_NEW_REGIME_OTHER_PERCENT // 100
 
+    def test_with_no_salary_figure_nothing_is_allowed_and_the_gap_is_named(self):
+        """Explanation (ii) to s.80CCD (2025 Act s.124(13)(b)): "salary" is basic
+        plus DA where the terms count it, and excludes every other allowance.
+        Gross salary carries those allowances, so it is not a stand-in
+        (POST-A-719): the deduction waits for the figure and says why."""
+        result = engine.compute(req(gross_salary_paise=20 * L, use_new_regime=True,
+                                    employer_nps_80ccd2_paise=1 * L))
+        assert result.deduction_80ccd2_paise == 0
+        assert any(w.startswith("§80CCD(2) was not allowed") for w in result.warnings)
+
     def test_included_in_new_regime_total_deductions(self):
         """80CCD(2) must actually reduce taxable income under the new
         regime, not just appear in the breakdown -- this is the whole point
@@ -343,7 +353,7 @@ class TestSection80CCD2:
         Uses an income well above the new-regime rebate threshold so the
         reduced tax is actually observable (not masked by 87A zeroing both)."""
         with_ccd2 = engine.compute(req(
-            gross_salary_paise=30 * L, use_new_regime=True,
+            gross_salary_paise=30 * L, salary_for_80ccd2_paise=30 * L, use_new_regime=True,
             employer_nps_80ccd2_paise=1 * L,
         ))
         without_ccd2 = engine.compute(req(gross_salary_paise=30 * L, use_new_regime=True))

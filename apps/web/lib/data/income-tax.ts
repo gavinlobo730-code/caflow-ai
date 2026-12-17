@@ -85,7 +85,7 @@ export interface ComputeITRRequest {
    * regimes (unlike every other Chapter VI-A deduction here). */
   employer_nps_80ccd2_paise?: number;
   is_government_employee?: boolean;
-  salary_for_80ccd2_paise?: number;
+  salary_for_80ccd2_paise?: number | null;
   s80d?: S80DInput;
   donations_80g?: Donation80G[];
   savings_interest_80tta_paise?: number;

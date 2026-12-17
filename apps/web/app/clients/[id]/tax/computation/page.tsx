@@ -1013,9 +1013,9 @@ export default function TaxComputationPage() {
           nps_80ccd1b_paise: toP(nps80ccd1b),
           employer_nps_80ccd2_paise: toP(employerNps),
           is_government_employee: isGovtEmployee,
-          // Blank means "use the salary already given". §80CCD(2)'s ceiling is
-          // a percentage of BASIC + DA, which is not the gross, so a client
-          // whose gross carries allowances needs the base stated separately.
+          // §80CCD(2)'s ceiling is a percentage of BASIC + DA, which is not the
+          // gross. Blank is sent as "not entered": the server then allows
+          // nothing and names the gap, and never uses the gross (POST-A-719).
           salary_for_80ccd2_paise:
             nps80ccd2Salary.trim() === "" ? null : toP(nps80ccd2Salary),
           donations_80g: donations
@@ -1691,9 +1691,9 @@ export default function TaxComputationPage() {
                     <input aria-label="Salary for the §80CCD(2) ceiling (₹)" type="text" inputMode="decimal" value={nps80ccd2Salary}
                       onChange={e => setNps80ccd2Salary(e.target.value)}
                       className="w-full text-xs px-3 py-1.5 border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
-                      placeholder="Blank uses the gross salary above" />
+                      placeholder="Needed for the employer NPS deduction" />
                     <p className="text-3xs text-ps-hint mt-0.5">
-                      Basic + dearness allowance, not the gross.
+                      Basic pay plus DA where the terms count it, not the gross. Left blank, no §80CCD(2) deduction is allowed.
                     </p>
                   </div>
                 </div>

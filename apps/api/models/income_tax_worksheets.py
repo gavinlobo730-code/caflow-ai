@@ -59,6 +59,7 @@ class PropertyIn(_Strict):
     loan_taken_on: Optional[date] = None
     completed_on: Optional[date] = None
     loan_purpose: Optional[str] = None
+    lender_certificate: Optional[bool] = None
 
     @field_validator("use")
     @classmethod

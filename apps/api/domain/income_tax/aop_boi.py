@@ -84,10 +84,19 @@ class Basis:
 #: What is left out, and the one reading that fails generous. Served on every
 #: answer — a MAXIMUM MARGINAL RATE answer especially.
 CAVEATS: tuple[str, ...] = (
+    # Read 15-12-2026 against the stored s.167B and Finance Act 2025 (POST-A-719).
     "§167B's other cases are not modelled: a member taxed at a rate above the "
-    "maximum marginal rate, an association all of whose members are companies, "
-    "a non-resident member, and the §86 exemption of a member's share. Each can "
+    "maximum marginal rate (the proviso to sub-section (1) and clause (ii) of "
+    "sub-section (2)), and the §86 exemption of a member's share. Each can "
     "change the rate.",
+    "§167B does not reach an association or body that is a company, a "
+    "co-operative society, or a society registered under the Societies "
+    "Registration Act 1860 or a corresponding law. This computation does not "
+    "ask, so do not rely on it for one of those.",
+    "An association of persons whose members are all companies pays surcharge "
+    "of no more than fifteen per cent under the Finance Act's rate schedule "
+    "(the proviso for such an association), not under §167B. That cap is not "
+    "applied here.",
     "§2(29C) defines the maximum marginal rate as the rate including surcharge "
     "for the highest slab. The surcharge applied here is the one for this "
     "association's own income bracket, which is the lower figure below the top "
