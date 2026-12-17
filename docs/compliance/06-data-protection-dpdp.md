@@ -155,8 +155,11 @@ redressal, nomination; the means of exercising them must be **published**.
 ⚠️ A "90 days" grievance cap appeared once and could not be corroborated. `[U]`
 
 **Rule 15 — Cross-border transfer.** **Permissive default with a negative list** —
-transfer abroad is permitted unless the Government restricts it by order. India
-chose this over an adequacy model. `[S]`
+transfer abroad is permitted unless the Government restricts it: s.16(1) of the
+Act (stored) says the Central Government "may, by notification, restrict the
+transfer ... to such country or territory outside India as may be so notified"
+(by notification, not by order; corrected 17-12-2026). The Rules' own text is not
+stored. `[P]` for the Act, `[S]` for the Rules.
 
 > **Directly relevant to this deployment.** Postgres is in Mumbai, but `apps/api`
 > runs on **Render in Singapore**, and Groq and Gemini calls leave India
@@ -168,9 +171,13 @@ chose this over an adequacy model. `[S]`
 > the negative list can be issued at any time. **A policy risk to monitor, not a
 > settled problem.**
 
-**Penalties:** up to **₹250 crore** for failure to take reasonable security
-safeguards where a breach occurs; **₹200 crore** for notification failure and
-children's-data violations. **All monetary — no criminal sanction.** `[S]`
+**Penalties (the Act's Schedule, stored):** up to **₹250 crore** for breach of the
+obligation to take reasonable security safeguards to prevent a personal data
+breach under s.8(5) (the Schedule does not say "where a breach occurs"); **₹200
+crore** each for failing to notify a breach under s.8(6) and for breach of the
+children's-data obligations under s.9; ₹150 crore for a Significant Data
+Fiduciary's s.10 obligations. **All monetary — no criminal sanction.** `[P]`
+(Corrected 17-12-2026, POST-A-732.)
 
 ### The two items worth starting now
 

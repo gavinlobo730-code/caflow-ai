@@ -161,3 +161,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   central-tax half is read (Notification 15/2024-Central Tax) and the integrated and State halves are not held.
   Stale "written from knowledge" labels on the e-invoice thresholds (both copies), the July 2025 GSTR-3B lock
   and the ITC-04 limit, all read earlier, were corrected.
+- **17-12-2026, step 2 (records a stored text contradicts):** every contradiction in section 2 was corrected in
+  the record itself, each from its stored text and saying what it used to say: Rule 26 (`02`, `07`, `08`), the
+  GSTR-3B Table 3.2 lock and the three-year bar dates (`02`), the e-invoice and e-way bill access routes (`02`,
+  `07`, `08`), the GSP criteria's absent ISO 27001 (`02`), s.400(2) of the 2025 Act (`03`), the MCA certificate
+  class under Rule 8(4) (`04`, `07`, `08`), the two DPDP wordings (`06`), the three ERI types and their bank
+  guarantee (`08`), the AMT citation §115JC(5) (the income-tax design record), the e-way bill's ship limb (the
+  GST design record) and the ESI wage base, pointed at POST-C-133 (`04` and the annual-update record). X9 (the
+  Account Aggregator purpose taxonomy) stays as it was: its source is not stored.

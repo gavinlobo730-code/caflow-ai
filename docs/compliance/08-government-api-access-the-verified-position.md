@@ -233,8 +233,7 @@ registrant of GSTN.
    days==, granted by OTP. Since **29 September 2025** every consent emails and
    SMSes the authorised signatory ==naming the ASP==, and the taxpayer has a
    dashboard with a revoke button.
-5. Transmit. **The signature is the client's** — Rule 26 requires a ==DSC for a
-   company and an LLP==; proprietorships, partnerships and HUFs may use EVC.
+5. Transmit. **The signature is the client's**. Rule 26(1) allows a DSC, an e-signature or another mode the Board has notified; the proviso that required a company to use a DSC was omitted from 1 November 2021 with every other proviso (Notification 32/2021-Central Tax, stored), and no limb ever named an LLP (readings of 15-12-2026, POST-C-176 and POST-C-190).
 6. GSTN returns an ARN. The product already has the record for it.
 
 :::note What the ASP contract also buys
@@ -630,7 +629,7 @@ exist, it says so rather than inventing one.
 | **Sandbox** | Specifications public at `developer.gst.gov.in/apiportal/`; production credentials only under signed contract | `[S]` |
 | **Production** | Via the GSP's connectivity arrangements | `[S]` |
 | **Client onboarding** | **Per-GSTIN, client-owned, expiring, revocable.** GST portal → My Profile → **Manage API Access** → Yes, duration **6 hours to 30 days**, granted by OTP. Since **29 Sep 2025** every consent emails and SMSes the authorised signatory **naming the ASP**, and the taxpayer has a dashboard with a revoke button | `[S-gov]` |
-| **Filing** | Transmit via API. **The signature is the client's** — Rule 26 requires **DSC** for a company and (per every 2026 source seen) an **LLP**; proprietorships, partnerships and HUFs may use EVC | `[S]` |
+| **Filing** | Transmit via API. **The signature is the client's** — Rule 26(1) allows a DSC, an e-signature or a Board-notified mode; the proviso requiring a company's DSC was omitted from 01-11-2021 (Notification 32/2021-Central Tax) and no limb named an LLP (corrected 17-12-2026) | `[P]` |
 | **Acknowledgement** | ARN returned by GSTN. The codebase already has the row for it — `services/gst_filing_record_service.py` | — |
 
 > **The decision:** a startup does not qualify as a GSP and applications appear
@@ -688,8 +687,9 @@ testing → IP whitelisting → production API login `[S]`.
 > name.** The same is true of the GST consent dashboard. Plan the client
 > conversation around it; do not discover it at onboarding. `[S]`
 
-Turnover tiers `[S]`: ≥ ₹500 crore have both direct API and GSP routes;
-₹100–500 crore have the GSP route only.
+Turnover tiers `[P]`: above ₹500 crore direct API access is also open; below it
+the GSP route, the ERP route and "Direct API Access Users" (NIC's access table,
+stored and transcribed 16-12-2026; this said "GSP route only" until 17-12-2026).
 
 **Code seam.** `routers/eway_bill.py`, same record-only shape.
 
@@ -698,7 +698,7 @@ Turnover tiers `[S]`: ≥ ₹500 crore have both direct API and GSP routes;
 | Link | Position | Grade |
 |---|---|---|
 | **Eligibility** | A company with **net worth ≥ ₹1 crore**, **or** a firm of Chartered Accountants, Advocates or Company Secretaries with a valid PAN | `[S]` |
-| **Documents** | **Due-diligence certificate from a licensed CISA or ISA professional** `[S]`. Bank guarantee: attached to **Type 1** in the sources I reached, contrary to the uploaded research | `[S]` / `[U]` |
+| **Documents** | **Due-diligence certificate from a licensed CISA or ISA professional** `[S]`. Bank guarantee: the e-filing portal's ERI registration help page (stored: `sources/income-tax/efiling-eri-registration-help.txt`) lists three types and asks for a bank guarantee from all three: Type 1 an undertaking and a bank guarantee, Types 2 and 3 an undertaking, a bank guarantee and an audit report (corrected 17-12-2026; this cell used to attach it to Type 1 only, contrary to the uploaded research, which was right). The amount is not stated there | `[P]` / amount `[U]` |
 | **Registration** | On the e-filing portal: Register → **Others** → **e-Return Intermediary** → Register as New Applicant → choose ERI type → PAN/TAN → OTP | `[S-gov]` |
 | **Approval** | Departmental. **No published SLA, no practitioner account found.** At least three serial manually-reviewed gates. **Plan in quarters** | `[U]` |
 | **Fees** | **Both published figures are stale on their face.** ₹27,245 = ₹25,000 refundable deposit + ₹2,245 "inclusive of service tax currently 12.24%" — a 2007-08 rate. A separate ₹4,600 = ₹4,000 + 15% service tax, 2015-17. Service tax ended in 2017. **Write "₹5k–₹30k order of magnitude, confirm on the portal"** | `[S]`, stale |
@@ -792,7 +792,8 @@ material describes a better *human* experience — centralised dashboard, prefil
 real-time validation — and MCA's *inbound* integrations with Income Tax, GST,
 EPFO and ESIC at incorporation. **That is MCA calling them, not an API for us.**
 
-**Whose credential:** the **client's director's Class 3 DSC**, associated on V3
+**Whose credential:** the **client's director's DSC** (Rule 8(4): "class II or Class III
+specification"; the portal's practice is not stored), associated on V3
 under MCA Services → DSC Services → Associate DSC. Roughly **₹850–₹4,500**
 depending on validity and token `[S]` — the client's cost, and the item that most
 often stalls a filing.
@@ -1287,7 +1288,7 @@ wrong, where every claim came from, and what has been corrected since.
 
 | # | The claim | What I found |
 |---|---|---|
-| 1 | *"For Type-2/Type-3 ERI, upload the undertaking, bank guarantee and audit report"* | Sources consistently attach the **bank guarantee to Type 1**, not Type 2. `[S]` Type 1 is the category with *"ITD approved computing infrastructure and a due diligence certificate from a certified ISA/CISA professional"*. **This matters commercially** — it is the difference between a bank guarantee being a cost of our chosen route or not. `[U]` on the amount either way |
+| 1 | *"For Type-2/Type-3 ERI, upload the undertaking, bank guarantee and audit report"* | **The uploaded research was right**: the e-filing portal's ERI registration help page (stored: `sources/income-tax/efiling-eri-registration-help.txt`) lists three types and asks for a bank guarantee from all three: Type 1 an undertaking and a bank guarantee, Types 2 and 3 an undertaking, a bank guarantee and an audit report. `[P]` (This row said the sources attach it to Type 1 only, until 17-12-2026.) Type 1 is the category with *"ITD approved computing infrastructure and a due diligence certificate from a certified ISA/CISA professional"*. **This matters commercially** — it is the difference between a bank guarantee being a cost of our chosen route or not. `[U]` on the amount either way |
 | 2 | *"Maharashtra… portal notice says PT registration and return-filing facilities are temporarily disabled"* | The sourced 2026 position is a **trade circular of 13 March 2026 granting temporary relaxation** because of portal issues — PTRC payment by 15 March, PTEC by 31 March, delayed registration permitted **to 30 April 2026**, and payment by PAN where registration could not complete. `[S]` That is a transient relief measure, not a standing disablement. Designing around "the portal is disabled" would be designing around a circular that has expired |
 | 3 | **MCA, EPFO and ESIC marked "P0"** in the action plan | A category error. There is **nothing to apply for** in any of the three — no registration, no empanelment, no partner, no purchasable route. They cannot be a P0 *action* because there is no action. They are a P0 *design constraint*: build the file, let a human upload it |
 | 4 | *Type-2 ERI is "the clearest direct-API route"* | True about the API and misleading about the outcome. See §2 — s.140 verification is not delegable, so the ERI route transmits and never completes |
@@ -1493,15 +1494,17 @@ rules, and a live money defect.
 Search only, so `[S]` — but more specific than Appendix A.4 held, and consistent across
 sources:
 
-- **Two types.** Type 1 is an intermediary running ITD-approved computing
+- **Three types, not two** (the portal's help page, stored; corrected 17-12-2026).
+  Type 1 is an intermediary running ITD-approved computing
   infrastructure, requiring **a due-diligence certificate from a certified
   ISA/CISA professional and a bank guarantee**. Type 2 is an entity with **its
   own software application** — which is the category a product like this one
   would sit in.
 - **The registration processing fee is ₹4,600**, by cheque or demand draft in
   favour of **"NSDL - ERI"**. `[S]`
-- The bank guarantee attaches to **Type 1**, not to Type 2, on these sources.
-  **The amount was not stated anywhere I could reach.**
+- The bank guarantee attaches to **all three types** (the portal's help page:
+  Type 1 "Undertaking, Bank Guarantee"; Types 2 and 3 "Undertaking, Bank
+  Guarantee, Audit Report"). **The amount was not stated anywhere I could reach.**
 
 **This matters more than it looks and it changes Appendix A.4's emphasis.** The
 document has been carrying "ERI registration, fees, bank guarantee" as one

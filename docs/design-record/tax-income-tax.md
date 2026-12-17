@@ -20,12 +20,13 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   artificial juridical person, so `regime="new"` cannot waive their AMT and the
   ladder stays the firm's. The two interlock: an individual who reaches the
   charge is on the OLD regime by construction, so the new regime's surcharge
-  cap never applies and the full ladder is theirs. ⚠️ The disapplying provision
-  is `[S]`-graded on its CITATION and not its effect — §115JEE cross-refers to
-  the §115BAC option and the Finance Act 2023 restructured §115BAC so the
-  option became the one to LEAVE the regime; which sub-section it now names
-  could not be read. The rule is written as the effect, with the sub-section
-  deliberately not guessed.
+  cap never applies and the full ladder is theirs. The disapplying provision is
+  **§115JC(5)**, read on 17-12-2026 (POST-A-732) in the stored section: Chapter
+  XII-BA does not apply where the person "has exercised the option referred to in
+  sub-section (5) of section 115BAC" or where income is "computed under
+  sub-section (1A) of section 115BAC". This record used to put it in §115JEE and
+  leave the sub-section unread; §115JEE has no such limb. The effect was right
+  and is unchanged.
 
 - **THE FOUR REINVESTMENT SECTIONS ARE NOT ONE RULE WITH FOUR NAMES** (IT-19,
   migration 385). `capital_gains_engine` computed the gain, the holding period

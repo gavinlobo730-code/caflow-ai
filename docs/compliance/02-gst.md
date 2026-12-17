@@ -36,9 +36,10 @@ materially, which is exactly why it must be verified rather than believed.
 
 Non-financial criteria are the harder ones, and are consistent across batches
 `[P/S]`: Indian registration in IT/ITeS/BFSI/insurance; **backend infrastructure
-located in India**; capacity for **≥ 1 lakh GST transactions/month**;
-**ISO/IEC 27001** or equivalent; documented privacy policy; three years of
-audited accounts.
+located in India**; capacity for **≥ 1 lakh GST transactions/month**; a
+documented data privacy policy; data security measures as per the IT Act; three
+years of audited accounts. GSTN's batch-5 technical criteria (stored, Table 2)
+ask for no ISO/IEC 27001 certificate; this record listed one until 17-12-2026.
 
 ⚠️ **Whether applications are open is genuinely unclear.** `[U]` ClearTax states
 GSTN has stopped accepting new GSP registrations. A batch-5 registration form
@@ -80,20 +81,21 @@ that way, and degrade gracefully rather than erroring.
 
 ## 3. Signing — and why the static-export frontend cannot do it
 
-**Rule 26, CGST Rules 2017.** A registered person **registered under the
-Companies Act 2013** — and, per every secondary source, **LLPs** — must
-authenticate by **DSC**. Everyone else (individuals, proprietorships,
-partnerships, HUFs, trusts) may use DSC, e-Sign, or **EVC**. `[P/S]`
+**Rule 26, CGST Rules 2017, as read on 15-12-2026 (corrected 17-12-2026, POST-A-732).**
+Rule 26(1) requires a document to be submitted "with digital signature certificate
+or through e-signature ... or verified by any other mode of signature or
+verification as notified by the Board". The proviso that made a company registered
+under the Companies Act 2013 use a DSC, and the COVID-era provisos that let it use
+EVC, were all omitted from **1 November 2021** (Notification 32/2021-Central Tax,
+para 2(i)(b): "all the provisos shall be omitted"; stored, and CBIC's consolidated
+rules carry the same footnote). No limb of the rule ever named an LLP. `[P]`
 
-Rule 26 carried temporary provisos letting companies use EVC during COVID; the
-last ran **27 April – 31 October 2021**.
-
-⚠️ **Sources actively conflict on whether that ever became permanent, and this
-is the single highest-priority item to verify in this whole document.** `[U]`
-Several sources say the provisos lapsed and DSC is again mandatory for companies
-and LLPs; others assert companies can now file with EVC, citing nothing. The
-extracted rule text reads as date-bounded and expired. **It decides whether an
-EVC-only product can serve corporate clients at all.**
+This record used to say a company and an LLP must use a DSC, that the question was
+"the single highest-priority item to verify", and that sources conflicted. The
+rule's text settles it: Rule 26 itself requires no DSC of anyone. **NOT HELD:** the
+Board's notification naming EVC as a mode, and for whom; it would settle whether
+the portal must offer EVC to a company. Which modes the portal offers a given
+registration is shown on the portal.
 
 ### The DSC chain, and the architectural consequence
 
@@ -113,9 +115,9 @@ that. `[S]`
 > **`apps/web` is a static export. It cannot sign with a DSC.** No architecture
 > recovers from that; it is a hardware constraint, not plumbing.
 
-Three options, and they are the whole option set: **EVC only** (viable for
-proprietorships, partnerships, HUFs — and for companies only if the Rule 26
-question above resolves favourably); ship a **browser extension or desktop
+Three options, and they are the whole option set: **EVC only** (Rule 26 requires
+no DSC of a company or an LLP since 1 November 2021; whether the portal offers EVC
+to each registration is the portal's, and the Board's notification is not held); ship a **browser extension or desktop
 helper** (a Windows dependency inside a cloud product); or **hand off to the
 portal** for the signature, which is what the product does today.
 
@@ -156,13 +158,17 @@ changed. `[U]`
 
 ### Three portal changes that constrain any filing design
 
-1. **GSTR-3B hard-locking, from the July 2025 period.** Outward liability
-   auto-populated into **Tables 3.1 and 3.2 is non-editable**; corrections go
-   through **GSTR-1A** before 3B is filed. `[P/S]` (Originally announced for
-   April 2025 and deferred — GSTN dates slip.)
+1. **GSTR-3B hard-locking.** The auto-populated outward liability is
+   non-editable from the **July 2025** period (GSTN advisory 606), and Table
+   **3.2** from the **November 2025** period (advisory 640: "from November-2025
+   tax period onwards"); corrections go through **GSTR-1A** before 3B is filed.
+   `[P]` (Both advisories stored; this record said both tables from July 2025
+   until 17-12-2026, POST-A-732.)
 2. **Three-year filing bar.** Proviso to §§37, 39, 44, 52 CGST (Finance Act
-   2023, Notification 28/2023-CT). Portal enforcement from the **September 2025
-   period**. `[P/S]` — reported advisory dates conflict; substance consistent.
+   2023, Notification 28/2023-CT). Portal enforcement from the **July 2025 tax
+   period** (GSTN advisory 607: "will be implemented on the GST portal from July
+   2025 Tax period"; stored). `[P]` (This record said September 2025 until
+   17-12-2026.)
 3. **Rate structure changed 22 September 2025** to broadly two slabs (5%, 18%)
    plus a 40% demerit rate. `[S]`, widely reported, notification unread. This
    touches the product's rate handling, not the filing rails.
@@ -183,7 +189,9 @@ Cygnet, EY and IRIS run 3–6. `[P/S]`
 finding in this file:**
 
 - **Direct API access is activated for GSTINs with turnover above ₹500 crore.** `[P]`
-- ₹100–500 crore: GSP route only. `[S]`
+- Below ₹500 crore: through a GSP, through an ERP, or through a "Direct API Access
+  User" (NIC's access table, stored and transcribed 16-12-2026). `[P]` This record
+  said "GSP route only" until 17-12-2026 (POST-A-732).
 - **The sandbox is self-service, at any turnover.** `einv-apisandbox.nic.in` —
   register, pick a category, give PAN/GSTIN plus the mobile and email registered
   on the GST portal, verify OTP, receive **Client Id and Client Secret**. No IP
@@ -213,9 +221,15 @@ phrasing in the advisory itself that signals this will drop again.
 ## 6. e-way bill
 
 Run by **NIC**, not GSTN, with its own developer portal at
-`docs.ewaybillgst.gov.in/apidocs/`. `[P]` Same ₹500 crore direct-access
-threshold; ₹100–500 crore is GSP-only. `[S]` **API enablement is self-service on
-the EWB portal** (API Registration → Create API User → OTP). `[S]`
+`docs.ewaybillgst.gov.in/apidocs/`. `[P]` NIC's one access table covers both
+systems (above). For e-way bill API access of its own, NIC's pre-requisites page
+asks no turnover line but "at least around 10 thousand transactions per month per
+GSTIN", automated invoicing, an SSL domain and at most three whitelisted Indian
+static IPs; its on-boarding page asks to be short-listed in GSTN's list, a sandbox
+request by e-mail, a test summary report, and then "For API" under Registration on
+the EWB portal (both stored, transcribed 16-12-2026). `[P]` This record said the
+same ₹500 crore line, GSP-only below it and self-service enablement until
+17-12-2026.
 
 The same GSP typically serves all three — every GSP examined bundles GSTN
 returns, NIC e-way bill and IRP e-invoice under one contract. `[S]` What the
@@ -249,8 +263,9 @@ errors, summary-API failures, the GSTR-2B download breaking past 1,000 invoices.
 
 ## 9. Verify before relying on any of this
 
-1. **Rule 26 — is DSC still mandatory for companies and LLPs?** Highest
-   priority; decides the addressable market for an EVC-only design.
+1. **Rule 26: settled on 15-12-2026.** No DSC requirement for a company since
+   1 November 2021 and never one for an LLP (Notification 32/2021-Central Tax).
+   Still open: the Board's notification naming EVC as a mode, for whom.
 2. Whether GSP applications are open, and the batch-5 ₹50 lakh criterion.
 3. Whether GSTR-9 can be *filed* (not just fetched) via API. GSTR-9C at all.
 4. The current API version matrix.

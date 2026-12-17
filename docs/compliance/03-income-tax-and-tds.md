@@ -77,9 +77,11 @@ has not been read; the range here is the TDS one.)
 
 > ⚠️ **Correction to an earlier source.** One search result stated s. 195 moved
 > to **s. 400**. Targeted follow-up shows that is **wrong**: s. 195 is now
-> **s. 393(2)**, and **s. 400(2)** is the unrelated provision making CBDT
-> circulars on DTAA application binding. This is exactly why the claims here are
-> triangulated rather than taken from the first hit.
+> **s. 393(2)**. **s. 400(2)** is unrelated: the stored Act says "The Board may
+> issue guidelines ... to remove any difficulty" and says nothing about treaties
+> (corrected 17-12-2026, POST-A-732; this note used to call it the provision
+> making CBDT circulars on DTAA application binding). This is exactly why the
+> claims here are read rather than taken from the first hit.
 
 **Rates and thresholds are substantively UNCHANGED.** `[S]` So
 `domain/tds/section_rates.py` still holds the right *numbers*; what has moved is
