@@ -101,7 +101,9 @@ def prior_manual_aggregate(
     pan = usable_pan_key(deductee_pan)
     if not (firm_id and client_id and section and pan):
         return 0, 0
-    start, end = fy_bounds(on)
+    # The year, or for rent the calendar month of the payment (s.194-I's limit is the rent "for a month or part of a month", POST-A-723).
+    from domain.tds.section_rates import aggregation_window
+    start, end = aggregation_window(section, on, fy_label(on)) or fy_bounds(on)
     # BY SECTION, for the same reason services/vendor_tds.py is: s.194I and
     # s.194J have limbs with their own rate, and the FY aggregate the statute's
     # proviso speaks of is the SECTION's, narrowed for s.194J by
@@ -146,7 +148,8 @@ def same_name_without_a_pan(
     key = same_name_key(deductee_name)
     if not (firm_id and client_id and section and key):
         return 0, 0, 0
-    start, end = fy_bounds(on)
+    from domain.tds.section_rates import aggregation_window
+    start, end = aggregation_window(section, on, fy_label(on)) or fy_bounds(on)
     from domain.tds.section_rates import aggregate_counts
     label = fy_label(on)
     from core.db_paging import fetch_all
@@ -163,14 +166,16 @@ def same_name_without_a_pan(
             sum(int(r.get("tds_paise") or 0) for r in same))
 
 
-def same_name_sentence(count: int, taxable_paise: int, tds_paise: int) -> str:
-    """The sentence for `GAP_SAME_NAME_WITHOUT_A_PAN`, with the figures `same_name_without_a_pan` found."""
+def same_name_sentence(count: int, taxable_paise: int, tds_paise: int, *, period: str = "year") -> str:
+    """The sentence for `GAP_SAME_NAME_WITHOUT_A_PAN`, with the figures `same_name_without_a_pan` found. `period` is "month" for s.194I's
+    rent, whose limit is a month's (POST-A-723), and the sentence then names the month."""
     from domain.money_sentence import rupee_text
     payments = "payment" if count == 1 else "payments"
-    return (f"This financial year already holds {count} other {payments} typed under the same payee name and section with no supplier "
-            f"and no PAN, of {rupee_text(taxable_paise)} with {rupee_text(tds_paise)} withheld. They were NOT added to this payment's year, "
+    held = "This month already holds" if period == "month" else "This financial year already holds"
+    return (f"{held} {count} other {payments} typed under the same payee name and section with no supplier "
+            f"and no PAN, of {rupee_text(taxable_paise)} with {rupee_text(tds_paise)} withheld. They were NOT added to this payment's {period}, "
             "because a name does not identify a payee: two payees can share one. If they are the same payee, pick the supplier or record "
-            "the payee's PAN on each, and the year is added up.")
+            f"the payee's PAN on each, and the {period} is added up.")
 
 
 # The gaps a typed deduction can carry, reported to the caller rather than hidden. Read by routers/tds_workspace.py and surfaced on the screen.
@@ -211,7 +216,7 @@ GAP_MESSAGES = {
         "supplier's record if its bills should withhold too."
     ),
     GAP_CAPPED_AT_THE_PAYMENT: (
-        "The year's tax due at this payment is more than the payment itself, so only the payment's amount is withheld here. The rest is due "
-        "on the next payment or bill to this payee, which credits what was withheld (s.200)."
+        "The tax due at this payment is more than the payment itself, so only the payment's amount is withheld here. The rest is due "
+        "on the next payment or bill to this payee (for rent, the next one for the same month), which credits what was withheld (s.200)."
     ),
 }

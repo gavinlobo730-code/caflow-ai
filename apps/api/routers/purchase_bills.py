@@ -447,6 +447,7 @@ def preview_purchase_bill_tds(
             exclude_bill_id=exclude_bill_id,
             is_reverse_charge=bool(body.get("is_reverse_charge", False)),
             owner=ItemOwner(None if _USE_MOCK else db, firm_id, body["client_id"]),
+            rent_month_from=body.get("rent_month_from"), rent_month_count=body.get("rent_month_count"),
         )
         return api_response(True, {
             "taxable_amount_paise": computed["taxable_amount_paise"],
@@ -479,6 +480,10 @@ def preview_purchase_bill_tds(
             # from a net payable of nil. s.201(1A) runs at 1% a month until it
             # is deducted.
             "tds_shortfall_paise":  computed.get("_tds_shortfall_paise", 0),
+            # "month" for rent (s.194-I, POST-A-723), whose limit is a month's: a shortfall is recovered only by a later rent bill for
+            # the same month, so the screen says that and not "the next bill".
+            "tds_aggregate_period": computed.get("_tds_aggregate_period", "year"),
+            "tds_by_month":         computed.get("tds_by_month"),
             "net_payable_paise":    computed["net_payable_paise"],
             # The same figures in the bill's own currency, so a foreign bill's
             # "net payable" is not reconstructed in the browser from an INR
@@ -574,6 +579,8 @@ def _compute_bill_lines_and_totals(
     exclude_bill_id: Optional[str] = None,
     is_reverse_charge: bool = False,
     owner: Optional[ItemOwner] = None,
+    rent_month_from: Optional[str] = None,
+    rent_month_count: Optional[int] = None,
 ) -> dict:
     """Compute GST-split lines + vendor TDS for a purchase bill, in integer
     paise. Shared by create (_create_purchase_bill_core) and update
@@ -709,46 +716,24 @@ def _compute_bill_lines_and_totals(
     # No inline rate maths: the engine owns thresholds, FY aggregation, payee-type
     # rates, unknown-section handling and the rate bound (audit H5/H6/L1/L6).
     # TDS base is the taxable amount, excluding GST — IT Act §194C/194I/194J.
-    tds_paise = 0
-    tds_rate_bps = 0
-    tds_surcharge_paise = 0
-    tds_cess_paise = 0
-    tds_nature = None
-    tds_basis = None
-    tds_citation = ""
-    # Why the resident figure is what it is. Not persisted; the preview shows
-    # it. None on a s.195 bill, where tds_basis carries the reason instead.
-    tds_resident_why = None
-    tds_advance_adjusted_paise = 0
-    tds_certificate_no = None
-    tds_section = (vendor.get("tds_section") or "").upper().strip() or None
-    if vendor.get("tds_applicable"):
-        # WHICH SECTION CHARGES IS DECIDED IN services/vendor_tds.py, and so is
-        # how much. Both resolvers used to live in this router as private
-        # functions, which is why the payment path — where §194 charges the
-        # EARLIER of credit and payment — had no engine to call and withheld
-        # nothing on an advance (PUR-10). One module, two callers.
-        _w = vendor_tds.resolve_withholding(
-            vendor, total_taxable, bill_date, firm_id, db,
-            exclude_bill_id=exclude_bill_id,
-            # Scopes the §197 certificate lookup — the service-role key
-            # bypasses RLS, so the app-layer filter is the isolation control.
-            client_id=vendor.get("client_id"),
-            # Only a bill absorbs an earlier advance: the advance was charged
-            # when it was paid, and booking the bill credits the same sum.
-            adjust_against_advances=True,
-        )
-        tds_paise = _w.tds_paise
-        tds_rate_bps = _w.rate_bps
-        tds_surcharge_paise = _w.surcharge_paise
-        tds_cess_paise = _w.cess_paise
-        tds_nature = _w.nature
-        tds_basis = _w.basis
-        tds_citation = _w.citation
-        tds_resident_why = _w.why
-        tds_advance_adjusted_paise = _w.advance_adjusted_paise
-        tds_certificate_no = _w.certificate_no
-        tds_section = _w.section
+    # WHICH SECTION CHARGES IS DECIDED IN services/vendor_tds.py, and so is how much. Both resolvers used to live in this router as
+    # private functions, which is why the payment path — where §194 charges the EARLIER of credit and payment — had no engine to call
+    # and withheld nothing on an advance (PUR-10). One module, two callers. A vendor that is not TDS-applicable withholds nothing.
+    _w = (vendor_tds.resolve_withholding(
+        vendor, total_taxable, bill_date, firm_id, db,
+        exclude_bill_id=exclude_bill_id,
+        # Scopes the §197 certificate lookup — the service-role key bypasses RLS, so the app-layer filter is the isolation control.
+        client_id=vendor.get("client_id"),
+        # Only a bill absorbs an earlier advance: the advance was charged when it was paid, and booking the bill credits the same sum.
+        adjust_against_advances=True,
+        # s.194-I is tested on each month's rent to the payee (POST-A-723): the months this bill's rent is for, or its own.
+        rent_month_from=rent_month_from, rent_month_count=rent_month_count,
+    ) if vendor.get("tds_applicable") else vendor_tds.Withholding(section=(vendor.get("tds_section") or "").upper().strip() or None))
+    # `_w.why` is why the resident figure is what it is: not persisted, the preview shows it. None on a s.195 bill, where `_w.basis`
+    # carries the reason instead.
+    tds_paise = _w.tds_paise
+    tds_section = _w.section
+    _refuse_rent_months_where_the_section_is_not_rent(rent_month_from, rent_month_count, _w.aggregate_period, tds_section)
     # ── The deduction is bounded by the payment ────────────────────────────
     # TDS is withheld FROM a sum paid or credited, so it cannot exceed that
     # sum. That was academic while the charge fell on the marginal bill —
@@ -801,25 +786,32 @@ def _compute_bill_lines_and_totals(
         # annexure asks for the rate tax was deducted at and reports surcharge
         # and cess in their own columns. Pinned by a test.
         "tds_paise":            tds_paise,
-        "tds_rate_bps":         tds_rate_bps,
+        "tds_rate_bps":         _w.rate_bps,
         "tds_section":          tds_section,
         # How much of this bill's value was already charged as an advance and
         # is therefore NOT charged again (§194 — credit or payment, whichever
         # is earlier). Stored because the next bill has to know the pool was
         # consumed; see services/vendor_tds.aggregate_so_far.
-        "tds_advance_adjusted_paise": tds_advance_adjusted_paise,
-        "tds_certificate_no": tds_certificate_no,
-        "tds_surcharge_paise":  tds_surcharge_paise,
-        "tds_cess_paise":       tds_cess_paise,
-        "tds_nature_of_income": tds_nature,
-        "tds_basis":            tds_basis,
+        "tds_advance_adjusted_paise": _w.advance_adjusted_paise,
+        "tds_certificate_no": _w.certificate_no,
+        # Rent only (POST-A-723, migration 839): the months the rent is for as the request gave them (none: the bill's own month), and
+        # the tax withheld for each, so a later bill of the same month credits what was withheld for it.
+        "rent_month_from":      rent_month_from if _w.aggregate_period == "month" else None,
+        "rent_month_count":     rent_month_count if _w.aggregate_period == "month" else None,
+        "tds_by_month":         vendor_tds.capped_by_month(_w.tds_by_month, tds_paise),
+        # Not persisted: what the TDS limit was added up over, so the screen says "this month's rent" rather than "the year's".
+        "_tds_aggregate_period": _w.aggregate_period,
+        "tds_surcharge_paise":  _w.surcharge_paise,
+        "tds_cess_paise":       _w.cess_paise,
+        "tds_nature_of_income": _w.nature,
+        "tds_basis":            _w.basis,
         # Not persisted — the sentence the engine resolved on, carried through
         # the computed dict so the register can record it against a nil.
-        "_tds_citation":        tds_citation,
+        "_tds_citation":        _w.citation,
         # Also not persisted: WHY the resident figure is what it is. tds_basis
         # above is the §195 basis and stays that — it is a stored column and
         # widening what it means would change what every existing row says.
-        "_tds_resident_reason": tds_resident_why,
+        "_tds_resident_reason": _w.why,
         "net_payable_paise":    net_payable_paise,
         # What the FY aggregate demanded that this bill was too small to
         # withhold. Not persisted and not a column: it is a fact about this
@@ -835,6 +827,23 @@ def _compute_bill_lines_and_totals(
         "txn_total":            txn_total,
         "txn_net_payable":      txn_total - dc.to_txn(tds_paise),
     }
+
+
+def _rent_months_after_the_edit(data: dict, row: dict) -> dict:
+    """The rent months a draft will have after an edit (POST-A-723): the pair the edit sends, else the pair the bill already records.
+    A draft whose date moves keeps its recorded months; one that recorded none is for its new date's month."""
+    if "rent_month_from" in data or "rent_month_count" in data:
+        return {"rent_month_from": data.get("rent_month_from"), "rent_month_count": data.get("rent_month_count")}
+    return {"rent_month_from": row.get("rent_month_from"), "rent_month_count": row.get("rent_month_count")}
+
+
+def _refuse_rent_months_where_the_section_is_not_rent(month_from, month_count, period: str, section: Optional[str]) -> None:
+    """The months a bill's rent is for are asked only where its TDS is tested a month at a time, which is s.194-I's (POST-A-723). Sent
+    for any other supplier they would be stored and mean nothing, so the request is refused in words."""
+    if (month_from is not None or month_count is not None) and period != "month":
+        raise HTTPException(status_code=422, detail=(
+            "The months a bill's rent is for are recorded only for a resident supplier whose TDS section is rent (s.194-I); "
+            f"this supplier's is {('s.' + section) if section else 'not set, or TDS does not apply'}. Leave the rent months out."))
 
 
 def _resolve_bill_currency(db, firm_id: str, data: dict, current_user: dict):
@@ -991,6 +1000,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         lines_data, is_interstate, vendor, data["bill_date"], firm_id or "", dc,
         db=(db if not _USE_MOCK else None),
         is_reverse_charge=is_reverse_charge,
+        rent_month_from=data.get("rent_month_from"), rent_month_count=data.get("rent_month_count"),
         # In a bulk import the batch keeps the items it has already found, so it costs one read per distinct item.
         owner=ItemOwner(None if _USE_MOCK else db, firm_id or "", client_id,
                         None if bulk_cache is None else bulk_cache.setdefault("owned_items", {}).setdefault(client_id, set())),
@@ -1019,6 +1029,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
     tds_advance_adjusted_paise = computed["tds_advance_adjusted_paise"]
     tds_certificate_no = computed["tds_certificate_no"]
     net_payable_paise = computed["net_payable_paise"]
+    rent_cols = {k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")}
 
     # Currency columns (INR identity leaves them inert). Foreign net payable is
     # the foreign total less TDS expressed in the txn currency at the frozen rate.
@@ -1091,6 +1102,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
             "tds_basis":             tds_basis,
             "tds_advance_adjusted_paise": tds_advance_adjusted_paise,
             "tds_certificate_no": tds_certificate_no,
+            **rent_cols,
             "is_reverse_charge":     is_reverse_charge,
             "net_payable_paise":     net_payable_paise,
             "status":                "draft",
@@ -1148,6 +1160,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         "tds_basis":             tds_basis,
         "tds_advance_adjusted_paise": tds_advance_adjusted_paise,
         "tds_certificate_no": tds_certificate_no,
+        **rent_cols,
         "is_reverse_charge":     is_reverse_charge,
         "net_payable_paise":     net_payable_paise,
         "status":                "draft",
@@ -1629,6 +1642,10 @@ def _reject_an_edit_the_bill_cannot_take(status: str, data: dict, row: dict, *, 
         _reject_locked_bill_fields(data)
     else:
         _refuse_a_reverse_charge_change_that_leaves_the_total_behind(data, row)
+        if "lines" not in data and ("rent_month_from" in data or "rent_month_count" in data):
+            raise HTTPException(status_code=422, detail=(
+                "Changing the months a bill's rent is for changes its TDS (s.194-I is tested on each month's rent), so send the bill's "
+                "lines with it and the TDS is worked out again."))
     if db is not None:
         _registration_on_a_draft_bill_edit(db, firm_id, row, data)
 
@@ -1742,6 +1759,7 @@ def update_purchase_bill(
                             current_user.get("firm_id") or "", dc, db=None, exclude_bill_id=bill_id,
                             is_reverse_charge=bool(data.get("is_reverse_charge", b.get("is_reverse_charge"))),
                             owner=None,   # mock mode has no catalogue to read
+                            **_rent_months_after_the_edit(data, b),
                         )
                         MOCK_PURCHASE_BILL_LINES[:] = [ln for ln in MOCK_PURCHASE_BILL_LINES if ln.get("bill_id") != bill_id]
                         for ln in computed["computed_lines"]:
@@ -1767,6 +1785,7 @@ def update_purchase_bill(
                             "tds_basis":             computed["tds_basis"],
                             "tds_advance_adjusted_paise": computed["tds_advance_adjusted_paise"],
                             "tds_certificate_no": computed["tds_certificate_no"],
+                            **{k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")},
                             "net_payable_paise":     computed["net_payable_paise"],
                             "txn_taxable":           computed["txn_taxable"],
                             "txn_total_gst":         computed["txn_total_gst"],
@@ -1846,6 +1865,7 @@ def update_purchase_bill(
                 # its lines was totalled as if the supplier still charged the tax (POST-A-335, found by the issue-time check).
                 is_reverse_charge=bool(data.get("is_reverse_charge", bill_row.get("is_reverse_charge"))),
                 owner=ItemOwner(db, firm_id or "", bill_row.get("client_id") or ""),
+                **_rent_months_after_the_edit(data, bill_row),
             )
             line_payloads = [
                 {
@@ -1894,6 +1914,7 @@ def update_purchase_bill(
                 "tds_basis":             computed["tds_basis"],
                 "tds_advance_adjusted_paise": computed["tds_advance_adjusted_paise"],
                 "tds_certificate_no": computed["tds_certificate_no"],
+                **{k: computed[k] for k in ("rent_month_from", "rent_month_count", "tds_by_month")},
                 "net_payable_paise":     computed["net_payable_paise"],
                 "txn_taxable":           computed["txn_taxable"],
                 "txn_total_gst":         computed["txn_total_gst"],

@@ -50,6 +50,11 @@ export interface ServerTdsPreview {
   tds_basis: string | null;
   tds_citation: string | null;
   tds_shortfall_paise: number;
+  /** "month" for rent (s.194-I, POST-A-723), whose limit is a month's to the payee: the bill then asks which months it is for, and a
+   *  shortfall is recovered only by a later rent bill for the same month. Absent from a server that predates it, which is "year". */
+  tds_aggregate_period?: "year" | "month";
+  /** Rent only: the tax withheld for each month the bill is for, {"YYYY-MM": paise}. */
+  tds_by_month?: Record<string, number> | null;
   net_payable_paise: number;
   txn_currency: string;
   txn_total: number;
@@ -73,6 +78,9 @@ export interface TdsPreviewInput {
   /** On an EDIT the bill already exists carrying its own taxable amount, so it
    *  must not count itself in its own FY-prior aggregate. */
   excludeBillId?: string;
+  /** The months a rent bill is for, both or neither (POST-A-723); sent exactly as the save sends them. */
+  rentMonthFrom?: string;
+  rentMonthCount?: number;
   enabled: boolean;
 }
 
@@ -93,7 +101,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
   const seq = useRef(0);
 
   const { clientId, vendorId, billDate, isReverseCharge, currency,
-          exchangeRate, excludeBillId, enabled } = input;
+          exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, enabled } = input;
   // THE SERIALISED LINES ARE THE DEPENDENCY, and the effect reads the lines
   // back out of it rather than closing over the array. The caller rebuilds the
   // array on every render, so depending on it directly would fire the effect
@@ -126,6 +134,8 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
             lines,
             currency: currency || undefined,
             exchange_rate: exchangeRate || undefined,
+            rent_month_from: rentMonthFrom && rentMonthCount ? rentMonthFrom : undefined,
+            rent_month_count: rentMonthFrom && rentMonthCount ? rentMonthCount : undefined,
           },
           token,
         );
@@ -147,7 +157,7 @@ export function useServerTdsPreview(input: TdsPreviewInput): TdsPreviewState {
     }, DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [clientId, vendorId, billDate, linesKey, isReverseCharge, currency,
-      exchangeRate, excludeBillId, enabled]);
+      exchangeRate, excludeBillId, rentMonthFrom, rentMonthCount, enabled]);
 
   return state;
 }

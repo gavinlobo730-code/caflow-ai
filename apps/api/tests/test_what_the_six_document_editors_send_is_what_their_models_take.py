@@ -47,6 +47,7 @@ _SPREADS = {
     "registrationPayload": {"registration_gstin"},             # lib/invoices/documentRegistration.ts: the registration, when it changes (POST-B-091)
     "registrationSent": {"registration_gstin"},                # the two sales note editors: the same, on a note against no invoice
     "registrationOnCreate": {"registration_gstin"},            # the same, on a new note against no invoice
+    "rentSent": {"rent_month_from", "rent_month_count"},       # PurchaseBillEditor: lib/purchases/rentMonths.ts, the months a rent bill is for (POST-A-723)
 }
 
 

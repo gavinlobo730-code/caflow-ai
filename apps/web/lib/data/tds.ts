@@ -458,16 +458,19 @@ export type DeductionExplain = {
   fy_prior_tds_paise: number | null;
   /** Whether the server ADDED UP the payee's earlier typed payments of the year against the section's yearly threshold before it answered (POST-A-078). True only
    *  when the register was asked, the payee has a usable PAN to be looked up by (not blank, not a placeholder such as PANNOTAVBL, not text that is not a PAN), the
-   *  financial year's rates are confirmed (an unconfirmed year gets the `resident_tds_rates_not_verified` gap instead) and the section has a yearly threshold at all
-   *  (s.194I tests a month and s.194B one transaction). False otherwise, and a nil is then "not tested" and never "none". A
+   *  financial year's rates are confirmed (an unconfirmed year gets the `resident_tds_rates_not_verified` gap instead) and the section has an aggregate at all
+   *  (s.194B tests one transaction; s.194I adds up a month, which `aggregate_period` says). False otherwise, and a nil is then "not tested" and never "none". A
    *  server that predates it sends no key, which is not true either: only `true` lets a screen say the year's total is below a threshold. */
   aggregate_tested?: boolean;
+  /** "year", or "month" for s.194I's rent, whose limit is a month's (POST-A-723): what the prior figures were added up over and what the
+   *  sentences name. Absent from a server that predates it, which is "year". */
+  aggregate_period?: "year" | "month";
   /** How a section 194J year was counted for a payee typed with a PAN and no supplier (POST-A-722); a supplier's `why` says it already. */
   aggregate_note?: string | null;
   /** Where a supplier is named, the bill path's own sentence about this charge: the year it was charged on, a s.197 certificate, a
    *  s.194A class (`services/vendor_tds.resolve_resident_tds`). NULL where none is named; absent from a server that predates it. */
   why?: string | null;
-  /** The year's tax due at this payment that is more than the payment itself, so is not withheld here (the next payment or bill
+  /** The tax due at this payment (the year's, or the month's for rent) that is more than the payment itself, so is not withheld here (the next payment or bill
    *  credits what was). 0 when the payment covers it; NULL where a supplier's year is not shown to the person asking (it gives the year
    *  back with the rate), which is "not shown", never nil. */
   shortfall_paise?: number | null;

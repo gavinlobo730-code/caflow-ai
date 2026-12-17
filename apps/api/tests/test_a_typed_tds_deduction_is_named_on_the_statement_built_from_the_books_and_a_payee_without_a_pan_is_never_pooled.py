@@ -535,12 +535,22 @@ def test_the_rate_basis_never_calls_what_is_not_a_pan_a_pan(app_db, typed, says)
         assert "PAN 4th character" not in explain["rate_basis"]
 
 
-@pytest.mark.parametrize("section", ["194I", "194I(A)", "194I(B)", "194B"])
+@pytest.mark.parametrize("section", ["194B"])
 def test_a_section_with_no_yearly_limit_is_never_said_to_have_had_the_year_added_up(app_db, section):
     app, _ = app_db
     explain = _post(app, section=section, payment_amount_paise=10_000_00).json()["data"]["explain"]
     assert explain["aggregate_tested"] is False
     assert GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN not in explain["gaps"], "the payee has a PAN: what was not tested is the section's, not the payee's"
+
+
+@pytest.mark.parametrize("section", ["194I", "194I(A)", "194I(B)"])
+def test_rent_is_said_to_have_had_its_month_added_up_and_never_its_year(app_db, section):
+    """s.194-I's ₹50,000 is the rent for a month to the payee (POST-A-723), so the typed register adds up the month and says so."""
+    app, _ = app_db
+    explain = _post(app, section=section, payment_amount_paise=10_000_00).json()["data"]["explain"]
+    assert explain["aggregate_tested"] is True
+    assert explain["aggregate_period"] == "month"
+    assert GAP_AGGREGATE_NOT_READ_WITHOUT_A_PAN not in explain["gaps"]
 
 
 # ── the year was looked at only if the register was asked ────────────────────

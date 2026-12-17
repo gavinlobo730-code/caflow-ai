@@ -95,6 +95,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("proposals", "accepted_user_agent"): "migration 832 (POST-A-201): a proposal accepted once through a link",
     ("proposals", "rejected_reason"): "migration 832 (POST-A-201): a proposal accepted once through a link",
     ("client_documents", "folder"): "migration 834 (POST-A-203): a client document is filed in a folder",
+    ("purchase_bills", "rent_month_from"): "migration 839 (POST-A-723): a rent bill says which months it is for",
+    ("purchase_bills", "rent_month_count"): "migration 839 (POST-A-723): a rent bill says which months it is for",
+    ("purchase_bills", "tds_by_month"): "migration 839 (POST-A-723): a rent bill says which months it is for",
 }
 
 
