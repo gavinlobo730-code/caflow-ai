@@ -2074,7 +2074,7 @@ taxpayer signature.
 
 Demo filing walk-throughs exist to SHOW these flows before they are real. There
 is exactly ONE implementation: the shared filing-demo framework —
-`services/filing_demo/` (GSTR-1, 3B and 9 and the ITR only: the TDS, PF, ESI and
+`services/filing_demo/` (GSTR-1, 3B, 9, the ITR, the IRN and the e-way bill only: the TDS, PF, ESI and
 MCA ones were retired on 17-12-2026, POST-A-476, as no software can file them), served
 by `POST /api/filing-demo/{flow}/preview` and rendered by
 `components/FilingDemoWizard.tsx`. **Two rivals have been deleted rather than

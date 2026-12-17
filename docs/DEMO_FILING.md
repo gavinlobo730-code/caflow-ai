@@ -43,6 +43,8 @@ easy to skip are IN them:
 | `gstr1` | The sequence lock both ways — Rule 59(6) and §39(10) — and that **GSTR-1A**, not the later-period amendment tables, is the only correction that still reaches this period's GSTR-3B now that its outward tables are locked. |
 | `gstr3b` | **IMS**, between Table 3.1 and Table 4, because that is where Table 4(A) comes from: Accept / Reject / Pending, no action **deemed accepted**, draft GSTR-2B cut on the 14th but the operative deadline being the filing of the return — with a **recompute** in between. Then Table 6.1, the set-off, which is the screen the CA actually decides on. |
 | `gstr9` | That the annual return is **up to two forms** — GSTR-9C above ₹5 crore, self-certified, filed with it, and the §47(2) late fee attaching to the complete package — and that filing early **shuts the correction window** early. |
+| `einvoice` | **That nobody on the taxpayer's side signs it**: the IRP registers the invoice and signs it and the QR code, so there is no declaration, signature or OTP step. The IRP's own rules are applied to the invoice's data where the books can answer (number, date, HSN digits, units), and the two sets of credentials software needs are named. Ends at its result and records nothing: an IRN is the authority's (POST-A-739). |
+| `eway` | **Part A set by NIC's mapping from the invoice and its IRN, Part B the conveyance**, and Rule 138(10)'s validity from the product's own arithmetic, with no date shown. Ends at its result and records nothing, for the IRN's reason (POST-A-739). |
 | `itr` | **Why no return file comes out.** The Department's schemas are held and every field path verified; what is missing is the `SW########` provider id and the non-computed half of a return. Read out of `domain/income_tax/itr_json.py`, not restated. |
 
 Every flow also carries a **"what changes when this is real"** note: the
@@ -90,6 +92,7 @@ On the screens where the return actually lives — each gated on
 | `app/gst/gstr1/page.tsx` (firm-level workspace) | `gstr1` | the return is `ca_approved` |
 | `app/gst/gstr3b/page.tsx` (firm-level workspace) | `gstr3b` | the return is `ca_approved` |
 | `app/clients/[id]/tax/filing/page.tsx` | `itr` | |
+| `components/invoices/CompliancePanel.tsx` (the invoice drawer's IRN and e-way bill cards) | `einvoice`, `eway` | the IRN or e-way bill record is prepared and not yet recorded |
 
 **Not from `/deadlines`.** A deadline row is a calendar obligation, not a saved
 return, so there is nothing for a flow to walk through; the CA opens the client

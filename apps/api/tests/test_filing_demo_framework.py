@@ -289,9 +289,10 @@ def test_no_reference_of_a_retired_walk_through_is_left():
 
 def test_every_flow_is_registered_with_a_real_permission_resource():
     from core.permissions import PERMISSIONS
-    # Only the returns software could file have a walk-through (docs/compliance/09); the TDS statement, the PF return,
-    # the ESI payment and the MCA forms were retired on 17-12-2026 (POST-A-476).
-    assert set(fd.FLOWS) == {"gstr1", "gstr3b", "gstr9", "itr"}
+    # Only what software could file or complete has a walk-through (docs/compliance/09): the GST returns, the ITR, and the
+    # e-invoice and the e-way bill (POST-A-739, 17-12-2026); the TDS statement, the PF return, the ESI payment and the MCA
+    # forms were retired the same day (POST-A-476).
+    assert set(fd.FLOWS) == {"gstr1", "gstr3b", "gstr9", "itr", "einvoice", "eway"}
     for flow, (builder, resource) in fd.FLOWS.items():
         assert callable(builder), flow
         assert resource in PERMISSIONS, (

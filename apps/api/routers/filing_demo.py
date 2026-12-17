@@ -129,7 +129,8 @@ def preview(flow: str, body: PreviewRequest,
 
 
 #: The flows whose walk-through can end by recording the filing, what the walk-through is addressed by, the statuses its record
-#: may be recorded from, and the permissions the genuine record asks of a person. Every walk-through can record (POST-A-649).
+#: may be recorded from, and the permissions the genuine record asks of a person. Every return's walk-through can record
+#: (POST-A-649); the e-invoice and e-way bill walk-throughs cannot, because what they end in is the authority's number (POST-A-739).
 #: The TDS statement, the PF return, the ESI payment and the MCA forms recorded through theirs until 17-12-2026 (POST-A-476):
 #: each is recorded now only through its own screen, after the CA files it on the portal.
 RECORDABLE = {
@@ -211,6 +212,12 @@ def record(flow: str, body: RecordRequest,
     if not filing_simulation_enabled():
         raise HTTPException(status_code=409, detail=(
             "Filing demos are switched off on this deployment (ENABLE_FILING_SIMULATION=false)."))
+    if flow in filing_demo.FLOWS and flow not in RECORDABLE:
+        # The e-invoice and the e-way bill (POST-A-739): what they end in is the authority's number, an IRN or an e-way bill
+        # number, and an invented one on the record would leave an invoice looking e-invoiced or a consignment looking covered.
+        raise HTTPException(status_code=422, detail=(
+            f"The {flow} walk-through ends at its result and records nothing: an IRN or an e-way bill number is the "
+            "authority's, so it is recorded here only when it is real, with Record IRN or Record E-Way Bill."))
     if flow not in RECORDABLE:
         raise HTTPException(status_code=422, detail=(
             f"There is no {flow} walk-through, so it cannot record a filing."))

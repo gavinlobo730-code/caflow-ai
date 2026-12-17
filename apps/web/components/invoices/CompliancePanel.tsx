@@ -13,6 +13,7 @@ import {
   ShieldCheck, FileCheck2, Truck, AlertTriangle, Loader2, QrCode, XCircle,
 } from "lucide-react";
 import { Modal as ModalShell } from "@/components/ui/modal";
+import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { apiCall, apiGet, getAuthToken, fmt, type InvoiceDetail } from "@/lib/invoices/shared";
 import { todayIstISO } from "@/lib/dates/format";
 import { Button } from "@/components/ui/button";
@@ -48,6 +49,15 @@ export function CompliancePanel({
   const mayRecord = canDo("gst", "approve");
   const mayPrepare = canDo("gst", "compute");
   const [busy, setBusy] = useState(false);
+  // The e-invoice and e-way bill walk-throughs (POST-A-739): offered only on a prepared record, and only when the server says
+  // the flow is on for this person; the kill switch reaches them through the same probe as every other walk-through.
+  const [demoFlows, setDemoFlows] = useState<string[]>([]);
+  const [demo, setDemo] = useState<null | { flow: "einvoice" | "eway"; recordId: string }>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetchFilingDemoCapabilities().then((c) => { if (!cancelled) setDemoFlows(c.enabled ? c.flows : []); });
+    return () => { cancelled = true; };
+  }, []);
 
   const irn = irnStatus(invoice.id, einvoiceRecords);
   const eway = ewayStatus(invoice.id, ewayRecords);
@@ -248,6 +258,9 @@ export function CompliancePanel({
             ) : permissionsRead ? (
               <p className="text-2xs text-ps-label">Recording the IRN once it is generated needs permission to approve GST returns, so the button is not shown to you.</p>
             ) : null}
+            {demoFlows.includes("einvoice") && irn.record?.id && (
+              <DemoBtn onClick={() => setDemo({ flow: "einvoice", recordId: irn.record!.id })} />
+            )}
           </div>
         ) : (
           <EligibilityBlock elig={irnElig} actionLabel="Prepare IRN" onAction={() => setModal("prepIrn")} canAct={mayPrepare} permissionsRead={permissionsRead} />
@@ -282,12 +295,18 @@ export function CompliancePanel({
             ) : permissionsRead ? (
               <p className="text-2xs text-ps-label">Recording the e-way bill once it is generated needs permission to approve GST returns, so the button is not shown to you.</p>
             ) : null}
+            {demoFlows.includes("eway") && eway.record?.id && (
+              <DemoBtn onClick={() => setDemo({ flow: "eway", recordId: eway.record!.id })} />
+            )}
           </div>
         ) : (
           <EligibilityBlock elig={ewayElig} actionLabel="Prepare E-Way Bill" onAction={() => setModal("prepEway")} canAct={mayPrepare} permissionsRead={permissionsRead} />
         )}
       </ComplianceCard>
 
+      {demo && (
+        <FilingDemoWizard flow={demo.flow} clientId={clientId} refData={{ record_id: demo.recordId }} onClose={() => setDemo(null)} />
+      )}
       {modal === "prepIrn" && (
         <PrepareIrnModal
           busy={busy}
@@ -369,6 +388,20 @@ function EligibilityBlock({ elig, actionLabel, onAction, canAct, permissionsRead
 
 /** A Button and not a raw <button>: it is handed its caller's click, and `onClick` is typed `() => unknown` so a
  *  caller's promise reaches the repeat-click guard (frontend_ux-09). */
+/** The walk-through's own button: the same words and look as on the GST returns, and never the primary action. */
+function DemoBtn({ onClick }: { onClick: () => unknown }) {
+  return (
+    <Button
+      variant="plain"
+      size="none"
+      onClick={onClick}
+      className="ml-2 inline-flex items-center px-2.5 py-1 border border-state-attention-border text-state-attention hover:bg-state-attention-hover text-2xs font-medium rounded-md transition-colors"
+    >
+      Walk through the portal (demo)
+    </Button>
+  );
+}
+
 function PrimaryBtn({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => unknown; disabled?: boolean }) {
   return (
     <Button variant="plain" size="none" spinner={false} onClick={onClick} disabled={disabled}
@@ -550,7 +583,7 @@ function RecordEwayModal({ busy, recordId, onClose, onSubmit }: { busy: boolean;
   const disagrees = Boolean(computed?.valid_upto && valid && computed.valid_upto !== valid);
   return (
     <ModalShell title="Record E-Way Bill" note="Enter the EWB details from the NIC portal." onClose={onClose}>
-      <Field label="E-Way Bill number"><input value={num} onChange={(e) => setNum(e.target.value)} placeholder="12-digit EWB no." className={inputCls} /></Field>
+      <Field label="E-Way Bill number"><input value={num} onChange={(e) => setNum(e.target.value)} placeholder="EWB no. (12 digits; 14 from 1 Jan 2027)" className={inputCls} /></Field>
       <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-1">
         <Field label="EWB date"><DateInput aria-label="EWB date" notAfter={todayIstISO()} value={date} onChange={setDate} onStateChange={dates.watch("ewb", "EWB date", { afterMax: true })} className={inputCls} /></Field>
         <Field label="Valid upto">
