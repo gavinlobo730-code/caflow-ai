@@ -3,7 +3,7 @@
 domain/gst/composition.py computes the four lines the offline utility's own
 VBA names (docs/compliance/sources/gst-offline-utilities/gstr4-annual/
 CMP08Mod.bas.txt): outward supplies, inward RCM supplies, tax paid, interest
-paid. The category-to-rate mapping is [S]-graded (VERIFIED is False) and that
+paid. The central half of each rate is Rule 7's and the State half is not held (VERIFIED is False), and that
 is asserted here rather than merely stated — a later, confirmed edit that
 forgets to flip it would otherwise ship as "verified" silently.
 """
@@ -14,6 +14,39 @@ from domain.gst import composition as cmp
 
 def test_the_module_says_it_is_unverified():
     assert cmp.VERIFIED is False
+
+
+def _rules_text() -> str:
+    from pathlib import Path
+    p = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "gst-notifications" / \
+        "cgst-rules-consolidated-to-2022-12-26-part-1.txt"
+    return " ".join(p.read_text(encoding="utf-8").split())
+
+
+def test_the_central_half_of_each_rate_is_rule_7s_own_row():
+    """Rule 7 as substituted by Notification 50/2020-CT, read 17-12-2026 (POST-A-732). Each combined rate is twice the row's
+    central rate; the State half is taken at the same rate and RATE_NOTE says that is not read."""
+    text = _rules_text()
+    rule7 = text[text.index("Rule 7. Rate of tax of the composition levy. -"):][:1600]
+    # The table's columns are interleaved when its text is flattened, so each row is held by its own phrases in order.
+    assert "Manufacturers, other than manufacturers of such half per cent. of the turnover in the State" in rule7
+    assert "Suppliers making supplies referred to in clause two and a half per cent. of the turnover in" in rule7
+    assert "half per cent. of the turnover of taxable Sub-sections (1) and Any other supplier eligible for composition levy" in rule7
+    assert "Sub-section (2A) of three per cent. of the" in rule7
+    assert cmp.COMPOSITION_RATE_BPS == {cmp.MANUFACTURER_TRADER: 2 * 50, cmp.RESTAURANT: 2 * 250, cmp.OTHER_SERVICES: 2 * 300}
+    assert cmp.CENTRAL_HALF_READ is True
+    assert "State half" in cmp.RATE_NOTE and "not held" in cmp.RATE_NOTE
+
+
+def test_a_traders_base_is_named_because_one_category_holds_two_rows():
+    """Rule 7 charges a manufacturer on its whole turnover and any other supplier on its taxable supplies only; the one
+    category charges both on the whole turnover, so every statement for it says so."""
+    st = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.MANUFACTURER_TRADER,
+                           outward_taxable_paise=10_00_000_00)
+    assert cmp.TRADER_BASE_GAP in st.gaps
+    other = cmp.compute_cmp08(financial_year="2026-27", quarter="Q1", category=cmp.RESTAURANT,
+                              outward_taxable_paise=10_00_000_00)
+    assert cmp.TRADER_BASE_GAP not in other.gaps
 
 
 def test_every_category_has_a_rate_and_every_rate_a_category():

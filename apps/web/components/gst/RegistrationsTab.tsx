@@ -582,8 +582,8 @@ export default function RegistrationsTab({ clientId }: { clientId: string }) {
                     (CGST Act s.10). Leaving this unrecorded still lets its
                     return be prepared — it names the gap instead of a figure.
                     {kinds && !kinds.composition_rates_verified && (
-                      <> Rates shown have not been checked against Rule 7
-                      itself.</>
+                      <> {kinds.composition_rates_note ??
+                        "The central half of each rate is read off Rule 7; the State half is not held here and is taken at the same rate."}</>
                     )}
                   </span>
                 </label>

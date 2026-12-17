@@ -71,9 +71,14 @@ WHAT IS REFUSED RATHER THAN GUESSED
       builders, so the field names and meanings are the ones the GSTR-1 path
       is already tested on. Nothing is transmitted.
 
-⚠️ `VERIFIED` is False. The window, the cap and the two-month scope are
-written from the notifications named here rather than read off them. A test
-pins each one exactly.
+`VERIFIED` is True since 17-12-2026 (the no-assumption sweep, POST-A-732, code.md P1-25). Rule 59(2) was read in the CGST
+Rules as consolidated to 26-12-2022 (`docs/compliance/sources/gst-notifications/cgst-rules-consolidated-to-2022-12-26-part-1.txt`):
+a quarterly filer "may furnish the details of such outward supplies ... to a registered person, as he may consider necessary,
+for the first and second months of a quarter, up to a cumulative value of fifty lakh rupees in each of the months ... from the
+1st day of the month succeeding such month till the 13th day of the said month". Of the later notifications held, 12/2024
+amends sub-rules (1) and (4) and inserts (4A), and 35/2021 and 38/2023 amend sub-rule (6); none touches sub-rule (2). A change
+by a notification not held would not be seen. What the rule does NOT say is the BASIS of the cumulative value, so `CAP_BASIS`
+stays a reading and says so on every answer. A test pins each figure to the rule's words.
 """
 from __future__ import annotations
 
@@ -87,12 +92,11 @@ from domain.gst.gstr1_builder import (
     InvoiceForGSTR1, _build_b2b, _build_cdnr, _paise_to_rupees,
 )
 
-#: Every figure and window below is written from knowledge. Egress is refused
-#: at this environment's proxy, so none could be read off the rule.
-VERIFIED = False
+#: The cap, the window and the two-month scope are read off Rule 59(2); see the module docstring.
+VERIFIED = True
 
 #: Rule 59(2): "up to a cumulative value of fifty lakh rupees in each month".
-#: ₹50,00,000 in paise. [S]
+#: ₹50,00,000 in paise, read 17-12-2026.
 CUMULATIVE_CAP_PAISE = 50_00_000 * 100
 
 #: The 1st to the 13th of the month succeeding the month furnished for. The
@@ -148,7 +152,7 @@ AMENDMENTS_CARRIED = (
 )
 
 #: What the cap is measured on, said out loud because two readings exist and
-#: the rule does not spell one out here. [S]
+#: Rule 59(2) does not define "cumulative value" (read 17-12-2026), so this is a reading and the answer says so.
 CAP_BASIS = (
     "The cumulative value is measured on each document's own INVOICE VALUE — "
     "taxable value plus tax plus cess — which is the figure the `val` field "

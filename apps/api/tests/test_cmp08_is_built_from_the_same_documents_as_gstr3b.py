@@ -139,3 +139,5 @@ def test_verified_is_false_and_travels_onto_the_response(books, monkeypatch):
     _resolve_as(monkeypatch, _registration())
     out = grs.cmp08_statement(None, FIRM, CLIENT, PERIOD)
     assert out["composition_rates_verified"] is False
+    from domain.gst import composition
+    assert out["composition_rates_note"] == composition.RATE_NOTE

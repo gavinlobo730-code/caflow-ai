@@ -220,4 +220,16 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   bill date) answer only a document with no date, and production's `client_sales_invoices.invoice_date` and
   `purchase_bills.bill_date` are both NOT NULL (read 17-12-2026), so no stored document reaches either; P2-6, P2-9, P2-13,
   P2-15 and P2-16 already said so or refused.
+- **17-12-2026, step 4, two GST figures read off the stored rules:**
+  - the composition levy (code.md P1-21): Rule 7 as substituted by Notification 50/2020-CT, read in the consolidated rules,
+    gives the CENTRAL half of each rate the product holds (half per cent for a manufacturer or a trader, two and a half for a
+    restaurant, three under s.10(2A)); the State half is under each State's own rules, not held, so the flag stays unverified
+    and the CMP-08 panel and the registration form now say exactly which half is read, in the server's words, where they used
+    to say the rate was "recorded from the Finance Act". Reading the rule found that the manufacturer and the trader share one
+    category with different bases (whole turnover against taxable supplies): every statement for that category says so, and
+    splitting it is POST-A-742. The s.10(2A) limit of fifty lakh rupees is read off the Act;
+  - the invoice furnishing facility (P1-25): Rule 59(2) gives the fifty lakh rupees a month, the 1st-to-13th window, the first
+    two months of a quarter and registered recipients; of the later notifications held, none amends sub-rule (2), so the module
+    is marked read and its test now holds each figure to the rule's words. The basis of the "cumulative value" is not in the
+    rule and stays a reading, said on every answer.
 
