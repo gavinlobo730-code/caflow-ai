@@ -76,6 +76,8 @@ def _challan(db, no, sent_on, *, firm=FIRM, client=CLIENT, reason="job_work",
         "document_date": sent_on, "reason": reason, "status": status,
         "goods_kind": goods_kind, "received_back_on": received_back_on,
         "extended_to": extended_to, "consignee_name": "Precision Castings",
+        # Rule 55(1)(iii) asks the consignee's name AND address on every challan (POST-A-420), so the sample carries both.
+        "consignee_address": "12 Industrial Estate, Pune, Maharashtra, 411001",
         "consignee_gstin": gstin, "place_of_supply": "29",
         "is_inter_state": False, **extra})
 

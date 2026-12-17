@@ -44,6 +44,19 @@ nothing is supplied the result says the history is unknown rather than assuming
 the option is available. Assuming availability is the dangerous direction: it
 would tell a CA the old regime is open when the client spent it years ago.
 
+FROM TAX YEAR 2026-27, THE INCOME-TAX ACT 2025 (POST-A-725)
+
+s.202(4) of the 2025 Act keeps the same two limbs: (a) with income from
+business or profession, the option is exercised on or before the due date
+under s.263(1), applies to later years, may be withdrawn only once, and after
+that withdrawal is closed while such income lasts; (b) without it, the option
+goes along with the return. Rule 136 of the Income-tax Rules 2026 puts every
+s.202(4) option IN THE RETURN, business income included, so Form 10-IEA is a
+1961-Act form and is not used for those years. s.536(2)(f) deems an option
+exercised under the 1961 Act and in force on 1 April 2026 exercised under the
+2025 Act, so earlier years' elections still count. Read 15-12-2026 from the
+stored Act (s.202(4), s.536(2)(f)) and Rules (rule 136).
+
 All monetary values elsewhere in this package are integer paise; this module
 deals in dates and elections only.
 """
@@ -58,8 +71,17 @@ from typing import Literal, Optional
 #   "withdrew"   — withdrew that option and returned to the new regime
 ElectionAction = Literal["opted_out", "withdrew"]
 
-# How the election must be made.
-ElectionRoute = Literal["form_10iea", "in_the_return"]
+# How the election must be made. "in_the_return_by_due_date" is the 2025 Act's limb (a): in the return, on or before its due
+# date, with the once-only withdrawal (s.202(4)(a) with rule 136, from tax year 2026-27).
+ElectionRoute = Literal["form_10iea", "in_the_return", "in_the_return_by_due_date"]
+
+#: The 31 March that ends tax year 2026-27, the first year the Income-tax Act 2025 governs (s.536(2) speaks of tax years
+#: beginning before 1 April 2026 as the repealed Act's).
+FIRST_2025_ACT_YEAR_END = 2027
+
+
+def under_the_2025_act(financial_year_end: int) -> bool:
+    return int(financial_year_end) >= FIRST_2025_ACT_YEAR_END
 
 
 @dataclass(frozen=True)
@@ -83,11 +105,15 @@ class RegimeElectionResult:
     reasons: tuple[str, ...]
 
 
-def election_route(has_business_income: bool) -> ElectionRoute:
-    """Which limb of §115BAC(6) applies. The whole shape of the election —
-    form, deadline, and whether it can ever be made again — follows from this
-    one fact."""
-    return "form_10iea" if has_business_income else "in_the_return"
+def election_route(has_business_income: bool, financial_year_end: Optional[int] = None) -> ElectionRoute:
+    """Which limb applies. The whole shape of the election — form, deadline, and whether it can ever be made again — follows
+    from this one fact, and from the year: Form 10-IEA under §115BAC(6)(i) to tax year 2025-26, the return itself under
+    s.202(4)(a) with rule 136 from tax year 2026-27."""
+    if not has_business_income:
+        return "in_the_return"
+    if financial_year_end is not None and under_the_2025_act(financial_year_end):
+        return "in_the_return_by_due_date"
+    return "form_10iea"
 
 
 def form_10iea_due_date(
@@ -135,7 +161,9 @@ def evaluate_election(**kwargs) -> RegimeElectionResult:
     result = _evaluate_election(**kwargs)
     if result.due_date is None:
         return result
-    note = return_date_extended_note(kwargs["financial_year_end"], result.due_date, "the date for Form 10-IEA")
+    what = ("the date for Form 10-IEA" if result.route == "form_10iea"
+            else "the date by which the return must carry the option")
+    note = return_date_extended_note(kwargs["financial_year_end"], result.due_date, what)
     return replace(result, reasons=(*result.reasons, note)) if note else result
 
 
@@ -158,14 +186,17 @@ def _evaluate_election(
     late form is no election and the new regime applies.
     """
     reasons: list[str] = []
-    route = election_route(has_business_income)
+    new_act = under_the_2025_act(financial_year_end)
+    route = election_route(has_business_income, financial_year_end)
     due = (form_10iea_due_date(financial_year_end, is_audit=is_audit,
                                has_transfer_pricing_report=has_transfer_pricing_report)
-           if route == "form_10iea" else None)
+           if route in ("form_10iea", "in_the_return_by_due_date") else None)
 
     # The default. Everything below is about whether it can be displaced.
     if not wants_old_regime:
         reasons.append(
+            "The new regime is the default under s.202(1) of the Income-tax Act 2025; no option is needed to remain in it."
+            if new_act else
             "The §115BAC regime is the default since AY 2024-25; no election "
             "is needed to remain in it."
         )
@@ -178,6 +209,10 @@ def _evaluate_election(
     # ── Clause (ii): no business income — choose in the return, every year ───
     if route == "in_the_return":
         reasons.append(
+            "With no income from business or profession, s.202(4)(b) of the Income-tax Act 2025 lets the option be exercised "
+            "along with the return, and rule 136 of the Income-tax Rules 2026 puts it in the return itself. No form is filed "
+            "and no once-only limit applies to it."
+            if new_act else
             "With no income from business or profession, §115BAC(6)(ii) allows "
             "the old regime to be chosen in the return itself under §139(1). "
             "Form 10-IEA is not required, and the choice may be made afresh "
@@ -189,12 +224,21 @@ def _evaluate_election(
             reasons=tuple(reasons),
         )
 
-    # ── Clause (i): business income — Form 10-IEA, once, on time ────────────
+    # ── Clause (i): business income — Form 10-IEA (or, from tax year 2026-27, the return), once, on time ──
     prior = prior_elections if prior_elections is not None else []
     history_unknown = prior_elections is None
+    if new_act:
+        reasons.append(
+            "An option exercised under the 1961 Act and in force on 1 April 2026 is deemed exercised under s.202(4) of the "
+            "Income-tax Act 2025 (s.536(2)(f)), so the earlier years' elections count here."
+        )
 
     if history_unknown:
         reasons.append(
+            "Prior-year elections were not supplied, so whether this client has already withdrawn the option (under "
+            "s.202(4) of the Income-tax Act 2025, or under §115BAC(6) before it) — which would close the old regime to them "
+            "while they have business income — cannot be determined here. Confirm before relying on this."
+            if new_act else
             "Prior-year elections were not supplied, so whether this client "
             "has already withdrawn the §115BAC(6) option — which would close "
             "the old regime to them permanently — cannot be determined here. "
@@ -204,6 +248,9 @@ def _evaluate_election(
     spent = _option_is_spent(prior)
     if spent and not business_income_ceased:
         reasons.append(
+            "The option has already been withdrawn once. s.202(4)(a)(iv) of the Income-tax Act 2025 bars exercising it again, "
+            "so the old regime is not available while the client has income from business or profession."
+            if new_act else
             "The §115BAC(6) option has already been withdrawn once. The "
             "proviso bars exercising it again, so the old regime is not "
             "available while the client has income from business or "
@@ -216,6 +263,9 @@ def _evaluate_election(
         )
     if spent and business_income_ceased:
         reasons.append(
+            "The option was withdrawn once, but the client no longer has income from business or profession, so "
+            "s.202(4)(a)(iv)'s exception applies and the option under s.202(4)(b) is available, in the return."
+            if new_act else
             "The option was withdrawn once, but the client no longer has "
             "income from business or profession — the proviso's exception "
             "applies and the choice reverts to §115BAC(6)(ii), made in the "
@@ -224,6 +274,29 @@ def _evaluate_election(
         return RegimeElectionResult(
             regime="old", route="in_the_return", form_10iea_required=False,
             due_date=None, election_is_available=True,
+            history_unknown=history_unknown, reasons=tuple(reasons),
+        )
+
+    if route == "in_the_return_by_due_date":
+        # s.202(4)(a) with rule 136: the option is in the return, furnished on or before the s.263(1) due date. Whether that
+        # return was on time is a fact this rule is not given, so the deadline is stated, not judged.
+        assert due is not None, "the route of s.202(4)(a) always has the return's due date"
+        reasons.append(
+            f"Under s.202(4)(a) of the Income-tax Act 2025 with rule 136 of the Income-tax Rules 2026, the option is exercised "
+            f"in the return itself, furnished on or before the due date under s.263(1), {due.isoformat()}. A return furnished "
+            f"after that date carries no option, and the new regime applies. Form 10-IEA belongs to the 1961 Act and is not "
+            f"used from tax year 2026-27."
+        )
+        if form_10iea_filed_on is not None:
+            reasons.append("A Form 10-IEA date was given; from tax year 2026-27 the option is made in the return, so the "
+                           "form's date decides nothing.")
+        reasons.append(
+            "Note for later years: the option may be withdrawn only ONCE, and after that withdrawal it is closed while the "
+            "client has income from business or profession (s.202(4)(a)(iii) and (iv))."
+        )
+        return RegimeElectionResult(
+            regime="old", route=route, form_10iea_required=False,
+            due_date=due, election_is_available=True,
             history_unknown=history_unknown, reasons=tuple(reasons),
         )
 

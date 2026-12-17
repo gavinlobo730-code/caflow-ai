@@ -619,9 +619,10 @@ def test_delivering_more_than_was_ordered_is_refused():
 
 
 def _complete_challan(no, day, order_line, quantity, description):
-    """A challan that holds everything Rule 55(1) asks of a supply, so that it can be ISSUED (POST-A-398): a consignee, an HSN code, a rate."""
+    """A challan that holds everything Rule 55(1) asks of a supply, so that it can be ISSUED (POST-A-398): a consignee's name and
+    address (POST-A-420), an HSN code, a rate."""
     return {"client_id": "C1", "document_no": no, "document_date": day, "order_id": "O1", "reason": dc.REASON_INVOICE_TO_FOLLOW,
-            "consignee_name": "Buyer Ltd",
+            "consignee_name": "Buyer Ltd", "consignee_address": "7 Market Road, Pune",
             "lines": [{"description": description, "hsn_sac": "7214", "quantity": quantity, "rate_paise": 100, "gst_rate_percent": 18, "order_line_id": order_line}]}
 
 

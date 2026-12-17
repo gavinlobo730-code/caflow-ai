@@ -159,7 +159,7 @@ export const scenarios = [
     title: "a draft whose Rule 55 view still lists a particular says that the server will not issue it without that, and the server's refusal is shown if the button is pressed",
     async run(env) {
       const { page, stub } = env;
-      const MISSING = "55(1)(iii) Name, address and GSTIN or UIN of the consignee, if registered";
+      const MISSING = "55(1)(iii) Name, address and GSTIN or UIN of the consignee, if registered (read as: the name and the address always, the GSTIN or UIN if registered)";
       const SAID = `Challan ${DRAFT.document_no} cannot be issued yet: Rule 55(1) asks for ${MISSING}.`;
       stub.route({ method: "POST", re: ISSUE, ...refuse(SAID, 422) });
       await atTheChallans(env, () => ok([DRAFT]), () => ok(PARTICULARS(DRAFT, [MISSING])));
