@@ -192,3 +192,9 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   part (POST-B-113 and POST-B-114 said "GSP only" below Rs 500 crore; POST-B-248's Rs 10 crore and Rs 5 crore are
   not in GSTN's criteria); and the rest say UNCONFIRMED and name the text that would settle them (chiefly the DPDP
   Rules, CERT-In's Directions, state professional-tax notifications, customs texts and treaties).
+- **17-12-2026, step 3 finished for this list:** the remaining flagged ledger lines carry a sweep note (confirmed
+  and quoted, confirmed in part, UNCONFIRMED naming what would settle it, or an unconfirmed commercial figure), and
+  owner list S9, S21, S23, S25, S26 and S46 say what the stored texts settle. S25 corrected the product: §112A as
+  substituted from 23-07-2024 gives FY 2024-25 ONE Rs 1,25,000 limit on the aggregate of gains before and after
+  that date, and the calculator gave a sale of April to 22 July 2024 only Rs 1,00,000; it now applies Rs 1,25,000
+  to all of FY 2024-25.

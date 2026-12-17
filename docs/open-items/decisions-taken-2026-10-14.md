@@ -350,7 +350,7 @@ A dash in the Note column means the group reason: the behaviour as it stands is 
 ## 5. Rows that changed because the goal changed on 10 October 2026
 
 - **POST-B-245** (make the Account Aggregator position permanent): **not ratified.** Bank feeds are part of the last stage of the build, so closing the door for good would contradict the goal. It stays provisional, and whether a purpose code exists for an agent keeping a client's books is on the statutory list.
-- **POST-B-268** (narrow the positioning to the small firm): **not done.** The public site is not narrowed; an honest 'what it does not do yet' page stays a low-priority post-demo item.
+- **POST-B-268** (narrow the positioning to the small firm): **not done.** SWEEP 17-12-2026 (POST-A-732): UNCONFIRMED commercial figure: no source is stored for it, and it should be checked with the vendor before it is relied on. The public site is not narrowed; an honest 'what it does not do yet' page stays a low-priority post-demo item.
 - **POST-B-002** (public read-only sample practice): **not now.** The product is not released to the public until it is fully complete.
 - **POST-B-333** (delete the reminders stub): **kept.** Reminders are being rebuilt as an opt-in switch (POST-B-196).
 - **POST-B-320** (split CLAUDE.md): already done by pull request #730; the line was closed there.

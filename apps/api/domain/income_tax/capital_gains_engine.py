@@ -321,8 +321,17 @@ _LONG_TERM_MONTHS_OTHER_FROM_23_JUL_2024 = 24
 _LONG_TERM_MONTHS_OTHER_BEFORE_23_JUL_2024 = 36
 _LONG_TERM_MONTHS_PROPERTY_BEFORE_23_JUL_2024 = 24
 
-_LTCG_112A_EXEMPTION_PAISE = 125_000_00           # ₹1,25,000, from 23-07-2024
-_LTCG_112A_EXEMPTION_PRE_2024_PAISE = 100_000_00  # ₹1,00,000, before that
+# §112A(2)(i) as substituted by Act 15 of 2024 "w.r.e.f. 23-7-2024" (stored,
+# docs/compliance/sources/income-tax/ita-1961-s112A.txt, read 17-12-2026): tax on
+# the gain "exceeding one lakh twenty-five thousand rupees", at ten per cent for a
+# transfer before 23-07-2024 and twelve and one-half after, with the proviso that
+# the limit "shall apply on aggregate" of both. So the whole of FY 2024-25 has
+# the one ₹1,25,000 limit, a transfer of April to 22 July 2024 included. Only a
+# year before FY 2024-25 keeps the earlier ₹1,00,000 (the pre-substitution text,
+# not stored, and FY 2023-24 is POST-A-721's).
+_LTCG_112A_EXEMPTION_PAISE = 125_000_00            # ₹1,25,000, FY 2024-25 onwards
+_LTCG_112A_EXEMPTION_PRE_2024_PAISE = 100_000_00   # ₹1,00,000, FY 2023-24 and earlier
+_LTCG_112A_EXEMPTION_125K_FROM = date(2024, 4, 1)  # the first day of FY 2024-25
 
 
 def long_term_threshold_months(
@@ -780,8 +789,9 @@ def _compute_capital_gains(
                    else "(Finance (No. 2) Act 2024, transfers from 23-07-2024)."),
                 False,
             )
-        # Section 112A: 10% over ₹1,00,000 before 23-07-2024, 12.5% over
-        # ₹1,25,000 from that date — on the gain computed above, which for a
+        # Section 112A: 10% before 23-07-2024 and 12.5% from that date, over
+        # ₹1,25,000 for any transfer in FY 2024-25 or later (₹1,00,000 for an
+        # earlier year; see the constants) — on the gain computed above, which for a
         # holding acquired before 01-02-2018 is measured against the Section
         # 55(2)(ac) GRANDFATHERED cost where the caller supplied a 31-01-2018
         # fair market value, and against the actual cost (with the gap named)
@@ -794,7 +804,8 @@ def _compute_capital_gains(
         # exemption once per transfer. That is why the return-level engine
         # (itr_engine.py) takes the year's aggregate 112A gain as a single
         # figure and applies the exemption to it exactly once.
-        exemption = _LTCG_112A_EXEMPTION_PRE_2024_PAISE if pre_2024 else _LTCG_112A_EXEMPTION_PAISE
+        exemption = (_LTCG_112A_EXEMPTION_PRE_2024_PAISE if sale_date < _LTCG_112A_EXEMPTION_125K_FROM
+                     else _LTCG_112A_EXEMPTION_PAISE)
         rate = 10.0 if pre_2024 else 12.5
         rate_bps = 1000 if pre_2024 else 1250
         taxable = max(0, gain_paise - exemption)
