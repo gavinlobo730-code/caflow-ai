@@ -179,3 +179,10 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   settles or contradicts them: POST-C-181, POST-B-161, POST-C-125, POST-C-042, POST-B-109, POST-A-067, POST-B-145,
   POST-B-251, POST-C-150 and POST-C-129; owner list S18 is marked answered (advisory 543). The other flagged lines
   in `ledger.md` follow in later batches.
+- **17-12-2026, step 3 continued:** eight more ledger lines carry a sweep note, each written after its source
+  was opened: POST-A-074 (no period for §32(2) and §73A), POST-B-136 (§40(a)(i)), POST-B-185 (Schedule III
+  Division II), POST-B-200 and POST-B-107 (Notification 9/2025-CT(Rate) from 22-09-2025), POST-B-210 (the
+  "bill to ship to" rule is the Explanation to s.16(2)(b), not a proviso), POST-B-221 (Rule 28's second proviso,
+  which the line omits, deems the invoice value the open market value where the recipient has full credit) and
+  POST-B-223 (§17(5)(h)); owner list S22 is marked partly answered. The loss carry-forward module, which the
+  readings of 15-12-2026 confirmed against both Acts, is marked read.

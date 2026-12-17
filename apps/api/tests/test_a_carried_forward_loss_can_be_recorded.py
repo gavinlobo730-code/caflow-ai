@@ -64,10 +64,11 @@ def test_speculation_is_four_and_nothing_else_is():
     assert {r.years for r in lcf.known_types() if r.years is not None} == {4, 8}
 
 
-def test_the_periods_are_not_claimed_as_verified():
-    """`[S]`: written from knowledge, egress refused. Flipping this to True
-    without reading the sections is the drift the flag exists to prevent."""
-    assert lcf.VERIFIED is False
+def test_the_periods_are_read_off_both_acts():
+    """Read on 15-12-2026 (POST-C-089): §71B, §72(3), §73(4), §74(2), §32(2)
+    and §73A(2) of the 1961 Act and ss.110 to 113 of the 2025 Act all match the
+    periods pinned above, so the flag says so (POST-A-732)."""
+    assert lcf.VERIFIED is True
 
 
 def test_every_stored_loss_type_has_a_rule():
@@ -195,7 +196,7 @@ def test_the_vocabulary_is_served_so_a_form_holds_none_of_it():
     assert by_type["speculation"]["years"] == 4
     assert by_type["business"]["years"] == 8
     assert by_type["other"]["years"] is None
-    assert data["verified"] is False
+    assert data["verified"] is True   # read 15-12-2026, POST-C-089
     assert len(data["not_modelled"]) == 2
 
 
