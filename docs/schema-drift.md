@@ -111,28 +111,41 @@ in the template. Both now name `uploaded_by`, matching the real code.
 ## Keeping it at zero
 
 `tests/test_schema_matches_production_pg.py` compares a database built from the
-migrations against `tests/fixtures/production_schema_2026-08-31.json` and fails
+migrations against `tests/fixtures/production_schema_2026-09-03.json` (the filename keeps its first date; the capture date is in its
+`.meta.json`) and fails
 if any column is required in production and optional in the migrations. It runs
 in the real-Postgres CI job and needs no production credentials.
 
 It asserts **only** that one direction. The other six categories are real drift
 worth knowing about, but none can reject an insert, and a test that failed on
-all 156 would be turned off within a week.
+all of them would be turned off within a week.
 
 The fixture is a point-in-time capture and goes stale by design — see
 `apps/api/tests/fixtures/README.md` for how to refresh it.
 
 ## What is still drifted, and deliberately left alone
 
-156 differences remain: 7 tables absent from production, 11 present only there,
-32 columns the migrations declare that production lacks, 63 the reverse, 26
-nullability differences in the safe direction, and 17 type differences (mostly
-`uuid` vs `text` on the timeline and audit tables — those work but lose foreign
-key integrity and index efficiency).
+Re-run on 17 December 2026 (12:45 IST), production at migration 842, against a database built from every migration (POST-B-308). Production
+was captured in full through the SQL console with `INTROSPECT_SQL` and `GUARD_SQL`, and both captures hashed equal to production's own
+answer (the fixtures' README has the proof). The 31 August run's 156 differences are down to **74 in the columns and 19 in the guards**:
 
-None can reject an insert. Fixing them is worthwhile and is a separate
-judgement per difference; making 156 schema changes off one run is how the next
-production failure gets written.
+| Columns | Count | Can it reject an insert? |
+|---|---:|---|
+| tables only production has (`ai_memory_triggers`, `assignment_rules`, `pattern_anomalies`, `workflow_conditions`, `workflow_triggers`, `xbrl_tag_mappings`, `year_end_reports`) | 7 | no: no code writes them from the migrations' side |
+| columns only production has, on tables both have | 43 | no: every one that is NOT NULL carries a default |
+| nullability: production stricter than the migrations | 19 | no: each carries a default in production |
+| nullability: production looser (`client_timeline_events.actor_type`, `event_type`, `financial_year`, `financial_statement_versions.trial_balance_hash`, `form_26as_uploads.status`) | 5 | no: the safe direction |
+| tables or columns the migrations declare and production lacks | 0 | |
+| type differences | 0 | |
+
+| Guards | Count | |
+|---|---:|---|
+| row security on the seven production-only tables | 7 | |
+| permissive policies the migrations declare and production does not hold (nine `*_own_firm`, three `firm_isolation`) | 12 | production grants less, not more; the same twelve the 6 December refresh recorded |
+
+None can reject an insert, and nothing in production admits more than the migrations say. Fixing the rest is a separate judgement per
+difference: the seven production-only tables are old features nothing reads (a drop is its own decision), and the 43 columns sit mostly on
+`firm_profiles`, `tax_computation_snapshots` and the Tally migration tables, written by code that already supplies them.
 
 ## The other half: RLS, policies and constraints (3 September 2026)
 

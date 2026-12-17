@@ -687,3 +687,24 @@ four tables (`compliance_calendar`, dropped by 804, and the three scratch tables
 `tests/production_types.py` is empty again: its thirteen entries for 769, 770, 776, 793 and 794 are in the snapshot now. Both metas record
 the mark (809), the capture time and the hash; the `guards_md5` is now taken with C collation, like the schema's, so the next refresh asks the
 same question.
+
+## Both refreshed 17 December 2026 (12:45 IST), after migration 842 (POST-B-308, POST-A-379)
+
+A full capture this time, not an assembly. Production was at 842 (checked there: `max(filename)` in `schema_migrations` is
+`842_four_retired_tables_are_dropped.sql`), and both `INTROSPECT_SQL` and `GUARD_SQL` were run whole through the SQL console, read-only.
+Each result was normalised with the snapshot script's own `normalise` and written with the same layout as before.
+
+The proof, both sides ordered by C collation, production computing each hash over its own rows:
+
+| Fixture | Rows | md5 |
+|---|---|---|
+| guards | 4,388 (359 rls, 1,827 policies, 2,202 constraints) | `0fd0250727385aa8fa82857229192837` |
+| schema | 5,617 columns in 363 tables | `f0a163ef6ca8f77ffd2597884c082b6a` |
+
+Since 6 December the schema lost five tables (`invoice_sequences`, and the four retired tables 842 dropped: `suppliers`,
+`tds_section_limits`, `msme_payments`, `msme_vendors`) and gained fourteen. `ADDED_AFTER_THE_SNAPSHOT` in `tests/production_types.py` is
+empty again: its twenty-five entries for 824, 825, 826, 829, 832, 834, 837, 839 and 840 are in the snapshot now. Two tests that read
+the old snapshot's particulars were restated, not loosened: the one that read the chart of accounts' keys before 819 now reads them after
+it (the firm-wide keys gone, the per-client key kept), and the probe that a column only a later migration declares is accepted, which
+has no real column to try once production holds every migration's tables, now takes migration 840's column out of the snapshot and asks
+again. The drift report run on the same day is in `docs/schema-drift.md` ("What is still drifted").
