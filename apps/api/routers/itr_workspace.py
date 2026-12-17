@@ -585,6 +585,8 @@ def list_return_kinds(
     furnished_on: Optional[str] = Query(None, description="YYYY-MM-DD"),
     tax_paise: int = Query(0, ge=0),
     interest_paise: int = Query(0, ge=0),
+    after_section_148_notice: Optional[bool] = Query(
+        None, description="Whether the updated return answers a s. 148 notice (s. 140B(3A)); omitted is not stated"),
     current_user: dict = Depends(rbac("income_tax", "read")),
 ):
     """The three kinds of return for an assessment year, with each window and
@@ -630,7 +632,8 @@ def list_return_kinds(
             when = _date.fromisoformat(str(furnished_on)[:10])
         except ValueError as _cause:
             raise HTTPException(422, detail="furnished_on must be YYYY-MM-DD.") from _cause
-        result = RT.additional_tax(assessment_year, when, tax_paise, interest_paise)
+        result = RT.additional_tax(assessment_year, when, tax_paise, interest_paise,
+                                   after_section_148_notice=after_section_148_notice)
         additional_tax = {
             "furnished_on": result.furnished_on,
             "months_from_ay_end": result.months_from_ay_end,
@@ -645,8 +648,8 @@ def list_return_kinds(
         "assessment_year": assessment_year,
         "kinds": kinds,
         "additional_tax": additional_tax,
-        # Named on every answer, not only where a band is missing: no year in
-        # the s. 140B table has been confirmed against a Finance Act.
+        # Named on every answer: the last assessment year the s. 140B band
+        # table holds, read against the stored Act on 15-12-2026.
         "additional_tax_verified_through_ay": RT.LATEST_VERIFIED_AY,
     })
 

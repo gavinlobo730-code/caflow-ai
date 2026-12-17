@@ -59,7 +59,7 @@ import {
   type CapitalGainExemption, type ReinvestmentSectionInfo,
   type ReinvestmentSection, type AcquisitionKind, type TransferredAssetNature,
 } from "@/lib/data/income-tax";
-import { listingIsAsked, grandfatheringIsAsked } from "@/lib/income-tax/capitalGainsFacts";
+import { listingIsAsked, grandfatheringIsAsked, zeroCouponIsAsked } from "@/lib/income-tax/capitalGainsFacts";
 import { Callout, GapList } from "@/components/ui/callout";
 import { formatPaise } from "@/lib/money/format";
 import { confirmDialog } from "@/components/ui/confirm-dialog";
@@ -184,7 +184,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
 
   // ── Calculator state ──
   const [assetType, setAssetType] = useState<AnyCapitalGainsAssetType>("equity");
-  // WHO the assessee is. The fifth proviso to s.112(1) gives a resident
+  // WHO the assessee is. The second proviso to s.112(1)(a) gives a resident
   // individual or HUF the lower of 12.5% without indexation and 20% with it on
   // immovable property acquired before 23-07-2024; a company, an LLP or a
   // non-resident never gets it. Defaults to "unspecified", which charges the
@@ -200,11 +200,13 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
   // RECORDED in both cases and is sent as null, so the engine answers the way
   // that cannot under-tax and says on the result which fact it was missing.
   const [listedChoice, setListedChoice] = useState<"" | "listed" | "unlisted">("");
+  const [zeroCouponChoice, setZeroCouponChoice] = useState<"" | "yes" | "no">("");
   const [fmv2018Rupees, setFmv2018Rupees] = useState("");
   const fmv2018Paise = fmv2018Rupees.trim()
     ? paiseFromRupeeInput(fmv2018Rupees)
     : null;
   const askListing = listingIsAsked(assetType);
+  const askZeroCoupon = zeroCouponIsAsked(assetType);
   const askGrandfathering = grandfatheringIsAsked(assetType, purchaseDate);
 
   // A capital gain is sale less cost: read either as ₹1 and the gain is the
@@ -269,6 +271,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
         // it does not use comes back named in `caveats` rather than silently
         // discarded.
         is_listed_security: listedFromChoice(listedChoice),
+        is_zero_coupon_bond: zeroCouponChoice === "" ? null : zeroCouponChoice === "yes",
         fmv_31_01_2018_paise: fmv2018Paise,
       })
         .then(r => { if (!cancelled) { setResult(r); setComputeError(null); } })
@@ -277,7 +280,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
     }, 400);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [assetType, assesseeType, purchaseDate, saleDate, purchasePaise, salePaise,
-      improvementPaise, amountsUnreadable, listedChoice, fmv2018Paise, calcDates.first]);
+      improvementPaise, amountsUnreadable, listedChoice, zeroCouponChoice, fmv2018Paise, calcDates.first]);
 
   const showIndexation = assetType === "property" && result?.is_long_term && result?.tax_with_indexation_percent != null;
   const showCII = assetType === "property";
@@ -591,6 +594,22 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   </p>
                 </div>
               )}
+              {askZeroCoupon && (
+                <div>
+                  <label className="text-xs font-medium text-ps-body block mb-1">A notified zero coupon bond?</label>
+                  <select className="w-full border border-ps-border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
+                          aria-label="Notified zero coupon bond"
+                          value={zeroCouponChoice} onChange={e => setZeroCouponChoice(e.target.value as "" | "yes" | "no")}>
+                    <option value="">Not recorded</option>
+                    <option value="yes">Yes</option>
+                    <option value="no">No</option>
+                  </select>
+                  <p className="text-2xs text-ps-label mt-1">
+                    Section 2(48): a bond the Central Government has notified. It is long-term after 12 months whether
+                    or not it is listed.
+                  </p>
+                </div>
+              )}
 
               {/* IT-19. s.55(2)(ac) — the grandfathered cost. Shown only where
                   the section reaches the transfer at all: a s.112A asset
@@ -611,7 +630,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                 </div>
               )}
 
-              {/* The fifth proviso to s.112(1) — who the assessee is decides
+              {/* The second proviso to s.112(1)(a) — who the assessee is decides
                   whether the grandfathered 20%-with-indexation option is even
                   available on immovable property acquired before 23-07-2024.
                   Left unspecified, the engine charges the flat 12.5% and says
@@ -627,7 +646,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                   <option value="other">Company, LLP, firm or non-resident</option>
                 </select>
                 <p className="text-2xs text-ps-label mt-1">
-                  Section 112(1), fifth proviso: only a resident individual or HUF may pay the
+                  Section 112(1)(a), second proviso: only a resident individual or HUF may pay the
                   lower of 12.5% without indexation and 20% with it, and only on immovable
                   property acquired before 23 July 2024.
                 </p>
@@ -1291,7 +1310,7 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                       <option value="other">Company, LLP, firm or non-resident</option>
                     </select>
                     <p className="text-2xs text-ps-label mt-1">
-                      Section 112(1), fifth proviso — decides whether the 20%-with-indexation
+                      Section 112(1)(a), second proviso — decides whether the 20%-with-indexation
                       option is available on property acquired before 23 July 2024.
                     </p>
                   </div>

@@ -24,10 +24,19 @@
  *  question — `capital_gains_engine._LISTING_IS_ASKED`. Everything else has
  *  already answered it: equity and equity-oriented funds are on twelve months
  *  either way, property and gold are not securities, a VDA is charged under
- *  s.115BBH whatever the holding period, `unlisted` says so in its own name,
- *  and a debt-fund unit is outside the twelve-month limb, which reaches a
- *  security "other than a unit". */
-export const LISTING_IS_ASKED: readonly string[] = ["bonds", "other"];
+ *  s.115BBH whatever the holding period, and `unlisted` says so in its own
+ *  name. A debt-fund unit is asked because a listed unit takes twelve months
+ *  for a transfer from 23-07-2024; the engine decides whether it counts. */
+export const LISTING_IS_ASKED: readonly string[] = ["bonds", "other", "debt_mf"];
+
+/** Asset types on which "is this a notified zero coupon bond (s.2(48))?" is
+ *  asked — `capital_gains_engine._ZERO_COUPON_IS_ASKED`. */
+export const ZERO_COUPON_IS_ASKED: readonly string[] = ["bonds", "other"];
+
+/** Whether the zero-coupon-bond control is worth showing for this asset type. */
+export function zeroCouponIsAsked(assetType: string): boolean {
+  return ZERO_COUPON_IS_ASKED.includes(assetType);
+}
 
 /** Asset types s.112A charges, and therefore the ones s.55(2)(ac) can
  *  substitute a cost for — `capital_gains_engine._EQUITY_LIKE`. */

@@ -946,7 +946,13 @@ class ComputeCapitalGainsRequest(BaseModel):
     # the sale value. The WHOLE holding's figure, not a per-share price. None
     # leaves the actual cost standing and names the over-statement.
     fmv_31_01_2018_paise: Optional[int] = Field(default=None, ge=0)
-    # The fifth proviso to §112(1) lets a RESIDENT INDIVIDUAL OR HUF pay the
+    # POST-A-719. Whether a bond is a NOTIFIED ZERO COUPON BOND (§2(48)): the
+    # proviso to §2(42A) gives it twelve months whether or not it is listed,
+    # and the proviso to §112(1) caps the tax on a transfer before 23-07-2024
+    # at 10% without indexation. A TRI-STATE; None is not recorded, gives
+    # neither, and comes back as a named gap where it would change the answer.
+    is_zero_coupon_bond: Optional[bool] = None
+    # The second proviso to §112(1)(a) lets a RESIDENT INDIVIDUAL OR HUF pay the
     # lower of 12.5% without indexation and 20% with it, on immovable property
     # acquired before 23-07-2024. A company, an LLP or a non-resident never
     # gets it. Defaulting to "unspecified" charges the flat 12.5% and returns
@@ -1029,6 +1035,7 @@ def compute_capital_gains_endpoint(
         assessee_type=req.assessee_type,
         is_listed_security=req.is_listed_security,
         fmv_31_01_2018_paise=req.fmv_31_01_2018_paise,
+        is_zero_coupon_bond=req.is_zero_coupon_bond,
     )
     return api_response(True, _cg_response(result))
 
@@ -1080,6 +1087,18 @@ class CreateCapitalGainsRequest(ComputeCapitalGainsRequest):
         # "vda"/"gold"/"debt_mf" -- validate against that narrower set here.
         if v not in REGISTER_ASSET_TYPES:
             raise ValueError(f"asset_type must be one of {sorted(REGISTER_ASSET_TYPES)} for a register entry")
+        return v
+
+    @field_validator("is_zero_coupon_bond")
+    @classmethod
+    def not_stored_yet(cls, v: Optional[bool]) -> Optional[bool]:
+        # The register has no column for it yet, so a value sent here would be
+        # computed with once and then lost on every later read of the entry.
+        # Refused in words rather than dropped (POST-A-719).
+        if v is not None:
+            raise ValueError(
+                "The register does not store whether a bond is a notified zero coupon bond yet. "
+                "Leave it out; the entry names the question, and the calculator answers it.")
         return v
 
 

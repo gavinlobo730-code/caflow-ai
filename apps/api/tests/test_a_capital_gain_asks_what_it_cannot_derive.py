@@ -126,13 +126,16 @@ def test_the_boundary_is_exceeded_not_reached_for_a_listed_security_too():
     assert is_long_term("bonds", date(2024, 1, 1), date(2025, 1, 2), True) is True
 
 
-def test_a_unit_is_outside_the_twelve_month_limb_however_it_is_listed():
-    """The limb reaches a security "OTHER THAN A UNIT". Honouring the flag on a
-    debt-fund unit would classify a real short-term gain as long-term, which
-    UNDER-taxes — the direction that costs the client s.234B interest."""
-    assert "debt_mf" not in cg._LISTING_IS_ASKED
-    assert long_term_threshold_months("debt_mf", ON_OR_AFTER_FORK, True) == 24
-    assert is_long_term("debt_mf", date(2024, 1, 1), date(2025, 6, 2), True) is False
+def test_a_listed_unit_takes_twelve_months_only_for_a_transfer_from_23_july_2024():
+    """Footnote 7 to s.2(42A): the words "(other than a unit)" were omitted by
+    Act 15 of 2024 "w.r.e.f. 23-7-2024" (read 15-12-2026, POST-A-719). Before
+    that day a listed debt-fund unit outside s.50AA needed thirty-six months;
+    from it, twelve. Honouring the flag before the day would under-tax."""
+    assert "debt_mf" in cg._LISTING_IS_ASKED
+    assert long_term_threshold_months("debt_mf", ON_OR_AFTER_FORK, True) == 12
+    assert long_term_threshold_months("debt_mf", date(2024, 7, 22), True) == 36
+    assert is_long_term("debt_mf", date(2023, 3, 1), date(2024, 8, 1), True) is True
+    assert is_long_term("debt_mf", date(2023, 3, 1), date(2024, 8, 1), False) is False
 
 
 def test_an_asset_type_that_already_answers_the_question_is_not_asked_again():
@@ -140,7 +143,7 @@ def test_an_asset_type_that_already_answers_the_question_is_not_asked_again():
     answers the question in its own NAME, so honouring a contradictory flag
     would let a caller override the asset type the row was created with."""
     for settled in ("equity", "equity_shares", "mutual_funds", "property",
-                    "gold", "vda", "unlisted", "debt_mf"):
+                    "gold", "vda", "unlisted"):
         assert settled not in cg._LISTING_IS_ASKED, settled
     assert long_term_threshold_months("unlisted", ON_OR_AFTER_FORK, True) == 24
     # Equity was already on twelve months and stays there whatever is passed.
@@ -580,6 +583,10 @@ def test_the_browser_asks_the_listing_question_of_exactly_these_asset_types():
     assert the browser against a copy of itself and pass whenever both drifted
     together. The Schedule III caption lesson."""
     assert set(_ts_string_array("LISTING_IS_ASKED")) == set(cg._LISTING_IS_ASKED)
+
+
+def test_the_browser_asks_the_zero_coupon_question_of_exactly_these_asset_types():
+    assert set(_ts_string_array("ZERO_COUPON_IS_ASKED")) == set(cg._ZERO_COUPON_IS_ASKED)
 
 
 def test_the_browser_offers_the_fair_market_value_for_exactly_the_s112a_types():

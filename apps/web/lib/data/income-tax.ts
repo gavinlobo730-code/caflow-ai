@@ -215,7 +215,7 @@ export async function saveTaxPlanningRecord(record: TaxPlanningRecord): Promise<
 export type CapitalGainsAssetType = "equity" | "debt_mf" | "property" | "unlisted" | "vda" | "gold";
 export type CapitalGainsRegisterAssetType = "equity_shares" | "mutual_funds" | "property" | "bonds" | "other";
 
-/** Who the assessee is. The fifth proviso to IT Act s.112(1) lets a RESIDENT
+/** Who the assessee is. The second proviso to IT Act s.112(1)(a) lets a RESIDENT
  *  INDIVIDUAL OR HUF pay the lower of 12.5% without indexation and 20% with
  *  it, on immovable property acquired before 23-07-2024. A company, an LLP or
  *  a non-resident never gets that option. */
@@ -242,6 +242,11 @@ export interface ComputeCapitalGainsRequest {
    *  A TRI-STATE: `null`/omitted means NOT RECORDED, which takes the unlisted
    *  period (more tax, never less) and comes back as a named gap. */
   is_listed_security?: boolean | null;
+  /** POST-A-719. Whether a bond is a notified zero coupon bond (s.2(48)). A
+   *  TRI-STATE: `null`/omitted is NOT RECORDED and comes back as a named gap
+   *  where it would change the answer. The calculator only; the register does
+   *  not store it yet. */
+  is_zero_coupon_bond?: boolean | null;
   /** IT-19. Fair market value on 31-01-2018 of the WHOLE holding sold — not a
    *  per-share price. s.55(2)(ac) deems the cost of a s.112A asset acquired
    *  before 01-02-2018 to be the higher of the actual cost and the lower of

@@ -310,17 +310,32 @@ def test_the_first_section_139_8a_year_has_only_the_two_original_bands():
     assert [b.percent for b in RT.ADDITIONAL_TAX_BANDS_BY_AY["2020-21"]] == [25, 50]
 
 
-def test_no_year_is_claimed_as_verified():
-    """`LATEST_VERIFIED_AY` is None, which is the same statement
-    `tax_audit.LATEST_VERIFIED_FY` makes: nobody has read these percentages
-    off a Finance Act."""
-    assert RT.LATEST_VERIFIED_AY is None
+def test_the_bands_are_read_through_the_last_year_held():
+    """Read 15-12-2026 against the stored s.140B(3) (POST-A-719): 25, 50, 60
+    and 70 per cent, clauses (iii) and (iv) from Act 7 of 2025."""
+    assert RT.LATEST_VERIFIED_AY == max(RT.ADDITIONAL_TAX_BANDS_BY_AY)
+    assert [b.percent for b in RT.ADDITIONAL_TAX_BANDS_BY_AY["2024-25"]] == [25, 50, 60, 70]
+
+
+def test_an_updated_return_answering_a_148_notice_pays_a_further_ten_percent():
+    """s.140B(3A), inserted by the Finance Act 2026 with effect from 1-3-2026:
+    "a further sum of ten per cent. of the aggregate of tax and interest
+    payable". Unstated, it is not added and the question is named; before
+    1-3-2026 it does not exist."""
+    stated = RT.additional_tax("2023-24", date(2026, 6, 1), 10_000_00, 0, after_section_148_notice=True)
+    assert stated.percent == 60 + 10 and stated.additional_tax_paise == 7_000_00
+    unstated = RT.additional_tax("2023-24", date(2026, 6, 1), 10_000_00, 0)
+    assert unstated.percent == 60 and any("140B(3A)" in c and "not been stated" in c for c in unstated.caveats)
+    plain = RT.additional_tax("2023-24", date(2026, 6, 1), 10_000_00, 0, after_section_148_notice=False)
+    assert plain.percent == 60 and not any("140B(3A)" in c for c in plain.caveats)
+    before = RT.additional_tax("2023-24", date(2026, 2, 27), 10_000_00, 0, after_section_148_notice=True)
+    assert before.percent == 50, "23 months after the AY ended: the 50% band, and no s.140B(3A) before 1-3-2026"
 
 
 def test_every_computed_answer_carries_its_caveats():
     r = RT.additional_tax("2024-25", date(2026, 3, 31), 10_000_00, 0)
     joined = " ".join(r.caveats)
-    assert "[S]" in joined
+    assert "read 15-12-2026 against the stored" in joined
     assert "140B(2)" in joined, "the credit for tax already paid must be named"
 
 
@@ -480,12 +495,12 @@ def test_the_endpoint_answers_section_140b_only_when_asked():
     assert asked["caveats"]
 
 
-def test_the_endpoint_says_no_year_is_verified():
+def test_the_endpoint_names_the_last_year_read():
     from routers.itr_workspace import list_return_kinds
     body = list_return_kinds(assessment_year="2026-27", furnished_on=None,
                              tax_paise=0, interest_paise=0,
                              current_user=_USER)["data"]
-    assert body["additional_tax_verified_through_ay"] is None
+    assert body["additional_tax_verified_through_ay"] == RT.LATEST_VERIFIED_AY == "2027-28"
 
 
 def test_a_bad_furnished_on_is_a_422_not_a_500():

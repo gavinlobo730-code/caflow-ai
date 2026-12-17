@@ -271,25 +271,35 @@ _VDA_LIKE = frozenset({"vda"})
 #:   * `unlisted` ANSWERS THE QUESTION IN ITS OWN NAME. Honouring
 #:     `is_listed_security=True` against it would let a caller contradict the
 #:     asset type the same row was created with.
-#:   * `debt_mf` is a UNIT, and the twelve-month limb reaches a security
-#:     "OTHER THAN A UNIT". A listed debt-fund unit is still twenty-four
-#:     months, so accepting the flag there would classify a real short-term
-#:     gain as long-term — UNDER-taxing, the direction that costs the client
-#:     Section 234B interest.
+#:   * `debt_mf` is a UNIT. The limb read "(other than a unit)" until Act 15
+#:     of 2024 omitted the words with effect from 23-07-2024, so a LISTED
+#:     debt-fund unit outside s.50AA takes twelve months for a transfer from
+#:     that day and its listing is asked; before it, the flag is not honoured
+#:     (`_UNIT_LISTING_COUNTS_FROM`).
 #:
-#: KNOWN GAP, named rather than modelled: the same limb of Section 2(42A) also
-#: reaches a ZERO COUPON BOND (Section 2(48)) whether or not it is listed.
-#: Whether a bond is a notified zero coupon bond is a THIRD fact nobody here
-#: holds and it is not derivable from the other two, so an unlisted zero
-#: coupon bond gets twenty-four months — over-taxing, never under.
-_LISTING_IS_ASKED = frozenset({"bonds", "other"})
+#: The same limb reaches a ZERO COUPON BOND (Section 2(48)) whether or not it
+#: is listed, and that is a THIRD fact: `is_zero_coupon_bond`, asked on the
+#: types in `_ZERO_COUPON_IS_ASKED` (POST-A-719).
+_LISTING_IS_ASKED = frozenset({"bonds", "other", "debt_mf"})
+#: A listed UNIT reaches the twelve-month limb only for a transfer on or after
+#: 23-07-2024: footnote 7 to s.2(42A) records "(other than a unit)" omitted by
+#: Act 15 of 2024 "w.r.e.f. 23-7-2024" (read 15-12-2026, POST-A-719). Before
+#: that date a listed debt-fund unit still needed thirty-six months.
+_UNIT_LISTING_COUNTS_FROM = date(2024, 7, 23)
+#: The asset types a notified zero coupon bond (s.2(48)) can be recorded on.
+#: The proviso to s.2(42A) gives it twelve months whether or not it is listed,
+#: and the proviso to s.112(1) caps the tax on a transfer before 23-07-2024 at
+#: ten per cent without indexation. Whether a bond is one is a fact (s.2(48)(c):
+#: notified by the Central Government), asked as a tri-state and never inferred.
+_ZERO_COUPON_IS_ASKED = frozenset({"bonds", "other"})
 
 ASSET_TYPES = ("equity", "debt_mf", "property", "unlisted", "vda", "gold")
 REGISTER_ASSET_TYPES = ("equity_shares", "mutual_funds", "property", "bonds", "other")
 
 
 # ── Who the assessee is — the Section 112 grandfathering gate ───────────────
-# The fifth proviso to Section 112(1) (Finance (No. 2) Act 2024) lets the
+# The second proviso to clause (a) of Section 112(1) (Finance (No. 2) Act
+# 2024; it was called the "fifth proviso" here until 17-12-2026) lets the
 # tax on a long-term gain be capped at 20% computed WITH indexation, but
 # only where the asset is land or building or both, only where it was
 # acquired before 23-07-2024, and only where the assessee is a RESIDENT
@@ -338,6 +348,7 @@ def long_term_threshold_months(
     asset_type: str,
     sale_date: date,
     is_listed_security: Optional[bool] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
 ) -> int:
     """The Section 2(42A) threshold in force on the date of TRANSFER.
 
@@ -350,12 +361,16 @@ def long_term_threshold_months(
         # equity-oriented fund) has been 12 months throughout the period this
         # module covers.
         return _LONG_TERM_MONTHS_LISTED
+    if is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_IS_ASKED:
+        # The proviso names "a zero coupon bond" on both sides of the fork.
+        return _LONG_TERM_MONTHS_LISTED
     if is_listed_security is True and asset_type in _LISTING_IS_ASKED:
         # The same limb, reached by the same words. A listed debenture or
-        # bond is "a security (other than a unit) listed in a recognised
-        # stock exchange in India" and has carried 12 months on both sides of
-        # the Finance (No. 2) Act 2024 fork, so no date branch is needed.
-        return _LONG_TERM_MONTHS_LISTED
+        # bond is "a security listed in a recognised stock exchange in India"
+        # and has carried 12 months on both sides of the Finance (No. 2) Act
+        # 2024 fork. A UNIT joined it only from 23-07-2024.
+        if asset_type not in _DEBT_MF_LIKE or sale_date >= _UNIT_LISTING_COUNTS_FROM:
+            return _LONG_TERM_MONTHS_LISTED
     if sale_date >= FINANCE_NO2_ACT_2024:
         return _LONG_TERM_MONTHS_OTHER_FROM_23_JUL_2024
     if asset_type in _PROPERTY_LIKE:
@@ -402,13 +417,15 @@ def is_long_term(
     purchase_date: date,
     sale_date: date,
     is_listed_security: Optional[bool] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
 ) -> bool:
     """Section 2(42A) classification from the two DATES, not from a month
     count. The asset is long-term only where the period of holding EXCEEDS
     the threshold: sold exactly N months after it was bought, the asset has
     been held for N months (the date of transfer itself being excluded) and
     is still short-term."""
-    threshold = long_term_threshold_months(asset_type, sale_date, is_listed_security)
+    threshold = long_term_threshold_months(asset_type, sale_date, is_listed_security,
+                                           is_zero_coupon_bond)
     return sale_date > _add_months(purchase_date, threshold)
 
 
@@ -439,20 +456,57 @@ def listing_gap(
     which is what this sentence is for."""
     if asset_type not in _LISTING_IS_ASKED or is_listed_security is not None:
         return None
+    if asset_type in _DEBT_MF_LIKE and purchase_date >= SECTION_50AA_FROM:
+        return None   # s.50AA deems the gain short-term whatever the listing
     if (is_long_term(asset_type, purchase_date, sale_date, True)
             == is_long_term(asset_type, purchase_date, sale_date, False)):
         return None
     return (
         "Whether this security is LISTED on a recognised stock exchange in "
         "India is not recorded, and it decides the holding period: the "
-        "proviso to s.2(42A) makes a listed security (other than a unit) "
+        "proviso to s.2(42A) makes a listed security (a unit included, for a "
+        "transfer from 23-07-2024) "
         f"long-term after {_LONG_TERM_MONTHS_LISTED} months, where an "
         "unlisted one needs "
         f"{long_term_threshold_months(asset_type, sale_date, False)}. It has "
         "been treated as UNLISTED, which over-states the tax rather than "
         "under-stating it. Record it on the register entry. A notified zero "
-        "coupon bond (s.2(48)) also takes the shorter period whether or not "
-        "it is listed, and that is a fact this product does not hold at all.")
+        "coupon bond (s.2(48)) takes the shorter period whether or not it is "
+        "listed, and on a transfer before 23-07-2024 its tax is capped at 10% "
+        "without indexation (the proviso to s.112(1)): record that too.")
+
+
+def zero_coupon_gap(
+    asset_type: str,
+    purchase_date: date,
+    sale_date: date,
+    is_listed_security: Optional[bool] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
+    gain_paise: int = 0,
+    gain_with_indexation_paise: int = 0,
+) -> Optional[str]:
+    """The sentence naming an unrecorded zero coupon bond, or None where the
+    fact changes nothing (POST-A-719). Two things turn on it: the twelve-month
+    period of the proviso to s.2(42A), and, for a transfer before 23-07-2024,
+    the proviso to s.112(1) capping the tax at ten per cent without indexation.
+    Until it is recorded neither is given, which over-states the tax."""
+    if asset_type not in _ZERO_COUPON_IS_ASKED or is_zero_coupon_bond is not None:
+        return None
+    moves_period = (is_long_term(asset_type, purchase_date, sale_date, is_listed_security, True)
+                    != is_long_term(asset_type, purchase_date, sale_date, is_listed_security, False))
+    opens_cap = (sale_date < FINANCE_NO2_ACT_2024 and is_listed_security is not True
+                 and is_long_term(asset_type, purchase_date, sale_date, is_listed_security, True)
+                 and _round_paise(max(0, gain_paise) * 10, 100)
+                 < _round_paise(max(0, gain_with_indexation_paise) * 20, 100))
+    if not (moves_period or opens_cap):
+        return None
+    return (
+        "Whether this bond is a notified zero coupon bond (s.2(48)) is not "
+        "recorded. If it is, the proviso to s.2(42A) makes it long-term after "
+        f"{_LONG_TERM_MONTHS_LISTED} months whether or not it is listed, and on "
+        "a transfer before 23-07-2024 the proviso to s.112(1) caps the tax at "
+        "10% of the gain without indexation. Neither has been given, which "
+        "over-states the tax. Record the answer.")
 
 
 @dataclass(frozen=True)
@@ -662,6 +716,7 @@ def compute_capital_gains(
     assessee_type: str = ASSESSEE_UNSPECIFIED,
     is_listed_security: Optional[bool] = None,
     fmv_31_01_2018_paise: Optional[int] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
 ) -> CapitalGainsResult:
     """Section 45/48 gain, Section 2(42A) classification, and the applicable
     special tax rate — integer paise throughout, and every rate chosen by the
@@ -680,13 +735,20 @@ def compute_capital_gains(
     result = _compute_capital_gains(
         asset_type, purchase_date, sale_date, purchase_cost_paise,
         sale_value_paise, improvement_cost_paise, assessee_type,
-        is_listed_security, grandfathered.cost_paise)
+        is_listed_security, grandfathered.cost_paise, is_zero_coupon_bond)
 
     gaps = list(grandfathered.gaps)
     unrecorded_listing = listing_gap(
         asset_type, purchase_date, sale_date, is_listed_security)
     if unrecorded_listing:
         gaps.append(unrecorded_listing)
+    # One sentence where both are unrecorded: the listing gap names the zero
+    # coupon bond too, so the CA reads one thing to record, not two.
+    unrecorded_zero_coupon = None if unrecorded_listing else zero_coupon_gap(
+        asset_type, purchase_date, sale_date, is_listed_security, is_zero_coupon_bond,
+        result.gain_paise, result.gain_with_indexation_paise)
+    if unrecorded_zero_coupon:
+        gaps.append(unrecorded_zero_coupon)
     result = replace(
         result,
         cost_of_acquisition_paise=grandfathered.cost_paise,
@@ -734,9 +796,11 @@ def _compute_capital_gains(
     assessee_type: str = ASSESSEE_UNSPECIFIED,
     is_listed_security: Optional[bool] = None,
     cost_of_acquisition_paise: Optional[int] = None,
+    is_zero_coupon_bond: Optional[bool] = None,
 ) -> CapitalGainsResult:
     months = holding_months(purchase_date, sale_date)
-    long_term = is_long_term(asset_type, purchase_date, sale_date, is_listed_security)
+    long_term = is_long_term(asset_type, purchase_date, sale_date, is_listed_security,
+                             is_zero_coupon_bond)
     # Transfers on or after 23-07-2024 are governed by the Finance (No. 2)
     # Act 2024 amendments; anything earlier keeps the pre-amendment law.
     pre_2024 = sale_date < FINANCE_NO2_ACT_2024
@@ -883,28 +947,33 @@ def _compute_capital_gains(
     if pre_2024:
         # Section 112(1) read with the second proviso to Section 48: before
         # 23-07-2024 a long-term gain on a non-equity asset was charged at
-        # 20% on the INDEXED cost. Indexation was mandatory, not an option,
-        # so there is no lower-of comparison to make here.
+        # 20% on the INDEXED cost.
         #
-        # KNOWN GAP, AND ITS REASON CHANGED WITH IT-28 — read this before
-        # "finishing the job". The proviso to Section 112(1) let a LISTED
-        # security, a unit and a zero coupon bond be charged at 10% WITHOUT
-        # indexation where that came to less than 20% with it. Until IT-28 the
-        # reason it was not offered was that nothing recorded whether the row
-        # was listed; `is_listed_security` records that now, so the reason is
-        # no longer true and the option is STILL not offered, deliberately:
-        # the proviso's own limbs — which assessees it reaches, and whether
-        # the comparison is made before or after the second proviso to Section
-        # 48 — could not be read against the Act, because direct egress is
-        # refused at this environment's proxy. A rate written from memory that
-        # REDUCES what a client pays is the direction this repository refuses
-        # (`SECTION_50_3_NOTIFIED_RATE_BPS`, the Section 194I(a)/194J(a)
-        # limbs): an under-charge is a shortfall carrying Section 234B
-        # interest, an over-charge is a figure a CA checks. So the answer
-        # stays 20% with indexation, which errs towards MORE tax, and this
-        # note stays until somebody reads the proviso.
+        # THE PROVISO TO SECTION 112(1), read 15-12-2026 from the stored s.112
+        # (POST-A-719): where the transfer "takes place before the 23rd day of
+        # July, 2024, being listed securities (other than a unit) or zero
+        # coupon bond", tax above "ten per cent of the amount of capital gains
+        # before giving effect to the provisions of the second proviso to
+        # section 48" is ignored. It is a proviso to the whole sub-section, so
+        # it reaches every assessee, and its ten per cent is on the gain
+        # WITHOUT indexation. So such an asset pays the lower of the two. A
+        # unit is excluded by the proviso's own words; a listed unit that is
+        # not an equity-fund unit stays on 20% with indexation.
         taxable_indexed = max(0, gain_with_indexation_paise)
         tax_indexed = _round_paise(taxable_indexed * 20, 100)
+        capped = ((is_listed_security is True and asset_type in _LISTING_IS_ASKED
+                   and asset_type not in _DEBT_MF_LIKE)
+                  or (is_zero_coupon_bond is True and asset_type in _ZERO_COUPON_IS_ASKED))
+        if capped:
+            tax_ten = _round_paise(max(0, gain_paise) * 10, 100)
+            final_tax = min(tax_ten, tax_indexed)
+            return CapitalGainsResult(
+                months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
+                10.0, 20.0, tax_ten, tax_indexed, final_tax, "Section 112 (proviso to sub-section (1))",
+                "LTCG on a listed security (other than a unit) or a zero coupon bond transferred "
+                "before 23-07-2024: 20% with indexation or 10% without, whichever is lower "
+                "(the proviso to Section 112(1)).", False,
+            )
         return CapitalGainsResult(
             months, long_term, gain_paise, indexed_cost_paise, gain_with_indexation_paise,
             20.0, None, tax_indexed, None, tax_indexed, "Section 112",
@@ -914,8 +983,8 @@ def _compute_capital_gains(
         )
 
     # From 23-07-2024: 12.5% flat, and the second proviso to Section 48 no
-    # longer gives indexation at all — EXCEPT under the fifth proviso to
-    # Section 112(1), the grandfather clause for land or building acquired
+    # longer gives indexation at all — EXCEPT under the second proviso to
+    # clause (a) of Section 112(1), the grandfather clause for land or building acquired
     # before 23-07-2024 held by a resident individual or HUF, whose tax is
     # capped at 20% computed with indexation.
     taxable_flat = max(0, gain_paise)
@@ -929,7 +998,7 @@ def _compute_capital_gains(
             final_tax = min(tax_flat, tax_indexed)
             note = (
                 "LTCG on immovable property acquired before 23-07-2024: 12.5% without "
-                "indexation OR 20% with indexation (fifth proviso to Section 112(1), "
+                "indexation OR 20% with indexation (second proviso to Section 112(1)(a), "
                 "resident individual/HUF) — whichever is lower."
             )
         else:
@@ -939,7 +1008,7 @@ def _compute_capital_gains(
             final_tax = tax_flat
             note = (
                 "LTCG on immovable property: 12.5% without indexation. The 20%-with-"
-                "indexation option (fifth proviso to Section 112(1)) is NOT applied — it is "
+                "indexation option (second proviso to Section 112(1)(a)) is NOT applied — it is "
                 "available only to a resident individual or HUF, and this computation was "
                 + ("run for another class of assessee." if assessee_type == ASSESSEE_OTHER
                    else "run without the assessee's status. State it to claim the option.")
