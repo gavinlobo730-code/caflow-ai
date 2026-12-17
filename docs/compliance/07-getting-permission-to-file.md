@@ -58,9 +58,10 @@ for?", and in doing so it corrects or sharpens four things:
    production** (4 static IPs, independently sourced) — whether it binds ERIs
    verbatim is now more open than `03` implied, not less.
 3. **NIC issues e-invoice API credentials to "GSPs, ERPs and ECOs"**, not only to
-   GSPs and ₹500-crore taxpayers. `[S]` An **ERP** category exists, and
-   PracticeSync is plausibly one. That reopens a door `02` §5 recorded as
-   GSP-only below ₹500 crore.
+   GSPs and ₹500-crore taxpayers, and its access table opens the ERP route below
+   ₹500 crore. `[P]` (NIC's pages, stored 16-12-2026.) Whether PracticeSync can
+   register as an ERP is the registrations question in `10`; `02` §5 no longer
+   says GSP-only.
 4. **TRACES 2.0 went live 1 April 2026**, and the CPC-TDS developer portal that
    `03` §4 flagged as its highest-value lead now has a little more corroboration
    — an official `gov.in` support address, organisation registration, sandbox
@@ -145,13 +146,8 @@ wrong:
 - the **per-GSTIN API consent is the client's** — GST portal → My Profile →
   Manage API Access → Yes, with a duration between **6 hours and 30 days**,
   granted by OTP, and terminable by the taxpayer at any moment `[S]`;
-- the **signature is the client's**. Under Rule 26 a registered person under the
-  Companies Act — and, per every 2026 source seen, an **LLP** — must authenticate
-  by **DSC**; proprietorships, partnerships and HUFs may use EVC. `[S]` The
-  COVID-era provisos allowing companies EVC were date-bounded (one source gives
-  27 April – 31 August 2021). Sources still conflict, but the 2026 weight is on
-  *DSC still mandatory for companies and LLPs* — which is the answer that costs
-  more, so plan for it.
+- the **signature is the client's**. Rule 26(1) allows a DSC, an e-signature or another mode the Board has notified; the proviso that required a company to use a DSC was omitted from 1 November 2021 with every other proviso (Notification 32/2021-Central Tax, stored), and no limb ever named an LLP (readings of 15-12-2026, POST-C-176 and POST-C-190). `[P]` (This record used
+  to say a company and an LLP must use a DSC; corrected 17-12-2026, POST-A-732.)
 
 **And since 29 September 2025 the consent is announced and revocable.** GSTN's
 taxpayer advisory on *Transparency of Data Access via GSP/ASP* `[S-gov]`
@@ -290,8 +286,9 @@ not fetched) — anyone integrating needs that before writing the payload.
 explicit and is a product surface: after production access, the taxpayer logs in
 to the EWB system, chooses **Registration → For GSP**, **selects a GSP from a
 dropdown**, validates an OTP, and creates a username and password. `[S]`
-Companies above ₹500 crore have both direct API access and the GSP route;
-₹100–500 crore have the GSP route only. `[S]`
+Above ₹500 crore a taxpayer may also have direct API access; below it the GSP
+route, the ERP route and "Direct API Access Users" are all open (NIC's access
+table, stored; corrected 17-12-2026). `[P]`
 
 > **The dropdown is the constraint.** If our name is not in NIC's list, a client
 > cannot select us — which means the EWB path in practice runs through whichever
@@ -536,7 +533,8 @@ material describes a better *human* experience — a centralised dashboard acros
 client companies, prefill, real-time validation — and MCA's *inbound* integrations
 with Income Tax, GST, EPFO and ESIC at incorporation. **That is MCA calling them.**
 
-**Whose credential.** The **client's director's Class 3 DSC**, associated on V3
+**Whose credential.** The **client's director's DSC** (Class II or Class III by Rule 8(4); the
+portal's own practice is not stored), associated on V3
 under MCA Services → DSC Services → Associate DSC. Where a form needs several
 signatures each signatory affixes their own. A Class 3 DSC costs roughly
 **₹850–₹4,500** depending on validity and whether a token is included `[S]` — the
@@ -722,7 +720,7 @@ automatable by anyone, however good the software?*
 |---|---|---|---|
 | e-invoice IRN | ✅ | ✅ | nothing — the IRP signs |
 | e-way bill | ✅ | ✅ | nothing |
-| GSTR-1 / IFF | ✅ via GSP | ❌ | Rule 26 — DSC (company/LLP) or EVC OTP to the **taxpayer's** phone |
+| GSTR-1 / IFF | ✅ via GSP | ❌ | Rule 26 — the **taxpayer's** DSC, e-signature or a Board-notified mode (EVC OTP to their phone); no DSC rule for a company since 01-11-2021 |
 | GSTR-3B | ✅ via GSP | ❌ | same |
 | GSTR-9 | ✅ probable `[S]` | ❌ | same |
 | GSTR-9C | `[U]` | ❌ | same, plus the certifying CA's own DSC |
@@ -758,10 +756,9 @@ by search and **not fetched**.
    decides build-vs-buy on the largest revenue surface.
    `https://www.gstn.org.in/assets/mainDashboard/Pdf/eligibility-batch-5.pdf`
    (and `.../eligibility-batch-4.pdf` for the trend).
-4. **Rule 26 — is DSC still mandatory for companies and LLPs?** — decides the
-   addressable market for an EVC-only design. Carried over from `02` §9 and still
-   contradicted between sources.
-   `https://taxinformation.cbic.gov.in/` → CGST Rules → Rule 26.
+4. **Rule 26: settled on 15-12-2026** (`02` §3): no DSC requirement for a
+   company since 1 November 2021 (Notification 32/2021-Central Tax) and never one
+   for an LLP. Still open: the Board's notification naming EVC as a mode.
 5. **Current ERI fee, process and whether registration is open**, on the portal
    rather than from 2007-era figures.
    `https://www.incometax.gov.in/iec/foportal/help/eri/registration`

@@ -150,8 +150,9 @@ COMMENCEMENT = "2020-10-01"
 #: (in force from, threshold in paise, the notification that set it), oldest
 #: first. Read only through `threshold_for`, which walks it in reverse.
 #:
-#: ⚠️ [S] — written from knowledge, pinned exactly by the test module named in
-#: the header. Note that Notification 70/2019-CT's ₹100 crore from 01-04-2020
+#: Each read off its notification (the module docstring says when and where),
+#: pinned exactly by the test module named in the header. Note that
+#: Notification 70/2019-CT's ₹100 crore from 01-04-2020
 #: is deliberately ABSENT: it was superseded by 13/2020-CT before it ever took
 #: effect, so no invoice was ever governed by it and putting it here would
 #: govern a 2020 invoice by a threshold that never applied to it.

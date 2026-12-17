@@ -132,7 +132,7 @@ writing any generator** — the vendor note exists precisely because these move.
 
 ### DSC
 
-**Class 3 mandatory.** Associated on V3 under MCA Services → DSC Services →
+**Class II or Class III, by the rule.** Rule 8(4) of the Companies (Registration Offices and Fees) Rules 2014 (stored) requires a DSC "of class II or Class III specification"; whether the V3 portal accepts only Class 3 in practice is not stored (corrected 17-12-2026, POST-A-732: this said "Class 3 mandatory"). `[P]` Associated on V3 under MCA Services → DSC Services →
 Associate DSC, with different flows for **Director**, **Professional (CA/CS/CMA,
 needs membership number)**, **Authorised Representative** and **Nodal officer**.
 Only a **Business User** can associate a DSC. Where a form needs several
@@ -672,15 +672,18 @@ decision with a statutory consequence, not a migration.
 which is generally **less than gross**.
 
 So where the EPF base is probably **under**-stated, the ESI base may be
-**over**-stated. `[U]` Sources still routinely describe ESI as computed "on
-gross wages", and whether the Code's narrower definition displaces §2(9) for
-contribution purposes is exactly the sort of question that needs a practitioner
-rather than a search engine. **Do not change the ESI base on the strength of
-this paragraph.**
-
-Note also that ESI **eligibility** (₹21,000) is assessed on gross and is
-separate from the contribution base, and Rule 50's contribution-period
-continuation already works correctly in `domain/payroll/statutory.py`.
+**over**-stated. **Updated 17-12-2026 (POST-A-732):** ESIC's own letter of
+11-12-2025 (stored: `sources/labour-codes/esic-wage-definition-s2-88.txt`) says
+the Code's s.2(88) wage definition "has been defined for purpose under the Code
+including ESIC" from 21-11-2025, and that "a large no. of exempted employees ...
+is likely to be brought back/covered" under it, which is about COVERAGE (the
+₹21,000 test) as much as contributions. This record used to say eligibility is
+assessed on gross; ESIC's letter points the other way. What the letter does not
+say is how contributions are charged on that base in practice, and that is
+POST-C-133's question. **The product still computes ESI eligibility and
+contributions on gross until POST-C-133 is settled**, and that is a known gap,
+not a reading. Rule 50's contribution-period continuation already works in
+`domain/payroll/statutory.py`.
 
 ### Gratuity
 

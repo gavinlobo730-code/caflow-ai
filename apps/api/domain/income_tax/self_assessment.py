@@ -75,14 +75,13 @@ from dataclasses import dataclass, field
 from typing import Optional
 from domain.money_sentence import rupee_text
 
-#: Not confirmed against the Act's text from this environment.
-VERIFIED = False
-
-UNVERIFIED_NOTE = (
-    "§140A(1)'s appropriation order is recorded from knowledge and has not "
-    "been read off the Act. Check it before relying on the split of a short "
-    "payment."
-)
+#: Read on 17-12-2026 (POST-A-732): the Explanation to §140A(1) of the 1961 Act
+#: (docs/compliance/sources/income-tax/ita-1961-pages-0501-0600.txt) adjusts a
+#: short payment "first ... towards the fee payable and thereafter towards the
+#: interest payable ... and the balance, if any, ... towards the tax payable",
+#: and s.266 of the Income-tax Act 2025 carries the same words for FY 2026-27
+#: onwards. That is the order `appropriate` applies.
+VERIFIED = True
 
 SECTION_140A_3_DEFAULT = (
     "§140A(3): where the tax, interest or fee is not paid in accordance with "
@@ -302,7 +301,6 @@ def position(
     out = SelfAssessmentPosition(financial_year=financial_year,
                                  challans=list(challans))
     out.total_paid_paise = total_paise_of(challans)
-    out.caveats.append(UNVERIFIED_NOTE)
 
     # A challan whose five boxes do not add up to its own total. REPORTED and
     # never corrected: both figures came off a bank receipt, and silently

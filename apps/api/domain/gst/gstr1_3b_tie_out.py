@@ -488,5 +488,6 @@ def routes_for(*, portal_locks_outward: bool, gstr3b_filed: Optional[bool],
 
 
 def locks_outward(period_start: str) -> bool:
-    """Is the period on or after the portal's July 2025 lock? `[S]`."""
+    """Is the period on or after the portal's July 2025 lock (GSTN advisory
+    606, read 30-11-2026)?"""
     return (period_start or "")[:10] >= OUTWARD_TABLES_LOCKED_FROM

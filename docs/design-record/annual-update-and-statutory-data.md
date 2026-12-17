@@ -24,8 +24,9 @@ medical allowance is not clause (b) and a special allowance is not clause (e)
 (*RPFC v. Vivekananda Vidyamandir*, 2019). Rates and both ceilings are
 unchanged — it was only the base they apply to that moved. **ESI is deliberately
 NOT changed**: `_compute_esi` uses gross, the Code's definition is narrower, so
-ESI may err the other way — unconfirmed, and pinned by a test so a later change
-is deliberate. Gratuity likewise. Verified 2026-09-04; see
+ESI may err the other way, pinned by a test so a later change is deliberate.
+(17-12-2026: ESIC's letter of 11-12-2025, stored, applies s.2(88) to ESIC from
+21-11-2025, coverage included; how contributions are charged on it is POST-C-133.) Gratuity likewise. Verified 2026-09-04; see
 `docs/compliance/04-mca-epfo-esic.md`.
 
 | what | where it is refused | why it cannot be derived |

@@ -24,8 +24,9 @@ TWO FACTS, AND THEY ARE ABOUT DIFFERENT THINGS
 
       WHO   a fact about the client's business, true of every asset they own or
             of none — `clients.section_32_1_iia_business`.
-      WHAT  a fact about one row — new machinery or plant, not excluded by the
-            first proviso — `fixed_assets.additional_depreciation_eligible`.
+      WHAT  a fact about one row — new machinery or plant (other than ships
+            and aircraft), not excluded by the second proviso to clause (iia)
+            — `fixed_assets.additional_depreciation_eligible`.
 
     One column asserting both would give a trading company's new forklift the
     same answer as a factory's, when the section reaches neither the company
@@ -72,31 +73,35 @@ WHAT IS REFUSED RATHER THAN GUESSED
     `purchase_date` that may be an import artefact would refuse live claims.
     Named on the answer instead.
 
-⚠️ `[S]`-graded: egress is refused at this environment's proxy, so the section
-and its provisos are written from knowledge. `VERIFIED` is False, the rate is
-pinned exactly by `tests/test_additional_depreciation_needs_two_facts.py`, and
-the caveat travels on every answer.
+READ ON 17-12-2026 (POST-A-732), after the readings of 15-12-2026 confirmed it:
+§32(1)(iia) of the 1961 Act as amended
+(docs/compliance/sources/income-tax/ita-1961-pages-0101-0200.txt) gives
+"twenty per cent of the actual cost" of new machinery or plant "(other than
+ships and aircraft)"; its FIRST proviso is the thirty-five per cent rate for a
+notified backward area of Andhra Pradesh, Bihar, Telangana or West Bengal on
+plant bought from 1-4-2015 to before 1-4-2020 (outside every year this product
+computes, so not modelled), and the "Provided further" (the SECOND proviso)
+holds the four exclusions (A) to (D) the tick asserts. The second and third
+provisos to §32(1) give half where the plant was put to use for under 180
+days and the other half in the next year. The 2025 Act carries the same in
+s.33(8) and (9) for FY 2026-27 onwards. The rate is pinned exactly by
+`tests/test_additional_depreciation_needs_two_facts.py`.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Optional
 
-#: Not confirmed against a Finance Act from this environment.
-VERIFIED = False
+#: Read off §32(1)(iia) and the 2025 Act's s.33(8)-(9) on 17-12-2026.
+VERIFIED = True
 
 #: §32(1)(iia). Twenty per cent of the ACTUAL COST — not of the written-down
 #: value, and not of the block. `section_32.compute_block` applies it.
 ADDITIONAL_DEPRECIATION_PERCENT = 20
 
-UNVERIFIED_NOTE = (
-    "The §32(1)(iia) rate and provisos here are recorded from knowledge and "
-    "have not been read off the Act. Check them against the Finance Act "
-    "before filing."
-)
-
 THE_TICK_ASSERTS_THE_PROVISO = (
-    "Marking an addition eligible asserts the whole of the first proviso to "
+    "Marking an addition eligible asserts that it is new machinery or plant "
+    "other than a ship or an aircraft, and the whole of the second proviso to "
     "§32(1)(iia): the plant was not used by any other person before the "
     "assessee installed it, it is not installed in office premises, "
     "residential accommodation or a guest house, it is not an office appliance "
@@ -122,7 +127,7 @@ BUSINESS_OUTSIDE_THE_SECTION = (
 
 NO_ASSET_IS_MARKED = (
     "This client is within §32(1)(iia), and no addition this year is marked as "
-    "new plant or machinery the first proviso does not exclude. Mark the "
+    "new plant or machinery the second proviso does not exclude. Mark the "
     "eligible additions on the asset register; until then the additional "
     "depreciation is nil because nobody has said, not because there is none."
 )
@@ -186,7 +191,7 @@ def assessee_is_within_the_section(
                            gaps=(BUSINESS_OUTSIDE_THE_SECTION,))
     return Eligibility(reaches_the_assessee=True,
                        caveats=(THE_TICK_ASSERTS_THE_PROVISO,
-                                COMMENCEMENT_NOT_TESTED, UNVERIFIED_NOTE))
+                                COMMENCEMENT_NOT_TESTED))
 
 
 def addition_is_eligible(

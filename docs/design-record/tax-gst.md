@@ -1202,16 +1202,18 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
 - **An e-way bill's validity is arithmetic on the distance, and the distance is a
   field nobody used to ask for.** Rule 138(10) as amended by Notification
   94/2020-CT: one day per **200 km or part thereof**, or per **20 km** for Over
-  Dimensional Cargo — and "one day" is **midnight** of the day following
+  Dimensional Cargo "or multimodal shipment in which at least one leg involves
+  transport by ship" (inserted by 31/2019-CT) — and "one day" is **midnight** of the day following
   generation, per the Explanation, not a rolling 24 hours, so a bill raised at
   23:55 has five minutes of its first day left. `domain/gst/eway_validity.py`
   computes it; the Prepare screen now asks for distance, vehicle type and transport
   mode; `GET /api/eway-bill/records/{id}/validity` pre-fills the expiry, which used
   to default to TODAY. **The portal stays authoritative** — every answer carries
   `source`, a recorded date that disagrees is reported and never refused, and a
-  missing distance returns a named gap rather than a guess. ⚠️ **The slabs are
-  `[S]`-graded**, written from knowledge because this environment's proxy refuses
-  every `.gov.in`; the pre-2021 slab was 100 km, so a misreading fails generous.
+  missing distance returns a named gap rather than a guess. **The slabs were read
+  off CBIC's consolidated CGST Rules (stored) on 17-12-2026**, ship limb included;
+  this record graded them `[S]` and named only Over Dimensional Cargo until then
+  (POST-A-732), while the code already carried both limbs.
   Two deliberate refusals: the **20 km slab keys only on `vehicle_type =
   'over_dimensional'`** (the value the CHECK actually allows), and a
   `transport_mode = 'ship'` row takes the ordinary slab with a caveat, because the

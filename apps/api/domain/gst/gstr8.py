@@ -42,14 +42,11 @@ SAME WAY
       requires the tax to equal EXACTLY 1% of the net amount; from July 2024
       it accepts a BAND between 0.5% and 1% rather than tightening to an exact
       0.5% — transcribed as read, not narrowed, because narrowing it here
-      would refuse a figure the portal itself accepts. This is consistent with
-      what is widely reported as Notification 15/2024-Central Tax halving the
-      s.52 rate, but the workbook's own literal percentages live on an Excel
-      cell value the VBA text does not carry — so ⚠️ EVERY RATE FIGURE BELOW
-      IS `[S]`-GRADED and `VERIFIED` is False, the same posture
-      `domain/gst/composition.py` takes for the s.10 rates. Confirm against
-      the notification before this is relied on to compute money a client
-      pays over.
+      would refuse a figure the portal itself accepts. Notification
+      15/2024-Central Tax, read on 05-12-2026 (below), halves the CENTRAL tax
+      rate under s.52 to 0.25 per cent from 10-07-2024. The integrated-tax and
+      State-tax notifications that make the other half are not stored, so
+      `VERIFIED` stays False and the refusal sentence says which half is read.
 
 TABLE 4 / 4.1 — AN AMENDMENT OF AN EARLIER MONTH'S ROW (POST-A-056)
     The same utility's `tcsa` (Table 4) and `urda` (Table 4.1) arrays carry a
@@ -439,8 +436,11 @@ def _row_problems(row: SupplyRow, period: str, pos_required: bool) -> list[str]:
                 problems.append(
                     f"Tax collected ({rupee_text(tax)}) is outside the expected "
                     f"range for this period ({rupee_text(low)} to {rupee_text(high)} on a net "
-                    f"amount of {rupee_text(net)}). The rate this checks against "
-                    f"is [S]-graded — see domain/gst/gstr8.py.")
+                    f"amount of {rupee_text(net)}). The range is the GST offline "
+                    f"tool's. Its central-tax half is read from Notification "
+                    f"15/2024-Central Tax (0.25 per cent from 10 July 2024); the "
+                    f"integrated-tax and State-tax notifications are not held, so "
+                    f"check those halves before relying on this.")
 
     if pos_required and not row.place_of_supply:
         problems.append(
