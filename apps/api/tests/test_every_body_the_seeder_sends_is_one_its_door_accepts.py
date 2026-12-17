@@ -264,7 +264,7 @@ def _run():
     from main import app
     seeder = _seeder()
     rec = _Recorder(_doors(app))
-    seeder.seed(rec, fixture.build(), add_to_existing=False)
+    rec.written = seeder.seed(rec, fixture.build(), add_to_existing=False)
     return rec
 
 
@@ -406,7 +406,7 @@ def test_the_practice_bills_from_its_own_books_and_never_writes_the_old_fee_tabl
     paths = {p for p, _b in practice_writes}
     assert {"/api/service-catalogue/", "/api/banking/accounts", "/api/receipts/"} <= paths, paths
     catalogue = next(b for p, b in practice_writes if p == "/api/service-catalogue/")
-    assert catalogue["hsn_sac"] == fixture.PRACTICE_FEE_SAC
+    assert catalogue.get("hsn_sac") is None, "the shared catalogue item carries no code: each schedule carries its own (POST-A-606)"
     schedules = [b for m, p, b in _run.requests if m == "POST" and p == "/api/billing/schedules"]
     engagements = {(c.name, e.service_type) for c in fixture.build().clients for e in c.engagements
                    if any(f.service_type == e.service_type for f in fixture.fee_invoices_for(c, "2025-26"))}
@@ -414,9 +414,19 @@ def test_the_practice_bills_from_its_own_books_and_never_writes_the_old_fee_tabl
     assert {b["cadence"] for b in schedules} <= set(fixture.PRACTICE_FEE_CADENCE.values())
 
 
-def test_the_practices_fee_sac_is_the_one_the_billing_run_puts_on_its_lines():
-    from services.billing_service import CA_SERVICE_SAC
-    assert fixture.PRACTICE_FEE_SAC == CA_SERVICE_SAC
+def test_each_schedule_carries_a_code_the_product_offers_and_an_engagement_with_none_is_said_not_billed(_run):
+    """POST-A-606: the billing run puts the schedule's own code on its lines and refuses a schedule with none, so every schedule the
+    seeder makes names one of the codes the product offers, and the engagement the fixture chose no code for is reported unbilled
+    rather than billed under a code nobody chose."""
+    from domain.billing.practice_sac import PRACTICE_SAC_CODES
+    schedules = [b for m, p, b in _run.requests if m == "POST" and p == "/api/billing/schedules"]
+    assert schedules and all(b.get("sac_code") in PRACTICE_SAC_CODES for b in schedules), schedules[:2]
+    clients = fixture.build().clients
+    unbilled = [(c.name, s) for c in clients for s in fixture.fees_not_billed(c)]
+    assert unbilled, "the fixture's company has an ROC engagement no offered code describes, so something is reported unbilled"
+    assert all(s == "ROC and MCA Annual Filings" for _n, s in unbilled), unbilled
+    reported = " ".join(_run.written.get("fees_not_billed") or [])
+    assert all(n in reported for n, _s in unbilled), reported
 
 
 #: What each status costs in moves, written HERE (the seeder's own table is what is being checked).

@@ -16,7 +16,7 @@ not match it in GSTR-2B.
 
 Three further Rule 46 defects in the same builder are covered here too:
 
-  * SAC 998211 (legal and accounting services — the CA's OWN code) was printed
+  * SAC 998211 (the code the retired fee engine printed on the CA's OWN fee bills) was printed
     on every line that carried no code of its own (Rule 46(g));
   * the printed rate was the constant 18, so a 5% invoice read "CGST @ 9% /
     SGST @ 9%" beside a 5% amount (Rule 46(l) — the rate actually charged);
@@ -264,7 +264,7 @@ class TestSupplierIsTheClient:
         assert "27AAAAA9999A1Z5" in text
         assert "For Mehta & Associates, Chartered Accountants" in text
         assert "Sunrise Traders" in text          # the recipient
-        assert "998211" in text                   # the practice's own SAC
+        assert "998211" in text                   # the code the retired fee engine printed on it (RETIRED_FEE_ENGINE_SAC)
 
 
 # ── Rule 46(l): the rate printed is the rate charged ─────────────────────────
@@ -358,8 +358,8 @@ class TestLineTableParticulars:
         assert "Line items" in text
 
     def test_a_line_with_no_hsn_is_not_given_the_practices_own_sac(self):
-        """998211 is legal and accounting services — what the CA sells, never
-        what the client sells. A missing code is reported, not substituted."""
+        """998211 is the code the retired fee engine printed on the CA's own fee
+        bills, never what the client sells. A missing code is reported, not substituted."""
         invoice = _invoice(lines=[{
             "description": "Assorted hardware", "hsn_sac": None,
             "quantity": "1.000", "unit": "NOS", "rate_paise": 100_000_00,

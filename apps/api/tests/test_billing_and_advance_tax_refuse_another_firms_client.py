@@ -60,7 +60,8 @@ def _clear_billing_mock_stores():
 
 def _sched_body(client_id: str) -> BillingScheduleIn:
     return BillingScheduleIn(client_id=client_id, arrangement="retainer",
-                             cadence="monthly", amount_paise=100000, service_id="SVC-1")
+                             cadence="monthly", amount_paise=100000, service_id="SVC-1",
+                             sac_code="998222")
 
 
 def test_create_schedule_rejects_another_firms_client(enforced):

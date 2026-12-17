@@ -1258,6 +1258,10 @@ EXEMPT: dict[str, str] = {
     "/api/billing/collections/reminder-settings":
         "firm-level policy (GET and PUT) — cadence/cap/attach-PDF for the "
         "whole firm. No client_id in the request.",
+    "/api/billing/sac-options":
+        "the fixed list of service codes a practice's fee may be billed "
+        "under (domain/billing/practice_sac.py, POST-A-606). It reads no "
+        "table and no client; no client_id in the request.",
     "/api/billing/staff-cost-rates":
         "firm-level staff HR data (list), not client data. No client_id in "
         "the request.",

@@ -22,6 +22,8 @@ import { formatDate, todayIstISO } from "@/lib/dates/format";
 import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { SectionPlaceholder } from "@/components/ui/page-frame";
+import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
+import { readSacOptions, sacLabel, type SacOptions } from "@/lib/billing/practiceSac";
 
 // ─── What changed here, and why (ACC-06) ────────────────────────────────────
 //
@@ -64,11 +66,14 @@ type ServiceOption = { id: string; name: string };
 // ─── SetRetainerModal ─────────────────────────────────────────────────────────
 
 function SetRetainerModal({
-  client, existing, services, onSaved, onClose,
+  client, existing, services, sac, sacProblem, onSaved, onClose,
 }: {
   client: Client;
   existing: BillingSchedule | undefined;
   services: ServiceOption[];
+  /** The service codes a Partner chooses from (POST-A-606); null when they could not be read, and then nothing can be saved. */
+  sac: SacOptions | null;
+  sacProblem: string | null;
   onSaved: () => void;
   onClose: () => void;
 }) {
@@ -78,6 +83,8 @@ function SetRetainerModal({
     existing ? String(existing.gst_rate) : "18");
   const [cadence, setCadence] = useState<string>(existing?.cadence ?? "monthly");
   const [serviceId, setServiceId] = useState<string>(existing?.service_id ?? "");
+  // A retainer made before codes were carried opens with none chosen, and is saved only once one is (POST-A-606).
+  const [sacCode, setSacCode] = useState<string>(existing?.sac_code ?? "");
   const [nextRun, setNextRun] = useState<string>(existing?.next_run_date ?? todayIstISO());
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -103,6 +110,10 @@ function SetRetainerModal({
       setError("Choose the product or service this retainer bills for.");
       return;
     }
+    if (!sacCode) {
+      setError("Choose the service code (SAC) for the kind of service this retainer bills.");
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
@@ -112,6 +123,7 @@ function SetRetainerModal({
         amount_paise: feePaise,
         gst_rate: gstBps / 100,
         service_id: serviceId,
+        sac_code: sacCode,
         next_run_date: nextRun || null,
         // NO `description`. `billing_schedules` has no such column (migration
         // 073); `BillingScheduleIn` accepts one and the service drops it, so a
@@ -190,8 +202,23 @@ function SetRetainerModal({
             {services.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
           <p className="text-3xs text-ps-hint mt-1">
-            The invoice line comes from the practice&apos;s own service catalogue, so
-            the SAC and rate are the ones already recorded.
+            The invoice line names this item of the practice&apos;s own service catalogue.
+          </p>
+        </div>
+
+        <div>
+          <label htmlFor="retainer-sac" className="text-xs font-medium text-ps-body block mb-1">Service code (SAC)</label>
+          {sac ? (
+            <PracticeSacSelect id="retainer-sac" options={sac.options} value={sacCode}
+              onChange={(code) => { setSacCode(code); setError(null); }} />
+          ) : (
+            <p role="alert" className="text-2xs text-state-problem">
+              {sacProblem ?? "The service codes could not be read."} The retainer cannot be saved without one.
+            </p>
+          )}
+          <p className="text-3xs text-ps-hint mt-1">
+            It goes on every invoice this retainer makes and into the practice&apos;s GSTR-1. Choose the one for the kind of
+            service the fee is for; the product does not choose it.
           </p>
         </div>
 
@@ -213,7 +240,7 @@ function SetRetainerModal({
             Cancel
           </button>
           <Button variant="plain" size="none"
-            disabled={saving}
+            disabled={saving || !sac}
             onClick={handleSave}
             className="flex-1 bg-gold text-brand-dark text-sm py-2 rounded-lg hover:bg-gold-hover disabled:opacity-50"
           >
@@ -238,6 +265,9 @@ export default function RetainerPage() {
   const [practiceProvisioned, setPracticeProvisioned] = useState<boolean | null>(null);
   // The services list that did not come is neither an empty catalogue nor a missing practice client (POST-A-515 (d)): the screen says it.
   const [serviceOptionsUnread, setServiceOptionsUnread] = useState(false);
+  // The codes a Partner chooses a retainer's SAC from, and the sentence one with none shows: the server's (POST-A-606).
+  const [sac, setSac] = useState<SacOptions | null>(null);
+  const [sacProblem, setSacProblem] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -272,6 +302,19 @@ export default function RetainerPage() {
         setPracticeProvisioned(res.data.internal_client_id !== null);
       })
       .catch(() => { if (!cancelled) setServiceOptionsUnread(true); });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.billing.sacOptions()
+      .then(res => {
+        if (cancelled) return;
+        const read = res.success ? readSacOptions(res.data) : null;
+        setSac(read);
+        setSacProblem(read ? null : (res.error ?? "The service codes could not be read."));
+      })
+      .catch(() => { if (!cancelled) setSacProblem("The service codes could not be read."); });
     return () => { cancelled = true; };
   }, []);
 
@@ -367,7 +410,17 @@ export default function RetainerPage() {
           <span>
             The practice&apos;s service catalogue is empty. A retainer bills a
             recorded product or service — add one before setting a fee, so the
-            invoice line carries the SAC you actually use.
+            invoice line names a service the practice has recorded.
+          </span>
+        </div>
+      )}
+
+      {schedules.some(s => !s.sac_code) && (
+        <div id="retainer-needs-a-code" role="status" className="bg-state-attention-surface border border-state-attention-border rounded-lg px-4 py-3 flex gap-2 text-sm text-state-attention">
+          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+          <span>
+            {sac?.needsACode ?? "A retainer with no service code (SAC) makes no draft invoice until a Partner chooses one."}
+            {" "}Choose it in Edit retainer.
           </span>
         </div>
       )}
@@ -461,6 +514,9 @@ export default function RetainerPage() {
                       </td>
                       <td className="px-3 py-3 text-xs text-ps-label">
                         {sched ? (CADENCES.find(c => c.value === sched.cadence)?.label ?? sched.cadence) : "—"}
+                        {sched && (sched.sac_code
+                          ? <p className="text-3xs text-ps-hint mt-0.5" title={sacLabel(sac?.options ?? null, sched.sac_code) ?? undefined}>SAC {sched.sac_code}</p>
+                          : <p className="text-3xs text-state-attention mt-0.5">Service code not chosen</p>)}
                       </td>
                       <td className="px-3 py-3 text-xs text-ps-label">
                         {formatDate(sched?.next_run_date)}
@@ -487,7 +543,8 @@ export default function RetainerPage() {
                           </button>
                           {sched && sched.is_active && (
                             <Button variant="plain" size="none"
-                              disabled={busy}
+                              disabled={busy || !sched.sac_code}
+                              aria-describedby={sched.sac_code ? undefined : "retainer-needs-a-code"}
                               onClick={() => generate(sched)}
                               className="text-xs text-link hover:text-link-hover font-medium whitespace-nowrap flex items-center gap-1 disabled:opacity-40"
                             >
@@ -521,6 +578,8 @@ export default function RetainerPage() {
           client={modalClient}
           existing={byClient.get(modalClient.id)}
           services={services}
+          sac={sac}
+          sacProblem={sacProblem}
           onSaved={load}
           onClose={() => setModalClient(null)}
         />

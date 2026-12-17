@@ -4,8 +4,8 @@ WHAT WAS THERE (3b-2). `/reports/cash-flow` was 352 lines of browser
 arithmetic, and three things about it were wrong in kind rather than in detail:
 
   · ITS ONLY INFLOW WAS `fee_invoices` — the PRACTICE'S OWN FEE NOTES to that
-    client (migration 014: `engagement_id` to `fee_engagements`, GST at 18% on
-    SAC 998211, which is accounting services). So a client turning over crores
+    client (migration 014: `engagement_id` to `fee_engagements`, GST at 18% under
+    the one code that engine printed). So a client turning over crores
     was shown a cash-flow forecast whose entire income was the ₹25,000 a month
     they pay their accountant. Their own receivables — `client_sales_invoices`,
     with a generated `outstanding_paise` since migration 278 — did not appear.

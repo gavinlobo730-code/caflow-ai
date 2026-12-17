@@ -95,12 +95,12 @@ def test_billing_schedule_without_service_id_rejected():
 def test_billing_schedule_with_blank_service_id_rejected():
     with pytest.raises(pydantic.ValidationError, match="Product/Service is required"):
         BillingScheduleIn(client_id="CLI", arrangement="retainer", cadence="monthly",
-                          amount_paise=100000, service_id="  ")
+                          amount_paise=100000, service_id="  ", sac_code="998222")
 
 
 def test_billing_schedule_with_service_id_accepted():
     sched = BillingScheduleIn(client_id="CLI", arrangement="retainer", cadence="monthly",
-                              amount_paise=100000, service_id="SVC-1")
+                              amount_paise=100000, service_id="SVC-1", sac_code="998222")
     assert sched.service_id == "SVC-1"
 
 

@@ -235,7 +235,7 @@ def test_a_revised_return_names_a_filing_of_its_own_client_only_and_a_siblings_r
 
 
 def test_a_billing_schedule_names_a_service_of_the_practices_own_catalogue_only(world):
-    body = {"client_id": A, "arrangement": "retainer", "cadence": "monthly", "amount_paise": 100_000}
+    body = {"client_id": A, "arrangement": "retainer", "cadence": "monthly", "amount_paise": 100_000, "sac_code": "998222"}
     client = _client(billing_router)
     for stranger in ("svc-client-b", "svc-other-firm"):
         _refused(client.post("/api/billing/schedules", json={**body, "service_id": stranger}), "That service was not found.")

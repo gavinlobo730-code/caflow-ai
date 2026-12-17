@@ -54,6 +54,10 @@ export const scenarios = [
       // The fee is billed as one of the practice's own services: the catalogue answers one.
       stub.route({ method: "GET", re: /services|catalogue|products/, reply: () => ok([{ id: "svc-1", name: "Bookkeeping retainer", item_type: "service",
         sac_code: "998222", gst_rate_bps: 1800, unit: "NOS", rate_paise: 25_000_00, is_active: true }]) });
+      // The code is the Partner's choice from the server's list (POST-A-606).
+      stub.route({ method: "GET", re: /billing\/sac-options$/, reply: () => ok({
+        options: [{ code: "998222", description: "Accounting and bookkeeping services" }],
+        needs_a_code: "This billing schedule has no service code (SAC) yet, so no draft invoice is made from it." }) });
       await page.goto(`${env.base}/practice/billing/`, { waitUntil: "networkidle" });
       await page.getByRole("button", { name: /New schedule|Add schedule|New/i }).first().click();
       await page.getByLabel("Client").first().click();
@@ -61,6 +65,7 @@ export const scenarios = [
       await page.getByLabel("Product/Service").first().click();
       await page.locator("[role=listbox] [role=option]", { hasText: "Bookkeeping retainer" }).first().click();
       await page.getByLabel("Fee (₹)").fill("25000");
+      await page.getByLabel("Service code (SAC)").selectOption("998222");
       await refusedAt(env, /api\/billing\/schedules/, page.getByRole("button", { name: "Create", exact: true }),
         { what: "a fee schedule" });
     },

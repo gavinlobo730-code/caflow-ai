@@ -33,7 +33,7 @@ Two lists are counted here, and the owner asked on 7 November 2026 for them to b
 | 14 Dec | 331 | 16 | 0 | 52 | 2 | 0 |
 | 15 Dec | 285 | 38 | 0 | 66 | 14 | 2 |
 | 16 Dec | 285 | 12 | 0 | 69 | 4 | 1 |
-| 17 Dec | 285 | 0 | 0 | 65 | 1 | 5 |
+| 17 Dec | 285 | 0 | 0 | 64 | 1 | 6 |
 
 How to read it.
 - Before 6 November a finding was added to the backlog (the "added" column); from 6 November it goes to the new findings. The two columns do not overlap.
@@ -53,4 +53,4 @@ How to read it.
 - 10 to 16 December were written on the evening of 16 December 2026 (IST), from the README at the last change on main of each day, because the rows had not been kept day by day; the closed, added, found and fixed figures are the differences between the ids on the ledger at the end of one day and the next. 9 December's row was written before that day's last change, when the README read 427 and 78.
 - 14 December: the backlog fell by 85 and only 16 of them were closed (8) or set aside by the owner (8); the other 69 moved into the new documents group (`documents-to-receive.md`), the owner's instruction of that day, and are still open there. 15 December: 9 more moved into the documents group the same way.
 - 16 December: the twelve closed are research items (MCA, the ERI papers, GSTN's GSP route, NIC's e-invoice access, Protean's PAN verification, the Account Aggregator texts and the six-pages check); the four new findings are POST-A-733 to POST-A-736.
-- 17 December: the three new findings fixed are the first batch of the plan the owner set on 16 December, the dates and claims the law changed: POST-A-735 (DIR-3 KYC is three-yearly), POST-A-718 (CBDT Circular 07/2026 entered as an extension) and POST-A-720 (a presumptive declarer is outside the tax audit section). The fourth is the second batch, POST-A-722 (the TDS and TCS fixes the readings found); its optional ninth point was carved into a new line, POST-A-737, the one finding added. The fifth is the second batch's other half, POST-A-723 (rent TDS is tested on each month's rent to the payee, not on each bill).
+- 17 December: the three new findings fixed are the first batch of the plan the owner set on 16 December, the dates and claims the law changed: POST-A-735 (DIR-3 KYC is three-yearly), POST-A-718 (CBDT Circular 07/2026 entered as an extension) and POST-A-720 (a presumptive declarer is outside the tax audit section). The fourth is the second batch, POST-A-722 (the TDS and TCS fixes the readings found); its optional ninth point was carved into a new line, POST-A-737, the one finding added. The fifth is the second batch's other half, POST-A-723 (rent TDS is tested on each month's rent to the payee, not on each bill). The sixth is the third batch, POST-A-606 (the practice's own fee invoices carry the service code a Partner chose for the kind of service, not the criminal-law code every line carried).

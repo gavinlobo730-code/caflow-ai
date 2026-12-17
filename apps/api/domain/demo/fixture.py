@@ -1762,11 +1762,37 @@ def time_entries_for(client: "DemoClient", financial_year: str) -> tuple[DemoTim
 #: The series is the practice's own and is kept apart from every client's `INV/...` series; "FEE/2025-26/0001" is sixteen characters,
 #: Rule 46(b)'s limit.
 PRACTICE_FEE_SERIES = "FEE"
-#: The SAC the billing run puts on every line it generates (`services/billing_service.CA_SERVICE_SAC`); a test holds the two equal, so
-#: the catalogue item a schedule names carries the code its invoices will. Whether that code is the right one for a CA's services is
-#: an open statutory question on the owner's list (POST-A-606), and this fixture does not answer it.
-PRACTICE_FEE_SAC = "998211"
+#: The practice's one catalogue item its fees name. It carries NO code of its own: the code is the one chosen on each billing
+#: schedule, for the kind of service that schedule bills (POST-A-606), so an item shared by every schedule cannot hold it.
 PRACTICE_FEE_SERVICE = "Professional fees"
+
+
+def practice_fee_sac(client: "DemoClient", service_type: str) -> Optional[str]:
+    """The service code (SAC) the demo practice's Partner chose for an engagement's billing schedule, from the codes the product
+    offers (`domain/billing/practice_sac.PRACTICE_SAC_CODES`, described as GSTN's HSN and SAC master words them), or None where none
+    of them describes the work.
+
+    This is the FIXTURE's choice, made the way a Partner would make it from those descriptions: GST and TDS work is other tax
+    consultancy (998239); a company's income tax and advance tax are corporate tax (998231); an individual's, and a proprietor's,
+    are individual tax (998232); anybody else's (a firm, an LLP, an HUF) are other tax consultancy (998239); payroll is payroll (998223). The company's
+    ROC and MCA filings are company-law work that none of the six describes, so this fixture chooses NONE for it: the seeder bills
+    it from no schedule and says so (`fees_not_billed`), and nothing here picks a code for it."""
+    company = client.entity_type in ("Private Limited", "Public Limited", "One Person Company")
+    if service_type in ("GST Returns", "TDS Returns"):
+        return "998239"
+    if service_type in ("Income Tax Return", "Advance Tax"):
+        if company:
+            return "998231"
+        # A proprietorship's return is its proprietor's own, an individual's.
+        return "998232" if client.entity_type in ("Individual", "Proprietorship") else "998239"
+    if service_type == "Payroll Processing":
+        return "998223"
+    return None
+
+
+def fees_not_billed(client: "DemoClient") -> tuple[str, ...]:
+    """The engagements whose fees the demo practice does not bill, because no code was chosen for them (`practice_fee_sac`)."""
+    return tuple(e.service_type for e in client.engagements if practice_fee_sac(client, e.service_type) is None)
 #: The practice's own current account, where its clients pay its fees. Fictional, like every account in this fixture.
 PRACTICE_BANK = DemoBankAccount("HDFC Bank", "50200099880011", "HDFC0000060")
 #: Days a client is given to pay the practice's invoice.
@@ -1784,6 +1810,8 @@ def fee_invoices_for(client: "DemoClient", financial_year: str) -> tuple[DemoFee
     months = _fy_months(financial_year)
     out: list[DemoFeeInvoice] = []
     for e in client.engagements:
+        if practice_fee_sac(client, e.service_type) is None:
+            continue                        # no code chosen for it, so it is not billed (`fees_not_billed`)
         if e.billing_cycle == "Monthly":
             for i, m in enumerate(months[-4:-1]):
                 out.append(DemoFeeInvoice(e.service_type, m.isoformat(), (12, 38, None)[i]))

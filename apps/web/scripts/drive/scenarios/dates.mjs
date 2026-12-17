@@ -344,7 +344,7 @@ async function openDisposal(env) {
   await page.locator("label:has-text('Sale Proceeds') input").fill("90000");
 }
 
-/** The Monthly Retainer Tracker with the "Set retainer" form open, the fee and the service chosen, so only the date is left. */
+/** The Monthly Retainer Tracker with the "Set retainer" form open, the fee, the service and its code chosen, so only the date is left. */
 export async function openRetainer(env) {
   const { page, stub } = env;
   stub.route({ method: "GET", re: /billing\/schedules/, reply: () => ok([]) });
@@ -353,10 +353,14 @@ export async function openRetainer(env) {
     services: [{ id: "sv-1", name: "Monthly retainer", hsn_sac: "998221", default_rate_paise: 1500000, gst_rate_bps: 1800 }],
   }) });
   stub.route({ method: "POST", re: /billing\/schedules$/, reply: () => ok({ id: "bs-1" }) });
+  stub.route({ method: "GET", re: /billing\/sac-options$/, reply: () => ok({
+    options: [{ code: "998222", description: "Accounting and bookkeeping services" }],
+    needs_a_code: "This billing schedule has no service code (SAC) yet, so no draft invoice is made from it." }) });
   await page.goto(`${env.base}/accounting/retainer/`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Set retainer/ }).first().click();
   await page.locator("#retainer-fee").fill("15000");
   await page.locator("#retainer-service").selectOption("sv-1");
+  await page.locator("#retainer-sac").selectOption("998222");
 }
 
 /** The client's payroll Release tab with a finalised run and the "Record payment" prompt open on a linked bank account. */

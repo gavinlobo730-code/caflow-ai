@@ -98,6 +98,7 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     ("purchase_bills", "rent_month_from"): "migration 839 (POST-A-723): a rent bill says which months it is for",
     ("purchase_bills", "rent_month_count"): "migration 839 (POST-A-723): a rent bill says which months it is for",
     ("purchase_bills", "tds_by_month"): "migration 839 (POST-A-723): a rent bill says which months it is for",
+    ("billing_schedules", "sac_code"): "migration 840 (POST-A-606): a billing schedule carries the service code a Partner chose",
 }
 
 

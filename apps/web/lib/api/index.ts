@@ -3890,6 +3890,9 @@ export type BillingSchedule = {
   amount_paise: number;
   gst_rate: number;
   service_id: string | null;
+  /** The service code (SAC) a Partner chose; null for a schedule made before codes were carried, which bills nothing until one is
+   *  chosen (POST-A-606). */
+  sac_code: string | null;
   next_run_date: string | null;
   description: string | null;
   is_active: boolean;
@@ -8405,6 +8408,9 @@ export const api = {
       services: { id: string; name: string; hsn_sac: string | null;
                   default_rate_paise: number | null; gst_rate_bps: number | null }[];
     }>>("/api/billing/service-options"),
+    /** The service codes (SAC) a Partner chooses a fee's code from, and the sentence a schedule with none shows (POST-A-606). Read it
+     *  through `lib/billing/practiceSac.readSacOptions`. */
+    sacOptions: () => request<ApiResp<unknown>>("/api/billing/sac-options"),
     previewRun: (asOf?: string) =>
       request(`/api/billing/preview-run${asOf ? `?as_of=${asOf}` : ""}`, { method: "POST", asked: "read" }),
     generate: (scheduleId: string) =>
@@ -8435,8 +8441,8 @@ export const api = {
     previewTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string }) =>
       request<ApiResp<unknown>>("/api/billing/time-invoices/preview", { method: "POST", body: JSON.stringify(body) }),
     /** Make ONE draft sales invoice in the practice's own books for the chosen entries and mark them billed by it. The
-     *  rate of GST and the practice's service are stated here; the server holds no default for either. */
-    createTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; service_id: string; gst_rate_percent: number }) =>
+     *  rate of GST, the practice's service and the service code are stated here; the server holds no default for any of them. */
+    createTimeInvoice: (body: { client_id: string; entry_ids: string[]; group_by: string; service_id: string; gst_rate_percent: number; sac_code: string }) =>
       request<ApiResp<unknown>>("/api/billing/time-invoices", { method: "POST", body: JSON.stringify(body) }),
     // What an hour of each PERSON bills at (practice_management-11) — not
     // `cost_rate_paise`, which is what the hour costs the firm. null clears it.

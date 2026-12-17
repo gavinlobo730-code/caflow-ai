@@ -2,7 +2,7 @@
 Invoice PDF line items — regression tests (H1).
 
 build_invoice_pdf() previously rendered a single hardcoded row
-("Professional Services — Chartered Accountancy", the module-level SAC_CODE
+("Professional Services — Chartered Accountancy", the module-level SAC
 constant, and the invoice's aggregate amount) regardless of how many real
 line items the invoice actually had. get_sales_invoice_pdf() never even
 queried client_sales_invoice_lines, so the real per-line data was discarded

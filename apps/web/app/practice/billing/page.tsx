@@ -19,10 +19,15 @@ import { EmptyState } from "@/components/ui/states";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { formatDate } from "@/lib/dates/format";
 import { PagePlaceholder, pageFrameClass } from "@/components/ui/page-frame";
+import { PracticeSacSelect } from "@/components/billing/PracticeSacSelect";
+import { readSacOptions, sacLabel, type SacOptions } from "@/lib/billing/practiceSac";
+import { failureSentence } from "@/lib/api/failureSentence";
 
 interface Schedule {
   id: string; client_id: string; arrangement: string; cadence: string;
   amount_paise: number; gst_rate: number; next_run_date: string | null; is_active: boolean;
+  /** The service code (SAC) a Partner chose for the fees; null on a schedule made before codes were carried (POST-A-606). */
+  sac_code?: string | null;
 }
 
 function Billing() {
@@ -38,7 +43,13 @@ function Billing() {
   // (which may have been issued since, so it is not called a draft).
   const [msgInvoice, setMsgInvoice] = useState<{ id: string; created: boolean } | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "18" });
+  const [form, setForm] = useState({ client_id: "", arrangement: "retainer", cadence: "monthly", amount_rupees: "", gst_rate: "18", sac_code: "" });
+  // The codes a Partner chooses from, and the sentence a schedule with none shows: both the server's (POST-A-606). Null until read;
+  // `sacProblem` says when they could not be, so the choice is never shown as an empty list.
+  const [sac, setSac] = useState<SacOptions | null>(null);
+  const [sacProblem, setSacProblem] = useState<string | null>(null);
+  // The code being chosen for a schedule that has none, by schedule.
+  const [codeFor, setCodeFor] = useState<Record<string, string>>({});
   const [product, setProduct] = useState<ServiceCatalogueItem | null>(null);
   // The practice's own internal client (Guardrail G1/G2: never shown as a
   // regular client) — its Product/Service catalogue is what a retainer fee
@@ -57,6 +68,12 @@ function Billing() {
       setClients(await getClients());
       const p = await api.practice.get() as ApiResp<{ internal_client_id: string | null }>;
       setInternalClientId(p.data?.internal_client_id ?? null);
+      try {
+        const o = await api.billing.sacOptions();
+        const read = o.success ? readSacOptions(o.data) : null;
+        setSac(read);
+        setSacProblem(read ? null : (o.error ?? "The service codes could not be read."));
+      } catch (e) { setSac(null); setSacProblem(failureSentence(e, "The service codes could not be read.", "read")); }
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to load billing"); }
     finally { setLoading(false); }
   }, []);
@@ -88,6 +105,7 @@ function Billing() {
     e.preventDefault();
     say(null);
     if (!product) { say("Select a Product/Service for this fee"); return; }
+    if (!form.sac_code) { say("Choose the service code (SAC) for the kind of service this fee is for."); return; }
     // A billing schedule bills this amount every cadence until somebody stops
     // it, so an amount read wrong is wrong repeatedly.
     const amountPaise = paiseFromRupeeInput(form.amount_rupees || "0");
@@ -98,9 +116,26 @@ function Billing() {
         amount_paise: amountPaise,
         gst_rate: parseFloat(form.gst_rate || "18"),
         service_id: product.id,
+        sac_code: form.sac_code,
       });
-      setShowForm(false); setForm({ ...form, client_id: "", amount_rupees: "" }); setProduct(null); await load();
+      setShowForm(false); setForm({ ...form, client_id: "", amount_rupees: "", sac_code: "" }); setProduct(null); await load();
     } catch (e) { say(e instanceof Error ? e.message : "Create failed"); }
+  }
+
+  // A schedule made before codes were carried is given one here (POST-A-606); the server refuses a code it does not offer.
+  async function saveCode(scheduleId: string) {
+    const code = codeFor[scheduleId];
+    if (!code) return;
+    setRowBusy(true);
+    say(null);
+    try {
+      const r = await api.billing.updateSchedule(scheduleId, { sac_code: code });
+      if (!r.success) throw new Error(r.error ?? "The service code could not be saved.");
+      say(`Service code saved: ${sacLabel(sac?.options ?? null, code) ?? code}.`);
+      setCodeFor((m) => { const next = { ...m }; delete next[scheduleId]; return next; });
+      await load();
+    } catch (e) { say(failureSentence(e, "The service code could not be saved.")); }
+    finally { setRowBusy(false); }
   }
 
   async function generate(scheduleId: string) {
@@ -201,24 +236,44 @@ function Billing() {
           )}
           <input aria-label="Fee (₹)" required type="number" step="0.01" placeholder="Fee (₹)" value={form.amount_rupees} onChange={(e) => setForm({ ...form, amount_rupees: e.target.value })} className="border rounded-lg px-2 py-1.5" />
           <input aria-label="GST rate (%)" type="number" step="0.01" placeholder="GST %" value={form.gst_rate} onChange={(e) => setForm({ ...form, gst_rate: e.target.value })} className="border rounded-lg px-2 py-1.5" />
+          {sac ? (
+            <PracticeSacSelect ariaLabel="Service code (SAC)" options={sac.options} value={form.sac_code}
+              onChange={(code) => setForm({ ...form, sac_code: code })} className="border rounded-lg px-2 py-1.5 bg-white" />
+          ) : (
+            <p role="alert" className="text-2xs text-state-problem bg-state-problem-surface rounded-lg px-3 py-2 flex items-center">
+              {sacProblem ?? "The service codes could not be read."} A schedule cannot be saved without one.
+            </p>
+          )}
           <button type="submit" className="px-3 py-1.5 rounded-lg bg-gold text-brand-dark">Create</button>
+          <p className="text-2xs text-ps-hint sm:col-span-2">
+            The service code goes on every invoice this schedule makes and into the practice&apos;s GSTR-1. Choose the one for the kind of
+            service the fee is for; the product does not choose it.
+          </p>
         </form>
       )}
 
-      <div className="bg-white rounded-xl border border-ps-border overflow-hidden shadow-sm">
+      {schedules.some((s) => !s.sac_code) && (
+        <p id="needs-a-code" role="status" className="mb-3 text-xs px-3 py-2 rounded-lg bg-state-attention-surface text-state-attention">
+          {sac?.needsACode ?? "A billing schedule with no service code (SAC) makes no draft invoice until a Partner chooses one."}
+          {" "}Choose it in the Service code column.
+        </p>
+      )}
+
+      <div className="bg-white rounded-xl border border-ps-border overflow-x-auto shadow-sm">
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left text-2xs uppercase tracking-wide text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="px-4 py-2.5 font-medium">Client</th>
               <th className="px-4 py-2.5 font-medium">Cadence</th>
               <th className="px-4 py-2.5 font-medium text-right">Fee</th>
+              <th className="px-4 py-2.5 font-medium">Service code</th>
               <th className="px-4 py-2.5 font-medium">Next run</th>
               <th className="px-4 py-2.5 font-medium text-right">Action</th>
             </tr>
           </thead>
           <tbody>
             {schedules.length === 0 && (
-              <tr><td colSpan={5}>
+              <tr><td colSpan={6}>
                 <EmptyState
                   className="py-10"
                   title="No billing schedules yet"
@@ -237,9 +292,26 @@ function Billing() {
                 <td className="px-4 py-2.5 text-brand">{clientName(s.client_id)}</td>
                 <td className="px-4 py-2.5 text-ps-label capitalize">{s.cadence}</td>
                 <td className="px-4 py-2.5 text-right tabular-nums">{formatPaise(s.amount_paise)}</td>
+                <td className="px-4 py-2.5 text-ps-label">
+                  {s.sac_code ? (
+                    <span className="text-xs">{sacLabel(sac?.options ?? null, s.sac_code)}</span>
+                  ) : sac ? (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <PracticeSacSelect ariaLabel={`Service code for ${clientName(s.client_id)}`} options={sac.options}
+                        value={codeFor[s.id] ?? ""} onChange={(code) => setCodeFor((m) => ({ ...m, [s.id]: code }))} disabled={rowBusy}
+                        className="border rounded-lg px-2 py-1 text-xs bg-white max-w-[16rem]" />
+                      <Button variant="plain" size="none" disabled={rowBusy || !codeFor[s.id]} onClick={() => saveCode(s.id)}
+                        className="text-xs text-link hover:underline disabled:text-ps-hint disabled:no-underline">Save code</Button>
+                    </span>
+                  ) : (
+                    <span className="text-xs text-state-attention">Not chosen</span>
+                  )}
+                </td>
                 <td className="px-4 py-2.5 text-ps-label">{formatDate(s.next_run_date)}</td>
                 <td className="px-4 py-2.5 text-right">
-                  <Button variant="plain" size="none" disabled={rowBusy} onClick={() => generate(s.id)} className="text-xs text-link hover:underline">Generate draft</Button>
+                  <Button variant="plain" size="none" disabled={rowBusy || !s.sac_code} onClick={() => generate(s.id)}
+                    aria-describedby={s.sac_code ? undefined : "needs-a-code"}
+                    className="text-xs text-link hover:underline disabled:text-ps-hint disabled:no-underline">Generate draft</Button>
                 </td>
               </tr>
             ))}

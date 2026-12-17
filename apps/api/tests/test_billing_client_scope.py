@@ -83,7 +83,7 @@ def test_list_schedules_passes_the_caller_to_filter_by_client(monkeypatch):
 def _schedule_body(client_id):
     return bl.BillingScheduleIn(client_id=client_id, arrangement="retainer",
                                 cadence="monthly", amount_paise=10000,
-                                service_id="svc-1")
+                                service_id="svc-1", sac_code="998222")
 
 
 def test_creating_a_schedule_for_another_clients_id_is_refused(deny):

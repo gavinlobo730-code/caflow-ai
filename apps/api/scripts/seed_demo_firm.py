@@ -742,7 +742,12 @@ def _practice(api: Api, c, client_id: str, fy: str, engagement_ids: dict[str, st
     for n, f in enumerate(fixture.fee_invoices_for(c, fy), start=1):
         if engagement_ids.get(f.service_type):
             engagement = next(e for e in c.engagements if e.service_type == f.service_type)
-            fee_plan.append((f.invoice_date, c.pan, n, client_id, engagement, f))
+            fee_plan.append((f.invoice_date, c.pan, n, client_id, engagement, f, fixture.practice_fee_sac(c, f.service_type)))
+    # Work none of the offered codes describes is billed from no schedule, and the run says which (POST-A-606).
+    for service_type in fixture.fees_not_billed(c):
+        written["fees_not_billed"].append(
+            f"{c.name}: {service_type} is not billed, because none of the service codes the product offers describes it, so the "
+            "demo leaves it unbilled rather than put a code on it that does not.")
 
 
 def _tasks(api: Api, c, client_id: str, fy: str, written: dict) -> None:
@@ -798,9 +803,9 @@ def _practice_books(api: Api, written: dict) -> Optional[tuple[str, str, str]]:
 
     The practice is the firm's internal client. A firm made by sign-up has it already; one made before provisioning existed is
     provisioned through the door the My practice screen uses. A firm that cannot be (it has no PAN) is a NAMED finding and its
-    fees are not billed, never billed from somewhere else. The catalogue item carries the SAC the billing run puts on each line
-    (`fixture.PRACTICE_FEE_SAC`), and the bank is the practice's own, so a receipt from a client lands in the practice's bank and
-    not in a client's."""
+    fees are not billed, never billed from somewhere else. The catalogue item carries no code: each billing schedule carries the
+    code chosen for the kind of service it bills (`fixture.practice_fee_sac`, POST-A-606). The bank is the practice's own, so a
+    receipt from a client lands in the practice's bank and not in a client's."""
     practice = api.get("/api/practice").get("data") or {}
     internal_id = practice.get("internal_client_id")
     if not internal_id and practice.get("can_provision"):
@@ -812,7 +817,7 @@ def _practice_books(api: Api, written: dict) -> Optional[tuple[str, str, str]]:
         return None
     service_id = _id(api.post("/api/service-catalogue/", {
         "client_id": internal_id, "name": fixture.PRACTICE_FEE_SERVICE, "kind": "service",
-        "hsn_sac": fixture.PRACTICE_FEE_SAC, "gst_rate_bps": 1800, "default_rate_paise": 0, "unit": None,
+        "hsn_sac": None, "gst_rate_bps": 1800, "default_rate_paise": 0, "unit": None,
     }))
     written["catalogue_practice"] += 1
     b = fixture.PRACTICE_BANK
@@ -853,17 +858,17 @@ def _fee_billing(api: Api, fee_plan: list, fy: str, written: dict) -> None:
     today = ist_today().isoformat()
     plan = sorted(fee_plan, key=lambda p: (p[0], p[1], p[2]))
     schedules: dict[tuple[str, str], str] = {}
-    for date, _pan, _n, client_id, e, _f in plan:
+    for date, _pan, _n, client_id, e, _f, sac_code in plan:
         if (client_id, e.service_type) in schedules or date > today:
             continue
         schedules[(client_id, e.service_type)] = _id(api.post("/api/billing/schedules", {
             "client_id": client_id, "arrangement": "retainer", "cadence": fixture.PRACTICE_FEE_CADENCE[e.billing_cycle],
-            "amount_paise": e.fee_paise, "gst_rate": 18.0, "service_id": service_id, "next_run_date": date,
+            "amount_paise": e.fee_paise, "gst_rate": 18.0, "service_id": service_id, "sac_code": sac_code, "next_run_date": date,
             "description": e.service_type,
         }))
         written["billing_schedules"] += 1
     number = _last_practice_number(api, internal_id, fy)
-    for date, pan, n, client_id, e, f in plan:
+    for date, pan, n, client_id, e, f, _sac in plan:
         if date > today:
             written["fee_invoices_not_yet_due"] += 1
             continue
@@ -1868,7 +1873,7 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
                "engagements": 0, "obligations": 0,
                "tasks": 0, "tasks_moved": 0, "time_entries": 0, "cost_rates": 0, "fee_invoices": 0, "fee_invoices_issued": 0,
                "fee_receipts": 0, "fee_invoices_not_yet_due": 0, "fee_receipts_not_yet_due": 0,
-               "billing_schedules": 0, "catalogue_practice": 0, "bank_accounts_practice": 0, "practice_not_billed": None, "leads": 0,
+               "billing_schedules": 0, "catalogue_practice": 0, "bank_accounts_practice": 0, "practice_not_billed": None, "fees_not_billed": [], "leads": 0,
                "bank_rules": 0, "bank_rules_skipped": 0,
                "cwip_projects": 0, "cwip_tranches": 0, "cwip_tranches_skipped": 0,
                "gstr1_filed": 0, "gstr3b_filed": 0, "returns_not_yet_due": 0,
@@ -1900,10 +1905,13 @@ def seed(api: Api, firm: fixture.DemoFirm, *, add_to_existing: bool) -> dict:
             "uqc": item.unit,
         })
         written["hsn_library"] += 1
-    # The practice's own fees name a catalogue item in ITS books, and that item's code has to be in the library too (POST-B-193).
-    if fixture.PRACTICE_FEE_SAC not in {i.hsn_sac_code for c in firm.clients for i in c.catalogue}:
+    # The codes the practice's fee schedules carry are in the firm's library too, each under the description GSTN's master gives it
+    # (POST-B-193, POST-A-606), so the codes on the practice's own invoices are ones the firm has recorded.
+    from domain.billing.practice_sac import PRACTICE_SAC_CODES
+    held = {i.hsn_sac_code for c in firm.clients for i in c.catalogue}
+    for code in sorted({fixture.practice_fee_sac(c, e.service_type) for c in firm.clients for e in c.engagements} - {None} - held):
         api.post("/api/firm-hsn-library/", {
-            "hsn_code": fixture.PRACTICE_FEE_SAC, "description": fixture.PRACTICE_FEE_SERVICE, "hsn_type": "services",
+            "hsn_code": code, "description": PRACTICE_SAC_CODES[code], "hsn_type": "services",
             "gst_rate_pct": 18.0, "uqc": "OTH",
         })
         written["hsn_library"] += 1

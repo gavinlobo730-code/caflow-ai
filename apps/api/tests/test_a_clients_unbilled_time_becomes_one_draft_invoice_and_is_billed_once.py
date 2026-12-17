@@ -26,6 +26,8 @@ from tests.e2e_harness import FakeDB
 
 FIRM, CLIENT, OTHER, PRACTICE = "F1", "C-SHARMA", "C-OTHER", "C-PRACTICE"
 PARTNER = {"id": "u-p", "auth_user_id": "a-p", "email": "p@f.in", "role": "Partner", "firm_id": FIRM}
+#: The service code the Partner chose for this bill (accounting and bookkeeping), from the codes the product offers (POST-A-606).
+SAC = "998222"
 
 
 def _entry(eid, minutes=60, rate=150000, **over):
@@ -107,13 +109,13 @@ def test_the_list_is_the_clients_unbilled_time_priced_by_the_one_rule_and_says_w
 
 @pytest.mark.parametrize("group_by,lines", [("single", 1), ("by_task", 2), ("by_person", 2), ("by_entry", 3)])
 def test_the_drafts_lines_add_up_to_the_entries_whatever_the_grouping(world, group_by, lines):
-    out = tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], group_by, "svc-fees", 18.0, PARTNER)
+    out = tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], group_by, "svc-fees", 18.0, PARTNER, sac_code=SAC)
     total = 150000 + 125000 + 11666
     assert out["value_paise"] == total and out["entries_billed"] == 3 and out["minutes"] == 117
     inv = world["made"][0]
     assert len(inv.lines) == lines
     assert sum(int(line.quantity * line.rate_paise) for line in inv.lines) == total, "the invoice does not add up to the time"
-    assert all(line.quantity == 1 and line.hsn_sac == "998211" and line.is_service and line.gst_rate_percent == 18.0 for line in inv.lines)
+    assert all(line.quantity == 1 and line.hsn_sac == SAC and line.is_service and line.gst_rate_percent == 18.0 for line in inv.lines)
     assert all(line.service_catalogue_id == "svc-fees" for line in inv.lines), "a line names no service of the practice"
     assert inv.client_id == PRACTICE and inv.customer_id == f"cust-of-{CLIENT}"
     assert inv.invoice_no.startswith("DRAFT-")
@@ -122,7 +124,7 @@ def test_the_drafts_lines_add_up_to_the_entries_whatever_the_grouping(world, gro
 
 
 def test_a_line_says_its_hours_and_the_rate_of_gst_is_the_one_the_request_states(world):
-    tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_task", "svc-fees", 5.0, PARTNER)
+    tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_task", "svc-fees", 5.0, PARTNER, sac_code=SAC)
     lines = {line.description: line for line in world["made"][0].lines}
     assert set(lines) == {"GST returns: 1 h", "Books review: 57 min"}
     assert all(line.gst_rate_percent == 5.0 for line in lines.values())
@@ -131,14 +133,25 @@ def test_a_line_says_its_hours_and_the_rate_of_gst_is_the_one_the_request_states
 def test_a_draft_names_one_of_the_practices_services(world):
     for missing in ("", "   ", None):
         with pytest.raises(HTTPException) as exc:
-            tb.create_draft(FIRM, CLIENT, ["e-1"], "single", missing, 18.0, PARTNER)
+            tb.create_draft(FIRM, CLIENT, ["e-1"], "single", missing, 18.0, PARTNER, sac_code=SAC)
         assert exc.value.status_code == 422 and "practice's services" in exc.value.detail
     assert world["made"] == []
 
 
+def test_a_draft_carries_the_code_the_partner_chose_and_no_other(world):
+    """POST-A-606: no code is assumed for a time bill. None, a blank, a code the product does not offer (998211, GSTN's code for
+    legal advice on criminal law, which every fee line used to carry) and a malformed one are each refused before anything is
+    written, with the reason in words."""
+    for code in (None, "", "  ", "998211", "99822", "abc"):
+        with pytest.raises(HTTPException) as exc:
+            tb.create_draft(FIRM, CLIENT, ["e-1"], "single", "svc-fees", 18.0, PARTNER, sac_code=code)
+        assert exc.value.status_code == 422 and "service code" in exc.value.detail.lower(), (code, exc.value.detail)
+    assert world["made"] == [] and _billed(world)["e-1"] is None
+
+
 def test_an_entry_line_names_its_rate_in_words_a_pdf_can_print(world):
     # e-1 only: the others are billed by the test above in another fixture instance.
-    tb.create_draft(FIRM, CLIENT, ["e-1"], "by_entry", "svc-fees", 18.0, PARTNER)
+    tb.create_draft(FIRM, CLIENT, ["e-1"], "by_entry", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     words = world["made"][0].lines[0].description
     assert words == "2026-11-10 Work e-1: 1 h at Rs 1,500.00 an hour"
     assert "₹" not in words
@@ -166,7 +179,7 @@ def test_the_preview_is_the_drafts_lines_and_writes_nothing(world):
 ])
 def test_a_request_that_names_one_entry_that_cannot_be_billed_changes_nothing_and_says_why(world, ids, status, says):
     before = _billed(world)
-    for call in (lambda: tb.preview(FIRM, CLIENT, ids, "single"), lambda: tb.create_draft(FIRM, CLIENT, ids, "single", "svc-fees", 18.0, PARTNER)):
+    for call in (lambda: tb.preview(FIRM, CLIENT, ids, "single"), lambda: tb.create_draft(FIRM, CLIENT, ids, "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)):
         with pytest.raises(HTTPException) as exc:
             call()
         assert exc.value.status_code == status and says in exc.value.detail, exc.value.detail
@@ -176,7 +189,7 @@ def test_a_request_that_names_one_entry_that_cannot_be_billed_changes_nothing_an
 def test_more_lines_than_a_draft_carries_asks_for_a_coarser_grouping(world, monkeypatch):
     monkeypatch.setattr(tb, "MAX_LINES", 2)
     with pytest.raises(HTTPException) as exc:
-        tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_entry", "svc-fees", 18.0, PARTNER)
+        tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "by_entry", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert exc.value.status_code == 422 and "coarser grouping" in exc.value.detail
     assert world["made"] == []
     with pytest.raises(HTTPException) as exc:
@@ -186,11 +199,11 @@ def test_more_lines_than_a_draft_carries_asks_for_a_coarser_grouping(world, monk
 
 def test_the_practices_own_time_is_not_billed_and_a_practice_not_set_up_says_so(world, monkeypatch):
     with pytest.raises(HTTPException) as exc:
-        tb.create_draft(FIRM, PRACTICE, ["e-1"], "single", "svc-fees", 18.0, PARTNER)
+        tb.create_draft(FIRM, PRACTICE, ["e-1"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert exc.value.status_code == 422
     monkeypatch.setattr(tb, "get_internal_client_id", lambda firm_id: None)
     with pytest.raises(HTTPException) as exc:
-        tb.create_draft(FIRM, CLIENT, ["e-1"], "single", "svc-fees", 18.0, PARTNER)
+        tb.create_draft(FIRM, CLIENT, ["e-1"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert exc.value.status_code == 409 and "My practice" in exc.value.detail
     assert world["made"] == []
 
@@ -200,7 +213,7 @@ def test_a_service_that_is_not_the_practices_own_is_not_found_and_nothing_is_wri
     customer link, the draft or any mark is written."""
     for service_id in ("svc-of-a-client", "svc-nobody-has"):
         with pytest.raises(HTTPException) as exc:
-            tb.create_draft(FIRM, CLIENT, ["e-1"], "single", service_id, 18.0, PARTNER)
+            tb.create_draft(FIRM, CLIENT, ["e-1"], "single", service_id, 18.0, PARTNER, sac_code=SAC)
         assert exc.value.status_code == 404 and "not found" in str(exc.value.detail).lower(), exc.value.detail
     assert world["linked"] == [], "a customer link was written before the service was asked about"
     assert world["made"] == [] and _billed(world)["e-1"] is None
@@ -209,9 +222,9 @@ def test_a_service_that_is_not_the_practices_own_is_not_found_and_nothing_is_wri
 # ── billed once ──────────────────────────────────────────────────────────────
 
 def test_a_second_request_for_the_same_time_is_refused(world):
-    tb.create_draft(FIRM, CLIENT, ["e-1", "e-2"], "single", "svc-fees", 18.0, PARTNER)
+    tb.create_draft(FIRM, CLIENT, ["e-1", "e-2"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     with pytest.raises(HTTPException) as exc:
-        tb.create_draft(FIRM, CLIENT, ["e-2", "e-3"], "single", "svc-fees", 18.0, PARTNER)
+        tb.create_draft(FIRM, CLIENT, ["e-2", "e-3"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert exc.value.status_code == 409
     assert len(world["made"]) == 1 and _billed(world)["e-3"] is None
 
@@ -238,7 +251,7 @@ def test_when_somebody_bills_one_of_them_in_the_meantime_the_draft_is_removed_an
     monkeypatch.setattr(tb, "_drop_draft", drop_and_release)
 
     with pytest.raises(HTTPException) as exc:
-        tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "single", "svc-fees", 18.0, PARTNER)
+        tb.create_draft(FIRM, CLIENT, ["e-1", "e-2", "e-3"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert exc.value.status_code == 409 and "billed by somebody else" in exc.value.detail
     assert world["db"].rows("client_sales_invoices") == [], "the draft that bills nothing was left behind"
     assert _billed(world)["e-1"] is None and _billed(world)["e-3"] is None and _billed(world)["e-2"] == "inv-theirs"
@@ -255,7 +268,7 @@ def test_the_claim_takes_only_entries_still_unbilled_and_names_the_firm_and_the_
 # ── release ──────────────────────────────────────────────────────────────────
 
 def test_a_cancelled_time_invoice_releases_its_entries_and_no_others(world):
-    out = tb.create_draft(FIRM, CLIENT, ["e-1", "e-2"], "single", "svc-fees", 18.0, PARTNER)
+    out = tb.create_draft(FIRM, CLIENT, ["e-1", "e-2"], "single", "svc-fees", 18.0, PARTNER, sac_code=SAC)
     assert tb.release_for_invoice(world["db"], FIRM, out["invoice_id"]) == 2
     assert _billed(world)["e-1"] is None and _billed(world)["e-2"] is None and _billed(world)["e-billed"] == "inv-old"
     assert tb.release_for_invoice(world["db"], FIRM, "inv-that-billed-no-time") == 0
@@ -305,17 +318,20 @@ def test_the_three_doors_are_the_practices_billing_permission_and_only_the_last_
     assert _pairs("/api/billing/time-invoices", "POST") == {"rbac_billing_write"}
 
 
-def test_the_request_states_the_rate_of_gst_and_the_route_holds_no_default():
+def test_the_request_states_the_rate_of_gst_and_the_code_and_the_route_holds_no_default():
     from pydantic import ValidationError
     from routers.billing import TimeInvoiceCreateIn
-    with pytest.raises(ValidationError):
-        TimeInvoiceCreateIn(client_id=CLIENT, entry_ids=["e-1"], service_id="svc-fees")
-    with pytest.raises(ValidationError):
-        TimeInvoiceCreateIn(client_id=CLIENT, entry_ids=["e-1"], gst_rate_percent=18)
+    full = {"client_id": CLIENT, "entry_ids": ["e-1"], "service_id": "svc-fees", "gst_rate_percent": 18, "sac_code": SAC}
+    for left_out in ("gst_rate_percent", "service_id", "sac_code"):
+        with pytest.raises(ValidationError):
+            TimeInvoiceCreateIn(**{k: v for k, v in full.items() if k != left_out})
     for bad in (-1, 101):
         with pytest.raises(ValidationError):
-            TimeInvoiceCreateIn(client_id=CLIENT, entry_ids=["e-1"], service_id="svc-fees", gst_rate_percent=bad)
-    assert TimeInvoiceCreateIn(client_id=CLIENT, entry_ids=["e-1"], service_id="svc-fees", gst_rate_percent=0).gst_rate_percent == 0.0
+            TimeInvoiceCreateIn(**{**full, "gst_rate_percent": bad})
+    for bad in ("998211", "", "99822"):
+        with pytest.raises(ValidationError):
+            TimeInvoiceCreateIn(**{**full, "sac_code": bad})
+    assert TimeInvoiceCreateIn(**{**full, "gst_rate_percent": 0}).gst_rate_percent == 0.0
 
 
 def test_the_earlier_route_that_billed_time_on_the_fee_tables_is_gone_with_the_marker_nothing_called():

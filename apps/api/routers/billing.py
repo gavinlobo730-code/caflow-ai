@@ -22,6 +22,7 @@ from services.audit_service import audited
 from core.query_day import query_day
 from services import billing_service
 from services import time_billing_service
+from domain.billing import practice_sac
 from services import collections_service
 from services.audit_service import log_event
 from models.iso_date import OptionalIsoDate, PatchIsoDate
@@ -36,6 +37,9 @@ class BillingScheduleIn(BaseModel):
     amount_paise: int                   # integer paise
     gst_rate: float = 18.0              # percentage rate
     service_id: str                     # -> service_catalogue; mandatory (migration 206)
+    # The SAC the fees are billed under, chosen by the Partner from `practice_sac.PRACTICE_SAC_CODES` (POST-A-606). Required and
+    # with no default: which kind of service a fee is for is the Partner's answer, and a default would print a guess on the invoice.
+    sac_code: str
     next_run_date: OptionalIsoDate = None  # YYYY-MM-DD; defaults to today
     description: Optional[str] = None
     due_date: OptionalIsoDate = None
@@ -47,6 +51,14 @@ class BillingScheduleIn(BaseModel):
         if not v or not v.strip():
             raise ValueError("Product/Service is required.")
         return v
+
+    @field_validator("sac_code")
+    @classmethod
+    def _sac(cls, v: str) -> str:
+        problem = practice_sac.sac_problem(v)
+        if problem:
+            raise ValueError(problem)
+        return v.strip()
 
     @field_validator("arrangement")
     @classmethod
@@ -111,6 +123,9 @@ class BillingScheduleUpdateIn(BaseModel):
     amount_paise: Optional[int] = None
     gst_rate: Optional[float] = None
     service_id: Optional[str] = None
+    # Omitted leaves the stored code; a schedule made before codes were carried has none, and this is how a Partner gives it one.
+    # It cannot be cleared: a schedule with a code goes back to billing nothing only by being paused.
+    sac_code: Optional[str] = None
     next_run_date: PatchIsoDate = None
     is_active: Optional[bool] = None
     # No `description` / `due_date`. `billing_schedules` has neither column
@@ -139,6 +154,16 @@ class BillingScheduleUpdateIn(BaseModel):
         if v is not None and v < 0:
             raise ValueError("amount_paise must be non-negative")
         return v
+
+    @field_validator("sac_code")
+    @classmethod
+    def _sac(cls, v):
+        if v is None:
+            return v
+        problem = practice_sac.sac_problem(v)
+        if problem:
+            raise ValueError(problem)
+        return v.strip()
 
     @field_validator("service_id")
     @classmethod
@@ -173,6 +198,13 @@ def update_schedule(schedule_id: str = Path(...),
     if out is None:
         raise HTTPException(status_code=404, detail="Billing schedule not found")
     return api_response(True, out)
+
+
+@router.get("/sac-options")
+def sac_options(current_user: dict = Depends(rbac("billing", "read"))):
+    """The service codes (SAC) a Partner chooses a fee's code from, each with the description GSTN's HSN and SAC master gives it
+    (POST-A-606), and the sentence a schedule with no code shows. Served so no screen keeps a copy of the list."""
+    return api_response(True, {"options": practice_sac.options(), "needs_a_code": practice_sac.NEEDS_A_CODE})
 
 
 @router.get("/service-options")
@@ -364,6 +396,8 @@ class TimeInvoiceCreateIn(TimeInvoiceIn):
     #: The rate of GST on the practice's fee, as a percentage. Stated by the Partner on the request, as it is stated on a
     #: billing schedule: this route holds no default for a statutory rate. The draft can still be edited before it is issued.
     gst_rate_percent: float
+    #: The SAC the lines are billed under, chosen by the Partner (`GET /api/billing/sac-options`, POST-A-606). Required, no default.
+    sac_code: str
 
     @field_validator("gst_rate_percent")
     @classmethod
@@ -371,6 +405,14 @@ class TimeInvoiceCreateIn(TimeInvoiceIn):
         if isinstance(v, bool) or not (0 <= float(v) <= 100):
             raise ValueError("Enter the rate of GST as a percentage between 0 and 100.")
         return float(v)
+
+    @field_validator("sac_code")
+    @classmethod
+    def a_code_the_partner_chose(cls, v: str) -> str:
+        problem = practice_sac.sac_problem(v)
+        if problem:
+            raise ValueError(problem)
+        return v.strip()
 
 
 @router.get("/unbilled-work/entries")
@@ -395,7 +437,7 @@ def create_time_invoice(body: TimeInvoiceCreateIn, current_user: dict = Depends(
     assert_client_access(current_user, body.client_id)
     return api_response(True, time_billing_service.create_draft(
         current_user["firm_id"], body.client_id, body.entry_ids, body.group_by, body.service_id, body.gst_rate_percent,
-        current_user))
+        current_user, sac_code=body.sac_code))
 
 
 @router.get("/staff-cost-rates")

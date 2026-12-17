@@ -10,9 +10,10 @@ WHAT IT IS FOR
 IT REUSES THE SALES ENGINE AND WRITES NO INVOICE OF ITS OWN
     The draft is made by the function a billing schedule's draft is made by (`routers.sales_invoices.create_invoice`), for
     the customer that stands for the client in the practice's books (`billing_service.ensure_customer_link`, guardrail
-    G3), under SAC 998211. So the tax, the place of supply, the draft's placeholder number, the journal on issue and the
-    GSTR-1 line are the sales engine's, and a time invoice is an ordinary invoice of the practice. It stays a DRAFT: a
-    Partner reviews it, gives it its number and issues it. Nothing is issued or sent from here.
+    G3), under the service code (SAC) the Partner chose on the request (POST-A-606; there is no default). So the tax, the
+    place of supply, the draft's placeholder number, the journal on issue and the GSTR-1 line are the sales engine's, and a
+    time invoice is an ordinary invoice of the practice. It stays a DRAFT: a Partner reviews it, gives it its number and
+    issues it. Nothing is issued or sent from here.
 
 AN HOUR IS WORTH WHAT THE ONE RULE SAYS, AND THE INVOICE ADDS UP TO THE ENTRIES
     Each entry's worth is `domain.billing.time_rate.entry_worth`, the rule the Time screen, the export, the Unbilled Work
@@ -54,7 +55,7 @@ from core import db_provider
 from core.db_paging import fetch_all, fetch_all_in
 from core.db_provider import privileged_for
 from core.ist_clock import ist_date_of, ist_today
-from domain.billing import time_rate
+from domain.billing import practice_sac, time_rate
 from domain.money_sentence import rupee_text
 from models.invoices import SalesInvoiceIn, SalesInvoiceLineIn
 from services import billing_service, named_row_ownership
@@ -238,7 +239,7 @@ def preview(firm_id: str, client_id: str, entry_ids: list[str], group_by: str) -
 
 
 def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: str, service_id: str,
-                 gst_rate_percent: float, current_user: dict) -> dict:
+                 gst_rate_percent: float, current_user: dict, *, sac_code: Optional[str] = None) -> dict:
     """Make ONE draft sales invoice in the practice's own books for the chosen entries, and mark them billed by it.
 
     `service_id` is one of the PRACTICE'S OWN services (its catalogue is the internal client's; `GET
@@ -246,6 +247,10 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
     product or service of the document's own client, and the sales engine refuses one that is not."""
     if not isinstance(service_id, str) or not service_id.strip():
         raise HTTPException(422, "Choose which of the practice's services this time is billed as.")
+    # The code is the Partner's choice for the kind of service billed (POST-A-606): asked before anything is written.
+    sac_problem = practice_sac.sac_problem(sac_code)
+    if sac_problem:
+        raise HTTPException(422, sac_problem)
     internal_id = get_internal_client_id(firm_id)
     if not internal_id:
         raise HTTPException(409, "Set up My practice (the firm's own books) before billing time.")
@@ -265,7 +270,7 @@ def create_draft(firm_id: str, client_id: str, entry_ids: list[str], group_by: s
         invoice_no=draft_placeholder_invoice_no(),
         invoice_date=ist_today().isoformat(),
         lines=[SalesInvoiceLineIn(service_catalogue_id=service_id, description=line["description"],
-                                  hsn_sac=billing_service.CA_SERVICE_SAC, quantity=1,
+                                  hsn_sac=str(sac_code).strip(), quantity=1,
                                   rate_paise=int(line["value_paise"]), gst_rate_percent=float(gst_rate_percent),
                                   is_service=True) for line in lines],
         notes=f"Time billed: {len(entries)} time entr{'y' if len(entries) == 1 else 'ies'}, {_hours_text(sum(e['minutes'] for e in entries))}.",
