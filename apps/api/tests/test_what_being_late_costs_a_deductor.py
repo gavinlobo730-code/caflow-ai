@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import inspect
 import io
-import re
 import tokenize
 from datetime import date
 from pathlib import Path
@@ -242,24 +241,6 @@ def test_a_nil_statement_cannot_carry_a_fee_because_the_cap_is_nil():
     f = interest.fee_234e(due_date=date(2025, 7, 31), filed_on=date(2026, 1, 1),
                           tax_deductible_paise=0)
     assert f.fee_paise == 0
-
-
-# ── The filing demo stopped being the only place that knows §234E ────────────
-
-def test_the_filing_demo_has_no_private_fee_constant_left():
-    src = Path("services/filing_demo/tds_return.py").read_text()
-    assert "_S234E_FEE_PER_DAY_PAISE" not in src, (
-        "the demo used to be the only place in the product that computed the "
-        "§234E fee; it must now read domain/tds/interest.py")
-    assert "tds_interest.fee_234e(" in src
-
-
-def test_the_filing_demo_measures_lateness_in_ist():
-    """`date.today()` is UTC in this container, so a statement due today read
-    as one day late for the first five and a half hours of every Indian day."""
-    src = _code_only(Path("services/filing_demo/tds_return.py"))
-    assert "ist_today" in src
-    assert not re.search(r"\bdate \. today \(", src)
 
 
 # ── The deposit-due worksheet ────────────────────────────────────────────────

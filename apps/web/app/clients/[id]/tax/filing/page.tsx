@@ -990,7 +990,7 @@ export default function ITRFilingPage() {
                 onClick={() => setDemo({ id: selectedFiling.id })}
                 className="text-xs px-4 py-2 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention"
               >
-                File (demo)
+                Walk through the portal (demo)
               </button>
             )}
             {selectedFiling.status === "ready_for_filing" && !showAck && mayApprove && (

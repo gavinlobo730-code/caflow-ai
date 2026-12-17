@@ -4,6 +4,10 @@ WHAT THIS ROUTER IS AND IS NOT
     It serves the portal-faithful walk-throughs (services/filing_demo/) that
     show what each filing WILL look like once real transmission exists. The
     PREVIEW performs no write of any kind and contacts no government system.
+    Only a return with a route by which software could file it has one (the
+    GST returns and the return of income); the TDS, PF, ESI and MCA
+    walk-throughs were retired on 17-12-2026 (POST-A-476, the owner's
+    decision of 16-12-2026), because no software can file those.
 
     THE RECORD STEP (POST-A-649, the owner's decision of the night of 6 to 7
     December 2026, IST). Finishing a walk-through may record the return as
@@ -34,13 +38,11 @@ from pydantic import BaseModel, Field
 from fastapi import HTTPException
 
 from core.authz import assert_client_access
-from core.db_provider import privileged_for
 from core.ist_clock import ist_today
 from core.permissions import can_user, rbac
 from models.common import api_response
 from models.iso_date import OptionalIsoDate
 from domain.income_tax.itr_workflow import MAY_BECOME_FILED as _ITR_MAY_BECOME_FILED
-from domain.practice.compliance_overdue import is_settled
 from services import filing_demo
 from services.filing_demo.common import filing_simulation_enabled, honest_reference
 
@@ -50,9 +52,9 @@ _logger = logging.getLogger("caflow.filing_demo")
 
 class PreviewRequest(BaseModel):
     client_id: str
-    # Flow-specific addressing, as built: {"return_id": ...} for gstr1, gstr3b,
-    # gstr9 and tds, {"filing_id": ...} for itr and mca, {"run_id": ...} for pf
-    # and esi. Each flow module documents and validates what it needs.
+    # Flow-specific addressing, as built: {"return_id": ...} for gstr1, gstr3b
+    # and gstr9, {"filing_id": ...} for itr. Each flow module documents and
+    # validates what it needs.
     ref: dict = Field(default_factory=dict)
 
 
@@ -101,25 +103,17 @@ def preview(flow: str, body: PreviewRequest,
     builder, resource = entry
 
     # The demo shows the module's real figures, so it is gated like the
-    # module: a person without payroll read does not get the PF walk-through.
+    # module: a person blocked from GST does not get a GST walk-through.
     # `can_user`, not `can`: since migration 403 a firm may block one person
-    # from a module whatever their role, and since 485 the database refuses
-    # the payroll rows to that person too, so a role-only check would pass and
-    # the walk-through would then be built from nothing.
+    # from a module whatever their role, so a role-only check would let them in.
     if not can_user(current_user, resource, "read"):
         return api_response(False, None,
             "You do not have access to this module's figures.")
 
     from core.supabase_client import get_supabase
     try:
-        # The salary-TDS (24Q) walk-through can compute its figures from the
-        # payroll runs when the saved return has none, and that read is the
-        # caller's own: tell it whether they may read payroll so it can say so
-        # instead of showing an empty quarter as a true one.
-        extra = ({"payroll_readable": can_user(current_user, "payroll", "read")}
-                 if flow == "tds" else {})
         script = builder(get_supabase(), current_user["firm_id"],
-                         body.client_id, body.ref or {}, **extra)
+                         body.client_id, body.ref or {})
     except ValueError as ve:
         # A flow's own refusal (bad ref, record not found, not built yet) is
         # an answer, not an incident.
@@ -135,32 +129,23 @@ def preview(flow: str, body: PreviewRequest,
 
 
 #: The flows whose walk-through can end by recording the filing, what the walk-through is addressed by, the statuses its record
-#: may be recorded from, and the permissions the genuine record asks of a person. GSTR-1 and GSTR-3B (POST-A-649 slice 1); the
-#: TDS statement, the PF return and the ESI payment (slice 2); GSTR-9, the return of income and the MCA forms (slice 3). Every
-#: walk-through can record now.
+#: may be recorded from, and the permissions the genuine record asks of a person. Every walk-through can record (POST-A-649).
+#: The TDS statement, the PF return, the ESI payment and the MCA forms recorded through theirs until 17-12-2026 (POST-A-476):
+#: each is recorded now only through its own screen, after the CA files it on the portal.
 RECORDABLE = {
     "gstr1": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
     "gstr3b": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
-    "tds": {"ref": "return_id", "from": ("ca_approved",), "needs": (("tds", "compute"), ("tds", "approve"))},
-    "pf": {"ref": "run_id", "from": ("finalized", "paid"), "needs": (("payroll", "write"), ("payroll", "finalize"))},
-    "esi": {"ref": "run_id", "from": ("finalized", "paid"), "needs": (("payroll", "write"), ("payroll", "finalize"))},
     "gstr9": {"ref": "return_id", "from": ("ca_approved",), "needs": (("gst", "compute"), ("gst", "approve"))},
     # The statuses the return's own state machine lets become filed (the review and the partner's review come first).
     "itr": {"ref": "filing_id", "from": tuple(sorted(_ITR_MAY_BECOME_FILED)), "needs": (("income_tax", "approve"),)},
-    # Prepared and not yet recorded: an MCA filing has no approval state of its own; recording it filed asks the approval.
-    "mca": {"ref": "filing_id", "from": ("in_progress", "overdue"), "needs": (("mca", "write"), ("mca", "approve"))},
 }
 
 #: What each record tells the person, in the authority's own name.
 _RECORDED = {
     "gstr1": "the month is locked and its deadline closed. Nothing was sent to the GST portal.",
     "gstr3b": "the month is locked and its deadline closed. Nothing was sent to the GST portal.",
-    "tds": "the statement is marked filed and its quarter's deadline closed. Nothing was sent to the TRACES or TIN portal.",
-    "pf": "the return is marked filed and the month's PF deposit deadline closed. Nothing was sent to the EPFO portal.",
-    "esi": "the month's ESI payment is recorded and its deadline closed. Nothing was sent to the ESIC portal.",
     "gstr9": "the year's annual return is recorded as furnished and its deadline closed. Nothing was sent to the GST portal.",
     "itr": "the return is recorded as filed and its deadline closed. Nothing was sent to the income-tax portal.",
-    "mca": "the form is recorded as filed and its deadline closed. Nothing was sent to the MCA portal.",
 }
 
 
@@ -174,7 +159,7 @@ def _may_record(current_user: dict, flow: str) -> bool:
 
 class RecordRequest(BaseModel):
     client_id: str
-    #: {"return_id": ...} or {"run_id": ...}, as the preview takes it.
+    #: {"return_id": ...} or {"filing_id": ...}, as the preview takes it.
     ref: dict = Field(default_factory=dict)
     #: The day the walk-through was finished. Left out, today in India. Judged by the genuine door: not before the period ends
     #: and not a day that has not come.
@@ -182,8 +167,7 @@ class RecordRequest(BaseModel):
 
 
 def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
-    """The return's or the run's client and status (and a run's month and ESI total), under the firm. Each table is named where it
-    is read, so the firm-scope reader sees it."""
+    """The return's client and status, under the firm. Each table is named where it is read, so the firm-scope reader sees it."""
     from core.supabase_client import get_supabase
     db = get_supabase()
     if flow in ("gstr1", "gstr9"):
@@ -194,24 +178,13 @@ def _the_record(flow: str, record_id: str, firm_id: str) -> dict:
     elif flow == "gstr3b":
         rows = (db.table("gstr3b_returns").select("id, client_id, status")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
-    elif flow == "tds":
-        rows = (db.table("tds_returns").select("id, client_id, status")
-                .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
-    elif flow == "itr":
-        rows = (db.table("itr_filings").select("id, client_id, status")
-                .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
-    elif flow == "mca":
-        rows = (db.table("mca_filings").select("id, client_id, status")
-                .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     else:
-        # A payroll table is read with the privileged client (POST-A-339); the firm is named here and the caller's client is
-        # asserted before this read and compared after it.
-        rows = (privileged_for(db).table("payroll_runs").select("id, client_id, status, month, total_esi_paise")
+        rows = (db.table("itr_filings").select("id, client_id, status")
                 .eq("id", record_id).eq("firm_id", firm_id).limit(1).execute().data or [])
     return rows[0] if rows else {}
 
 
-def _through_the_door(flow: str, record_id: str, row: dict, reference: str, filed_on: str, current_user: dict):
+def _through_the_door(flow: str, record_id: str, reference: str, filed_on: str, current_user: dict):
     """The genuine record for each flow: the route a CA uses after filing on the portal, never a second path."""
     if flow in ("gstr1", "gstr3b", "gstr9"):
         from routers import gst_workspace
@@ -220,50 +193,10 @@ def _through_the_door(flow: str, record_id: str, row: dict, reference: str, file
         door = gst_workspace.update_gstr3b_status if flow == "gstr3b" else gst_workspace.update_gstr1_status
         return door(return_id=record_id, current_user=current_user, body=gst_workspace.UpdateStatusRequest(
             status="submitted", ca_approved=True, arn=reference, filed_date=filed_on))
-    if flow == "tds":
-        from routers import tds_workspace
-        return tds_workspace.update_return_status(return_id=record_id, current_user=current_user,
-                                                  body=tds_workspace.UpdateReturnStatusRequest(
-            status="filed", ca_approved=True, prn=reference, filing_date=filed_on))
-    if flow == "itr":
-        from routers import itr_workspace
-        return itr_workspace.record_acknowledgement(filing_id=record_id, current_user=current_user,
-                                                    req=itr_workspace.AcknowledgementRequest(
-            acknowledgement_number=reference, filing_date=filed_on))
-    if flow == "mca":
-        from routers import mca_workspace
-        return mca_workspace.complete_filing(filing_id=record_id, current_user=current_user,
-                                             body=mca_workspace.UpdateFilingStatusRequest(
-            status="filed", ca_approved=True, srn=reference, filing_date=filed_on))
-    from routers import payroll
-    if flow == "esi":
-        return payroll.record_remittance(client_id=str(row["client_id"]), current_user=current_user, body=payroll.RemittanceIn(
-            # Filed and paid on the walk-through's own day: without `submitted_on` the record dates the filing TODAY, and a
-            # payment dated before it is refused ("cannot be paid before it was filed"), which the robot CA met on its
-            # first ESI month (POST-A-667).
-            scheme="esic", wage_month=str(row.get("month")), status="paid", submitted_on=filed_on, paid_on=filed_on,
-            challan_number=reference,
-            challan_date=filed_on, amount_paise=int(row.get("total_esi_paise") or 0), run_id=record_id,
-            notes="Recorded at the end of the filing walk-through, as a simulation (POST-A-649)."))
-    answer = payroll.record_ecr_filed(run_id=record_id, current_user=current_user, body=payroll.ECRFiledIn(
-        status="approved", submitted_on=filed_on, approved_on=filed_on, return_file_id=reference))
-    _close_the_pf_deadline(row, reference, filed_on, current_user)
-    return answer
-
-
-def _close_the_pf_deadline(run: dict, reference: str, filed_on: str, current_user: dict) -> None:
-    """A recorded ECR closes no deadline by itself (the PF deposit is closed by hand), so the record step closes the month's PF
-    deposit deadline through the calendar's own mark-filed route, when the calendar holds one that is still open."""
-    from core.supabase_client import get_supabase
-    month = str(run.get("month") or "")
-    rows = (get_supabase().table("compliance_records").select("id, status")
-            .eq("firm_id", current_user["firm_id"]).eq("client_id", str(run["client_id"]))
-            .eq("obligation_type", "EPF_DEPOSIT").eq("period_start", f"{month}-01").limit(1).execute().data or [])
-    if rows and not is_settled(rows[0].get("status")):
-        from routers import compliance_ops
-        compliance_ops.mark_filed_obligation(record_id=str(rows[0]["id"]), current_user=current_user,
-                                             body=compliance_ops.MarkFiledBody(acknowledgement_no=reference,
-                                                                               filed_date=filed_on))
+    from routers import itr_workspace
+    return itr_workspace.record_acknowledgement(filing_id=record_id, current_user=current_user,
+                                                req=itr_workspace.AcknowledgementRequest(
+        acknowledgement_number=reference, filing_date=filed_on))
 
 
 @router.post("/{flow}/record")
@@ -286,16 +219,16 @@ def record(flow: str, body: RecordRequest,
     spec = RECORDABLE[flow]
     record_id = str((body.ref or {}).get(spec["ref"]) or "")
     if not record_id:
-        raise HTTPException(status_code=422, detail="Say which return or payroll run the walk-through was for.")
+        raise HTTPException(status_code=422, detail="Say which return the walk-through was for.")
     row = _the_record(flow, record_id, current_user["firm_id"])
     if not row or str(row.get("client_id")) != body.client_id:
         raise HTTPException(status_code=404, detail="Return not found")
     if row.get("status") not in spec["from"]:
         raise HTTPException(status_code=409, detail=(
-            "Only a return a CA has approved (a return of income after its reviews, an MCA form once it is prepared), or a payroll "
-            "run that is finalised, is walked through and recorded. Approve or finalise it first."))
+            "Only a return a CA has approved (a return of income after its reviews) is walked through and recorded. "
+            "Approve it first."))
     reference = honest_reference(flow, record_id)
-    answer = _through_the_door(flow, record_id, row, reference, body.filed_date or ist_today().isoformat(), current_user)
+    answer = _through_the_door(flow, record_id, reference, body.filed_date or ist_today().isoformat(), current_user)
     if isinstance(answer, dict) and answer.get("success") is False:
         return answer
     data = answer.get("data") if isinstance(answer, dict) else None

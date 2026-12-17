@@ -23,8 +23,8 @@ THE RULE, NOT A LIST OF TODAY'S FLOWS
     "usually", "typically" or "confirm"), and no note cites a rule number,
     because the number is the part nobody has read.
 
-    The MCA "who certifies" claims are held in test_filing_demo_mca.py, where
-    the flow is built.
+    The MCA walk-through, whose "who certifies" claims were held in its own
+    test, was retired on 17-12-2026 (POST-A-476) with the TDS, PF and ESI ones.
 """
 from __future__ import annotations
 
@@ -79,15 +79,15 @@ def rule_citations(notes) -> list[str]:
 
 
 def test_the_scan_finds_the_signature_notes_it_is_meant_to_judge():
-    """Vacuity floor: the GST returns, the ITR, the TDS statement and MCA each
-    carry at least two methods, so a refactor that hides the notes from the
-    walk (a builder function, a variable) fails here instead of passing the
-    rule below over nothing."""
+    """Vacuity floor: the GST returns and the ITR each carry at least two
+    methods, so a refactor that hides the notes from the walk (a builder
+    function, a variable) fails here instead of passing the rule below over
+    nothing. (The TDS statement and MCA carried theirs until their
+    walk-throughs were retired on 17-12-2026, POST-A-476.)"""
     notes = signature_notes()
     modules = {m for m, _, _ in notes}
-    assert {"gstr1.py", "gstr3b.py", "gstr9.py", "itr.py", "tds_return.py",
-            "mca.py"} <= modules, modules
-    assert len(notes) >= 12, len(notes)
+    assert {"gstr1.py", "gstr3b.py", "gstr9.py", "itr.py"} <= modules, modules
+    assert len(notes) >= 8, len(notes)
 
 
 def test_no_signature_note_states_a_requirement_without_a_hedge():

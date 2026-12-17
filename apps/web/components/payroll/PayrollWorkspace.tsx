@@ -35,7 +35,6 @@ import { useAuth, usePermissions } from "@/lib/auth/AuthContext";
 import { StaffLinksPanel } from "@/components/payroll/StaffLinksPanel";
 import { useStaffLinks } from "@/lib/payroll/useStaffLinks";
 import { MetricCardSkeleton, StatementSkeleton, TransactionListSkeleton, TableSkeleton, CardGridSkeleton, Skeleton, LoadingRegion, SkeletonText } from "@/components/ui/skeleton";
-import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import StatutoryHandoff from "@/components/payroll/StatutoryHandoff";
 import { BonusRegisterTab } from "@/components/payroll/BonusRegister";
 import { OpeningPositionsTab } from "@/components/payroll/OpeningPositions";
@@ -677,12 +676,8 @@ function RunsTab({ clientId, firmId, openDoc }:
     { runId: string; gaps: string[]; message: string } | null>(null);
   const [overrideReason, setOverrideReason] = useState("");
 
-  // The generic filing walk-throughs (services/filing_demo/pf_ecr and .../esi).
-  // Offered only where the server says the demo exists — the dead-control rule.
-  // ONE demo slot for both flows, so the PF and ESI wizards can never be open
-  // at the same time.
-  const [demoFlows, setDemoFlows] = useState<string[]>([]);
-  const [demo, setDemo] = useState<{ flow: "pf" | "esi"; runId: string } | null>(null);
+  // No filing walk-through is offered for the PF return or the ESI payment: no software can file either, so the owner retired
+  // them on 16-12-2026 (POST-A-476). The CA files on EPFO's and ESIC's portals and records it here.
 
   const now = istToday();
   const defaultMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
@@ -703,13 +698,6 @@ function RunsTab({ clientId, firmId, openDoc }:
   }, [clientId]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    let cancelled = false;
-    fetchFilingDemoCapabilities().then((c) => {
-      if (!cancelled) setDemoFlows(c.enabled ? c.flows : []);
-    });
-    return () => { cancelled = true; };
-  }, []);
 
   async function createRun() {
     setCreating(true);
@@ -863,14 +851,6 @@ function RunsTab({ clientId, firmId, openDoc }:
 
   return (
     <div className="p-5 space-y-4">
-      {demo && (
-        <FilingDemoWizard
-          flow={demo.flow}
-          clientId={clientId}
-          refData={{ run_id: demo.runId }}
-          onClose={() => setDemo(null)}
-        />
-      )}
       <div className="bg-white rounded-xl border border-ps-border p-4 shadow-sm">
         <p className="text-xs font-semibold text-ps-ink mb-3">Create New Run</p>
         <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-end">
@@ -1055,22 +1035,6 @@ function RunsTab({ clientId, firmId, openDoc }:
                       Delete
                     </button>
                   )
-                )}
-                {/* The statutory walk-throughs — only on a settled run, and
-                    only where the server says the demo exists (dead-control
-                    rule). Both buttons share ONE demo slot, so the two
-                    wizards can never be open at once. */}
-                {(r.status === "finalized" || r.status === "paid") && demoFlows.includes("pf") && (
-                  <button onClick={() => setDemo({ flow: "pf", runId: r.id })}
-                    className="text-2xs px-2.5 py-1.5 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention">
-                    PF ECR (demo)
-                  </button>
-                )}
-                {(r.status === "finalized" || r.status === "paid") && demoFlows.includes("esi") && (
-                  <button onClick={() => setDemo({ flow: "esi", runId: r.id })}
-                    className="text-2xs px-2.5 py-1.5 border border-state-attention-border rounded-lg hover:bg-state-attention-hover text-state-attention">
-                    ESI (demo)
-                  </button>
                 )}
               </div>
             </div>

@@ -2081,7 +2081,8 @@ taxpayer signature.
 
 Demo filing walk-throughs exist to SHOW these flows before they are real. There
 is exactly ONE implementation: the shared filing-demo framework —
-`services/filing_demo/` (a flow per statutory filing, GSTR-3B included), served
+`services/filing_demo/` (GSTR-1, 3B and 9 and the ITR only: the TDS, PF, ESI and
+MCA ones were retired on 17-12-2026, POST-A-476, as no software can file them), served
 by `POST /api/filing-demo/{flow}/preview` and rendered by
 `components/FilingDemoWizard.tsx`. **Two rivals have been deleted rather than
 left beside it**, because two demos of one return drift and each needs its own
@@ -2099,12 +2100,9 @@ RETURN lives, never on the deadline list — a deadline row is not a return.
 **Fidelity is a product requirement, and so is disowning the result.** CAs are
 being shown these flows to judge whether real filing will be worth switching
 for, so each walks the portal's actual sequence — IMS before GSTR-3B Table 4,
-GSTR-1A before §37(3), GSTR-9C beside GSTR-9, the §140A challan, the ECR's
-wage-month order, SRN-is-not-filed on MCA. And every flow states **what changes
-when this is real**, which `envelope()` RAISES without, so the honesty is
-structural rather than a reminder; three of them say plainly that no
-registration is even waiting, because TDS, PF and ESI have no API to be
-granted. **There is no OTP input anywhere in it** — an EVC field in this app is
+GSTR-1A before §37(3), GSTR-9C beside GSTR-9, the §140A challan. And every flow
+states **what changes when this is real**, which `envelope()` RAISES without, so
+the honesty is structural rather than a reminder. **There is no OTP input anywhere in it** — an EVC field in this app is
 a credential capture surface whatever it is labelled, and it is also simply
 wrong: the OTP is typed on the portal, never in the software that prepared the
 return.

@@ -1,12 +1,24 @@
 # Demo (simulated) filing
 
-A portal-faithful **walk-through** of each statutory filing, so the flow can be
-shown and rehearsed before any real government integration exists.
+A portal-faithful **walk-through** of each return that software could one day file
+(the GST returns and the return of income), so the flow can be shown and rehearsed
+before any real government integration exists.
 
-> **Nothing is ever filed.** No demo path transmits anything, writes any return,
-> or records any filing. Every stage carries a DEMO banner, every reference is
-> either the honest `SIM-NOT-FILED` or a realistic-looking one wearing a
-> **SPECIMEN** badge at the point of display.
+**Only where a route exists** (the owner's decision of 16-12-2026, built on
+17-12-2026 under POST-A-476; `docs/compliance/09-the-filing-access-table.md`).
+The TDS statement, the PF return, the ESI payment and the MCA forms had
+walk-throughs too, and they were **retired**: no software can file those, so no
+simulation of filing them is shown. Each is prepared in the product and recorded
+on its own screen after the CA files it on the portal, and the upload packs that
+take their place (the file, the checks, the challan, the due date and fee, the
+portal's steps) are still open work under POST-A-476.
+
+> **Nothing is ever filed.** No demo path transmits anything. The preview writes
+> nothing; the last step may record the return as filed in PracticeSync, through
+> the module's own status door, under the honest `SIM-NOT-FILED` reference
+> (POST-A-649). Every stage carries a DEMO banner, every reference is either the
+> honest `SIM-NOT-FILED` or a realistic-looking one wearing a **SPECIMEN** badge
+> at the point of display.
 
 ## There is one implementation
 
@@ -16,8 +28,10 @@ transmit, result — in the real portal's order for that filing.
 **`apps/web/components/FilingDemoWizard.tsx`** renders whatever it is given. A
 new statutory flow is a new server-side definition and zero new UI.
 
-One flow per statutory filing, served by `POST /api/filing-demo/{flow}/preview`,
-listed by `GET /api/filing-demo/capabilities`.
+One flow per return with a route (`gstr1`, `gstr3b`, `gstr9`, `itr`), served by
+`POST /api/filing-demo/{flow}/preview`, listed by `GET /api/filing-demo/capabilities`.
+A screen labels the control **Walk through the portal (demo)** (it was "File (demo)"
+until 17-12-2026, which a CA could read as "this will file").
 
 ### What each flow teaches beyond the ceremony
 
@@ -30,18 +44,12 @@ easy to skip are IN them:
 | `gstr3b` | **IMS**, between Table 3.1 and Table 4, because that is where Table 4(A) comes from: Accept / Reject / Pending, no action **deemed accepted**, draft GSTR-2B cut on the 14th but the operative deadline being the filing of the return — with a **recompute** in between. Then Table 6.1, the set-off, which is the screen the CA actually decides on. |
 | `gstr9` | That the annual return is **up to two forms** — GSTR-9C above ₹5 crore, self-certified, filed with it, and the §47(2) late fee attaching to the complete package — and that filing early **shuts the correction window** early. |
 | `itr` | **Why no return file comes out.** The Department's schemas are held and every field path verified; what is missing is the `SW########` provider id and the non-computed half of a return. Read out of `domain/income_tax/itr_json.py`, not restated. |
-| `tds` | That a TDS statement is **not filed on TRACES** — CSI, FVU, `.fvu` upload under the deductor's TAN — and, from FY 2026-27, that the form is **138 / 140** under the Income-tax Act 2025 while the stored key stays 24Q / 26Q. |
-| `pf` | The ECR is a **file**, with four validations that reject it whole, filed in **wage-month order** since the 2025 revamp — one skipped month blocks every month after it, and a nil month still needs a nil return. |
-| `esi` | Coverage runs on **contribution periods**, and an employee who crosses ₹21,000 mid-period stays covered to the end of it. |
-| `mca` | The **dual signature** — a director's DIN-linked DSC, then the practising professional's own — and that an SRN in Pending Payment is **not a filed form**. |
 
 Every flow also carries a **"what changes when this is real"** note: the
-registration that gates real transmission (a GSP, an ERI's `SW########`, an
-EPFO establishment login, MCA21 credentials) and what the CA will do
-differently the day it arrives. `common.envelope()` will not build without one,
-so no walk-through can show a capability and stay silent about its gate. Three
-of the eight say honestly that **no registration is waiting** — TDS, PF and ESI
-have no API to be granted access to.
+registration that gates real transmission (a GSP, an ERI's `SW########`) and
+what the CA will do differently the day it arrives. `common.envelope()` will not
+build without one, so no walk-through can show a capability and stay silent about
+its gate.
 
 ### Why one, emphatically
 
@@ -79,25 +87,20 @@ On the screens where the return actually lives — each gated on
 | `app/clients/[id]/compliance/gst/page.tsx` | `gstr1`, `gstr3b`, `gstr9` | the return is `ca_approved` |
 | `app/gst/gstr1/page.tsx` (firm-level workspace) | `gstr1` | the return is `ca_approved` |
 | `app/gst/gstr3b/page.tsx` (firm-level workspace) | `gstr3b` | the return is `ca_approved` |
-| `app/clients/[id]/compliance/mca/page.tsx` | `mca` | an annual form not yet filed |
-| `app/mca/page.tsx` (firm-level tracker) | `mca` | an annual form (AOC-4, MGT-7, MGT-7A, ADT-1) not yet filed |
-| `app/clients/[id]/payroll/page.tsx` | `pf`, `esi` | the run is `finalized` or `paid` |
-| `app/payroll/page.tsx` (firm-level statutory tab) | `pf`, `esi` | the run is `finalized` or `paid`, with employees to report |
 | `app/clients/[id]/tax/filing/page.tsx` | `itr` | |
-| `app/tds/returns/page.tsx` | `tds` | the statement is `ca_approved` |
-| `app/clients/[id]/compliance/tds/page.tsx` (returns tab) | `tds` | the statement is `ca_approved` |
 
 **Not from `/deadlines`.** A deadline row is a calendar obligation, not a saved
 return, so there is nothing for a flow to walk through; the CA opens the client
 and demos it where the figures are.
 
-**The five firm-level or tab screens that used to be a dead end** (the two `app/gst/*` workspaces, which are the primary screens for those
-returns because compute, CA Approve, Download JSON and Mark as Filed live there, the TDS returns tab, the firm-level MCA tracker and the
-firm-level payroll statutory tab) were wired on 1-11-2026 (POST-A-003). A guard
-(`apps/web/scripts/one-filing-demo-and-the-kill-switch-reaches-it.test.ts`) reads that each probes the server first and gates the control on
-the flow and on the status above; three scenarios driven in Chromium (`scripts/drive/scenarios/filingDemoWiring.mjs`) show the firm-level MCA
-tracker offering the walk-through on an unfiled AOC-4 only, none when the server switches it off, and none when the probe fails.
-The GSTR-1, GSTR-3B, TDS-tab and payroll controls are held by the source guard and a type check, and were not driven in a browser.
+**The firm-level GST workspaces** (the primary screens for those returns, because compute, CA Approve, Download JSON and Mark
+as Filed live there) were wired on 1-11-2026 (POST-A-003), with the TDS returns tab, the firm-level MCA tracker and the firm-level
+payroll statutory tab, which lost their controls when those walk-throughs were retired on 17-12-2026. A guard
+(`apps/web/scripts/one-filing-demo-and-the-kill-switch-reaches-it.test.ts`) reads that each screen that offers one probes the
+server first and gates the control on the flow and on the status above, and that the TDS, PF, ESI and MCA screens offer none; the
+scenarios driven in Chromium (`scripts/drive/scenarios/filingDemoWiring.mjs`) show the firm-level GSTR-1 workspace offering the
+walk-through on an approved return only, none when the server switches it off, and none when the probe fails, and the firm-level
+MCA tracker offering none at all.
 
 ## The kill switch
 

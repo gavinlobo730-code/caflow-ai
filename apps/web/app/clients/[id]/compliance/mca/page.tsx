@@ -14,7 +14,6 @@ import { formatCroreLakh, type PaiseInput } from "@/lib/money/format";
 import { errorMessage } from "@/lib/api";
 import { doingOf, failureSentence, fetchBounded, jsonPlain, type UntypedJson } from "@/lib/api/failureSentence";
 import { arrayOrEmpty } from "@/lib/api/shape";
-import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { obligationNote } from "@/lib/compliance/obligationNote";
 
 import { formatDate, todayIstISO } from "@/lib/dates/format";
@@ -741,12 +740,8 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
   const eventForms = ["DIR-12", "INC-22", "SH-7", "CHG-1", "CHG-4"];
   const formOptions = category === "annual" ? annualForms : eventForms;
 
-  // The generic filing walk-through (services/filing_demo/mca) — annual
-  // forms only, and offered only where the server says the demo exists (the
-  // dead-control rule: a button whose endpoint would refuse must be absent).
-  const demoForms = ["AOC-4", "MGT-7", "MGT-7A", "ADT-1"];
-  const [demoFlows, setDemoFlows] = useState<string[]>([]);
-  const [demo, setDemo] = useState<{ id: string } | null>(null);
+  // No filing walk-through is offered for an MCA form: no software can file one, so the owner retired it on 16-12-2026
+  // (POST-A-476). The CA files on the MCA portal and records it with Mark Filed.
 
   const load = useCallback(() => {
     setLoading(true);
@@ -768,15 +763,6 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
   }, [clientId, category]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => {
-    // Event forms have no walk-through, so the event tab never probes.
-    if (category !== "annual") return;
-    let cancelled = false;
-    fetchFilingDemoCapabilities().then((c) => {
-      if (!cancelled) setDemoFlows(c.enabled ? c.flows : []);
-    });
-    return () => { cancelled = true; };
-  }, [category]);
 
   function openNew() {
     // Not while it is open (the button stays on screen above it), and a form opened for a second filing holds nothing of the first.
@@ -893,14 +879,6 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
 
   return (
     <div className="space-y-4">
-      {demo && (
-        <FilingDemoWizard
-          flow="mca"
-          clientId={clientId}
-          refData={{ filing_id: demo.id }}
-          onClose={() => setDemo(null)}
-        />
-      )}
       {calendarNote && (
         <Callout tone="note" title="Recorded as filed. The compliance calendar was not marked filed.">
           <span>{calendarNote}</span>{" "}
@@ -1026,15 +1004,6 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
                       <button onClick={() => openConfirmFiling(r)}
                         className="text-xs px-2 py-0.5 border rounded hover:bg-state-ready-surface text-state-ready">
                         Mark Filed (CA)
-                      </button>
-                    )}
-                    {/* Annual forms not yet filed, and only where the server
-                        says the walk-through exists — the dead-control rule. */}
-                    {category === "annual" && r.status !== "filed" &&
-                      demoFlows.includes("mca") && demoForms.includes(r.form_type as string) && (
-                      <button onClick={() => setDemo({ id: r.id as string })}
-                        className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                        File (demo)
                       </button>
                     )}
                   </td>

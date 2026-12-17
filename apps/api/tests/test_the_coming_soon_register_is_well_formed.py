@@ -468,9 +468,12 @@ def test_every_switch_flow_and_claim_a_row_names_exists(real):
 def test_a_row_about_filing_claims_no_registration_the_product_lacks(real):
     rows, _, _, problems = real
     assert not _of(problems, "posture"), "\n".join(_of(problems, "posture"))
-    # Not vacuous: the register does hold filing rows, and every walk-through names a real flow.
-    assert len([r for r in rows if r.is_about_filing()]) >= 9
+    # Not vacuous: the register does hold filing rows, and every walk-through names a real flow. Four walk-through rows
+    # left with their walk-throughs on 17-12-2026 (POST-A-476: TDS, PF, ESI and MCA), so the floor is five.
+    assert len([r for r in rows if r.is_about_filing()]) >= 5
     assert {r.fields["Flow"] for r in rows if r.kind == "walkthrough"} <= _flow_keys()
+    assert {r.fields["Flow"] for r in rows if r.kind == "walkthrough"} == _flow_keys(), \
+        "every walk-through has its row, and no row names one that is gone"
 
 
 def test_the_forbidden_list_is_held_once_and_compares_lowercase():

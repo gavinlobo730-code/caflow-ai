@@ -41,7 +41,6 @@ import { useDateProblems } from "@/lib/dates/useDateProblems";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyStateAction, EmptyStateActions } from "@/components/ui/empty-state-action";
 import { selectAll } from "@/lib/supabase/selectAll";
-import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { useFilingChoices } from "@/lib/mca/useFilingChoices";
 import { chosenCompany, preselectedYear } from "@/lib/mca/filingChoices";
 import { usePermissions } from "@/lib/auth/AuthContext";
@@ -697,9 +696,6 @@ function BatchMarkFiledModal({ filings, firmId, tableError, onClose, onFiled }: 
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 
-/** The annual forms the server's walk-through covers (services/filing_demo/mca.py); another form has no walk-through, so no control is drawn for it. */
-const DEMO_MCA_FORMS = ["AOC-4", "MGT-7", "MGT-7A", "ADT-1"];
-
 export default function MCAPage() {
   const { toast } = useToast();
   // Mark Filed (one row or a selection) asks `mca` `approve` (a Manager or a Partner) and was offered to every member,
@@ -707,15 +703,8 @@ export default function MCAPage() {
   const { can: canDo, resolved: permissionsRead } = usePermissions();
   const mayApprove = canDo("mca", "approve");
   const [activeTab, setActiveTab] = useState(0);
-  // The filing walk-through (a SIMULATION that transmits and files nothing). Offered only where the SERVER says the flow exists, and only on an
-  // annual form not yet filed: a control the server would refuse is a dead control (POST-A-003).
-  const [demoFlows, setDemoFlows] = useState<string[]>([]);
-  const [demo, setDemo] = useState<{ clientId: string; filingId: string } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    fetchFilingDemoCapabilities().then((c) => { if (!cancelled) setDemoFlows(c.enabled ? c.flows : []); });
-    return () => { cancelled = true; };
-  }, []);
+  // No filing walk-through is offered for an MCA form: no software can file one, so the owner retired it on 16-12-2026 (POST-A-476).
+  // The CA files on the MCA portal and records it with Mark Filed.
   const [firmId, setFirmId] = useState("");
   const [filings, setFilings] = useState<MCAFiling[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
@@ -1020,9 +1009,6 @@ export default function MCAPage() {
 
   return (
     <div className="p-4 sm:p-6 max-w-ps-data mx-auto space-y-6">
-      {demo && (
-        <FilingDemoWizard flow="mca" clientId={demo.clientId} refData={{ filing_id: demo.filingId }} onClose={() => setDemo(null)} />
-      )}
       <PageHeader
         title="MCA / ROC Module"
         subtitle="Ministry of Corporate Affairs — Companies Act 2013 compliance tracker"
@@ -1140,10 +1126,6 @@ export default function MCAPage() {
                   ) : permissionsRead ? (
                     <span className="text-xs text-ps-label">Recording the filing needs permission to approve MCA filings, so the button is not shown to you</span>
                   ) : null}
-                  {demoFlows.includes("mca") && DEMO_MCA_FORMS.includes(f.form_type) && f.client_id && (
-                    <button onClick={() => setDemo({ clientId: f.client_id, filingId: f.id })}
-                      className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention font-medium">File (demo)</button>
-                  )}
                 </span>
               ) : (
                 <span className="text-xs text-ps-hint">Done</span>

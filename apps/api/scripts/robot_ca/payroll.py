@@ -8,10 +8,16 @@ WHAT A MONTH HOLDS, in the order a small company's accountant keeps it:
   * the first working day of the next month: the salaries paid (payroll's own disbursement, which posts its own entry);
   * the seventh (or the working day before): the TDS deposited, one challan per section the deposit worksheet says is owed, and
     one for the tax on salary, each recorded from its counterfoil;
-  * the fifteenth (or the working day before): the PF return and the ESI payment, each walked through and recorded at the end of
-    its walk-through (POST-A-649), which also closes its deadline;
-  * a quarterly TDS statement on the day the calendar holds for it: built from the books, saved, approved, walked through and
-    recorded.
+  * the fifteenth (or the working day before): the PF return recorded as filed and the month's PF deposit deadline closed, and
+    the ESI payment recorded, each through payroll's own record and the calendar's own mark-filed, as a CA records them after
+    the portal;
+  * a quarterly TDS statement on the day the calendar holds for it: built from the books, saved, approved and recorded as
+    filed through the statement's own status.
+
+NOTHING IS FILED, AND EACH RECORD SAYS SO. These four filings had walk-throughs that recorded them until 17-12-2026, when the
+owner retired them (POST-A-476): no software can file them. The robot records each through the door a CA uses after filing on
+the portal, under the SIM-NOT-FILED reference the walk-throughs used, so every screen shows on its face that nothing reached
+EPFO, ESIC or the TDS portal.
 
 THE BANK SHOWS IT, AND THE ROBOT SAYS WHICH ENTRY EACH LINE IS. The salary payment, each challan, the PF and the ESI payments and
 the director's loan arrive on the bank statement (`lines`). The salary line is TIED to payroll's own disbursement entry
@@ -31,6 +37,7 @@ from typing import Optional
 from domain.payroll import ledger_accounts as L
 from domain.practice.compliance_overdue import is_settled
 from scripts.robot_ca import company as co
+from scripts.robot_ca.reference import honest_reference
 from scripts.robot_ca import world
 from scripts.robot_ca.api import Refused, free_account_code, id_of, rows
 
@@ -302,16 +309,38 @@ class Payroll:
         run = self.runs.get(month)
         if not run or run.get("status") not in ("finalized", "paid"):
             return
-        ref = {"client_id": self.client, "ref": {"run_id": str(run["id"])}}
-        for flow, key, label in (("pf", "pf_recorded", "PF return"), ("esi", "esi_recorded", "ESI payment")):
-            if run.get(key) or (flow == "esi" and int(run.get("total_esi_paise") or 0) <= 0):
-                continue
-            self.api.doing = f"walking {month}'s {label} through the portal's steps"
-            self.api.post(f"/api/filing-demo/{flow}/preview", ref)
-            self.api.doing = f"recording {month}'s {label} (a simulation) on {d}"
-            self.api.post(f"/api/filing-demo/{flow}/record", {**ref, "filed_date": d.isoformat()})
-            run[key] = d.isoformat()
-            self.done["pf_returns" if flow == "pf" else "esi_payments"] += 1
+        run_id, on = str(run["id"]), d.isoformat()
+        if not run.get("pf_recorded"):
+            reference = honest_reference("pf", run_id)
+            self.api.doing = f"recording {month}'s PF return as filed (nothing is sent to EPFO) on {d}"
+            self.api.post(f"/api/payroll/runs/{run_id}/ecr/filed", {
+                "status": "approved", "submitted_on": on, "approved_on": on, "return_file_id": reference})
+            self._close_the_pf_deadline(month, reference, on)
+            run["pf_recorded"] = on
+            self.done["pf_returns"] += 1
+        if not run.get("esi_recorded") and int(run.get("total_esi_paise") or 0) > 0:
+            self.api.doing = f"recording {month}'s ESI payment (nothing is sent to ESIC) on {d}"
+            self.api.post(f"/api/payroll/clients/{self.client}/remittances", {
+                # Filed and paid on the same day: a payment dated before its filing is refused (POST-A-667).
+                "scheme": "esic", "wage_month": month, "status": "paid", "submitted_on": on, "paid_on": on,
+                "challan_number": honest_reference("esi", run_id), "challan_date": on,
+                "amount_paise": int(run.get("total_esi_paise") or 0), "run_id": run_id,
+                "notes": "Recorded by the robot CA on the demo company; nothing was sent to ESIC."})
+            run["esi_recorded"] = on
+            self.done["esi_payments"] += 1
+
+    def _close_the_pf_deadline(self, month: str, reference: str, on: str) -> None:
+        """A recorded ECR closes no deadline by itself (the PF deposit is closed by hand, as a CA closes it), so the month's PF
+        deposit deadline is closed through the calendar's own mark-filed, when the calendar holds one that is still open."""
+        self.api.doing = f"reading {month}'s PF deposit deadline"
+        open_ones = [o for o in rows(self.api.get("/api/compliance/obligations", {
+            "client_id": self.client, "compliance_type": "Payroll"}), "obligations")
+            if o.get("obligation_type") == "EPF_DEPOSIT" and str(o.get("period_start"))[:10] == f"{month}-01"
+            and not is_settled(o.get("status"))]
+        for o in open_ones[:1]:
+            self.api.doing = f"closing {month}'s PF deposit deadline"
+            self.api.post(f"/api/compliance/obligations/{id_of(o)}/mark-filed",
+                          {"acknowledgement_no": reference, "filed_date": on})
 
     # ── the quarterly statements ──────────────────────────────────────────────────────────────────────────────────────
     def read_deadlines(self) -> None:
@@ -363,11 +392,10 @@ class Payroll:
             self.api.patch(f"/api/tds-workspace/returns/{id_of(saved)}/status", {"status": "ca_approved", "ca_approved": True})
             saved = {"id": id_of(saved), "status": "ca_approved"}
             self.statements[(form, fy, quarter)] = saved
-        ref = {"client_id": self.client, "ref": {"return_id": str(saved["id"])}}
-        self.api.doing = f"walking {label} through the portal's steps"
-        self.api.post("/api/filing-demo/tds/preview", ref)
-        self.api.doing = f"recording {label} as filed (a simulation) on {filed_on}"
-        self.api.post("/api/filing-demo/tds/record", {**ref, "filed_date": filed_on.isoformat()})
+        self.api.doing = f"recording {label} as filed (nothing is sent to the TDS portal) on {filed_on}"
+        self.api.patch(f"/api/tds-workspace/returns/{saved['id']}/status", {
+            "status": "filed", "ca_approved": True, "prn": honest_reference("tds", str(saved["id"])),
+            "filing_date": filed_on.isoformat()})
         saved["status"] = "filed"
         self.done["tds_statements"] += 1
         self.certificates_due()

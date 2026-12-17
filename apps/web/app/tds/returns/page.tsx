@@ -18,7 +18,6 @@ import {
   Info, } from "lucide-react";
 import { ClientLookup } from "@/components/lookups/ClientLookup";
 import { useClientPicker } from "@/lib/workspace/useClientPicker";
-import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { YearPicker } from "@/components/ui/year-picker";
 import {
   computeReturnFromBooks, approveTDSReturn, markTDSFiled, StatementIncompleteError,
@@ -132,29 +131,17 @@ export default function TDSReturnsPage() {
 
   const [tab, setTab] = useState<"summary" | "deductees" | "challans" | "keying" | "json">("summary");
 
-  // The generic filing walk-through (services/filing_demo/tds_return).
-  // Offered only where the server says the demo exists — the dead-control
-  // rule: a failed probe means the button simply never renders.
-  const [demoFlows, setDemoFlows] = useState<string[]>([]);
-  const [showDemo, setShowDemo] = useState(false);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetchFilingDemoCapabilities().then((c) => {
-      if (!cancelled) setDemoFlows(c.enabled ? c.flows : []);
-    });
-    return () => { cancelled = true; };
-  }, []);
+  // No filing walk-through is offered for a TDS statement: no software can file one, so the owner retired it on 16-12-2026
+  // (POST-A-476). The CA files on the portal and records it with Mark as Filed.
 
   // A computed return belongs to the client, the form, the year and the quarter it was computed for. Switching the picker without this reset left
-  // Approve / Mark Filed / File (demo) pointing at the previous client's return while the screen showed the new one — Mark Filed would even PATCH
+  // Approve / Mark Filed pointing at the previous client's return while the screen showed the new one — Mark Filed would even PATCH
   // the old return. The form, the year and the quarter are the same: the dialog's heading is built from the selector ("Mark 24Q as Filed"), so
   // a 26Q statement computed and then a changed selector recorded the 26Q return as filed under a 24Q heading.
   useEffect(() => {
     setResult(null);
     setReturnId(null);
     setFilingStatus("pending");
-    setShowDemo(false);
     setShowFiledModal(false);
     setPrn(""); setAckNumber(""); setFilingDate(""); setFiledError(null);
     setHeldBack(null);
@@ -276,14 +263,6 @@ export default function TDSReturnsPage() {
 
   return (
     <div className="max-w-ps-data mx-auto px-4 py-6 space-y-5">
-      {showDemo && returnId && clientId && (
-        <FilingDemoWizard
-          flow="tds"
-          clientId={clientId}
-          refData={{ return_id: returnId }}
-          onClose={() => setShowDemo(false)}
-        />
-      )}
       {/* Header */}
       <PageHeader
         back={{ href: "/tds", label: "TDS" }}
@@ -744,14 +723,6 @@ export default function TDSReturnsPage() {
                 className="flex items-center gap-2 bg-white border border-ps-border-strong text-ps-body px-4 py-2 rounded-lg text-sm font-medium hover:bg-ps-bg">
                 <Download size={15} />
                 Download the prepared figures (JSON)
-              </button>
-            )}
-            {/* Only on an approved return, and only where the server says
-                the walk-through exists — the dead-control rule. */}
-            {filingStatus === "ca_approved" && returnId && demoFlows.includes("tds") && (
-              <button onClick={() => setShowDemo(true)}
-                className="flex items-center gap-2 bg-white border border-state-attention-border text-state-attention px-4 py-2 rounded-lg text-sm font-medium hover:bg-state-attention-hover">
-                File (demo)
               </button>
             )}
             {filingStatus === "ca_approved" && mayApprove && (

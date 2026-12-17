@@ -419,7 +419,7 @@ export default function GSTR3BPage() {
                   onClick={handleStartDemo}
                   className="flex items-center gap-2 px-4 py-2 border border-state-attention-border text-state-attention hover:bg-state-attention-hover text-sm font-medium rounded-lg transition-colors"
                 >
-                  File (demo)
+                  Walk through the portal (demo)
                 </button>
               )}
               {(filingStatus === "draft" || filingStatus === "validated" || filingStatus === "ca_approved") && permissionsRead && !mayApprove && (

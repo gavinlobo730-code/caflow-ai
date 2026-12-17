@@ -78,11 +78,14 @@ def test_the_router_writes_nothing_itself_and_records_only_through_the_genuine_d
     for marker in _WRITE_MARKERS:
         assert marker not in src, f"routers/filing_demo.py contains {marker!r}"
     doors = inspect.getsource(fd_router._through_the_door)
-    for door in ("gst_workspace.update_gstr1_status", "gst_workspace.update_gstr3b_status", "tds_workspace.update_return_status",
-                 "payroll.record_remittance", "payroll.record_ecr_filed"):
+    for door in ("gst_workspace.update_gstr1_status", "gst_workspace.update_gstr3b_status",
+                 "itr_workspace.record_acknowledgement"):
         assert door in doors, f"the record step no longer writes through {door}"
-    for field in ("arn=reference", "prn=reference", "challan_number=reference", "return_file_id=reference"):
+    for field in ("arn=reference", "acknowledgement_number=reference"):
         assert field in doors, f"a record step no longer carries the SIM-NOT-FILED reference as {field.split('=')[0]}"
+    # The retired walk-throughs' doors (POST-A-476, 17-12-2026) are not reached from here at all.
+    for gone in ("tds_workspace", "record_remittance", "record_ecr_filed", "mca_workspace", "mark_filed_obligation"):
+        assert gone not in src, f"routers/filing_demo.py still reaches {gone}, the door of a retired walk-through"
     assert "honest_reference(flow, record_id)" in inspect.getsource(fd_router.record)
     preview = inspect.getsource(fd_router.preview)
     assert "gst_workspace" not in preview and "status=" not in preview, "the preview reached a status door"
@@ -264,29 +267,31 @@ def test_the_figures_are_the_records_own():
 
 def test_every_specimen_matches_its_authoritys_format():
     assert len(common.specimen_gstn_arn("27X", "042026", "seed-1")) == 15
-    assert common.specimen_tds_prn("seed-1").isdigit()
-    assert len(common.specimen_tds_prn("seed-1")) == 15
     assert len(common.specimen_itr_ack("seed-1")) == 15
-    assert len(common.specimen_epfo_trrn("seed-1")) == 15
-    assert len(common.specimen_esic_challan("seed-1")) == 19
-    srn = common.specimen_mca_srn("seed-1")
-    assert srn[0].isalpha() and srn[1:].isdigit() and len(srn) == 9
 
 
 def test_specimens_are_deterministic_and_seed_sensitive():
-    assert common.specimen_tds_prn("a") == common.specimen_tds_prn("a")
-    assert common.specimen_tds_prn("a") != common.specimen_tds_prn("b"), (
+    assert common.specimen_itr_ack("a") == common.specimen_itr_ack("a")
+    assert common.specimen_itr_ack("a") != common.specimen_itr_ack("b"), (
         "two different records demoing the same reference would look like a "
         "bug to anyone comparing screenshots"
     )
+
+
+def test_no_reference_of_a_retired_walk_through_is_left():
+    """The TDS, PF, ESI and MCA walk-throughs were retired on 17-12-2026 (POST-A-476), and the specimen numbers only they
+    showed went with them: a reference shaped like an authority's has no place where no filing is walked through."""
+    for gone in ("specimen_tds_prn", "specimen_epfo_trrn", "specimen_esic_challan", "specimen_mca_srn"):
+        assert not hasattr(common, gone), gone
 
 
 # ── The registry and the endpoints ──────────────────────────────────────────
 
 def test_every_flow_is_registered_with_a_real_permission_resource():
     from core.permissions import PERMISSIONS
-    assert set(fd.FLOWS) == {"gstr1", "gstr3b", "gstr9", "tds", "itr",
-                            "pf", "esi", "mca"}
+    # Only the returns software could file have a walk-through (docs/compliance/09); the TDS statement, the PF return,
+    # the ESI payment and the MCA forms were retired on 17-12-2026 (POST-A-476).
+    assert set(fd.FLOWS) == {"gstr1", "gstr3b", "gstr9", "itr"}
     for flow, (builder, resource) in fd.FLOWS.items():
         assert callable(builder), flow
         assert resource in PERMISSIONS, (
@@ -311,6 +316,44 @@ def test_capabilities_filters_flows_by_role(monkeypatch):
     partner = fd_router.capabilities({"role": "Partner", "firm_id": FIRM})
     assert set(partner["data"]["flows"]) == set(fd.FLOWS)
     assert partner["data"]["real_filing"] is False
+
+
+def test_the_per_person_grid_decides_who_is_offered_and_built_a_walk_through(monkeypatch):
+    """`can_user`, not the role alone: a Manager a Partner has blocked from GST is neither offered nor built a GST
+    walk-through, and one blocked from income tax is not offered the ITR one (held here since the PF and ESI
+    walk-throughs that first carried the rule were retired on 17-12-2026, POST-A-476)."""
+    from fastapi.testclient import TestClient
+    from core.auth import get_current_user
+    from main import app
+    built: list[str] = []
+    for name, resource in (("gstr1", "gst"), ("itr", "income_tax")):
+        monkeypatch.setitem(fd.FLOWS, name,
+                            (lambda *a, _n=name, **k: built.append(_n) or {"stages": [], "flow": _n}, resource))
+    monkeypatch.setattr(fd_router, "assert_client_access", lambda *a, **k: None)
+    monkeypatch.setattr("core.supabase_client.get_supabase", lambda: object())
+    monkeypatch.delenv("ENABLE_FILING_SIMULATION", raising=False)
+    client = TestClient(app)
+
+    def _as(overrides):
+        app.dependency_overrides[get_current_user] = lambda: {
+            "id": "m-1", "role": "Manager", "firm_id": FIRM, "permission_overrides": overrides}
+
+    def _preview(flow):
+        return client.post(f"/api/filing-demo/{flow}/preview", json={"client_id": CLIENT, "ref": {}}).json()
+    try:
+        _as({})
+        flows = client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        assert {"gstr1", "itr"} <= set(flows) and _preview("gstr1")["success"] is True and built == ["gstr1"]
+        _as({"gst:read": False})
+        flows = client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        assert "gstr1" not in flows and "itr" in flows
+        body = _preview("gstr1")
+        assert body["success"] is False and "do not have access" in body["error"] and built == ["gstr1"]
+        _as({"income_tax:read": False})
+        assert "itr" not in client.get("/api/filing-demo/capabilities").json()["data"]["flows"]
+        assert _preview("itr")["success"] is False and built == ["gstr1"]
+    finally:
+        app.dependency_overrides.pop(get_current_user, None)
 
 
 def test_a_stub_flow_refuses_with_its_own_words():

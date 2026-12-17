@@ -131,34 +131,39 @@ test("the firm-level GST workspaces offer the walk-through, for an approved retu
     assert.match(src, new RegExp(`filingStatus === "ca_approved" && demoFlows\\.includes\\("${flow}"\\)`), `${file} offers the demo on something other than an approved return in the ${flow} flow`);
     assert.match(src, new RegExp(`<FilingDemoWizard flow="${flow}" clientId=\\{clientId\\} refData=\\{\\{ return_id: demo\\.id \\}\\}`), `${file} does not address the walk-through by the saved return`);
     assert.match(src, new RegExp(`await ${lookup}\\(clientId, toPeriod\\(yearMonth\\), result\\.gstin\\)`), `${file} does not look the saved return up for the registration it built`);
-    assert.match(src, /File \(demo\)/, `${file} lost the control's label`);
+    assert.match(src, /Walk through the portal \(demo\)/, `${file} lost the control's label`);
   }
 });
 
-test("the TDS returns tab, the MCA tracker and the payroll statutory tab offer it too, each on its own flow and status (POST-A-003)", () => {
-  const tds = read(path.join(WEB, "components/tds/TdsWorkspace.tsx"));
-  assert.match(tds, /r\.status === "ca_approved" && demoFlows\.includes\("tds"\)/, "the TDS returns tab offers the demo on something other than an approved statement");
-  assert.match(tds, /<FilingDemoWizard flow="tds" clientId=\{clientId\} refData=\{\{ return_id: demo\.id \}\}/);
-
-  const mca = read(path.join(WEB, "app/mca/page.tsx"));
-  assert.match(mca, /demoFlows\.includes\("mca"\) && DEMO_MCA_FORMS\.includes\(f\.form_type\) && f\.client_id/, "the MCA tracker offers the demo on a form the server has no walk-through for");
-  assert.match(mca, /DEMO_MCA_FORMS = \["AOC-4", "MGT-7", "MGT-7A", "ADT-1"\]/, "the forms the walk-through covers drifted from services/filing_demo/mca.py");
-  assert.match(mca, /<FilingDemoWizard flow="mca" clientId=\{demo\.clientId\} refData=\{\{ filing_id: demo\.filingId \}\}/);
-
-  const payroll = read(path.join(WEB, "app/payroll/page.tsx"));
-  for (const flow of ["pf", "esi"]) {
-    assert.match(payroll, new RegExp(`isFiled\\(run\\) && \\w+ > 0 && demoFlows\\.includes\\("${flow}"\\)`), `the payroll tab offers the ${flow} demo on a run that is not finalised or paid`);
-  }
-  assert.match(payroll, /<FilingDemoWizard flow=\{demo\.flow\} clientId=\{demo\.clientId\} refData=\{\{ run_id: demo\.runId \}\}/);
+test("a walk-through's control says it walks through the portal, never that it files (the owner, 16-12-2026, POST-A-476)", () => {
+  // "File (demo)" read to a CA as "this will file". Every control that opens the wizard is named for what it does.
+  const offenders = SOURCES.filter((p) => /File \(demo\)/.test(read(p).replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "")));
+  assert.deepEqual(offenders.map((p) => path.relative(WEB, p)), [], "a control still says File (demo)");
+  const labelled = SOURCES.filter((p) => /<FilingDemoWizard/.test(read(p)) && /Walk through the portal \(demo\)/.test(read(p)));
+  const users = SOURCES.filter((p) => /<FilingDemoWizard/.test(read(p)));
+  assert.deepEqual(labelled.map((p) => path.relative(WEB, p)).sort(), users.map((p) => path.relative(WEB, p)).sort(),
+    "a screen opens the wizard from a control that is not named Walk through the portal (demo)");
 });
 
-test("the MCA tracker's walk-through forms are the ones the server's flow covers", () => {
-  const server = fs.readFileSync(path.join(WEB, "..", "api", "services", "filing_demo", "mca.py"), "utf8");
-  const forms = [...(/_ANNUAL_FORMS = \(([^)]*)\)/.exec(server)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  const page = read(path.join(WEB, "app/mca/page.tsx"));
-  const browser = [...(/DEMO_MCA_FORMS = \[([^\]]*)\]/.exec(page)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.ok(forms.length >= 4, "the server's list was not read");
-  assert.deepEqual(browser, forms);
+test("only a return software could file has a walk-through, and no TDS, PF, ESI or MCA screen offers one (POST-A-476)", () => {
+  // The owner retired the TDS, PF ECR, ESI and MCA walk-throughs on 16-12-2026: no software can file those, so no simulation of filing
+  // them is shown. The server's registry and every screen's flow are read, so a walk-through cannot come back on one side only.
+  const registry = fs.readFileSync(path.join(WEB, "..", "api", "services", "filing_demo", "__init__.py"), "utf8");
+  const block = /FLOWS: dict = \{([\s\S]*?)\n\}/.exec(registry)?.[1] ?? "";
+  const served = [...block.matchAll(/^\s*"([a-z0-9]+)":/gm)].map((m) => m[1]).sort();
+  assert.deepEqual(served, ["gstr1", "gstr3b", "gstr9", "itr"], "the server's walk-throughs are not the four with a route");
+  const asked = new Set<string>();
+  for (const p of SOURCES) {
+    for (const m of read(p).matchAll(/<FilingDemoWizard\s+flow="([a-z0-9]+)"/g)) asked.add(m[1]);
+  }
+  assert.ok(asked.size >= 3, "the screens' flows were not read");
+  for (const flow of asked) assert.ok(served.includes(flow), `a screen opens a walk-through the server does not have: ${flow}`);
+  for (const file of ["components/tds/TdsWorkspace.tsx", "app/tds/returns/page.tsx", "app/payroll/page.tsx",
+    "components/payroll/PayrollWorkspace.tsx", "app/mca/page.tsx", "app/clients/[id]/compliance/mca/page.tsx"]) {
+    const src = read(path.join(WEB, file));
+    assert.doesNotMatch(src, /FilingDemoWizard|fetchFilingDemoCapabilities|demoFlows/, `${file} still offers a walk-through`);
+    assert.doesNotMatch(src, /(?:PF ECR|ESI|File) \(demo\)/, `${file} still draws a walk-through button`);
+  }
 });
 
 test("the wizard cannot render a result without its SPECIMEN badge and truth lines", () => {

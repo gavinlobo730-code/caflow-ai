@@ -16,7 +16,7 @@ THE FOUR STAGES, built one at a time (`__main__.WORKS_UP_TO` keeps the live robo
   4. the year end: depreciation, the statements, the tax computation and Form 3CD.
 
 WHAT IT NEVER DOES. It sends no mail (its people have no addresses, and it calls no route that mails), spends no AI credit, deletes
-nothing, files nothing with any government (the walk-through records a simulation, marked as one), and writes only into its own
+nothing, files nothing with any government (each filing is recorded under the SIM-NOT-FILED reference, which says so on its face), and writes only into its own
 company, which it recognises by a marker on the company's notes: a client of the same name without the marker stops it.
 
 THE PARTS: `company.py` (who the company is), `world.py` (what happens to it each day), `api.py` (signing in and speaking to the

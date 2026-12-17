@@ -101,31 +101,9 @@ def specimen_gstn_arn(gstin: str, period: str, seed: str) -> str:
     return f"AA{state}{mmyy}{_digits(seed, 6)}{_check_char(seed)}"
 
 
-def specimen_tds_prn(seed: str) -> str:
-    """e-TDS Provisional Receipt Number / token: 15 digits."""
-    return _digits(seed, 15)
-
-
 def specimen_itr_ack(seed: str) -> str:
     """e-filing acknowledgement number: 15 digits."""
     return _digits(seed, 15)
-
-
-def specimen_epfo_trrn(seed: str) -> str:
-    """EPFO challan reference, the TRRN: 15 digits in the shape of the manual's own example (250113000000438; EPFO User Manual for
-    the Re-engineered ECR v3.0, read 19-11-2026). It was 10 digits until POST-A-518. The TRRN is issued when the challan is finalised,
-    after the return is approved; the return's own reference is the Return File ID, which is 12 digits in the manual's example."""
-    return _digits(seed, 15)
-
-
-def specimen_esic_challan(seed: str) -> str:
-    """ESIC online challan number: 19 digits as issued by the portal."""
-    return _digits(seed, 19)
-
-
-def specimen_mca_srn(seed: str) -> str:
-    """MCA Service Request Number: a letter then 8 digits."""
-    return f"T{_digits(seed, 8)}"
 
 
 SPECIMEN_NOTE = ("SPECIMEN — real {authority} format, but not issued by "

@@ -29,7 +29,6 @@ import { DateInput } from "@/components/ui/date-input";
 import { useDateProblems, useDateRefusal } from "@/lib/dates/useDateProblems";
 import { todayIstISO } from "@/lib/dates/format";
 import { NextDuePanel } from "@/components/compliance/NextDuePanel";
-import FilingDemoWizard, { fetchFilingDemoCapabilities } from "@/components/FilingDemoWizard";
 import { usePermissions } from "@/lib/auth/AuthContext";
 import { PRODUCT_NAME } from "../../lib/brand.ts";
 
@@ -532,15 +531,8 @@ function ReturnsTab({ clientId }: { clientId: string }) {
   const [showNew, setShowNew] = useState(false);
   const [form, setForm] = useState({ return_type: "26Q", quarter: "Q1", financial_year: "" });
 
-  // The filing walk-through (a SIMULATION that transmits and files nothing). Offered only where the SERVER says the flow exists, and only on a
-  // statement the CA has approved: a control the server would refuse is a dead control (POST-A-003).
-  const [demoFlows, setDemoFlows] = useState<string[]>([]);
-  const [demo, setDemo] = useState<{ id: string } | null>(null);
-  useEffect(() => {
-    let cancelled = false;
-    fetchFilingDemoCapabilities().then((c) => { if (!cancelled) setDemoFlows(c.enabled ? c.flows : []); });
-    return () => { cancelled = true; };
-  }, []);
+  // No filing walk-through is offered for a TDS statement: no software can file one, so the owner retired it on 16-12-2026
+  // (POST-A-476). The CA files on the portal and records it here.
 
   const [showCompute, setShowCompute] = useState(false);
   const [computeForm, setComputeForm] = useState({
@@ -759,9 +751,6 @@ function ReturnsTab({ clientId }: { clientId: string }) {
 
   return (
     <div className="space-y-4">
-      {demo && (
-        <FilingDemoWizard flow="tds" clientId={clientId} refData={{ return_id: demo.id }} onClose={() => setDemo(null)} />
-      )}
       <div className="flex justify-between items-center">
         <h3 className="font-medium">TDS Returns</h3>
         {mayCompute && (
@@ -1024,13 +1013,6 @@ function ReturnsTab({ clientId }: { clientId: string }) {
                     )}
                     {r.status === "prepared" && permissionsRead && !mayApprove && (
                       <span className="text-xs text-ps-label">Approving it needs permission to approve TDS statements, so the button is not shown to you</span>
-                    )}
-                    {/* Only on an approved statement, and only where the server says the walk-through exists — the dead-control rule. */}
-                    {r.status === "ca_approved" && demoFlows.includes("tds") && !readOnly && (
-                      <button onClick={() => setDemo({ id: r.id as string })}
-                        className="text-xs px-2 py-0.5 border border-state-attention-border rounded hover:bg-state-attention-hover text-state-attention">
-                        File (demo)
-                      </button>
                     )}
                   </td>
                 </tr>
