@@ -486,6 +486,7 @@ Fetched by Claude on **14-12-2026** (IST) from `tutorial.gst.gov.in/downloads/HS
 | File | What it is |
 |---|---|
 | `dpdp-act-2023.txt` | the Digital Personal Data Protection Act 2023 (No. 22 of 2023) as published in the Gazette on 11-08-2023, fetched by Claude on 15-12-2026 from MeitY's copy; recorded in `SHA256SUMS-2026-12-15.txt`. Read for POST-C-197 and POST-C-202: the penalties and s.8(7), under which another law's retention duty prevails. The DPDP Rules 2025 are not stored (POST-A-729) |
+| `dpdp-rules-2025-gsr-846e-2025-11-13.txt` | the Digital Personal Data Protection Rules 2025, G.S.R. 846(E) of 13-11-2025, the Gazette copy in Hindi and English, fetched by Claude on 17-12-2026 (IST) from MeitY's own site and recorded in `SHA256SUMS-2026-12-17.txt`. Rule 1(2) to (4): rules 1, 2 and 17 to 21 in force on publication, rule 4 one year after, and rules 3, 5 to 16, 22 and 23 eighteen months after (13-05-2027). Read for the no-assumption sweep (POST-A-732): it settles the ledger lines that rested on "DPDP Rule 3, 6, 7, 8, 13, 14 or 15" |
 
 ### Added to `gst-notifications/` on 15-12-2026
 

@@ -198,3 +198,11 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   substituted from 23-07-2024 gives FY 2024-25 ONE Rs 1,25,000 limit on the aggregate of gains before and after
   that date, and the calculator gave a sale of April to 22 July 2024 only Rs 1,00,000; it now applies Rs 1,25,000
   to all of FY 2024-25.
+- **17-12-2026, step 4 begun (texts fetched):** the DPDP Rules 2025 (G.S.R. 846(E) of 13-11-2025) were fetched
+  from MeitY's own site and stored. They confirm the ledger lines that rested on Rules 3, 6, 7 and 14 (notice,
+  safeguards, the 72-hour Board report, the rights request and the 90-day grievance period), correct two
+  (POST-B-271 put retention in Rule 14; POST-B-316 read "tagging" into Rules 8 and 14), and corrected the privacy
+  record itself: it said Rule 6 names MFA, need-to-know access, vulnerability assessments and incident-response
+  procedures and called that verified; the Rule names none of them. CERT-In's Directions could not be fetched
+  (its site refuses this environment) and stay on the owner's list with the 2017 cost inflation index
+  notification and the Tamil Nadu and West Bengal professional-tax texts.
