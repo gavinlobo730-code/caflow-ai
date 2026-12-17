@@ -358,7 +358,7 @@ const DRIVEN: Record<string, string[]> = {
   "components/accounting/RecurringJournals.tsx": ["#rj-start", "#rj-end"],
   "components/accounting/TrialBalanceImport.tsx": ["#tb-opening-date"],
   "components/purchases/PurchasePayments.tsx": ["#vendor-payment-date"],
-  "components/purchases/PurchaseVendors.tsx": ["#no-pe-on"],
+  "components/purchases/PurchaseVendors.tsx": ["#no-pe-on", "#pan-inoperative-from"],
   // The twelfth slice (5-11-2026): the filing prompts that record a return as filed and lock its period, the loan-claim date and a year-end adjustment.
   "app/gst/gstr1/page.tsx": ["#gstr1-filed-date"],
   "app/gst/gstr3b/page.tsx": ["#gstr3b-filed-date"],

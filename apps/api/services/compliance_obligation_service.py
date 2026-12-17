@@ -304,6 +304,52 @@ def redate_roc_obligations(firm_id: str, client_id: str, agm: date) -> list[dict
     return moved
 
 
+def _salary_paid_on_for(service_type: str, client_id: str, firm_id: Optional[str], financial_year: str) -> dict:
+    """{wage month: the day its salary was paid} for a payroll engagement's year (POST-A-466), read once per engagement and only
+    for an engagement that generates the salary deposit. Empty on any failure, and logged: the wage month's own date is then
+    generated, the earliest the law can set, and `redate_salary_deposit_obligation` moves it when the payment is recorded."""
+    s = (service_type or "").lower()
+    if _USE_MOCK or not firm_id or not ("payroll" in s or "salary" in s):
+        return {}
+    try:
+        from services.salary_paid_on import salary_paid_on_by_month
+        return salary_paid_on_by_month(firm_id, client_id, [f"{y}-{m:02d}" for (y, m) in fy_months(financial_year)])
+    except Exception:  # noqa: BLE001 - an unreadable payment day must not stop generation
+        _logger.warning("_salary_paid_on_for: could not read the salary payment days of client %s", client_id)
+        return {}
+
+
+def redate_salary_deposit_obligation(firm_id: str, client_id: str, wage_month: str, paid_on: Optional[date]) -> Optional[dict]:
+    """Move the open salary TDS deposit obligation of `wage_month` to the date the payment sets (POST-A-466), or back to the wage
+    month's own date when `paid_on` is None (the payment was taken back). The shape of `redate_roc_obligations`: a filed or
+    not-required obligation is not moved, because what was filed was filed against the date it had.
+
+    An obligation a recorded extension covers keeps the rule's date in `statutory_due_date` (migration 803), so the new rule date is
+    written THERE and the database is asked to apply the extensions again: an extension reaches only the date it extends from
+    (migration 838), so it puts back an extension that still covers the new date and drops one that does not. Returns what moved."""
+    year, mon = int(wage_month[:4]), int(wage_month[5:7])
+    start = date(year, mon, 1).isoformat()
+    rule = ce.salary_tds_deposit_due_date(year, mon, paid_on).isoformat()
+    record = next((r for r in compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
+                   if r.get("obligation_type") == "TDS_SALARY_DEPOSIT" and str(r.get("period_start") or "")[:10] == start),
+                  None)
+    if record is None or is_settled(record.get("status")):
+        return None
+    extended = bool(record.get("statutory_due_date"))
+    current_rule = str(record.get("statutory_due_date") or record.get("due_date") or "")[:10]
+    if current_rule == rule:
+        return None
+    compliance_records_repo.update(record["id"], {"statutory_due_date": rule} if extended else {"due_date": rule},
+                                   firm_id=firm_id, client_id=client_id)
+    from services import due_date_extension_service
+    try:
+        due_date_extension_service.apply("TDS_SALARY_DEPOSIT", firm_id=firm_id, client_id=client_id)
+    except Exception as exc:  # noqa: BLE001 - the rule's date is written; a missed extension is reported, never swallowed
+        capture_soft_failure(exc, operation="compliance.redate_salary_deposit.apply_extensions", firm_id=firm_id,
+                             client_id=client_id)
+    return {"id": record["id"], "obligation_type": "TDS_SALARY_DEPOSIT", "due_date": rule}
+
+
 def _tds_obligations(financial_year: str,
                      has_non_resident_vendors: bool = False) -> list[dict]:
     """The TDS statements one client owes for one FY.
@@ -517,7 +563,7 @@ def _names(service_type: str, abbreviation: str) -> bool:
     return re.search(r"\b" + re.escape(abbreviation), service_type) is not None
 
 
-def _payroll_obligations(financial_year: str) -> list[dict]:
+def _payroll_obligations(financial_year: str, salary_paid_on: Optional[dict] = None) -> list[dict]:
     """The statutory DEPOSITS one client's payroll owes for one FY.
 
     Running payroll is not a filing service, which is why this module said for
@@ -566,8 +612,14 @@ def _payroll_obligations(financial_year: str) -> list[dict]:
         pe = ce.last_day_of_month(y, m)
         lbl = f"{month_name[m]} {y}"
         for dep in ce.payroll_deposit_due_dates(y, m):
+            due = dep["due_date"]
+            if dep["label"] == "TDS on salary":
+                # The tax on salary is deducted when the salary is PAID, so a month whose salary was recorded as paid later is
+                # dated from the payment (`ce.salary_tds_deposit_due_date`, POST-A-466); `redate_salary_deposit_obligation`
+                # moves an obligation generated before the payment was recorded.
+                due = ce.salary_tds_deposit_due_date(y, m, (salary_paid_on or {}).get(f"{y}-{m:02d}"))
             out.append(_spec(_PAYROLL_OBLIGATION_TYPE[dep["label"]], "Payroll",
-                             f"{dep['label']} {lbl}", ps, pe, dep["due_date"]))
+                             f"{dep['label']} {lbl}", ps, pe, due))
     return out
 
 
@@ -1037,7 +1089,8 @@ def obligations_for_service(service_type: str, financial_year: str,
                             entity_type: Optional[str] = None,
                             client_has_tax_audit_engagement: bool = False,
                             client_has_gstin: bool = True,
-                            gst_registered_from: Optional[date] = None) -> list[dict]:
+                            gst_registered_from: Optional[date] = None,
+                            salary_paid_on: Optional[dict] = None) -> list[dict]:
     """Deterministic, pure: the statutory obligations a service engagement implies for
     one FY. Keyword-matched on service_type. Accounting and bookkeeping imply no
     filing obligations and return [].
@@ -1095,7 +1148,7 @@ def obligations_for_service(service_type: str, financial_year: str,
     if "audit" in s:
         specs += _tax_audit_obligation(financial_year)
     if "payroll" in s or "salary" in s:
-        specs += _payroll_obligations(financial_year)
+        specs += _payroll_obligations(financial_year, salary_paid_on)
     return specs
 
 
@@ -1381,7 +1434,9 @@ def generate_for_engagement(firm_id: str, engagement: dict, financial_year: str,
                                     entity_type=entity_type,
                                     client_has_tax_audit_engagement=tax_audit_engagement,
                                     client_has_gstin=gstin_recorded,
-                                    gst_registered_from=gst_registered_from(client_id, firm_id))
+                                    gst_registered_from=gst_registered_from(client_id, firm_id),
+                                    salary_paid_on=_salary_paid_on_for(engagement.get("service_type", ""), client_id,
+                                                                       firm_id, financial_year))
     specs = owed_since(specs, client_began_on(client_id, firm_id))
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=client_id)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10])
@@ -1554,7 +1609,7 @@ def generate_for_the_practice(firm_id: str, financial_year: str, actor: Optional
     practice = _the_practice_with_staff_on_its_payroll(firm_id)
     if not practice:
         return {"generated": 0, "skipped": 0, "generated_ids": []}
-    specs = _payroll_obligations(financial_year) + [
+    specs = _payroll_obligations(financial_year, _salary_paid_on_for("payroll", practice, firm_id, financial_year)) + [
         s for s in _tds_obligations(financial_year) if s["obligation_type"] == "TDS24Q"]
     existing = compliance_records_repo.find_all(firm_id=firm_id, client_id=practice)
     seen = {(r.get("obligation_type"), str(r.get("period_start"))[:10]) for r in existing if r.get("obligation_type")}

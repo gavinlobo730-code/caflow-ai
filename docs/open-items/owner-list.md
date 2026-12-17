@@ -819,7 +819,9 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** Refusing a certificate whose period runs past one financial year, and any change to the screen's sentence about the rule, which stays as it was.
 - **Ledger:** POST-A-389
 
-### S28. Section 206AA: what does a PAN that is inoperative mean for the 20% floor? (the malformed PAN was answered 7-12-2026)
+### S28. Section 206AA: what does a PAN that is inoperative mean for the 20% floor? (the malformed PAN was answered 7-12-2026; the inoperative PAN answered 18-12-2026)
+
+- **ANSWERED 18-12-2026 (IST) from the stored texts:** Rule 114AAA(3)(iii) of the 1962 Rules and rule 162(3)(c) of the Income-tax Rules 2026 deduct at the higher rate while a PAN is inoperative. The product cannot see the department's records, so the CA now records on the supplier the day the portal showed the PAN inoperative, and a bill dated from that day deducts as for no PAN and says why (POST-A-408, built). What Rule 114AAA(4) leaves to a Board date (not held) is said on the bill for a year before FY 2026-27. A well-formed PAN that belongs to somebody else stays undetectable from inside the product.
 
 - **Question:** ANSWERED IN PART 7-12-2026 (IST) from the 1961 Act's s. 206AA as stored: sub-section (6) deems a PAN that is invalid or does not belong to the deductee not furnished, so text not shaped like a PAN now takes the floor (POST-A-638), and the section deducts at the higher rate rather than asking the deductor to refuse. Left: what does the law say of a well-formed PAN that is inoperative for want of Aadhaar linking (s. 139AA(2) and its rule), for the floor?
 - **Needed:** Section 139AA of the Income-tax Act 1961 with Rule 114AAA, any CBDT circular on an inoperative PAN, and the corresponding section of the Income-tax Act 2025.
@@ -872,7 +874,9 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile:** Changing either screen. The check says plainly that an invoice may sit within a total and that it cannot tell which.
 - **Ledger:** POST-A-066 (closed); the reading decides whether `irn_scope` changes.
 
-### S34. Section 194 yearly limits: is a payee's year one person's year, keyed on the PAN, across every supplier record the client keeps for them?
+### S34. Section 194 yearly limits: is a payee's year one person's year, keyed on the PAN, across every supplier record the client keeps for them? (answered 18-12-2026)
+
+- **ANSWERED 18-12-2026 (IST) from the stored texts:** yes. s.194C(5)'s proviso measures the aggregate of the sums credited or paid to the contractor (one person) during the year, and the 2025 Act's s.393 Table row 6(i) keeps the aggregate of such sums. Every record of a client holding the same PAN is now added into one payee's year, with the tax withheld under each credited; each record keeps its own advance pool (POST-A-444, built).
 
 - **Question:** A supplier registered in two states has a record per GSTIN in the product, both with one PAN. The bill path adds up the s.194C, s.194H, s.194J (and similar) yearly totals per supplier RECORD, so each record's bills are tested against the yearly limit on their own and the tax withheld under one is not credited (s.200) under the other. Is the yearly limit tested on all sums credited or paid to the one person (the one PAN) in the year, whichever record the bill was booked under? If so, should a deduction typed on the TDS screen that names no supplier also be counted in that person's year when two records hold its PAN?
 - **Needed:** The yearly-limit provisos of sections 194C, 194H, 194J and the other s.194 sections with an aggregate limit, and the corresponding provisions of the Income-tax Act 2025, with any CBDT circular on a payee booked under more than one account.
@@ -910,13 +914,13 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Nothing is waiting on anyone here.** A CA who reads the mapping differently can still say so; it is one table in migration 804 and one function in the code.
 - **Ledger:** none open (the item that built it is closed; see checked-closed.md).
 
-### S39. Salary TDS: which month the tax counts as deducted in when salary is paid after the month ends
+### S39. Salary TDS: which month the tax counts as deducted in when salary is paid after the month ends (answered 18-12-2026 for the deposit; the statement's quarter is POST-A-745)
 
 - **Question:** Section 192(1) deducts tax at the time of payment. Where a wage month's salary is paid after that month ends, is the tax deducted in the month of payment (so Rule 30(2)'s deposit date runs from that month), or in the wage month? The product keys the salary deposit obligation, and the 24Q built from payroll, on the wage month.
 - **Needed:** Income-tax Act 1961 section 192(1) and Rule 30(2), and their 2025 Act and Rules equivalents, with any CBDT circular on salary paid after the month ends.
 - **Who can supply it:** a practising CA for the reading; Claude once the government sites are reachable (section 1) for the text.
-- **Stays unbuilt meanwhile:** Keying the salary deposit obligation on the month of payment; the closer records no false on-time deposit either way.
-- **Ledger:** POST-A-466
+- **Answer (18-12-2026, IST, from the stored texts):** section 192(1) deducts "at the time of payment" and section 392(1) of the 2025 Act says the same, so the tax is deducted in the month the salary is PAID and Rule 30(2) (rule 218(2)) dates the deposit from that month. Built: the calendar and the closer date a wage month's salary deposit from the payment recorded on its run. Left open by the text and shown to the CA rather than chosen: March salary paid after March, which (2)(a) may put on 30 April as income credited in March; the earlier date is kept and both are named where a challan falls between them. Which quarter's statement such a deduction belongs in is POST-A-745.
+- **Ledger:** POST-A-466 (closed), POST-A-745
 
 ### S40. Fixed deposits: how a bank computes the maturity amount
 
@@ -956,7 +960,9 @@ Each row: the exact question, the document or section needed, who can supply it,
 - **Stays unbuilt meanwhile (changed again on 19-11-2026, night):** the build for wage months from October 2026 (POST-A-516) is DONE and in review in the provident fund pull request, on the primary text (the e-Gazette's own copy of the ceiling notification was compared the same night and matches, so the Rs 25,000 and the 17-09-2026 date are `[P]`). **Not built whatever happens: the wage month of September 2026**, in which the ceiling changed on the 17th. No text read gives a rule for a month the ceiling changes in (the Schemes say contributions are on wages "actually drawn or payable during the month" and subject to the ceiling "notified ... from time to time"), so September stays a stated gap: the product keeps Rs 15,000 for it and says so. Also unchanged: the administrative-charge percentage and the insurance rate, because no notification under the Code is read for either (S49).
 - **Ledger:** POST-A-516, POST-A-656 (was POST-C-121)
 
-### S44. A member of 58 or more: when the pension share stops, and how deferred pension is marked
+### S44. A member of 58 or more: when the pension share stops, and how deferred pension is marked (answered in part 18-12-2026)
+
+- **ANSWERED IN PART 18-12-2026 (IST):** from the month after the 58th birthday the pension share stops unless the member's deferral is recorded on the employee (a new box), and then it stops after the month of the 60th birthday (Code s.2(82); EPS 2026 para 12(9); EPFO's revamped-ECR FAQs). STILL OPEN and named on the run itself: the share for the month that holds the birthday, which no text read settles (POST-A-726).
 
 - **READ on 19 November 2026, night: the age is in the Code, and it is 58.** Section 2(82) defines "superannuation" as the attainment of the age fixed in the employee's contract or conditions of service and adds the proviso "for the purposes of Chapter III, the age of superannuation shall be fifty-eight years"; I missed this when I first read the Code, and the line below saying the Code does not state the age is corrected. The Employees' Pension Scheme, 2026 (row D11f) ends membership of the Pension Fund "on attaining the age of superannuation" (paragraphs 2(1)(h) Explanation, 7(1) Explanation and 7(2)(a)) and lets a member defer drawing pension to sixty, the pension rising 4% for each completed year and contributions continuing at the member's option while employed (paragraph 12(9)); the 1995 text read earlier, which said "58 years" in its own words, is history. So the date is the 58th birthday by statute. Still in no text read: the wage month that contains the birthday, and the portal's flag.
 - **Read on 19 November 2026 (EPFO's FAQs on the Revamped ECR, questions 8, 11 and 14):** provident fund contribution is permissible after 58; contribution under the Employees' Pension Scheme, 1995 is not admissible beyond 58 unless the employer has specifically flagged the employee for deferred pension; the revamped return has a check that restricts the pension contribution for a member who has attained 58 and is not marked for deferred pension, accepting only the provident fund part and disallowing the pension part.

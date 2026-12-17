@@ -73,6 +73,8 @@ export type Employee = {
   // write them (PAY-12). Optional here because a row selected before this
   // shipped will not carry them and `?? true` is the column's own default.
   eps_eligible?: boolean;
+  // POST-A-521, migration 845: the member opted to defer drawing pension and continue contributions to 60 (EPS 2026 para 12(9)).
+  eps_deferred_to_60?: boolean;
   gratuity_act_covered?: boolean;
   // Fixed-term employment (POST-A-526, migration 770): gratuity on one year under the contract, not five. null / absent = never recorded.
   fixed_term_employment?: boolean | null;

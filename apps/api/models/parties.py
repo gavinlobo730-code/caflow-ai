@@ -494,6 +494,15 @@ class VendorIn(BaseModel):
     # resident", so a non-resident payee falls under s.195 instead.
     # domain/tds/residency.py is the authority.
     residential_status: Optional[str] = None
+    #: POST-A-408, migration 845: the day from which the CA found this supplier's PAN inoperative on the portal (Rule 114AAA; rule 162
+    #: of the 2026 Rules), after which its tax is deducted as for no PAN. A day that has happened; blank is not recorded.
+    pan_inoperative_from: Optional[str] = None
+
+    @field_validator("pan_inoperative_from")
+    @classmethod
+    def _pan_found_inoperative_on_a_day_that_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "pan_inoperative_from",
+                                       "The day the PAN was found inoperative cannot be after today's date in India.", a_blank_is_no_date=True)
     # CGST Act s.31(3)(f) asks whether the SUPPLIER is registered, because a
     # self-invoice is due only on a reverse-charge supply received from one who
     # is not. A GSTIN above IS the registration and answers it; this answers it
@@ -620,6 +629,14 @@ class VendorUpdateIn(BaseModel):
     # (`model_dump(exclude_none=True)`), which is why 'ordinary' exists.
     interest_threshold_class: Optional[str] = None
     residential_status: Optional[str] = None
+    #: POST-A-408: see VendorIn. Sent as null to clear it once the PAN is operative again.
+    pan_inoperative_from: Optional[str] = None
+
+    @field_validator("pan_inoperative_from")
+    @classmethod
+    def _pan_found_inoperative_on_a_day_that_has_happened(cls, v: Optional[str]) -> Optional[str]:
+        return a_day_that_has_happened(v, "pan_inoperative_from",
+                                       "The day the PAN was found inoperative cannot be after today's date in India.", a_blank_is_no_date=True)
     # CGST Act s.31(3)(f) asks whether the SUPPLIER is registered, because a
     # self-invoice is due only on a reverse-charge supply received from one who
     # is not. A GSTIN above IS the registration and answers it; this answers it

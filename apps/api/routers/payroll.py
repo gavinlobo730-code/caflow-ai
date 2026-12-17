@@ -1455,8 +1455,40 @@ def _pf_for_slip(emp: dict, pf_wages_paise: int, fy: Optional[str],
         return dict(_NO_PF), False
     elected = pf_election.applies(emp, fy_label=fy, month=month)
     return _compute_pf(pf_wages_paise, fy,
-                       eps_eligible=emp.get("eps_eligible", True),
+                       eps_eligible=emp.get("eps_eligible", True) and _pension_share_due(emp, fy, month),
                        on_actual_wages=elected, month=month), elected
+
+
+def _pension_share_due(emp: dict, fy: Optional[str], month: Optional[int]) -> bool:
+    """False only where the member is past the month of the 58th birthday with no deferral recorded, or past the 60th (POST-A-521,
+    `domain/payroll/pension_age`). An unknown wage month or date of birth decides nothing, as before."""
+    from domain.payroll import pension_age
+    from domain.payroll.statutory import wage_month_of
+    ym = wage_month_of(fy, month)
+    if ym is None:
+        return True
+    state, _ = pension_age.pension_share(emp.get("date_of_birth"), ym[0], ym[1], bool(emp.get("eps_deferred_to_60")))
+    return state != pension_age.NOT_DUE
+
+
+def _pension_age_gaps(emps: list, month: str) -> list[str]:
+    """The run's gap for each member whose 58th (or, deferring, 60th) birthday falls in the wage month ("YYYY-MM"): the month whose
+    pension share no text read settles (POST-A-521). Named with the member, so finalising takes the CA's typed reason."""
+    from domain.payroll import pension_age
+    try:
+        year, mon = int(str(month)[:4]), int(str(month)[5:7])
+    except ValueError:
+        # Not a month: a run's month is written by the run's own door as YYYY-MM, so this is a row that was never a run's month;
+        # no birthday can fall in it and nothing is named.
+        return []
+    out = []
+    for e in emps:
+        if not e.get("pf_applicable") or not e.get("eps_eligible", True):
+            continue
+        state, sentence = pension_age.pension_share(e.get("date_of_birth"), year, mon, bool(e.get("eps_deferred_to_60")))
+        if state == pension_age.BIRTHDAY_MONTH and sentence:
+            out.append(f"{e.get('name') or 'An employee'}: {sentence}")
+    return out
 
 
 def _compute_esi(gross_paise: int, fy: Optional[str] = None,
@@ -2847,6 +2879,8 @@ def _compute_and_store_slips(db, firm_id: str, client_id: str, month: str,
     statutory_gaps.extend(_contribution_rate_gap(fy))
     # A wage month a notified change of the wage ceiling falls inside (September 2026): named, never settled by a guess.
     statutory_gaps.extend(_wage_ceiling_gap(month))
+    # A member whose 58th (or, deferring, 60th) birthday falls in this wage month: the month's pension share is not settled by any text.
+    statutory_gaps.extend(_pension_age_gaps(emps, month))
     # Employees for whom NOBODY entered attendance this month. Reported with
     # the run, never silently defaulted — see _attendance_gap.
     attendance_gaps: list[str] = []
@@ -3674,7 +3708,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     month = str(run.get("month") or "")
 
     emps = (db.table("payroll_employees")
-            .select("id, name, pt_applicable, pt_state")
+            .select("id, name, pt_applicable, pt_state, pf_applicable, eps_eligible, date_of_birth, eps_deferred_to_60")
             .eq("firm_id", firm_id).eq("client_id", client_id)
             .eq("status", "active").execute().data) or []
 
@@ -3696,6 +3730,7 @@ def _release_gaps(db, firm_id: str, run: dict) -> list[str]:
     gaps.extend(_withholding_rate_gap(current_fy(on)))
     gaps.extend(_contribution_rate_gap(current_fy(on)))
     gaps.extend(_wage_ceiling_gap(month))
+    gaps.extend(_pension_age_gaps(emps, month))
     gaps.extend(identity_domain.pt_registration_gaps(
         {(e.get("pt_state") or "").strip().upper() for e in emps
          if e.get("pt_applicable") and (e.get("pt_state") or "").strip()},
@@ -4311,9 +4346,25 @@ def disburse_run(
     # strand money that has left the bank in a run the software will not admit
     # was paid.
     _log_transition(db, run["firm_id"], run, "paid", current_user.get("id"))
+    _redate_the_salary_deposit(run, payment_date)
 
     return api_response(True, {"id": run_id, "status": "paid",
                               "disbursement_journal_entry_id": journal_id})
+
+
+def _redate_the_salary_deposit(run: dict, paid_on: Optional[str]) -> None:
+    """Date the wage month's salary TDS deposit on the calendar from the day the salary was paid, or back from the wage month when
+    the payment is reversed (`paid_on` None). POST-A-466: tax on salary is deducted at payment (section 192(1); section 392(1) of the
+    2025 Act), so the deposit is due from the PAYMENT month (Rule 30(2); rule 218(2)). NEVER FAILS THE PAYMENT OR THE REVERSAL:
+    the money has moved either way, and a calendar left on the wage month's date shows the earliest date the law can set."""
+    try:
+        from services.compliance_obligation_service import redate_salary_deposit_obligation
+        redate_salary_deposit_obligation(run["firm_id"], run["client_id"], str(run["month"])[:7],
+                                         date.fromisoformat(paid_on[:10]) if paid_on else None)
+    except Exception as exc:  # noqa: BLE001 - reported with the run named, never swallowed
+        from core.observability import capture_soft_failure
+        capture_soft_failure(exc, operation="payroll.redate_salary_deposit", firm_id=run.get("firm_id"),
+                             client_id=run.get("client_id"), run_id=run.get("id"))
 
 
 #: The shortest reason the Release tab's prompt accepts, and the shortest this door accepts when one is sent.
@@ -4493,6 +4544,9 @@ def _reverse_a_claimed_run(db, firm_id: str, run_id: str, run: dict, claim: str,
     # actually reversed — finalized or paid — rather than the 'review' it has
     # just become.
     _log_transition(db, firm_id, run, "review", current_user.get("id"))
+    if run.get("status") == "paid":
+        # The payment is taken back, so the deposit goes back to the wage month's own date until the run is paid again.
+        _redate_the_salary_deposit(run, None)
 
     timeline_service.log(run["client_id"], "work", "Payroll Reversed",
         f"Payroll for {run['month']} reversed and reopened for correction"

@@ -581,6 +581,7 @@ def _compute_bill_lines_and_totals(
     owner: Optional[ItemOwner] = None,
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
+    payee_cache: Optional[dict] = None,
 ) -> dict:
     """Compute GST-split lines + vendor TDS for a purchase bill, in integer
     paise. Shared by create (_create_purchase_bill_core) and update
@@ -728,6 +729,8 @@ def _compute_bill_lines_and_totals(
         adjust_against_advances=True,
         # s.194-I is tested on each month's rent to the payee (POST-A-723): the months this bill's rent is for, or its own.
         rent_month_from=rent_month_from, rent_month_count=rent_month_count,
+        # A bulk import's one read of the supplier records holding this PAN (POST-A-444).
+        payee_cache=payee_cache,
     ) if vendor.get("tds_applicable") else vendor_tds.Withholding(section=(vendor.get("tds_section") or "").upper().strip() or None))
     # `_w.why` is why the resident figure is what it is: not persisted, the preview shows it. None on a s.195 bill, where `_w.basis`
     # carries the reason instead.
@@ -1001,6 +1004,7 @@ def _create_purchase_bill_core(data: dict, current_user: dict, bulk_cache: Optio
         db=(db if not _USE_MOCK else None),
         is_reverse_charge=is_reverse_charge,
         rent_month_from=data.get("rent_month_from"), rent_month_count=data.get("rent_month_count"),
+        payee_cache=None if bulk_cache is None else bulk_cache.setdefault("payee", {}),
         # In a bulk import the batch keeps the items it has already found, so it costs one read per distinct item.
         owner=ItemOwner(None if _USE_MOCK else db, firm_id or "", client_id,
                         None if bulk_cache is None else bulk_cache.setdefault("owned_items", {}).setdefault(client_id, set())),
@@ -1393,6 +1397,8 @@ def bulk_create_purchase_bills(
     # The items each client's catalogue has already been found to hold, shared across the loop (POST-A-246): a batch costs
     # one read per distinct item, not one per bill.
     owned_items: dict = {}
+    # The supplier records holding each PAN (POST-A-444), read once per PAN for the batch and not once per bill.
+    payee: dict = {}
 
     for i, bill_no, data in parsed:
         try:
@@ -1405,6 +1411,7 @@ def bulk_create_purchase_bills(
                     "locked_fy_cache": locked_fy_cache,
                     "period_lock_cache": period_lock_cache,
                     "owned_items": owned_items,
+                    "payee": payee,
                 }
             bill = _create_purchase_bill_core(data.model_dump(), current_user, bulk_cache=bulk_cache)
             created.append(bill)

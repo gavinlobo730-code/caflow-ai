@@ -131,6 +131,16 @@ async function openVendorDeclaration(env) {
   await page.getByLabel("No-PE declaration on file").check();
   await page.locator("#no-pe-on").waitFor({ timeout: 10000 });
 }
+/** A client's Purchases > Vendors with "Add Vendor" open and "PAN found inoperative" ticked, so the day it was found so is on the form (POST-A-408). */
+async function openVendorPanInoperative(env) {
+  const { page, stub } = env;
+  stub.route({ method: "POST", re: /api\/vendors\/$/, reply: () => ok({ id: "v-new" }) });
+  await page.goto(env.at("/purchases/?tab=vendors"), { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Add Vendor" }).first().click();
+  await page.getByLabel("Name", { exact: true }).fill("Acme Services");
+  await page.getByLabel(/PAN found inoperative on the portal/).check();
+  await page.locator("#pan-inoperative-from").waitFor({ timeout: 10000 });
+}
 /** The vendor form's card (the heading is "New Vendor"), so its Save is not mistaken for the toolbar's or the empty state's Add Vendor. */
 const vendorForm = (page) => page.locator("div.bg-white.rounded-xl.border").filter({ has: page.getByRole("heading", { name: "New Vendor" }) });
 
@@ -2808,6 +2818,11 @@ const EDITORS = [
   {
     id: "vendor-no-pe-declaration", shortForm: "15/01/2026", title: "Purchases > Vendors > Add Vendor (a non-resident supplier): the day the no-PE declaration is dated", open: openVendorDeclaration,
     fields: [{ box: (p) => p.locator("#no-pe-on"), label: "Declaration dated", key: "no_pe_declaration_on", full: "15/07/2026", iso: "2026-07-15" }],
+    save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
+  },
+  {
+    id: "vendor-pan-inoperative-from", shortForm: "15/01/2026", title: "Purchases > Vendors > Add Vendor with the PAN found inoperative: the day it was found so (TDS deducts as for no PAN from it)", open: openVendorPanInoperative,
+    fields: [{ box: (p) => p.locator("#pan-inoperative-from"), label: "Found inoperative from", key: "pan_inoperative_from", full: "15/07/2026", iso: "2026-07-15" }],
     save: (p) => vendorForm(p).getByRole("button", { name: "Add Vendor", exact: true }), write: /api\/vendors\/$/,
   },
   {

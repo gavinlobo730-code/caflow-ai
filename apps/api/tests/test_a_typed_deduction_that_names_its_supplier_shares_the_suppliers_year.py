@@ -132,7 +132,12 @@ def test_a_typed_row_with_no_supplier_counts_only_while_one_active_supplier_hold
     assert (agg.typed_count, agg.typed_base_paise, agg.typed_tds_paise) == (1, 40_000_00, 4_000_00)
     _supplier(db, SECOND)                                       # a second active supplier with the same PAN
     agg = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=PAN)
-    assert agg.typed_count == 0, "two suppliers hold the PAN: the row is given to neither"
+    # POST-A-444: the two records are one payee (one PAN), so the row is the person's and counts once in the person's year; it is
+    # still given to neither RECORD on its own (`_typed_rows_for`), which is what keeps it from being counted twice.
+    assert (agg.typed_count, agg.typed_base_paise, agg.other_records) == (1, 40_000_00, 1)
+    alone = vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=SUPPLIER, section="194J", on_date=DAY, client_id=CLIENT,
+                                        vendor_pan=PAN, _with_the_same_payee=False)
+    assert alone.typed_count == 0, "on its own record the row is given to neither holder"
 
 
 def test_an_inactive_second_holder_does_not_take_the_row_away(app_db):
@@ -421,3 +426,92 @@ def test_the_suppliers_delete_counts_its_typed_deductions():
     from services.party_erasure import _RECORD_WORDS
     assert ("tds_register", "tds_deductions", None) in _VENDOR_DEPENDENCY_TABLES   # undated: blocks on referential grounds
     assert "TDS" in _RECORD_WORDS["tds_register"]
+
+
+
+# ── POST-A-444: one payee's year across the records that hold its PAN ─────────────────────────────────────────────────
+
+def _advance(db, pid, base, *, vendor=SUPPLIER, tds=0, day=DAY, section="194J"):
+    return db.seed("purchase_payments", {"id": pid, "firm_id": FIRM, "client_id": CLIENT, "vendor_id": vendor, "payment_date": day,
+                                         "tds_base_paise": base, "tds_paise": tds, "tds_section": section, "is_reversed": False})
+
+
+def _agg(db, vid=SUPPLIER, pan=PAN):
+    from services import vendor_tds
+    return vendor_tds.aggregate_so_far(db, firm_id=FIRM, vendor_id=vid, section="194J", on_date=DAY, client_id=CLIENT, vendor_pan=pan)
+
+
+def test_the_act_measures_the_limit_on_the_sums_paid_to_one_person():
+    from pathlib import Path
+    src = Path(__file__).resolve().parents[3] / "docs" / "compliance" / "sources" / "income-tax"
+    act61 = " ".join((src / "ita-1961-pages-0701-0800.txt").read_text(encoding="utf-8").split())
+    assert ("Provided that where the aggregate of the amounts of such sums credited or paid or likely to be credited or paid during the "
+            "financial year exceeds one lakh rupees") in act61
+    act25 = " ".join((src / "income-tax-act-2025.txt").read_text(encoding="utf-8").split())
+    assert "(b) ₹ 100000 in case of aggregate of such sums." in act25
+
+
+def test_a_supplier_registered_in_two_states_is_one_years_threshold_and_one_credit():
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    _supplier(db)
+    _supplier(db, SECOND)
+    _bill(db, "B1", 20_000_00, tds=0)
+    _bill(db, "B2", 25_000_00, vendor=SECOND, tds=2_500_00)
+    a, b = _agg(db), _agg(db, SECOND)
+    assert (a.base_paise, a.tds_paise, a.other_records) == (45_000_00, 2_500_00, 1)
+    assert (b.base_paise, b.tds_paise) == (45_000_00, 2_500_00), "either record's bill is judged on the person's whole year"
+
+
+def test_another_pan_and_a_non_resident_record_are_not_added():
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    _supplier(db)
+    _supplier(db, SECOND, residential_status="non_resident")     # withheld under s.195, never in this year
+    _supplier(db, OTHER, pan="AAACB5678B")
+    _bill(db, "B1", 20_000_00)
+    _bill(db, "B2", 25_000_00, vendor=SECOND)
+    _bill(db, "B3", 30_000_00, vendor=OTHER)
+    a = _agg(db)
+    assert (a.base_paise, a.other_records) == (20_000_00, 0)
+
+
+def test_the_advance_pool_stays_the_records_own():
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    _supplier(db)
+    _supplier(db, SECOND)
+    _advance(db, "P1", 50_000_00, vendor=SECOND)
+    a, b = _agg(db), _agg(db, SECOND)
+    assert a.base_paise == 50_000_00 and b.base_paise == 50_000_00, "the advance is in the person's year"
+    assert a.unadjusted_advance_paise == 0 and b.unadjusted_advance_paise == 50_000_00, "but only its own record can absorb it"
+
+
+def test_an_inactive_record_still_counts_toward_the_persons_year():
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    _supplier(db)
+    _supplier(db, SECOND, is_active=False)
+    _bill(db, "B2", 25_000_00, vendor=SECOND)
+    assert _agg(db).base_paise == 25_000_00
+
+
+def test_a_record_with_no_usable_pan_is_nobody_elses():
+    from tests.e2e_harness import FakeDB
+    db = FakeDB()
+    _supplier(db, pan=None)
+    _supplier(db, SECOND, pan=None)
+    _bill(db, "B2", 25_000_00, vendor=SECOND)
+    assert (_agg(db, pan=None).base_paise, _agg(db, pan=None).other_records) == (0, 0)
+
+
+def test_the_bill_says_the_year_is_the_persons():
+    from tests.e2e_harness import FakeDB
+    from services import vendor_tds
+    db = FakeDB()
+    _supplier(db)
+    _supplier(db, SECOND)
+    _bill(db, "B2", _threshold(), vendor=SECOND)
+    w = vendor_tds.resolve_resident_tds(db.rows("vendors")[0], "194J", 50_000_00, DAY, FIRM, db, client_id=CLIENT)
+    assert w.fy_prior_paise == _threshold()
+    assert "2 supplier records holding PAN" in w.why

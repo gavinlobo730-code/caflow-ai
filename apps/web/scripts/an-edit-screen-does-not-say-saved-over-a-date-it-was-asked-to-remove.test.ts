@@ -96,7 +96,9 @@ const FORMS: Form[] = [
   {
     name: "the supplier form's no-PE declaration date", file: "components/purchases/PurchaseVendors.tsx", what: "The no-PE declaration date",
     onFile: "editingVendor.no_pe_declaration_on", box: "noPeDeclarationOn", derived: "noPeCleared", latch: "noPeRefusal", dates: "noPeDates", key: "noPe",
-    latched: "noPeDates.first ?? noPeCleared", drawn: /noPeRefusal\.shown/, asks: /if \(noPeDates\.first \?\? noPeCleared\) \{\s*noPeRefusal\.refuse\(\);\s*return;\s*\}/,
+    // The form's one latch speaks for its second date box too since POST-A-408 (the day a PAN was found inoperative).
+    latched: "noPeDates.first ?? noPeCleared ?? panProblem", drawn: /noPeRefusal\.shown/,
+    asks: /if \(noPeDates\.first \?\? noPeCleared \?\? panProblem\) \{\s*noPeRefusal\.refuse\(\);\s*return;\s*\}/,
   },
   {
     name: "the bank account form's opening-balance date", file: "components/banking/AccountsPanel.tsx", what: "The opening balance date",

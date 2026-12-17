@@ -183,6 +183,15 @@ def tax_audit_due_dates(
     })
 
 
+#: Said beside every payroll deposit calendar (POST-A-466): the TDS on salary date it shows is the one for salary paid within its
+#: month, because the calendar is for a period and knows no payment. Section 192(1) (section 392(1) of the 2025 Act) deducts at the
+#: time of payment and Rule 30(2) (rule 218(2)) dates the deposit from the month of deduction.
+SALARY_PAID_LATER = ("The TDS on salary date is for salary paid within the month it is for. Tax on salary is deducted when the "
+                     "salary is paid, so where a month's salary is paid later its deposit is due by the seventh of the month after "
+                     "the payment, or by 30 April for a payment made in March. A client's compliance calendar moves the date when "
+                     "the run is recorded as paid.")
+
+
 @router.get("/payroll-deposit-due-dates/fy")
 def payroll_deposit_due_dates_for_fy(
     financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
@@ -232,7 +241,8 @@ def payroll_deposit_due_dates_for_fy(
             "Professional tax is not in this calendar. Its due date is fixed by "
             "each state and there is no single rule, so a date shown here would "
             "be wrong for most clients. Check the state's own due date for any "
-            "employee whose state levies PT."
+            "employee whose state levies PT.",
+            SALARY_PAID_LATER,
         ],
     })
 
@@ -311,7 +321,8 @@ def payroll_deposit_due_dates(
             "Professional tax is not in this list. Its due date is fixed by "
             "each state and there is no single rule, so a date shown here "
             "would be wrong for most clients. Check the state's own due date "
-            "for any employee whose state levies PT."
+            "for any employee whose state levies PT.",
+            SALARY_PAID_LATER,
         ],
     })
 

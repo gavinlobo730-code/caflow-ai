@@ -70,6 +70,8 @@ interface VendorRow {
   form_10f_on_file: boolean | null;
   no_pe_declaration_on_file: boolean | null;
   no_pe_declaration_on: string | null;
+  /** POST-A-408, migration 845: the day the CA found this supplier's PAN inoperative on the portal; null: not recorded. */
+  pan_inoperative_from?: string | null;
   no_pe_declaration_ref: string | null;
   // POST-A-407: the member whose save put the declaration on file (an internal id; the NAME is read on the server, see `declarant`).
   no_pe_declaration_by?: string | null;
@@ -183,6 +185,10 @@ export default function Vendors({ clientId }: { clientId: string }) {
   // a wrong nil on the deductor, so a ticked box with no date behind it is a
   // claim with no evidence — the register reports it as a gap.
   const [noPeDeclarationOn, setNoPeDeclarationOn] = useState("");
+  // POST-A-408: an inoperative PAN deducts as no PAN (Rule 114AAA; rule 162 of the 2026 Rules), from the day the CA found it so.
+  const [panInoperative, setPanInoperative] = useState(false);
+  const [panInoperativeFrom, setPanInoperativeFrom] = useState("");
+  const panDates = useDateProblems();
   // Optional, and a blank date is saved as "no date behind the declaration", which the register reports as a gap: text that is not a date
   // read as blank, so a declaration dated by hand was saved as undated with nothing said (frontend_ux-19). The box is only on the form while
   // the declaration is ticked, and a hidden box takes its problem with it.
@@ -195,7 +201,11 @@ export default function Vendors({ clientId }: { clientId: string }) {
     ? removedDateProblem("The no-PE declaration date", editingVendor.no_pe_declaration_on, noPeDeclarationOn, "untick the declaration if there is none")
     : null;
   // The sentence about the box is derived from it and said beside Save once a save has been tried, and goes the moment the date is right.
-  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared);
+  // The form's ONE date latch speaks for both of its date boxes: the declaration's and, where it is ticked, the day the PAN was found
+  // inoperative (POST-A-408).
+  const panProblem = panInoperative
+    ? (panDates.first ?? (panInoperativeFrom ? null : "Found inoperative from: enter the day from the portal's check, or untick it.")) : null;
+  const noPeRefusal = useDateRefusal(noPeDates.first ?? noPeCleared ?? panProblem);
   const clearNoPeRefusal = noPeRefusal.clear;
   const [noPeDeclarationRef, setNoPeDeclarationRef] = useState("");
   const [treatyRate, setTreatyRate] = useState("");
@@ -395,6 +405,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
     setForm10fOnFile(!!v.form_10f_on_file);
     setNoPeDeclaration(!!v.no_pe_declaration_on_file);
     setNoPeDeclarationOn(v.no_pe_declaration_on ?? "");
+    setPanInoperative(!!v.pan_inoperative_from);
+    setPanInoperativeFrom(v.pan_inoperative_from ?? "");
     setNoPeDeclarationRef(v.no_pe_declaration_ref ?? "");
     setTreatyRate(v.treaty_rate_bps != null ? String(v.treaty_rate_bps / 100) : "");
     setMsg(null);
@@ -439,7 +451,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setFormError("Treaty rate must be a percentage, e.g. 10 or 7.5.");
       return;
     }
-    if (noPeDates.first ?? noPeCleared) { noPeRefusal.refuse(); return; }
+    if (noPeDates.first ?? noPeCleared ?? panProblem) { noPeRefusal.refuse(); return; }
     // POST-A-399. A tax identifier on file is corrected and not removed: every return not yet filed reads it for the documents already issued to this
     // supplier. The server refuses the same edit in the same words; this says it beside the button before anything is sent.
     if (editingVendor) {
@@ -506,6 +518,8 @@ export default function Vendors({ clientId }: { clientId: string }) {
           nonResident ? edited(payeeClass, was?.non_resident_payee_class) : undefined,
         trc_on_file: residentialStatus === "non_resident" ? trcOnFile : false,
         form_10f_on_file: residentialStatus === "non_resident" ? form10fOnFile : false,
+        // Sent as null when unticked on a supplier that had one, so a PAN that is operative again stops deducting as none.
+        pan_inoperative_from: panInoperative ? panInoperativeFrom || undefined : (editingVendor?.pan_inoperative_from ? null : undefined),
         no_pe_declaration_on_file: residentialStatus === "non_resident" ? noPeDeclaration : false,
         no_pe_declaration_on:
           residentialStatus === "non_resident" && noPeDeclaration ? noPeDeclarationOn || undefined : undefined,
@@ -558,6 +572,7 @@ export default function Vendors({ clientId }: { clientId: string }) {
       setGstRegistrationStatus("");
       setNatureOfIncome(""); setPayeeClass(""); setTrcOnFile(false); setForm10fOnFile(false);
       setNoPeDeclaration(false); setTreatyRate("");
+      setPanInoperative(false); setPanInoperativeFrom("");
       setNoPeDeclarationOn(""); setNoPeDeclarationRef("");
       load();
     } catch (e) {
@@ -977,6 +992,32 @@ export default function Vendors({ clientId }: { clientId: string }) {
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">PAN</label>
               <input aria-label="PAN" value={pan} onChange={(e) => setPan(e.target.value.toUpperCase())} placeholder="ABCDE1234F" maxLength={10} className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand font-mono" />
+            </div>
+            <div className="col-span-2 max-sm:col-span-1">
+              <label className="flex items-start gap-1.5 text-xs text-ps-label">
+                <input type="checkbox" checked={panInoperative} onChange={(e) => setPanInoperative(e.target.checked)} className="rounded mt-0.5" />
+                <span>
+                  PAN found inoperative on the portal (not linked with Aadhaar)
+                  <span className="block text-2xs text-ps-hint">
+                    TDS is then deducted at the higher rate, as for no PAN (Rule 114AAA; rule 162 of the 2026 Rules), on documents
+                    dated from the day below. Untick it once the PAN is operative again.
+                  </span>
+                </span>
+              </label>
+              {panInoperative && (
+                <div className="mt-2 max-w-xs">
+                  <label htmlFor="pan-inoperative-from" className="block text-xs font-medium text-ps-label mb-1">Found inoperative from</label>
+                  <DateInput
+                    key={`pan-${editingVendor?.id ?? "new"}-${editOpened}`}
+                    id="pan-inoperative-from"
+                    value={panInoperativeFrom}
+                    notAfter={todayIstISO()}
+                    onChange={setPanInoperativeFrom}
+                    onStateChange={panDates.watch("pan", "Found inoperative from", { afterMax: true })}
+                    className="w-full px-3 py-1.5 text-sm border border-ps-border rounded-lg focus:outline-none focus:ring-2 focus:ring-brand"
+                  />
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs font-medium text-ps-label mb-1">Email</label>

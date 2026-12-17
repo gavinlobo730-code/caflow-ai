@@ -99,6 +99,9 @@ class Aggregate:
     typed_count: int = 0
     typed_base_paise: int = 0
     typed_tds_paise: int = 0
+    #: How many OTHER records of this client holding the same PAN were added in (POST-A-444): already inside every figure above, kept
+    #: so the bill's sentence can say the year is the person's across their registrations.
+    other_records: int = 0
 
 
 def aggregate_so_far(
@@ -109,8 +112,19 @@ def aggregate_so_far(
     client_id: Optional[str] = None,
     vendor_pan: Optional[str] = None,
     exclude_deduction_id: Optional[str] = None,
+    _with_the_same_payee: bool = True,
+    payee_cache: Optional[dict] = None,
 ) -> Aggregate:
     """The year's aggregate credited or paid to this vendor under this section.
+
+    ONE PAYEE IS ONE YEAR, WHICHEVER OF ITS RECORDS A DOCUMENT NAMES (POST-A-444). s.194C(5)'s proviso measures "the aggregate of the
+    amounts of such sums credited or paid ... during the financial year" to the contractor, one person, and the Income-tax Act 2025's
+    s.393(1) Table Sl. No. 6(i) keeps the "aggregate of such sums" (both stored). A supplier registered in two states has a record per
+    GSTIN and one PAN, so the other records of this client holding the same PAN are added in (`_same_payee`): their bills, advances and
+    typed rows count toward the threshold, and the tax withheld under them is credited (s.200). The ADVANCE POOL stays the record's own,
+    because an advance paid against one registration's supplies is not shown to be absorbed by another's bill, and a deduction typed
+    with no supplier named counts once for the person (`_typed_for_the_payee`). A record recorded as non-resident is withheld under s.195
+    and is never one of them.
 
     TWO SOURCES, BECAUSE THE STATUTE HAS TWO EVENTS. Bills carry the credit
     side; `purchase_payments.tds_base_paise` carries the advance side — the
@@ -254,7 +268,7 @@ def aggregate_so_far(
     # year with nothing saying so.
     orphaned = max(0, advance_absorbed - advance_charged)
 
-    return Aggregate(
+    own = Aggregate(
         base_paise=base + orphaned,
         tds_paise=withheld,
         unadjusted_advance_paise=max(0, advance_charged - advance_absorbed),
@@ -263,6 +277,88 @@ def aggregate_so_far(
         typed_base_paise=typed_base,
         typed_tds_paise=typed_tds,
     )
+    if not _with_the_same_payee:
+        return own
+    others, typed_rows_have_a_record = _same_payee(db, firm_id=firm_id, client_id=client_id, vendor_id=vendor_id, vendor_pan=vendor_pan,
+                                                   cache=payee_cache)
+    if not others:
+        return own
+    # The other records' own years (each with its own advance pool and orphan rule), and the typed rows that name no supplier but carry
+    # the PAN, which `_typed_rows_for` gives to no record once two hold the PAN and which are the person's all the same.
+    parts = [aggregate_so_far(db, firm_id=firm_id, vendor_id=v, section=section, on_date=on_date, exclude_bill_id=exclude_bill_id,
+                              exclude_payment_id=exclude_payment_id, window=window, client_id=client_id, vendor_pan=vendor_pan,
+                              exclude_deduction_id=exclude_deduction_id, _with_the_same_payee=False) for v in others]
+    # Where one active resident record holds the PAN, `_typed_rows_for` has already given it the rows that name no supplier, and they are
+    # inside that record's part: adding them again would count them twice.
+    loose_count, loose_base, loose_tds, loose_in_window = (0, 0, 0, 0) if typed_rows_have_a_record else _typed_in_year(
+        _typed_for_the_payee(db, firm_id=firm_id, client_id=client_id, vendor_pan=vendor_pan, fy_start=fy_start, fy_end=fy_end,
+                             exclude_deduction_id=exclude_deduction_id),
+        section, label, _inside)
+    return Aggregate(
+        base_paise=own.base_paise + sum(p.base_paise for p in parts) + loose_base,
+        tds_paise=own.tds_paise + sum(p.tds_paise for p in parts) + loose_tds,
+        unadjusted_advance_paise=own.unadjusted_advance_paise,
+        base_in_window_paise=own.base_in_window_paise + sum(p.base_in_window_paise for p in parts) + loose_in_window,
+        typed_count=own.typed_count + sum(p.typed_count for p in parts) + loose_count,
+        typed_base_paise=own.typed_base_paise + sum(p.typed_base_paise for p in parts) + loose_base,
+        typed_tds_paise=own.typed_tds_paise + sum(p.typed_tds_paise for p in parts) + loose_tds,
+        other_records=len(others),
+    )
+
+
+def _same_payee(db, *, firm_id: str, client_id: Optional[str], vendor_id: str, vendor_pan: Optional[str],
+                cache: Optional[dict] = None) -> tuple[list, bool]:
+    """(the ids of this client's OTHER supplier records holding the same usable PAN and not recorded as non-resident, whether a single
+    record already takes the typed rows that name no supplier) (POST-A-444).
+
+    One person has one PAN (s.139A(7) bars a second), so two records with one PAN are one payee; a record with no usable PAN is nobody
+    else's, and an inactive record still counts, because a bill it carried this year was still paid to the person. A record itself
+    recorded as non-resident is withheld under s.195 and groups with nothing. Read only where a client and a PAN are known, so a call
+    with neither reads nothing more than before. The second answer is `sole_holder`'s over all the holders, the rule `_typed_rows_for`
+    gives such rows by."""
+    if db is None or not client_id:
+        return [], False
+    from core.db_paging import fetch_all
+    from domain.tds import manual_register
+    pan = manual_register.usable_pan_key(vendor_pan)
+    if not pan:
+        return [], False
+    # A bulk import passes its own `cache`, so a batch of bills to one supplier reads the holders once and not once per bill.
+    key = (firm_id, client_id, pan)
+    holders = cache.get(key) if cache is not None else None
+    if holders is None:
+        holders = fetch_all(lambda: (db.table("vendors").select("id, is_active, residential_status")
+                                     .eq("firm_id", firm_id).eq("client_id", client_id).eq("pan", pan)),
+                            label="vendor_tds.same_payee")
+        if cache is not None:
+            cache[key] = holders
+    me = next((h for h in holders if str(h.get("id")) == str(vendor_id)), None)
+    if me is not None and me.get("residential_status") == "non_resident":
+        return [], False
+    others = [str(h["id"]) for h in holders
+              if str(h.get("id")) != str(vendor_id) and h.get("residential_status") != "non_resident"]
+    return others, sole_holder(holders) is not None
+
+
+def _typed_for_the_payee(db, *, firm_id: str, client_id: Optional[str], vendor_pan: Optional[str], fy_start: str, fy_end: str,
+                         exclude_deduction_id: Optional[str]) -> list:
+    """The typed rows of the year that name NO supplier and carry this payee's PAN: the person's, counted once for the person where two or
+    more of its records hold the PAN (and given to no single record by `_typed_rows_for`)."""
+    if db is None or not client_id:
+        return []
+    from core.db_paging import fetch_all
+    from domain.tds import manual_register
+    pan = manual_register.usable_pan_key(vendor_pan)
+    if not pan:
+        return []
+    rows = fetch_all(lambda: (db.table("tds_deductions")
+                              .select("id, section, transaction_date, payment_amount_paise, tds_paise, vendor_id, deductee_pan, "
+                                      "purchase_bill_id, purchase_payment_id")
+                              .eq("firm_id", firm_id).eq("client_id", client_id)
+                              .gte("transaction_date", fy_start).lte("transaction_date", fy_end)),
+                     label="vendor_tds.typed_rows_for_the_payee")
+    return [r for r in rows if not r.get("vendor_id") and not manual_register.written_by_a_document(r)
+            and str(r.get("id")) != str(exclude_deduction_id) and manual_register.usable_pan_key(r.get("deductee_pan")) == pan]
 
 
 def _typed_in_year(rows: list, section: str, label: str, inside) -> tuple[int, int, int, int]:
@@ -577,6 +673,53 @@ def certificates_for(db, *, firm_id: str, client_id: Optional[str],
         return []
 
 
+def pan_inoperative_on(vendor: dict, on_date) -> bool:
+    """Whether the CA has recorded this supplier's PAN as inoperative on or before `on_date` (POST-A-408, migration 845). A date not
+    recorded is never "inoperative"; one recorded after the document's date does not reach back to it."""
+    raw = vendor.get("pan_inoperative_from")
+    if not raw:
+        return False
+    return str(raw)[:10] <= str(on_date or "")[:10]
+
+
+def inoperative_pan_date_note(fy: Optional[str]) -> str:
+    """What the stored texts leave open about WHEN the higher rate starts. The 1961 Rules' Rule 114AAA(4) gives it effect from a date
+    the Board specifies, which is not held here; the 2026 Rules' rule 162(3) runs from the rule's own commencement."""
+    if fy and fy >= "2026-27":
+        return "From FY 2026-27 rule 162(3) of the 2026 Rules applies from that rule's commencement."
+    return ("Rule 114AAA(4) gives this effect from a date the Board specifies, which is not held here: check that the higher rate "
+            "applies on this document's date.")
+
+
+def _payee_pan(vendor: dict, on_date) -> tuple[bool, bool]:
+    """(whether the payee has a PAN for TDS, whether it is recorded as inoperative on `on_date`).
+
+    AN INOPERATIVE PAN IS NO PAN FOR TDS (POST-A-408): Rule 114AAA(3)(iii) of the 1962 Rules and rule 162(3)(c) of the Income-tax
+    Rules 2026 deduct at the higher rate of s.206AA / s.397(2) while the PAN is inoperative. The product cannot see the department's
+    records, so it is what the CA recorded (`vendors.pan_inoperative_from`, migration 845), from the day recorded."""
+    from domain.tds.tds_computer import has_pan
+    holds = has_pan(vendor.get("pan"))
+    inoperative = holds and pan_inoperative_on(vendor, on_date)
+    return holds and not inoperative, inoperative
+
+
+def _no_pan_sentence(vendor: dict, inoperative: bool, event_fy: str) -> str:
+    """Why a withholding is floored at 20%: the PAN recorded as inoperative, or no PAN on file."""
+    if not inoperative:
+        return " Floored at 20% — no PAN on file (§206AA)."
+    return (" Floored at 20%: the PAN is recorded as inoperative from " + str(vendor.get("pan_inoperative_from"))[:10]
+            + ", and an inoperative PAN deducts at the higher rate (Rule 114AAA(3)(iii); rule 162(3)(c) of the 2026 Rules). "
+            + inoperative_pan_date_note(event_fy))
+
+
+def _other_records_sentence(agg: "Aggregate", vendor: dict) -> str:
+    """POST-A-444: the year is the person's, across every record of this client holding the same PAN, and the bill says so."""
+    if not agg.other_records:
+        return ""
+    return (f" The year counts this payee's {agg.other_records + 1} supplier records holding PAN "
+            f"{vendor.get('pan') or ''} together, because the limit is on the sums paid to one person (s.194C(5) and its siblings).")
+
+
 def resolve_resident_tds(
     vendor: dict, tds_section: Optional[str], taxable_paise: int, on_date: str,
     firm_id: str, db, exclude_bill_id: Optional[str] = None, *,
@@ -587,6 +730,7 @@ def resolve_resident_tds(
     exclude_deduction_id: Optional[str] = None,
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
+    payee_cache: Optional[dict] = None,
 ) -> ResidentWithholding:
     """TDS on a sum credited or paid to a RESIDENT payee — the §194 series.
 
@@ -607,11 +751,11 @@ def resolve_resident_tds(
             status_code=422,
             detail="Vendor is marked TDS-applicable but has no TDS section set.",
         )
-    from domain.tds.tds_computer import TDSComputer, is_company_pan, has_pan
+    from domain.tds.tds_computer import TDSComputer, is_company_pan
     from domain.tds.residency import deduction_section_refusal
     from domain.tds import lower_deduction
 
-    payee_has_pan = has_pan(vendor.get("pan"))
+    payee_has_pan, pan_inoperative = _payee_pan(vendor, on_date)
     # IT Act §197 — read BEFORE the aggregate, because the certificate's
     # validity period is the window the aggregate has to measure against. Asked
     # of the YEAR rather than of this document's date: the charge is on the
@@ -634,7 +778,7 @@ def resolve_resident_tds(
         exclude_payment_id=exclude_payment_id, window=window,
         # The deductions typed on the TDS screen for this supplier count in its year too (POST-A-078); the client and the PAN are what a
         # typed row naming no supplier is matched by, and the row being corrected is left out of its own year.
-        client_id=(client_id or vendor.get("client_id")), vendor_pan=vendor.get("pan"),
+        client_id=(client_id or vendor.get("client_id")), vendor_pan=vendor.get("pan"), payee_cache=payee_cache,
         exclude_deduction_id=exclude_deduction_id,
     )
     fy_prior = agg.base_paise
@@ -738,6 +882,7 @@ def resolve_resident_tds(
                f"already withheld on {earlier} (§200).")
     else:
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}."
+    why += _other_records_sentence(agg, vendor)
     if _tds.applies and _tds.threshold_class:
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
                 f"the supplier is recorded under "
@@ -764,7 +909,7 @@ def resolve_resident_tds(
     elif position.refusal:
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
-        why += " Floored at 20% — no PAN on file (§206AA)."
+        why += _no_pan_sentence(vendor, pan_inoperative, event_fy)
     why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies))
     # THE RATE THAT GOES ON THE 26Q ROW. Form 26Q's annexure has ONE rate
     # column, so where the certificate covers the whole charge base it is the
@@ -1042,6 +1187,7 @@ def resolve_withholding(
     client_id: Optional[str] = None,
     rent_month_from: Optional[str] = None,
     rent_month_count: Optional[int] = None,
+    payee_cache: Optional[dict] = None,
 ) -> Withholding:
     """Which section charges, and how much — the whole dispatch in one place.
 
@@ -1109,7 +1255,7 @@ def resolve_withholding(
         exclude_bill_id, exclude_payment_id=exclude_payment_id,
         adjust_against_advances=adjust_against_advances,
         event_noun=event_noun, client_id=client_id,
-        rent_month_from=rent_month_from, rent_month_count=rent_month_count,
+        rent_month_from=rent_month_from, rent_month_count=rent_month_count, payee_cache=payee_cache,
     )
     return Withholding(
         tds_paise=out.tds_paise,
