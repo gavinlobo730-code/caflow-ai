@@ -69,8 +69,8 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
                   <th className="px-3 py-2 text-right font-semibold">Days</th>
                   <th className="px-3 py-2 text-left font-semibold">Reversed in</th>
                   <th className="px-3 py-2 text-right font-semibold">Credit reversed</th>
-                  <th className="px-3 py-2 text-right font-semibold">Interest (from availing)</th>
-                  <th className="px-3 py-2 text-right font-semibold">Interest (from the 180th day)</th>
+                  <th className="px-3 py-2 text-right font-semibold">Interest (from the invoice date)</th>
+                  <th className="px-3 py-2 text-right font-semibold">Interest (from the reversal return&apos;s due date)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ps-border">
@@ -82,8 +82,10 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
                     <td className="px-3 py-2 text-right">{b.days_outstanding}</td>
                     <td className="px-3 py-2">{gstPeriodLabel(b.reverse_in_period)}</td>
                     <td className="px-3 py-2 text-right font-mono">{formatPaise(b.reversal.total_paise)}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.interest.from_availment.interest_paise)}</td>
-                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.interest.from_expiry.interest_paise)}</td>
+                    <td className="px-3 py-2 text-right font-mono">{formatPaise(b.interest.from_invoice_date.interest_paise ?? 0)}</td>
+                    <td className="px-3 py-2 text-right font-mono" title={b.interest.from_reversal_due_date.interest_paise === null ? b.interest.from_reversal_due_date.basis : undefined}>
+                      {b.interest.from_reversal_due_date.interest_paise === null ? "Not worked out" : formatPaise(b.interest.from_reversal_due_date.interest_paise)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -91,13 +93,18 @@ export default function Rule37Report({ clientId }: { clientId: string }) {
                 <tr>
                   <td className="px-3 py-2" colSpan={5}>{report.bill_count} bill{report.bill_count === 1 ? "" : "s"}</td>
                   <td className="px-3 py-2 text-right font-mono">{formatPaise(report.totals.total_paise)}</td>
-                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.interest_totals.from_availment_paise)}</td>
-                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.interest_totals.from_expiry_paise)}</td>
+                  <td className="px-3 py-2 text-right font-mono">{formatPaise(report.interest_totals.from_invoice_date_paise)}</td>
+                  <td className="px-3 py-2 text-right font-mono">
+                    {report.interest_totals.from_reversal_due_date_paise === null ? "—" : formatPaise(report.interest_totals.from_reversal_due_date_paise)}
+                  </td>
                 </tr>
               </tfoot>
             </table>
           </div>
           {(report.interest_caveats ?? []).map((c, i) => <p key={i} className="text-2xs text-ps-label">{c}</p>)}
+          {bills.some((b) => b.interest.from_reversal_due_date.interest_paise === null) && (
+            <p className="text-2xs text-ps-label">{bills.find((b) => b.interest.from_reversal_due_date.interest_paise === null)?.interest.from_reversal_due_date.basis}</p>
+          )}
           <p className="text-2xs text-ps-hint">
             A CA reviews this before any return carries it. It reports and posts nothing; the reversal is made in the return
             for the month shown.

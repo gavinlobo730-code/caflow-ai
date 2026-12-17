@@ -1113,9 +1113,10 @@ export default function GSTR3BPage() {
             // not over every overdue bill: the earlier ones belong to a return
             // already filed and their interest is that return's problem.
             const dueInterest = due.reduce((t, b) => ({
-              availment: t.availment + b.interest.from_availment.interest_paise,
-              expiry: t.expiry + b.interest.from_expiry.interest_paise,
-            }), { availment: 0, expiry: 0 });
+              invoice: t.invoice + (b.interest.from_invoice_date.interest_paise ?? 0),
+              reversal: t.reversal === null || b.interest.from_reversal_due_date.interest_paise === null
+                ? null : t.reversal + b.interest.from_reversal_due_date.interest_paise,
+            }), { invoice: 0, reversal: 0 as number | null });
 
             if (due.length === 0 && overdueEarlier.length === 0) {
               return (
@@ -1177,12 +1178,12 @@ export default function GSTR3BPage() {
                       </p>
                       <div className="grid grid-cols-2 gap-2">
                         <div className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
-                          <p className="text-3xs text-state-attention">From the date the credit was availed</p>
-                          <p className="font-mono text-sm text-state-attention">{r(dueInterest.availment)}</p>
+                          <p className="text-3xs text-state-attention">From the invoice date, as officers have charged it</p>
+                          <p className="font-mono text-sm text-state-attention">{r(dueInterest.invoice)}</p>
                         </div>
                         <div className="rounded-lg bg-white/70 border border-state-attention-border px-3 py-2">
-                          <p className="text-3xs text-state-attention">From the day the 180 days expired</p>
-                          <p className="font-mono text-sm text-state-attention">{r(dueInterest.expiry)}</p>
+                          <p className="text-3xs text-state-attention">From the day after this return&apos;s due date</p>
+                          <p className="font-mono text-sm text-state-attention">{dueInterest.reversal === null ? "Not worked out" : r(dueInterest.reversal)}</p>
                         </div>
                       </div>
                       {/* A CAVEAT IS NOT A GAP. These sat in amber-700 —

@@ -1154,13 +1154,13 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   an absent unit cites Rule 46(h), a wrong one names the code it probably
   meant (`closest_code` is a suggestion and never a substitution, matched on
   the LABEL rather than by edit distance, which would pair `TON` with `TUB`),
-  and a mixture names both units and says the quantity below is their sum.
-  **THE FILED FIGURE IS NOT CHANGED.** Whether Table 12 may carry two rows for
-  one HSN under different UQCs could not be checked — every `.gov.in` is
-  refused at this environment's proxy — so the mixed case is REPORTED and the
-  aggregation left alone, the `interest_on_rule_37_reversal` discipline: state
-  the open question rather than answer it from memory. The real fix is the
-  CA's anyway, since one HSN should have one unit.
+  and (until 17-12-2026) a mixture named both units and said the quantity was
+  their sum. **SINCE 17-12-2026 A UNIT IS ITS OWN ROW (POST-A-728 (2)).** The
+  form gives each Table 12 row one UQC and does not limit an HSN to one row,
+  and GSTN's Returns Offline Tool treats a row as a duplicate only when HSN,
+  UQC and rate all match, so the builder keys a row on (tab, HSN, UQC, rate):
+  10 BOX and 5 PCS under one HSN are two rows with their own quantities, and
+  the mixed-unit gap and `uqc.one_unit_for` are retired.
   **AND NO FEEDER MAY INVENT A UNIT.** `GAP_UQC_NOT_RECORDED` was written,
   tested and UNREACHABLE from production: `gst_return_service` passed
   `r.get("unit") or "OTH"` and `routers/gst` `or "NOS"`, both valid codes, so
@@ -1169,11 +1169,7 @@ section it came from. `CLAUDE.md` lists every entry's headline in its "Design re
   NUMBERS. Table 12's `uqc` is a string in the schema so something must be
   filed, and `OTH` (OTHERS) still is; what MOVED is where, to the one place
   the row is built, beside the gap naming the absence. The FILED value is
-  unchanged. **And the mixed-unit sentence named the wrong unit**:
-  `one_unit_for` returns them SORTED and the sentence interpolated `mixed[0]`
-  while the row files the first unit SEEN, so it told the CA which unit was
-  filed and was right only by coincidence — the fixture that pinned it built
-  the two units in alphabetical order.
+  unchanged.
   **A GAP HAS TWO KINDS AND THE SERVER SAYS WHICH.** `REPORTED_NOT_WITHHELD`
   has been the builder's vocabulary since GST-18 and nothing carried it across
   the wire, so `Gstr1Findings` headed the whole list "Not declared in this

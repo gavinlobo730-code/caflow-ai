@@ -134,20 +134,6 @@ def test_the_suggestion_is_never_a_substitution():
         assert "VALID_UQC_CODES" not in rendered or "in " in rendered
 
 
-def test_one_unit_for_reports_a_MIXTURE_and_stays_silent_on_agreement():
-    assert uqc.one_unit_for(["BOX", "PCS"]) == ["BOX", "PCS"]
-    assert uqc.one_unit_for(["BOX", "box", " BOX "]) is None
-    assert uqc.one_unit_for(["BOX"]) is None
-    assert uqc.one_unit_for([]) is None
-
-
-def test_an_UNRECORDED_unit_is_not_counted_as_a_distinct_one():
-    """Otherwise one line reports two gaps under two names."""
-    assert uqc.one_unit_for([None, "BOX"]) is None
-    assert uqc.one_unit_for(["", "BOX", None]) is None
-    assert uqc.one_unit_for([None, "BOX", "PCS"]) == ["BOX", "PCS"]
-
-
 def test_models_uqc_re_exports_the_SAME_objects_not_a_copy():
     from models import uqc as legacy
     assert legacy.UQC_CODES is uqc.UQC_CODES
@@ -235,34 +221,23 @@ def test_the_two_wrong_answers_are_NOT_INTERCHANGEABLE():
     assert absent["reason"] != wrong["reason"]
 
 
-def test_one_hsn_supplied_in_two_units_is_REPORTED_with_both_named():
+def test_one_hsn_supplied_in_two_units_is_TWO_ROWS():
+    """POST-A-728 (2). The form gives each Table 12 row one UQC and does not
+    limit an HSN to one row, and GSTN's offline tool's duplicate test is the
+    triple "HSN, UQC, Rate". So 10 BOX and 5 PCS are two rows, each with its own
+    quantity, and there is no mixture to report."""
     out = _build([_invoice("INV/1", [_line(unit="BOX", qty=10.0),
                                      _line(unit="PCS", qty=5.0)])])
-    assert uqc.GAP_UQC_MIXED_FOR_ONE_HSN in _kinds(out)
-    gap = next(g for g in out.gaps
-               if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    assert "BOX" in gap["reason"] and "PCS" in gap["reason"]
-    # The FIGURE is unchanged: what the portal gets is not silently altered on
-    # a reading of a schema this environment cannot fetch. The gap says the
-    # quantity is a sum of two units, which is the fact the number hides.
-    row = table_12_rows(out.payload["hsn"])[0]
-    assert row["qty"] == 15.0
-    assert row["uqc"] == "BOX"
-    assert "sum" in gap["reason"]
+    rows = sorted((r["uqc"], r["qty"]) for r in table_12_rows(out.payload["hsn"]))
+    assert rows == [("BOX", 10.0), ("PCS", 5.0)]
+    assert "gstr1_hsn_uqc_mixed_for_one_hsn" not in _kinds(out)
 
 
-def test_the_mixture_is_reported_ACROSS_INVOICES_not_only_within_one():
+def test_the_same_unit_across_invoices_is_ONE_row():
     out = _build([_invoice("INV/1", [_line(unit="BOX", qty=10.0)]),
-                  _invoice("INV/2", [_line(unit="PCS", qty=5.0)])])
-    gap = next(g for g in out.gaps
-               if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    assert "INV/1" in gap["reference_no"] and "INV/2" in gap["reference_no"]
-
-
-def test_two_HSNs_each_in_their_own_unit_is_NOT_a_mixture():
-    out = _build([_invoice("INV/1", [_line(hsn="8471", unit="BOX"),
-                                     _line(hsn="8523", unit="PCS")])])
-    assert uqc.GAP_UQC_MIXED_FOR_ONE_HSN not in _kinds(out)
+                  _invoice("INV/2", [_line(unit="box", qty=5.0)])])
+    rows = table_12_rows(out.payload["hsn"])
+    assert len(rows) == 1 and rows[0]["uqc"] == "BOX" and rows[0]["qty"] == 15.0
 
 
 def test_a_line_with_NO_HSN_has_its_UNIT_left_alone():

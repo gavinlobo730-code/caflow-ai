@@ -55,7 +55,7 @@ prevents the drift an endpoint would prevent.
 """
 from __future__ import annotations
 
-from typing import Iterable, Optional
+from typing import Optional
 
 # (code, label) in CBIC's own order. Carried verbatim from the list this
 # repository already held — see the [S] note above.
@@ -118,11 +118,10 @@ UQC_CODES: list[tuple[str, str]] = [
 
 VALID_UQC_CODES = frozenset(code for code, _ in UQC_CODES)
 
-# The three answers this module gives, named so a caller cannot spell one
+# The two answers this module gives, named so a caller cannot spell one
 # differently from the test that pins it.
 GAP_UQC_NOT_RECORDED = "gstr1_hsn_uqc_not_recorded"
 GAP_UQC_NOT_A_CODE = "gstr1_hsn_uqc_not_a_code"
-GAP_UQC_MIXED_FOR_ONE_HSN = "gstr1_hsn_uqc_mixed_for_one_hsn"
 
 
 def normalise(unit: Optional[str]) -> Optional[str]:
@@ -190,19 +189,3 @@ def closest_code(unit: str) -> Optional[str]:
         if cleaned.startswith(label) or label.startswith(cleaned):
             return code
     return None
-
-
-def one_unit_for(units: Iterable[Optional[str]]) -> Optional[list[str]]:
-    """The DISTINCT recorded units in a group, when there is more than one.
-
-    Table 12 carries ONE uqc per row, so a group of lines sharing an HSN whose
-    units differ cannot be declared without either losing a unit or adding a
-    row. None means the group is consistent and there is nothing to report;
-    a list means it is not, and the caller names them.
-
-    An UNRECORDED unit is not counted as a distinct value here — it is its own
-    gap (`GAP_UQC_NOT_RECORDED`), reported per line, and folding it in would
-    report one defect twice under two names.
-    """
-    distinct = sorted({u for u in (normalise(x) for x in units) if u})
-    return distinct if len(distinct) > 1 else None

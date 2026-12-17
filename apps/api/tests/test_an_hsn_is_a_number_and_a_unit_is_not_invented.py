@@ -22,6 +22,8 @@ B. THE MIXED-UNIT SENTENCE NAMED THE WRONG UNIT
    files the unit on the first line SEEN. The two coincide only when the first
    line's unit happens to sort first, which is what the existing fixture did.
    A CA told the wrong unit was filed converts the quantities the wrong way.
+   (Superseded on 17-12-2026: each unit is now its own Table 12 row, so there is
+   no mixture to name, POST-A-728 (2).)
 
 C. `GAP_UQC_NOT_RECORDED` WAS UNREACHABLE FROM PRODUCTION
 
@@ -227,51 +229,17 @@ def test_the_new_kind_is_REPORTED_not_WITHHELD():
     assert GAP_HSN_NOT_A_CODE in REPORTED_NOT_WITHHELD
 
 
-# ── B. the mixed-unit sentence names the unit the row carries ────────────────
+# ── B. each unit is its own row (POST-A-728 (2)) ─────────────────────────────
 
-def test_the_mixed_unit_sentence_names_the_unit_ACTUALLY_FILED():
-    """PCS first, BOX second — so first-seen and alphabetically-first DIFFER.
-
-    The existing fixture in `test_a_uqc_is_a_code_not_a_word` builds BOX
-    before PCS, where the two coincide, which is why the old sentence passed
-    while naming `mixed[0]`.
-    """
-    out = _build([_invoice("INV/1", [_line(unit="PCS", qty=5.0),
-                                     _line(unit="BOX", qty=10.0)])])
-    gap = next(g for g in out.gaps
-               if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    row = table_12_rows(out.payload["hsn"])[0]
-    assert row["uqc"] == "PCS", "premise: the row files the unit seen first"
-    assert uqc.one_unit_for(["PCS", "BOX"])[0] == "BOX", \
-        "premise: sorted() puts the OTHER unit first"
-    assert f"{row['uqc']} is reported" in gap["reason"]
-    assert "BOX is reported" not in gap["reason"]
-
-
-def test_both_units_are_still_NAMED_whichever_is_filed():
-    out = _build([_invoice("INV/1", [_line(unit="PCS", qty=5.0),
-                                     _line(unit="BOX", qty=10.0)])])
-    gap = next(g for g in out.gaps
-               if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    assert "PCS" in gap["reason"] and "BOX" in gap["reason"]
-    assert "sum" in gap["reason"]
-
-
-def test_where_the_first_line_records_NO_unit_the_sentence_says_so():
-    """The one case where no named unit is the filed one.
-
-    `one_unit_for` deliberately does not count an unrecorded unit as a
-    distinct value, so a group of (None, PCS, BOX) reports a mixture of two —
-    and the row carries neither. Saying "PCS is reported, the unit on the
-    first line seen" would be false twice over.
-    """
-    out = _build([_invoice("INV/1", [_line(unit=None, qty=1.0),
-                                     _line(unit="PCS", qty=5.0),
-                                     _line(unit="BOX", qty=10.0)])])
-    gap = next(g for g in out.gaps
-               if g["kind"] == uqc.GAP_UQC_MIXED_FOR_ONE_HSN)
-    assert "records no unit of its own" in gap["reason"]
-    assert table_12_rows(out.payload["hsn"])[0]["uqc"] == "OTH"
+def test_each_unit_is_its_own_row_in_the_order_seen():
+    """PCS first, BOX second: two rows, each with its own quantity, and no unit
+    invented for the line with none (it files OTH on its own row and is named)."""
+    out = _build([_invoice("INV/1", [_line(hsn="7214", unit=None, qty=1.0),
+                                     _line(hsn="7214", unit="PCS", qty=5.0),
+                                     _line(hsn="7214", unit="BOX", qty=10.0)])])
+    rows = {r["uqc"]: r["qty"] for r in table_12_rows(out.payload["hsn"])}
+    assert rows == {"OTH": 1.0, "PCS": 5.0, "BOX": 10.0}
+    assert uqc.GAP_UQC_NOT_RECORDED in _kinds(out)
 
 
 # ── C. nobody invents a unit ─────────────────────────────────────────────────

@@ -872,7 +872,6 @@ REPORTED_NOT_WITHHELD = frozenset({
     GAP_HSN_DESC_IS_THE_LINES,
     uqc.GAP_UQC_NOT_RECORDED,
     uqc.GAP_UQC_NOT_A_CODE,
-    uqc.GAP_UQC_MIXED_FOR_ONE_HSN,
 })
 
 
@@ -952,15 +951,19 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
     reading an absence as zero and calling HSN optional.
     """
 
-    # A ROW IS KEYED BY WHAT THE PERIOD'S TABLE 12 SEPARATES (POST-A-602): (tab, HSN, rate). Before the May 2021 period
-    # the rate and the tab are both None, so a row is one HSN, as it always was; from May 2021 the rate is part of the
-    # key; from May 2025 the tab is too ("b2b" for the B2B section's own categories, "b2c" for the rest).
+    # A ROW IS KEYED BY WHAT THE PERIOD'S TABLE 12 SEPARATES (POST-A-602): (tab, HSN, UQC, rate). Before the May 2021
+    # period the rate and the tab are both None; from May 2021 the rate is part of the key; from May 2025 the tab is too
+    # ("b2b" for the B2B section's own categories, "b2c" for the rest). THE UNIT IS ALWAYS PART OF IT (POST-A-728 (2)):
+    # the form gives each row one UQC and does not limit an HSN to one row, and GSTN's own Returns Offline Tool treats a
+    # row as a duplicate only when HSN, UQC and rate all match ("//duplicate HSN, UQC, Rate", returns1.ctrl.js, read
+    # 15-12-2026; the row shape is in sources/gst-offline-utilities/gstr1-offline-tool/table-12-excerpts.txt). So 10 BOX
+    # and 5 PCS under one HSN and rate are two rows, each with its own quantity. This used to add them into one row under
+    # the first unit seen and tell the CA that Table 12 carries one unit per HSN, which the tool shows is untrue.
     rate_wise = period_start >= TABLE_12_RATE_WISE_FROM
     split = period_start >= TABLE_12_SPLIT_FROM
     by_hsn: dict[tuple, dict] = {}
-    # Per row: every unit seen, and the invoice each was seen on. Table 12
-    # carries ONE uqc per row, so a group whose units differ cannot be
-    # declared without losing a unit — see `uqc.one_unit_for`.
+    # Per row: every RAW unit seen, and the invoice each was seen on, so the gap walk below can tell an unrecorded unit
+    # (filed as "OTH") from one that was recorded and is not a code.
     units_seen: dict[tuple, list[tuple[str, Optional[str]]]] = {}
     rate_gaps: list[dict] = []
     uqc_gaps: list[dict] = []
@@ -1026,7 +1029,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                 if not code:
                     continue
                 rate = _table_12_line_rate(line, inv.reference_no, code, rate_wise, rate_gaps)
-                key = (tab, code, rate)
+                key = (tab, code, uqc.normalise(line.unit) or "OTH", rate)
                 if key not in by_hsn:
                     by_hsn[key] = {
                         "desc": line.description[:30],
@@ -1073,7 +1076,7 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                 })
             code = "OTH"
             rate_gaps.extend(_no_lines_rate_gap(inv.reference_no, rate_wise))
-            key = (tab, code, None)
+            key = (tab, code, "OTH", None)
             if key not in by_hsn:
                 by_hsn[key] = {"desc": "Other", "uqc": "OTH", "qty": 0.0,
                                "txval": 0, "iamt": 0, "camt": 0, "samt": 0, "csamt": 0}
@@ -1122,38 +1125,9 @@ def _hsn_summary_and_gaps(invoices: Sequence[InvoiceForGSTR1],
                     f"recorded, so correct it on the invoice line or on the "
                     f"product in the catalogue."),
             })
-        mixed = uqc.one_unit_for(u for _, u in seen)
-        if mixed:
-            refs = sorted({r for r, u in seen if uqc.normalise(u) in mixed})
-            # THE SENTENCE NAMES THE UNIT THE ROW ACTUALLY CARRIES, read off
-            # the row. It used to say "{mixed[0]} is reported because it was
-            # seen first", and `one_unit_for` returns them SORTED — so it named
-            # the alphabetically first unit while the row files the first one
-            # SEEN, and the two coincide only by luck. A sentence telling a CA
-            # which unit was filed has to be right about that, or they convert
-            # the quantities the wrong way.
-            filed = by_hsn[key]["uqc"]
-            filed_says = (
-                f"{filed} is reported, the unit on the first line seen for this "
-                f"HSN" if uqc.normalise(filed) in mixed else
-                f"and the first line seen for this HSN records no unit of its "
-                f"own, so {filed} is reported")
-            uqc_gaps.append({
-                "kind": uqc.GAP_UQC_MIXED_FOR_ONE_HSN,
-                "reference_no": ", ".join(refs),
-                "hsn_sc": code,
-                "reason": (
-                    f"HSN {code} was supplied in more than one unit this "
-                    f"period ({', '.join(mixed)}), and Table 12 carries ONE "
-                    f"unit per HSN. The quantity below is their arithmetic "
-                    f"sum, which is not a quantity of either — "
-                    f"{filed_says}. "
-                    f"Record one unit for this HSN, or convert the quantities "
-                    f"to a common one, before filing."),
-            })
 
     rows = [_table_12_row(code, tab, rate, data, rate_wise=rate_wise, split=split)
-            for (tab, code, rate), data in by_hsn.items()]
+            for (tab, code, _unit, rate), data in by_hsn.items()]
     if turnover_unknown and digit_gaps:
         # ONE flag for the return, and only where a shortfall was actually
         # reported: without it the sentence would appear for every client who
