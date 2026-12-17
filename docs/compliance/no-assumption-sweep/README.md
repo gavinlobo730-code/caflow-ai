@@ -169,3 +169,8 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   guarantee (`08`), the AMT citation §115JC(5) (the income-tax design record), the e-way bill's ship limb (the
   GST design record) and the ESI wage base, pointed at POST-C-133 (`04` and the annual-update record). X9 (the
   Account Aggregator purpose taxonomy) stays as it was: its source is not stored.
+- **17-12-2026, the cost inflation index:** the base notification (CBDT Notification 44/2017, S.O. 1790(E)) and
+  its yearly amendments for 2018-19 to 2024-25 could not be fetched (the Department's notification site refuses
+  this environment), so the 24 older indices stay as they are and now SAY so: an indexed figure that rests on a
+  year other than 2025-26 or 2026-27 carries a sentence naming the year as not read off its notification, shown
+  beside the indexed cost on the calculator and the register's preview. The texts stay on section 5's list.

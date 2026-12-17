@@ -285,6 +285,9 @@ export interface CapitalGainsComputeResult {
    *  given and holds no wording of its own about it. The register stores the indexed cost as NULL in this case. */
   indexation_is_estimated?: boolean;
   indexation_note?: string | null;
+  /** The server's sentence where an index year used is in its table but has not been read off its CBDT notification
+   *  (POST-A-732); empty where both years were read. Shown beside the indexed cost, as given. */
+  index_source_note?: string | null;
 }
 
 export interface CapitalGainsRecord {

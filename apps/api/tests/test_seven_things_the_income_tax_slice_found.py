@@ -156,6 +156,30 @@ def test_the_flag_is_a_different_fact_from_the_slab_estimate():
     assert r.is_slab_rate_estimate is False and r.indexation_is_estimated is False
 
 
+def test_an_index_held_but_not_read_off_its_notification_says_so():
+    """Only 2025-26 and 2026-27 were read off their CBDT notifications; every
+    older year in the table rests on secondary publishers, and an answer
+    indexed on one of them now says which (POST-A-732). A held, read year
+    says nothing; a not-yet-notified year keeps its own provisional note."""
+    older = compute_capital_gains("property", date(2015, 5, 1), date(2025, 5, 1),
+                                  10_00_000_00, 30_00_000_00)
+    assert "2015-16" in older.index_source_note
+    assert "not been read off its CBDT notification" in older.index_source_note
+    assert "2025-26" not in older.index_source_note.split(":")[0]
+    read = compute_capital_gains("property", date(2025, 5, 1), date(2026, 8, 1),
+                                 10_00_000_00, 30_00_000_00)
+    assert read.index_source_note == ""
+
+
+def test_the_api_answer_carries_the_unread_index_sentence():
+    import routers.income_tax as it
+    data = it.compute_capital_gains_endpoint(it.ComputeCapitalGainsRequest(
+        asset_type="property", purchase_date=date(2015, 5, 1), sale_date=date(2025, 5, 1),
+        purchase_cost_paise=10_00_000_00, sale_value_paise=30_00_000_00),
+        {"firm_id": "f", "id": "u"})["data"]
+    assert "2015-16" in data["index_source_note"]
+
+
 def test_cii_is_notified_answers_what_cii_for_cannot():
     """`cii_for` returns an int either way — a missing year is not an error,
     it is a confidently wrong number."""

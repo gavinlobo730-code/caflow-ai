@@ -165,6 +165,15 @@ CII_BY_FY: dict[str, int] = {
 # applying to tax year 2026-27 and later.
 LATEST_CII_FY = "2026-27"
 
+#: The years whose index was READ off its own notification (stored under
+#: docs/compliance/sources/income-tax/). Every other entry above came from an
+#: older table and was checked only against secondary publishers; the base
+#: notification (CBDT Notification 44/2017, S.O. 1790(E) of 05-06-2017) and its
+#: yearly amendments for 2018-19 to 2024-25 are not stored, because the
+#: Department's notification site refuses this environment. An answer whose
+#: indexation rests on any other year says so (POST-A-732).
+CII_READ_FROM_NOTIFICATION = frozenset({"2025-26", "2026-27"})
+
 #: The newest year the TABLE holds, which is a different fact from the newest
 #: year a human has verified, and is what an unknown year must fall back to.
 #:
@@ -613,6 +622,11 @@ class CapitalGainsResult:
     # construction in this module keeps working; set by compute_capital_gains.
     indexation_is_estimated: bool = False
     indexation_note: str = ""
+    # THE INDEX IS IN THE TABLE BUT NOT READ OFF ITS NOTIFICATION (POST-A-732).
+    # A third fact, apart from the two above: the year is held, and the figure
+    # is probably right, but nobody here has read it against CBDT's own text.
+    # Empty where both years were read. Stamped by compute_capital_gains.
+    index_source_note: str = ""
     # THE COST THE GAIN WAS ACTUALLY COMPUTED ON (IT-19) — the actual cost of
     # acquisition, or the Section 55(2)(ac) deemed cost where the substitution
     # ran. Improvement is NOT in it: that is a separate limb of Section 48 and
@@ -675,6 +689,15 @@ def compute_capital_gains(
 
     purchase_fy = fy_for_date(purchase_date)
     sale_fy = fy_for_date(sale_date)
+    unread = sorted({fy for fy in (purchase_fy, sale_fy)
+                     if cii_is_notified(fy) and fy not in CII_READ_FROM_NOTIFICATION})
+    if unread:
+        result = replace(result, index_source_note=(
+            f"The Cost Inflation Index for {' and '.join(unread)} is in this "
+            f"build's table but has not been read off its CBDT notification: only "
+            f"{' and '.join(sorted(CII_READ_FROM_NOTIFICATION))} have been "
+            "(Notifications 70/2025 and 85/2026). Check the index against the "
+            "notification before relying on the indexed figures."))
     missing = [fy for fy in (purchase_fy, sale_fy) if not cii_is_notified(fy)]
     if not missing:
         return result

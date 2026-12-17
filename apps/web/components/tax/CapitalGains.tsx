@@ -761,6 +761,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                               {formatPaise(result.gain_with_indexation_paise)}
                             </span>
                           </div>
+                          {result.index_source_note && (
+                            <p className="text-xs text-ps-label mt-2">{result.index_source_note}</p>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1366,6 +1369,9 @@ export default function CapitalGains({ clientId: fixedClientId }: { clientId?: s
                           <span className="text-ps-label">Indexed Cost{regPreview.indexation_is_estimated ? " (provisional)" : ""}</span>
                           <span className="font-medium text-ps-ink">{fmtRs(regPreview.indexed_cost_paise)}</span>
                         </div>
+                      )}
+                      {regForm.asset_type === "property" && regPreview.index_source_note && (
+                        <p className="text-xs text-ps-label">{regPreview.index_source_note}</p>
                       )}
                     </div>
                   )}
