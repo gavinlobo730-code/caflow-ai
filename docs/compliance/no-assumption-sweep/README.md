@@ -186,3 +186,9 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   which the line omits, deems the invoice value the open market value where the recipient has full credit) and
   POST-B-223 (§17(5)(h)); owner list S22 is marked partly answered. The loss carry-forward module, which the
   readings of 15-12-2026 confirmed against both Acts, is marked read.
+- **17-12-2026, step 3 continued:** forty-one more ledger lines carry a sweep note. Thirteen are confirmed by a
+  stored text, quoted (among them CMP-08, GSTR-4 and GSTR-9C dates, the three-year bar, §80JJAA, §194Q, §44AB's
+  clauses, the 2024 capital-gains rates, ESI's deposit day, MSMED s.15 and the bonus base); three are corrected in
+  part (POST-B-113 and POST-B-114 said "GSP only" below Rs 500 crore; POST-B-248's Rs 10 crore and Rs 5 crore are
+  not in GSTN's criteria); and the rest say UNCONFIRMED and name the text that would settle them (chiefly the DPDP
+  Rules, CERT-In's Directions, state professional-tax notifications, customs texts and treaties).
