@@ -31,11 +31,12 @@ WHAT THIS MODULE REFUSES TO DECIDE
     * ITC-04's PERIODICITY. Rule 45(3) requires the job-work challans to be
       reported in FORM GST ITC-04, and the period depends on the principal's
       own aggregate turnover in the preceding financial year — half-yearly
-      above the limit, annually at or below it. Both the limit and the due
-      dates are `[S]`-graded here (this environment's proxy refuses every
-      `.gov.in`), and no turnover figure is held against a client anyway, so
-      `itc_04_period` REPORTS BOTH readings and picks neither. A wrong due
-      date on a statutory return is worse than none.
+      above the limit, annually at or below it. The limit (five crore rupees)
+      and the due dates were read on 05-12-2026 (POST-A-631; the ITC-04 block
+      below), and the period is chosen only once the preceding year's
+      turnover is recorded: an unrecorded turnover is not nil, so until then
+      the answer reports both readings. A wrong due date on a statutory return
+      is worse than none.
     * THE COMMISSIONER'S EXTENSION. The proviso to s.143(1) allows the period
       to be extended — by a further year for inputs and two for capital goods
       on the readings available here. An extension is an order addressed to

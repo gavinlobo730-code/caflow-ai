@@ -51,11 +51,22 @@ L = 1_00_000_00  # one lakh in paise
 
 # ── the rate, pinned ─────────────────────────────────────────────────────────
 
-def test_nothing_here_claims_to_be_verified():
-    assert ad.VERIFIED is False
-    # The note is read by a CA on the working: it says the one fact and the one instruction, and nothing about how the code is tested.
-    assert "not been read off the Act" in ad.UNVERIFIED_NOTE
-    assert "Check them against the Finance Act before filing" in ad.UNVERIFIED_NOTE
+def test_the_section_is_read_and_no_answer_says_otherwise():
+    """Read off §32(1)(iia) and the 2025 Act's s.33(8)-(9) on 17-12-2026
+    (POST-A-732); the "recorded from knowledge" note is gone with the gap."""
+    assert ad.VERIFIED is True
+    assert not hasattr(ad, "UNVERIFIED_NOTE")
+    e = ad.assessee_is_within_the_section(True)
+    assert not any("knowledge" in c or "not been read" in c for c in e.caveats)
+
+
+def test_the_tick_names_ships_and_aircraft_and_the_second_proviso():
+    """The clause itself excludes ships and aircraft, and the four exclusions
+    sit in its SECOND proviso (the first is the 35% backward-area rate): the
+    readings of 15-12-2026 found both missing from the sentence."""
+    assert "ship or an aircraft" in ad.THE_TICK_ASSERTS_THE_PROVISO
+    assert "second proviso" in ad.THE_TICK_ASSERTS_THE_PROVISO
+    assert "first proviso" not in ad.THE_TICK_ASSERTS_THE_PROVISO
 
 
 def test_the_rate_is_twenty_per_cent_of_actual_cost():
@@ -97,7 +108,6 @@ def test_a_recorded_yes_carries_the_proviso_and_the_caveats():
     assert e.reaches_the_assessee is True
     assert ad.THE_TICK_ASSERTS_THE_PROVISO in e.caveats
     assert ad.COMMENCEMENT_NOT_TESTED in e.caveats
-    assert ad.UNVERIFIED_NOTE in e.caveats
 
 
 def test_the_proviso_caveat_names_all_four_exclusions():

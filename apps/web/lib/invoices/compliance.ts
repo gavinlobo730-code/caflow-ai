@@ -259,10 +259,10 @@ export function irnEligibility(inv: ComplianceInvoice, alreadyGenerated: boolean
 // there and scripts/irn-parity.test.ts here. Change one without the other and
 // both suites fail, which is the point.
 //
-// ⚠️ EVERY THRESHOLD AND DATE BELOW IS [S]-GRADED — written from knowledge
-// because egress to .gov.in is refused at this environment's proxy. The Python
-// module carries the full reasoning and
-// tests/test_which_supplies_must_carry_an_irn.py pins each figure exactly.
+// Every threshold and date below was read off its notification (the Python
+// module's docstring says when and where, POST-A-632); that module carries the
+// full reasoning and tests/test_which_supplies_must_carry_an_irn.py pins each
+// figure exactly.
 
 /** No class of registered person was notified under Rule 48(4) before this. */
 export const IRN_COMMENCEMENT = "2020-10-01";

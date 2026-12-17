@@ -152,3 +152,12 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   CA confirmation" in the code) and West Bengal's (India Code holds only the 1979 Act as enacted, also stored)
   rest on no text, so the two states are no longer computed: a run deducts nothing there, names the gap and
   uses the slabs a firm records in Settings. The employee form's labels say so.
+- **17-12-2026, the fourth batch of step 1:** labels a stored text now settles. §140A(1)'s order for a short
+  self-assessment payment (fee, then interest, then tax) was read off the Explanation and the 2025 Act's s.266,
+  so the module is marked read and its answers no longer say the order is "recorded from knowledge".
+  §32(1)(iia)'s additional depreciation was read off the clause and the 2025 Act's s.33(8)-(9): marked read, and
+  the sentence a tick asserts now names ships and aircraft and calls the four exclusions the SECOND proviso, as
+  the readings of 15-12-2026 asked. The GSTR-8 range sentence no longer points a CA at a code file: it says the
+  central-tax half is read (Notification 15/2024-Central Tax) and the integrated and State halves are not held.
+  Stale "written from knowledge" labels on the e-invoice thresholds (both copies), the July 2025 GSTR-3B lock
+  and the ITC-04 limit, all read earlier, were corrected.
