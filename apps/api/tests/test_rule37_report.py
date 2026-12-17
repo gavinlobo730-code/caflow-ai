@@ -335,35 +335,57 @@ def test_the_notes_are_read_in_bulk_not_once_per_bill(db):
 # which, and a one-click poster would also have to choose the debit account.
 # That is an owner decision to re-take, not a defect to fix.
 
+def _monthly(db, client_id=CLIENT, frequency="monthly"):
+    db.seed("clients", {"id": client_id, "firm_id": FIRM, "gst_filing_frequency": frequency})
+
+
 def test_every_overdue_bill_says_what_the_delay_costs(db):
+    """Two figures (POST-A-726 (8), POST-A-728 (3)): from the invoice date, as
+    officers have charged it, and from the day after the due date of the return
+    the reversal belongs in. Bill of 1-1-2026: day 180 is 30-6-2026, so the
+    reversal goes in July's GSTR-3B, due 20-8-2026. On 15-7-2026 that has not
+    come, so the second reading is nil; on 30-9-2026 it has run 41 days."""
+    _monthly(db)
     _bill(db, "B-1")
     row = _report(db)["bills"][0]
-    assert row["interest"]["from_availment"]["interest_paise"] > 0
-    assert row["interest"]["from_expiry"]["interest_paise"] > 0
+    assert row["interest"]["from_invoice_date"]["interest_paise"] > 0
+    assert row["interest"]["from_reversal_due_date"]["interest_paise"] == 0
+    later = svc.rule37_report(db, FIRM, CLIENT, as_of="2026-09-30")["bills"][0]
+    assert later["interest"]["from_reversal_due_date"]["days"] == 41
+    assert later["interest"]["from_reversal_due_date"]["interest_paise"] > 0
 
 
 def test_the_rate_is_50_1_and_not_50_3(db):
     """§50(3) charges credit 'wrongly availed AND UTILISED'. Rule 37 credit was
     VALIDLY availed — what changed is that the consideration went unpaid — so
-    §50(1)'s 18% applies. That matters twice over: §50(3)'s own notified rate
-    is a named gap in this codebase (two notifications differ by a third), so
-    reading Rule 37 as a §50(3) charge would make it uncomputable as well as
-    wrong."""
+    §50(1)'s 18% applies on both figures shown."""
+    _monthly(db)
     _bill(db, "B-1")
-    for k in ("from_availment", "from_expiry"):
+    for k in ("from_invoice_date", "from_reversal_due_date"):
         charge = _report(db)["bills"][0]["interest"][k]
         assert charge["section"] == "50(1)"
         assert charge["rate_bps"] == 1800
 
 
-def test_the_two_clocks_differ_by_the_180_days(db):
-    """The omitted Rule 37(3) ran interest from the date of availing; the
-    substituted rule says only 'under section 50' and leaves the start open.
-    The availment reading is always the longer one, by exactly the window."""
+def test_the_day_181_figure_is_gone(db):
+    """No text starts a clock on day 181 (the readings of 15-12-2026), so that
+    figure is no longer offered."""
+    _monthly(db)
     _bill(db, "B-1")
-    i = _report(db)["bills"][0]["interest"]
-    assert i["from_availment"]["days"] - i["from_expiry"]["days"] == 180
-    assert i["from_availment"]["interest_paise"] > i["from_expiry"]["interest_paise"]
+    assert set(_report(db)["bills"][0]["interest"]) == {"from_invoice_date", "from_reversal_due_date"}
+
+
+def test_a_quarterly_or_unrecorded_filer_is_not_given_a_reversal_due_date(db):
+    """Which quarterly return takes a Rule 37 reversal is not settled here
+    (POST-A-726 (9)), and an unrecorded frequency is not guessed: the figure is
+    named as not worked out, and the total over the bills is not given."""
+    _monthly(db, frequency="quarterly")
+    _bill(db, "B-1")
+    out = _report(db)
+    charge = out["bills"][0]["interest"]["from_reversal_due_date"]
+    assert charge["interest_paise"] is None and "quarterly" in charge["basis"]
+    assert out["interest_totals"]["from_reversal_due_date_paise"] is None
+    assert out["interest_totals"]["from_invoice_date_paise"] > 0
 
 
 def test_neither_clock_is_presented_as_the_answer(db):
@@ -379,12 +401,13 @@ def test_neither_clock_is_presented_as_the_answer(db):
 
 
 def test_the_interest_totals_sum_the_same_bills(db):
+    _monthly(db)
     _bill(db, "B-1")
     _bill(db, "B-2", total=236_000_00, cgst=18_000_00, sgst=18_000_00)
-    out = _report(db)
+    out = svc.rule37_report(db, FIRM, CLIENT, as_of="2026-09-30")
     assert out["bill_count"] == 2
-    for k, tk in (("from_availment", "from_availment_paise"),
-                  ("from_expiry", "from_expiry_paise")):
+    for k, tk in (("from_invoice_date", "from_invoice_date_paise"),
+                  ("from_reversal_due_date", "from_reversal_due_date_paise")):
         assert out["interest_totals"][tk] == sum(
             b["interest"][k]["interest_paise"] for b in out["bills"])
 
@@ -395,8 +418,8 @@ def test_a_client_with_nothing_overdue_gets_nil_totals_and_the_caveat(db):
     would have taken if there had been one."""
     out = _report(db)
     assert out["bill_count"] == 0
-    assert out["interest_totals"] == {"from_availment_paise": 0,
-                                      "from_expiry_paise": 0}
+    assert out["interest_totals"] == {"from_invoice_date_paise": 0,
+                                      "from_reversal_due_date_paise": 0}
     assert len(out["interest_caveats"]) == 1
 
 

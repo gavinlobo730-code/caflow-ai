@@ -31,9 +31,9 @@ const code = (src: string) =>
 const GSTR3B = code(fs.readFileSync(path.join(WEB, "app/gst/gstr3b/page.tsx"), "utf8"));
 const DATA = code(fs.readFileSync(path.join(WEB, "lib/data/gst.ts"), "utf8"));
 
-test("the report's type carries both readings of the clock", () => {
-  assert.match(DATA, /interest: \{ from_availment: Rule37Interest; from_expiry: Rule37Interest \}/);
-  assert.match(DATA, /interest_totals: \{ from_availment_paise: number; from_expiry_paise: number \}/);
+test("the report's type carries both figures, and the second may be not worked out (POST-A-726 (8))", () => {
+  assert.match(DATA, /interest: \{ from_invoice_date: Rule37Interest; from_reversal_due_date: Rule37Interest \}/);
+  assert.match(DATA, /interest_totals: \{ from_invoice_date_paise: number; from_reversal_due_date_paise: number \| null \}/);
   assert.match(DATA, /interest_caveats: string\[\]/);
 });
 
@@ -41,8 +41,8 @@ test("the report's type carries both readings of the clock", () => {
 
 test("the Rule 37 panel states the §50 interest on what it reverses", () => {
   assert.match(GSTR3B, /Interest under §50\(1\) on that reversal/);
-  assert.match(GSTR3B, /dueInterest\.availment/);
-  assert.match(GSTR3B, /dueInterest\.expiry/);
+  assert.match(GSTR3B, /dueInterest\.invoice/);
+  assert.match(GSTR3B, /dueInterest\.reversal/);
 });
 
 test("the interest is summed over THIS return's bills, not every overdue one", () => {
@@ -53,9 +53,10 @@ test("the interest is summed over THIS return's bills, not every overdue one", (
   assert.doesNotMatch(GSTR3B, /overdueEarlier\.reduce\(\(t, b\) => \(\{/);
 });
 
-test("neither clock is presented as the answer", () => {
-  assert.match(GSTR3B, /From the date the credit was availed/);
-  assert.match(GSTR3B, /From the day the 180 days expired/);
+test("neither clock is presented as the answer, and the day-181 figure is gone", () => {
+  assert.match(GSTR3B, /From the invoice date, as officers have charged it/);
+  assert.match(GSTR3B, /From the day after this return&apos;s due date/);
+  assert.doesNotMatch(GSTR3B, /From the day the 180 days expired/);
   assert.match(GSTR3B, /rule37!\.interest_caveats\.map/);
 });
 

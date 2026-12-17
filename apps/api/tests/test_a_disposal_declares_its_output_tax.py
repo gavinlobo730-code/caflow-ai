@@ -70,16 +70,28 @@ def _by(result, reading):
 
 
 def test_both_readings_are_reported_and_they_differ():
-    """38 months after the invoice: Rule 40(2) has run 13 quarters (twelve
-    whole and a part) and leaves 35% of the credit; Rule 44(6) leaves 22 of 60
-    months, 36.67%. The difference is real money, which is why neither is
-    chosen."""
-    r = _compute()
+    """Exactly 38 months after the invoice: Rule 40(2) has run 13 quarters
+    (twelve whole and a part) and leaves 35% of the credit; Rule 44(6) leaves
+    22 of 60 months, 36.67%. The difference is real money, which is why
+    neither is chosen."""
+    r = _compute(disposal_date="2026-03-15")
     assert [x.reading for x in r.readings] == [s186.BY_QUARTERS, s186.BY_MONTHS]
     assert _by(r, s186.BY_QUARTERS).elapsed == 13
     assert _by(r, s186.BY_MONTHS).elapsed == 38
     assert _by(r, s186.BY_QUARTERS).reduced_credit.total_paise == 63_000_00
     assert _by(r, s186.BY_MONTHS).reduced_credit.total_paise == 66_000_00
+
+
+def test_rule_44_ignores_the_part_month_of_the_life_that_remains():
+    """POST-A-728 (1). Rule 44(1)(b)'s Illustration: "in use for 4 years, 6
+    month and 15 days. The useful remaining life in months= 5 months ignoring a
+    part of the month", so 5/60, not 6/60. And 38 months and 5 days used leave
+    21 months, not 22."""
+    illustration = _compute(invoice_date="2021-01-01", disposal_date="2025-07-16")
+    assert "5 of 60 months" in _by(illustration, s186.BY_MONTHS).remaining_fraction
+    assert _by(illustration, s186.BY_MONTHS).reduced_credit.total_paise == 15_000_00   # 5/60 of 1,80,000
+    r = _compute()                                    # 38 months and 5 days
+    assert _by(r, s186.BY_MONTHS).reduced_credit.total_paise == 63_000_00           # 21/60
 
 
 def test_the_higher_limb_wins_and_the_basis_says_which():
@@ -99,25 +111,30 @@ def test_an_asset_sold_cheap_early_pays_back_credit_instead():
     """The case s.18(6) exists for, and the one a plain output-tax line would
     under-declare by a factor of eighty. Sold for Rs 11,800 eleven months after
     a purchase that carried Rs 1,80,000 of credit: the tax on the price is
-    Rs 1,800 and the reduced credit is Rs 1,44,000 or Rs 1,47,000 depending on
-    the Rule — so the credit limb is the charge, and the two readings DIFFER,
-    which is exactly when the ambiguity costs money."""
+    Rs 1,800 and the reduced credit is Rs 1,44,000 or Rs 1,44,000 depending on
+    the Rule — so the credit limb is the charge. Eleven months and five days
+    leave 48 whole months of life (the part month ignored, as Rule 44(1)(b)'s
+    Illustration does), which here happens to equal Rule 40(2)'s four quarters;
+    ten months exactly would not."""
     r = _compute(disposal_date="2023-12-20", proceeds_paise=11_800_00)
     assert r.tax_on_transaction_value.total_paise == 1_800_00
     q, m = _by(r, s186.BY_QUARTERS), _by(r, s186.BY_MONTHS)
     assert q.elapsed == 4 and m.elapsed == 11        # 11 months and 5 days
     assert q.amount_payable.total_paise == 1_44_000_00   # 80% of 1,80,000
-    assert m.amount_payable.total_paise == 1_47_000_00   # 49/60 of 1,80,000
+    assert m.amount_payable.total_paise == 1_44_000_00   # 48/60 of 1,80,000
     assert q.basis == m.basis == "reduced_credit"
-    assert r.readings_agree is False
+    exact = _compute(disposal_date="2023-11-15", proceeds_paise=11_800_00)
+    assert _by(exact, s186.BY_MONTHS).amount_payable.total_paise == 1_50_000_00    # 50/60
+    assert _by(exact, s186.BY_QUARTERS).amount_payable.total_paise == 1_44_000_00  # 4 quarters
+    assert exact.readings_agree is False
 
 
 def test_the_reduction_rounds_up():
     """A sum the taxpayer OWES. Understating it leaves a residual demand with
     s.50(1) interest running, so both readings round the reduced credit UP —
     the same direction ESI and the GST late-filing interest take."""
-    r = _compute(credit_taken=_heads(3_33_333, 0, 0), disposal_date="2023-04-20")
-    # 3 months -> Rule 44(6) keeps 57/60. 333333 * 57 / 60 = 316666.35 -> 316667.
+    r = _compute(credit_taken=_heads(3_33_333, 0, 0), disposal_date="2023-04-15")
+    # Exactly 3 months -> Rule 44(6) keeps 57/60. 333333 * 57 / 60 = 316666.35 -> 316667.
     assert _by(r, s186.BY_MONTHS).reduced_credit.cgst_paise == 3_16_667
 
 

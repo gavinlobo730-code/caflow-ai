@@ -300,18 +300,21 @@ def interest_on_undeclared_tax(
 RULE_37_SUBSTITUTED_FROM = date(2022, 10, 1)
 
 RULE_37_CLOCK_NOT_STATED = (
-    "⚠️ Rule 37 no longer says when the interest clock STARTS. Until "
-    "Notification 19/2022-Central Tax substituted the rule with effect from "
-    "01-10-2022, sub-rule (3) ran it \"from the date of availing credit on "
-    "such supplies till the date when the amount added to the output tax "
-    "liability ... is paid\"; the substituted rule says only \"along with "
-    "interest payable thereon under section 50\". Both readings are shown "
-    "below — from the date the credit was availed, and from the day the 180 "
-    "days expired — because picking one silently would understate or overstate "
-    "a sum the client pays over. The RATE is not in doubt: §50(3) reaches "
-    "credit wrongly availed AND utilised, which this is not — the credit was "
-    "validly availed and has become repayable — so §50(1)'s 18% applies."
+    "⚠️ No source settles when Rule 37 interest starts, so two figures are shown and neither is chosen. Until Notification "
+    "19/2022-Central Tax substituted the rule from 01-10-2022, sub-rule (3) ran it \"from the date of availing credit\"; the "
+    "rule now says only \"along with interest payable thereon under section 50\", attached to a reversal made in the GSTR-3B "
+    "for the period after the 180 days. The Delhi High Court sent the question back undecided (Om Shankar Metal v. Assistant "
+    "Commissioner, 09-10-2026), and officers have charged it from the invoice date. Three readings are argued: from the date "
+    "the credit was taken in a GSTR-3B (not recorded here, so not worked out); from the day after the due date of the return "
+    "the reversal belongs in (worked out for a monthly filer); and, if section 50(3) applies, from the date the credit was "
+    "utilised (the GST Council's 47th-meeting agenda; not worked out). The figure from the invoice date is shown because it "
+    "is what an officer has demanded. The RATE is 18% under section 50(1) on the first two readings."
 )
+
+#: The clock text of each figure Rule 37's report gives (POST-A-726 (8), POST-A-728 (3)).
+RULE_37_FROM_INVOICE_DATE = ("from the invoice date, which is how officers have charged it; no text anchors it, and the date "
+                             "the credit was taken in a GSTR-3B is not recorded here")
+RULE_37_FROM_REVERSAL_DUE_DATE = "from the day after the due date of the return Rule 37(1) puts the reversal in"
 
 
 def interest_on_rule_37_reversal(

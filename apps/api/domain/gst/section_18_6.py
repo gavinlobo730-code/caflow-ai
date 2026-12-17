@@ -26,7 +26,7 @@ THE SECTION, AND WHY IT IS NOT SIMPLY "TAX ON THE SALE"
     still a supply and s.9 still charges tax on the transaction value; there is
     simply no reduced-credit limb to compare it against.
 
-⚠️ TWO RULES PRESCRIBE THE REDUCTION AND THEY DO NOT AGREE. `[S]`-GRADED.
+⚠️ TWO RULES PRESCRIBE THE REDUCTION AND THEY DO NOT AGREE.
     Rule 40(2) reduces the input tax "at the rate of FIVE PERCENTAGE POINTS for
     every QUARTER OR PART THEREOF from the date of the issue of the invoice".
     Rule 44(6) sends the same question to Rule 44(1)(b), which computes the
@@ -40,11 +40,12 @@ THE SECTION, AND WHY IT IS NOT SIMPLY "TAX ON THE SALE"
     of the two limbs, the reading changes what is owed whenever the reduced
     credit is the larger figure.
 
-    This environment's proxy refuses every `.gov.in`, so neither rule could be
-    read. BOTH READINGS ARE REPORTED and neither is chosen — the same shape as
-    `interest_on_rule_37_reversal`, and for the same reason: this is a sum the
-    CA pays over on the client's behalf, and picking one silently would
-    over- or under-state it.
+    Both rules were read on 15-12-2026 from the stored text, and both say they
+    are for s.18(6); no circular, ruling or portal behaviour found settles which
+    governs (POST-A-726 (7)). BOTH READINGS ARE REPORTED and neither is chosen —
+    the same shape as `interest_on_rule_37_reversal`, and for the same reason:
+    this is a sum the CA pays over on the client's behalf, and picking one
+    silently would over- or under-state it.
 
 WHAT THIS MODULE DOES NOT DO
     It POSTS NOTHING. The tax on the transaction value goes on the disposal
@@ -143,17 +144,44 @@ class Section186Result:
 
 
 def _whole_months_between(start: date, end: date) -> int:
-    """Complete months elapsed. A PART month does not count.
-
-    That leaves the remaining useful life LARGER, so the reduced credit is
-    larger and the amount payable can only be larger or equal — the direction
-    that cannot leave a shortfall. Stated because it is a convention rather
-    than something Rule 44(1)(b) spells out.
-    """
+    """Complete months elapsed. A PART month does not count here; what the
+    part month does to the life REMAINING is `_remaining_life_months`'s."""
     months = (end.year - start.year) * 12 + (end.month - start.month)
     if end.day < start.day:
         months -= 1
     return max(0, months)
+
+
+def _has_part_days(start: date, end: date, months: int) -> bool:
+    """Whether days run past the last whole month. `_whole_months_between`
+    decrements when the day-of-month has not come round, so re-adding the
+    months it counted and comparing dates is what detects the leftover days."""
+    anniversary_y, anniversary_m = divmod(start.month - 1 + months, 12)
+    try:
+        anniversary = start.replace(year=start.year + anniversary_y,
+                                    month=anniversary_m + 1)
+    except ValueError:
+        # 31 January + 1 month has no 31 February; the month end is the
+        # anniversary, and anything after it is a leftover day.
+        import calendar as _cal
+        last = _cal.monthrange(start.year + anniversary_y, anniversary_m + 1)[1]
+        anniversary = date(start.year + anniversary_y, anniversary_m + 1, last)
+    return end > anniversary
+
+
+def _remaining_life_months(start: date, end: date) -> int:
+    """Rule 44(1)(b)'s remaining useful life in months, out of sixty.
+
+    Its Illustration (stored, read 15-12-2026): "in use for 4 years, 6 month
+    and 15 days. The useful remaining life in months= 5 months ignoring a part
+    of the month". So the part month is ignored in the life that REMAINS: 54
+    whole months and 15 days used leave 5 months and some days, which is 5.
+    Sixty less the whole months elapsed, less one more where days run past the
+    last whole month (POST-A-728 (1)); this module used to give 6 there.
+    """
+    months = _whole_months_between(start, end)
+    used = months + (1 if _has_part_days(start, end, months) else 0)
+    return max(0, RULE_44_1B_USEFUL_LIFE_MONTHS - used)
 
 
 def _quarters_or_part(start: date, end: date) -> int:
@@ -171,20 +199,7 @@ def _quarters_or_part(start: date, end: date) -> int:
     bought has had a quarter begin.
     """
     months = _whole_months_between(start, end)
-    # Anything past the last whole month. `_whole_months_between` decrements
-    # when the day-of-month has not come round, so re-adding the months it
-    # counted and comparing dates is what detects the leftover days.
-    anniversary_y, anniversary_m = divmod(start.month - 1 + months, 12)
-    try:
-        anniversary = start.replace(year=start.year + anniversary_y,
-                                    month=anniversary_m + 1)
-    except ValueError:
-        # 31 January + 1 month has no 31 February; the month end is the
-        # anniversary, and anything after it is a leftover day.
-        import calendar as _cal
-        last = _cal.monthrange(start.year + anniversary_y, anniversary_m + 1)[1]
-        anniversary = date(start.year + anniversary_y, anniversary_m + 1, last)
-    has_part_days = end > anniversary
+    has_part_days = _has_part_days(start, end, months)
 
     whole_quarters, leftover_months = divmod(months, 3)
     if leftover_months or has_part_days:
@@ -333,6 +348,7 @@ def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
     can_reduce = (itc_was_taken is True and credit_taken.total_paise > 0
                   and inv is not None and disp is not None)
     if can_reduce:
+        assert inv is not None and disp is not None   # can_reduce says so; this tells the type checker
         caveats.append(_TWO_RULES)
         quarters = _quarters_or_part(inv, disp)
         left_pct = max(0, 100 - RULE_40_2_POINTS_PER_QUARTER * quarters)
@@ -345,7 +361,7 @@ def compute(*, credit_taken: TaxHeads, itc_was_taken: Optional[bool],
                              r40, pay40, basis40))
 
         months = _whole_months_between(inv, disp)
-        remaining = max(0, RULE_44_1B_USEFUL_LIFE_MONTHS - months)
+        remaining = _remaining_life_months(inv, disp)
         r44 = credit_taken.scaled_up(remaining, RULE_44_1B_USEFUL_LIFE_MONTHS)
         pay44, basis44 = _higher(r44, tax_on_value)
         readings.append(Limb(BY_MONTHS, months,

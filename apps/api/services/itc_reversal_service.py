@@ -30,6 +30,8 @@ from typing import Optional
 from core.db_paging import fetch_all
 from core.ist_clock import ist_today
 import domain.gst.late_filing as late_filing
+from domain.compliance import dates_in_force
+from domain.compliance.due_date_extensions import CLOCK_INTEREST
 from domain.accounting import opening_documents as _opening
 from domain.gst.itc_reversal import (
     days_outstanding, is_overdue, parse_iso, payment_due_by, reversal_for_bill,
@@ -60,7 +62,7 @@ def _all_bills(db, firm_id: str, client_id: Optional[str]) -> list[dict]:
     # row — a select that omitted it would match nothing, silently.
     def query():
         q = (db.table("purchase_bills")
-             .select("id, bill_no, bill_date, vendor_id, status, total_paise, "
+             .select("id, client_id, bill_no, bill_date, vendor_id, status, total_paise, "
                      "paid_paise, tds_paise, cgst_paise, sgst_paise, igst_paise, "
                      "debited_paise, credit_note_paise, is_opening, "
                      "ineligible_itc_cgst_paise, ineligible_itc_sgst_paise, "
@@ -161,6 +163,33 @@ def _note_adjustments(db, firm_id: str, client_id: Optional[str]) -> dict:
     return out
 
 
+def _filing_frequencies(db, firm_id: str, client_ids: set) -> dict:
+    """Each client's recorded GSTR-3B frequency ('monthly' or 'quarterly'), for the reversal return's due date."""
+    if not client_ids:
+        return {}
+    rows = (db.table("clients").select("id, gst_filing_frequency").eq("firm_id", firm_id)
+            .in_("id", sorted(client_ids)).execute().data) or []
+    return {r.get("id"): r.get("gst_filing_frequency") for r in rows}
+
+
+def _from_reversal_due_date(reversal_paise: int, bill_date, today, frequency: Optional[str]) -> dict:
+    """Section 50(1) from the day after the due date of the GSTR-3B Rule 37(1) puts the reversal in, to `today`: nil where that
+    date has not passed (POST-A-726 (8), POST-A-728 (3)). Worked out for a monthly filer only: a quarterly filer's reversal
+    return and its due date are not settled here (POST-A-726 (9)), and an unrecorded frequency is not guessed."""
+    if frequency != "monthly":
+        return {"interest_paise": None, "days": None,
+                "basis": ("Not worked out: this client's GSTR-3B frequency is "
+                          + ("quarterly, and which quarterly return takes the reversal is not settled here."
+                             if frequency == "quarterly" else "not recorded. Record it on the client."))}
+    period = reversal_period(bill_date)
+    # The interest's own clock: an extension moves it only where its notification says so (dates_in_force).
+    due = dates_in_force.gstr3b(int(period[2:]), int(period[:2]), clock=CLOCK_INTEREST)
+    return late_filing.interest_on_rule_37_reversal(
+        reversal_paise=reversal_paise, from_date=due, to_date=today,
+        clock=f"{late_filing.RULE_37_FROM_REVERSAL_DUE_DATE} (the GSTR-3B for {period[:2]}/{period[2:]}, due {due.isoformat()})",
+    ).as_dict()
+
+
 def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
                   as_of: Optional[str] = None) -> dict:
     """Bills past the 180-day mark with credit still to reverse.
@@ -172,6 +201,7 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
     today = parse_iso(as_of) or ist_today()
     rows = _all_bills(db, firm_id, client_id)
     notes = _note_adjustments(db, firm_id, client_id)
+    frequencies = _filing_frequencies(db, firm_id, {r.get("client_id") for r in rows if r.get("client_id")})
 
     items: list[dict] = []
     totals = {"cgst_paise": 0, "sgst_paise": 0, "igst_paise": 0, "total_paise": 0}
@@ -249,18 +279,13 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
             # answer. Showing one silently would over- or under-state a sum the
             # client pays over.
             "interest": {
-                "from_availment": late_filing.interest_on_rule_37_reversal(
+                "from_invoice_date": late_filing.interest_on_rule_37_reversal(
                     reversal_paise=reversal["total_paise"],
                     from_date=bill_date, to_date=today,
-                    clock="from the date the credit was availed, which is the "
-                          "clock the omitted Rule 37(3) stated",
+                    clock=late_filing.RULE_37_FROM_INVOICE_DATE,
                 ).as_dict(),
-                "from_expiry": late_filing.interest_on_rule_37_reversal(
-                    reversal_paise=reversal["total_paise"],
-                    from_date=payment_due_by(bill_date), to_date=today,
-                    clock="from the day the 180 days expired, which is the "
-                          "reading the substituted rule leaves open",
-                ).as_dict(),
+                "from_reversal_due_date": _from_reversal_due_date(
+                    reversal["total_paise"], bill_date, today, frequencies.get(r.get("client_id"))),
             },
         })
         for head in totals:
@@ -279,10 +304,13 @@ def rule37_report(db, firm_id: str, client_id: Optional[str] = None,
         # Summed over the same bills, so a CA can see the whole exposure
         # without adding a column up. Both readings, same as each row.
         "interest_totals": {
-            "from_availment_paise": sum(
-                i["interest"]["from_availment"]["interest_paise"] for i in items),
-            "from_expiry_paise": sum(
-                i["interest"]["from_expiry"]["interest_paise"] for i in items),
+            "from_invoice_date_paise": sum(
+                i["interest"]["from_invoice_date"]["interest_paise"] for i in items),
+            # None where any bill's figure could not be worked out: a total over
+            # some of the bills is not the total.
+            "from_reversal_due_date_paise": (
+                None if any(i["interest"]["from_reversal_due_date"]["interest_paise"] is None for i in items)
+                else sum(i["interest"]["from_reversal_due_date"]["interest_paise"] for i in items)),
         },
         "interest_caveats": [late_filing.RULE_37_CLOCK_NOT_STATED],
         # CA REVIEW REQUIRED — this reports what the rule requires; it posts
