@@ -862,8 +862,8 @@ def healthcheck():
     # live and silently corrupting data — Render's healthCheckPath will not
     # cut traffic over to an unhealthy deploy. See core/schema_guard.py.
     #
-    # The object verdict joins the 503 only when OBJECT_DRIFT_FAILS_HEALTH says so,
-    # which it does not yet: see that constant for what has to be read first.
+    # The object verdict joins the 503 when OBJECT_DRIFT_FAILS_HEALTH says so, which
+    # it has since production's schema_objects was read empty (POST-B-075).
     if _SCHEMA_DRIFT.get("missing") or (schema_guard.OBJECT_DRIFT_FAILS_HEALTH and objects_missing):
         return JSONResponse(
             status_code=503,
@@ -887,9 +887,8 @@ def healthcheck():
         # about this process, read from the environment: this route still touches no network.
         "build": running_build(),
         "schema": "ok" if _SCHEMA_DRIFT.get("checked") else "checking",
-        # What the code calls that the database lacks. REPORTED, not (yet) a 503:
-        # read it on production, and flip schema_guard.OBJECT_DRIFT_FAILS_HEALTH
-        # once it has been empty for a few days.
+        # What the code calls that the database lacks. Empty here, since anything in
+        # it is a 503 above while schema_guard.OBJECT_DRIFT_FAILS_HEALTH is on.
         "schema_objects": schema_objects,
         # Whether a swallowed financial-posting failure would reach anybody (ops-10). SENTRY_DSN is
         # set in Render's dashboard and the repo cannot see it, so this is how it is confirmed:

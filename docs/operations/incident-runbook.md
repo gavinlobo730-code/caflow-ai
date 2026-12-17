@@ -77,7 +77,7 @@ the public site's "SLA" claim is recorded as unproven (`apps/api/tests/_marketin
    | 200, `"status": "ok"`, `"schema": "ok"` | the process is up and its schema check passed. It does **not** touch the database | step 3 |
    | 200, `"schema": "checking"` | the boot-time check has not finished yet; not a fault | wait two minutes, ask again |
    | 503, `"status": "schema_drift"` | the code calls a column that production lacks: a migration is committed and not applied. It re-checks every two minutes and clears by itself once the migration lands | §4, first row |
-   | 200 with names in `schema_objects.missing_tables` or `missing_functions` | the code calls a table or function production lacks. **Reported, not yet a 503** | §4, first row |
+   | 503 with names in `schema_objects.missing_tables` or `missing_functions` | the code calls a table or function production lacks. A 503 since 17-12-2026 (it was only reported before), so Render keeps the previous deploy | §4, first row |
    | `"error_reporting": "off"` | no Sentry DSN is set: swallowed posting failures reach the log stream only | note it; fix after |
    | no answer after 70 s | the service is down or not building | `docs/operations/release-and-rollback.md`, and Render's Events page |
 

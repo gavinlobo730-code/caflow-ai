@@ -70,8 +70,8 @@ THE CHECK HEALS, AND IT LOOKS AT MORE THAN COLUMNS (ops-19)
        catalogue (tables from the same single-row read as the columns, functions
        from get_public_schema_functions, migration 475).
 
-    THE OBJECT CHECK REPORTS AND DOES NOT YET GATE, and the line between those is
-    OBJECT_DRIFT_FAILS_HEALTH. Everything this module has learned about being
+    THE OBJECT CHECK NOW GATES (POST-B-075, 17-12-2026). Until then it reported and
+    did not gate, and the line between those is OBJECT_DRIFT_FAILS_HEALTH. Everything this module has learned about being
     permanently red applies to a new class of expectation: against the last
     production snapshot (tests/fixtures/production_schema_*.json) every table the
     code names exists or is created by a migration after the snapshot, which is
@@ -80,7 +80,12 @@ THE CHECK HEALS, AND IT LOOKS AT MORE THAN COLUMNS (ops-19)
     nobody could measure pulls the service. So the verdict is on /health as
     `schema_objects` and is logged at CRITICAL (which Sentry receives), and the
     switch to refuse traffic on it is one constant, flipped by a person who has read
-    that field on production and found it empty.
+    that field on production and found it empty. Production's /health was read on
+    17-12-2026 (IST), build 16386da: tables and functions both checked, nothing
+    missing. So the switch is on: a deploy whose code calls a table or function the
+    database lacks fails its health check and Render keeps the old one, as it already
+    does for a missing column. "Not yet checked", and a database without migration
+    475's function list, are still never a 503.
 """
 from __future__ import annotations
 
@@ -103,9 +108,10 @@ MIGRATIONS_DIR = API_ROOT / "migrations"
 RECHECK_INTERVAL_SECONDS = 120.0
 
 #: Whether a table or function the code calls and the database lacks makes /health
-#: answer 503. OFF, for the reason in the module docstring; flip it after reading
-#: `schema_objects` on production and finding nothing missing.
-OBJECT_DRIFT_FAILS_HEALTH = False
+#: answer 503. ON since 17-12-2026 (POST-B-075), after production's `schema_objects`
+#: was read and found empty, with both halves checked; the module docstring says why
+#: it waited for that read.
+OBJECT_DRIFT_FAILS_HEALTH = True
 
 #: Where the code that CALLS the database lives. The directories
 #: tests/test_schema_contract.py reads, plus the two it leaves out.

@@ -33,7 +33,7 @@ and the system is built to tolerate one direction of it:**
 * **The code ahead of the database** (the deploy landed, the migration is late or red) is the dangerous one.
   `/health` goes 503 `schema_drift` and says so, and the guard re-checks every two minutes so it clears by
   itself once the migration lands (`apps/api/core/schema_guard.py`). Tables and functions the code calls that the
-  database lacks are **reported** in `schema_objects` and do not yet turn `/health` red.
+  database lacks are named in `schema_objects` and, since 17-12-2026, turn `/health` red the same way.
 
 ## 2. Before merging something that can hurt
 
