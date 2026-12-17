@@ -34,12 +34,14 @@ WHAT IS NOT MODELLED, AND SAYS SO RATHER THAN BEING APPROXIMATED
     expiry would be worse than the gap: it would silently expire a loss the Act
     never expires. NAMED in `NOT_MODELLED` so the screen can say so.
 
-⚠️ GRADE
-    Every period here is `[S]` — written from knowledge, because direct egress
-    is refused at this environment's proxy and incometax.gov.in cannot be
-    opened. `VERIFIED` is False for exactly that reason, and every figure is
-    pinned by a test so a later correction is a deliberate edit rather than a
-    drift. THE ERROR DIRECTION IS NOT SAFE IN EITHER SENSE — a period too
+GRADE
+    Every period here was read on 15-12-2026 (docs/compliance/readings-2026-12-15.md,
+    POST-C-089) off the 1961 Act as amended (stored): §71B "not being more than
+    eight assessment years", §72(3) eight, §73(4) "four assessment years", §74(2)
+    eight, §32(2) and §73A(2) with no period; and the 2025 Act's s.110(2),
+    s.111(2) and s.112(2) (eight tax years) and s.113(3) (four). `VERIFIED` is
+    True since 17-12-2026 (POST-A-732), and every figure is still pinned by a
+    test so a later correction is a deliberate edit rather than a drift. THE ERROR DIRECTION IS NOT SAFE IN EITHER SENSE — a period too
     short expires relief the client is entitled to, and one too long claims
     relief they are not — which is why nothing here is a fallback and the
     derived value is a SUGGESTION the caller may override.
@@ -53,8 +55,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-#: False, and it stays False until somebody reads the sections. See ⚠️ above.
-VERIFIED = False
+#: Read off both Acts (15-12-2026, POST-C-089); see GRADE above.
+VERIFIED = True
 
 
 @dataclass(frozen=True)
