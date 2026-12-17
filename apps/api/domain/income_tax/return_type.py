@@ -18,7 +18,8 @@ law and are enforced. The REVISED return's window from AY 2026-27 was read on
 §140B(3A) were read against the stored Act on 15-12-2026 (POST-A-719). The
 rule before 1-3-2026 and the UPDATED return's window are graded `[S]` here;
 the readings of 15-12-2026 confirmed both, and the one open point (whether the
-48-month window reaches AY 2022-23) is POST-A-726's. Every answer carries the caveat, and
+48-month window reaches AY 2022-23) was settled on 17-12-2026 by the e-filing
+portal's own utilities (POST-A-726 (14)): it does. Every answer carries the caveat, and
 where the reading changes the answer BOTH readings are given rather than one
 picked silently — the shape `domain/gst/late_filing.interest_on_rule_37_reversal`
 already uses for its two Rule 37 clocks.
@@ -324,17 +325,18 @@ def revised_return_window(assessment_year: str, *,
 
 def updated_return_window(assessment_year: str, *,
                           as_at: Optional[date] = None) -> ReturnWindow:
-    """§139(8A): forty-eight months from the end of the assessment year, and
-    the other reading beside it.
+    """§139(8A): forty-eight months from the end of the assessment year.
 
-    TWO DATES, NOT ONE, and deliberately. The Finance Act 2025 took the window
-    from 24 months to 48; what it did to an assessment year whose 24-month
-    window had already closed before 1 April 2025 could not be read here.
-    Reporting only the 48-month date would tell a CA a window is open that may
-    have shut in 2024 — the direction that costs a filing — and reporting only
-    the 24-month date would refuse work the Act now allows. So both are given,
-    `is_open` is None where they disagree about today, and the caveat names the
-    amendment.
+    ONE DATE, SINCE 17-12-2026 (POST-A-726 (14)). The Finance Act 2025 took the
+    window from 24 months to 48 with effect from 1-4-2025, and whether that
+    revived an assessment year whose 24-month window had already closed was
+    not in the Act's words, so two dates were shown. The Department settled it
+    by its own action: the e-filing portal released the updated-return
+    utilities for AY 2021-22 and 2022-23 "as per Finance Act, 2025" on
+    29-07-2025 (both closed under 24 months, on 31-03-2024 and 31-03-2025), and
+    for AY 2022-23 "as per Finance Act, 2026" on 19-06-2026. The 48 months is
+    therefore the window for every year the section reaches, and the source is
+    named on the answer.
     """
     label = normalise_fy_label(assessment_year, field="assessment year")
     if label < UPDATED_RETURN_FIRST_AY:
@@ -350,28 +352,20 @@ def updated_return_window(assessment_year: str, *,
         )
 
     end = _ay_end(label)
-    long_close = _plus_months(end, UPDATED_RETURN_MONTHS_FA2025)
-    short_close = _plus_months(end, UPDATED_RETURN_MONTHS_BEFORE_FA2025)
+    close = _plus_months(end, UPDATED_RETURN_MONTHS_FA2025)
     today = as_at or ist_today()
-    open_long, open_short = today <= long_close, today <= short_close
     return ReturnWindow(
         return_type="updated",
         assessment_year=label,
-        is_open=open_long if open_long == open_short else None,
-        closes_on=long_close.isoformat(),
-        alternative_closes_on=short_close.isoformat(),
+        is_open=today <= close,
+        closes_on=close.isoformat(),
         caveats=(
             "s. 139(8A) as amended by the Finance Act 2025: 48 months from the "
-            "end of the assessment year. It was 24 months before that, and "
-            "whether the longer window revives an assessment year whose "
-            "24-month window closed before 01-04-2025 is NOT settled here. "
-            "Both dates are shown for that reason. [S].",
-        ),
-        gaps=() if open_long == open_short else (
-            f"The two readings disagree about today: the 24-month window closed "
-            f"on {short_close.isoformat()} and the 48-month one closes on "
-            f"{long_close.isoformat()}. Confirm the amendment's application to "
-            f"AY {label} before filing.",
+            "end of the assessment year, including a year whose 24-month window "
+            "had closed before 01-04-2025. The e-filing portal applies it so: it "
+            "released the updated-return utilities for AY 2021-22 and 2022-23 "
+            "\"as per Finance Act, 2025\" on 29-07-2025, and for AY 2022-23 "
+            "\"as per Finance Act, 2026\" on 19-06-2026.",
         ),
     )
 

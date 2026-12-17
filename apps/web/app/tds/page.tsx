@@ -679,9 +679,12 @@ function DepositDuePanel({ clientId }: { clientId: string }) {
             <p className="mx-5 my-3 text-xs text-state-attention bg-state-attention-surface border border-state-attention-border rounded-lg px-3 py-2">
               {state.sheet.totals.late_row_count} deduction{state.sheet.totals.late_row_count === 1 ? " is" : "s are"} past
               the Rule 30(2) date. IT Act s.201(1A)(ii) charges 1.5% for every month or part of a month
-              <strong> from the date of deduction</strong>, not from the due date — so a deposit one day late
-              across a month boundary carries two months of interest. Pay the interest on the same challan,
-              under its own head.
+              <strong> from the date of deduction</strong>, not from the due date — so, counted by the calendar as
+              TRACES counts it, a deposit one day late across a month boundary carries two months of interest. Pay the
+              interest on the same challan, under its own head.
+              <span className="block mt-1">
+                Counted in 30-day periods: {formatPaise(state.sheet.totals.interest_by_rulings_paise ?? 0)}. {state.sheet.interest_by_rulings_note}
+              </span>
             </p>
           )}
 

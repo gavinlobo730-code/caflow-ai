@@ -40,14 +40,16 @@ WHAT IS NOT MODELLED, AND NAMED ON EVERY ANSWER
     The MAXIMUM MARGINAL RATE is read off the slab registry's last bracket (30%
     in both regimes in every year held) rather than stated here, so a Finance
     Act that moves the top slab moves it with no edit to this module. §2(29C)
-    defines it as the rate "including surcharge" applicable to the highest slab,
-    and whether that means the surcharge for the association's own income
-    bracket or the highest surcharge rate was not confirmed here (egress is
-    refused). The engine applies the surcharge for the association's OWN income
-    bracket, which is the LOWER figure for an association below the top bracket
-    — so the reading fails generous, and the answer says so.
+    defines it as the rate "including surcharge" applicable to the highest slab.
+    The engine applies the surcharge for the association's OWN income bracket,
+    as the ITAT Mumbai Special Bench held in Araadhya Jain Trust (09-04-2025)
+    and ITAT Mumbai applied to a §167B AOP in Bhagirathi Enterprise
+    (27-06-2025); the answer names both and that the CPC charged the highest
+    rate in the second (POST-A-726 (13)).
 
-⚠️ EVERY SECTION'S WORDING HERE IS `[S]`-GRADED. `VERIFIED` is False, and
+READ 15-12-2026 against the stored s.167B and Finance Act 2025 (POST-A-719),
+and the maximum-marginal-rate point settled by the ITAT rulings above
+(POST-A-726 (13)). `VERIFIED` is True, and
 `tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py` pins each rule
 exactly so a later reader who has the Act in front of them changes a constant
 with a test failing rather than a paragraph being edited around.
@@ -59,9 +61,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional, Sequence
 
-#: Whether the rules below have been read against the Act. They have not —
-#: written from knowledge with egress refused.
-VERIFIED = False
+#: Whether the rules below have been read against the Act: yes, on 15-12-2026.
+VERIFIED = True
 
 def is_aop_or_boi(kind: Optional[str]) -> bool:
     """An association of persons or a body of individuals — the two §167B
@@ -99,9 +100,11 @@ CAVEATS: tuple[str, ...] = (
     "applied here.",
     "§2(29C) defines the maximum marginal rate as the rate including surcharge "
     "for the highest slab. The surcharge applied here is the one for this "
-    "association's own income bracket, which is the lower figure below the top "
-    "bracket; the Act's reading could not be confirmed here, so check it before "
-    "filing.",
+    "association's own income bracket, as the ITAT Mumbai Special Bench held "
+    "(Araadhya Jain Trust v. ITO, 09-04-2025) and ITAT Mumbai applied to an AOP "
+    "taxed under §167B (Bhagirathi Enterprise v. ITO, 27-06-2025: 10% instead "
+    "of 37%). The CPC's own processing charged 37% in that case, so a demand "
+    "at the highest rate may need contesting.",
 )
 
 #: The refusal where either fact is unstated. Names both questions.

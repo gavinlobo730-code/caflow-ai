@@ -470,7 +470,8 @@ def test_a_challan_deposit_conserves_what_was_deducted(case):
         shortfall = sum(g["shortfall_paise"] for g in mapping.gaps
                         if g["code"] == challan_mapping.GAP_DEDUCTIONS_NOT_DEPOSITED and g["section"] == parent)
         surplus = sum(g["surplus_paise"] for g in mapping.gaps
-                      if g["code"] == challan_mapping.GAP_CHALLAN_EXCEEDS_DEDUCTIONS and g["section"] == parent)
+                      if g["code"] in (challan_mapping.GAP_CHALLAN_EXCEEDS_DEDUCTIONS,
+                                       challan_mapping.GAP_CHALLAN_ROUNDED_UP) and g["section"] == parent)
         assert shortfall == max(0, owed - carried) and surplus == max(0, carried - owed)
         # FIFO: once a deduction is only partly covered, every later one in the section gets nothing.
         ordered = sorted(mine, key=lambda d: (d["on_date"], d["doc_no"], d["id"]))

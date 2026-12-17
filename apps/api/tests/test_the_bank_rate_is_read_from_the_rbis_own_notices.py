@@ -77,19 +77,29 @@ def test_a_period_inside_one_rate_is_charged_from_the_table_and_a_typed_rate_win
     assert m.BANK_RATE_FROM_THE_RBI not in typed.caveats
 
 
-def test_a_change_during_the_period_is_not_charged_from_the_table_and_the_total_is_a_dash():
+def test_a_change_during_the_period_charges_each_rest_at_the_rate_in_force_on_its_last_day():
+    """POST-A-726 (15): the Calcutta High Court held the incidence is "at each
+    monthly rest", the rates "fluctuating along with the RBI-notified rates"
+    (V.K. Patel v. Simplex, 09-07-2024), and the Gauhati High Court agreed.
+    Due 1-11-2025, settled 2-2-2026: three rests ending 1-12-2025 (5.75%),
+    1-1-2026 (5.50%) and 1-2-2026 (5.50%), each tripled. Rs 5,000 grows by
+    (1 + 17.25%/12)(1 + 16.5%/12)^2, which is Rs 212.32 rounded up."""
     inside = _amount(date(2025, 7, 1), settled_on=date(2025, 11, 2))
     spanning = m.LateAmount(bill_id="b2", bill_no="PB-2", vendor_name="Another Supplier", principal_paise=500_000,
                             due_by=date(2025, 11, 1), settled_on=date(2026, 2, 2))
     r = m.compute([inside, spanning], financial_year="2025-26")
     row = r.amounts[1]
-    assert row.interest_paise is None and row.bank_rate_bps is None and row.months == 3
+    assert row.months == 3 and row.interest_paise == 21_232
+    assert row.bank_rate_bps is None, "no single rate stands for the amount"
     assert "5.75% from 2 November 2025, 5.50% from 5 December 2025" in row.reason
-    assert "section 16 does not say which rate governs it" in row.reason
-    assert r.interest_paise is None, "a total with an uncharged amount is not the sum of the rest"
-    assert r.charged_rate_bps is None and r.gaps[0] == m.BANK_RATE_IS_NOT_HELD
-    assert any(g.startswith("Another Supplier — PB-2:") for g in r.gaps)
-    assert r.amounts[0].interest_paise is not None, "the amount inside one rate is still charged"
+    assert "each monthly rest is charged at three times the rate in force on its last day" in row.reason
+    assert r.interest_paise == r.amounts[0].interest_paise + 21_232
+    assert r.charged_rate_bps is None, "two rates were used, so no one rate is the year's"
+    assert m.BANK_RATE_IS_NOT_HELD not in r.gaps
+
+
+def test_one_rate_repeated_is_the_single_rate_compounding():
+    assert m.compound_interest_at_rates_paise(1_000_000, [2025] * 7) == m.compound_interest_paise(1_000_000, 2025, 7)
 
 
 def test_a_period_before_the_table_is_refused_and_a_change_on_the_last_rest_day_does_not_count():

@@ -39,15 +39,14 @@ from typing import Optional
 #: §80D, §80DD, §80DDB, §80E, §80EE/§80EEA, §80TTA, §80U, §80CCD and the
 #: absorption provisos match the Act's opening words, which these rows now
 #: quote, and residence (§87A, §80DD, §80DDB, §80U and the senior slabs) is
-#: asked by the engine on `is_resident`. `REACH_VERIFIED` stays False because
-#: one row is not settled: §80GG says "an assessee", and whether a HUF takes it
-#: is POST-A-726's (12). `tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py`
+#: asked by the engine on `is_resident`. §80GG, which says "an assessee", reaches
+#: a HUF as ITAT Bangalore held (POST-A-726 (12)). So `REACH_VERIFIED` is True. `tests/test_a_huf_aop_and_boi_have_their_own_tax_basis.py`
 #: pins each row exactly. The rows are deliberately limited to reliefs whose own opening words
 #: name the assessee; one whose reach turns on a fact about the CLAIM rather
 #: than the assessee (§80G, which is "any assessee"; §24(b), which sits inside a
 #: head every assessee can have) is not in the table because it has no reach to
 #: test.
-REACH_VERIFIED = False
+REACH_VERIFIED = True
 
 _IND = ("individual",)
 _IND_HUF = ("individual", "huf")
@@ -96,8 +95,15 @@ RELIEF_REACH: dict[str, tuple[str, tuple[str, ...], str]] = {
                "case the assessee is a Hindu undivided family\""),
     "s80u": ("§80U", _IND,
              "§80U(1): \"an individual, being a resident\""),
-    "s80gg": ("§80GG", _IND,
-              "§80GG: \"any individual\" who receives no house rent allowance"),
+    # POST-A-726 (12): §80GG says "an assessee" and names no kind; ITAT
+    # Bangalore allowed it to a HUF (K.R. Madhusudhan (HUF) v. ITO, ITA
+    # 997/Bang/2023, 09-01-2024, para 3), and the CBDT e-filing validation rules
+    # for AY 2026-27 bar a HUF from several deductions and not from this one.
+    "s80gg": ("§80GG", _IND_HUF,
+              "§80GG: \"an assessee, not being an assessee having any income "
+              "falling within clause (13A) of section 10\", which ITAT Bangalore "
+              "held reaches a Hindu undivided family (K.R. Madhusudhan (HUF), "
+              "09-01-2024)"),
     # The three provisos to §111A(1), §112(1)(a)(ii) and §112A(2): the unused
     # basic exemption absorbs into the special-rate gains for "an individual or
     # a Hindu undivided family, being a resident" and for nobody else.

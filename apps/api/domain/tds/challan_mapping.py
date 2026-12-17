@@ -82,6 +82,11 @@ GAP_DEDUCTIONS_NOT_DEPOSITED = "deductions_not_deposited"
 #: Either a deduction is missing from the books, or the challan carries interest
 #: or penalty booked as tax, or it belongs to another section or period.
 GAP_CHALLAN_EXCEEDS_DEDUCTIONS = "challan_exceeds_deductions"
+#: The challans carry less than a rupee each more than the deductions they
+#: cover. A challan is whole rupees and must be at least the exact paise sum of
+#: its deductions (the statement format, POST-A-726 (6)), so this is the
+#: rounding the format requires and not tax missing from the books.
+GAP_CHALLAN_ROUNDED_UP = "challan_rounded_up"
 
 GAP_MESSAGES: dict[str, str] = {
     GAP_DEDUCTIONS_NOT_DEPOSITED:
@@ -95,6 +100,11 @@ GAP_MESSAGES: dict[str, str] = {
         "deducted under it. Either a deduction is missing from the books, or "
         "interest or penalty has been booked as tax on the challan, or the "
         "challan belongs to another section or period.",
+    GAP_CHALLAN_ROUNDED_UP:
+        "The challans recorded under this section carry less than a rupee each "
+        "more than the deductions they cover. A challan is paid in whole rupees "
+        "and must be at least the exact sum of its deductions (the Department's "
+        "statement format), so this is that rounding, and nothing is missing.",
 }
 
 
@@ -244,10 +254,17 @@ def assign(deductions: list[dict], challans: list[dict], *,
                 "shortfall_paise": undeposited,
             })
         surplus = sum(remaining)
+        # A challan is whole rupees and must be at least the exact paise sum of
+        # the deductions it covers (the statement format, POST-A-726 (6)), so a
+        # challan rounded up leaves less than a rupee over. That is reported
+        # under its own code, so every paisa is still accounted for and nothing
+        # reads it as tax the books are missing.
         if surplus > 0:
+            code = (GAP_CHALLAN_ROUNDED_UP if surplus < 100 * len(pool)
+                    else GAP_CHALLAN_EXCEEDS_DEDUCTIONS)
             out.gaps.append({
-                "code": GAP_CHALLAN_EXCEEDS_DEDUCTIONS,
-                "message": GAP_MESSAGES[GAP_CHALLAN_EXCEEDS_DEDUCTIONS],
+                "code": code,
+                "message": GAP_MESSAGES[code],
                 "section": section,
                 "surplus_paise": surplus,
                 "challan_nos": [c.get("challan_no") for c in pool],

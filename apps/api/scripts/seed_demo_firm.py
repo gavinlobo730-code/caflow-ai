@@ -1523,8 +1523,11 @@ def _tds_challans(api: Api, c, client_id: str, financial_year: str, last_month: 
             with _a_finding_is_reported(written, c, "TDS challan", f"{month} {section}"):
                 if not due_on:
                     raise _NotFiled("the deposit worksheet gave no due date for it")
+                # A challan is whole rupees, at least the exact paise sum it covers (the statement format,
+                # POST-A-726 (6)), so the seeder rounds up as a deductor at the bank would.
                 api.post("/api/tds-workspace/challans", {
-                    "client_id": client_id, "bsr_code": _SEED_BSR, "challan_date": due_on, "amount_paise": tax_paise,
+                    "client_id": client_id, "bsr_code": _SEED_BSR, "challan_date": due_on,
+                    "amount_paise": -(-tax_paise // 100) * 100,
                     "challan_no": f"SEED-{month.replace('-', '')}-{section}", "section": section,
                     "financial_year": financial_year, "quarter": quarter, "minor_head": "200"})
                 written["tds_challans"] += 1

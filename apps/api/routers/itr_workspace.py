@@ -596,9 +596,10 @@ def list_return_kinds(
     SERVED rather than derived in the browser, the same rule the ITR form list
     above follows: the windows are statute, and `domain/income_tax/return_type`
     is the one place that reads them. Two of the three are `[S]`-graded, so
-    every entry carries the caveats and the s. 139(8A) one carries BOTH dates
-    where the two readings disagree — a CA who files on the strength of the
-    later date and is wrong has filed nothing.
+    every entry carries the caveats. The s. 139(8A) window is the 48 months for
+    every year it reaches, as the e-filing portal applies it (POST-A-726 (14));
+    `alternative_closes_on` stays in the shape for a window that has two
+    readings, and is empty for this one.
 
     s. 140B is answered only when asked for: the charge is a percentage of the
     aggregate of TAX AND INTEREST, which this endpoint cannot compute and does

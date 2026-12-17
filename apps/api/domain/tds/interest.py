@@ -59,14 +59,17 @@ TWO LIMBS, TWO RATES, TWO CLOCKS — AND COLLAPSING THEM IS THE EASY ERROR
     be asked to pay against, so it is the one that belongs in a figure this
     product shows them.
 
-    ⚠️ [S]-graded — stated from knowledge, not read. Direct egress is refused
-    at this environment's proxy, so neither the section nor a TRACES worked
-    example could be opened to confirm the convention, and the market-research
-    pack carries nothing on it either. The error direction is deliberate: the
-    calendar count is never SMALLER than the anniversary count, so a figure
-    computed this way cannot tell a deductor they owe less interest than they
-    do. Same reasoning as the ESI round-up — take the direction that is safe
-    for whoever would otherwise carry the shortfall.
+    TWO READINGS, BOTH SHOWN (POST-A-726 (3)). The tribunals hold the other
+    way: a month in s.201(1A) is "a period of 30 days and not British Calendar
+    Month" (ITAT Mumbai, UTI Mutual Fund v. DCIT CPC-TDS, 01-07-2019, para 7.7;
+    the same in ITAT Delhi, E.I. DuPont India, 24-01-2019, and ITAT Ahmedabad,
+    Bank of Baroda, 30-11-2017), following the Gujarat High Court on the
+    identical words of rule 119A (CIT v. Arvind Mills, 2011). The same orders
+    record that CPC-TDS (TRACES) charges by calendar month. So the headline
+    figure stays the calendar count, the one TRACES will demand, and every
+    answer carries the 30-day count beside it with the rulings named, so a CA
+    can see what a contest would save. A 30-day period here counts the day of
+    deduction as its first day: the rulings say "30 days" without fixing that.
 
 THE TAX IS ROUNDED DOWN TO A MULTIPLE OF ₹100 BEFORE THE INTEREST (POST-A-722)
 
@@ -124,6 +127,20 @@ def months_or_part(from_date: date, to_date: date) -> int:
     return (to_date.year - from_date.year) * 12 + (to_date.month - from_date.month) + 1
 
 
+def months_in_30_day_periods(from_date: date, to_date: date) -> int:
+    """Periods of 30 days touched by [from_date, to_date], the first day counted as day one (POST-A-726 (3)). The tribunals'
+    reading of "month or part of a month" in s.201(1A); nil where to_date is before from_date."""
+    if to_date < from_date:
+        return 0
+    days = (to_date - from_date).days + 1
+    return -(-days // 30)
+
+
+#: Named on every answer that charges interest, beside the 30-day figure.
+RULINGS_30_DAY_MONTH = ("ITAT Mumbai, UTI Mutual Fund v. DCIT CPC-TDS (01-07-2019), and ITAT Delhi and Ahmedabad, following the "
+                        "Gujarat High Court in CIT v. Arvind Mills (2011)")
+
+
 @dataclass(frozen=True)
 class Interest:
     """One limb's answer. `applies` false means there was no default at all —
@@ -140,6 +157,9 @@ class Interest:
     reason: str
     #: The tax the rate was applied to: `base_paise` rounded down to a multiple of ₹100 (Rule 119A(c); rule 269(c)).
     rounded_base_paise: int = 0
+    #: The same interest counted in 30-day periods, as the tribunals read the section (POST-A-726 (3)); 0 where none applies.
+    months_by_rulings: int = 0
+    interest_by_rulings_paise: int = 0
 
     def as_dict(self) -> dict:
         return {
@@ -153,6 +173,8 @@ class Interest:
             "from_date": self.from_date.isoformat() if self.from_date else None,
             "to_date": self.to_date.isoformat() if self.to_date else None,
             "reason": self.reason,
+            "months_by_rulings": self.months_by_rulings,
+            "interest_by_rulings_paise": self.interest_by_rulings_paise,
         }
 
 
@@ -217,6 +239,8 @@ def interest_on_late_deposit(
         )
     months = months_or_part(deducted_on, end)
     interest = _charge(tax_paise, RATE_201_1A_II_BPS, months)
+    periods = months_in_30_day_periods(deducted_on, end)
+    by_rulings = _charge(tax_paise, RATE_201_1A_II_BPS, periods)
     return Interest(
         limb=LIMB_LATE_DEPOSIT, applies=True, base_paise=int(tax_paise),
         months=months, rate_bps_per_month=RATE_201_1A_II_BPS,
@@ -225,8 +249,10 @@ def interest_on_late_deposit(
                 f"{due_date.isoformat()}, paid over {end.isoformat()}. "
                 f"§201(1A)(ii) charges 1.5% for every month or part of a "
                 f"month from the date of DEDUCTION — {months} month(s) here, "
-                "counted by calendar month" + _rounding_said(tax_paise) + "."),
+                "counted by calendar month as TRACES charges it" + _rounding_said(tax_paise) + "."
+                + _rulings_said(periods, months)),
         rounded_base_paise=rounded_tax(tax_paise),
+        months_by_rulings=periods, interest_by_rulings_paise=by_rulings,
     )
 
 
@@ -268,6 +294,7 @@ def interest_on_late_deduction(
         )
     months = months_or_part(deductible_on, deducted_on)
     interest = _charge(tax_paise, RATE_201_1A_I_BPS, months)
+    periods = months_in_30_day_periods(deductible_on, deducted_on)
     return Interest(
         limb=LIMB_LATE_DEDUCTION, applies=True, base_paise=int(tax_paise),
         months=months, rate_bps_per_month=RATE_201_1A_I_BPS,
@@ -275,10 +302,18 @@ def interest_on_late_deduction(
         reason=(f"Tax fell due to be deducted on {deductible_on.isoformat()} "
                 f"and was deducted on {deducted_on.isoformat()}. §201(1A)(i) "
                 f"charges 1% for every month or part of a month over that "
-                f"period — {months} month(s), counted by calendar month"
-                + _rounding_said(tax_paise) + "."),
+                f"period — {months} month(s), counted by calendar month as TRACES charges it"
+                + _rounding_said(tax_paise) + "." + _rulings_said(periods, months)),
         rounded_base_paise=rounded_tax(tax_paise),
+        months_by_rulings=periods, interest_by_rulings_paise=_charge(tax_paise, RATE_201_1A_I_BPS, periods),
     )
+
+
+def _rulings_said(periods: int, months: int) -> str:
+    """The sentence giving the tribunals' 30-day count beside the calendar one."""
+    same = "the same count" if periods == months else f"{periods} instead of {months}"
+    return (f" Counted in periods of 30 days from that date, as the tribunals read the section ({RULINGS_30_DAY_MONTH}), it is "
+            f"{same}.")
 
 
 def _rounding_said(tax_paise: int) -> str:

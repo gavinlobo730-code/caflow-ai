@@ -238,20 +238,20 @@ def test_the_effective_rate_never_exceeds_the_treaty_rate_for_any_nature():
                 f"{r.rate_bps} bps")
 
 
-def test_the_206aa_floor_still_carries_surcharge_and_cess():
-    """THE INTERACTION CONTROL, and the reason the suppression is keyed on
-    `basis` rather than on `treaty_rate_bps is not None`.
-
-    Where no PAN is held and Rule 37BC does not relieve, s.206AA overwrites the
-    basis with "206aa_floor" — and THAT branch keeps surcharge and cess, which
-    is the conservative decision recorded in the module. Keying on the presence
-    of a treaty rate would have silently reversed it.
-    """
+def test_the_206aa_floor_is_a_final_rate_with_no_surcharge_or_cess():
+    """POST-A-726 (2): s.206AA(1)(iii) says "at the rate of twenty per cent",
+    which ITAT Delhi held is "the prescribed final rate of tax" with no
+    surcharge or cess added (Computer Sciences Corporation India v. ITO,
+    18-11-2016), followed by ITAT Bangalore (Mphasis, 27-11-2019). Where no PAN
+    is held and Rule 37BC does not relieve, the floor is 20% of the payment and
+    nothing more, and the citation names the rulings."""
     floored = _treaty(payee_class=PAYEE_INDIVIDUAL_HUF, treaty_rate_bps=1000,
                       has_pan=False, rule_37bc_particulars_held=False)
     assert floored.basis == "206aa_floor"
     assert floored.rate_bps == 2000
-    assert floored.surcharge_paise > 0 and floored.cess_paise > 0
+    assert floored.surcharge_paise == 0 and floored.cess_paise == 0
+    assert floored.tds_paise == floored.base_tax_paise
+    assert "Computer Sciences Corporation" in floored.citation
 
     # ...and Rule 37BC relief puts it back on the treaty, with neither.
     relieved = _treaty(payee_class=PAYEE_INDIVIDUAL_HUF, treaty_rate_bps=1000,

@@ -63,13 +63,17 @@ THE RATE IS READ, NEVER GUESSED, AND A RATE THE CA TYPES WINS
     read from the RBI's site on 8-12-2026 (POST-A-596). It is the DEFAULT: a
     rate the CA records replaces it for the whole working.
 
-    THE TABLE IS USED ONLY WHERE ONE RATE COVERS THE WHOLE CHARGED PERIOD.
-    Section 16 does not say which rate governs a delay during which the RBI
-    changed the Bank Rate (the rate on the appointed day, or each rest at the
-    rate then in force), so such an amount is not charged from the table: its
-    reason names the rates and the days they took effect and asks for the rate
-    to use (POST-C-221 asks a practising CA). A period before the table starts
-    is refused the same way. A period running past the day the table was last
+    A DELAY ACROSS A RATE CHANGE IS CHARGED REST BY REST. Section 16's words do
+    not say which rate governs a delay during which the RBI changed the Bank
+    Rate. The Calcutta High Court held that the interest's "incidence ... would
+    be at each monthly rest, meaning thereby that the rates would be
+    fluctuating along with the RBI-notified rates", not "static, frozen at the
+    appointed day" (V.K. Patel and Co. v. Simplex Infrastructure, 09-07-2024,
+    paras 31 and 39), and the Gauhati High Court agreed (Garg Poly Industries,
+    13-11-2025, para 83; POST-A-726 (15)). So each monthly rest is compounded
+    at three times the Bank Rate in force on its last day, and the reason line
+    lists the rates and says which day decided each. A period before the table
+    starts is refused and asks for the rate. A period running past the day the table was last
     checked is charged at the last rate and SAYS it is provisional, because a
     change after that day is not in it: the table is updated after each
     Monetary Policy Committee meeting, like the CII after its notification.
@@ -324,6 +328,28 @@ def _days_in_month(year: int, month: int) -> int:
             - date(year, month, 1)).days
 
 
+def rest_bank_rates(start: date, months: int) -> list[int]:
+    """The Bank Rate in force on the last day of each of `months` monthly rests from `start`, oldest first (POST-A-726 (15)).
+    The caller has checked that the table reaches back to `start`."""
+    out = []
+    for k in range(1, months + 1):
+        last_day = _add_months(start, k) - timedelta(days=1)
+        out.append([c for c in BANK_RATE_HISTORY if c.effective_from <= last_day][-1].bank_rate_bps)
+    return out
+
+
+def compound_interest_at_rates_paise(principal_paise: int, annual_rates_bps: list[int]) -> int:
+    """Compound interest with monthly rests where each rest has its own annual rate, rounded UP to the paisa, in Decimal.
+    With one rate repeated it is exactly `compound_interest_paise`, which a test asserts."""
+    if principal_paise <= 0 or not annual_rates_bps:
+        return 0
+    principal = Decimal(int(principal_paise))
+    grown = principal
+    for bps in annual_rates_bps:
+        grown *= Decimal(1) + Decimal(int(bps)) / Decimal(10_000) / Decimal(RESTS_PER_YEAR)
+    return int((grown - principal).to_integral_value(rounding=ROUND_CEILING))
+
+
 def compound_interest_paise(principal_paise: int, annual_rate_bps: int,
                             months: int) -> int:
     """Compound interest with monthly rests, rounded UP to the paisa.
@@ -410,11 +436,27 @@ def _bank_rate_for(typed_bps: Optional[int], start: date, charged_until: date,
                             f"{_when(BANK_RATE_HISTORY[0].effective_from)}. Record the rate to use.")
     if len(in_force) > 1:
         changes = ", ".join(f"{_pct(c.bank_rate_bps)} from {_when(max(c.effective_from, start))}" for c in in_force)
-        return None, None, (f" The RBI changed the Bank Rate during this period ({changes}), and section 16 does not say "
-                            f"which rate governs it. Record the rate to use and this computes the charge.")
+        return None, RATE_FROM_RBI_NOTICES, (
+            f" The RBI changed the Bank Rate during this period ({changes}), so each monthly rest is charged at three "
+            f"times the rate in force on its last day, as the Calcutta High Court held (V.K. Patel v. Simplex, "
+            f"09-07-2024) and the Gauhati High Court agreed (Garg Poly, 13-11-2025). A rate you record replaces it.")
     only = in_force[0]
     return only.bank_rate_bps, RATE_FROM_RBI_NOTICES, (
         f" Bank Rate {_pct(only.bank_rate_bps)}, in force from {_when(only.effective_from)} ({only.notice}).")
+
+
+def _charge(principal_paise: int, start: date, months: int, bank: Optional[int],
+            source: Optional[str]) -> tuple[Optional[int], list[int]]:
+    """One amount's charge and the Bank Rates it used rest by rest. No rest fallen due charges nothing, whatever the rate; a
+    period across a rate change (bank None from the table) is charged rest by rest; no rate at all is None."""
+    if months == 0:
+        return 0, []
+    if bank is None and source == RATE_FROM_RBI_NOTICES:
+        per_rest = rest_bank_rates(start, months)
+        return compound_interest_at_rates_paise(principal_paise, [charged_rate_bps(b) or 0 for b in per_rest]), per_rest
+    if bank is None:
+        return None, []
+    return compound_interest_paise(principal_paise, charged_rate_bps(bank) or 0, months), []
 
 
 def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None,
@@ -469,8 +511,8 @@ def compute(amounts, *, financial_year: str, bank_rate_bps: Optional[int] = None
             used_table = True
             provisional = provisional or charged_until > BANK_RATE_CHECKED_ON
         rate = charged_rate_bps(bank)
-        # No rest has fallen due: nothing is charged, whatever the rate.
-        charge = 0 if months == 0 else (None if bank is None else compound_interest_paise(a.principal_paise, rate or 0, months))
+        charge, per_rest = _charge(a.principal_paise, start, months, bank, source)
+        rates_used.update(per_rest)
         if charge is None:
             rate_unknown = True
             if rate_note:

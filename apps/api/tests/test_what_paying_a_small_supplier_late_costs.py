@@ -210,9 +210,9 @@ def test_a_settled_amount_stops_at_the_payment_date():
 def test_without_a_rate_the_working_survives_and_the_charge_is_named():
     """A screen that shows nothing until a rate is recorded teaches the CA the
     feature is broken. Which bills are accruing, and since when, is useful
-    before anybody looks anything up. With no rate typed, a delay during which
-    the RBI changed the Bank Rate is not charged from the table."""
-    r = m.compute([_amount()], financial_year="2025-26", as_at=date(2026, 11, 2))
+    before anybody looks anything up. With no rate typed, a delay that starts
+    before the RBI table does is not charged from it."""
+    r = m.compute([_amount(due_by=date(2022, 12, 1))], financial_year="2025-26", as_at=date(2023, 10, 2))
     assert r.interest_paise is None
     assert r.charged_rate_bps is None
     row = r.amounts[0]

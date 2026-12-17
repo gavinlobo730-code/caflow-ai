@@ -119,11 +119,13 @@ class SectionLine:
     tax_paise: int
     deposited_paise: int
     outstanding_paise: int
-    #: §201(1A)(ii), summed over the section's own rows.
+    #: §201(1A)(ii), summed over the section's own rows, counted by calendar month as TRACES charges it.
     interest_paise: int
     late_row_count: int
     earliest_deduction_date: Optional[date]
     latest_deduction_date: Optional[date]
+    #: The same interest counted in 30-day periods, as the tribunals read the section (POST-A-726 (3)).
+    interest_by_rulings_paise: int = 0
 
     def as_dict(self) -> dict:
         return {
@@ -134,6 +136,7 @@ class SectionLine:
             "deposited_paise": self.deposited_paise,
             "outstanding_paise": self.outstanding_paise,
             "interest_paise": self.interest_paise,
+            "interest_by_rulings_paise": self.interest_by_rulings_paise,
             "payable_paise": self.outstanding_paise + self.interest_paise,
             "late_row_count": self.late_row_count,
             "earliest_deduction_date": (self.earliest_deduction_date.isoformat()
@@ -164,6 +167,7 @@ class Worksheet:
             "deposited_paise": sum(s.deposited_paise for s in self.sections),
             "outstanding_paise": sum(s.outstanding_paise for s in self.sections),
             "interest_paise": sum(s.interest_paise for s in self.sections),
+            "interest_by_rulings_paise": sum(s.interest_by_rulings_paise for s in self.sections),
             "payable_paise": sum(s.outstanding_paise + s.interest_paise
                                  for s in self.sections),
             "late_row_count": sum(s.late_row_count for s in self.sections),
@@ -181,7 +185,15 @@ class Worksheet:
             "deposits_read_from": self.deposits_read or None,
             "statutory_gaps": list(self.statutory_gaps),
             "interest_note": self.interest_note,
+            "interest_by_rulings_note": INTEREST_BY_RULINGS_NOTE,
         }
+
+
+#: Said beside the 30-day figure on every worksheet (POST-A-726 (3)).
+INTEREST_BY_RULINGS_NOTE = (
+    "The interest column counts months by the calendar, which is how TRACES charges it. The tribunals read \"month or part of "
+    f"a month\" in s.201(1A) as a period of 30 days ({tds_interest.RULINGS_30_DAY_MONTH}); counted that way, the interest is "
+    "the 30-day figure, which is what contesting a TRACES demand on that ground would bring it to.")
 
 
 def _as_date(value) -> Optional[date]:
@@ -298,7 +310,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
 
         line = by_section.setdefault(section, {
             "deductee_count": 0, "taxable_paise": 0, "tax_paise": 0,
-            "deposited_paise": 0, "outstanding_paise": 0, "interest_paise": 0,
+            "deposited_paise": 0, "outstanding_paise": 0, "interest_paise": 0, "interest_by_rulings_paise": 0,
             "late_row_count": 0, "earliest": None, "latest": None,
         })
         line["deductee_count"] += 1
@@ -324,6 +336,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
                 deposited_on=paid_on, as_at=as_at)
             if charge.applies:
                 line["interest_paise"] += charge.interest_paise
+                line["interest_by_rulings_paise"] += charge.interest_by_rulings_paise
                 late = True
         if late:
             line["late_row_count"] += 1
@@ -337,6 +350,7 @@ def build(rows, *, month: str, due_date: date, as_at: date,
             deposited_paise=v["deposited_paise"],
             outstanding_paise=v["outstanding_paise"],
             interest_paise=v["interest_paise"],
+            interest_by_rulings_paise=v["interest_by_rulings_paise"],
             late_row_count=v["late_row_count"],
             earliest_deduction_date=v["earliest"],
             latest_deduction_date=v["latest"],
