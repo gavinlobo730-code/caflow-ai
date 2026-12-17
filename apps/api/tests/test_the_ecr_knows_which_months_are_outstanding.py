@@ -214,7 +214,92 @@ def test_a_month_can_need_both_and_neither_is_dropped():
     assert d.required_returns == (SUPPLEMENTARY, REVISED)
     assert d.new_members == ("222222222222",)
     assert d.changed_members == ("111111111111",)
-    assert "does not know which order" in d.reason
+    assert "ranks neither, so either can go first" in d.reason
+    assert "waits until it is approved" in d.reason
+
+
+def supplementary(month: str, *members, status: str = APPROVED):
+    return RecordedFiling(wage_month=month, return_type=SUPPLEMENTARY,
+                          status=status, members=tuple(members))
+
+
+# ── The order rules the launch circular states (POST-A-730) ───────────────────
+
+def test_a_lowered_figure_is_named_as_a_downward_revision_with_its_payment_condition():
+    """Launch circular 26-09-2025, 5(i): a downward revision only before the
+    payment process for the month is begun. Nothing here records payment, so the
+    condition is SAID and never judged."""
+    d = decide_returns(
+        "2026-06",
+        members=[member("111111111111", wages=14000, epf=1680, eps=1166)],
+        filings=[regular("2026-06", member("111111111111"))])
+    assert d.lowered_members == ("111111111111",)
+    assert "downward revision" in d.reason and "before the payment process" in d.reason
+
+
+def test_a_raised_figure_is_not_called_downward_but_both_payment_sentences_are_said():
+    """5(ii) says an upward revision has no payment restriction and 5(iii) says a
+    Revised needs no payment begun; the circular does not reconcile them, so the
+    CA is told both instead of one this module chose."""
+    d = decide_returns(
+        "2026-06",
+        members=[member("111111111111", wages=16000, epf=1920, eps=1250)],
+        filings=[regular("2026-06", member("111111111111"))])
+    assert d.required_returns == (REVISED,)
+    assert d.lowered_members == ()
+    assert "downward" not in d.reason
+    assert "5(iii)" in d.reason and "5(ii)" in d.reason
+
+
+def test_a_revised_is_held_back_while_another_return_for_the_month_is_in_process():
+    """5(iii): a Revised return needs that no other return is in process."""
+    d = decide_returns(
+        "2026-06",
+        members=[member("111111111111", wages=16000, epf=1920, eps=1250),
+                 member("222222222222")],
+        filings=[regular("2026-06", member("111111111111")),
+                 supplementary("2026-06", member("222222222222"), status=SUBMITTED)])
+    assert d.required_returns == (REVISED,)
+    assert d.in_process == (SUPPLEMENTARY,)
+    assert d.awaiting_members == ("222222222222",), "a joiner on a submitted Supplementary is not listed for a second one"
+    assert "takes no Revised return while another is in process" in d.reason
+
+
+def test_a_joiner_whose_supplementary_is_in_process_is_not_listed_again():
+    """Launch circular 4(ii): a Supplementary may not carry a member already on a
+    prior return. A joiner on one still awaiting approval is named as awaiting,
+    and the month lists nothing further for them."""
+    d = decide_returns(
+        "2026-06",
+        members=[member("111111111111"), member("222222222222")],
+        filings=[regular("2026-06", member("111111111111")),
+                 supplementary("2026-06", member("222222222222"), status=SUBMITTED)])
+    assert d.required_returns == () and d.awaiting_members == ("222222222222",)
+    assert d.in_process == (SUPPLEMENTARY,)
+    assert "until the portal approves it" in d.reason
+    assert "If the portal rejected it, file them again" in d.reason
+
+
+def test_a_late_joiner_on_an_approved_supplementary_can_then_be_revised():
+    """A member the Supplementary added is on an approved return once it is
+    approved, so a later change to their line is a Revised and not another
+    Supplementary (which may not carry the same member twice)."""
+    d = decide_returns(
+        "2026-06",
+        members=[member("111111111111"), member("222222222222", wages=16000, epf=1920)],
+        filings=[regular("2026-06", member("111111111111")),
+                 supplementary("2026-06", member("222222222222"))])
+    assert d.required_returns == (REVISED,)
+    assert d.changed_members == ("222222222222",) and d.new_members == ()
+
+
+def test_a_submitted_regular_is_not_uploaded_again_as_if_nothing_were_filed():
+    d = decide_returns("2026-06", members=[member("111111111111")],
+                       filings=[regular("2026-06", member("111111111111"),
+                                        status=SUBMITTED)])
+    assert d.required_returns == (REGULAR,)
+    assert d.in_process == (REGULAR,)
+    assert "recorded as submitted and not yet approved" in d.reason
 
 
 def test_nothing_further_to_file_when_the_books_still_match_the_return():

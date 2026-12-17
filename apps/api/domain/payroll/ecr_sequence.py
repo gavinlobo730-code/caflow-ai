@@ -39,10 +39,26 @@ new joiner AND has a wrong wage for an existing member needs a Supplementary and
 a Revised. `required_returns` is a tuple for exactly that case. Listing both is
 the honest answer; picking the first would silently drop the other.
 
-It DOES NOT KNOW THE ORDER the portal wants those two filed in, and does not
-pretend to. The circulars seen describe the three types; none of them ranks a
-Supplementary against a Revised for the same month. The tuple is in declaration
-order, and callers must present it as a list of what is needed, not a sequence.
+It STATES THE ORDER RULES THE LAUNCH CIRCULAR GIVES, AND NO OTHER (POST-A-730,
+read 15-12-2026 from the circular of 26-09-2025, its paragraphs 4 and 5, and the
+FAQs of 08-10-2025). Neither ranks a Supplementary against a Revised for the
+same month, so either may go first and the tuple is a list of what is needed,
+not a sequence. What they do say is encoded in the reason the CA reads:
+  * a Revised return is accepted only when "no other return can be in process"
+    for the month (5(iii)), so a return recorded as submitted and not yet
+    approved holds it back, and a Revised filed after a Supplementary waits
+    for that Supplementary's approval;
+  * a member a Supplementary adds is on no approved return until it is
+    approved, so their line cannot be revised before then (it is the
+    Supplementary, not a Revised, that this module recommends for them);
+  * a DOWNWARD revision is permissible "only before the employer initiates the
+    payment process" for the month (5(i)). This system records no payment
+    state, so a lowered figure is named and the condition is said, never
+    judged;
+  * 5(iii) also says no payment process may have been initialised for a
+    Revised return, while 5(ii) says an upward revision "has no such
+    restriction". The circular does not settle whether the first reaches an
+    upward revision, so the CA is told both sentences rather than one chosen.
 
 It DOES NOT DERIVE A RETURN TYPE FROM A MEMBER WHO HAS GONE. A UAN on the
 approved Regular that is absent from the current run is reported as
@@ -103,6 +119,18 @@ INTEREST_AND_DAMAGES_NOTE = (
     "implementation of a statutory interest calculation would hand you two "
     "numbers with no way to tell which one the portal will accept. s.7Q is "
     "payable with the principal; s.14B may be paid forthwith or later."
+)
+
+
+#: Said whenever a Revised return is needed. The launch circular of 26-09-2025
+#: gives both sentences and does not reconcile them (see the module docstring),
+#: so the CA reads both rather than one this module picked.
+REVISED_PAYMENT_NOTE = (
+    " EPFO's launch circular says a Revised return needs that no payment "
+    "process has been begun for the month (paragraph 5(iii)), and also that an "
+    "upward revision has no such restriction (5(ii)); it does not say which "
+    "governs an upward revision after payment has begun, so check at the "
+    "portal before relying on either."
 )
 
 
@@ -183,9 +211,21 @@ class ReturnDecision:
     new_members: tuple[str, ...] = ()
     changed_members: tuple[str, ...] = ()
     withdrawn_members: tuple[str, ...] = ()
+    #: Of `changed_members`, those with at least one figure LOWER than filed: a
+    #: downward revision, permitted only before payment for the month is begun.
+    lowered_members: tuple[str, ...] = ()
+    #: Return types recorded for this month as submitted and not yet approved.
+    in_process: tuple[str, ...] = ()
+    #: Members a return still in process already carries (a joiner on a submitted
+    #: Supplementary, a correction on a submitted Revised): not listed for another
+    #: return, because EPFO takes no member twice and no Revised while one is in
+    #: process.
+    awaiting_members: tuple[str, ...] = ()
 
     @property
     def nothing_to_file(self) -> bool:
+        """No return is listed. A return still in process does not change it: the hand-off keeps showing the month's approved
+        Regular as its record while a later return is in flight (POST-A-518), and the reason says what is in process."""
         return not self.required_returns
 
 
@@ -303,6 +343,66 @@ def sequence_for(wage_month: str, *, finalised_months, filings) -> Sequence:
     )
 
 
+def _reason_after_regular(*, new, changed, withdrawn, lowered, awaiting,
+                          in_process) -> str:
+    """The sentence the CA reads once the month's Regular return is approved."""
+    if not new and not changed:
+        if awaiting:
+            return ("This month's Regular return is approved. "
+                    f"{len(awaiting)} member(s) are on a return recorded as "
+                    "submitted and not yet approved, so nothing further is "
+                    "listed for them until the portal approves it. If the "
+                    "portal rejected it, file them again.")
+        return ("This month's Regular return is approved and every member on "
+                "it still matches the books. There is nothing further to file"
+                + (f", but {len(withdrawn)} member(s) on the filed return are "
+                   "no longer in this run — see withdrawn_members."
+                   if withdrawn else "."))
+    parts = []
+    if new:
+        parts.append(f"{len(new)} member(s) are not on any approved return "
+                     f"for this month, which is a Supplementary return")
+    if changed:
+        parts.append(f"{len(changed)} member(s) have figures that differ "
+                     f"from what was filed, which is a Revised return")
+    reason = "This month's Regular return is approved. " + "; ".join(parts) + "."
+    if new and changed:
+        reason += (" Both are listed because a month can need both. EPFO's "
+                   "circular ranks neither, so either can go first, but a "
+                   "Revised return is accepted only when no other return "
+                   "for the month is in process: if the Supplementary goes "
+                   "first, the Revised waits until it is approved.")
+    if changed:
+        reason += REVISED_PAYMENT_NOTE
+        if lowered:
+            reason += (f" {len(lowered)} of the changed member(s) would "
+                       "have a figure lowered, which is a downward "
+                       "revision: EPFO allows it only before the payment "
+                       "process for the month is begun, and this system "
+                       "does not record whether it has been.")
+        if in_process:
+            reason += (" A " + " and a ".join(in_process) + " return for "
+                       "this month is recorded as submitted and not yet "
+                       "approved; EPFO takes no Revised return while "
+                       "another is in process, so have it approved or "
+                       "rejected at the portal first.")
+    return reason
+
+
+def _awaiting(wage_month: str, *, live, filings, new, changed) -> tuple[str, ...]:
+    """Members a return still in process already carries. A joiner on a
+    submitted Supplementary is awaiting its approval, not new; a correction on a
+    submitted Revised whose figures are the books' is awaiting too."""
+    pending: dict[str, FiledMember] = {}
+    for f in (filings or []):
+        if f.wage_month == wage_month and f.status == SUBMITTED:
+            for m in f.members:
+                pending[m.uan] = m
+    return tuple(sorted(
+        u for u in live if u in pending
+        and (u in new or (u in changed and pending[u].figures == live[u].figures))))
+
+
 def decide_returns(wage_month: str, *, members, filings) -> ReturnDecision:
     """Which EPFO returns this month still needs, given what was filed for it.
 
@@ -319,13 +419,23 @@ def decide_returns(wage_month: str, *, members, filings) -> ReturnDecision:
     approved = [f for f in (filings or [])
                 if f.wage_month == wage_month and f.is_approved]
     regular = next((f for f in approved if f.return_type == REGULAR), None)
+    in_process = tuple(dict.fromkeys(
+        f.return_type for f in (filings or [])
+        if f.wage_month == wage_month and f.status == SUBMITTED))
 
     if regular is None:
+        reason = ("No approved Regular return is recorded for this month, so "
+                  "this file is the Regular return.")
+        if REGULAR in in_process:
+            reason = ("A Regular return for this month is recorded as "
+                      "submitted and not yet approved. Approve it at the "
+                      "portal and record the approval here. If the portal "
+                      "rejected it, this file is still the Regular return.")
         return ReturnDecision(
             wage_month=wage_month,
             required_returns=(REGULAR,),
-            reason=("No approved Regular return is recorded for this month, so "
-                    "this file is the Regular return."),
+            reason=reason,
+            in_process=in_process,
         )
 
     # Everything any approved return for the month has already said, latest
@@ -341,33 +451,24 @@ def decide_returns(wage_month: str, *, members, filings) -> ReturnDecision:
     changed = tuple(sorted(u for u in live
                            if u in filed and live[u].figures != filed[u].figures))
     withdrawn = tuple(sorted(u for u in filed if u not in live))
+    awaiting = _awaiting(wage_month, live=live, filings=filings, new=new, changed=changed)
+    new = tuple(u for u in new if u not in awaiting)
+    changed = tuple(u for u in changed if u not in awaiting)
+    lowered = tuple(u for u in changed
+                    if any(now < then for now, then in
+                           zip(live[u].figures, filed[u].figures, strict=True)))
 
     required: list[str] = []
     if new:
         required.append(SUPPLEMENTARY)
     if changed:
         required.append(REVISED)
-
-    if not required:
-        reason = ("This month's Regular return is approved and every member on "
-                  "it still matches the books. There is nothing further to file"
-                  + (f", but {len(withdrawn)} member(s) on the filed return are "
-                     "no longer in this run — see withdrawn_members."
-                     if withdrawn else "."))
-    else:
-        parts = []
-        if new:
-            parts.append(f"{len(new)} member(s) are not on any approved return "
-                         f"for this month, which is a Supplementary return")
-        if changed:
-            parts.append(f"{len(changed)} member(s) have figures that differ "
-                         f"from what was filed, which is a Revised return")
-        reason = "This month's Regular return is approved. " + "; ".join(parts) + "."
-        if len(required) > 1:
-            reason += (" Both are listed because a month can need both; this "
-                       "module does not know which order EPFO wants them in.")
+    reason = _reason_after_regular(new=new, changed=changed, withdrawn=withdrawn,
+                                   lowered=lowered, awaiting=awaiting,
+                                   in_process=in_process)
 
     return ReturnDecision(
         wage_month=wage_month, required_returns=tuple(required), reason=reason,
         new_members=new, changed_members=changed, withdrawn_members=withdrawn,
+        lowered_members=lowered, in_process=in_process, awaiting_members=awaiting,
     )

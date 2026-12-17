@@ -325,7 +325,7 @@ def test_the_published_position_lists_bank_data():
     entry = [c for c in position() if c["category"] == "bank_data"]
     assert len(entry) == 1
     assert [r["provision"] for r in entry[0]["rules"]] == [
-        "s. 128(5)", "r. 6F(5)", "s. 36"]
+        "s. 128(5)", "r. 46(9) (2026 Rules); r. 6F(5) (1962 Rules) before tax year 2026-27", "s. 36"]
 
 
 def test_the_doc_carries_the_bank_data_row():

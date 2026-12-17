@@ -47,6 +47,7 @@ import pathlib
 from datetime import date
 
 import pytest
+from pathlib import Path
 from fastapi import HTTPException
 
 from domain.dpdp import retention as R
@@ -260,12 +261,33 @@ def test_the_published_position_covers_every_category():
             assert entry["statute"] and entry["provision"] and entry["duty_holder"]
 
 
-def test_no_rule_claims_a_primary_source():
-    """docs/compliance/00-how-to-read-this.md: nothing here was read from a
-    primary source — every legal host is blocked from this environment. A rule
-    graded higher than the evidence is the failure this catches."""
+def test_a_rule_graded_primary_names_the_stored_text_it_was_read_from():
+    """A rule graded higher than the evidence is the failure this catches. A
+    `primary` grade is allowed only where the provision's own text is stored
+    under docs/compliance/sources and the rule names that file; every other
+    grade names no source, so a grade cannot be raised without the text."""
+    repo = Path(__file__).resolve().parents[3]
     assert {r.confidence for r in R.RULES.values()} <= {
-        R.CORROBORATED, R.SECONDARY, R.NOT_ESTABLISHED}
+        R.PRIMARY, R.CORROBORATED, R.SECONDARY, R.NOT_ESTABLISHED}
+    for rule in R.RULES.values():
+        if rule.confidence == R.PRIMARY:
+            assert rule.sources, rule.key
+            for path in rule.sources:
+                assert path.startswith("docs/compliance/sources/"), (rule.key, path)
+                assert (repo / path).is_file(), (rule.key, path)
+        else:
+            assert not rule.sources, rule.key
+
+
+def test_the_income_tax_rule_names_the_2026_rules_and_the_1962_rules_scope():
+    """POST-A-730 (read 15-12-2026): Rule 6F of the 1962 Rules reaches only the
+    professions its sub-rule (1) lists, and from tax year 2026-27 r. 46(9) of
+    the 2026 Rules keeps every book-keeper's books for seven tax years. The last
+    day is the same either way, so the date does not move."""
+    rule = R.RULES["income_tax_books"]
+    assert "46(9)" in rule.provision and "6F(5)" in rule.provision
+    assert "binds only the professions" in rule.note
+    assert rule.retained_until(fy_label="2026-27") == date(2034, 3, 31)
 
 
 # ── the payroll delete refusal, end to end ───────────────────────────────────
