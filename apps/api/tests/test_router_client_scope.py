@@ -1851,6 +1851,16 @@ EXEMPT: dict[str, str] = {
     "/api/tds/treaty-rates/{rate_id}":
         "same table, addressed by id — and the DELETE still filters on "
         "firm_id so one firm cannot remove another's reading.",
+    # ── /api/mca-workspace: the upload pack for an annual form (POST-A-476, POST-A-734 (3)) ──
+    "/api/mca-workspace/annual-filing-pack":
+        "what AOC-4, MGT-7 or MGT-7A files, its period, fee, penalties, signatories and the Registrar's windows, from the texts "
+        "read: it takes a form, a year and an AGM date the screen shows, reads no table and no client, and says the same for "
+        "every company, so there is no client to check.",
+    # ── /api/tds-workspace: the upload pack for a quarterly statement (POST-A-476) ──
+    "/api/tds-workspace/statement-pack":
+        "the steps to furnish a statement, its due date, fee and correction route, from the texts read: it takes a financial "
+        "year, a quarter and a statement kind, reads no table and no client, and says the same for every deductor in India, "
+        "so there is no client to check. The figures it accompanies are on the client-guarded statement screen.",
 }
 
 # How many endpoints each audited router is expected to have, at least. Without

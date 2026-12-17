@@ -1306,6 +1306,21 @@ def delete_deduction(
 # restated here.
 
 
+@router.get("/statement-pack")
+def statement_pack(
+    financial_year: Annotated[FYLabel, Query(description="e.g. 2026-27")],
+    quarter: Literal["Q1", "Q2", "Q3", "Q4"] = Query(...),
+    routing_key: Literal["24Q", "26Q", "27Q", "27EQ"] = Query(..., description="the statement kind, as the register stores it"),
+    current_user: dict = Depends(rbac("tds", "read")),
+):
+    """The upload pack for one quarterly statement (POST-A-476): the steps to furnish it on the department's side, the due date in
+    force, the fee, who must furnish electronically and the correction route, each from a text read, and what no source confirms.
+    No client and no figure: it is the same for every deductor, and the figures are on the statement screen beside it.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits."""
+    from domain.tds.statement_pack import statement_pack as build
+    return api_response(True, build(financial_year=financial_year, quarter=quarter, routing_key=routing_key))
+
+
 @router.get("/deposit-due")
 def deposit_due(
     client_id: str = Query(...),

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { Fragment, useState, useEffect, useCallback } from "react";
+import { McaFilingPack } from "@/components/mca/McaFilingPack";
 import Link from "next/link";
 import { useClientNav } from "@/lib/workspace/ClientNavContext";
 import { useClientEntityType } from "@/lib/clients/useClientEntityType";
@@ -684,7 +685,12 @@ const EMPTY_FILING_FORM = { form_type: "", financial_year: "", due_date: "", des
 /** The year list's last option: the CA types a year the calendar does not hold open. */
 const ANOTHER_YEAR = "__another__";
 
+/** The forms the annual-filing pack covers (`domain/mca/annual_filing_pack.FORMS`). */
+const PACK_FORMS = new Set(["AOC-4", "MGT-7", "MGT-7A"]);
+
 function FilingsTab({ clientId, category }: { clientId: string; category: "annual" | "event" }) {
+  // Which row's "How to file" pack is open (POST-A-476); one at a time.
+  const [packFor, setPackFor] = useState<string | null>(null);
   // Start asks `mca` `write` (an Executive and above) and Mark Filed asks `mca` `approve` (a Manager or a Partner); both
   // were drawn to every member and came back refused (POST-A-455).
   const { can: canDo, resolved: permissionsRead } = usePermissions();
@@ -983,7 +989,8 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id as string} className="border-b hover:bg-ps-bg">
+                <Fragment key={r.id as string}>
+                <tr className="border-b hover:bg-ps-bg">
                   <td className="px-3 py-2 font-medium">{r.form_type as string}</td>
                   <td className="px-3 py-2">{r.financial_year as string ?? "—"}</td>
                   <td className="px-3 py-2 text-xs">{formatDate(r.due_date as string | null)}</td>
@@ -1006,8 +1013,24 @@ function FilingsTab({ clientId, category }: { clientId: string; category: "annua
                         Mark Filed (CA)
                       </button>
                     )}
+                    {/* How the form is filed with the Registrar (POST-A-476): the annual forms only, which the pack covers. */}
+                    {PACK_FORMS.has(r.form_type as string) && Boolean(r.financial_year) && r.status !== "filed" && (
+                      <Button variant="plain" size="none" aria-expanded={packFor === r.id}
+                        onClick={() => setPackFor(packFor === r.id ? null : (r.id as string))}
+                        className="text-xs px-2 py-0.5 border rounded hover:bg-ps-muted">
+                        {packFor === r.id ? "Hide how to file" : "How to file"}
+                      </Button>
+                    )}
                   </td>
                 </tr>
+                {packFor === r.id && (
+                  <tr className="border-b">
+                    <td colSpan={5} className="px-3 py-3">
+                      <McaFilingPack form={r.form_type as string} financialYear={r.financial_year as string} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               ))}
               {loadError ? (
                 <tr><td colSpan={5} className="px-3 py-6 text-center"><div>

@@ -12,15 +12,21 @@ upload:
     APPROVES the return first, and only then generates the challan. So a month
     has two states at the portal, and a return that has been submitted but not
     approved has not cleared that month.
-  * SEQUENTIAL MONTH-WISE FILING IS ENFORCED BY BLOCKING. October cannot be
-    filed while September is pending. There was a four-month relaxation at
-    launch; it expired around January 2026 and enforcement is live. Pending
-    pre-September-2025 months go through the revamped system too.
+  * SEQUENTIAL MONTH-WISE FILING IS ENFORCED BY BLOCKING (EPFO's FAQs of
+    08-10-2025, question 25: a later month cannot be filed "unless the ECR for
+    the previous month(s) ... has already been filed and processed"). Pending
+    pre-September-2025 months go through the revamped system too (question 3).
+  * THE FOUR-MONTH RELAXATION WAS ABOUT MEMBERS, NOT MONTHS (question 24, and
+    the launch circular of 26-09-2025, para 7): for four months a Regular
+    return could cover a subset of the active members, the rest added by
+    Supplementary returns; after that "the Regular Return for a specific month
+    will only be allowed, if returns for all active members of the month four
+    months prior have already been filed". Neither text gives the day the four
+    months ended.
   * THERE ARE THREE RETURN TYPES, and which one a month needs is a fact about
-    what has already been filed for it, not a preference:
-        Regular        every active member for the wage month;
-        Supplementary  members registered AFTER that month's Regular was
-                       approved;
+    what has already been filed for it, not a preference (questions 5 and 13):
+        Regular        the standard monthly submission of all active members;
+        Supplementary  employees who were missed in the Regular return;
         Revised        wages or contributions already submitted, corrected.
 
 Without any of this the product hands a CA a perfectly-formed file for a month
@@ -326,12 +332,12 @@ def outstanding_months(*, finalised_months, filings) -> tuple[str, ...]:
 def sequence_for(wage_month: str, *, finalised_months, filings) -> Sequence:
     """Where `wage_month` sits, and which earlier months block it.
 
-    EVERY earlier outstanding month is reported, not a window of four. The
-    launch relaxation let a month through if the data four months prior was
-    complete; it has expired, and encoding a window that has already moved once
-    would err in the only direction that matters — telling a CA a month is
-    clear to file when the portal will refuse it. Naming every outstanding
-    earlier month is never wrong, only sometimes longer than it needs to be.
+    EVERY earlier outstanding month is reported. Filing is sequential (EPFO's
+    FAQs, question 25), so a month waits for every earlier month, and naming
+    every outstanding earlier month is never wrong, only sometimes longer than
+    it needs to be. (The four-month condition of question 24 is a different
+    rule, about a month's Regular return covering all the active members of the
+    month four months before; it is not encoded here.)
     """
     known = _months(finalised_months)
     outstanding = outstanding_months(finalised_months=known, filings=filings)

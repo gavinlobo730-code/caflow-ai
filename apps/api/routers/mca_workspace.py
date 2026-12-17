@@ -28,7 +28,7 @@ import uuid
 import logging
 from datetime import datetime, date
 from core.ist_clock import ist_today
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field, field_validator
@@ -43,7 +43,7 @@ from services.timeline_service import timeline_service
 from services.compliance_engine import MCA_AGM_OFFSET_DAYS
 # The ROC dates in force, a recorded extension included (POST-A-624).
 from domain.compliance.dates_in_force import mca_for_agm
-from models.fy import OptionalFYLabel
+from models.fy import FYLabel, OptionalFYLabel
 from models.iso_date import OptionalIsoDate, PatchIsoDate, a_real_date
 
 router = APIRouter(prefix="/api/mca-workspace", tags=["mca_workspace"])
@@ -262,6 +262,28 @@ def _load_or_none(current_user: dict, table: str, mock_store: dict,
 
 
 # ── Endpoints ─────────────────────────────────────────────────────────────────
+
+@router.get("/annual-filing-pack")
+def annual_filing_pack(
+    financial_year: Annotated[FYLabel, Query(description="the year whose accounts or return is filed, e.g. 2025-26")],
+    form: Literal["AOC-4", "MGT-7", "MGT-7A"] = Query(...),
+    agm_date: Optional[date] = Query(None, description="the company's last AGM, as its record holds it"),
+    current_user: dict = Depends(rbac("mca", "read")),
+):
+    """The upload pack for one annual form (POST-A-476, POST-A-734 (3)): what it files, its period and, where the AGM recorded adopts
+    this year's accounts, its date, the fee and the penalties, who signs and certifies, the steps and the Registrar's windows, each
+    from a text read (`domain/mca/annual_filing_pack`). No client: the AGM date comes from the company record the screen shows, and an
+    AGM that adopts another year's accounts dates nothing (`financial_year_of_agm`), which is said.
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT. Nothing here transmits."""
+    from domain.mca.annual_filing_pack import annual_filing_pack as build
+    from services.compliance_obligation_service import financial_year_of_agm
+    adopts = agm_date is not None and financial_year_of_agm(agm_date) == financial_year
+    pack = build(form=form, financial_year=financial_year, agm_date=agm_date if adopts else None)
+    if agm_date is not None and not adopts:
+        pack["due_date_basis"] = (f"the AGM recorded on the company, {agm_date.isoformat()}, adopts another year's accounts, so no date "
+                                  f"is given for FY {financial_year}")
+    return api_response(True, pack)
+
 
 @router.get("/companies")
 def list_companies(
