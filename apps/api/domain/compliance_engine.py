@@ -417,6 +417,40 @@ def tds_deposit_due_date(period_year: int, period_month: int) -> date:
     return nth_of_month(y, m, TDS_DEPOSIT_DAY)
 
 
+def salary_tds_deposit_due_date(wage_year: int, wage_month: int, paid_on: Optional[date] = None) -> date:
+    """When the tax on one wage month's salary is due for deposit, given the day that salary was paid (POST-A-466).
+
+    Tax on salary is deducted "at the time of payment": section 192(1) of the 1961 Act, and section 392(1) of the 2025 Act ("this
+    deduction shall be made at the time of such payment"). Rule 30(2) of the 1962 Rules and rule 218(2) of the 2026 Rules then set
+    the deposit "on or before seven days from the end of the month in which the deduction is made", and "on or before 30th day of
+    April where the income or amount is credited or paid in the month of March". So the month that dates the deposit is the month
+    the salary is PAID, which is the wage month only where the salary is paid within it. Read 18-12-2026 (IST)
+    (ita-1961-pages-0701-0800.txt, income-tax-act-2025.txt, income-tax-rules-1962-part-4.txt, income-tax-rules-2026-pages-201-300.txt).
+
+    `paid_on` None (no payment recorded yet) answers the wage month's own date, the earliest the law can set for it, which is what
+    the calendar is generated with. A payment in the wage month or before it gives the payment month's date.
+
+    ONE READING IS LEFT OPEN AND THE EARLIER DATE IS KEPT: March salary paid in April or later. Sub-rule (2)(a) reaches income
+    "credited or paid" in March, and a March wage month's salary is credited in the March books when the run is finalised; read so,
+    the deposit is due on 30 April. Read as reaching salary only when it is PAID in March (because section 192 deducts at payment),
+    (2)(b) dates it from the payment month. The text does not settle which, so this keeps 30 April, the date that cannot be late on
+    either reading, and `salary_tds_deposit_open_reading` names the other for the CA.
+    """
+    if paid_on is None:
+        return tds_deposit_due_date(wage_year, wage_month)
+    if wage_month == 3 and (paid_on.year, paid_on.month) > (wage_year, 3):
+        return tds_deposit_due_date(wage_year, 3)
+    return tds_deposit_due_date(paid_on.year, paid_on.month)
+
+
+def salary_tds_deposit_open_reading(wage_year: int, wage_month: int, paid_on: Optional[date] = None) -> Optional[date]:
+    """The later due date the other reading of Rule 30(2) / rule 218(2) would give, where the text leaves one open (March salary
+    paid after March: `salary_tds_deposit_due_date`), or None where the date is settled."""
+    if paid_on is None or wage_month != 3 or (paid_on.year, paid_on.month) <= (wage_year, 3):
+        return None
+    return tds_deposit_due_date(paid_on.year, paid_on.month)
+
+
 #: The first financial year tax COLLECTED in March is due by 30 April: the Income-tax Rules 2026, rule 218(2)(a), "on or before 30th
 #: April, where the income or amount is credited or paid, or debited or received in the month of March", which covers collection
 #: under Chapter XIX-B. Before it the 1962 Rules' rule 37CA(2) governs: "within one week from the last day of the month in which the

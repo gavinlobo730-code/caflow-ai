@@ -32,14 +32,18 @@ THE RULE (`decide`, a pure function, holds it)
     obligation so a retraction of one of them reopens exactly this month (`tds_challan_retraction_service`). Nothing is written to
     `filings` and no period is locked.
 
-WHICH MONTH THE TAX WAS DEDUCTED IN
-    The calendar's obligation is generated per WAGE month with Rule 30(2)'s date from that month, and the 24Q built from payroll dates
-    the month's salary on its last day (`domain/payroll/form24q`); this closer follows the calendar it closes and compares a month's
-    challans with the run OF THAT WAGE MONTH. Where a month's salary is paid after the month ends, the date the tax is due from may be
-    later than the calendar's; a challan the calendar's date calls punctual is then punctual on either reading, so closing only on
-    such challans is never a false "on time". Which month the tax counts as deducted in is not decided here.
+WHICH MONTH THE TAX WAS DEDUCTED IN (POST-A-466)
+    The calendar's obligation is generated per WAGE month, and tax on salary is deducted "at the time of payment" (section 192(1);
+    section 392(1) of the 2025 Act), so the due date is Rule 30(2)'s (rule 218(2)'s) from the month the salary was PAID:
+    `compliance_engine.salary_tds_deposit_due_date`, with the payment day read off the run's disbursement entry
+    (`services/salary_paid_on`). A run not recorded as paid keeps the wage month's own date, the earliest the law can set, so
+    closing on challans punctual by it is never a false "on time". The one reading the text leaves open, March salary paid after
+    March (30 April under (a) where it was credited in March, or (b)'s date from the payment month), keeps 30 April and, where a
+    challan falls between the two, the sentence names both and leaves the choice to the CA. The calendar moves the stored date
+    when the payment is recorded (`compliance_obligation_service.redate_salary_deposit_obligation`). Which QUARTER's statement such
+    a deduction belongs in is POST-A-745.
 
-What it deliberately does not do:
+    What it deliberately does not do:
       * a salary challan with no month stated closes nothing and is answered with a sentence saying how to state one;
       * the EPF deposit is not closed here or anywhere (its record is the ECR return, which holds no payment), and Form 27EQ has no
         obligation: both wait on statutory readings on the owner's list (S23, S24);
@@ -58,12 +62,14 @@ from typing import Any, Optional
 from core.db_paging import fetch_all
 from core.db_provider import privileged_for
 from core.ist_clock import ist_today
+from domain import compliance_engine as ce
 from domain.compliance import dates_in_force
 from domain.money_sentence import rupee_text
 from domain.practice.compliance_overdue import is_settled
 from domain.tds import deposit_due
 from domain.tds.section_rates import quarter_dates
 from repositories.compliance_records_repository import compliance_records_repo
+from services.salary_paid_on import salary_paid_on
 from services.obligation_closure import (
     FROM_COMPLIANCE, NOT_ALLOWED, NOT_CLOSED, NOT_ON_THE_CALENDAR, answer, mark_filed_and_answer,
 )
@@ -147,9 +153,11 @@ class Decision:
 
 
 def decide(*, today: date, due: date, month_start: date, what: str, deducted_paise: Optional[int], challans: list[dict],
-           closed_on_before: Optional[frozenset] = None) -> Decision:
+           closed_on_before: Optional[frozenset] = None, open_due: Optional[date] = None) -> Decision:
     """The rule, as a pure function. `deducted_paise` is None when payroll has no finalised run for the month; `challans` are every
-    challan of the client naming the month. Checked in the order of the module docstring."""
+    challan of the client naming the month. `open_due` is the later date the other reading of Rule 30(2) would give where the text
+    leaves it open (`compliance_engine.salary_tds_deposit_open_reading`); `due` is always the earlier. Checked in the order of the
+    module docstring."""
     def leave(reason: str, remedy: str) -> Decision:
         return Decision(sentence=f"The {what} was left open: {reason} {remedy}")
 
@@ -179,6 +187,12 @@ def decide(*, today: date, due: date, month_start: date, what: str, deducted_pai
     if paid < deducted_paise:
         short = deducted_paise - paid
         tail = (f" A challan dated after the due date {due.isoformat()} is not counted here." if late else "")
+        if open_due is not None and any(d <= open_due for d in late):
+            by_open = sum(challan_tax_paise(c) for c, d in dated if d <= open_due)
+            tail += (f" The due date is open on this month: March salary paid after March is due by {due.isoformat()} under "
+                     f"Rule 30(2)(a) where it was credited in March, or by {open_due.isoformat()} under (b), seven days after the "
+                     f"month it was paid in, and the challans paid by {open_due.isoformat()} come to {rupee_text(by_open)}. Which "
+                     f"reading applies is the CA's to say.")
         return leave(f"the salary challans naming the month paid on or before the due date {due.isoformat()} come to "
                      f"{rupee_text(paid)}, {rupee_text(short)} less than the {rupee_text(deducted_paise)} payroll deducted for the "
                      f"month.{tail}",
@@ -266,9 +280,11 @@ def close_for_recorded_challan(*, db, firm_id: str, client_id: str, challan: dic
                                        "deducted and was left open. Someone with payroll access can record a challan for the month, "
                                        "or it can be marked filed from Compliance.", record.get("id")),
                  "month": wage_month, "needs_action": True}]
-    decision = decide(today=ist_today(), due=dates_in_force.tds_deposit(year, mon, "TDS_SALARY_DEPOSIT"), month_start=month_start, what=what,
-                      deducted_paise=tax_deducted(db, firm_id, client_id, wage_month),
-                      challans=challans_naming(db, firm_id, client_id, wage_month), closed_on_before=closed_on(record))
+    paid_on = salary_paid_on(firm_id, client_id, wage_month, db=db)
+    decision = decide(today=ist_today(), due=dates_in_force.salary_tds_deposit(year, mon, paid_on), month_start=month_start,
+                      what=what, deducted_paise=tax_deducted(db, firm_id, client_id, wage_month),
+                      challans=challans_naming(db, firm_id, client_id, wage_month), closed_on_before=closed_on(record),
+                      open_due=ce.salary_tds_deposit_open_reading(year, mon, paid_on))
     if decision.filed_on is None:
         return [{**answer(NOT_CLOSED, decision.sentence or f"The {what} was left open. {FROM_COMPLIANCE}", record.get("id")),
                  "month": wage_month, "needs_action": True}]

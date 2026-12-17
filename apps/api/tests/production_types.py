@@ -73,7 +73,9 @@ ADDED_AFTER_THE_SNAPSHOT: dict[tuple[str, str], str] = {
     # EMPTY: the schema fixture was refreshed to migration 842 on 17 December 2026 (12:45 IST, POST-B-308 and POST-A-379), a full
     # capture of production proved by md5 f0a163ef6ca8f77ffd2597884c082b6a over 5,617 columns in 363 tables, both sides ordered by C
     # collation. The twenty-five entries for migrations 824, 825, 826, 829, 832, 834, 837, 839 and 840 that were here are in the
-    # snapshot now. An entry belongs here only for a migration this branch has not merged yet.
+    # snapshot now. An entry belongs here only for a migration added after the snapshot.
+    ("payroll_employees", "eps_deferred_to_60"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
+    ("vendors", "pan_inoperative_from"): "migration 845 (POST-A-521, POST-A-408): a pension deferral and the day a PAN was found inoperative",
 }
 
 

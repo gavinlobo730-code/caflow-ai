@@ -136,6 +136,14 @@ def tds_deposit(period_year: int, period_month: int, obligation_type: str = "TDS
                     state_code, clock=clock)
 
 
+def salary_tds_deposit(wage_year: int, wage_month: int, paid_on: Optional[date] = None, state_code: Optional[str] = None, *,
+                       clock: str = CLOCK_DEADLINE) -> date:
+    """The salary TDS deposit of a wage month, dated from the day its salary was paid (`ce.salary_tds_deposit_due_date`,
+    POST-A-466), with a recorded extension applied the way the calendar applies one to the stored obligation."""
+    return in_force("TDS_SALARY_DEPOSIT", date(wage_year, wage_month, 1),
+                    ce.salary_tds_deposit_due_date(wage_year, wage_month, paid_on), state_code, clock=clock)
+
+
 def epf_deposit(period_year: int, period_month: int, state_code: Optional[str] = None, *, clock: str = CLOCK_DEADLINE) -> date:
     return in_force("EPF_DEPOSIT", date(period_year, period_month, 1), ce.epf_deposit_due_date(period_year, period_month),
                     state_code, clock=clock)

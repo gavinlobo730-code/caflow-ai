@@ -85,6 +85,10 @@ class EmployeeIn(BaseModel):
     #: of the employer's contribution to EPS ON THE ECR, which is a statutory
     #: return, and nothing in the product could correct it.
     eps_eligible: bool = True
+    #: POST-A-521, migration 845: the member, having attained 58, has opted under the Employees' Pension Scheme, 2026 para 12(9) to
+    #: defer drawing pension and continue contributions (to 60 at most). Without it the pension share stops after the month of the
+    #: 58th birthday (`domain/payroll/pension_age`).
+    eps_deferred_to_60: bool = False
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:
@@ -330,6 +334,7 @@ class EmployeeUpdateIn(BaseModel):
     #: of the employer's contribution to EPS ON THE ECR, which is a statutory
     #: return, and nothing in the product could correct it.
     eps_eligible: Optional[bool] = None
+    eps_deferred_to_60: Optional[bool] = None
     #: Whether gratuity (section 53 of the Code on Social Security, 2020; until 21-11-2025 the Payment of Gratuity Act, 1972, which
     #: reached an establishment by headcount: §1(3), and §1(3A), which kept it applying once it had) reaches this employee's
     #: establishment. How the Code decides which establishments it reaches has not been read for this. Not derived from headcount:

@@ -151,5 +151,7 @@ def test_bulk_create_prefetches_vendor_and_client_once_not_per_bill(monkeypatch)
 
     assert resp["success"] is True
     assert len(resp["data"]["created"]) == 5
-    assert calls["vendors"] == 1
+    # Two reads of the suppliers for the whole batch of five, never one per bill: the prefetch of the batch's suppliers, and one read of
+    # the records holding the supplier's PAN, whose year is one payee's year (POST-A-444).
+    assert calls["vendors"] == 2
     assert calls["clients"] == 1

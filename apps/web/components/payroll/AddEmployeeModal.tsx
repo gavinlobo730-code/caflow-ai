@@ -86,6 +86,7 @@ export function AddEmployeeModal({
     // employee's saved value is what shows and a new one starts at the
     // ordinary case.
     eps_eligible: employee?.eps_eligible ?? true,
+    eps_deferred_to_60: employee?.eps_deferred_to_60 ?? false,
     gratuity_act_covered: employee?.gratuity_act_covered ?? true,
     // FIXED-TERM EMPLOYMENT (POST-A-526, migration 770). Unticked is "never recorded" or "withdrawn": `save()` sends nothing for the first
     // and `false` for the second, as the PF election does, so an ordinary save never names the new columns.
@@ -240,6 +241,7 @@ export function AddEmployeeModal({
         pt_applicable: form.pt_state !== "NONE",
         pt_state: form.pt_state === "NONE" ? null : form.pt_state,
         eps_eligible: form.eps_eligible,
+        eps_deferred_to_60: form.eps_deferred_to_60,
         gratuity_act_covered: form.gratuity_act_covered,
         uan: form.uan.trim() || null,
         esi_number: form.esi_number.trim() || null,
@@ -416,6 +418,22 @@ export function AddEmployeeModal({
               </span>
             </label>
           </div>
+          {form.eps_eligible && (
+            <div className="col-span-2 max-sm:col-span-1 flex items-start gap-2">
+              <input type="checkbox" id="eps-deferred" className="mt-0.5"
+                checked={form.eps_deferred_to_60}
+                onChange={e => setForm(f => ({ ...f, eps_deferred_to_60: e.target.checked }))} />
+              <label htmlFor="eps-deferred" className="text-sm text-ps-body">
+                Opted to defer pension and keep contributing to 60
+                <span className="block text-2xs text-ps-hint">
+                  At 58 pension membership ends (Code on Social Security, section 2(82)), and from the month after the 58th
+                  birthday no pension share is computed unless this is ticked. Tick it only where the member has opted under the
+                  Employees&apos; Pension Scheme, 2026 paragraph 12(9) to defer drawing pension and continue contributions; they
+                  then stop after the month of the 60th birthday. The month of the birthday itself is named on the run.
+                </span>
+              </label>
+            </div>
+          )}
           {/* PF ON ACTUAL WAGES (payroll-22). Shown only where PF applies, because
               the server refuses an election beside PF off. The paragraph below
               is the SERVER'S own wording (domain/payroll/pf_wage_election
