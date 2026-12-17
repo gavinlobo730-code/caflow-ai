@@ -120,13 +120,16 @@ def test_every_name_here_is_one_a_migration_gives_the_database():
         assert f"DROP CONSTRAINT IF EXISTS {name}" in m819, name
 
 
-def test_the_snapshot_production_held_is_what_819_starts_from():
-    """Read off the production snapshot of 3-9-2026: the firm-wide keys 819 drops and the per-client key it keeps."""
+def test_the_snapshot_shows_819_applied_in_production():
+    """Read off the production snapshot. Until 17-12-2026 it predated 819 and held the firm-wide keys 819 drops beside the
+    per-client key it keeps; refreshed to 842 that day (POST-A-379), it shows production after 819: the firm-wide keys are gone and
+    the per-client key is the one unique key left on the chart."""
     guards = json.loads(
         (Path(__file__).parent / "fixtures" / "production_guards_2026-09-03.json").read_text())
     unique = {k.split(".", 1)[1] for k, v in guards["constraint"].items()
               if k.startswith("chart_of_accounts.") and v.get("detail") == "u"}
-    assert unique == DROPPED_BY_819 | {OWN[0]}, unique
+    assert not unique & DROPPED_BY_819, unique
+    assert OWN[0] in unique, unique
 
 
 def test_every_rule_on_the_chart_has_a_sentence_and_they_are_told_apart():

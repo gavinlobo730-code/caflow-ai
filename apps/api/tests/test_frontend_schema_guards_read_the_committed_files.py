@@ -120,7 +120,16 @@ def test_a_name_nobody_declared_is_caught_and_one_only_a_later_migration_declare
         c for c in declared - files.snapshot_columns()
         if c.split(".", 1)[0] not in production_types._SCHEMA and re.fullmatch(r"[a-z_][a-z0-9_]*", c.split(".", 1)[1])
         and f"{c.split('.', 1)[0]}.id" in declared)[:5]
-    assert later, "no column is declared by the migrations alone; pick another probe for this direction"
+    if not later:
+        # Production holds every table the migrations declare since the snapshot was refreshed to 842 (17-12-2026, POST-A-379), so
+        # no real column is declared by the migrations alone. The same question is asked with migration 840's column taken OUT of
+        # the snapshot, as it was on the day 840 merged and before production had it: the reading must still accept it.
+        probe = "billing_schedules.sac_code"
+        assert probe in declared, "migration 840's column is not in the replay; pick another probe for this direction"
+        before_production = (files.snapshot_columns() - {probe}) | declared
+        assert _bad([("app/probe.tsx", *probe.split(".", 1))], before_production) == {}, (
+            f"{probe}, declared by a migration and not yet in the snapshot, is refused by this reading")
+        return
     for col in later:
         assert col in schema, f"{col} is declared by a migration and not in the snapshot, and this reading does not know it"
 
