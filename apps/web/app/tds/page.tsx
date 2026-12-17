@@ -494,6 +494,9 @@ function AddDeductionModal({ clientId, choices, onClose, onAdded }: {
                     {formatPaise(shown.explain.fy_prior_tds_paise ?? 0)} already withheld (IT Act §200).
                   </p>
                 )}
+                {shown?.explain.aggregate_note && (
+                  <p className="text-2xs text-ps-body">{shown.explain.aggregate_note}</p>
+                )}
               </>
             )}
             {shown?.explain.rate_basis && (

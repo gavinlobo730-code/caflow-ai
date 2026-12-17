@@ -141,22 +141,23 @@ def aggregate_so_far(
     "cancelled")` filter alone still counted them toward the §194C aggregate
     and wrongly triggered a deduction on later bills.
 
-    THE AGGREGATE IS THE SECTION'S PARENT, NOT THE CLAUSE'S. §194I and §194J
-    each have limbs with their own rate — "194I(A)", "194J(A)" — and a vendor
-    moved between limbs mid-year must not lose the year's running total, or the
-    threshold is re-crossed and the §200 credit for what earlier documents
-    withheld is stranded. So the queries filter by PARENT and the clause keys
-    are narrowed in Python: PostgREST has no "starts with this section" that
-    would not also match §194IA.
+    THE AGGREGATE IS THE SECTION'S, NOT THE CLAUSE'S, EXCEPT WHERE s.194J SAYS
+    OTHERWISE. §194I and §194J each have limbs with their own rate — "194I(A)",
+    "194J(A)" — and a vendor moved between limbs mid-year must not lose the
+    year's running total, or the threshold is re-crossed and the §200 credit for
+    what earlier documents withheld is stranded. s.194J gives a director's fee
+    no limit and, in FY 2025-26, each head its own (POST-A-722), so which
+    earlier rows count is `section_rates.aggregate_counts`. The keys are
+    narrowed in Python: PostgREST has no "starts with this section" that would
+    not also match §194IA.
     """
     if db is None or not vendor_id or not section:
         return Aggregate()
 
-    from domain.tds.section_rates import parent_of
+    from domain.tds.section_rates import aggregate_counts
 
     fy_start, fy_end = fy_bounds(on_date)
     label = fy_label(on_date)
-    want_parent = parent_of(section, label)
 
     base = 0
     withheld = 0
@@ -191,7 +192,7 @@ def aggregate_so_far(
     for b in bills:
         if b.get("id") == exclude_bill_id:
             continue
-        if parent_of(b.get("tds_section") or "", label) != want_parent:
+        if not aggregate_counts(section, b.get("tds_section") or "", label):
             continue
         adjusted = int(b.get("tds_advance_adjusted_paise") or 0)
         # The bill's OWN charged base, which is what it was charged on: the
@@ -220,7 +221,7 @@ def aggregate_so_far(
         charged = int(p.get("tds_base_paise") or 0)
         if not charged:
             continue
-        if parent_of(p.get("tds_section") or "", label) != want_parent:
+        if not aggregate_counts(section, p.get("tds_section") or "", label):
             continue
         base += charged
         withheld += int(p.get("tds_paise") or 0)
@@ -236,7 +237,7 @@ def aggregate_so_far(
     typed_count, typed_base, typed_tds, typed_in_window = _typed_in_year(
         _typed_rows_for(db, firm_id=firm_id, vendor_id=vendor_id, client_id=client_id, vendor_pan=vendor_pan,
                         fy_start=fy_start, fy_end=fy_end, exclude_deduction_id=exclude_deduction_id),
-        want_parent, label, _inside)
+        section, label, _inside)
     base += typed_base
     withheld += typed_tds
     in_window += typed_in_window
@@ -264,13 +265,14 @@ def aggregate_so_far(
     )
 
 
-def _typed_in_year(rows: list, want_parent: str, label: str, inside) -> tuple[int, int, int, int]:
-    """How many typed rows of the section's parent there are, what they paid, what they withheld and what of it falls in the window."""
-    from domain.tds.section_rates import parent_of
+def _typed_in_year(rows: list, section: str, label: str, inside) -> tuple[int, int, int, int]:
+    """How many typed rows count toward this section's year there are (`section_rates.aggregate_counts`), what they paid, what they
+    withheld and what of it falls in the window."""
+    from domain.tds.section_rates import aggregate_counts
 
     count = base = withheld = in_window = 0
     for t in rows:
-        if parent_of(t.get("section") or "", label) != want_parent:
+        if not aggregate_counts(section, t.get("section") or "", label):
             continue
         paid = int(t.get("payment_amount_paise") or 0)
         count += 1
@@ -338,11 +340,12 @@ def _typed_rows_for(db, *, firm_id: str, vendor_id: str, client_id: Optional[str
 
 
 def _threshold_class_words(key: str) -> str:
-    """The class in a phrase a sentence can carry, from the registry's own
-    label rather than a second spelling of it."""
+    """The class as the supplier form names it, quoted, from the registry's own label rather than a second spelling of it, without
+    the bracketed figure the sentence states itself. Quoted rather than folded into the sentence, because since POST-A-722 a label
+    says WHOSE interest it is ("Interest paid by a bank or co-operative bank, ..."), which does not follow "recorded as a"."""
     from domain.tds.section_rates import THRESHOLD_CLASS_LABELS
     label = THRESHOLD_CLASS_LABELS.get(key, key)
-    return label.split(" (")[0][0].lower() + label.split(" (")[0][1:]
+    return f"“{label.split(' (')[0]}”"
 
 
 @dataclass(frozen=True)
@@ -420,7 +423,6 @@ def resolve_resident_tds(
         )
     from domain.tds.tds_computer import TDSComputer, is_company_pan, has_pan
     from domain.tds.residency import deduction_section_refusal
-    from domain.tds.section_rates import rate_gap_for
     from domain.tds import lower_deduction
 
     payee_has_pan = has_pan(vendor.get("pan"))
@@ -532,7 +534,7 @@ def resolve_resident_tds(
             # deposit whose bill withholds nothing at ₹30,000 looks, from the
             # figure alone, like the software ignoring the ₹10,000 limit.
             why += (f" The limit applied is {rupee_whole_text(_tds.threshold_paise)} "
-                    f"— the supplier is recorded as a "
+                    f"— the supplier is recorded under "
                     f"{_threshold_class_words(_tds.threshold_class)} "
                     f"(§194A(3)(i)).")
     elif fy_prior > 0:
@@ -545,7 +547,7 @@ def resolve_resident_tds(
         why = f"§{tds_section} at {_tds.rate_pct:g}% on {rupee_whole_text(own_base)}."
     if _tds.applies and _tds.threshold_class:
         why += (f" Tested against the {rupee_whole_text(_tds.threshold_paise)} limit — "
-                f"the supplier is recorded as a "
+                f"the supplier is recorded under "
                 f"{_threshold_class_words(_tds.threshold_class)} (§194A(3)(i)).")
     if adjusted:
         # Said on the document it affects. A bill that withholds nothing
@@ -570,14 +572,7 @@ def resolve_resident_tds(
         why += " " + position.detail
     if _tds.applies and not payee_has_pan:
         why += " Floored at 20% — no PAN on file (§206AA)."
-    # THE LIMB THIS SOFTWARE CANNOT PRICE, said on the document it affects
-    # rather than left in a module comment. §194I and §194J each charge one
-    # limb at a lower rate than the other and only the higher is held, so a
-    # plant rental or a technical engagement over-deducts — recoverable, but
-    # only if somebody knows.
-    _gap = rate_gap_for(tds_section, event_fy)
-    if _tds.applies and _gap:
-        why += " " + _gap
+    why += _what_the_section_leaves_open(tds_section, event_fy, applies=bool(_tds.applies))
     # THE RATE THAT GOES ON THE 26Q ROW. Form 26Q's annexure has ONE rate
     # column, so where the certificate covers the whole charge base it is the
     # certified rate — that, with the certificate number, is what the FVU
@@ -609,6 +604,26 @@ def resolve_resident_tds(
         fy_prior_tds_paise=fy_prior_tds,
         typed_count=agg.typed_count,
     )
+
+
+def _what_the_section_leaves_open(section: str, fy: str, *, applies: bool) -> str:
+    """Two sentences about the SECTION rather than this document, each said on the document it affects.
+
+    THE LIMB THIS SOFTWARE CANNOT PRICE, rather than left in a module comment: where a section charges one limb at a lower rate
+    than another and only the higher is held, a payment under the lower over-deducts, recoverable only if somebody knows; said
+    only when something is charged. And WHICH EARLIER PAYMENTS THE YEAR COUNTED, where s.194J's text makes that a choice
+    (POST-A-722): said whether or not this document is charged, because a payment left uncharged since an earlier one under
+    another head was not counted is the case the CA most needs to see.
+    """
+    from domain.tds.section_rates import aggregate_note, rate_gap_for
+    said = ""
+    gap = rate_gap_for(section, fy)
+    if applies and gap:
+        said += " " + gap
+    counted = aggregate_note(section, fy)
+    if counted:
+        said += " " + counted
+    return said
 
 
 def _class_for(vendor: dict, section: Optional[str], fy: Optional[str]) -> Optional[str]:

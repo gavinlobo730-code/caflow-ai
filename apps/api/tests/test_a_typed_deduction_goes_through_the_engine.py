@@ -419,7 +419,7 @@ def test_a_partner_still_corrects_and_removes_one(app_db, monkeypatch):
     assert db._tables.get("tds_deductions", []) == []
 
 
-# ── POST-A-591: 194R, 194O and 194S are recorded on the register from FY 2026-27 ─────────────────────────────────────────
+# ── POST-A-591, POST-A-722: 194R, 194O and 194S are recorded on the register, from FY 2025-26 ─────────────────────────────
 
 def test_a_benefit_is_ten_percent_once_the_years_value_passes_twenty_thousand(app_db):
     app, _ = app_db
@@ -441,7 +441,14 @@ def test_an_operators_deduction_is_point_one_percent_and_a_digital_asset_one_per
     assert vda.status_code == 200 and vda.json()["data"]["tds_paise"] == 1_000_00
 
 
-def test_in_fy_2025_26_the_three_are_still_refused_with_their_reasons(app_db):
+def test_in_fy_2025_26_the_three_are_computed_from_the_1961_act(app_db):
+    """POST-A-722: s.194R(1) 10% above ₹20,000 a year (its second proviso), s.194-O(1) 0.1% of the gross, s.194S(1) 1% above ₹10,000
+    (s.194S(3)(b)), read in the 1961 Act on 17-12-2026. They were refused for FY 2025-26 until then."""
     app, _ = app_db
-    r = _post(app, section="194R", transaction_date="2025-10-01")
-    assert r.status_code == 422 and "194R" in r.json().get("detail", r.text)
+    benefit = _post(app, section="194R", deductee_pan=PAN_INDIVIDUAL, payment_amount_paise=25_000_00, transaction_date="2025-10-01")
+    assert benefit.status_code == 200, benefit.text
+    assert benefit.json()["data"]["tds_paise"] == 2_500_00
+    eco = _post(app, section="194O", deductee_pan=PAN_COMPANY, payment_amount_paise=10_00_000_00, transaction_date="2025-10-01")
+    assert eco.status_code == 200 and eco.json()["data"]["tds_paise"] == 1_000_00, eco.text
+    vda = _post(app, section="194S", deductee_pan=PAN_COMPANY, payment_amount_paise=9_000_00, transaction_date="2025-10-01")
+    assert vda.status_code == 200 and vda.json()["data"]["tds_paise"] == 0, vda.text

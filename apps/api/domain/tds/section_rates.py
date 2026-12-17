@@ -61,23 +61,27 @@ shape the existing engine and its consumers already commit to). Where the
 statute is finer-grained, the CONSERVATIVE (lowest-threshold, i.e.
 most-likely-to-flag) figure is used, so the tool over-flags rather than
 silently under-deducts; the CA reviews every figure before filing anyway:
-  * 194A: ₹10,000 is the "any other payer" threshold. Banks/co-op/post
-    office: ₹50,000; senior-citizen payees: ₹1,00,000 (both Finance Act
-    2025). The two higher limits are now MODELLED as classes a CA records on
-    the supplier (`class_thresholds_paise`, TDS-30) and the ₹10,000 is what a
-    supplier with none takes — still the lowest, the direction that cannot
-    under-deduct. The ₹1,00,000 reaches a senior citizen ONLY where the payer
-    is a bank, co-operative bank or post office.
+  * 194A: ₹10,000 is the "any other case" threshold. ₹50,000 where the payer
+    is a bank or a co-operative bank (on any interest it pays) and on a post
+    office deposit; ₹1,00,000 for a senior citizen in those three cases (Finance
+    Act 2025 s.58, s.194A(3)(i), read 17-12-2026, POST-A-722). The two higher
+    limits are classes a CA records on the supplier (`class_thresholds_paise`,
+    TDS-30) and the ₹10,000 is what a supplier with none takes — the lowest,
+    the direction that cannot under-deduct.
   * 194I: the Finance Act 2025 limit is ₹50,000 per month or part thereof
     (was ₹2,40,000 per year). Modelled as a per-payment threshold, which
-    matches the statute for the ordinary monthly-rent-bill case; a single
-    bill covering many months may over-flag (never under-flags).
-  * 194J: ₹50,000 threshold; 10% is the professional-fees rate. Fees for
-    technical services are 2% and ARE separately modelled — see "194J(A)"
-    below (TDS-22). A payee whose business is only operating a call centre
-    is charged 2% instead of 10%: for FY 2025-26 by a separate proviso, NOT
-    modelled; from FY 2026-27 the 2025 Act puts it in limb (a), so such a
-    supplier is recorded under 194J(a) (POST-A-613).
+    matches the statute for the ordinary monthly-rent-bill case; the per-month
+    test across a payee's bills is POST-A-723.
+  * 194J: 10% is the professional-fees rate. Fees for technical services are
+    2% and ARE separately modelled — see "194J(A)" below (TDS-22). A director's
+    remuneration, fees or commission (s.194J(1)(ba)) has NO limit in either Act
+    and its own key, "194J(BA)" (POST-A-722). In FY 2025-26 each of the other
+    heads has its own ₹50,000 (proviso (B)(i) to (iv)); from FY 2026-27 the
+    2025 Act names one ₹50,000 "for (a), (b), (d) and (e)" and the heads are
+    added together (`aggregate_counts`). A payee whose business is only
+    operating a call centre is charged 2% instead of 10%: for FY 2025-26 by a
+    separate proviso, NOT modelled; from FY 2026-27 the 2025 Act puts it in
+    limb (a), so such a supplier is recorded under 194J(a) (POST-A-613).
   * 194D: 2% individual rate (Finance (No. 2) Act 2024, from 1 April 2025);
     10% remains the rate for payments to domestic companies.
 
@@ -223,10 +227,10 @@ class TDSSectionRule:
 #: §194A(3)(i) sets TWO different limits and they hang on TWO different facts,
 #: so there are exactly three answers and not four:
 #:
-#:   * THE PAYER is a banking company, a co-operative society engaged in
-#:     banking, or a post office, and the interest is on a deposit — ₹50,000
-#:     (FA 2025, from ₹40,000), or ₹1,00,000 where the PAYEE is a senior
-#:     citizen (from ₹50,000);
+#:   * THE PAYER is a banking company or a co-operative society engaged in
+#:     banking (any interest it pays), or the interest is on a deposit with a
+#:     post office under a notified scheme — ₹50,000 (FA 2025, from ₹40,000),
+#:     or ₹1,00,000 where the PAYEE is a senior citizen (from ₹50,000);
 #:   * anyone else paying interest other than on securities — ₹10,000 (FA 2025,
 #:     from ₹5,000), whoever is paid.
 #:
@@ -254,15 +258,19 @@ THRESHOLD_CLASS_ORDINARY = "ordinary"
 THRESHOLD_CLASS_BANK_DEPOSIT = "bank_deposit"
 THRESHOLD_CLASS_BANK_DEPOSIT_SENIOR = "bank_deposit_senior"
 
+#: The labels say what s.194A(3)(i)(a) to (c) say (read 17-12-2026, POST-A-722): a bank's or a co-operative bank's limit reaches ANY
+#: interest it pays, and the post office's only interest on a deposit under a notified scheme. The keys keep their old names, which
+#: are stored on suppliers.
 THRESHOLD_CLASS_LABELS: dict[str, str] = {
     THRESHOLD_CLASS_ORDINARY:
-        "Ordinary — interest paid by anyone other than a bank, co-operative "
-        "bank or post office (₹10,000)",
+        "Ordinary — interest paid by anyone other than a bank or co-operative "
+        "bank, and not on a post office deposit (₹10,000)",
     THRESHOLD_CLASS_BANK_DEPOSIT:
-        "Deposit with a bank, co-operative bank or post office (₹50,000)",
+        "Interest paid by a bank or co-operative bank, or on a post office "
+        "deposit (₹50,000)",
     THRESHOLD_CLASS_BANK_DEPOSIT_SENIOR:
-        "Deposit with a bank, co-operative bank or post office — payee is a "
-        "senior citizen (₹1,00,000)",
+        "Interest paid by a bank or co-operative bank, or on a post office "
+        "deposit — payee is a senior citizen (₹1,00,000)",
 }
 
 #: THE FIRST FINANCIAL YEAR THE TWO RAISED LIMITS EXIST IN (TDS-30).
@@ -278,14 +286,13 @@ THRESHOLD_CLASS_LABELS: dict[str, str] = {
 #: shape as `SECTION_194T_FIRST_FY` and `SECTION_206C_1H_CEASED_FROM_FY`.
 SECTION_194A_CLASS_THRESHOLDS_FIRST_FY = "2025-26"
 
-#: `[S]`-GRADED, AND SAID SO ON THE CONSTANT. Both figures are the ones this
-#: file's own comment on the 194A entry has recorded since Finance Act 2025
-#: ("Banks/co-op/post office: ₹50,000; senior-citizen payees: ₹1,00,000"),
-#: carried here from the repository's own record rather than read from the Act —
-#: egress is refused in this environment, so neither the section nor the
-#: Finance Act could be opened. `tests/test_a_194a_limit_depends_on_who_pays_and_
-#: who_is_paid.py` pins each exactly. False means exactly that and no more.
-THRESHOLD_CLASSES_194A_VERIFIED = False
+#: READ 17-12-2026 (POST-A-722): s.194A(3)(i) as amended by the Finance Act 2025 s.58 (in force 01-04-2025, its s.1(2)(a)) gives
+#: "(a) fifty thousand rupees, where the payer is a banking company", "(b) fifty thousand rupees, where the payer is a co-operative
+#: society engaged in carrying on the business of banking", "(c) fifty thousand rupees, on any deposit with post office under any
+#: scheme ... notified", "(d) ten thousand rupees in any other case", and the third proviso substitutes "one lakh rupees" in (a) to (c)
+#: for a senior citizen (docs/compliance/sources/income-tax/ita-1961-pages-0701-0800.txt and finance-act-2025.txt). The 2025 Act's
+#: s.393(1) Table Sl. No. 5(ii) and (iii) carry the same figures from FY 2026-27.
+THRESHOLD_CLASSES_194A_VERIFIED = True
 
 _194A_CLASS_THRESHOLDS: dict[str, int] = {
     THRESHOLD_CLASS_BANK_DEPOSIT: 50_000_00,
@@ -557,6 +564,14 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     "194J(B)": TDSSectionRule(
         50_000_00, 1000, 1000, parent_section="194J",
         aggregate_threshold_paise=50_000_00),
+    # A DIRECTOR'S REMUNERATION, FEES OR COMMISSION (POST-A-722). s.194J(1)(ba) charges "any remuneration or fees or commission by
+    # whatever name called, other than those on which tax is deductible under section 192, to a director of a company" at the 10%
+    # "in other cases", and proviso (B) gives a limit to clauses (a), (b), (c) and (d) ONLY, so (ba) has none: every rupee is charged
+    # (read 17-12-2026, ita-1961-pages-0701-0800.txt). The 2025 Act's s.393(1) Table Sl. No. 6(iii) keeps it: "(ii) for (c) of Col.
+    # B: Nil". Recorded under 194J(B) it took that key's ₹50,000, so a fee up to ₹50,000 had nothing withheld, which disallows it
+    # under s.40(a)(ia). Its own key, its own payment code (1028), and a year aggregate of its own (`aggregate_counts`).
+    "194J(BA)": TDSSectionRule(
+        0, 1000, 1000, parent_section="194J"),
     # Compulsory acquisition compensation — ₹2,50,000 → ₹5,00,000 (FA 2025).
     # Proviso: "where the amount of such payment or, as the case may be, the
     # AGGREGATE AMOUNT of such payments to a resident during the financial year
@@ -584,6 +599,33 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # implicit in which years this dict happens to cover: an FY 2024-25 entry
     # added later must not silently back-date a section that did not exist.
     "194T":  TDSSectionRule(20_000_00, 1000, 1000, aggregate_threshold_paise=20_000_00),
+    # THE THREE WHOSE BASE IS NOT A BILL, FOR FY 2025-26 (POST-A-722), the shape FY 2026-27 has held since POST-A-591: computed on the
+    # TDS register, never a supplier's section (`residency.deduction_section_refusal(on="bill")`). Read 17-12-2026 in the 1961 Act
+    # (ita-1961-pages-0701-0800.txt); the Finance Act 2025 amends none of the three (s.194R appears in it only in the cess list).
+    # s.194R(1): "ten per cent of the value or aggregate of value", and the second proviso excuses a year's value up to ₹20,000.
+    "194R": TDSSectionRule(
+        20_000_00, 1000, 1000, aggregate_threshold_paise=20_000_00,
+        register_note=("Section 194R binds every payer except an individual or HUF whose sales, gross receipts or turnover in the year "
+                       "before did not exceed one crore (business) or fifty lakh (profession) (its third proviso). The engine does not "
+                       "know the client's earlier turnover, so it deducts; a payer under those limits owes no deduction. A benefit in "
+                       "kind is recorded at its value, and the first proviso requires the tax to be paid before the benefit is "
+                       "released where the cash part cannot cover it.")),
+    # s.194-O(1): "0.1 per cent of the gross amount" (from 1% by the Finance (No. 2) Act 2024, w.e.f. 01-10-2024), no threshold; the
+    # first proviso to s.206AA makes the no-PAN rate five per cent (ita-1961-s206AA.txt).
+    "194O": TDSSectionRule(
+        0, 10, 10, no_pan_rate_bps=500,
+        register_note=("Section 194-O(1) is 0.1% of the GROSS amount of the participant's sale, with no threshold, deducted by the "
+                       "e-commerce operator. Section 194-O(2) excuses a participant who is an individual or HUF whose gross for the "
+                       "year does not exceed ₹5,00,000 and who has given the operator a PAN or Aadhaar; the engine does not know that, "
+                       "so it deducts. Where no PAN is furnished the rate is 5% (s.206AA, first proviso).")),
+    # s.194S(1): one per cent; s.194S(3) excuses a year's consideration up to ₹50,000 where a specified person pays and ₹10,000 where
+    # anyone else does. The engine applies the ₹10,000, which cannot under-deduct.
+    "194S": TDSSectionRule(
+        10_000_00, 100, 100, aggregate_threshold_paise=10_000_00,
+        register_note=("Section 194S(1) is 1% of the consideration for a virtual digital asset. Section 194S(3) excuses a year's "
+                       "consideration up to ₹50,000 where the payer is a specified person, and up to ₹10,000 otherwise; the engine "
+                       "applies the ₹10,000, which cannot under-deduct. The proviso to s.194S(1) requires the tax to be paid before "
+                       "release where the consideration is in kind or another virtual digital asset.")),
     # Purchase of goods — unchanged ₹50L, 0.1%, charged on the EXCESS: s. 194Q(1)
     # says "a sum equal to 0.1 per cent of such sum exceeding fifty lakh rupees",
     # so a ₹60,00,000 purchase bears ₹1,000 (0.1% of the ₹10,00,000 excess) and
@@ -614,13 +656,10 @@ _SECTIONS_2025_26: dict[str, TDSSectionRule] = {
     # the two sections used to have is resolved in §194Q's favour. Form 27EQ
     # reporting and Form 27D certificates for this item fall away with it.
     #
-    # ⚠️ `[S+]`, and the EFFECT is cited rather than the mechanism, on purpose.
-    # Most sources say the sub-section was omitted; one practitioner reads the
-    # Finance Act 2025 as inserting a proviso that makes it inapplicable while
-    # leaving the text in the Act. Practically identical from 01-04-2025 and
-    # textually different, and egress is refused here so the enacted Act
-    # cannot be read — see docs/audits/2026-09-07-market-research/
-    # income-tax-tds-primary.md §6.5, which records the disagreement.
+    # THE MECHANISM, read 17-12-2026 (POST-A-722): the Finance Act 2025 s.72(c)
+    # inserts in s.206C(1H) a proviso, "nothing contained in the provisions of
+    # this sub-section shall apply from the 1st day of April, 2025"; the text
+    # stays in the Act, and it was not omitted (finance-act-2025.txt).
     #
     # The ENTRY STAYS, at its historic rate. It is the rate that applied up to
     # 31-03-2025 and a belated or revised 27EQ for FY 2024-25 is filed at it —
@@ -677,8 +716,8 @@ _FY_2025_26 = FYTDSRates(fy="2025-26", verified=True, sections=_SECTIONS_2025_26
 #   194I   Sl. 2(ii): 2% plant, machinery or equipment, 10% land, building,
 #          furniture or fittings; Rs 50,000 "for a month or part of a month".
 #   194J   Sl. 6(iii): 2% technical services, film royalty or a call-centre payee,
-#          10% otherwise; Rs 50,000 (a director's fee has no limit, as before, and
-#          is not a separate key here).
+#          10% otherwise; Rs 50,000 "for (a), (b), (d) and (e) of Col. B" and Nil
+#          for (c), a director's fee, which has its own key, 194J(BA).
 #   194K   Sl. 4(i): 10%, Rs 10,000.
 #   194LA  Sl. 3(iii): 10%, Rs 5,00,000.
 #   194T   s. 393(3) Sl. 7: 10%, Rs 20,000.
@@ -772,14 +811,10 @@ TDS_RATES_BY_FY: dict[str, FYTDSRates] = {
 #: a belated or revised 27EQ for FY 2024-25 is still filed at it — the same
 #: fork shape as the TDS vocabulary and §206AB.
 #:
-#: ⚠️ `[S+]`, and the EFFECT rather than the mechanism. Most sources say the
-#: sub-section was omitted; one reads the Finance Act 2025 as inserting a
-#: proviso that makes it inapplicable while leaving the text in the Act.
-#: Practically identical from 01-04-2025 and textually different, and egress
-#: is refused here so the enacted Act cannot be read — see
-#: docs/audits/2026-09-07-market-research/income-tax-tds-primary.md §6.5.
-#: Named rather than buried in a branch so confirming it is a one-line change,
-#: exactly as `tds_validator.SECTION_206AB_OMITTED_FROM_FY` is.
+#: The mechanism, read 17-12-2026 (POST-A-722): the Finance Act 2025 s.72(c)
+#: inserted a proviso in s.206C(1H), "nothing contained in the provisions of
+#: this sub-section shall apply from the 1st day of April, 2025", and left the
+#: sub-section's text in the Act; it was not omitted.
 SECTION_206C_1H_CEASED_FROM_FY = "2025-26"
 
 #: THE FIRST FINANCIAL YEAR §194T REACHES (TDS-23).
@@ -814,18 +849,73 @@ def parent_of(section: str, fy: str | None = None) -> str:
         "challan matching accepts BOTH labels in every period" — and a clause
         key is the same problem in miniature.
 
-    UNVERIFIED ASSUMPTION, NAMED: that s.194J's Rs 50,000 is ONE limit for the
-    section rather than one per clause. If it is per clause, aggregating on the
-    parent crosses the threshold EARLIER and therefore OVER-deducts — the safe
-    direction, and the recoverable one. Aggregating per clause when the truth
-    is one limit would UNDER-deduct and disallow the expenditure under
-    s.40(a)(ia). So the parent is the conservative choice until somebody reads
-    the proviso's clause structure.
+    THE YEAR AGGREGATE OF s.194J IS NOT THE PARENT'S ALONE (POST-A-722): the
+    proviso gives each head its own limit in FY 2025-26 and a director's fee
+    none, so the aggregate asks `aggregate_counts`, which starts from this
+    function and narrows s.194J.
     """
     rule = tds_rates_for(fy).sections.get((section or "").upper().strip())
     if rule is None:
         return (section or "").upper().strip()
     return rule.parent_section or (section or "").upper().strip()
+
+
+#: The key a director's remuneration, fees or commission is recorded under (s.194J(1)(ba); 2025 Act s.393(1) Sl. 6(iii)(c)).
+DIRECTOR_FEE_KEY = "194J(BA)"
+
+
+def _fy_from(fy: str | None) -> int:
+    """The first calendar year of a financial-year label, or of the current year where none is given."""
+    label = fy or current_fy()
+    return int(str(label)[:4])
+
+
+def aggregate_counts(document_section: str, earlier_section: str, fy: str | None = None) -> bool:
+    """Whether an earlier payment recorded under `earlier_section` counts toward the year's aggregate a payment under
+    `document_section` is judged against, for one payee and one year (POST-A-722).
+
+    Every section but s.194J: the earlier payment counts when both keys belong to one section (`parent_of`), so a supplier moved
+    from 194I(b) to 194I(a) keeps the year's running total.
+
+    s.194J, read 17-12-2026:
+      * A DIRECTOR'S FEE counts only toward itself. s.194J(1)(ba) has no limit (proviso (B) names clauses (a), (b), (c) and (d)
+        only), and the 2025 Act's Sl. 6(iii) gives "(c) of Col. B" a Nil limit apart from the others.
+      * FY 2025-26 AND EARLIER: proviso (B) gives each head its own ₹50,000 — "(i) ... fees for professional services ... (ii) ...
+        fees for technical services ... (iii) ... royalty ... (iv) ... sum referred to in clause (d)". The keys are coarser than
+        the heads: 194J(a) holds technical fees and a film royalty, 194J(b) professional fees, any other royalty and a s.28(va)
+        sum. So an earlier payment counts when it is under the same key, or when either is the bare 194J, which could be any
+        head. Counting the heads one key holds together can deduct earlier than the Act requires; a film royalty and another
+        royalty share one limit in the Act and are counted apart here. `aggregate_note` says both to the CA.
+      * FY 2026-27 ONWARDS: the 2025 Act's Sl. 6(iii) gives one "₹ 50,000" "for (a), (b), (d) and (e) of Col. B". Whether that is
+        one limit for the four or one each, the text does not say; they are added together, which cannot under-deduct, and
+        `aggregate_note` says so.
+    """
+    doc = (document_section or "").upper().strip()
+    earlier = (earlier_section or "").upper().strip()
+    if parent_of(doc, fy) != parent_of(earlier, fy):
+        return False
+    if parent_of(doc, fy) != "194J":
+        return True
+    if DIRECTOR_FEE_KEY in (doc, earlier):
+        return doc == earlier
+    if _fy_from(fy) >= 2026:
+        return True
+    return doc == earlier or "194J" in (doc, earlier)
+
+
+def aggregate_note(section: str, fy: str | None = None) -> str | None:
+    """The sentence a CA is shown about how a s.194J year aggregate was counted, or None where nothing needs saying."""
+    key = (section or "").upper().strip()
+    if parent_of(key, fy) != "194J" or key == DIRECTOR_FEE_KEY:
+        return None
+    if _fy_from(fy) >= 2026:
+        return ("Section 393(1) Table Sl. 6(iii) gives one ₹50,000 'for (a), (b), (d) and (e) of Col. B' and does not say whether "
+                "it is one limit for the four heads or one each; this payee's technical fees, professional fees, royalty and "
+                "non-compete sums are added together, which cannot under-deduct. A director's fee is counted apart.")
+    return ("For this year each head of section 194J has its own ₹50,000 (proviso (B)). This payee's earlier payments are counted "
+            "under the same clause and under the bare section: 194J(b) holds professional fees, a royalty other than a film's and "
+            "a section 28(va) sum, and those are counted together, which can deduct before the Act requires; a film royalty under "
+            "194J(a) and another royalty under 194J(b) share one limit in the Act and are counted apart.")
 
 
 def no_pan_floor_bps(section: str, fy: str | None = None) -> int:

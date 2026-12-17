@@ -199,13 +199,13 @@ PAYMENT_CODE_RANGE = (1001, 1067)
 #:   * "194A" splits into THREE codes by the payee's age and the payer's kind
 #:     (1020 senior citizen, 1021 other, 1022 residual) — none of which this
 #:     registry's single 194A rate distinguishes. Left as a gap.
-#:   * "194J(B)" — the professional-fee limb — is NOT confirmed, because the
-#:     table's own Sl. No. 6(iii).D(b) row splits into TWO codes sharing that
-#:     one citation: 1027 for professional fees (and s.26(2)(h) sums) and 1028
-#:     for a DIRECTOR's remuneration or commission. s.194J(1)(ba) charges a
-#:     director's fee under the same 10% rate as a professional fee, so the
-#:     registry's "194J(B)" key cannot tell them apart — recording one would be
-#:     the exact guess this module exists to refuse. "194J(A)" (technical
+#:   * "194J(B)" — the professional-fee limb — is NOT confirmed. The table's
+#:     own Sl. No. 6(iii).D(b) row splits into codes sharing that one citation:
+#:     1027 for professional fees (and s.26(2)(h) sums) and 1028 for a
+#:     DIRECTOR's remuneration or commission. A director's fee has had its own
+#:     key since POST-A-722, "194J(BA)", which IS confirmed at 1028; "194J(B)"
+#:     still holds a royalty other than a film's (Col. B (d)), whose code this
+#:     pass did not record, so it stays a named gap. "194J(A)" (technical
 #:     services) has no such split and IS confirmed.
 #:   * "194K" and "206C" are absent from every annexure read — 206C is TCS,
 #:     reported on Form 143/27EQ, a different statement's own table this pass
@@ -246,6 +246,10 @@ _PAYMENT_CODES_CONFIRMED: dict[str, str] = {
                          # professional services); or (b) royalty [for
                          # cinematograph films]; or (c) [a call-centre
                          # operator]" — s.393(1) Table Sl. No. 6(iii).D(a).
+    "194J(BA)": "1028",  # A director's remuneration, fees or commission —
+                         # s.393(1) Table Sl. No. 6(iii), Col. B (c), at the
+                         # D(b) rate; the Annexure's own code for it (see
+                         # "194J(B)" above). Its own key since POST-A-722.
     "194LA": "1012",     # "Payment of Compensation on Acquisition of Certain
                          # Immovable Property" — s.393(1) Table Sl. No. 3(iii).
     "194Q": "1031",      # "Any sum for purchase of any goods" — s.393(1)
@@ -269,9 +273,10 @@ _PAYMENT_CODE_SPLITS: dict[str, str] = {
              "recorded against a deductee here, and this registry's single "
              "194A rate does not distinguish them."),
     "194J(B)": ("s.194J(b) shares one table entry (Sl. No. 6(iii).D(b)) "
-                "between a PROFESSIONAL FEE (1027) and a DIRECTOR's "
-                "remuneration or commission (1028). The registry's 194J(B) "
-                "key cannot tell the two apart."),
+                "between a PROFESSIONAL FEE (1027) and a royalty other than "
+                "a film's, whose code is not held here. The registry's 194J(B) "
+                "key cannot tell the two apart. A director's fee has its own "
+                "key, 194J(ba), and its own code (1028)."),
     # The bare parent sections hold both limbs, and a payment recorded under
     # the bare section has not said which one it is — the same reason
     # section_rates.py withholds at the higher rate for it.
@@ -282,7 +287,8 @@ _PAYMENT_CODE_SPLITS: dict[str, str] = {
     "194J": ("s.194J resolves to 1026 (technical services) or to 1027/1028 "
              "(professional fee / director's remuneration) by the clause, and "
              "a payment recorded under the bare section has not said which. "
-             "Record the clause as 194J(a) or 194J(b) on the supplier."),
+             "Record the clause as 194J(a), 194J(b) or 194J(ba) on the "
+             "supplier."),
 }
 
 #: "194C" alone needs a second fact (see the module comment above): which of

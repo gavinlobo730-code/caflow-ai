@@ -285,12 +285,16 @@ def test_the_surcharge_and_cess_survive_to_the_deductee_row(monkeypatch):
         row["payment_amount_paise"] * row["tds_rate_pct"] / 100)
 
 
-def test_the_unverified_rate_registry_says_so_on_the_return(monkeypatch):
-    """Every year in domain/tds/section_195_rates.py carries verified=False —
-    reconciled against §115A and Part II, not confirmed line by line. Said on
-    the return the figures are going into, not only in the module."""
+def test_an_unread_rate_year_says_so_on_the_return_and_a_read_one_does_not(monkeypatch):
+    """A year domain/tds/section_195_rates.py does not hold as read is said on the
+    return the figures are going into, not only in the module. FY 2025-26 is read
+    (POST-A-722), so its 27Q carries no such warning; FY 2024-25 is not held."""
+    from types import SimpleNamespace
+    from domain.tds.tds_computer import TDSComputer
     db = _setup(monkeypatch)
     _non_resident(db, section_195_nature_of_income="royalty")
     _bill(db, "NRI", "F-1", 10_00_000_00, "2025-05-10")
     q27 = _27q(db)
-    assert any("confirmed line by line" in w for w in q27["warnings"])
+    assert not any("NOT been read" in w for w in q27["warnings"])
+    unread = TDSComputer()._warnings_27q(SimpleNamespace(financial_year="2024-25", deductees=[object()], nil_deduction_count=0))
+    assert any("FY 2024-25 section 195 rates have NOT been read" in w for w in unread)

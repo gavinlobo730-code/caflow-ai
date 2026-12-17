@@ -486,8 +486,8 @@ def tds_rate_coverage(user: dict = Depends(rbac("tds", "read"))):
                 "any_verified": any(y["verified"] for y in s195),
                 "note": "A year marked verified was read against Part II of "
                         "the First Schedule to its own Finance Act. A year that "
-                        "is not was reconciled only, NOT confirmed line by line: "
-                        "confirm it before relying on it.",
+                        "is not was NOT read: confirm it before relying on it. "
+                        "A year not listed is priced on the latest verified year.",
             },
         },
         "error": None,

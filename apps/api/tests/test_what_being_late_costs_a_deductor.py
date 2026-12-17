@@ -326,8 +326,8 @@ def test_surcharge_and_cess_are_part_of_what_must_be_deposited():
     w = deposit_due.build(rows, month="2025-06", due_date=date(2025, 7, 7),
                           as_at=date(2025, 7, 8))
     assert w.sections[0].tax_paise == 22880_00
-    # One month (June and July are two — 2 June to 8 July): 1.5% x 2.
-    assert w.sections[0].interest_paise == 22880_00 * 150 * 2 // 10_000
+    # June and July are two months (2 June to 8 July): 1.5% x 2, on the tax rounded down to ₹22,800 (Rule 119A(c)).
+    assert w.sections[0].interest_paise == 22800_00 * 150 * 2 // 10_000
 
 
 def test_a_row_with_no_deduction_date_is_skipped_rather_than_dated():
@@ -532,3 +532,31 @@ def test_nothing_else_states_the_two_hundred_rupees_a_day():
         if "200_00" in code or "20000" in code.split():
             hits.append(text)
     assert hits == [], f"§234E's ₹200 a day is stated outside the module: {hits}"
+
+
+# ── POST-A-722: the tax is rounded down to a multiple of ₹100 before the interest ─────────────────────────────────────────
+
+def test_interest_is_charged_on_the_tax_rounded_down_to_a_hundred_rupees():
+    """Rule 119A(c) of the 1962 Rules, rule 269(c) of the 2026 Rules: "rounded off to the nearest multiple of one hundred rupees and
+    for this purpose any fraction of one hundred rupees shall be ignored". ₹3,650 is charged as ₹3,600."""
+    late = interest.interest_on_late_deposit(
+        tax_paise=3_650_00, deducted_on=date(2025, 6, 25), due_date=date(2025, 7, 7), deposited_on=date(2025, 7, 8))
+    assert late.base_paise == 3_650_00 and late.rounded_base_paise == 3_600_00
+    assert late.interest_paise == 3_600_00 * 150 * 2 // 10_000 == 108_00
+    assert "3,600.00" in late.reason and "119A(c)" in late.reason
+    assert late.as_dict()["rounded_base_paise"] == 3_600_00
+    deduct = interest.interest_on_late_deduction(tax_paise=1_099_00, deductible_on=date(2025, 6, 1), deducted_on=date(2025, 7, 2))
+    assert deduct.rounded_base_paise == 1_000_00 and deduct.interest_paise == 1_000_00 * 100 * 2 // 10_000
+
+
+def test_a_multiple_of_a_hundred_is_untouched_and_the_reason_says_nothing_of_rounding():
+    late = interest.interest_on_late_deposit(
+        tax_paise=80_000_00, deducted_on=date(2025, 6, 10), due_date=date(2025, 7, 7), deposited_on=date(2025, 8, 20))
+    assert late.interest_paise == 3_600_00
+    assert "rounded" not in late.reason
+
+
+def test_tax_under_a_hundred_rupees_carries_no_interest():
+    late = interest.interest_on_late_deposit(
+        tax_paise=99_99, deducted_on=date(2025, 6, 10), due_date=date(2025, 7, 7), deposited_on=date(2025, 12, 20))
+    assert late.applies is True and late.rounded_base_paise == 0 and late.interest_paise == 0

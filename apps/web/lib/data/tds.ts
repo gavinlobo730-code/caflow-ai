@@ -462,6 +462,8 @@ export type DeductionExplain = {
    *  (s.194I tests a month and s.194B one transaction). False otherwise, and a nil is then "not tested" and never "none". A
    *  server that predates it sends no key, which is not true either: only `true` lets a screen say the year's total is below a threshold. */
   aggregate_tested?: boolean;
+  /** How a section 194J year was counted for a payee typed with a PAN and no supplier (POST-A-722); a supplier's `why` says it already. */
+  aggregate_note?: string | null;
   /** Where a supplier is named, the bill path's own sentence about this charge: the year it was charged on, a s.197 certificate, a
    *  s.194A class (`services/vendor_tds.resolve_resident_tds`). NULL where none is named; absent from a server that predates it. */
   why?: string | null;

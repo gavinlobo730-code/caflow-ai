@@ -71,6 +71,8 @@ TWO_LIMB_SECTIONS = ("194I", "194J")
 ORDINARY_LIMBS = {
     "194I(A)": "194I", "194I(B)": "194I",
     "194J(A)": "194J", "194J(B)": "194J",
+    # §194J(1)(ba), a director's fee (POST-A-722): a clause of §194J with no threshold of its own and no rate gap.
+    "194J(BA)": "194J",
 }
 
 
@@ -133,12 +135,12 @@ def test_a_single_limb_section_says_nothing_extra():
 
 # ── The machinery for a split that has not happened yet ─────────────────────
 
-def test_parent_of_is_the_identity_for_everything_except_the_four_known_limbs():
+def test_parent_of_is_the_identity_for_everything_except_the_known_limbs():
     """This test used to read "no limb key exists yet, so parent_of must change
     nothing", and it fired when the four went in — which is what it was for.
-    Rewritten rather than deleted: the claim is now that these four and ONLY
-    these four are clauses, so a fifth added without reading the Act is still
-    a visible act."""
+    Rewritten rather than deleted: the claim is now that these and ONLY these
+    are clauses, so one added without reading the Act is still a visible act
+    (the director's fee, §194J(1)(ba), was the fifth, POST-A-722)."""
     for fy in FYS:
         for section in tds_rates_for(fy).sections:
             expected = ORDINARY_LIMBS.get(section, section)

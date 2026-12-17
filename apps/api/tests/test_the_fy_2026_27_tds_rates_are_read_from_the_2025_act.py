@@ -39,10 +39,11 @@ def test_fy_2026_27_is_verified_and_the_latest_verified_year():
 
 def test_every_key_carries_last_years_figures_but_194q_s_no_pan_rate():
     old, new = TDS_RATES_BY_FY["2025-26"].sections, TDS_RATES_BY_FY["2026-27"].sections
-    # FY 2026-27 adds the three read from the 2025 Act's table for the TDS register (POST-A-591); everything else is last year's keys.
-    assert set(new) == set(old) | {"194R", "194O", "194S"}
+    # Both years hold the same keys: the three register-only sections were read for FY 2026-27 from the 2025 Act's table (POST-A-591)
+    # and for FY 2025-26 from the 1961 Act (POST-A-722). Their figures agree; their notes cite each year's own Act.
+    assert set(new) == set(old)
     for key in old:
-        if key in ("194Q", "194J"):
+        if key in ("194Q", "194J", "194R", "194O", "194S"):
             continue
         assert new[key] == old[key], key
     # §194J's figures are last year's; only its sentence names the call-centre case (POST-A-613).

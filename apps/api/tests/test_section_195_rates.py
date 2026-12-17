@@ -396,10 +396,10 @@ def test_withholding_never_exceeds_the_payment():
 
 def test_only_the_year_read_against_its_finance_act_claims_to_be_verified():
     """Flipping a year to verified=True is a claim a human makes after reading
-    the primary text. FY 2026-27 was read on 06-12-2026 (POST-A-626); FY
-    2025-26 was reconciled, never read line by line, and says so."""
+    the primary text. FY 2026-27 was read on 06-12-2026 (POST-A-626) and FY
+    2025-26 against the Finance Act 2025's Part II on 17-12-2026 (POST-A-722)."""
     assert {fy: r.verified for fy, r in RATES_BY_FY.items()} == {
-        "2025-26": False, "2026-27": True}
+        "2025-26": True, "2026-27": True}
 
 
 def _finance_act_2026_part_ii() -> str:
@@ -438,7 +438,49 @@ def test_the_verified_year_says_what_part_ii_of_the_finance_act_2026_says():
     assert [(b.above_paise, b.rate_percent) for b in r.surcharge_by_class["co_operative"]] == [
         (1_00_00_000_00, 7), (10_00_00_000_00, 12)]
     assert "dividend" in r.surcharge_capped_natures
-    assert "dividend" not in RATES_BY_FY["2025-26"].surcharge_capped_natures
+
+
+def _finance_act_2025_part_ii() -> str:
+    import pathlib
+    import re
+    root = pathlib.Path(__file__).resolve().parents[3]
+    text = (root / "docs/compliance/sources/income-tax/finance-act-2025.txt").read_text()
+    start = text.index("RATES FOR DEDUCTION OF TAX AT SOURCE IN CERTAIN CASES")
+    end = text.index("RATES FOR CHARGING INCOME-TAX IN CERTAIN CASES", start)
+    return re.sub(r"\s+", " ", text[start:end])
+
+
+def test_fy_2025_26_says_what_part_ii_of_the_finance_act_2025_says():
+    """POST-A-722: every figure FY 2025-26 holds, against the words of the Finance Act 2025's Part II it was read from."""
+    part = _finance_act_2025_part_ii()
+    for words in (
+        "(D) on income by way of fees for technical services 20 per cent.;",
+        "(M) on income by way of dividend other than the income 20 per cent.;",
+        "(N) on the whole of the other income 30 per cent.",
+        "(xiv) on any other income 35 per cent.",
+        "(H) on income by way of short-term capital gains referred 20 per cent.;",
+        "at the rate of seven per cent.",
+        "at the rate of twelve per cent., where the income or the aggregate of such incomes paid or likely to be paid and subject to "
+        "the deduction exceeds one crore rupees",
+        "shall not exceed fifteen per cent.",
+        "shall not exceed twenty-five per cent.",
+    ):
+        assert words in part, words
+    r = RATES_BY_FY["2025-26"]
+    assert r.natures["fees_for_technical_services"].rate_bps == 2000
+    assert r.natures["dividend"].rate_bps == 2000
+    assert r.natures["other_sums"].rate_bps == 3000 and r.natures["other_sums"].company_rate_bps == 3500
+    assert r.natures["stcg_111a"].rate_bps == 2000
+    assert r.natures["interest_194lc"].rate_bps == 500
+    ladders = {k: [(b.above_paise, b.rate_percent) for b in v] for k, v in r.surcharge_by_class.items()}
+    assert ladders["firm_llp"] == [(1_00_00_000_00, 12)]
+    assert ladders["co_operative"] == [(1_00_00_000_00, 7), (10_00_00_000_00, 12)]
+    assert ladders["aop_of_companies"] == [(50_00_000_00, 10), (1_00_00_000_00, 15)]
+    assert ladders["individual_huf_s202"] == ladders["aop_boi_s202"] == [
+        (50_00_000_00, 10), (1_00_00_000_00, 15), (2_00_00_000_00, 25)]
+    assert ladders["foreign_company"] == [(1_00_00_000_00, 2), (10_00_00_000_00, 5)]
+    assert "dividend" in r.surcharge_capped_natures
+    assert set(r.surcharge_by_class) == set(RATES_BY_FY["2026-27"].surcharge_by_class)
 
 
 def test_a_year_the_registry_does_not_hold_falls_back_and_says_so():
@@ -458,7 +500,13 @@ def test_every_nature_carries_the_provision_it_comes_from():
 
 def test_the_resolution_reports_which_year_it_priced_on():
     r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2025-26")
-    assert r.fy == "2025-26" and r.rates_verified is False
+    assert r.fy == "2025-26" and r.rates_verified is True
+    # A year the registry does not hold is priced on another year's figures,
+    # and `.fy` names that other year rather than the one asked about (the
+    # 27Q warning asks rates_are_verified(fy) for the year itself; see below).
+    r = resolve_section_195(amount_paise=TEN_LAKH, nature="royalty", fy="2024-25",
+                            payee_class="foreign_company")
+    assert r.fy == LATEST_VERIFIED_FY != "2024-25"
 
 
 # ── Saying so where the money moves ─────────────────────────────────────────
@@ -495,9 +543,10 @@ def test_coverage_lists_every_year_and_its_status():
 
 
 def test_a_195_deduction_reports_that_its_rates_were_never_confirmed():
-    """A CA about to pay a challan should be told the rate was reconciled and
-    not verified. Not a refusal — refusing every foreign payment until somebody
-    reads Part II would stop the work rather than inform it."""
+    """A CA about to pay a challan should be told the rate was not read for the
+    year. Not a refusal — refusing every foreign payment until somebody reads
+    Part II would stop the work rather than inform it. Both years held are read
+    (POST-A-722), so the case is a year the registry does not hold."""
     from domain.tds.residency import GAP_195_RATES_UNVERIFIED
     from services.tds_register_service import sync_for_bill
 
@@ -510,7 +559,7 @@ def test_a_195_deduction_reports_that_its_rates_were_never_confirmed():
 
     out = sync_for_bill(_DB(), "f1", "c1", {
         "id": "b1", "client_id": "c1", "status": "received",
-        "bill_date": "2025-10-25", "taxable_amount_paise": 10_00_000_00,
+        "bill_date": "2024-10-25", "taxable_amount_paise": 10_00_000_00,
         "tds_paise": 2_08_000_00, "tds_rate_bps": 2000, "tds_section": "195",
     }, {"id": "v1", "name": "Helvetica AG", "residential_status": "non_resident",
         "country_of_residence": "CH", "tax_identification_number": "T1"})
@@ -544,7 +593,7 @@ def test_the_coverage_endpoint_reports_both_registries():
     from routers.tds import tds_rate_coverage
     data = tds_rate_coverage(user={"firm_id": "f1"})["data"]
     assert data["section_195"]["any_verified"] is True
-    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]}["2025-26"] is False
+    assert {y["fy"]: y["verified"] for y in data["section_195"]["years"]} == {"2025-26": True, "2026-27": True}
     assert data["section_195"]["years"]
     assert data["resident_sections"]["years"]
 
@@ -797,38 +846,38 @@ def test_a_firm_no_longer_silently_takes_the_foreign_company_ladder():
     against Rs 6,00,000: an UNDER-deduction, which disallows the whole
     expenditure under s.40(a)(i).
 
-    Part II's ladder for a firm is not held for FY 2025-26, so that year's
-    answer is a refusal naming what IS held — not the other ladder, which would
-    be a second guess. FY 2026-27's was read (Finance Act 2026, Part II
-    surcharge table Sl. No. 5: 12% above Rs 1 crore) and is applied.
+    Both years' ladder for a firm is read and applied: FY 2025-26 from the
+    Finance Act 2025's Part II surcharge paragraph (i)(d) (POST-A-722), FY
+    2026-27 from the Finance Act 2026's table Sl. No. 5, 12% above Rs 1 crore
+    in each. Until POST-A-722 FY 2025-26 refused it rather than guess.
     """
-    r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty",
-                            payee_class=PAYEE_FIRM_LLP, fy="2025-26")
+    for fy in ("2025-26", "2026-27"):
+        r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty",
+                                payee_class=PAYEE_FIRM_LLP, fy=fy)
+        assert r.applies and r.refusal is None, fy
+        # 20% of Rs 2 crore, 12% surcharge on it, 4% cess on both.
+        assert r.base_tax_paise == 40_00_000_00
+        assert r.surcharge_paise == 4_80_000_00
+        assert r.cess_paise == 1_79_200_00
+
+
+def test_a_class_no_year_holds_is_still_refused_with_what_is_held():
+    r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty", payee_class="unknown", fy="2025-26")
     assert not r.applies
     assert r.refusal == REFUSED_PAYEE_CLASS_UNKNOWN
-    assert "Firm or LLP" in r.refusal_detail
     assert "Foreign company" in r.refusal_detail, "say which ladders ARE held"
 
-    r = resolve_section_195(amount_paise=TWO_CRORE, nature="royalty",
-                            payee_class=PAYEE_FIRM_LLP, fy="2026-27")
-    assert r.applies and r.refusal is None
-    # 20% of Rs 2 crore, 12% surcharge on it, 4% cess on both.
-    assert r.base_tax_paise == 40_00_000_00
-    assert r.surcharge_paise == 4_80_000_00
-    assert r.cess_paise == 1_79_200_00
 
-
-def test_from_fy_2026_27_a_dividend_s_surcharge_stops_at_15_percent():
-    """Part II's surcharge table, Sl. No. 1(vi): the surcharge on dividend or
-    capital gains "shall not exceed 15%". A Rs 6 crore dividend to an individual
-    is in the 37% band and takes 15%; FY 2025-26, not read, keeps the old list."""
+def test_in_both_years_a_dividend_s_surcharge_stops_at_15_percent():
+    """Part II's surcharge table, Sl. No. 1(vi) (Finance Act 2026), and the first
+    proviso to (i)(a) (Finance Act 2025): the surcharge on dividend or capital
+    gains does not exceed 15%. A Rs 6 crore dividend to an individual is in the
+    37% band and takes 15% in both years; FY 2025-26 took 37% until POST-A-722."""
     six = 6_00_00_000_00
-    new = resolve_section_195(amount_paise=six, nature="dividend",
-                              payee_class=PAYEE_INDIVIDUAL_HUF, fy="2026-27")
-    old = resolve_section_195(amount_paise=six, nature="dividend",
-                              payee_class=PAYEE_INDIVIDUAL_HUF, fy="2025-26")
-    assert new.surcharge_paise == new.base_tax_paise * 15 // 100
-    assert old.surcharge_paise == old.base_tax_paise * 37 // 100
+    for fy in ("2025-26", "2026-27"):
+        r = resolve_section_195(amount_paise=six, nature="dividend",
+                                payee_class=PAYEE_INDIVIDUAL_HUF, fy=fy)
+        assert r.surcharge_paise == r.base_tax_paise * 15 // 100, fy
 
 
 def test_an_unrecorded_payee_class_refuses_rather_than_defaulting():

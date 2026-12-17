@@ -290,6 +290,40 @@ const typedFormSaysWhatWasAddedUp = {
   },
 };
 
+// ── which earlier payments the year counted ──────────────────────────────────
+//
+// Where s.194J's text makes it a choice which earlier payments a year adds up (POST-A-722: in FY 2025-26 each head has its own ₹50,000 under proviso (B); from FY
+// 2026-27 the 2025 Act gives one ₹50,000 to four heads and does not say whether it is one limit or one each), the server says which it counted
+// (`explain.aggregate_note`) and the form shows that sentence word for word, charged or not; a quote with no note, or a null one, shows none.
+
+/** domain/tds/section_rates.aggregate_note("194J", "2026-27"), word for word. */
+const NOTE_2026 = "Section 393(1) Table Sl. 6(iii) gives one ₹50,000 'for (a), (b), (d) and (e) of Col. B' and does not say whether it is one limit for the four heads or one each; this payee's technical fees, professional fees, royalty and non-compete sums are added together, which cannot under-deduct. A director's fee is counted apart.";
+
+const typedFormSaysWhichEarlierPaymentsItCounted = {
+  id: "a-typed-deduction-form-says-which-earlier-payments-the-year-counted",
+  title: "TDS > Add Deduction: under s.194J the server's sentence saying which earlier payments the year counted is shown word for word, and a quote with no note, or a null one, shows none",
+  async run(env) {
+    const { page, stub } = env;
+    stub.route({ method: "POST", re: PREVIEW, reply: () => ok({ ...BELOW(true), explain: { ...BELOW(true).explain, aggregate_note: NOTE_2026 } }) });
+    const form = await openTdsDeductionForm(env);
+    await form.locator("#tds-payment-date").fill("15/07/2026");
+    await form.locator("#tds-payment-date").press("Tab");
+    const note = form.locator("p").filter({ hasText: /^\s*Section 393\(1\) Table Sl\. 6\(iii\)/ });
+    await note.first().waitFor({ timeout: 4000 });
+    assert.equal(squash(await note.innerText()), NOTE_2026);
+    assert.ok((await sidewaysOverflow(page)) <= 0, "the note pushed the page sideways");
+
+    const pan = form.getByLabel("PAN of Party", { exact: true });
+    stub.route({ method: "POST", re: PREVIEW, reply: () => ok({ ...BELOW(true), explain: { ...BELOW(true).explain, aggregate_note: null } }) });
+    await pan.fill("AAACB9999E");
+    await until(async () => (await note.count()) === 0, "the note to go for a quote whose note is null");
+    stub.route({ method: "POST", re: PREVIEW, reply: () => ok(BELOW(true, { section: "194C" })) });
+    await pan.fill("AAACB9999F");
+    await form.locator("p").filter({ hasText: /^\s*Nothing is deducted/ }).first().waitFor({ timeout: 4000 });
+    assert.equal(await note.count(), 0, "a note was drawn for a quote that sent none");
+  },
+};
+
 // ── the supplier the payment was made to ─────────────────────────────────────
 //
 // A deduction that names its supplier is counted in that supplier's year with its purchase bills and advances (POST-A-078). Picking one sends its id, shows its own
@@ -421,4 +455,4 @@ const typedFormSaysTheSuppliersCouldNotBeRead = {
   },
 };
 
-export const scenarios = [clientTabNames, clientTabNarrow, firmPageNames, typedFormSaysWhatWasAddedUp, typedFormNamesItsSupplier, typedFormSaysWhichSupplierItFound, typedFormSaysTheSuppliersCouldNotBeRead];
+export const scenarios = [clientTabNames, clientTabNarrow, firmPageNames, typedFormSaysWhatWasAddedUp, typedFormSaysWhichEarlierPaymentsItCounted, typedFormNamesItsSupplier, typedFormSaysWhichSupplierItFound, typedFormSaysTheSuppliersCouldNotBeRead];

@@ -698,17 +698,17 @@ class TDSComputer:
 
     def _warnings_27q(self, payload: TDS27QPayload) -> list[str]:
         warnings: list[str] = []
-        # The §195 rate registry is reconciled against §115A and Part II of the
-        # First Schedule and is NOT confirmed line by line against any Finance
-        # Act — every year in it carries verified=False. Said on the return the
-        # figures are going into, not only in the module that holds them.
+        # A year the §195 rate registry holds unread, or does not hold at all
+        # (it then prices on its latest verified year), is said on the return
+        # the figures are going into, not only in the module that holds them.
+        # FY 2025-26 and FY 2026-27 are both read (POST-A-626, POST-A-722).
         from domain.tds.section_195_rates import rates_are_verified
         if not rates_are_verified(payload.financial_year):
             warnings.append(
-                f"FY {payload.financial_year} section 195 rates were reconciled "
-                f"against s.115A and Part II of the First Schedule but have NOT "
-                f"been confirmed line by line against the Finance Act — check "
-                f"before filing (domain/tds/section_195_rates.py)")
+                f"FY {payload.financial_year} section 195 rates have NOT been "
+                f"read against that year's Finance Act: this software does not "
+                f"hold the year as read, so the figures are another year's — "
+                f"check them before filing")
         if not payload.deductees:
             warnings.append("No payments to a non-resident found for this quarter")
         if payload.nil_deduction_count:

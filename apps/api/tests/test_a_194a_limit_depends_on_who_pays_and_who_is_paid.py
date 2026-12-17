@@ -164,10 +164,13 @@ def test_a_class_is_ignored_for_a_year_before_the_raised_limits():
 
 
 def test_the_first_year_is_a_named_constant_and_the_figures_are_pinned():
-    """Every figure here is `[S]`-graded — egress is refused in this environment,
-    so §194A(3)(i) and the Finance Act could not be opened — and says so."""
+    """Read on 17-12-2026 (POST-A-722) in s.194A(3)(i) as the Finance Act 2025's s.58 left it: ₹50,000 "where the payer is a
+    banking company", ₹50,000 a co-operative bank, ₹50,000 "on any deposit with post office", ₹1,00,000 for a senior citizen under
+    (a) to (c), ₹10,000 "in any other case". So the figures are verified, and the class labels say whose interest each reaches."""
     assert sr.SECTION_194A_CLASS_THRESHOLDS_FIRST_FY == "2025-26"
-    assert sr.THRESHOLD_CLASSES_194A_VERIFIED is False
+    assert sr.THRESHOLD_CLASSES_194A_VERIFIED is True
+    assert "bank or co-operative bank" in sr.THRESHOLD_CLASS_LABELS["bank_deposit"]
+    assert "post office deposit" in sr.THRESHOLD_CLASS_LABELS["bank_deposit"]
     assert sr.tds_rates_for(FY).sections["194A"].class_thresholds_paise == {
         "bank_deposit": 50_000_00, "bank_deposit_senior": 1_00_000_00}
     assert sr.ALL_THRESHOLD_CLASSES == ("ordinary", "bank_deposit",
@@ -265,7 +268,8 @@ def test_a_bill_reads_the_class_off_the_supplier():
     deposit = _withhold({**base, "interest_threshold_class": "bank_deposit"}, 30_000)
     assert ordinary.tds_paise == _rs(3_000)
     assert deposit.tds_paise == 0
-    assert "₹50,000" in deposit.why and "bank, co-operative bank or post office" in deposit.why
+    assert "₹50,000" in deposit.why and "“Interest paid by a bank or co-operative bank, or on a post office deposit”" in deposit.why
+    assert "recorded as a interest" not in deposit.why
 
 
 def test_a_bill_over_the_class_limit_says_which_limit_it_was_tested_against():

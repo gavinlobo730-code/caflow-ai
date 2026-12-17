@@ -381,6 +381,9 @@ def test_every_section_the_registry_holds_has_a_name_in_every_year():
 
 def test_a_clause_key_takes_the_name_of_its_section():
     assert label_of("194J(A)") == SECTION_LABELS["194J"] == label_of("194j")
+    # a director's fee is a clause of s.194J with its own name, never "Professional / technical fees" (POST-A-722)
+    assert label_of("194J(BA)") == label_of("194j(ba)") == "Director's remuneration, fees or commission"
+    assert "194J(BA)" not in {row["section"] for row in challan_sections("2025-26")}
     assert label_of("nonsense") is None and label_of(None) is None and label_of("") is None
 
 

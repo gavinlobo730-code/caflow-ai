@@ -24,7 +24,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const read = (rel: string) => stripComments(fs.readFileSync(path.join(__dirname, "..", rel), "utf8"));
 const code = read("components/purchases/purchasesShared.tsx") + "\n" + read("components/purchases/PurchaseVendors.tsx");
 
-const LIMBS = ["194I(A)", "194I(B)", "194J(A)", "194J(B)"];
+const LIMBS = ["194I(A)", "194I(B)", "194J(A)", "194J(B)", "194J(BA)"];
 
 test("every clause the registry holds has words a CA can read", () => {
   for (const limb of LIMBS) {
