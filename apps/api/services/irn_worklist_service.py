@@ -103,6 +103,42 @@ def _highest_within_rule_48_4(by_year: dict[str, int], invoice_date: str) -> Opt
     return max(figures) if figures else None
 
 
+def _self_invoice_rows(db, firm_id: str, candidates: list, floor: str, names: dict, turnover: dict, as_at: date) -> list:
+    """The s.31(3)(f) self-invoices that owe an IRN and have none (POST-A-711), for the same clients the invoices were read for.
+
+    Only documents dated on or after the later of the look-back and 1 January 2027 are read, because before that day Rule 48(4)
+    reaches no self-invoice (`irn_scope.SELF_INVOICE_SCOPE_FROM`): what crosses the wire is what can be on the list. Their
+    records are read by the self-invoice they name (migration 844), never by number."""
+    since = max(floor, irn_scope.SELF_INVOICE_SCOPE_FROM)
+    if since > as_at.isoformat():
+        return []
+    docs = fetch_all_in(
+        lambda: db.table("rcm_documents")
+        .select("id, client_id, vendor_id, document_no, document_date, taxable_paise, cgst_paise, sgst_paise, igst_paise, cess_paise")
+        .eq("firm_id", firm_id).eq("kind", "self_invoice").is_("deleted_at", "null")
+        .gte("document_date", since),
+        "client_id", candidates, key="id", label="irn_worklist.self_invoices")
+    if not docs:
+        return []
+    vendors = {str(v["id"]): v for v in fetch_all_in(
+        lambda: db.table("vendors").select("id, name, residential_status").eq("firm_id", firm_id),
+        "id", {str(d["vendor_id"]) for d in docs if d.get("vendor_id")}, key="id", label="irn_worklist.self_invoice_vendors")}
+    records: dict[str, list] = {}
+    for r in fetch_all_in(
+            lambda: db.table("einvoice_records").select("id, rcm_document_id, status, irn").eq("firm_id", firm_id),
+            "rcm_document_id", [d["id"] for d in docs], key="id", label="irn_worklist.self_invoice_records"):
+        records.setdefault(str(r["rcm_document_id"]), []).append(r)
+    rows = []
+    for d in docs:
+        d["vendors"] = vendors.get(str(d.get("vendor_id")))
+        aato = _highest_within_rule_48_4(turnover.get(str(d["client_id"])) or {}, str(d.get("document_date") or ""))
+        row = wl.assess_self_invoice(d, records.get(str(d["id"]), []), aato, as_at)
+        if row is not None:
+            row["client_name"] = names.get(str(d["client_id"]), "")
+            rows.append(row)
+    return rows
+
+
 def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
              scope: Optional[set] = None, since: Optional[str] = None,
              as_at: Optional[date] = None) -> dict:
@@ -220,6 +256,7 @@ def worklist(db, firm_id: str, *, client_id: Optional[str] = None,
         if row is not None:
             row["client_name"] = names.get(str(inv["client_id"]), "")
             rows.append(row)
+    rows.extend(_self_invoice_rows(db, firm_id, candidates, floor, names, turnover, as_at))
     rows = wl.sort_oldest_first(rows)
 
     # Said ONCE, not per row — every row would otherwise repeat the same

@@ -512,3 +512,19 @@ def listing(db, *, firm_id: str, client_id: str,
     # an ordering asked for inside the query is applied per page and lost.
     return sorted(rows, key=lambda r: (str(r.get("document_date") or ""),
                                        str(r.get("created_at") or "")), reverse=True)
+
+
+def self_invoice_for_irn(db, *, firm_id: str, client_id: str, document_id: str) -> Optional[dict]:
+    """One issued s.31(3)(f) self-invoice of this client, with its supplier's name and residence, or None (POST-A-711).
+
+    What an IRN record for it needs: its own number and date, and the residence that decides its INV-01 supply type
+    (`irn_scope.self_invoice_irp_type`). Scoped to the firm AND the client, so a record cannot reach another book's document;
+    a payment voucher or a deleted document is None, because neither is an invoice an IRN is generated for."""
+    doc = _first(db.table("rcm_documents")
+                 .select("id, client_id, vendor_id, kind, document_no, document_date, deleted_at")
+                 .eq("id", document_id).eq("firm_id", firm_id).eq("client_id", client_id).limit(1).execute().data)
+    if not doc or doc.get("kind") != rd.KIND_SELF_INVOICE or doc.get("deleted_at"):
+        return None
+    vendor = _first(db.table("vendors").select("id, name, residential_status")
+                    .eq("id", doc.get("vendor_id")).eq("firm_id", firm_id).limit(1).execute().data) or {}
+    return {**doc, "vendor": vendor}

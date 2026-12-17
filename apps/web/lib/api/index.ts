@@ -2462,14 +2462,20 @@ export type IrnWorklistWindow = {
 };
 
 export type IrnWorklistRow = {
-  invoice_id: string;
+  /** Null on a self-invoice's row, which names `rcm_document_id` instead (POST-A-711). */
+  invoice_id: string | null;
+  /** From 1 January 2027 a self-invoice under s.31(3)(f) owes an IRN too: such a row carries these and its supplier. */
+  rcm_document_id?: string | null;
+  document_kind?: "self_invoice";
+  irp_supply_type?: "RCMDOM" | "RCMIMP";
+  supplier_name?: string | null;
   client_id: string;
   client_name: string;
   invoice_no: string;
   invoice_date: string;
   customer_name: string | null;
   total_paise: number;
-  treatment: string;
+  treatment: string | null;
   irn_state: "none" | "record_prepared_not_generated" | "irn_cancelled";
   why_in_scope: string;
   turnover_unknown: boolean;
@@ -2485,6 +2491,9 @@ export type EInvoiceRecord = {
   invoice_number: string;
   invoice_date: string;
   sales_invoice_id?: string | null;
+  /** The self-invoice this record is for, and the INV-01 supply type it is prepared under (POST-A-711, migration 844). */
+  rcm_document_id?: string | null;
+  irp_supply_type?: "RCMDOM" | "RCMIMP" | null;
   irn: string | null;
   ack_number: string | null;
   status: string;
@@ -6400,8 +6409,22 @@ export const api = {
     /** The IRN records prepared for one client, newest first, as a WINDOW (`{records, has_more, limit, max_limit}`; read it
      *  through `readWindow(data, "records", limit)`), optionally those of one invoice. Reads only: a record is prepared and
      *  its IRN recorded on the invoice itself. */
-    records: (clientId: string, opts: { salesInvoiceId?: string; limit?: number } = {}) =>
+    records: (clientId: string, opts: { salesInvoiceId?: string; rcmDocumentId?: string; limit?: number } = {}) =>
       request<ApiResp<EInvoiceRecordWindow | EInvoiceRecord[]>>(recordsUrl("einvoice", clientId, opts)),
+    /** POST-A-711 — a draft IRN record for an issued s.31(3)(f) self-invoice. The server reads the document's own number and
+     *  date, refuses one dated before the IRP takes it (15 December 2026), and derives the supply type (RCMDOM or RCMIMP)
+     *  from the supplier. Nothing is generated or sent: the IRN is obtained on the IRP and recorded with `recordIrn`. */
+    prepareForSelfInvoice: (clientId: string, doc: { id: string; document_no: string; document_date: string }) =>
+      request<ApiResp<EInvoiceRecord & { irp_type_gap?: string | null }>>("/api/einvoice/records", {
+        method: "POST",
+        body: JSON.stringify({ client_id: clientId, rcm_document_id: doc.id, invoice_number: doc.document_no,
+                               invoice_date: String(doc.document_date).slice(0, 10) }),
+      }),
+    /** Records the IRN the IRP gave for a prepared record (# CA REVIEW REQUIRED — recorded, not submitted). */
+    recordIrn: (recordId: string, f: { irn: string; ack_number: string; ack_date: string; qr_data?: string }) =>
+      request<ApiResp<EInvoiceRecord>>(`/api/einvoice/records/${encodeURIComponent(recordId)}/irn-generated`, {
+        method: "POST", body: JSON.stringify(f),
+      }),
   },
   // Stock register + per-item ledger (migration 188). Read-only — all
   // movements are written as a side effect of issuing/receiving documents.

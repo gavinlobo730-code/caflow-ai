@@ -74,6 +74,9 @@ class CreateEInvoiceRequest(BaseModel):
     # any tax/journal computation). LUT/Bond ref applies to without-payment.
     gst_treatment: Optional[str] = None
     lut_number: Optional[str] = None
+    # POST-A-711: the s.31(3)(f) self-invoice this record is for, in place of a sales invoice (migration 844). Its supply type
+    # (RCMDOM or RCMIMP) is derived from the supplier on the server, never taken from the request.
+    rcm_document_id: Optional[str] = None
 
     @field_validator("gst_treatment")
     @classmethod
@@ -180,6 +183,8 @@ def create_record(
 ):
     """Create e-invoice record in draft state."""
     assert_client_access(current_user, req.client_id)
+    if req.rcm_document_id:
+        return _create_self_invoice_record(req, current_user)
     # THE INVOICE MUST BE THIS CLIENT'S (POST-A-337). `_invoice_treatment` answers None for an invoice it cannot find under the client,
     # on purpose (an unreadable invoice must not stop a record being prepared), so a foreign invoice id passed straight through: the
     # record was stored against it, and the 409 below named another client's live record. Asked once, before anything else, in the words
@@ -235,6 +240,62 @@ def create_record(
                 "This invoice already has an e-invoice record that is not cancelled, made a moment ago. "
                 "Open the invoice to see it.")) from e
         raise HTTPException(500, detail=str(e)) from e
+
+
+def _create_self_invoice_record(req: "CreateEInvoiceRequest", current_user: dict):
+    """A draft e-invoice record for an s.31(3)(f) self-invoice (POST-A-711, migration 844).
+
+    The document is read under the firm and the client, so a record cannot name another book's self-invoice; its number and
+    date are the document's own, and a request that disagrees is told so rather than overridden. The supply type is derived
+    from the supplier (`irn_scope.self_invoice_irp_type`). A document dated before the IRP takes one (15 December 2026, GSTN
+    advisory 688) is refused, because no IRN can be obtained for it; one live record per self-invoice, as for an invoice.
+
+    # CA REVIEW REQUIRED — DO NOT AUTO-SUBMIT
+    """
+    from core.supabase_client import get_supabase
+    from domain.gst import irn_scope
+    from domain.income_tax.einvoice_service import create_einvoice_record, live_einvoice_for_self_invoice
+    from services import rcm_document_service
+
+    if req.sales_invoice_id:
+        raise HTTPException(422, detail="A record is for a sales invoice or for a self-invoice, not both.")
+    if req.gst_treatment or req.lut_number:
+        raise HTTPException(422, detail=(
+            "A self-invoice's record carries no export or SEZ treatment and no LUT: its supply type is RCMDOM or RCMIMP, "
+            "which is read from the supplier."))
+    from services import named_row_ownership
+    db = get_supabase()
+    # THE DOCUMENT MUST BE THIS CLIENT'S, asked in the words a missing one gets, before anything else is read (POST-A-337's rule).
+    named_row_ownership.rcm_document_is_the_clients(db, current_user["firm_id"], req.client_id, req.rcm_document_id)
+    doc = rcm_document_service.self_invoice_for_irn(
+        db, firm_id=current_user["firm_id"], client_id=req.client_id, document_id=req.rcm_document_id)
+    if not doc:
+        # The client's, but a payment voucher or not issued as a self-invoice: no IRN is generated for it.
+        raise HTTPException(422, detail="That document is a payment voucher, not a self-invoice, so no IRN is generated for it.")
+    day = str(doc.get("document_date") or "")[:10]
+    if (req.invoice_number or "").strip() != str(doc.get("document_no") or "").strip() or str(req.invoice_date)[:10] != day:
+        raise HTTPException(422, detail=(
+            f"This self-invoice is numbered {doc.get('document_no')} and dated {day}; the record takes the document's own "
+            "number and date."))
+    if day < irn_scope.SELF_INVOICE_IRP_ACCEPTS_FROM:
+        raise HTTPException(422, detail=(
+            f"The IRP takes a self-invoice dated 15 December 2026 or later (GSTN advisory 688), and this one is dated {day}, "
+            "so no IRN can be obtained for it. Rule 48(4) reaches a self-invoice only from 1 January 2027."))
+    existing = live_einvoice_for_self_invoice(current_user["firm_id"], req.rcm_document_id)
+    if existing:
+        raise HTTPException(409, detail=_already_has_a_record(existing).replace("This invoice", "This self-invoice"))
+    irp_type, _gap = irn_scope.self_invoice_irp_type((doc.get("vendor") or {}).get("residential_status"))
+    try:
+        rec = create_einvoice_record(
+            firm_id=current_user["firm_id"], client_id=req.client_id, invoice_number=str(doc.get("document_no")),
+            invoice_date=day, created_by=current_user["id"], provider=req.provider,
+            rcm_document_id=req.rcm_document_id, irp_supply_type=irp_type)
+    except Exception as e:
+        if _sqlstate(e) == "23505":
+            raise HTTPException(409, detail=(
+                "This self-invoice already has an e-invoice record that is not cancelled, made a moment ago.")) from e
+        raise HTTPException(500, detail=str(e)) from e
+    return api_response(True, {**rec, "ca_review_required": True, "irp_type_gap": _gap})
 
 
 @router.get("/missing-irn")
@@ -300,6 +361,7 @@ def list_records(
     status: Optional[str] = None,
     sales_invoice_id: Optional[str] = None,
     limit: Annotated[int, Query(ge=1, le=MAX_LIST_LIMIT)] = DEFAULT_LIST_LIMIT,
+    rcm_document_id: Optional[str] = None,
     current_user: dict = Depends(rbac("gst", "read")),
 ):
     """A client's e-invoice records, newest first, as a WINDOW: `{records, returned, has_more, limit, max_limit}`
@@ -310,7 +372,8 @@ def list_records(
     # already fired; explicit so the scope check is visible at the read.
     assert_client_access(current_user, client_id)
     records, has_more = split(list_einvoices(
-        current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, limit=probe(limit)), limit)
+        current_user["firm_id"], client_id, status, sales_invoice_id=sales_invoice_id, limit=probe(limit),
+        rcm_document_id=rcm_document_id), limit)
     return api_response(True, {
         "records": records, "returned": len(records), "has_more": has_more,
         "limit": limit, "max_limit": MAX_LIST_LIMIT,

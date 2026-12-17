@@ -107,7 +107,7 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
             <tr className="text-xs text-ps-label border-b border-ps-border bg-ps-bg">
               <th className="text-left font-medium px-5 py-2">Invoice</th>
               {firm && <th className="text-left font-medium px-5 py-2">Client</th>}
-              <th className="text-left font-medium px-5 py-2">Customer</th>
+              <th className="text-left font-medium px-5 py-2">Customer or supplier</th>
               <th className="text-left font-medium px-5 py-2">Dated</th>
               <th className="text-right font-medium px-5 py-2">Value</th>
               <th className="text-left font-medium px-5 py-2">IRN</th>
@@ -116,18 +116,23 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
           </thead>
           <tbody>
             {rows.map((r) => {
-              const target = documentTarget(r.client_id, {
+              const selfInvoice = r.document_kind === "self_invoice";
+              const target = selfInvoice || !r.invoice_id ? null : documentTarget(r.client_id, {
                 entry_id: "", source_type: "sales_invoice", source_id: r.invoice_id,
               });
               return (
-                <tr key={r.invoice_id} className="border-b border-ps-border last:border-0 align-top">
+                <tr key={r.invoice_id ?? r.rcm_document_id ?? r.invoice_no} className="border-b border-ps-border last:border-0 align-top">
                   <td className="px-5 py-2">
                     {target
                       ? <Link href={target.href} className="text-brand hover:underline">{r.invoice_no || "—"}</Link>
                       : (r.invoice_no || "—")}
                   </td>
                   {firm && <td className="px-5 py-2 text-ps-body">{r.client_name || "—"}</td>}
-                  <td className="px-5 py-2 text-ps-body">{r.customer_name || "—"}</td>
+                  <td className="px-5 py-2 text-ps-body">
+                    {selfInvoice
+                      ? <>{r.supplier_name || "—"}<span className="block text-2xs text-ps-label">Self-invoice from this supplier · {r.irp_supply_type}</span></>
+                      : (r.customer_name || "—")}
+                  </td>
                   <td className="px-5 py-2 text-ps-body">{formatDate(r.invoice_date)}</td>
                   <td className="px-5 py-2 text-right font-mono tabular-nums text-ps-body">
                     {formatPaise(r.total_paise)}
@@ -182,8 +187,8 @@ export function MissingIrnPanel({ clientId }: { clientId?: string | null }) {
         {/* PREPARE-ONLY, said where the list is. The IRN is obtained on the IRP
             by a human and recorded here afterwards. */}
         <p className="text-xs text-ps-hint">
-          {PRODUCT_NAME} does not reach the IRP. Obtain the IRN there, then record it
-          against the invoice on the e-Invoice screen.
+          {PRODUCT_NAME} does not reach the IRP. Obtain the IRN there, then record it on the
+          invoice&apos;s own compliance panel, or for a self-invoice on its panel in Purchases.
         </p>
       </div>
       {/* The server's caveats, in the shared component: "read this once" is a
