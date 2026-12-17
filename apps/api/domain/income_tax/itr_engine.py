@@ -1642,7 +1642,7 @@ class ITREngine:
                 minimum = compute_mat(
                     book_profit_paise=req.book_profit_paise,
                     company_regime=req.company_regime,  # type: ignore[arg-type]
-                    fy=rates.fy,
+                    fy=req.fy,  # the year ASKED, so an unheld one is named in the reasons (POST-A-732)
                 )
         else:
             minimum = compute_amt(
@@ -1651,7 +1651,7 @@ class ITREngine:
                     if req.book_profit_paise is not None else total_income),
                 assessee=req.assessee_kind,  # type: ignore[arg-type]
                 claimed_specified_deduction=req.claimed_specified_deduction,
-                fy=rates.fy,
+                fy=req.fy,  # the year ASKED, so an unheld one is named in the reasons (POST-A-732)
                 # IT-21. §115JC(5) disapplies the minimum tax for the assessees it
                 # reaches, and this request has always known which regime is in
                 # force. A firm or LLP — the only assessee that reaches this
@@ -1670,7 +1670,7 @@ class ITREngine:
                 regular_tax_paise=entity.total_tax_paise,
                 minimum=minimum,
                 assessment_year_end=req.assessment_year_end,
-                fy=rates.fy,
+                fy=req.fy,  # the year ASKED, so an unheld one is named in the reasons (POST-A-732)
             )
             result.minimum_tax_applied = outcome.minimum_tax_applied
             result.minimum_tax_credit_paise = outcome.credit_generated_paise

@@ -206,3 +206,18 @@ Once the owner has seen this list, each step as its own batch, every row re-read
   procedures and called that verified; the Rule names none of them. CERT-In's Directions could not be fetched
   (its site refuses this environment) and stay on the owner's list with the 2017 cost inflation index
   notification and the Tamil Nadu and West Bengal professional-tax texts.
+- **17-12-2026, step 4, the last silent substitutions (code.md Part 2):** every answer built on another year's figures now
+  says so in the answer itself:
+  - minimum tax (P2-3): a MAT or AMT answer for a year the module does not hold names the year whose rate it used and says
+    that year's rate and credit rules belong to its own Finance Act, which is not held; the income-tax engine now passes the
+    year ASKED, where it used to pass the year it had substituted, so the module could see it;
+  - payroll (P2-10): a run for a year holding no PF or ESI contribution rates names that in its gaps beside the income-tax
+    one, so finalising needs the typed reason (the wage ceilings are read for the month and are not part of it); this also
+    covers P2-11, a wage month before 1 September 2014, which falls in a year not held;
+  - the tax audit's presumptive exclusion (P2-5): FY 2023-24 and 2024-25 are held by the tax-audit module and not by the
+    presumptive one, and the answer now carries the presumptive module's own sentence for them.
+  Kept as they are, with the reason: P2-12 (the B2CL limit for a missing date) and P2-14 (current TDS law for an unusable
+  bill date) answer only a document with no date, and production's `client_sales_invoices.invoice_date` and
+  `purchase_bills.bill_date` are both NOT NULL (read 17-12-2026), so no stored document reaches either; P2-6, P2-9, P2-13,
+  P2-15 and P2-16 already said so or refused.
+

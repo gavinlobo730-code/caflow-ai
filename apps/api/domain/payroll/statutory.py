@@ -288,6 +288,21 @@ def rates_for(fy: str | None = None) -> PayrollRates:
     return RATES_BY_FY[LATEST_VERIFIED_FY]
 
 
+def contribution_rate_gap(fy: str | None) -> str | None:
+    """The sentence a payroll run carries when its year is not in `RATES_BY_FY`, or None (the no-assumption sweep, POST-A-732,
+    code.md P2-10).
+
+    `rates_for` answers such a year with the latest held one, so the PF, pension, EDLI, administration-charge and ESI rates of
+    another year were applied without a word. The wage ceilings are not part of it: they are read for the wage month itself."""
+    from domain.income_tax.statutory_rates import current_fy
+    asked = fy or current_fy()
+    if asked in RATES_BY_FY:
+        return None
+    return (f"No PF or ESI contribution rates are held for FY {asked}, so FY {LATEST_VERIFIED_FY}'s are used (the provident "
+            f"fund, pension, EDLI, administration-charge and ESI rates; the wage ceilings are read for the month). Check them "
+            f"against the notifications in force in FY {asked}.")
+
+
 def pf_rates_for_month(fy: str | None, month: int | None) -> PFRates:
     """The provident fund rates for a wage month: the year's figures with the three ceilings read at that MONTH.
 
